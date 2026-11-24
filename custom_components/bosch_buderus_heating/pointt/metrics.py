@@ -9,10 +9,17 @@ from datetime import UTC, datetime
 from math import ceil
 from time import monotonic
 
+from .const import (
+    DEFAULT_CONNECT_TIMEOUT,
+    READ_TOTAL_TIMEOUT,
+    TOKEN_TOTAL_TIMEOUT,
+    WRITE_TOTAL_TIMEOUT,
+)
+
 ROLLING_MINUTES = 60
 MAX_RECENT_REQUESTS = 250
-# Up to the 30 s request timeout, so slow phases keep their size (D16).
-_LATENCY_BOUNDS_MS = (100, 250, 500, 1000, 2000, 5000, 10000, 20000, 30000)
+# Up to the 60 s read timeout, so slow phases keep their size (D16).
+_LATENCY_BOUNDS_MS = (100, 250, 500, 1000, 2000, 5000, 10000, 20000, 30000, 60000)
 
 
 @dataclass(slots=True)
@@ -351,6 +358,13 @@ class RequestMetrics:
             "average_duration_ms": _rounded(average),
             "maximum_duration_ms": _rounded(self.maximum_duration_ms),
             "last_duration_ms": _rounded(self.last_duration_ms),
+            # P03.1: the limit of each kind of request, in seconds.
+            "timeouts_seconds": {
+                "connect": DEFAULT_CONNECT_TIMEOUT,
+                "read": READ_TOTAL_TIMEOUT,
+                "write": WRITE_TOTAL_TIMEOUT,
+                "token": TOKEN_TOTAL_TIMEOUT,
+            },
             "slot_wait": {
                 "waits_total": self.slot_waits_total,
                 "waits_over_10_seconds": self.slot_waits_over_10s,

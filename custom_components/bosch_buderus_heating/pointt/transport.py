@@ -6,7 +6,9 @@ import asyncio
 import json
 import math
 import random
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterator, Mapping
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass
 from time import monotonic, time
 
@@ -21,10 +23,11 @@ from aiohttp import (
 from .const import (
     DEFAULT_CONCURRENCY,
     DEFAULT_CONNECT_TIMEOUT,
-    DEFAULT_TOTAL_TIMEOUT,
     DEFAULT_USER_AGENT,
     MAX_RESPONSE_BYTES,
     POINTT_BASE_URL,
+    READ_TOTAL_TIMEOUT,
+    WRITE_TOTAL_TIMEOUT,
 )
 from .exceptions import (
     AccessTokenRejected,
@@ -86,6 +89,63 @@ HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
     428: _resource_error(ResourcePreconditionRequired),
     429: _rate_limited,
 }
+
+
+# P03.1: the loop time by which the requests of a running write transaction
+# must end (its send window), or None outside one. Its reads then get the
+# write limit, and at most the time the transaction has left.
+_WRITE_DEADLINE: ContextVar[float | None] = ContextVar(
+    "pointt_write_deadline", default=None
+)
+# U-07: called before each repeated attempt of a read inside a polling cycle,
+# so that a waiting write goes first; None everywhere else.
+_BETWEEN_ATTEMPTS: ContextVar[Callable[[], Awaitable[None]] | None] = ContextVar(
+    "pointt_between_attempts", default=None
+)
+# The shortest limit a request of a write transaction gets near its end; the
+# transaction's own deadline stops it in any case.
+MIN_REQUEST_SECONDS = 1.0
+
+
+@contextmanager
+def write_deadline(deadline: float) -> Iterator[None]:
+    """Requests in this context belong to a write transaction that ends at
+    loop time ``deadline``."""
+    token = _WRITE_DEADLINE.set(deadline)
+    try:
+        yield
+    finally:
+        _WRITE_DEADLINE.reset(token)
+
+
+@contextmanager
+def between_attempts(hook: Callable[[], Awaitable[None]]) -> Iterator[None]:
+    """Await ``hook`` before each repeated attempt of a request in this
+    context (a read after a timeout or a temporary server error)."""
+    token = _BETWEEN_ATTEMPTS.set(hook)
+    try:
+        yield
+    finally:
+        _BETWEEN_ATTEMPTS.reset(token)
+
+
+def is_read_request(method: str, path: str) -> bool:
+    """A GET or the bulk read (``POST bulk``); every other request writes."""
+    verb = method.upper()
+    return verb == "GET" or (verb == "POST" and path.strip("/") == "bulk")
+
+
+def request_timeout(method: str, path: str) -> aiohttp.ClientTimeout:
+    """P03.1: 60 s for a read, 30 s for a write; inside a write transaction
+    every request gets the write limit, at most the time it has left."""
+    total = READ_TOTAL_TIMEOUT if is_read_request(method, path) else WRITE_TOTAL_TIMEOUT
+    deadline = _WRITE_DEADLINE.get()
+    if deadline is not None:
+        left = deadline - asyncio.get_running_loop().time()
+        total = max(MIN_REQUEST_SECONDS, min(total, WRITE_TOTAL_TIMEOUT, left))
+    return aiohttp.ClientTimeout(
+        connect=min(DEFAULT_CONNECT_TIMEOUT, total), total=total
+    )
 
 
 async def _single_http_attempt(
@@ -217,9 +277,6 @@ class PointTTransport:
         self._retry_policy = retry_policy or RetryPolicy()
         self._sleep = sleep
         self._random_value = random_value
-        self._timeout = aiohttp.ClientTimeout(
-            connect=DEFAULT_CONNECT_TIMEOUT, total=DEFAULT_TOTAL_TIMEOUT
-        )
         self.metrics = metrics or RequestMetrics()
         self.backoff = backoff if backoff is not None else RateLimitBackoff()
 
@@ -267,6 +324,12 @@ class PointTTransport:
         attempts = self._retry_policy.attempts if retryable else 1
         last_error: RequestTimeout | ServiceUnavailable | None = None
         for attempt in range(attempts):
+            if attempt or attempt_offset:
+                # U-07: a repeated attempt is a request of its own; a write
+                # waiting for the polling cycle goes first.
+                hook = _BETWEEN_ATTEMPTS.get()
+                if hook is not None:
+                    await hook()
             try:
                 self._request_guard()
                 try:
@@ -360,7 +423,7 @@ class PointTTransport:
                         url,
                         headers=headers,
                         json=json_body if json_body is not None else None,
-                        timeout=self._timeout,
+                        timeout=request_timeout(method, path),
                         allow_redirects=False,
                         # Per-request middleware replaces the session chain.
                         # Preserve HA's middleware, including its URL checks,

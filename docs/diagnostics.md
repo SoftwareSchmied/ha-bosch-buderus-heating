@@ -666,6 +666,9 @@ restored after a restart and whether pause storage is available. See
 starting requests after 50 seconds); `request_metrics.slot_wait` reports how long
 requests waited for one of the three shared request slots. See
 [capacity with several systems](request-behavior.md#capacity-with-several-systems).
+Without a new schema number, `request_metrics.timeouts_seconds` lists the
+limit of each kind of request: `connect`, `read` (60 s), `write` (30 s) and
+`token` (90 s).
 
 Without a new schema number, each gateway `runtime` adds `cloud_hold` (the
 limits of the display hold over a short cloud blip, whether values are held now,
@@ -1523,7 +1526,7 @@ Enable them under **Settings → Devices & services → Entities** when continuo
 monitoring is useful. The response-time sensor is the average of successful
 attempts; its attributes include the sample count, approximate p95, maximum,
 and latest attempt duration. The p95 is the upper bound of its histogram bucket
-(up to the 30-second timeout), never above the measured maximum. The request sensors expose bounded aggregate
+(up to the 60-second read timeout), never above the measured maximum. The request sensors expose bounded aggregate
 attributes for success, failures, request types, HTTP statuses, retries,
 fallbacks, and rate limits.
 

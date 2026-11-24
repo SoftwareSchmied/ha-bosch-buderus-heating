@@ -17,7 +17,8 @@ from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass
 
-from .pointt.const import DEFAULT_TOTAL_TIMEOUT
+from .pointt.const import WRITE_TOTAL_TIMEOUT
+from .pointt.transport import write_deadline
 from .writes import WriteBusy, WriteDeadlineExceeded
 
 
@@ -43,19 +44,24 @@ def _now() -> float:
 
 @contextmanager
 def send_window(seconds: float) -> Iterator[SendWindow]:
-    """Open the window of a transaction that ends in ``seconds``."""
+    """Open the window of a transaction that ends in ``seconds``.
+
+    P03.1: every request inside it, reads included, gets the write timeout
+    and at most the time the window has left.
+    """
     window = SendWindow(_now() + seconds)
     token = _WINDOW.set(window)
     try:
-        yield window
+        with write_deadline(window.deadline):
+            yield window
     finally:
         _WINDOW.reset(token)
 
 
 def send_budget(read_back_seconds: float) -> float:
-    """The time one request and its read-back need: the request timeout and
+    """The time one request and its read-back need: the write timeout and
     the read-back waits."""
-    return DEFAULT_TOTAL_TIMEOUT + read_back_seconds
+    return WRITE_TOTAL_TIMEOUT + read_back_seconds
 
 
 def ensure_send_window(read_back_seconds: float) -> None:

@@ -127,6 +127,7 @@ from .pointt.models import BatchItemResult
 from .pointt.redaction import resource_path_template
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .poll_slots import plan_poll_slots
+from .poll_yield import CycleWrites, PollYield, changed_paths
 from .program_names import ProgramNameService, is_name_path, name_shows
 from .refresh_outage import RefreshOutageLog
 from .repair_scope import repair_data, repair_id
@@ -379,9 +380,11 @@ ACTIVE_NOTIFICATION_INTERVAL = timedelta(seconds=60)
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
 # C58: how long a write waits for a running poll or write of its gateway.
-# Longer than a normal cycle with its 50 s budget, far shorter than a slow
-# discovery or rescan; a write that cannot start sends nothing.
-WRITE_LOCK_TIMEOUT = timedelta(seconds=60)
+# U-07: a polling cycle gives way to a waiting write between two requests,
+# so a write waits for at most the one read that is running (60 s) or a
+# write transaction (60 s), with some margin; still far shorter than a slow
+# discovery or rescan. A write that cannot start sends nothing.
+WRITE_LOCK_TIMEOUT = timedelta(seconds=75)
 # D25: how long a write transaction may hold the polling/write lock once it
 # has it: the fresh reads, the one request and its read-back. A healthy
 # write needs a fraction of it (RRC read-back: 15 s of waits); a slow cloud
@@ -707,6 +710,11 @@ class BoschBuderusDataUpdateCoordinator(
         # F: which readings failed in the last refresh with failures.
         self.last_failed_refresh = LastFailedRefresh()
         self._update_lock = asyncio.Lock()
+        # U-07: a polling cycle lets a waiting write go first between two
+        # requests; what the writes published meanwhile.
+        self._poll_yield = PollYield(self._update_lock)
+        self._cycle_writes = CycleWrites()
+        self._cycle_snapshots: dict[str, ResourceSnapshot] | None = None
         self._manual_setpoint_tasks: dict[str, asyncio.Task[None]] = {}
         self._manual_setpoint_attempted: set[str] = set()
         self._manual_setpoint_candidates: dict[str, str] = {}
@@ -1199,8 +1207,7 @@ class BoschBuderusDataUpdateCoordinator(
         """
         limit = self._write_deadline(deadline, steps)
         try:
-            async with asyncio.timeout(WRITE_LOCK_TIMEOUT.total_seconds()):
-                await self._update_lock.acquire()
+            await self._poll_yield.acquire_for_write(WRITE_LOCK_TIMEOUT.total_seconds())
         except TimeoutError as err:
             raise WriteBusy(
                 "Another request held the gateway; the change was not sent"
@@ -1223,6 +1230,45 @@ class BoschBuderusDataUpdateCoordinator(
             ) from err
         finally:
             self._update_lock.release()
+
+    def _open_cycle_reading(self, snapshots: dict[str, ResourceSnapshot]) -> None:
+        """U-07: the requests of this cycle may give way to waiting writes;
+        their readings go into ``snapshots``."""
+        self._cycle_writes = CycleWrites()
+        self._cycle_snapshots = snapshots
+        self._poll_yield.open_reading(self._give_way_to_writes)
+
+    def _close_cycle_reading(self, snapshots: dict[str, ResourceSnapshot]) -> None:
+        """U-07: no more giving way; a reading the cycle requested before a
+        write published one is not published over it."""
+        self._poll_yield.close_reading()
+        self._cycle_snapshots = None
+        self._cycle_writes.keep(snapshots, self.resources)
+
+    async def _give_way_to_writes(self) -> None:
+        """U-07: let the writes waiting for the lock go first, then go on
+        reading; takes in what they published."""
+        snapshots = self._cycle_snapshots
+        if snapshots is None or not self._poll_yield.may_give_way():
+            return
+        before = dict(self.data or {})
+        urgent = set(self._urgent_reads)
+        started = monotonic()
+        try:
+            await self._poll_yield.give_way()
+        finally:
+            writes = self._cycle_writes
+            writes.turns += 1
+            writes.seconds += monotonic() - started
+            after = self.data or {}
+            for path in changed_paths(before, after):
+                snapshots[path] = after[path]
+                writes.written[path] = (
+                    writes.turns,
+                    after[path],
+                    self.resources.get(path),
+                )
+            writes.urgent |= self._urgent_reads - urgent
 
     def _write_deadline(self, deadline: timedelta | None, steps: int) -> timedelta:
         """D25: the overall deadline, never shorter than ``steps`` read-backs
@@ -2307,7 +2353,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._cycles_running.append(started)
         self._polls_total += 1
         try:
-            async with self._update_lock:
+            async with self._poll_yield.cycle():
                 self._main_cycle_failed = False
                 self._discovery_cycle_failed = False
                 self._cycle_idle = False
@@ -3319,10 +3365,15 @@ class BoschBuderusDataUpdateCoordinator(
             else (*fault_chunks, *reading_chunks)
         )
         bulk_server_errors: list[BatchItemResult] = []
+        # U-07: before each request a waiting write goes first; the time it
+        # takes is not counted against the cycle budget.
+        self._open_cycle_reading(snapshots)
         for chunk in chunks:
+            await self._give_way_to_writes()
             if (
                 attempted_paths
-                and monotonic() - now_monotonic >= CYCLE_BUDGET_SECONDS
+                and monotonic() - now_monotonic - self._cycle_writes.seconds
+                >= CYCLE_BUDGET_SECONDS
                 and not (faults_last and chunk in fault_chunks)
             ):
                 if not over_budget:
@@ -3337,6 +3388,7 @@ class BoschBuderusDataUpdateCoordinator(
                     continue  # the fault sources read after the others still follow
                 break
             attempted_paths.update(chunk)
+            self._cycle_writes.requesting(chunk)
             attempted_at = datetime.now(UTC)
             result_source = SnapshotSource.BATCH
             # CHAOS-5: a request the pause of the cloud access holds back is
@@ -3477,6 +3529,7 @@ class BoschBuderusDataUpdateCoordinator(
                 gateway_failure = True
                 break
 
+        self._close_cycle_reading(snapshots)
         self._log_bulk_server_errors(
             bulk_server_errors,
             answered={
@@ -3502,6 +3555,8 @@ class BoschBuderusDataUpdateCoordinator(
         )
         # A switched reading was requested once; afterwards its normal rate.
         self._urgent_reads -= attempted_paths
+        # Unless a write asked for it while the cycle gave way to it.
+        self._urgent_reads |= self._cycle_writes.urgent
         if self._icom_bulk is not None:
             # I1: halve once after a timeout; recover after good cycles.
             if cycle_timed_out:
@@ -4604,6 +4659,8 @@ class BoschBuderusDataUpdateCoordinator(
             fallback_reason = (
                 reasons.get(path, "batch_failure") if reasons else "batch_failure"
             )
+            await self._give_way_to_writes()
+            self._cycle_writes.requesting((path,))
             held_back = self._shared_pause_remaining() > 0
             try:
                 resource = await self.client.get_resource(
