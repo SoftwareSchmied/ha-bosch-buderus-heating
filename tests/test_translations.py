@@ -29,9 +29,11 @@ from custom_components.bosch_buderus_heating import (
 
 PACKAGE = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 TRANSLATIONS = PACKAGE / "translations"
-# W0: what a work package added in German and English only (W1 to W6); the
-# other languages follow in W7, which deletes these files.
+# What a work package added in German and English only; the other languages
+# follow in one translation step at the end, which deletes these files.
 PENDING = Path(__file__).parent / "translation_pending"
+# W<n> and P<nn>: a work package; M: the integration of the packages.
+PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}|M)\.json"
 DIALOGS = ("controls", "holiday")
 _PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 _LINK = re.compile(r"\]\(([^)]*)\)")
@@ -205,8 +207,7 @@ def test_pending_translations_name_existing_texts() -> None:
     built = code_texts()
     seen: set[str] = set()
     for path in sorted(PENDING.glob("*.json")):
-        # W<n>: a work package; M: the integration of the packages.
-        assert re.fullmatch(r"(?:W[0-9]|M)\.json", path.name), path.name
+        assert re.fullmatch(PENDING_FILE, path.name), path.name
         data = json.loads(path.read_text("utf-8"))
         assert data["package"] == path.stem
         for key in data.get("keys", ()):
@@ -217,6 +218,24 @@ def test_pending_translations_name_existing_texts() -> None:
             assert text in built, (path.name, text)
             assert f"text:{text}" not in seen, text
             seen.add(f"text:{text}")
+
+
+@pytest.mark.parametrize(
+    ("name", "allowed"),
+    [
+        ("P01.json", True),
+        ("P19.json", True),
+        ("W3.json", True),
+        ("M.json", True),
+        ("P1.json", False),
+        ("P100.json", False),
+        ("p01.json", False),
+        ("P01.yaml", False),
+        ("X01.json", False),
+    ],
+)
+def test_pending_files_are_named_after_their_package(name: str, allowed: bool) -> None:
+    assert bool(re.fullmatch(PENDING_FILE, name)) is allowed
 
 
 def test_pending_translations_are_missing_only_where_allowed() -> None:
