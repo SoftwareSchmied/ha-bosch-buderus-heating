@@ -15,7 +15,10 @@ remain authoritative.
 - **Active faults** counts the notifications represented by System fault and
   exposes bounded details in its `faults` attribute.
 - **Active notifications** counts every current warning, maintenance message,
-  fault, critical fault, and unknown notification.
+  fault, critical fault, and unknown notification. Its `faults` attribute
+  also lists the history entries the gateway reports, after the current ones
+  (see [current and history entries](#current-and-history-entries)), and
+  `history_count` counts them.
 - **System notifications** emits `appeared` and `resolved` events. It stays
   available during a cloud outage, because an event has no value that could
   be outdated, and without the cloud it reports the events of the local error
@@ -69,6 +72,31 @@ it keeps the link to the code search. Notifications stored by an earlier
 version take their new class with the first complete read, without a new
 event.
 
+### Current and history entries
+
+Some gateways also list notifications that have ended, marked with the field
+`act`: `A` is current, `H` is history. A history entry stays listed in the
+`faults` attribute of **Active notifications** with `state: history`, but it
+does not count in its state, does not turn on System fault, raises no event
+and does not show in the bell notification. A current notification that turns
+into a history entry raises one `resolved` event; one that is current again
+raises `appeared` again.
+
+- iCom gateways (KM200 and others): only `A` is current; any other value is
+  history.
+- Every other gateway except room controllers (K30, K40, WDDW2, water
+  softeners): `H` is history; `A` or no `act` is current. Any other value
+  stays current, and the entry carries `unknown_act` with the value as
+  reported (or `other` for a value that is no short text or number).
+- Room controllers: `act` is ignored; every entry is current.
+
+Each entry also names its display level as `display_level`: `user` (8),
+`installer` (4), `expert` (2), `hidden` (0) or `unknown` (missing or another
+value). The display level is information only and never hides a
+notification. The diagnostics count the history entries under `history` and
+the current notifications below the user's level under
+`below_user_display_level`, on every gateway.
+
 ### Display levels on room controllers
 
 *Expected, untested.* A notification carries a display level: 8 is meant for
@@ -103,6 +131,8 @@ Open the **Active faults** entity (German: "Aktive Störungen") and expand
 | `summary` | Short description for verified codes; otherwise the kind of message with its code, such as "Unknown fault (code …)" or "Maintenance message (code …)", without an invented explanation |
 | `first_seen` | When Home Assistant first saw the fault |
 | `occurred_at`, `time_source` | Time reported by the system, if any, and where the time comes from |
+| `display_level`, `state` | Display level (`user`, `installer`, `expert`, `hidden`, `unknown`) and `active` or `history` |
+| `class_unknown`, `unknown_act` | Only when set: no usable class (a marked warning), an unknown `act` value |
 
 `status` repeats the summary of the first entry. **Active notifications** has
 the same attribute for all current notifications, including warnings and

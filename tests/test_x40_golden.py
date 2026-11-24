@@ -435,6 +435,31 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Live values in the fast batch.",
     ),
+    # P01.2: the active notifications sensor counts its history entries.
+    GoldenException(
+        "P01.2",
+        frozenset(
+            {
+                "k40_own_cloud",
+                "k40_cloud",
+                "k40_cloud_local",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_ct200",
+            }
+        ),
+        (
+            Allow(
+                "new_attribute",
+                r"gateway-one:active_notifications",
+                name="history_count",
+                after=0,
+                platform="sensor",
+            ),
+        ),
+        "The active notifications sensor lists history entries and counts them.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

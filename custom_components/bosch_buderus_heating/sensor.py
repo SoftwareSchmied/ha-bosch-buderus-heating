@@ -1147,13 +1147,15 @@ class BoschBuderusActiveNotificationsSensor(_BoschBuderusFaultCountSensor):
 
     @property
     def extra_state_attributes(self) -> dict[str, object]:
-        notifications = self.coordinator.faults.active
-        counts = Counter(item.severity.value for item in notifications)
+        tracker = self.coordinator.faults
+        counts = Counter(item.severity.value for item in tracker.active)
         return {
+            # P01.2: the history entries are listed after the current ones.
             **_fault_list_attributes(
-                notifications, self.coordinator.hass.config.language
+                tracker.listed, self.coordinator.hass.config.language
             ),
             "severity_counts": dict(sorted(counts.items())),
+            "history_count": len(tracker.history),
         }
 
 
@@ -1180,15 +1182,20 @@ def _fault_list_attributes(
                     if (url := fault_code_search_url(fault)) is not None
                     else {}
                 ),
+                # P01.2: who the gateway shows it to, and current or history.
+                "display_level": fault.display_level,
+                "state": "history" if fault.history else "active",
                 # U-02: a warning only because its class is unknown.
                 **({"class_unknown": True} if fault.class_unknown else {}),
+                # U-03: an unknown activity flag of a current entry.
+                **({"unknown_act": fault.unknown_act} if fault.unknown_act else {}),
             }
             for fault in visible
         ],
         "truncated": len(faults) > len(visible),
         "status": (
-            fault_summary(faults[0], language)
-            if faults
+            fault_summary(current, language)
+            if (current := next((item for item in faults if not item.history), None))
             else no_active_faults_label(language)
         ),
     }

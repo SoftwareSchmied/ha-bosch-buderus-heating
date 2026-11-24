@@ -2505,3 +2505,56 @@ async def test_platform_reads_icom_temperatures_without_a_unit_in_celsius(
     coordinator.async_update_listeners()
     await hass.async_block_till_done()
     assert unit_of(supply.path) == UnitOfTemperature.CELSIUS
+
+
+def test_the_notification_list_marks_history_and_display_levels(
+    hass: HomeAssistant,
+) -> None:
+    """P01.2: history entries are listed after the current ones, marked, and
+    counted apart; the state counts the current ones only."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type="K40"), entry
+    )
+    coordinator.last_update_success = True
+    resource = Resource(
+        path="/notifications",
+        values=(
+            {"ccd": "4712", "fc": "3", "dlv": "4", "act": "H"},
+            {"ccd": "5100", "fc": "15", "dlv": "8", "act": "X"},
+        ),
+    )
+    coordinator.faults.process_resources({resource.path: resource})
+    notifications = BoschBuderusActiveNotificationsSensor(coordinator)
+    faults = BoschBuderusActiveFaultsSensor(coordinator)
+    assert notifications.native_value == 1
+    assert faults.native_value == 0
+    attributes = notifications.extra_state_attributes
+    assert attributes["history_count"] == 1
+    assert attributes["severity_counts"] == {"warning": 1}
+    current, history = attributes["faults"]
+    assert (current["code"], current["state"], current["display_level"]) == (
+        "5100",
+        "active",
+        "user",
+    )
+    assert current["unknown_act"] == "X"
+    assert (history["code"], history["state"], history["display_level"]) == (
+        "4712",
+        "history",
+        "installer",
+    )
+    assert "unknown_act" not in history
+    assert attributes["status"] == "Warning (code 5100)"
+    # Only history: no current notification is named.
+    only_history = Resource(
+        path="/notifications",
+        values=({"ccd": "4712", "fc": "3", "dlv": "4", "act": "H"},),
+    )
+    coordinator.faults.process_resources({only_history.path: only_history})
+    coordinator.faults.process_resources({only_history.path: only_history})
+    attributes = notifications.extra_state_attributes
+    assert notifications.native_value == 0
+    assert attributes["status"] == "No active faults"
+    assert [item["state"] for item in attributes["faults"]] == ["history"]

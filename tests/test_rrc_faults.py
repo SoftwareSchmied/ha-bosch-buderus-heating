@@ -183,3 +183,19 @@ def test_a_time_without_a_zone_is_local_time(raw: str, expected: datetime) -> No
     finally:
         dt_util.set_default_time_zone(previous)
     assert fault.occurred_at == expected
+
+
+def test_below_the_user_level_counts_every_class(hass: HomeAssistant) -> None:
+    """P01.2: also a maintenance message below the user's level is counted."""
+    tracker = FaultTracker(hass, "entry", "gateway")
+    tracker.room_controller = True
+    notifications = as_value(
+        {"ccd": 1870, "dcd": "A84", "fc": 18, "dlv": 4},
+        {"ccd": 1880, "dcd": "A84", "fc": 21, "dlv": 2},
+        {"ccd": 207, "dcd": "H07", "fc": 4, "dlv": 8},
+    )
+    tracker.process_resources({notifications.path: notifications})
+    diagnostics = tracker.diagnostics()
+    assert diagnostics["below_user_display_level"] == 2
+    assert diagnostics["history"] == 0
+    assert [item.code for item in tracker.active_faults] == ["207"]

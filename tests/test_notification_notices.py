@@ -220,3 +220,24 @@ async def test_switching_the_option_applies_at_once(hass: HomeAssistant, bell) -
     await hass.async_block_till_done()
     # Removed, not turned into a "changed classification" message.
     assert _shown(hass, entry) is None
+
+
+async def test_a_history_entry_never_reaches_the_bell(
+    hass: HomeAssistant, bell
+) -> None:
+    """P01.2: a fault that becomes a history entry ends in the bell, and a
+    history entry alone shows nothing."""
+    entry, coordinator, manager = await bell(notices=True)
+    await manager.async_start()
+    _apply(coordinator.faults)
+    _apply(coordinator.faults, {**FAULT, "act": "H"}, when=NOW + timedelta(minutes=1))
+    await hass.async_block_till_done()
+    assert _shown(hass, entry) is None
+    _apply(coordinator.faults, {**FAULT, "act": "A"}, when=NOW + timedelta(minutes=2))
+    await hass.async_block_till_done()
+    assert "Active faults: 1" in _shown(hass, entry)["message"]
+    _apply(coordinator.faults, {**FAULT, "act": "H"}, when=NOW + timedelta(minutes=3))
+    await hass.async_block_till_done()
+    message = _shown(hass, entry)["message"]
+    assert "Active faults: 1" not in message
+    assert "6249" in message
