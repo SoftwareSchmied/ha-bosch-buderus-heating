@@ -53,7 +53,7 @@ from .pointt import (
     Resource,
     WriteValidationError,
 )
-from .pointt.const import DEFAULT_TOTAL_TIMEOUT
+from .pointt.const import WRITE_TOTAL_TIMEOUT
 from .pointt.exceptions import RateLimited, SourceStopped
 from .switch_program_edit import edit_issue
 from .switch_program_service import (
@@ -100,12 +100,10 @@ READ_BACK_DELAYS: Final = RRC_READ_BACK_DELAYS
 # A write waits so long for a running poll, then is reported busy unsent.
 WRITE_LOCK_TIMEOUT: Final = 60.0
 # The fresh reading, the PUT and the read-back of one action.
-WRITE_DEADLINE_SECONDS: Final = 2 * DEFAULT_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
+WRITE_DEADLINE_SECONDS: Final = 2 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
 # A program change reads the program and its configuration, reads the program
 # once more right before the PUT, then sends and reads back.
-PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * DEFAULT_TOTAL_TIMEOUT + sum(
-    READ_BACK_DELAYS
-)
+PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_DELAYS)
 
 
 def is_aircon_gateway(gateway: Gateway | None) -> bool:

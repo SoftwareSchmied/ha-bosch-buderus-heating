@@ -2,7 +2,7 @@
 
 The cloud passes every request of an iCom gateway on to the gateway, and
 these gateways answer more slowly than the newer ones. During an outage a
-request takes the full 30 s and then fails; the cloud counts it for its rate
+read takes its full 60 s and then fails; the cloud counts it for its rate
 limit all the same. This module holds the rules that apply only to gateways
 whose reported device type is ``icom``; every other gateway keeps its
 behaviour:

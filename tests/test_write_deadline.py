@@ -531,3 +531,279 @@ def _span():
     from datetime import UTC
 
     return datetime(2000, 1, 1, tzinfo=UTC), datetime(2100, 1, 1, tzinfo=UTC)
+
+
+# U-07: a polling cycle lets a waiting write go first between two requests.
+
+POLLED = tuple(f"/system/sensors/temperatures/synthetic{n:02}" for n in range(40))
+
+
+def _polling_write_plant(hass, *, slow_first=True):
+    """A climate whose coordinator polls two batches; the first one hangs
+    until released, every request is logged in order."""
+    from datetime import UTC
+
+    from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
+    from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+    from tests.test_coordinator import _resource
+
+    _, coordinator, entity = setup(hass)
+    cloud = Cloud(coordinator)
+    for path in POLLED:
+        resource = _resource(path, 1.0)
+        coordinator.resources[path] = resource
+        coordinator.data[path] = ResourceSnapshot(resource, True, datetime.now(UTC))
+        cloud.state[path] = replace(resource, value=2.0)
+    coordinator._paths_by_group = {PollGroup.FAST: POLLED}
+    log: list[tuple[str, object]] = []
+    entered = asyncio.Event()
+    release = asyncio.Event()
+    if not slow_first:
+        release.set()
+    bulk, get, put = cloud.bulk, cloud.get, cloud.put
+
+    async def logged_bulk(gateway, paths, **kwargs):
+        log.append(("bulk", tuple(paths)))
+        if paths[0] == POLLED[0]:
+            entered.set()
+            await release.wait()
+        return await bulk(gateway, paths, **kwargs)
+
+    async def logged_get(gateway, path, **kwargs):
+        log.append(("get", path))
+        return await get(gateway, path, **kwargs)
+
+    async def logged_put(gateway, path, value):
+        log.append(("put", path))
+        return await put(gateway, path, value)
+
+    coordinator.client.get_resources_bulk.side_effect = logged_bulk
+    coordinator.client.get_resource.side_effect = logged_get
+    coordinator.client.put_resource_value.side_effect = logged_put
+    return coordinator, entity, cloud, log, entered, release
+
+
+async def _settle(rounds: int = 20) -> None:
+    for _ in range(rounds):
+        await asyncio.sleep(0)
+
+
+async def test_a_write_goes_first_between_two_batches_of_a_cycle(hass):
+    coordinator, entity, cloud, log, entered, release = _polling_write_plant(hass)
+    cycle = asyncio.create_task(coordinator.async_refresh())
+    await entered.wait()
+    write = asyncio.create_task(entity.async_set_temperature(temperature=20.5))
+    await _settle()
+    # The write waits for the batch on its way, nothing of it was sent yet.
+    assert coordinator._poll_yield.writes_waiting == 1
+    assert cloud.puts == []
+    release.set()
+    await write
+    await cycle
+    kinds = [kind for kind, _ in log]
+    first, second = (
+        index
+        for index, (kind, paths) in enumerate(log)
+        if kind == "bulk" and paths[0] in POLLED
+    )
+    # The first batch, then the whole write (its fresh read, one PUT, the
+    # read-back), then the rest of the cycle.
+    assert first == 0 and second == len(log) - 1
+    assert kinds[first + 1 : second].count("put") == 1
+    assert ("put", TARGET) in log[first + 1 : second]
+    assert ("get", TARGET) in log[log.index(("put", TARGET)) :]
+    assert cloud.puts == [(TARGET, 20.5)]
+    assert coordinator.last_update_success
+    # The cycle read every batch and keeps what the write confirmed.
+    assert all(coordinator.data[path].resource.value == 2.0 for path in POLLED)
+    assert coordinator.data[TARGET].resource.value == 20.5
+    assert coordinator.data[TARGET].freshness is Freshness.FRESH
+    assert not coordinator._update_lock.locked()
+
+
+async def test_a_write_never_waits_for_the_whole_cycle(hass):
+    """Five slow batches take longer than the write may wait for the lock;
+    the write waits for one batch only and is never reported busy."""
+    coordinator, entity, cloud, log, _entered, _release = _polling_write_plant(
+        hass, slow_first=False
+    )
+    bulk = coordinator.client.get_resources_bulk.side_effect
+    started = asyncio.Event()
+
+    async def slow(gateway, paths, **kwargs):
+        if paths[0] in POLLED:
+            started.set()
+            await asyncio.sleep(0.1)
+        return await bulk(gateway, paths, **kwargs)
+
+    coordinator.client.get_resources_bulk.side_effect = slow
+    with (
+        patch.object(coordinator_module, "MAX_BULK_PATHS", 8),
+        patch.object(
+            coordinator_module,
+            "WRITE_LOCK_TIMEOUT",
+            coordinator_module.timedelta(seconds=0.25),
+        ),
+    ):
+        cycle = asyncio.create_task(coordinator.async_refresh())
+        await started.wait()
+        await entity.async_set_temperature(temperature=20.5)
+        await cycle
+    assert cloud.puts == [(TARGET, 20.5)]
+    batches = [paths for kind, paths in log if kind == "bulk" and paths[0] in POLLED]
+    assert len(batches) == 5
+    assert coordinator.data[TARGET].resource.value == 20.5
+
+
+async def test_a_reading_requested_before_a_write_is_not_published_over_it(hass):
+    """The write runs before the cycle reads a failed item of a batch again;
+    the batch's older reading of the written setting is not shown."""
+    from custom_components.bosch_buderus_heating.pointt import BatchItemResult
+    from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+
+    coordinator, entity, cloud, log, _entered, _release = _polling_write_plant(
+        hass, slow_first=False
+    )
+    coordinator._paths_by_group = {PollGroup.FAST: (TARGET, POLLED[0])}
+    old = cloud.state[TARGET]
+    in_flight = asyncio.Event()
+    answer = asyncio.Event()
+
+    async def bulk(gateway, paths, **kwargs):
+        log.append(("bulk", tuple(paths)))
+        if POLLED[0] in paths:
+            in_flight.set()
+            await answer.wait()
+            # The setting answers (old value), the other item with a 5xx.
+            return (
+                BatchItemResult(gateway, TARGET, 200, resource=old),
+                BatchItemResult(gateway, POLLED[0], 500),
+            )
+        return await cloud.bulk(gateway, paths, **kwargs)
+
+    coordinator.client.get_resources_bulk.side_effect = bulk
+    cycle = asyncio.create_task(coordinator.async_refresh())
+    await in_flight.wait()
+    write = asyncio.create_task(entity.async_set_temperature(temperature=20.5))
+    await _settle()
+    answer.set()
+    await write
+    await cycle
+    assert cloud.puts == [(TARGET, 20.5)]
+    # The write ran between the batch and the single read of its failed item.
+    single = log.index(("get", POLLED[0]))
+    assert log.index(("put", TARGET)) < single
+    # The batch answered 19 before the write; the write's 20.5 stays.
+    assert coordinator.data[TARGET].resource.value == 20.5
+    assert coordinator.data[TARGET].freshness is Freshness.FRESH
+    assert coordinator.resources[TARGET].value == 20.5
+    assert coordinator.data[POLLED[0]].resource.value == 2.0
+
+
+async def test_without_a_waiting_write_the_cycle_is_unchanged(hass):
+    coordinator, _entity, _cloud, log, _entered, _release = _polling_write_plant(
+        hass, slow_first=False
+    )
+    await coordinator.async_refresh()
+    assert log == [("bulk", POLLED[:30]), ("bulk", POLLED[30:])]
+    assert coordinator._cycle_writes.turns == 0
+
+
+async def test_a_cycle_cancelled_while_it_gives_way_releases_nothing(hass):
+    coordinator, _entity, _cloud, _log, entered, release = _polling_write_plant(hass)
+    cycle = asyncio.create_task(coordinator.async_refresh())
+    await entered.wait()
+    hold = asyncio.Event()
+
+    async def held_write():
+        async with coordinator._write_transaction():
+            hold.set()
+            await asyncio.sleep(0.05)
+
+    write = asyncio.create_task(held_write())
+    await _settle()
+    release.set()
+    await hold.wait()
+    # The write holds the lock now; the cycle waits for it and is stopped.
+    cycle.cancel()
+    await asyncio.gather(cycle, return_exceptions=True)
+    await write
+    assert not coordinator._update_lock.locked()
+    # The next transaction gets the lock at once.
+    async with coordinator._write_transaction():
+        assert coordinator._update_lock.locked()
+    assert not coordinator._update_lock.locked()
+
+
+def test_the_write_lock_outlasts_one_read() -> None:
+    from custom_components.bosch_buderus_heating.pointt.const import (
+        READ_TOTAL_TIMEOUT,
+    )
+
+    assert coordinator_module.WRITE_LOCK_TIMEOUT.total_seconds() > READ_TOTAL_TIMEOUT
+    assert (
+        coordinator_module.WRITE_LOCK_TIMEOUT
+        > coordinator_module.WRITE_TRANSACTION_DEADLINE
+    )
+
+
+async def test_the_time_of_a_write_does_not_count_against_the_cycle_budget(hass):
+    from tests.test_poll_cycle_limits import Clock
+
+    coordinator, entity, cloud, log, entered, release = _polling_write_plant(hass)
+    clock = Clock()
+    put = coordinator.client.put_resource_value.side_effect
+
+    async def slow_put(gateway, path, value):
+        # The write takes most of a minute on a slow cloud.
+        clock.now += 55.0
+        return await put(gateway, path, value)
+
+    coordinator.client.put_resource_value.side_effect = slow_put
+    with patch.object(coordinator_module, "monotonic", clock):
+        cycle = asyncio.create_task(coordinator.async_refresh())
+        await entered.wait()
+        write = asyncio.create_task(entity.async_set_temperature(temperature=20.5))
+        await _settle()
+        release.set()
+        await write
+        await cycle
+    assert cloud.puts == [(TARGET, 20.5)]
+    # The cycle read its second batch after the write: not over budget.
+    assert [paths for kind, paths in log if kind == "bulk" and paths[0] in POLLED] == [
+        POLLED[:30],
+        POLLED[30:],
+    ]
+    assert coordinator._cycles_over_budget == 0
+
+
+async def test_a_read_a_write_asks_for_while_the_cycle_waits_stays_due(hass):
+    """A write that wants a reading soon (an unconfirmed room controller
+    change) keeps that wish, even if the cycle read the path before it."""
+    coordinator, _entity, _cloud, _log, entered, release = _polling_write_plant(hass)
+    cycle = asyncio.create_task(coordinator.async_refresh())
+    await entered.wait()
+
+    async def write_wanting_a_read():
+        async with coordinator._write_transaction():
+            coordinator._read_soon_after_write(POLLED[0])
+
+    write = asyncio.create_task(write_wanting_a_read())
+    await _settle()
+    release.set()
+    await write
+    await cycle
+    assert POLLED[0] in coordinator._urgent_reads
+
+
+async def test_requests_of_a_write_get_the_write_timeout() -> None:
+    """P03.1: the reads of a write transaction (fresh reads, read-backs) get
+    the write limit and at most the time left."""
+    from custom_components.bosch_buderus_heating.pointt import transport
+
+    assert transport.request_timeout("GET", "gateways/g/resource/x").total == 60.0
+    with write_window.send_window(45.0):
+        assert transport.request_timeout("GET", "gateways/g/resource/x").total == 30.0
+    with write_window.send_window(12.0):
+        assert transport.request_timeout("POST", "bulk").total <= 12.0
+    assert transport.request_timeout("POST", "bulk").total == 60.0

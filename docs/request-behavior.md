@@ -304,8 +304,27 @@ checks value, limits, options and the in use, available and writable flags
 against that reading. If the live reading fails or differs, nothing is sent.
 That is one additional read per write unless the write already reads fresh.
 
-A write waits at most 60 seconds for a running poll or another write of its
-gateway; after that it sends nothing and says so. Since 0.9.0-alpha.6 a write
+Since 0.9.3-beta.7 a cloud read (a single read or a batch) waits up to 60
+seconds for its answer; slow but successful answers of almost 30 seconds
+occur, and the earlier limit of 30 seconds lost them. A write request keeps 30
+seconds: its read-back tells whether a slow write took effect. Inside a write
+(its fresh reads and read-backs) every request gets 30 seconds, and at most the
+time the write has left. The sign-in keeps 90 seconds. The diagnostics list
+these limits under the request metrics (`timeouts_seconds`). A hanging cloud
+makes a failed cycle and an outage of an iCom gateway correspondingly longer.
+
+A polling cycle lets a waiting write go first: before each of its requests (a
+batch, a single read, or a repeated attempt after a timeout or a server error)
+it hands the gateway to the writes waiting for it, which then read fresh, send
+their one request and read back as usual, and reads on afterwards. A write
+therefore waits at most for the one request that is running instead of the
+whole cycle, and a running cycle no longer reports it as busy. The time of such
+a write does not count against the cycle's 50-second budget; without a waiting
+write a cycle sends the same requests in the same order as before. A reading
+the cycle requested before such a write is never shown over what the write
+published. A write waits at most 75 seconds for the gateway (a running read of
+up to 60 seconds, another write, or a discovery or rescan, which does not give
+way); after that it sends nothing and says so. Since 0.9.0-alpha.6 a write
 that has started also has an overall deadline of 60 seconds (180 seconds for a
 holiday change, which may send up to five values) for its fresh reads, its
 requests and the read-backs. A gateway that is read back more slowly gets
@@ -313,7 +332,7 @@ correspondingly longer, at least its read-back waits plus 30 seconds per step,
 so a healthy change is never cut short. With a
 slow cloud it then no longer holds the polling of its gateway and the calling
 automation for minutes. Right before each request the integration checks the
-time left: if it no longer covers the request timeout (30 seconds) and the
+time left: if it no longer covers the write timeout (30 seconds) and the
 read-back waits, the request is not sent and the change is reported as busy,
 so it can simply be tried again; a slow check before it thus never cuts a
 request off while it is sent. A change stopped before its request went out
@@ -530,8 +549,19 @@ Wert, Grenzen, Optionen sowie die Kennzeichen „in Benutzung“, „verfügbar�
 ab, wird nichts gesendet. Das ist eine zusätzliche Lesung je Schreibvorgang,
 sofern der Vorgang nicht ohnehin frisch liest.
 
-Ein Schreibvorgang wartet höchstens 60 Sekunden auf eine laufende Abfrage und
-sendet sonst nichts. Seit 0.9.0-alpha.6 hat ein begonnener Schreibvorgang
+Seit 0.9.3-beta.7 wartet eine Leseanfrage an die Cloud (Einzelabruf oder
+Paket) bis zu 60 Sekunden auf die Antwort; langsame, aber erfolgreiche
+Antworten von fast 30 Sekunden kommen vor. Eine Schreibanfrage behält 30
+Sekunden, das Zurücklesen klärt, ob sie gewirkt hat. Innerhalb eines
+Schreibvorgangs (frische Prüfung, Zurücklesen) gelten für jede Anfrage 30
+Sekunden, höchstens die verbleibende Zeit des Vorgangs. Die Anmeldung behält 90
+Sekunden. Ein laufender Abfragezyklus lässt einem wartenden Schreibvorgang vor
+jeder seiner Anfragen den Vortritt und liest danach weiter; ein
+Schreibvorgang wartet so höchstens auf die gerade laufende Anfrage statt auf den
+ganzen Zyklus. Ohne wartenden Schreibvorgang sendet der Zyklus dieselben
+Anfragen in derselben Reihenfolge wie bisher. Ein Schreibvorgang wartet
+höchstens 75 Sekunden auf das Gateway und sendet sonst nichts. Seit
+0.9.0-alpha.6 hat ein begonnener Schreibvorgang
 außerdem eine Gesamtfrist von 60 Sekunden (Urlaubsänderungen mit bis zu fünf
 Werten 180 Sekunden) für die frische Prüfung, die Anfragen und das
 Zurücklesen. Bei einem Gateway mit längeren Rücklesezeiten verlängert sie sich
