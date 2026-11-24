@@ -1238,3 +1238,106 @@ async def test_a_repeated_read_attempt_lets_a_waiting_write_go_first() -> None:
         events.clear()
         await client.get_resource("gateway", "/system/x")
         assert events == ["request", "request"]
+
+
+# P03.2: HTTP 408 and 499 are no answer in time: a read is repeated once, a
+# write never; its read-back decides.
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_no_answer_in_time_repeats_a_read_once(status: int) -> None:
+    from custom_components.bosch_buderus_heating.pointt import ServerTimeout
+
+    answers: list[int] = [status, 200, status, status]
+    calls = 0
+
+    async def flaky(request: web.Request) -> web.Response:
+        nonlocal calls
+        calls += 1
+        answer = answers.pop(0)
+        if answer != 200:
+            return web.Response(status=answer)
+        return web.json_response({"id": "/system/x", "value": 4})
+
+    async with (
+        serve([("GET", "/gateways/{id}/resource/{tail:.*}", flaky)]) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(
+            session,
+            "synthetic",
+            base_url=url,
+            retry_policy=RetryPolicy(base_delay=0.0, maximum_delay=0.0),
+        )
+        assert (await client.get_resource("gateway", "/system/x")).value == 4
+        assert calls == 2
+        with pytest.raises(ServerTimeout) as raised:
+            await client.get_resource("gateway", "/system/x")
+        assert calls == 4
+        assert raised.value.status == status
+        snapshot = client.metrics.snapshot()
+        assert snapshot["outcomes"] == {"success": 1, "timeout": 3}
+        assert snapshot["retry_attempts"] == 2
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_a_write_without_an_answer_in_time_is_read_back_not_resent(
+    status: int,
+) -> None:
+    from custom_components.bosch_buderus_heating.pointt import (
+        Resource,
+        ResourceMetadata,
+    )
+    from custom_components.bosch_buderus_heating.writes import (
+        HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+        WriteService,
+    )
+
+    path = "/heatingCircuits/hc1/operationMode"
+    state = {"value": "auto"}
+    puts = 0
+
+    async def put(request: web.Request) -> web.Response:
+        nonlocal puts
+        puts += 1
+        state["value"] = (await request.json())["value"]
+        return web.Response(status=status)
+
+    async def get(request: web.Request) -> web.Response:
+        return web.json_response(
+            {
+                "id": path,
+                "type": "stringValue",
+                "value": state["value"],
+                "allowedValues": ["auto", "manual"],
+                "writeable": 1,
+            }
+        )
+
+    async with (
+        serve(
+            [
+                ("PUT", "/gateways/{id}/resource/{tail:.*}", put),
+                ("GET", "/gateways/{id}/resource/{tail:.*}", get),
+            ]
+        ) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(session, "synthetic", base_url=url)
+        service = WriteService(client, sleep=AsyncMock())
+        current = Resource(
+            path,
+            value="auto",
+            has_value=True,
+            metadata=ResourceMetadata(
+                resource_type="stringValue",
+                allowed_values=("auto", "manual"),
+                writable=True,
+            ),
+        )
+        result = await service.async_write_enum(
+            "gateway", current, "manual", HEATING_CIRCUIT_OPERATION_MODE_POLICY
+        )
+        assert result.resource.value == "manual"
+        assert result.put_timed_out
+        assert puts == 1

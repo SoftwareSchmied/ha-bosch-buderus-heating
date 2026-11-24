@@ -522,3 +522,29 @@ def test_gateway_list_without_any_readable_entry_is_invalid(payload) -> None:
 
 def test_empty_gateway_list_is_a_valid_answer() -> None:
     assert parse_gateway_list([]) == ((), 0)
+
+
+@pytest.mark.parametrize(
+    ("server", "gateway", "reason"),
+    [
+        (408, None, "item_408"),
+        (499, None, "item_499"),
+        (200, 408, "item_408"),
+        (200, 499, "item_499"),
+        (409, None, None),
+        (404, None, None),
+        (503, None, "server_5xx"),
+    ],
+)
+def test_items_without_an_answer_in_time_are_read_again(server, gateway, reason):
+    """P03.2: a bulk item with HTTP 408 or 499 is read once more by itself."""
+    item: dict[str, object] = {"resourcePath": "/system/x", "serverStatus": server}
+    if gateway is not None:
+        item["gatewayResponse"] = {"status": gateway, "payload": {}}
+    (result,) = parse_batch_response(
+        [{"gatewayId": "gateway", "resourcePaths": [item]}],
+        gateway_id="gateway",
+        requested_paths=("/system/x",),
+    )
+    assert result.resource is None
+    assert result.fallback_reason == reason

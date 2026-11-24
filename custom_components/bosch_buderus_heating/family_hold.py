@@ -24,12 +24,12 @@ from .cloud_hold import CloudHold
 
 def explicit_refusal(status: object) -> bool:
     """A client error of the cloud (403, 404 ...) answers the request; it is
-    no blip and never held. 408 and 429 are no refusal."""
+    no blip and never held. 408, 429 and 499 are no refusal."""
     return (
         isinstance(status, int)
         and not isinstance(status, bool)
         and 400 <= status < 500
-        and status not in (408, 429)
+        and status not in (408, 429, 499)
     )
 
 

@@ -39,6 +39,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     AuthenticationError,
     RateLimited,
     RequestTimeout,
+    ServerTimeout,
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.wallbox_entities import (
@@ -448,8 +449,8 @@ async def test_air_conditioner_entities_hold_three_failed_cycles(
 
 @pytest.mark.parametrize(
     "error",
-    [BLIP, RequestTimeout(), RateLimited(30)],
-    ids=["server_error", "timeout", "rate_limited"],
+    [BLIP, RequestTimeout(), RateLimited(30), ServerTimeout(408), ServerTimeout(499)],
+    ids=["server_error", "timeout", "rate_limited", "http_408", "http_499"],
 )
 async def test_air_conditioner_holds_every_kind_of_blip(
     hass: HomeAssistant, error: Exception
@@ -469,6 +470,20 @@ async def test_air_conditioner_with_only_server_errors_in_the_answer_is_held(
     unit.status.update(dict.fromkeys((*POLL_PATHS, *coordinator._program_paths()), 503))
     await coordinator.async_refresh()
     assert coordinator.error == "no_reading"
+    assert not coordinator.last_update_success and climate.available
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_air_conditioner_without_an_answer_in_time_is_held(
+    hass: HomeAssistant, status: int
+) -> None:
+    """P03.2: items the cloud got no answer for in time are no refusal."""
+    coordinator, unit, _ = await make_coordinator(hass)
+    climate = _climate(hass, coordinator)
+    unit.status.update(
+        dict.fromkeys((*POLL_PATHS, *coordinator._program_paths()), status)
+    )
+    await coordinator.async_refresh()
     assert not coordinator.last_update_success and climate.available
 
 
@@ -656,7 +671,9 @@ async def test_wallbox_hold_ends_by_time(hass: HomeAssistant) -> None:
 
 
 @pytest.mark.parametrize(
-    "error", [RequestTimeout(), RateLimited(30)], ids=["timeout", "rate_limited"]
+    "error",
+    [RequestTimeout(), RateLimited(30), ServerTimeout(499)],
+    ids=["timeout", "rate_limited", "http_499"],
 )
 async def test_wallbox_holds_every_kind_of_blip(
     hass: HomeAssistant, error: Exception

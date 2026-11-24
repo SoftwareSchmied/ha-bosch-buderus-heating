@@ -253,25 +253,46 @@ NO_ANSWER_PREFIX = "no_answer_"
 # good value stays displayed within its validity limit. Explicit answers for
 # the reading (403/404/406 and other client errors, invalid data, unconfirmed
 # writes, a stopped source) end it until the next successful read.
-_TRANSIENT_FAILURES = frozenset({"poll_deferred", "http_401", "http_429"})
+_TRANSIENT_FAILURES = frozenset(
+    {"poll_deferred", "http_401", "http_408", "http_429", "http_499"}
+)
+# P03.2: client errors that are no answer for the reading: authorization, a
+# rate limit and no answer in time on the cloud side (408, 499).
+_NO_ANSWER_STATUSES = frozenset({401, 408, 429, 499})
+# P03.2 (S-12): a 409 answer for a value of the variable tariff keeps its last
+# value, as a missing answer does; elsewhere 409 stays an explicit answer.
+_HELD_CONFLICT_PATH = re.compile(r"^/system/variableTariff/")
 
 
-def _explicit_client_error(status: int | None) -> bool:
-    """A client error for the reading, except authorization and rate limits."""
-    return status is not None and 400 <= status < 500 and status not in (401, 429)
+def _explicit_client_error(status: int | None, path: str | None = None) -> bool:
+    """A client error for the reading, except authorization, rate limits, no
+    answer in time and a conflict of the variable tariff."""
+    return (
+        status is not None
+        and 400 <= status < 500
+        and status not in _NO_ANSWER_STATUSES
+        and not (
+            status == 409
+            and path is not None
+            and _HELD_CONFLICT_PATH.match(path) is not None
+        )
+    )
 
 
 def _no_answer(result: BatchItemResult, *, whole_request: bool) -> bool:
     """Return whether a failed result says nothing about the reading itself."""
     error = result.error
-    if _explicit_client_error(result.status):
+    status = result.status
+    if _explicit_client_error(status, result.path):
         return False
     if whole_request or isinstance(
         error, (ResourceOmitted, TransportError, AuthenticationError)
     ):
         return True
-    status = result.status
-    return status is not None and (status in (401, 429) or 500 <= status <= 599)
+    return status is not None and (
+        400 <= status < 500  # no explicit refusal (see above)
+        or 500 <= status <= 599
+    )
 
 
 def _transient_failure(category: str | None) -> bool:
@@ -3535,14 +3556,16 @@ class BoschBuderusDataUpdateCoordinator(
             answered={
                 result.path
                 for result in cycle_results
-                if result.resource is not None or _explicit_client_error(result.status)
+                if result.resource is not None
+                or _explicit_client_error(result.status, result.path)
             },
         )
         if attempted_faults := fault_sources & attempted_paths:
             answered = {
                 result.path
                 for result in cycle_results
-                if result.resource is not None or _explicit_client_error(result.status)
+                if result.resource is not None
+                or _explicit_client_error(result.status, result.path)
             }
             # Read in the cycle that answered again: done, whatever the
             # result (a slow source is paused, others keep their cadence).
@@ -4695,7 +4718,8 @@ class BoschBuderusDataUpdateCoordinator(
                     and not isinstance(err, ResourceOmitted)
                 ) or _explicit_client_error(status):
                     # Invalid data or a client error for this very reading ends
-                    # it; _apply_results records the capability result.
+                    # it; _apply_results records the capability result (and
+                    # keeps a 409 of the variable tariff, P03.2).
                     results.append(
                         BatchItemResult(
                             gateway_id=self.gateway.gateway_id,
@@ -4975,7 +4999,8 @@ class BoschBuderusDataUpdateCoordinator(
         answered = {
             item.path
             for item in single_reads
-            if item.resource is not None or _explicit_client_error(item.status)
+            if item.resource is not None
+            or _explicit_client_error(item.status, item.path)
         }
         until = now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
         for item in results:

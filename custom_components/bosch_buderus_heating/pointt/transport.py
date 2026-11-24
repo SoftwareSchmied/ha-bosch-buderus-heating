@@ -40,6 +40,7 @@ from .exceptions import (
     ResourceNotAcceptable,
     ResourceNotFound,
     ResourcePreconditionRequired,
+    ServerTimeout,
     ServiceUnavailable,
     TransportError,
     UnexpectedHttpStatus,
@@ -81,6 +82,10 @@ def _rate_limited(status: int, headers: Mapping[str, str], path: str) -> PointTE
     return RateLimited(parse_retry_after(headers.get("Retry-After"), now=time()))
 
 
+def _server_timeout(status: int, headers: Mapping[str, str], path: str) -> PointTError:
+    return ServerTimeout(status)
+
+
 HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
     401: _access_token_rejected,
     403: _resource_error(ResourceForbidden),
@@ -88,6 +93,9 @@ HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
     406: _resource_error(ResourceNotAcceptable),
     428: _resource_error(ResourcePreconditionRequired),
     429: _rate_limited,
+    # P03.2: no answer in time on the cloud side; a read is repeated once.
+    408: _server_timeout,
+    499: _server_timeout,
 }
 
 
