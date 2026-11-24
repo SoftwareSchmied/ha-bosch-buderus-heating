@@ -452,7 +452,9 @@ def test_a_k40_tracker_keeps_counting_installer_levels(hass: HomeAssistant) -> N
     # Class 4 locks at every display level (B-19).
     assert fault.severity is FaultSeverity.FAULT
     assert fault.pointt_class == "locking"
-    assert "below_user_display_level" not in tracker.diagnostics()
+    # P01.2: listed below the user's level on every gateway, still a fault.
+    assert tracker.diagnostics()["below_user_display_level"] == 1
+    assert fault.display_level == "expert"
 
 
 async def test_a_room_controller_lists_but_does_not_count_installer_levels(

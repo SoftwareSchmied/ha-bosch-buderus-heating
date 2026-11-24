@@ -167,6 +167,13 @@ _MAINTENANCE_CLASSES = frozenset({18, 20})
 # stays listed, but is no problem. Other gateways keep their classes at every
 # level: the real K40 fault 6249 came with display level 4.
 _HIDDEN_DISPLAY_LEVELS = frozenset({0, 2, 4})
+# P01.2: the display levels by name; any other level is "unknown".
+_DISPLAY_LEVELS = {8: "user", 4: "installer", 2: "expert", 0: "hidden"}
+# P01.2: the flag of a current entry and of a history entry (`act`), compared
+# exactly after trimming.
+_ACTIVE_FLAG = "A"
+_HISTORY_FLAG = "H"
+_FLAG_TOKEN = re.compile(r"[A-Za-z0-9_.-]{1,16}")
 
 
 class FaultSeverity(StrEnum):
@@ -276,6 +283,18 @@ class ActiveFault:
     # U-02: no usable class (missing, no number, not above 0); counted as a
     # warning and marked, never as a fault.
     class_unknown: bool = False
+    # P01.2: a history entry (`act` "H", on an iCom gateway any flag but "A"):
+    # listed, but no active notification.
+    history: bool = False
+    # U-03: an `act` flag that is neither "A" nor "H" on a gateway that keeps
+    # such an entry active; the flag as reported (bounded) or "other".
+    unknown_act: str | None = None
+
+    @property
+    def display_level(self) -> str:
+        """Who the gateway shows the notification to (P01.2)."""
+        level = _whole_number(self.display_level_raw)
+        return _DISPLAY_LEVELS.get(level, "unknown") if level is not None else "unknown"
 
 
 @dataclass(frozen=True, slots=True)
@@ -781,18 +800,18 @@ class FaultTracker:
 
     @property
     def active(self) -> tuple[ActiveFault, ...]:
-        """Return active notifications in stable order."""
-        return tuple(
-            sorted(
-                self._active.values(),
-                key=lambda item: (
-                    _severity_rank(item.severity),
-                    item.code or "",
-                    item.fingerprint,
-                ),
-                reverse=True,
-            )
-        )
+        """Return active notifications in stable order (no history entries)."""
+        return _ordered(item for item in self._active.values() if not item.history)
+
+    @property
+    def history(self) -> tuple[ActiveFault, ...]:
+        """Listed history entries (P01.2), in stable order."""
+        return _ordered(item for item in self._active.values() if item.history)
+
+    @property
+    def listed(self) -> tuple[ActiveFault, ...]:
+        """Every listed notification: the active ones, then the history."""
+        return self.active + self.history
 
     @property
     def active_faults(self) -> tuple[ActiveFault, ...]:
@@ -1327,10 +1346,13 @@ class FaultTracker:
             self._absence_counts.pop(fingerprint, None)
             if previous is None:
                 self._active[fingerprint] = fault
-                events.append(FaultLifecycleEvent(FaultEventType.APPEARED, fault, now))
+                if not fault.history:  # a first history entry never appears
+                    events.append(
+                        FaultLifecycleEvent(FaultEventType.APPEARED, fault, now)
+                    )
                 changed = True
                 continue
-            self._active[fingerprint] = replace(
+            current = self._active[fingerprint] = replace(
                 fault,
                 first_seen_at=previous.first_seen_at,
                 occurred_at=previous.occurred_at or fault.occurred_at,
@@ -1343,6 +1365,19 @@ class FaultTracker:
                     sorted(set(previous.source_resources) | set(fault.source_resources))
                 ),
             )
+            if current.history != previous.history:
+                # P01.2: a current entry that became history has ended; one
+                # that is current again has appeared again.
+                events.append(
+                    FaultLifecycleEvent(
+                        FaultEventType.RESOLVED
+                        if current.history
+                        else FaultEventType.APPEARED,
+                        current,
+                        now,
+                    )
+                )
+                changed = True
 
         if complete:
             for fingerprint in set(self._active) - set(parsed_faults):
@@ -1357,7 +1392,10 @@ class FaultTracker:
                 fault = self._active.pop(fingerprint)
                 self._absence_counts.pop(fingerprint, None)
                 self._local_absence.pop(fingerprint, None)
-                events.append(FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now))
+                if not fault.history:  # a history entry ended before
+                    events.append(
+                        FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now)
+                    )
                 changed = True
 
         if changed:
@@ -1604,7 +1642,10 @@ class FaultTracker:
                 fault = self._active.pop(fingerprint)
                 self._absence_counts.pop(fingerprint, None)
                 self._local_absence.pop(fingerprint, None)
-                events.append(FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now))
+                if not fault.history:  # a history entry ended before
+                    events.append(
+                        FaultLifecycleEvent(FaultEventType.RESOLVED, fault, now)
+                    )
                 changed = True
         else:
             self._local_absence.clear()
@@ -1649,12 +1690,10 @@ class FaultTracker:
             "active_notifications": len(self.active),
             "active_faults": len(self.active_faults),
             "severity_counts": dict(sorted(severity_counts.items())),
-            # SYSTEM-08: listed, but below the user's display level.
-            **(
-                {"below_user_display_level": self._below_user_display_level}
-                if self.room_controller
-                else {}
-            ),
+            # SYSTEM-08, P01.2: listed, but below the user's display level.
+            "below_user_display_level": self._below_user_display_level,
+            # P01.2: listed history entries.
+            "history": len(self.history),
             "codes": tuple(codes[:MAX_FAULT_ATTRIBUTES]),
             "codes_truncated": len(codes) > MAX_FAULT_ATTRIBUTES,
             "last_successful_update": (
@@ -1692,8 +1731,7 @@ class FaultTracker:
     @property
     def _below_user_display_level(self) -> int:
         return sum(
-            item.severity is FaultSeverity.INFO
-            and _whole_number(item.display_level_raw) in _HIDDEN_DISPLAY_LEVELS
+            _whole_number(item.display_level_raw) in _HIDDEN_DISPLAY_LEVELS
             for item in self.active
         )
 
@@ -1748,7 +1786,8 @@ class FaultTracker:
 
     def _serialize(self) -> dict[str, Any]:
         data: dict[str, Any] = {
-            "active": [_serialize_fault(item) for item in self.active],
+            # Every listed entry, the history entries included (P01.2).
+            "active": [_serialize_fault(item) for item in self.listed],
             "required_source_keys": sorted(self._required_source_keys),
             "unverified_faults": sorted(self._unverified_restored),
             "sources_not_found": _serialize_aging(self._sources_not_found),
@@ -1856,6 +1895,7 @@ def _parse_fault_item(
     )
     if not any((code, subcode, occurrence_id, class_raw)):
         return None
+    history, unknown_act = _activity(data, family)
     return ActiveFault(
         fingerprint=_fingerprint(
             _identity(
@@ -1885,6 +1925,38 @@ def _parse_fault_item(
         source_resources=(path,),
         family=family,
         class_unknown=class_unknown,
+        history=history,
+        unknown_act=unknown_act,
+    )
+
+
+def _activity(
+    data: Mapping[str, JsonValue], family: FaultFamily
+) -> tuple[bool, str | None]:
+    """Whether an entry is history, and an unknown `act` flag (P01.2).
+
+    A room controller has no history: its flag is ignored. Without a flag,
+    and with "A", an entry is current. "H" is history everywhere else. Any
+    other flag is history on an iCom gateway and stays current, marked with
+    the flag, on every other gateway (U-03).
+    """
+    if family is FaultFamily.ROOM_CONTROLLER or "act" not in data:
+        return False, None
+    raw = data["act"]
+    if raw is None:
+        return False, None
+    flag = raw.strip() if isinstance(raw, str) else None
+    if flag == _ACTIVE_FLAG:
+        return False, None
+    if flag == _HISTORY_FLAG or family is FaultFamily.ICOM:
+        return True, None
+    token = (
+        _token(raw)
+        if isinstance(raw, str | int | float) and not isinstance(raw, bool)
+        else None
+    )
+    return False, token if token is not None and _FLAG_TOKEN.fullmatch(token) else (
+        "other"
     )
 
 
@@ -2175,6 +2247,8 @@ def _merge_faults(first: ActiveFault, second: ActiveFault) -> ActiveFault:
     )
     return replace(
         preferred,
+        # Current when any source reports it as current.
+        history=first.history and second.history,
         component_type=(
             first.component_type
             if first.component_type not in (None, "system")
@@ -2261,6 +2335,14 @@ def _serialize_fault(fault: ActiveFault) -> dict[str, Any]:
         "time_source": fault.time_source.value,
         **({"family": fault.family.value} if fault.family is not None else {}),
         **({"class_unknown": True} if fault.class_unknown else {}),
+        # P01.2: older entries have none of these and are current.
+        **({"history": True} if fault.history else {}),
+        **({"unknown_act": fault.unknown_act} if fault.unknown_act else {}),
+        **(
+            {"display_level": fault.display_level_raw}
+            if _whole_number(fault.display_level_raw) is not None
+            else {}
+        ),
     }
 
 
@@ -2296,7 +2378,6 @@ def _restore_fault(value: object) -> ActiveFault | None:
         component_type=_stored_optional_string(value.get("component_type")),
         component_id=None,
         origin_raw=None,
-        display_level_raw=None,
         occurrence_id=None,
         occurred_at=occurred,
         first_seen_at=first_seen,
@@ -2305,6 +2386,34 @@ def _restore_fault(value: object) -> ActiveFault | None:
         source_resources=(),
         family=_stored_family(value.get("family")),
         class_unknown=value.get("class_unknown") is True,
+        history=value.get("history") is True,
+        unknown_act=_stored_flag(value.get("unknown_act")),
+        display_level_raw=_stored_level(value.get("display_level")),
+    )
+
+
+def _stored_flag(value: object) -> str | None:
+    return value if isinstance(value, str) and _FLAG_TOKEN.fullmatch(value) else None
+
+
+def _stored_level(value: object) -> str | None:
+    return (
+        value if isinstance(value, str) and _whole_number(value) is not None else None
+    )
+
+
+def _ordered(items: Iterable[ActiveFault]) -> tuple[ActiveFault, ...]:
+    """Notifications in stable order: the strongest first."""
+    return tuple(
+        sorted(
+            items,
+            key=lambda item: (
+                _severity_rank(item.severity),
+                item.code or "",
+                item.fingerprint,
+            ),
+            reverse=True,
+        )
     )
 
 

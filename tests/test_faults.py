@@ -864,3 +864,159 @@ async def test_a_stored_notification_is_read_anew_without_an_event(
     assert fault.severity is FaultSeverity.WARNING
     assert fault.first_seen_at == restored.first_seen_at
     assert not tracker.active_faults
+
+
+# --------------------------------- P01.2: history entries and display levels
+
+ACT_CASES = [
+    # (family, act item, history, unknown_act)
+    *(
+        (FaultFamily.ICOM, act, history, None)
+        for act, history in (
+            ({"act": "A"}, False),
+            ({"act": " A "}, False),
+            ({"act": "H"}, True),
+            ({"act": "X"}, True),
+            ({"act": "a"}, True),
+            ({"act": 7}, True),
+            ({}, False),
+            ({"act": None}, False),
+        )
+    ),
+    *(
+        (family, act, history, unknown)
+        for family in (
+            FaultFamily.HOMECOM,
+            FaultFamily.WATER_SOFTENER,
+            FaultFamily.WATER_HEATER,
+        )
+        for act, history, unknown in (
+            ({"act": "A"}, False, None),
+            ({"act": "H"}, True, None),
+            ({"act": " H "}, True, None),
+            ({}, False, None),
+            ({"act": "X"}, False, "X"),
+            ({"act": "a"}, False, "a"),
+            ({"act": 7}, False, "7"),
+            ({"act": {"x": 1}}, False, "other"),
+            ({"act": ["A"]}, False, "other"),
+            ({"act": ""}, False, "other"),
+            ({"act": "far too long a flag"}, False, "other"),
+        )
+    ),
+    *(
+        (FaultFamily.ROOM_CONTROLLER, act, False, None)
+        for act in ({"act": "H"}, {"act": "X"}, {"act": "A"}, {})
+    ),
+]
+
+
+@pytest.mark.parametrize(("family", "act", "history", "unknown_act"), ACT_CASES)
+def test_the_activity_flag_per_family(family, act, history, unknown_act) -> None:
+    (fault,) = parse_fault_resource(
+        _notifications({"ccd": "4711", "fc": "3", "dlv": "8", **act}),
+        observed_at=NOW,
+        family=family,
+    ).faults
+    assert fault.history is history
+    assert fault.unknown_act == unknown_act
+
+
+def test_an_explicitly_inactive_entry_is_still_left_out() -> None:
+    parsed = parse_fault_resource(
+        _notifications({"ccd": "4711", "fc": "3", "act": "H", "active": False}),
+        observed_at=NOW,
+        family=FaultFamily.ICOM,
+    )
+    assert parsed.faults == ()
+
+
+@pytest.mark.parametrize(
+    ("item", "level"),
+    [
+        ({"dlv": "8"}, "user"),
+        ({"dlv": 4}, "installer"),
+        ({"dlv": "2"}, "expert"),
+        ({"dlv": "0"}, "hidden"),
+        ({}, "unknown"),
+        ({"dlv": "7"}, "unknown"),
+        ({"dlv": "x"}, "unknown"),
+    ],
+)
+def test_the_display_level_by_name(item, level) -> None:
+    (fault,) = parse_fault_resource(
+        _notifications({"ccd": "4711", "fc": "3", **item}), observed_at=NOW
+    ).faults
+    assert fault.display_level == level
+
+
+def _cycle(tracker: FaultTracker, *items: object, minute: int = 0):
+    resource = _notifications(*items)
+    return tracker.process_resources(
+        {resource.path: resource},
+        observed_at=NOW.replace(minute=NOW.minute + minute),
+    )
+
+
+async def test_history_entries_are_listed_but_not_active(
+    hass: HomeAssistant, hass_storage
+) -> None:
+    """A history entry seen first raises no event; a current entry that
+    becomes history ends once; one that is current again appears again."""
+    current = {"ccd": "4711", "fc": "3", "dlv": "8", "act": "A"}
+    old = {"ccd": "4712", "fc": "3", "dlv": "8", "act": "H"}
+    tracker2 = FaultTracker(hass, "entry", "gateway", FaultFamily.ICOM)
+    assert _cycle(tracker2) == ()
+    events = _cycle(tracker2, current, old, minute=1)
+    assert [(event.event_type, event.fault.code) for event in events] == [
+        (FaultEventType.APPEARED, "4711")
+    ]
+    assert [item.code for item in tracker2.active] == ["4711"]
+    assert [item.code for item in tracker2.history] == ["4712"]
+    assert [item.code for item in tracker2.listed] == ["4711", "4712"]
+    assert [item.code for item in tracker2.active_faults] == ["4711"]
+    assert tracker2.diagnostics()["history"] == 1
+    assert tracker2.diagnostics()["active_notifications"] == 1
+    # The current entry becomes history: one resolved event, same identity.
+    (ended,) = _cycle(tracker2, {**current, "act": "H"}, old, minute=2)
+    assert ended.event_type is FaultEventType.RESOLVED
+    assert ended.fault.code == "4711" and ended.fault.history
+    assert not tracker2.active
+    assert _cycle(tracker2, {**current, "act": "H"}, old, minute=3) == ()
+    # Current again: it appears again.
+    (again,) = _cycle(tracker2, current, old, minute=4)
+    assert again.event_type is FaultEventType.APPEARED
+    # A history entry that leaves the list ends without an event.
+    assert _cycle(tracker2, current, minute=5) == ()
+    assert _cycle(tracker2, current, minute=6) == ()
+    assert [item.code for item in tracker2.listed] == ["4711"]
+    await tracker2.async_close()
+
+
+async def test_history_flags_survive_a_restart(
+    hass: HomeAssistant, hass_storage
+) -> None:
+    tracker = FaultTracker(hass, "entry", "gateway")
+    _cycle(tracker)
+    _cycle(
+        tracker,
+        {"ccd": "4711", "fc": "3", "dlv": "4", "act": "H"},
+        {"ccd": "4712", "fc": "3", "dlv": "8", "act": "X"},
+        minute=1,
+    )
+    await tracker.async_flush()
+    restarted = FaultTracker(hass, "entry", "gateway")
+    await restarted.async_load()
+    (history,) = restarted.history
+    assert history.code == "4711" and history.display_level == "installer"
+    (current,) = restarted.active
+    assert current.unknown_act == "X" and current.display_level == "user"
+    # An entry stored by 0.9.3-beta.6 has none of these fields: current.
+    stored = hass_storage[restarted._store.key]["data"]["active"]
+    for item in stored:
+        for key in ("history", "unknown_act", "display_level", "family"):
+            item.pop(key, None)
+    older = FaultTracker(hass, "entry", "gateway")
+    await older.async_load()
+    assert len(older.active) == 2 and not older.history
+    assert {item.display_level for item in older.active} == {"unknown"}
