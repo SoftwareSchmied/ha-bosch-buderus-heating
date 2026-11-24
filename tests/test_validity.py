@@ -951,3 +951,96 @@ def test_a_climate_room_temperature_placeholder_is_unknown(
     assert entity.native_current_temperature == (
         None if shown is None else pytest.approx(shown)
     )
+
+
+# P03.2: HTTP 408 and 499 count as a missing answer; a 409 of the variable
+# tariff keeps its last value, a 409 elsewhere ends it.
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_no_answer_in_time_keeps_the_last_value(
+    hass: HomeAssistant, status: int
+) -> None:
+    from custom_components.bosch_buderus_heating.pointt import ServerTimeout
+
+    coordinator, client = _polling(hass, _temperature(RETURN))
+    sensor = _sensor(coordinator)
+    client.get_resources_bulk.return_value = (
+        BatchItemResult(
+            "gateway-one", RETURN, status, error=ResourceError(RETURN, status)
+        ),
+    )
+    # The single read of the item gets no answer in time either.
+    client.get_resource.side_effect = ServerTimeout(status)
+    await coordinator.async_refresh()
+    client.get_resource.assert_awaited_once()
+    assert client.get_resource.await_args.kwargs["fallback_reason"] == (
+        f"item_{status}"
+    )
+    snapshot = coordinator.data[RETURN]
+    assert not snapshot.ended
+    assert snapshot.last_error_category == f"http_{status}"
+    assert sensor.available and sensor.native_value == 30.0
+    # The single read answers: the value is updated with it.
+    client.get_resource.side_effect = None
+    client.get_resource.return_value = _temperature(RETURN, 32.0)
+    coordinator._next_update = {}
+    await coordinator.async_refresh()
+    assert client.get_resource.await_count == 2
+    assert sensor.available and sensor.native_value == 32.0
+
+
+@pytest.mark.parametrize(
+    ("path", "held"),
+    [
+        ("/system/variableTariff/tariffId", True),
+        ("/system/variableTariff/ch/status", True),
+        ("/heatingCircuits/hc1/operationMode", False),
+    ],
+)
+async def test_a_conflict_keeps_only_a_variable_tariff_value(
+    hass: HomeAssistant, path: str, held: bool
+) -> None:
+    from custom_components.bosch_buderus_heating.pointt import UnexpectedHttpStatus
+
+    resource = Resource(
+        path,
+        value="on",
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue"),
+    )
+    coordinator, client = _polling(hass, resource)
+    client.get_resources_bulk.return_value = (
+        BatchItemResult("gateway-one", path, 409, error=ResourceError(path, 409)),
+    )
+    await coordinator.async_refresh()
+    # A conflict is not read again.
+    client.get_resource.assert_not_awaited()
+    assert coordinator.data[path].ended is not held
+    assert coordinator.display_snapshot(path).available is held
+    # The same for a single read after a server error of the batch item.
+    coordinator.data[path] = ResourceSnapshot(resource, True, datetime.now(UTC))
+    client.get_resources_bulk.return_value = (
+        BatchItemResult("gateway-one", path, 500, error=ResourceError(path, 500)),
+    )
+    client.get_resource.side_effect = UnexpectedHttpStatus(409)
+    coordinator._next_update = {}
+    await coordinator.async_refresh()
+    client.get_resource.assert_awaited_once()
+    assert coordinator.data[path].ended is not held
+    assert coordinator.display_snapshot(path).available is held
+
+
+@pytest.mark.parametrize("status", [403, 404])
+async def test_refusals_still_end_the_value(hass: HomeAssistant, status: int) -> None:
+    coordinator, client = _polling(hass, _temperature(RETURN))
+    sensor = _sensor(coordinator)
+    client.get_resources_bulk.return_value = (
+        BatchItemResult(
+            "gateway-one", RETURN, status, error=ResourceError(RETURN, status)
+        ),
+    )
+    await coordinator.async_refresh()
+    client.get_resource.assert_not_awaited()
+    assert coordinator.data[RETURN].ended
+    assert not sensor.available

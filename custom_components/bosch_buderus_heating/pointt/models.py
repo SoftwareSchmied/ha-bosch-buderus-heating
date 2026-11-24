@@ -177,6 +177,9 @@ class BatchItemResult:
             return None
         if isinstance(self.error, ProtocolError):
             return "malformed"
+        if self.status in (408, 499):
+            # P03.2: the cloud got no answer in time for this item.
+            return f"item_{self.status}"
         if self.status is None or not 500 <= self.status <= 599:
             return None
         if self.server_status is not None and 500 <= self.server_status <= 599:

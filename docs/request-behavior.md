@@ -313,6 +313,10 @@ time the write has left. The sign-in keeps 90 seconds. The diagnostics list
 these limits under the request metrics (`timeouts_seconds`). A hanging cloud
 makes a failed cycle and an outage of an iCom gateway correspondingly longer.
 
+An HTTP 408 or 499 means that the cloud got no answer in time itself: a read
+is repeated once like any timeout, a write is never sent again and its
+read-back tells whether it took effect.
+
 A polling cycle lets a waiting write go first: before each of its requests (a
 batch, a single read, or a repeated attempt after a timeout or a server error)
 it hands the gateway to the writes waiting for it, which then read fresh, send

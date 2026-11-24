@@ -34,12 +34,18 @@ beyond those 15 minutes plus the limit.
   displayed until its limit: timeouts and connection errors, rate limits (429),
   server errors (5xx), a rejected authorization (401), an unusable or truncated
   response, a reading missing from the response and readings not reached in an
-  interrupted cycle. An HTTP 200 whose text, float or integer value is null
+  interrupted cycle. Since 0.9.3-beta.7 an answer with HTTP 408 or 499 (the
+  cloud got no answer in time itself) counts the same: the read is repeated
+  once (a single reading of a batch by itself), and the last good value stays
+  displayed within its limit; the air conditioners and wallboxes hold it as
+  well. An HTTP 409 for a value of the variable tariff
+  (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
   counts as a reading missing from the response while a good value is stored:
   it does not replace that value, so the hot water water heater, for example,
   does not turn unavailable at once.
 - An explicit answer for the reading ends it immediately: forbidden (403), not
-  found (404), not acceptable (406), other client errors, invalid or unreadable
+  found (404), not acceptable (406), other client errors (also 409 outside the
+  variable tariff), invalid or unreadable
   data for the reading (also from the follow-up single read) or an unconfirmed
   write. It
   stays ended until the reading is read successfully again; a later failed

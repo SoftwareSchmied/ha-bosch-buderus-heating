@@ -229,3 +229,16 @@ class WriteRejected(WriteError):
 
 class WriteNotConfirmed(WriteError):
     """The requested value could not be confirmed by a read-back."""
+
+
+class ServerTimeout(RequestTimeout):
+    """The cloud answered HTTP 408 or 499: it got no answer in time itself.
+
+    No answer for the request: a read is repeated once like any timeout and
+    the last value stays shown within its validity limit; a write is never
+    sent again, its read-back decides.
+    """
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"PointT request timed out (HTTP {status})")
+        self.status = status
