@@ -1180,6 +1180,8 @@ def _fault_list_attributes(
                     if (url := fault_code_search_url(fault)) is not None
                     else {}
                 ),
+                # U-02: a warning only because its class is unknown.
+                **({"class_unknown": True} if fault.class_unknown else {}),
             }
             for fault in visible
         ],

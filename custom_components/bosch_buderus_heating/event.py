@@ -146,5 +146,7 @@ class BoschBuderusNotificationEvent(
             attributes["subcode"] = fault.subcode
         if fault.occurred_at is not None:
             attributes["occurred_at"] = fault.occurred_at.isoformat()
+        if fault.class_unknown:
+            attributes["class_unknown"] = "true"  # U-02
         self._trigger_event(event.event_type.value, attributes)
         self.async_write_ha_state()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
@@ -10,16 +11,22 @@ from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.faults import (
     FaultEventType,
+    FaultFamily,
     FaultSeverity,
     FaultTracker,
+    _serialize_fault,
+    _source_key,
+    fault_family,
     fault_resource_candidates,
     fault_severity_label,
+    fault_store_key,
     fault_summary,
     no_active_faults_label,
     parse_fault_resource,
 )
 from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
+    Gateway,
     Resource,
     ResourceReference,
 )
@@ -292,9 +299,18 @@ def test_named_classes_and_unknown_fields_are_tolerated() -> None:
         FaultSeverity.WARNING,
         FaultSeverity.CRITICAL,
         FaultSeverity.MAINTENANCE,
-        FaultSeverity.UNKNOWN,
+        FaultSeverity.WARNING,
         FaultSeverity.FAULT,
         FaultSeverity.FAULT,
+    ]
+    # U-02: only the class that is no known name and no number is marked.
+    assert [item.class_unknown for item in parsed.faults] == [
+        False,
+        False,
+        False,
+        True,
+        False,
+        False,
     ]
 
 
@@ -537,17 +553,25 @@ def test_unknown_summaries_and_numeric_timestamps() -> None:
     )
 
     assert parsed.faults[0].occurred_at == parsed.faults[1].occurred_at
-    assert fault_summary(parsed.faults[0], "de") == "Unbekannte Störung (Code X1)"
-    assert fault_summary(parsed.faults[0], "en") == "Unknown fault (code X1)"
+    # U-02: without a class a warning that says so.
+    assert fault_summary(parsed.faults[0], "de") == (
+        "Warnung, Klasse unbekannt (Code X1)"
+    )
+    assert fault_summary(parsed.faults[0], "en") == ("Warning, class unknown (code X1)")
     # SYSTEM-06: information without a code is named by its severity.
     no_code = parsed.faults[2]
     assert fault_summary(no_code, "de") == "Information"
     assert fault_summary(no_code, None) == "Information"
     unknown = parse_fault_resource(
-        _notifications({"occurrenceId": "o1"}), observed_at=NOW
+        _notifications({"occurrenceId": "o1"}), observed_at=NOW, room_controller=True
     ).faults[0]
     assert fault_summary(unknown, "de") == "Unbekannte Störung"
     assert fault_summary(unknown, None) == "Unknown fault"
+    marked = parse_fault_resource(
+        _notifications({"occurrenceId": "o1"}), observed_at=NOW
+    ).faults[0]
+    assert fault_summary(marked, "de") == "Warnung, Klasse unbekannt"
+    assert fault_summary(marked, None) == "Warning, class unknown"
     assert fault_severity_label(FaultSeverity.WARNING, "de") == "Warnung"
     assert fault_severity_label(FaultSeverity.CRITICAL, "en") == "Critical fault"
     assert no_active_faults_label("de") == "Keine aktiven Störungen"
@@ -687,3 +711,156 @@ def test_existing_fault_is_refreshed_without_duplicate_event(
     )
     assert tracker.active[0].first_seen_at == NOW
     assert tracker.active[0].last_seen_at == NOW.replace(minute=3)
+
+
+# ------------------------------------------- P01.1: classes per app family
+
+HOMECOM_FAMILIES = [
+    FaultFamily.HOMECOM,
+    FaultFamily.ICOM,
+    FaultFamily.WATER_HEATER,
+    FaultFamily.WATER_SOFTENER,
+]
+
+
+@pytest.mark.parametrize("family", HOMECOM_FAMILIES)
+@pytest.mark.parametrize("level", [{"dlv": "8"}, {"dlv": "4"}, {"dlv": 0}, {}])
+@pytest.mark.parametrize(
+    ("fc", "pointt_class", "severity"),
+    [
+        ("1", "locking", FaultSeverity.FAULT),
+        (6, "locking", FaultSeverity.FAULT),
+        ("7", "blocking", FaultSeverity.FAULT),
+        ("12", "blocking", FaultSeverity.FAULT),
+        ("12.0", "blocking", FaultSeverity.FAULT),
+        ("13", "warning", FaultSeverity.WARNING),
+        ("15", "warning", FaultSeverity.WARNING),
+        ("16", "warning", FaultSeverity.WARNING),
+        ("17", "maintenance", FaultSeverity.MAINTENANCE),
+        ("19", "maintenance", FaultSeverity.MAINTENANCE),
+        (20, "maintenance", FaultSeverity.MAINTENANCE),
+        ("21", "generic_error", FaultSeverity.FAULT),
+        ("21.0", "generic_error", FaultSeverity.FAULT),
+        (250, "generic_error", FaultSeverity.FAULT),
+    ],
+)
+def test_numeric_classes_of_the_homecom_family(
+    family, level, fc, pointt_class, severity
+) -> None:
+    """Every gateway but a room controller, at every display level."""
+    (fault,) = parse_fault_resource(
+        _notifications({"ccd": "4711", "fc": fc, **level}),
+        observed_at=NOW,
+        family=family,
+    ).faults
+    assert (fault.pointt_class, fault.severity) == (pointt_class, severity)
+    assert not fault.class_unknown
+    assert fault.family is family
+
+
+@pytest.mark.parametrize("family", HOMECOM_FAMILIES)
+@pytest.mark.parametrize(
+    "item",
+    [{}, {"fc": "0"}, {"fc": "-3"}, {"fc": "abc"}, {"fc": 0}, {"fc": "4.5"}],
+)
+def test_an_unusable_class_is_a_marked_warning(family, item) -> None:
+    """U-02: shown and counted as a warning, never as a fault."""
+    for level in ({"dlv": "8"}, {"dlv": "4"}, {}):
+        (fault,) = parse_fault_resource(
+            _notifications({"ccd": "4711", **item, **level}),
+            observed_at=NOW,
+            family=family,
+        ).faults
+        assert fault.severity is FaultSeverity.WARNING
+        assert fault.class_unknown
+        assert fault.pointt_class is None
+
+
+@pytest.mark.parametrize("item", [{}, {"fc": "-3"}, {"fc": "abc"}])
+def test_a_room_controller_keeps_an_unusable_class_unknown(item) -> None:
+    (fault,) = parse_fault_resource(
+        _notifications({"ccd": "4711", "dlv": "8", **item}),
+        observed_at=NOW,
+        family=FaultFamily.ROOM_CONTROLLER,
+    ).faults
+    assert fault.severity is FaultSeverity.UNKNOWN
+    assert not fault.class_unknown
+
+
+@pytest.mark.parametrize(
+    ("gateway", "family"),
+    [
+        (Gateway("g", device_type="K40"), FaultFamily.HOMECOM),
+        (Gateway("g", device_type="k30"), FaultFamily.HOMECOM),
+        (Gateway("g", device_type=" ICOM "), FaultFamily.ICOM),
+        (Gateway("g", device_type="rrc2"), FaultFamily.ROOM_CONTROLLER),
+        (Gateway("g", device_type="wddw2"), FaultFamily.WATER_HEATER),
+        (Gateway("g", device_type="rac"), FaultFamily.AIR_CONDITIONER),
+        (Gateway("g", device_type="watersoftener"), FaultFamily.WATER_SOFTENER),
+        (Gateway("g", model="Logawater WE500"), FaultFamily.WATER_SOFTENER),
+        (Gateway("g"), FaultFamily.HOMECOM),
+        (None, FaultFamily.HOMECOM),
+    ],
+)
+def test_the_family_of_a_gateway(gateway, family) -> None:
+    assert fault_family(gateway) is family
+
+
+def test_the_tracker_reads_by_its_family_and_a_learnt_room_controller(
+    hass: HomeAssistant,
+) -> None:
+    tracker = FaultTracker(hass, "entry", "gateway", FaultFamily.ICOM)
+    item = {"ccd": "4711", "fc": "19", "dlv": "8"}
+    tracker.process_resources({"/notifications": _notifications(item)})
+    (fault,) = tracker.active
+    assert fault.severity is FaultSeverity.MAINTENANCE
+    assert fault.family is FaultFamily.ICOM
+    assert not tracker.active_faults
+    # A room controller learnt from the readings reads its own way.
+    tracker.room_controller = True
+    tracker.process_resources({"/notifications": _notifications(item)})
+    (fault,) = tracker.active
+    assert fault.severity is FaultSeverity.FAULT
+    assert fault.family is FaultFamily.ROOM_CONTROLLER
+    assert FaultTracker(
+        hass, "entry", "gateway", FaultFamily.ROOM_CONTROLLER
+    ).room_controller
+
+
+async def test_a_stored_notification_is_read_anew_without_an_event(
+    hass: HomeAssistant, hass_storage
+) -> None:
+    """P01.1: a notification stored by 0.9.3-beta.6 as an unknown fault takes
+    its new class with the first complete read; same identity, no event."""
+    item = {"ccd": "4711", "fc": "15", "dlv": "8"}
+    (parsed,) = parse_fault_resource(_notifications(item), observed_at=NOW).faults
+    stored = _serialize_fault(
+        replace(parsed, severity=FaultSeverity.UNKNOWN, pointt_class=None)
+    )
+    del stored["family"]  # as beta.6 stored it
+    key = fault_store_key("entry", "gateway")
+    hass_storage[key] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": key,
+        "data": {
+            "active": [stored],
+            "required_source_keys": [_source_key("/notifications")],
+            "unverified_faults": [],
+        },
+    }
+    tracker = FaultTracker(hass, "entry", "gateway")
+    await tracker.async_load()
+    (restored,) = tracker.active_faults
+    assert restored.severity is FaultSeverity.UNKNOWN
+    observed: list = []
+    tracker.async_add_event_observer(observed.append)
+    events = tracker.process_resources(
+        {"/notifications": _notifications(item)}, observed_at=NOW
+    )
+    assert events == () and observed == []
+    (fault,) = tracker.active
+    assert fault.fingerprint == restored.fingerprint
+    assert fault.severity is FaultSeverity.WARNING
+    assert fault.first_seen_at == restored.first_seen_at
+    assert not tracker.active_faults

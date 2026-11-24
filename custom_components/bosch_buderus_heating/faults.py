@@ -21,8 +21,9 @@ from homeassistant.util import dt as dt_util
 from . import rrc
 from .const import DOMAIN
 from .i18n import localize
+from .icom_profile import is_icom_device_type
 from .log_helpers import log_failure
-from .pointt import Resource
+from .pointt import Gateway, Resource
 from .pointt.exceptions import ProtocolError, ResourceOmitted
 from .pointt.models import BatchItemResult, JsonValue
 
@@ -155,17 +156,16 @@ _KNOWN_SUMMARIES: dict[tuple[str, str | None], dict[str, str]] = {
 }
 # CT-F01: a radio device fault with a cause code without a text of its own.
 RADIO_DISPLAY_CODE = "A84"
-# CT-F01: numeric classes of a notification (expected, untested). A fault is
-# reported at display level 8 with a class below 18; classes 18 and 20 are
-# maintenance requests. Named classes and class 12 keep their meaning.
+# Numeric notification classes are read per app family (beta.7), see
+# ``_classify_numeric``. On a room controller classes 18 and 20 are
+# maintenance and every other class is a fault at the user's display level 8.
 _FAULT_DISPLAY_LEVEL = 8
-_FAULT_CLASS_LIMIT = 18
 _MAINTENANCE_CLASSES = frozenset({18, 20})
 # SYSTEM-08: display levels below the user's (0 not displayed, 2 expert,
 # 4 installer). On a room controller a notification with such a level and a
-# numeric class below 18 is information for the installer: it stays listed,
-# but is no problem (expected, untested). Other gateways keep the classes as
-# they are: the real K40 fault 6249 came with display level 4.
+# numeric class other than 18 or 20 is information for the installer: it
+# stays listed, but is no problem. Other gateways keep their classes at every
+# level: the real K40 fault 6249 came with display level 4.
 _HIDDEN_DISPLAY_LEVELS = frozenset({0, 2, 4})
 
 
@@ -178,6 +178,43 @@ class FaultSeverity(StrEnum):
     FAULT = "fault"
     CRITICAL = "critical"
     UNKNOWN = "unknown"
+
+
+class FaultFamily(StrEnum):
+    """The app family whose rules read the notifications of a gateway."""
+
+    HOMECOM = "homecom"
+    ICOM = "icom"
+    WATER_HEATER = "water_heater"
+    WATER_SOFTENER = "water_softener"
+    ROOM_CONTROLLER = "room_controller"
+    AIR_CONDITIONER = "air_conditioner"
+
+
+def fault_family(gateway: Gateway | None) -> FaultFamily:
+    """The family of a gateway by its reported device type (or model).
+
+    Everything not named here (K30, K40 and the other heating gateways) reads
+    its notifications like the HomeCom family.
+    """
+    from .water_softener import is_water_softener
+
+    device_type = (
+        gateway.device_type.strip().casefold()
+        if gateway is not None and isinstance(gateway.device_type, str)
+        else ""
+    )
+    if device_type == rrc.GATEWAY_DEVICE_TYPE:
+        return FaultFamily.ROOM_CONTROLLER
+    if is_icom_device_type(device_type):
+        return FaultFamily.ICOM
+    if device_type == "rac":
+        return FaultFamily.AIR_CONDITIONER
+    if device_type == "wddw2":
+        return FaultFamily.WATER_HEATER
+    if is_water_softener(gateway, {}):
+        return FaultFamily.WATER_SOFTENER
+    return FaultFamily.HOMECOM
 
 
 class FaultTimeSource(StrEnum):
@@ -234,6 +271,11 @@ class ActiveFault:
     last_seen_at: datetime
     time_source: FaultTimeSource
     source_resources: tuple[str, ...]
+    # The family whose rules read the entry (None: a device error row).
+    family: FaultFamily | None = None
+    # U-02: no usable class (missing, no number, not above 0); counted as a
+    # warning and marked, never as a fault.
+    class_unknown: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -358,13 +400,17 @@ def parse_fault_resource(
     *,
     observed_at: datetime | None = None,
     room_controller: bool = False,
+    family: FaultFamily | None = None,
 ) -> FaultParseResult:
     """Parse known fault fields while ignoring unknown vendor extensions.
 
+    ``family`` selects the rules of the classes (HomeCom without one);
     ``room_controller`` reads the display levels of an RRC 2.0 room
-    controller (SYSTEM-08).
+    controller (SYSTEM-08) and stands for that family.
     """
     now = observed_at or datetime.now(UTC)
+    if room_controller:
+        family = FaultFamily.ROOM_CONTROLLER
     if not is_fault_resource_path(resource.path):
         return FaultParseResult(())
     if _FAILURE_LIST_PATH.fullmatch(resource.path):
@@ -407,7 +453,9 @@ def parse_fault_resource(
             continue
         if _is_explicitly_inactive(raw):
             continue
-        parsed = _parse_fault_item(resource.path, raw, now, room_controller)
+        parsed = _parse_fault_item(
+            resource.path, raw, now, family or FaultFamily.HOMECOM
+        )
         if parsed is None:
             invalid += 1
             continue
@@ -512,6 +560,17 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
         return localize(language, summary["de"], summary["en"])
     # SYSTEM-06: a message that is no fault is never called one.
     if fault.severity in _NOTICE_SEVERITIES:
+        if fault.class_unknown:
+            # U-02: a warning only because its class is unknown says so.
+            if not fault.code:
+                return localize(
+                    language, "Warnung, Klasse unbekannt", "Warning, class unknown"
+                )
+            return localize(
+                language,
+                "Warnung, Klasse unbekannt (Code {code})",
+                "Warning, class unknown (code {code})",
+            ).format(code=fault.code)
         if not fault.code:
             return fault_severity_label(fault.severity, language)
         if fault.severity is FaultSeverity.MAINTENANCE:
@@ -545,11 +604,12 @@ def fault_code_search_url(fault: ActiveFault) -> str | None:
 
     Only a real fault with a code and no verified summary gets the link; the
     page, not this integration, names the causes. Notices (maintenance,
-    warning, information) are no faults and get none.
+    warning, information) are no faults and get none, except a warning only
+    because its class is unknown (U-02).
     """
     if (
         not fault.code
-        or fault.severity in _NOTICE_SEVERITIES
+        or (fault.severity in _NOTICE_SEVERITIES and not fault.class_unknown)
         or (fault.code, fault.subcode.upper() if fault.subcode else None)
         in _KNOWN_SUMMARIES
         or (fault.code, None) in _KNOWN_SUMMARIES
@@ -592,6 +652,7 @@ class FaultTracker:
         hass: HomeAssistant,
         entry_id: str,
         gateway_id: str,
+        family: FaultFamily = FaultFamily.HOMECOM,
     ) -> None:
         self._store: Store[dict[str, Any]] = Store(
             hass,
@@ -678,7 +739,15 @@ class FaultTracker:
         # resource evidence as ``rrc.profile_evidence``. Learnt from the
         # readings, kept once seen and stored with the baseline, so a restart
         # reads the display levels the same way from its first list.
-        self.room_controller = False
+        self.room_controller = family is FaultFamily.ROOM_CONTROLLER
+        # The family by the gateway's device type (beta.7); a learnt room
+        # controller takes precedence.
+        self.family = family
+
+    @property
+    def reading_family(self) -> FaultFamily:
+        """The family whose rules read this gateway's notifications."""
+        return FaultFamily.ROOM_CONTROLLER if self.room_controller else self.family
 
     @property
     def device_errors(self) -> tuple[DeviceError, ...]:
@@ -1182,7 +1251,7 @@ class FaultTracker:
             parsed_resources += 1
             self._required_source_keys.add(_source_key(path))
             parsed = parse_fault_resource(
-                resource, observed_at=now, room_controller=self.room_controller
+                resource, observed_at=now, family=self.reading_family
             )
             invalid_entries += parsed.invalid_entries
             earlier = dict(parsed.legacy_fingerprints)
@@ -1470,7 +1539,7 @@ class FaultTracker:
             LOCAL_FAULT_MISSED_READINGS * (interval or 0),
         )
         parsed = parse_fault_resource(
-            resource, observed_at=now, room_controller=self.room_controller
+            resource, observed_at=now, family=self.reading_family
         )
         faults: dict[str, ActiveFault] = {}
         for fault in parsed.faults:
@@ -1767,7 +1836,7 @@ def _parse_fault_item(
     path: str,
     data: Mapping[str, JsonValue],
     now: datetime,
-    room_controller: bool = False,
+    family: FaultFamily = FaultFamily.HOMECOM,
 ) -> ActiveFault | None:
     code = _token(data.get("ccd", data.get("code", data.get("value"))))
     subcode = _token(data.get("dcd", data.get("subcode")))
@@ -1775,8 +1844,8 @@ def _parse_fault_item(
     class_raw = _token(data.get("fc", data.get("errorType", data.get("cat"))))
     origin = _token(data.get("orig", data.get("origin")))
     display_level = _token(data.get("dlv", data.get("displayLevel")))
-    pointt_class, severity = _classify_notification(
-        class_raw, display_level, room_controller=room_controller
+    pointt_class, severity, class_unknown = _classify_notification(
+        class_raw, display_level, family=family
     )
     component_type, component_id = _component_from_path(path)
     occurred_at = _parse_timestamp(data.get("t"), now)
@@ -1814,6 +1883,8 @@ def _parse_fault_item(
         last_seen_at=now,
         time_source=time_source,
         source_resources=(path,),
+        family=family,
+        class_unknown=class_unknown,
     )
 
 
@@ -2020,32 +2091,63 @@ def _classify_notification(
     value: str | None,
     display_level: str | None,
     *,
-    room_controller: bool = False,
-) -> tuple[str | None, FaultSeverity]:
-    """``_classify`` plus the numeric classes of a notification (CT-F01).
+    family: FaultFamily = FaultFamily.HOMECOM,
+) -> tuple[str | None, FaultSeverity, bool]:
+    """``_classify`` plus the numeric classes of a notification, per family.
 
-    Only a class ``_classify`` leaves unknown is read as a number: 18 and 20
-    are maintenance, a class below 18 at display level 8 is a fault. On a
-    room controller, such a class at a display level below the user's is
-    information (SYSTEM-08). Anything else stays unknown, so it still counts
-    as a problem; a missing display level as well.
+    Returns the class, the severity and whether the class is unknown. Only a
+    class ``_classify`` leaves unknown is read as a number. A room controller
+    keeps its own rule (``_classify_room_controller``); every other family
+    reads the number with ``_classify_numeric`` whatever its display level
+    says, and a missing class, one that is no number or not above 0 is a
+    warning marked as unknown (U-02).
     """
     pointt_class, severity = _classify(value)
+    if severity is not FaultSeverity.UNKNOWN:
+        return pointt_class, severity, False
     number = _whole_number(value)
-    if severity is not FaultSeverity.UNKNOWN or number is None:
-        return pointt_class, severity
+    if family is FaultFamily.ROOM_CONTROLLER:
+        return (*_classify_room_controller(number, display_level), False)
+    if number is None or number <= 0:
+        return None, FaultSeverity.WARNING, True
+    return (*_classify_numeric(number, family), False)
+
+
+def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSeverity]:
+    """A numeric class above 0, read per app family (beta.7).
+
+    1-6 locking and 7-12 blocking (both faults), 13-16 a warning, 17-20 a
+    maintenance message, 21 and above a fault. Water softeners use this
+    table as well, although an older app layer ends maintenance at 18 there.
+    """
+    if number <= 6:
+        return "locking", FaultSeverity.FAULT
+    if number <= 12:
+        return "blocking", FaultSeverity.FAULT
+    if number <= 16:
+        return "warning", FaultSeverity.WARNING
+    if number <= 20:
+        return "maintenance", FaultSeverity.MAINTENANCE
+    return "generic_error", FaultSeverity.FAULT
+
+
+def _classify_room_controller(
+    number: int | None, display_level: str | None
+) -> tuple[str | None, FaultSeverity]:
+    """A room controller: 18 and 20 are maintenance; every other numeric
+    class is a fault at the user's display level 8 and information for the
+    installer below it (SYSTEM-08). Anything else stays unknown, so it still
+    counts as a problem; a missing display level as well."""
+    if number is None:
+        return None, FaultSeverity.UNKNOWN
     if number in _MAINTENANCE_CLASSES:
         return "maintenance", FaultSeverity.MAINTENANCE
     level = _whole_number(display_level)
-    if 0 <= number < _FAULT_CLASS_LIMIT and level == _FAULT_DISPLAY_LEVEL:
+    if level == _FAULT_DISPLAY_LEVEL:
         return "fault", FaultSeverity.FAULT
-    if (
-        room_controller
-        and 0 <= number < _FAULT_CLASS_LIMIT
-        and level in _HIDDEN_DISPLAY_LEVELS
-    ):
-        return pointt_class, FaultSeverity.INFO
-    return pointt_class, severity
+    if level in _HIDDEN_DISPLAY_LEVELS:
+        return None, FaultSeverity.INFO
+    return None, FaultSeverity.UNKNOWN
 
 
 def _whole_number(value: str | None) -> int | None:
@@ -2157,6 +2259,8 @@ def _serialize_fault(fault: ActiveFault) -> dict[str, Any]:
         "first_seen_at": fault.first_seen_at.isoformat(),
         "last_seen_at": fault.last_seen_at.isoformat(),
         "time_source": fault.time_source.value,
+        **({"family": fault.family.value} if fault.family is not None else {}),
+        **({"class_unknown": True} if fault.class_unknown else {}),
     }
 
 
@@ -2199,7 +2303,17 @@ def _restore_fault(value: object) -> ActiveFault | None:
         last_seen_at=last_seen,
         time_source=time_source,
         source_resources=(),
+        family=_stored_family(value.get("family")),
+        class_unknown=value.get("class_unknown") is True,
     )
+
+
+def _stored_family(value: object) -> FaultFamily | None:
+    """A stored family; an older entry or an unknown value has none."""
+    try:
+        return FaultFamily(value) if isinstance(value, str) else None
+    except ValueError:
+        return None
 
 
 def _stored_optional_string(value: object) -> str | None:

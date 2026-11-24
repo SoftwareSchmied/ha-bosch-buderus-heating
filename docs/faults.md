@@ -6,10 +6,11 @@ remain authoritative.
 
 ## Entities
 
-- **System fault** is on for a fault, critical fault, or notification whose
-  class is unknown. Warnings and maintenance alone leave it off. A numeric
-  class 18 or 20 is a maintenance message on every gateway. On a room
-  controller, a notification meant for the installer also leaves it off (see
+- **System fault** is on for a fault, critical fault, or a room controller's
+  notification whose class is unknown. Warnings and maintenance alone leave
+  it off. How a numeric class is read depends on the kind of gateway (see
+  [notification classes](#notification-classes)). On a room controller, a
+  notification meant for the installer also leaves it off (see
   [display levels on room controllers](#display-levels-on-room-controllers)).
 - **Active faults** counts the notifications represented by System fault and
   exposes bounded details in its `faults` attribute.
@@ -40,24 +41,48 @@ left the active faults.
 
 A maintenance message, warning or information without a text of its own is
 named by its kind, for example "Maintenance message (code 1234)" or
-"Warning (code 5000)", never "Unknown fault". Only a fault or a notification
-of an unknown class reads "Unknown fault (code …)".
+"Warning (code 5000)", never "Unknown fault". Only a fault or a room
+controller's notification of an unknown class reads "Unknown fault (code …)".
+
+### Notification classes
+
+A notification carries its class (`fc`), either as a name such as `WARNING`
+or `FATAL`, or as a number. Names keep their meaning everywhere. Numbers are
+read per kind of gateway (0.9.3-beta.7):
+
+| Class | K30, K40, iCom, WDDW2 and water softeners | Room controllers (RRC 2.0) |
+|---|---|---|
+| 1–6 | fault (`locking`) | fault at display level 8 |
+| 7–12 | fault (`blocking`) | fault at display level 8; 12 at every level |
+| 13–16 | warning | fault at display level 8 |
+| 17–20 | maintenance message | 18 and 20 maintenance; 17 and 19 a fault at display level 8 |
+| 21 and above | fault (`generic_error`) | fault at display level 8 |
+| missing, no number, 0 or below | warning, marked `class_unknown` | unknown (counts as a problem) |
+
+On every gateway but a room controller, the display level does not change
+the class: the real fault 6249 of a K40 came with class 12 and display level
+4 and is a fault. A notification without a usable class is a warning there:
+it is listed in **Active notifications** and raises an event with severity
+`warning`, but does not turn on System fault. Its entry carries
+`class_unknown: true`, its summary reads "Warning, class unknown (code …)" and
+it keeps the link to the code search. Notifications stored by an earlier
+version take their new class with the first complete read, without a new
+event.
 
 ### Display levels on room controllers
 
 *Expected, untested.* A notification carries a display level: 8 is meant for
 the user, 0 is not displayed, 2 is meant for experts and 4 for installers. On
 a room controller of the RRC 2.0 platform, a notification with a numeric
-class below 18 and an explicit level 0, 2 or 4 counts as **information**:
-**Active notifications** and the diagnostics still list it (the diagnostics
-count it as `below_user_display_level`), and System notifications reports
-it, but it does not turn on System fault, does not count as an active fault
-and does not show in the bell notification. A notification without a display
-level, or with another one, keeps counting as a problem. Known classes keep
-their meaning: class 12 stays a fault and 18 or 20 maintenance at any level.
-Other gateways do not read the display level this way; the real fault 6249
-of a K40 came with level 4. Which levels a TC100.2 or a CT200 sends still has
-to be confirmed on a real controller.
+class other than 18 and 20 and an explicit level 0, 2 or 4 counts as
+**information**: **Active notifications** and the diagnostics still list it
+(the diagnostics count it as `below_user_display_level`), and System
+notifications reports it, but it does not turn on System fault, does not
+count as an active fault and does not show in the bell notification. A
+notification without a display level, or with another one, keeps counting as
+a problem. Known classes keep their meaning: class 12 stays a fault and 18 or
+20 maintenance at any level. Which levels a TC100.2 or a CT200 sends still
+has to be confirmed on a real controller.
 
 ## Where do I find faults?
 
@@ -472,8 +497,8 @@ automation:
 
 ### Push a maintenance message
 
-Maintenance messages (for example a numeric class 18 or 20) do not turn on
-System fault. To get them on the phone, filter the events by severity:
+Maintenance messages (for example a numeric class 17 to 20, or 18 and 20 on
+a room controller) do not turn on System fault. To get them on the phone, filter the events by severity:
 
 ```yaml
 automation:
