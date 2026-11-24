@@ -107,13 +107,54 @@ is meant to change:
 - ``POSITION_FREE``: request paths that may move to another bulk request; the
   number of bulk requests and the reads of every path stay the same
   (``/system/info``, I3).
-- ``CAPTURE_ROLE_PLANTS``: the one exception for K40 plants (E3, #138). The
-  capture behind ``k40_cloud`` and ``k40_cloud_local`` has every hardware
-  type blanked; with the role from the type number these two plants show the
-  roles, outdoor unit, outdoor power and outdoor unit software version entity
-  my own K40 (``k40_own_cloud``) shows. Exactly these values are listed;
-  everything else stays forbidden, and ``k40_own_cloud`` and
-  ``k40_local_view`` stay unchanged (tests check both).
+- ``CAPTURE_ROLE_PLANTS``: the exception for K40 plants from before the named
+  exceptions (E3, #138). The capture behind ``k40_cloud`` and
+  ``k40_cloud_local`` has every hardware type blanked; with the role from the
+  type number these two plants show the roles, outdoor unit, outdoor power and
+  outdoor unit software version entity my own K40 (``k40_own_cloud``) shows.
+  Exactly these values are listed; everything else stays forbidden, and
+  ``k40_own_cloud`` and ``k40_local_view`` stay unchanged (tests check both).
+- ``NAMED_EXCEPTIONS``: the only way a K40 plant (``k40_*``) may differ from
+  now on, and the preferred way for a fixture plant. One row
+  (``GoldenException``) per work item and set of plants: the work item ID
+  (``P09.2``: ``P`` and two digits, optionally a dot and a number), the
+  affected plants only (golden file names), the rules (``Allow``) and one
+  sentence why. Rule kinds:
+
+  - ``new_entity``: unique ID pattern, optionally the platform;
+  - ``new_device``: one device identifier joined with ``:``;
+  - ``new_attribute``: entity pattern and attribute, optionally its value;
+  - ``changed_attribute``, ``changed_entity`` (a registry field such as
+    ``translation_key``) and ``changed_state``: entity pattern, the old and
+    the new value, each a value or a check (a callable);
+  - ``removed_entity``: only on ``icom_gateway_hmi800_hp_light`` and only
+    for ``REMOVABLE_ENTITIES`` (P08.9): the entity, its state and its writes;
+  - ``requests``: request path pattern: new or changed reads of these paths
+    are allowed, and the bulk requests are compared without them (paths that
+    move to another bulk request, a bulk request of their own).
+
+  Each difference is covered by at most one row; a difference two rows cover
+  fails, and so does a rule that covers nothing on one of its plants (no
+  dead exceptions: the rule comes with the change, in the same commit).
+  Tests keep the rows narrow and named. Example::
+
+      NAMED_EXCEPTIONS = (
+          # P09.2: extra hot water in full hours on the K40.
+          GoldenException(
+              "P09.2",
+              frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+              (
+                  Allow(
+                      "changed_attribute",
+                      r"gateway-one:dhwCircuits:dhw1:chargeDuration:control",
+                      name="step",
+                      before=15,
+                      after=60,
+                  ),
+              ),
+              "Extra hot water is set in full hours.",
+          ),
+      )
 
 A new plant gets its golden file with ``X40_GOLDEN_UPDATE=1`` (that run writes
 the files and fails on purpose). Recording an existing plant again is only for
@@ -131,6 +172,7 @@ from collections.abc import Awaitable, Callable, Iterator
 from contextlib import ExitStack, contextmanager
 from dataclasses import dataclass, field, replace
 from enum import Enum
+from itertools import groupby
 from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
@@ -313,6 +355,72 @@ NUMBER_HEAT_DEMAND_STATE: dict[str, Any] = {
     "state": "30.0",
     "attributes": {"state_class": "measurement", "unit_of_measurement": "%"},
 }
+
+
+# ------------------------------------------------------------ named exceptions
+# What a work item changes on a plant, named with its ID (see the module
+# docstring). The only way a K40 plant may differ; also for fixture plants.
+class _Unset(Enum):
+    UNSET = "unset"
+
+
+UNSET = _Unset.UNSET
+# Rule kind -> the differences it may cover (``requests`` and ``new_device``
+# match by path and identifier, see ``_allows``).
+ALLOW_KINDS: dict[str, frozenset[str]] = {
+    "new_entity": frozenset({"new_entity"}),
+    "new_device": frozenset({"new_device"}),
+    "new_attribute": frozenset({"new_attribute"}),
+    "changed_attribute": frozenset({"attribute_changed"}),
+    "changed_entity": frozenset({"entity_changed"}),
+    "changed_state": frozenset({"state_changed"}),
+    "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
+    "requests": frozenset({"request_count", "request_new"}),
+}
+WORK_ITEM = r"P\d\d(?:\.\d+)?"
+# P08.9 (U-18 a): the one plant that may lose entities, and only these
+# controls of its heating circuit (HMI800 HP Light).
+REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
+REMOVABLE_ENTITIES: frozenset[str] = frozenset(
+    {
+        r"gateway-one:heatingCircuits:hc1:activeSwitchProgram:control",
+        r"gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2:control",
+        r"gateway-one:heatingCircuits:hc1:temperatureLevels:eco:control",
+    }
+)
+
+
+@dataclass(frozen=True, slots=True)
+class Allow:
+    """One change a named exception allows.
+
+    ``pattern`` (``re.fullmatch``): the unique ID of the entity, for
+    ``new_device`` one identifier joined with ``:``, for ``requests`` the
+    request path. ``platform``: only entities of this platform. ``name``: the
+    attribute (``new_attribute``, ``changed_attribute``) or registry field
+    (``changed_entity``). ``before`` and ``after``: the old and the new value,
+    each the value itself or a check (a callable returning true); required
+    for the ``changed_*`` kinds, ``after`` optional for ``new_attribute``."""
+
+    kind: str
+    pattern: str
+    name: str | None = None
+    before: Any = UNSET
+    after: Any = UNSET
+    platform: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class GoldenException:
+    """The changes of one work item on some plants (golden file names)."""
+
+    entry: str
+    plants: frozenset[str]
+    allows: tuple[Allow, ...]
+    why: str
+
+
+NAMED_EXCEPTIONS: tuple[GoldenException, ...] = ()
 
 # ------------------------------------------------- Home Assistant versions
 # The golden files are recorded on Home Assistant 2026.11. Older versions down
@@ -1117,6 +1225,67 @@ async def build_snapshot(hass: HomeAssistant, plant: Plant) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ comparing
+@dataclass(frozen=True, slots=True)
+class Difference:
+    """One difference between a golden file and a run.
+
+    ``kind``: what differs (see ``_line``). ``key``: the entity
+    (``"<platform> <unique ID>"``), the device (its identifiers as JSON) or
+    the request block (``"<channel> <phase>"``, with the label for counted
+    reads). ``name``: the attribute, registry field, write phase, request path
+    or log label. ``before`` and ``after``: the two values where there are."""
+
+    kind: str
+    key: str
+    name: str = ""
+    before: Any = None
+    after: Any = None
+
+
+def _line(diff: Difference, names: str | None = None) -> str:
+    """The readable line of a difference (``names``: several fields joined)."""
+    key, name, before, after = diff.key, names or diff.name, diff.before, diff.after
+    lines = {
+        "entity_gone": f"entity gone: {key}",
+        "entity_changed": f"entity changed: {key}: {name}",
+        "new_entity": f"new entity: {key}",
+        "device_gone": f"device gone: {key}",
+        "device_changed": f"device changed: {key}: {name}",
+        "new_device": f"new device: {key}",
+        "state_gone": f"state gone: {key}",
+        "state_changed": f"state changed: {key}: {before!r} -> {after!r}",
+        "attribute_gone": f"attribute gone: {key}: {name}",
+        "attribute_changed": f"attribute changed: {key}: {name}",
+        "new_attribute": f"new attributes: {key}: {name}",
+        "state_writes": f"state writes: {key}: {name}: {after} instead of {before}",
+        "request_count": f"{key}: {name}: {after} instead of {before}",
+        "request_new": f"{key}: new {name}",
+        "bulk_count": f"{key} bulk requests: {after} instead of {before}",
+        "bulk_paths": f"{key} bulk requests: other paths together",
+        "request_log": f"{key} {name}: {after} instead of {before}",
+        "channel_gone": f"{key} requests: channel appeared or vanished",
+        "channel_changed": f"{key}: {after!r} instead of {before!r}",
+    }
+    return lines[diff.kind]
+
+
+# Several fields of one entity, device or state show as one line.
+_GROUPED: frozenset[str] = frozenset(
+    {"entity_changed", "device_changed", "new_attribute"}
+)
+
+
+def _lines(found: list[Difference]) -> list[str]:
+    lines: list[str] = []
+    for (kind, _), group in groupby(found, key=lambda diff: (diff.kind, diff.key)):
+        items = list(group)
+        if kind in _GROUPED:
+            lines.append(_line(items[0], ", ".join(diff.name for diff in items)))
+        else:
+            lines += [_line(diff) for diff in items]
+    return lines
+
+
 def _matches(value: str, patterns: tuple[str, ...] | frozenset[str]) -> bool:
     return any(re.fullmatch(pattern, value) for pattern in patterns)
 
@@ -1125,20 +1294,31 @@ def _unique_id(key: str) -> str:
     return key.split(" ", 1)[1]
 
 
+def _fields(before: dict[str, Any], after: dict[str, Any]) -> list[str]:
+    """The fields of two rows that differ (a field only one row has, too)."""
+    return sorted(
+        name
+        for name in before.keys() | after.keys()
+        if name not in before or name not in after or after[name] != before[name]
+    )
+
+
 def _entity_differences(
     expected: dict[str, Any], actual: dict[str, Any], new: tuple[str, ...]
-) -> list[str]:
+) -> list[Difference]:
     found = []
     before = {_key(row["platform"], row["unique_id"]): row for row in expected}
     after = {_key(row["platform"], row["unique_id"]): row for row in actual}
     for key, row in before.items():
         if key not in after:
-            found.append(f"entity gone: {key}")
-        elif after[key] != row:
-            changed = sorted(name for name in row if after[key].get(name) != row[name])
-            found.append(f"entity changed: {key}: {', '.join(changed)}")
+            found.append(Difference("entity_gone", key))
+            continue
+        found += [
+            Difference("entity_changed", key, name, row.get(name), after[key].get(name))
+            for name in _fields(row, after[key])
+        ]
     found += [
-        f"new entity: {key}"
+        Difference("new_entity", key)
         for key in sorted(after.keys() - before.keys())
         if not _matches(_unique_id(key), new)
     ]
@@ -1147,19 +1327,22 @@ def _entity_differences(
 
 def _device_differences(
     expected: list[dict[str, Any]], actual: list[dict[str, Any]], new: tuple[str, ...]
-) -> list[str]:
+) -> list[Difference]:
     found = []
     before = {json.dumps(row["identifiers"]): row for row in expected}
     after = {json.dumps(row["identifiers"]): row for row in actual}
     for key, row in before.items():
         if key not in after:
-            found.append(f"device gone: {key}")
-        elif after[key] != row:
-            changed = sorted(name for name in row if after[key].get(name) != row[name])
-            found.append(f"device changed: {key}: {', '.join(changed)}")
+            found.append(Difference("device_gone", key))
+            continue
+        found += [
+            Difference("device_changed", key, name, row.get(name), after[key].get(name))
+            for name in _fields(row, after[key])
+        ]
     for key in sorted(after.keys() - before.keys()):
-        if not any(_matches(":".join(item), new) for item in after[key]["identifiers"]):
-            found.append(f"new device: {key}")
+        identifiers = after[key]["identifiers"]
+        if not any(_matches(":".join(item), new) for item in identifiers):
+            found.append(Difference("new_device", key, after=identifiers))
     return found
 
 
@@ -1167,25 +1350,29 @@ def _state_differences(
     expected: dict[str, Any],
     actual: dict[str, Any],
     changed: dict[str, frozenset[str]] | None = None,
-) -> list[str]:
+) -> list[Difference]:
     found = []
     for key, before in expected.items():
         after = actual.get(key)
         if after is None:
-            found.append(f"state gone: {key}")
+            found.append(Difference("state_gone", key))
             continue
         if after["state"] != before["state"]:
             found.append(
-                f"state changed: {key}: {before['state']!r} -> {after['state']!r}"
+                Difference("state_changed", key, "", before["state"], after["state"])
             )
         for name, value in before["attributes"].items():
             if name not in after["attributes"]:
-                found.append(f"attribute gone: {key}: {name}")
+                found.append(Difference("attribute_gone", key, name, value))
             elif after["attributes"][name] != value and not any(
                 name in keys and re.fullmatch(pattern, _unique_id(key))
                 for pattern, keys in (changed or {}).items()
             ):
-                found.append(f"attribute changed: {key}: {name}")
+                found.append(
+                    Difference(
+                        "attribute_changed", key, name, value, after["attributes"][name]
+                    )
+                )
         allowed = frozenset().union(
             *(
                 keys
@@ -1193,11 +1380,12 @@ def _state_differences(
                 if re.fullmatch(pattern, _unique_id(key))
             )
         )
-        extra = sorted(
-            after["attributes"].keys() - before["attributes"].keys() - allowed
-        )
-        if extra:
-            found.append(f"new attributes: {key}: {', '.join(extra)}")
+        found += [
+            Difference("new_attribute", key, name, after=after["attributes"][name])
+            for name in sorted(
+                after["attributes"].keys() - before["attributes"].keys() - allowed
+            )
+        ]
     return found
 
 
@@ -1206,7 +1394,7 @@ def _write_differences(
     expected: dict[str, Any],
     actual: dict[str, Any],
     entities: set[str],
-) -> list[str]:
+) -> list[Difference]:
     found = []
     deltas = WRITE_DELTAS.get(name, {})
     for key in sorted((expected.keys() | actual.keys()) & entities):
@@ -1221,8 +1409,7 @@ def _write_differences(
             wanted = before.get(phase, 0) + delta
             if after.get(phase, 0) != wanted:
                 found.append(
-                    f"state writes: {key}: {phase}: {after.get(phase, 0)} "
-                    f"instead of {wanted}"
+                    Difference("state_writes", key, phase, wanted, after.get(phase, 0))
                 )
     return found
 
@@ -1232,14 +1419,14 @@ def _counted(
     expected: dict[str, int],
     actual: dict[str, int],
     new: tuple[str, ...],
-) -> list[str]:
+) -> list[Difference]:
     found = [
-        f"{label}: {path}: {actual.get(path, 0)} instead of {count}"
+        Difference("request_count", label, path, count, actual.get(path, 0))
         for path, count in expected.items()
         if actual.get(path, 0) != count
     ]
     found += [
-        f"{label}: new {path}"
+        Difference("request_new", label, path, after=actual[path])
         for path in sorted(actual.keys() - expected.keys())
         if not _matches(path.split(" ", 1)[0], new)
     ]
@@ -1247,53 +1434,91 @@ def _counted(
 
 
 def _request_differences(
-    expected: dict[str, Any] | None, actual: dict[str, Any] | None, new: tuple[str, ...]
-) -> list[str]:
+    channel: str,
+    expected: dict[str, Any] | None,
+    actual: dict[str, Any] | None,
+    new: tuple[str, ...],
+    free: tuple[str, ...] = (),
+) -> list[Difference]:
+    """The requests of one channel. ``new``: new paths allowed for this plant
+    (``EXPECTED_NEW``); ``free``: the request patterns of its named
+    exceptions, left out of the bulk requests on both sides."""
     if expected is None or actual is None:
-        return [] if expected == actual else ["requests: channel appeared or vanished"]
+        return [] if expected == actual else [Difference("channel_gone", channel)]
     found = []
     for phase in sorted(expected.keys() | actual.keys()):
         before, after = expected.get(phase, {}), actual.get(phase, {})
+        block = f"{channel} {phase}"
         for label in sorted(before.keys() | after.keys()):
             old, current = before.get(label), after.get(label)
             if isinstance(old, dict) or isinstance(current, dict):
-                found += _counted(f"{phase} {label}", old or {}, current or {}, new)
+                found += _counted(f"{block} {label}", old or {}, current or {}, new)
         if "bulks" in before:
             known = set(before.get("reads", {}))
 
-            def stripped(
-                bulks: list[list[str]], known: set[str] = known
-            ) -> list[list[str]]:
-                rows = [
-                    [
-                        path
-                        for path in bulk
-                        if path not in POSITION_FREE
-                        and (path in known or not _matches(path, new))
-                    ]
-                    for bulk in bulks
-                ]
+            def kept(path: str, known: set[str] = known) -> bool:
+                return (
+                    path not in POSITION_FREE
+                    and (path in known or not _matches(path, new))
+                    and not _matches(path, free)
+                )
+
+            def extra(path: str, known: set[str] = known) -> bool:
+                new_path = path not in known and _matches(path, new)
+                return new_path or _matches(path, free)
+
+            def stripped(bulks: list[list[str]]) -> list[list[str]]:
+                rows = [[path for path in bulk if kept(path)] for bulk in bulks]
                 return sorted(row for row in rows if row)
 
             extra_only = sum(
                 1
                 for bulk in after.get("bulks", [])
-                if bulk
-                and all(path not in known and _matches(path, new) for path in bulk)
+                if bulk and all(extra(path) for path in bulk)
             )
-            if after.get("bulk_count", 0) - extra_only != before["bulk_count"]:
+            freed_only = sum(
+                1
+                for bulk in before["bulks"]
+                if bulk and all(_matches(path, free) for path in bulk)
+            )
+            if (
+                after.get("bulk_count", 0) - extra_only
+                != before["bulk_count"] - freed_only
+            ):
                 found.append(
-                    f"{phase} bulk requests: {after.get('bulk_count')} instead of "
-                    f"{before['bulk_count']}"
+                    Difference(
+                        "bulk_count",
+                        block,
+                        before=before["bulk_count"],
+                        after=after.get("bulk_count"),
+                    )
                 )
             if stripped(after.get("bulks", [])) != stripped(before["bulks"]):
-                found.append(f"{phase} bulk requests: other paths together")
+                found.append(Difference("bulk_paths", block))
         for label in ("writes", "publish"):
             if before.get(label) != after.get(label):
                 found.append(
-                    f"{phase} {label}: {after.get(label)} "
-                    f"instead of {before.get(label)}"
+                    Difference(
+                        "request_log", block, label, before.get(label), after.get(label)
+                    )
                 )
+    return found
+
+
+def _all_request_differences(
+    expected: dict[str, Any],
+    actual: dict[str, Any],
+    new: tuple[str, ...],
+    free: tuple[str, ...],
+) -> list[Difference]:
+    found: list[Difference] = []
+    for channel in sorted(expected.keys() | actual.keys()):
+        before = expected.get(channel)
+        after = actual.get(channel)
+        if isinstance(before, dict) or isinstance(after, dict):
+            found += _request_differences(channel, before, after, new, free)
+        elif before != after:
+            found.append(Difference("channel_changed", channel, "", before, after))
     return found
 
 
@@ -1382,10 +1607,45 @@ def for_this_home_assistant(
     return changed
 
 
-def differences(
-    name: str, expected: dict[str, Any], actual: dict[str, Any]
-) -> list[str]:
-    """Everything that differs beyond the allowances, as readable lines."""
+def _fits(wanted: Any, value: Any) -> bool:
+    """A value of a rule: anything when unset, a check, or the value itself."""
+    if wanted is UNSET:
+        return True
+    if callable(wanted):
+        return bool(wanted(value))
+    return bool(value == wanted)
+
+
+def _allows(rule: Allow, diff: Difference) -> bool:
+    """Whether one rule of a named exception covers one difference."""
+    if rule.kind == "requests":
+        return diff.kind in ("request_count", "request_new") and bool(
+            re.fullmatch(rule.pattern, diff.name.split(" ", 1)[0])
+        )
+    if rule.kind == "new_device":
+        return diff.kind == "new_device" and any(
+            re.fullmatch(rule.pattern, ":".join(item)) for item in diff.after
+        )
+    if diff.kind not in ALLOW_KINDS[rule.kind]:
+        return False
+    platform, _, unique_id = diff.key.partition(" ")
+    if rule.platform is not None and platform != rule.platform:
+        return False
+    if not re.fullmatch(rule.pattern, unique_id):
+        return False
+    if rule.kind == "removed_entity":
+        # The entity, its state and its state writes (none any more).
+        return diff.kind != "state_writes" or diff.after == 0
+    if rule.name is not None and diff.name != rule.name:
+        return False
+    return _fits(rule.before, diff.before) and _fits(rule.after, diff.after)
+
+
+def _compare(
+    name: str, expected: dict[str, Any], actual: dict[str, Any], free: tuple[str, ...]
+) -> list[Difference]:
+    """Everything that differs beyond the allowances (not the named
+    exceptions; ``free``: their request patterns, see ``_request_differences``)."""
     expected = for_this_home_assistant(expected, actual.get("areas", {}))
     if name in CAPTURE_ROLE_PLANTS:
         expected = _with_capture_roles(expected)
@@ -1403,17 +1663,68 @@ def differences(
     )
     known = {_key(row["platform"], row["unique_id"]) for row in expected["entities"]}
     found += _write_differences(name, expected["writes"], actual["writes"], known)
-    for channel in sorted(expected["requests"].keys() | actual["requests"].keys()):
-        before = expected["requests"].get(channel)
-        after = actual["requests"].get(channel)
-        if isinstance(before, dict) or isinstance(after, dict):
-            found += [
-                f"{channel} {line}"
-                for line in _request_differences(before, after, new.get("requests", ()))
-            ]
-        elif before != after:
-            found.append(f"{channel}: {after!r} instead of {before!r}")
+    found += _all_request_differences(
+        expected["requests"], actual["requests"], new.get("requests", ()), free
+    )
     return found
+
+
+def _bulk_differences(
+    name: str, expected: dict[str, Any], actual: dict[str, Any], free: tuple[str, ...]
+) -> int:
+    new = EXPECTED_NEW.get(name, {}).get("requests", ())
+    return sum(
+        diff.kind in ("bulk_count", "bulk_paths")
+        for diff in _all_request_differences(
+            expected["requests"], actual["requests"], new, free
+        )
+    )
+
+
+def differences(
+    name: str, expected: dict[str, Any], actual: dict[str, Any]
+) -> list[str]:
+    """Everything that differs beyond the allowances and the named exceptions
+    of this plant, as readable lines. A difference covered by more than one
+    named exception, and a rule of a named exception that covers nothing on
+    this plant, are differences too."""
+    exceptions = [item for item in NAMED_EXCEPTIONS if name in item.plants]
+    rules = [(item, rule) for item in exceptions for rule in item.allows]
+    patterns = [rule.pattern if rule.kind == "requests" else None for _, rule in rules]
+    free = tuple(pattern for pattern in patterns if pattern is not None)
+    used: set[int] = set()
+    kept: list[Difference] = []
+    lines: list[str] = []
+    for diff in _compare(name, expected, actual, free):
+        owners = [index for index, (_, rule) in enumerate(rules) if _allows(rule, diff)]
+        used.update(owners)
+        entries = sorted({rules[index][0].entry for index in owners})
+        if not owners:
+            kept.append(diff)
+        elif len({id(rules[index][0]) for index in owners}) > 1:
+            lines.append(
+                f"more than one named exception ({', '.join(entries)}): {_line(diff)}"
+            )
+    # A request pattern is used when it covers a read, or when the bulk
+    # requests compare otherwise without it (it moved paths between them).
+    bulks = _bulk_differences(name, expected, actual, free)
+    for index, pattern in enumerate(patterns):
+        if pattern is None or index in used:
+            continue
+        rest = tuple(
+            other
+            for position, other in enumerate(patterns)
+            if other is not None and position != index
+        )
+        if _bulk_differences(name, expected, actual, rest) != bulks:
+            used.add(index)
+    for index, (item, rule) in enumerate(rules):
+        if index not in used:
+            lines.append(
+                f"named exception {item.entry} covers nothing: {rule.kind} "
+                f"{rule.pattern}" + (f" {rule.name}" if rule.name else "")
+            )
+    return _lines(kept) + lines
 
 
 def _path(name: str) -> Path:
@@ -1491,15 +1802,75 @@ def test_every_plant_has_its_golden_file_and_nothing_else() -> None:
     assert files == set(PLANTS)
 
 
-def test_the_k40_plants_never_get_new_entities_or_requests() -> None:
+def test_the_k40_plants_differ_only_through_named_exceptions() -> None:
+    """No allowance by plant names a K40 plant, and the allowances for every
+    plant stay what the plant model set (heat generator keys, ``/system/info``
+    in any bulk request, the response time). Anything else a K40 plant may
+    show is a named exception; the capture exception E3 stays as it is."""
     assert not [name for name in EXPECTED_NEW if name.startswith("k40")]
     assert not [name for name in CHANGED_ATTRIBUTES if name.startswith("k40")]
     assert not [name for name in NUMBER_HEAT_DEMAND_PLANTS if name.startswith("k40")]
+    assert not [name for name in WRITE_DELTAS if name.startswith("k40")]
     assert set(NUMBER_HEAT_DEMAND_PLANTS) <= set(PLANTS)
     assert set(EXPECTED_NEW) <= set(PLANTS)
     assert set(WRITE_DELTAS) <= set(PLANTS)
     for allowance in EXPECTED_NEW.values():
         assert set(allowance) <= {"entities", "devices", "requests"}
+    assert set(NEW_ATTRIBUTES) == {r".*:heat_generator"}
+    assert frozenset({"/system/info"}) == POSITION_FREE
+    assert VOLATILE_STATES == (
+        r".*:request_metrics:pointt_api_response_time_last_hour",
+    )
+    assert not VOLATILE
+
+
+def test_the_named_exceptions_are_narrow_and_named() -> None:
+    """Each row: a work item ID, existing plants, rules of a known kind with
+    the fields the kind needs; ``removed_entity`` only for the HMI800 plant and
+    its three controls; one row per work item and plant."""
+    seen: set[tuple[str, str]] = set()
+    for item in NAMED_EXCEPTIONS:
+        _check_exception(item, seen)
+
+
+def _check_exception(item: GoldenException, seen: set[tuple[str, str]]) -> None:
+    assert re.fullmatch(WORK_ITEM, item.entry), item.entry
+    assert item.why.strip(), item.entry
+    assert item.plants, item.entry
+    assert item.plants <= set(PLANTS), (item.entry, item.plants - set(PLANTS))
+    for plant in item.plants:
+        assert (item.entry, plant) not in seen, (item.entry, plant)
+        seen.add((item.entry, plant))
+    assert item.allows, item.entry
+    for rule in item.allows:
+        _check_rule(item, rule)
+
+
+def _check_rule(item: GoldenException, rule: Allow) -> None:
+    where = (item.entry, rule)
+    assert rule.kind in ALLOW_KINDS, where
+    re.compile(rule.pattern)
+    named = rule.kind in ("new_attribute", "changed_attribute", "changed_entity")
+    assert (rule.name is not None) is named, where
+    if rule.kind.startswith("changed_"):
+        assert rule.before is not UNSET, where
+        assert rule.after is not UNSET, where
+    elif rule.kind != "new_attribute":
+        assert rule.before is UNSET, where
+        assert rule.after is UNSET, where
+    else:
+        assert rule.before is UNSET, where
+    if rule.kind in ("new_device", "requests"):
+        assert rule.platform is None, where
+    if rule.kind == "removed_entity":
+        assert frozenset({REMOVABLE_PLANT}) == item.plants, where
+        assert rule.pattern in REMOVABLE_ENTITIES, where
+
+
+def test_the_removable_entities_are_controls_of_the_hmi800_plant() -> None:
+    golden = json.loads(_path(REMOVABLE_PLANT).read_text(encoding="utf-8"))
+    unique_ids = {row["unique_id"] for row in golden["entities"]}
+    assert unique_ids >= REMOVABLE_ENTITIES
 
 
 def test_the_capture_exception_covers_the_two_capture_plants_only() -> None:
@@ -1527,7 +1898,7 @@ def test_the_capture_exception_covers_the_two_capture_plants_only() -> None:
         assert f"sensor {CAPTURE_NEW_ENTITY}" not in before["states"]
 
 
-@pytest.mark.usefixtures("recorded_home_assistant")
+@pytest.mark.usefixtures("recorded_home_assistant", "without_named_exceptions")
 def test_the_capture_exception_allows_nothing_else() -> None:
     """Another role, another value or the same change on another K40 plant
     is still a difference."""
@@ -1563,6 +1934,13 @@ def test_the_capture_exception_allows_nothing_else() -> None:
 
 
 @pytest.fixture
+def without_named_exceptions() -> Iterator[None]:
+    """Tests of the other allowances: whatever the table names later."""
+    with patch(f"{__name__}.NAMED_EXCEPTIONS", ()):
+        yield
+
+
+@pytest.fixture
 def recorded_home_assistant() -> Iterator[None]:
     """Tests that compare golden files with each other: as recorded."""
     with _home_assistant(recorded=True):
@@ -1580,6 +1958,7 @@ def _home_assistant(recorded: bool) -> Iterator[None]:
         yield
 
 
+@pytest.mark.usefixtures("without_named_exceptions")
 def test_an_older_home_assistant_differs_only_in_its_own_parts() -> None:
     """Without the two features exactly their parts are taken out; every
     other difference stays one, also on an older Home Assistant."""
@@ -1660,6 +2039,7 @@ def test_the_allowances_start_empty_or_name_planned_keys() -> None:
         assert keys <= planned
 
 
+@pytest.mark.usefixtures("without_named_exceptions")
 def test_the_comparison_finds_each_kind_of_difference() -> None:
     """The comparison itself, on a small constructed snapshot."""
     base: dict[str, Any] = {
@@ -1740,6 +2120,365 @@ def test_the_comparison_finds_each_kind_of_difference() -> None:
         assert differences("rrc_tc100", base, grown) == [
             "new entity: sensor gw:new",
             "cloud setup reads: new /c",
+            "cloud setup bulk requests: 3 instead of 2",
+            "cloud setup bulk requests: other paths together",
+        ]
+
+
+# ----------------------------------------------------------- named exceptions
+_PROGRAM = "gateway-one:heatingCircuits:hc1:activeSwitchProgram:control"
+_DURATION = "number gw:dhw1:chargeDuration:control"
+
+
+def _small() -> dict[str, Any]:
+    """A small constructed snapshot for the named exceptions."""
+    return {
+        "entities": [
+            {
+                "platform": "number",
+                "unique_id": "gw:dhw1:chargeDuration:control",
+                "entity_id": "number.d",
+                "translation_key": None,
+            },
+            {
+                "platform": "select",
+                "unique_id": _PROGRAM,
+                "entity_id": "select.p",
+                "translation_key": None,
+            },
+        ],
+        "devices": [{"identifiers": [["d", "gw"]], "name": "Heating"}],
+        "states": {
+            _DURATION: {"state": "60.0", "attributes": {"min": 60.0, "step": 15}},
+            f"select {_PROGRAM}": {"state": "A", "attributes": {"options": ["A"]}},
+        },
+        "writes": {_DURATION: {"setup": 1}, f"select {_PROGRAM}": {"setup": 1}},
+        "requests": {
+            "cloud": {
+                "setup": {
+                    "reads": {"/a": 1, "/b": 1, "/live": 1},
+                    "bulk_count": 2,
+                    "bulks": [["/a", "/live"], ["/b"]],
+                },
+            },
+            "local": None,
+        },
+    }
+
+
+def _step(value: int) -> dict[str, Any]:
+    changed = _small()
+    changed["states"][_DURATION]["attributes"]["step"] = value
+    return changed
+
+
+_STEP = GoldenException(
+    "P09.2",
+    frozenset({"k40_own_cloud", "k40_local_view"}),
+    (
+        Allow(
+            "changed_attribute",
+            r"gw:dhw1:chargeDuration:control",
+            name="step",
+            before=15,
+            after=60,
+        ),
+    ),
+    "Extra hot water in full hours.",
+)
+
+
+def _named(*rows: GoldenException) -> Any:
+    return patch(f"{__name__}.NAMED_EXCEPTIONS", rows)
+
+
+def test_a_named_exception_covers_its_change_on_its_plants_only() -> None:
+    base = _small()
+    with _named(_STEP):
+        assert differences("k40_own_cloud", base, _step(60)) == []
+        assert differences("k40_local_view", base, _step(60)) == []
+        # Not on another plant, not with another value, not another attribute.
+        assert differences("rrc_tc100", base, _step(60)) == [
+            f"attribute changed: {_DURATION}: step"
+        ]
+        wrong = _step(60)
+        wrong["states"][_DURATION]["attributes"]["min"] = 15.0
+        assert differences("k40_own_cloud", base, wrong) == [
+            f"attribute changed: {_DURATION}: min"
+        ]
+        dead = (
+            "named exception P09.2 covers nothing: changed_attribute "
+            "gw:dhw1:chargeDuration:control step"
+        )
+        assert differences("k40_own_cloud", base, _step(30)) == [
+            f"attribute changed: {_DURATION}: step",
+            dead,
+        ]
+        # The same old and new value in another attribute stays a difference.
+        before = _small()
+        before["states"][_DURATION]["attributes"]["min"] = 15
+        after = copy.deepcopy(before)
+        after["states"][_DURATION]["attributes"]["min"] = 60
+        assert differences("k40_own_cloud", before, after) == [
+            f"attribute changed: {_DURATION}: min",
+            dead,
+        ]
+        # Another old value: a difference too.
+        assert differences("k40_own_cloud", _step(30), _step(60)) == [
+            f"attribute changed: {_DURATION}: step",
+            dead,
+        ]
+        # A rule that covers nothing on one of its plants fails that plant.
+        assert differences("k40_own_cloud", base, base) == [dead]
+    # A check instead of a value.
+    checked = replace(
+        _STEP, allows=(replace(_STEP.allows[0], after=lambda value: value % 60 == 0),)
+    )
+    with _named(checked):
+        assert differences("k40_own_cloud", base, _step(120)) == []
+        assert differences("k40_own_cloud", base, _step(90))[0] == (
+            f"attribute changed: {_DURATION}: step"
+        )
+
+
+def test_a_difference_two_named_exceptions_cover_fails() -> None:
+    other = replace(_STEP, entry="P10.1", why="Another work item.")
+    with _named(_STEP, other):
+        assert differences("k40_own_cloud", _small(), _step(60)) == [
+            "more than one named exception (P09.2, P10.1): "
+            f"attribute changed: {_DURATION}: step"
+        ]
+    # Two rules of one row may cover the same difference.
+    twice = replace(_STEP, allows=(_STEP.allows[0], replace(_STEP.allows[0], after=60)))
+    with _named(twice):
+        assert differences("k40_own_cloud", _small(), _step(60)) == []
+
+
+def test_each_kind_of_named_exception() -> None:
+    base = _small()
+    holiday = {
+        "platform": "binary_sensor",
+        "unique_id": "gw:heatingCircuits:hc1:holiday_active",
+        "entity_id": "binary_sensor.h",
+    }
+    grown = copy.deepcopy(base)
+    grown["entities"].append(holiday)
+    grown["devices"].append({"identifiers": [["d", "gw:hc1"]], "name": "Circuit"})
+    grown["states"][_DURATION]["attributes"]["hot_water_type"] = "cylinder"
+    grown["states"][_DURATION]["state"] = "120.0"
+    grown["entities"][0]["translation_key"] = "extra_hot_water_duration"
+    rows = (
+        GoldenException(
+            "P08.6",
+            frozenset({"k40_own_cloud"}),
+            (
+                Allow(
+                    "new_entity",
+                    r"gw:(?:heatingCircuits|dhwCircuits):[^:]+:holiday_active",
+                    platform="binary_sensor",
+                ),
+                Allow("new_device", r"d:gw:hc\d"),
+            ),
+            "Holiday per circuit.",
+        ),
+        GoldenException(
+            "P04.5",
+            frozenset({"k40_own_cloud"}),
+            (
+                Allow(
+                    "new_attribute",
+                    r"gw:dhw1:chargeDuration:control",
+                    name="hot_water_type",
+                    after="cylinder",
+                ),
+                Allow(
+                    "changed_state",
+                    r"gw:dhw1:chargeDuration:control",
+                    before="60.0",
+                    after="120.0",
+                ),
+                Allow(
+                    "changed_entity",
+                    r"gw:dhw1:chargeDuration:control",
+                    name="translation_key",
+                    before=None,
+                    after="extra_hot_water_duration",
+                ),
+            ),
+            "Values of the hot water circuit.",
+        ),
+    )
+    with _named(*rows):
+        assert differences("k40_own_cloud", base, grown) == []
+        # The new entity on another platform, another value: still differences.
+        wrong = copy.deepcopy(grown)
+        wrong["entities"][-1] = {**holiday, "platform": "sensor"}
+        wrong["states"][_DURATION]["attributes"]["hot_water_type"] = "combi"
+        assert differences("k40_own_cloud", base, wrong) == [
+            "new entity: sensor gw:heatingCircuits:hc1:holiday_active",
+            f"new attributes: {_DURATION}: hot_water_type",
+            "named exception P08.6 covers nothing: new_entity "
+            "gw:(?:heatingCircuits|dhwCircuits):[^:]+:holiday_active",
+            "named exception P04.5 covers nothing: new_attribute "
+            "gw:dhw1:chargeDuration:control hot_water_type",
+        ]
+    with _named():
+        assert differences("k40_own_cloud", base, grown) == [
+            f"entity changed: {_DURATION}: translation_key",
+            "new entity: binary_sensor gw:heatingCircuits:hc1:holiday_active",
+            'new device: [["d", "gw:hc1"]]',
+            f"state changed: {_DURATION}: '60.0' -> '120.0'",
+            f"new attributes: {_DURATION}: hot_water_type",
+        ]
+
+
+@pytest.mark.usefixtures("recorded_home_assistant")
+def test_the_example_of_the_docstring_on_the_k40_golden_files() -> None:
+    """The example row on the real files: exactly the step, nothing else."""
+    entity = "gateway-one:dhwCircuits:dhw1:chargeDuration:control"
+    row = GoldenException(
+        "P09.2",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (Allow("changed_attribute", entity, name="step", before=15, after=60),),
+        "Extra hot water is set in full hours.",
+    )
+    for name in sorted(row.plants):
+        golden = json.loads(_path(name).read_text(encoding="utf-8"))
+        run = _with_capture_roles(golden) if name in CAPTURE_ROLE_PLANTS else golden
+        changed = copy.deepcopy(run)
+        attributes = changed["states"][f"number {entity}"]["attributes"]
+        attributes["step"] = 60
+        with _named(row):
+            assert differences(name, golden, changed) == [], name
+            attributes["max"] = 2820.0
+            assert differences(name, golden, changed) == [
+                f"attribute changed: number {entity}: max"
+            ], name
+        with _named():
+            attributes["max"] = 2880.0
+            assert differences(name, golden, changed) == [
+                f"attribute changed: number {entity}: step"
+            ], name
+
+
+def test_only_the_hmi800_plant_loses_its_three_controls() -> None:
+    base = _small()
+    gone = copy.deepcopy(base)
+    gone["entities"] = [row for row in gone["entities"] if row["unique_id"] != _PROGRAM]
+    del gone["states"][f"select {_PROGRAM}"]
+    del gone["writes"][f"select {_PROGRAM}"]
+    removed = GoldenException(
+        "P08.9",
+        frozenset({REMOVABLE_PLANT}),
+        (Allow("removed_entity", _PROGRAM),),
+        "HMI800 HP Light: no program selection.",
+    )
+    lines = [
+        f"entity gone: select {_PROGRAM}",
+        f"state gone: select {_PROGRAM}",
+        f"state writes: select {_PROGRAM}: setup: 0 instead of 1",
+    ]
+    with _named(removed):
+        assert differences(REMOVABLE_PLANT, base, gone) == []
+        assert differences("k40_own_cloud", base, gone) == lines
+        # A removed entity covers its going, never a change while it stays.
+        changed = copy.deepcopy(base)
+        changed["states"][f"select {_PROGRAM}"]["state"] = "B"
+        changed["writes"][f"select {_PROGRAM}"]["cycle"] = 1
+        assert differences(REMOVABLE_PLANT, base, changed)[:2] == [
+            f"state changed: select {_PROGRAM}: 'A' -> 'B'",
+            f"state writes: select {_PROGRAM}: cycle: 1 instead of 0",
+        ]
+    # The table keeps the kind to this plant and its three controls.
+    _check_exception(removed, set())
+    for wrong in (
+        replace(removed, plants=frozenset({"k40_own_cloud"})),
+        replace(removed, plants=frozenset({REMOVABLE_PLANT, "k40_own_cloud"})),
+        replace(removed, allows=(Allow("removed_entity", r"gateway-one:.*"),)),
+    ):
+        with pytest.raises(AssertionError):
+            _check_exception(wrong, set())
+
+
+@pytest.mark.parametrize(
+    "wrong",
+    [
+        replace(_STEP, entry="P9.2"),
+        replace(_STEP, entry="P09.2a"),
+        replace(_STEP, entry="E3"),
+        replace(_STEP, why=" "),
+        replace(_STEP, plants=frozenset()),
+        replace(_STEP, plants=frozenset({"k40_unknown"})),
+        replace(_STEP, allows=()),
+        replace(_STEP, allows=(replace(_STEP.allows[0], before=UNSET),)),
+        replace(_STEP, allows=(replace(_STEP.allows[0], after=UNSET),)),
+        replace(_STEP, allows=(replace(_STEP.allows[0], name=None),)),
+        replace(_STEP, allows=(replace(_STEP.allows[0], kind="changed_everything"),)),
+        replace(_STEP, allows=(Allow("new_entity", r"gw:x", name="step"),)),
+        replace(_STEP, allows=(Allow("requests", r"/x", after=1),)),
+    ],
+)
+def test_a_named_exception_without_its_fields_is_refused(
+    wrong: GoldenException,
+) -> None:
+    with pytest.raises(AssertionError):
+        _check_exception(wrong, set())
+
+
+def test_one_row_per_work_item_and_plant() -> None:
+    seen: set[tuple[str, str]] = set()
+    _check_exception(_STEP, seen)
+    with pytest.raises(AssertionError):
+        _check_exception(replace(_STEP, plants=frozenset({"k40_own_cloud"})), seen)
+
+
+def test_a_named_request_pattern_covers_its_paths_only() -> None:
+    base = _small()
+    moved = copy.deepcopy(base)
+    setup = moved["requests"]["cloud"]["setup"]
+    setup["bulks"] = [["/a"], ["/b", "/live"]]
+    live = GoldenException(
+        "P03.5",
+        frozenset({"k40_own_cloud"}),
+        (Allow("requests", r"/live"),),
+        "Live values in the fast bulk request.",
+    )
+    with _named():
+        assert differences("k40_own_cloud", base, moved) == [
+            "cloud setup bulk requests: other paths together"
+        ]
+    with _named(live):
+        assert differences("k40_own_cloud", base, moved) == []
+        # Nothing moved: the pattern covers nothing.
+        assert differences("k40_own_cloud", base, base) == [
+            "named exception P03.5 covers nothing: requests /live"
+        ]
+        # Another path moving with it stays a difference.
+        wrong = copy.deepcopy(base)
+        wrong["requests"]["cloud"]["setup"]["bulks"] = [["/live"], ["/a", "/b"]]
+        assert differences("k40_own_cloud", base, wrong) == [
+            "cloud setup bulk requests: 2 instead of 2",
+            "cloud setup bulk requests: other paths together",
+        ]
+        # Read more often: covered; another path read more often: not.
+        more = copy.deepcopy(moved)
+        more["requests"]["cloud"]["setup"]["reads"]["/live"] = 2
+        assert differences("k40_own_cloud", base, more) == []
+        more["requests"]["cloud"]["setup"]["reads"]["/b"] = 2
+        assert differences("k40_own_cloud", base, more) == [
+            "cloud setup reads: /b: 2 instead of 1"
+        ]
+    # A new path in a bulk request of its own.
+    grown = copy.deepcopy(base)
+    setup = grown["requests"]["cloud"]["setup"]
+    setup["reads"]["/new"] = 1
+    setup["bulks"].append(["/new"])
+    setup["bulk_count"] = 3
+    fresh = replace(live, allows=(Allow("requests", r"/new"),))
+    with _named(fresh):
+        assert differences("k40_own_cloud", base, grown) == []
+        assert differences("k40_local_view", base, grown) == [
+            "cloud setup reads: new /new",
             "cloud setup bulk requests: 3 instead of 2",
             "cloud setup bulk requests: other paths together",
         ]
