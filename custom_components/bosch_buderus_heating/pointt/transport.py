@@ -29,8 +29,10 @@ from .const import (
 from .exceptions import (
     AccessTokenRejected,
     InvalidPayload,
+    PointTError,
     RateLimited,
     RequestTimeout,
+    ResourceError,
     ResourceForbidden,
     ResourceNotAcceptable,
     ResourceNotFound,
@@ -46,6 +48,44 @@ from .retry_after import (
     bounded_cloud_pause,
     parse_retry_after,
 )
+
+# An HTTP error status and the error it raises: built from the status, the
+# response headers and the resource path ("/" without one). A status that is
+# not listed raises ServiceUnavailable from 500 on, else UnexpectedHttpStatus.
+# A new status is one more line here; a new error goes at the end of
+# exceptions.py.
+type HttpErrorFactory = Callable[[int, Mapping[str, str], str], PointTError]
+
+
+def _resource_error(
+    error: Callable[[str, int], ResourceError],
+) -> HttpErrorFactory:
+    """The error of one resource: its path and the status."""
+
+    def build(status: int, headers: Mapping[str, str], path: str) -> PointTError:
+        return error(path, status)
+
+    return build
+
+
+def _access_token_rejected(
+    status: int, headers: Mapping[str, str], path: str
+) -> PointTError:
+    return AccessTokenRejected("PointT access token was rejected")
+
+
+def _rate_limited(status: int, headers: Mapping[str, str], path: str) -> PointTError:
+    return RateLimited(parse_retry_after(headers.get("Retry-After"), now=time()))
+
+
+HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
+    401: _access_token_rejected,
+    403: _resource_error(ResourceForbidden),
+    404: _resource_error(ResourceNotFound),
+    406: _resource_error(ResourceNotAcceptable),
+    428: _resource_error(ResourcePreconditionRequired),
+    429: _rate_limited,
+}
 
 
 async def _single_http_attempt(
@@ -409,18 +449,9 @@ class PointTTransport:
         status: int, headers: Mapping[str, str], resource_path: str | None
     ) -> None:
         path = resource_path or "/"
-        if status == 401:
-            raise AccessTokenRejected("PointT access token was rejected")
-        if status == 403:
-            raise ResourceForbidden(path, status)
-        if status == 404:
-            raise ResourceNotFound(path, status)
-        if status == 406:
-            raise ResourceNotAcceptable(path, status)
-        if status == 428:
-            raise ResourcePreconditionRequired(path, status)
-        if status == 429:
-            raise RateLimited(parse_retry_after(headers.get("Retry-After"), now=time()))
+        error = HTTP_STATUS_ERRORS.get(status)
+        if error is not None:
+            raise error(status, headers, path)
         if status >= 500:
             raise ServiceUnavailable(status)
         raise UnexpectedHttpStatus(status)

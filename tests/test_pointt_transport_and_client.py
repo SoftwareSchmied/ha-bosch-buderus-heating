@@ -14,6 +14,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     InvalidPayload,
     PointTClient,
     RateLimited,
+    ResourceError,
     ResourceForbidden,
     ResourceNotAcceptable,
     ResourceNotFound,
@@ -808,6 +809,8 @@ async def test_transport_maps_http_statuses(
                 "GET", "data", "token", resource_path="/heat/private"
             )
     assert "private response" not in str(caught.value)
+    if isinstance(caught.value, ResourceError):
+        assert (caught.value.path, caught.value.status) == ("/heat/private", status)
 
 
 async def test_transport_exposes_numeric_retry_after() -> None:
