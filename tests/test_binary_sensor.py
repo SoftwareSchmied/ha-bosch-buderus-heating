@@ -249,3 +249,37 @@ async def test_platform_adds_read_only_holiday_status(hass: HomeAssistant) -> No
     assert holiday.extra_state_attributes["period_count"] == 1
     assert holiday.unique_id == "gateway-one:holiday_active"
     await coordinator.async_shutdown()
+
+
+def test_only_a_fault_class_switches_on_the_system_fault(hass: HomeAssistant) -> None:
+    """P01.1: a warning, a maintenance message and a notification without a
+    usable class stay listed but switch on no fault; 6249 with class 12 at
+    display level 4 (a real K40 fault) does."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type="K40"), entry
+    )
+    coordinator.last_update_success = True
+    sensor = BoschBuderusSystemFaultBinarySensor(coordinator)
+    path = "/notifications"
+    notices = Resource(
+        path=path,
+        values=(
+            {"ccd": "5100", "fc": "15", "dlv": "8"},
+            {"ccd": "5200", "fc": "19", "dlv": "8"},
+            {"ccd": "5300", "dlv": "8"},
+            {"ccd": "5400", "fc": "-3"},
+        ),
+    )
+    coordinator.faults.process_resources({path: notices})
+    assert sensor.available
+    assert not sensor.is_on
+    assert sensor.extra_state_attributes["active_notification_count"] == 4
+    assert sensor.extra_state_attributes["active_fault_count"] == 0
+    fault = Resource(
+        path=path, values=(*notices.values, {"ccd": 6249, "fc": "12", "dlv": "4"})
+    )
+    coordinator.faults.process_resources({path: fault})
+    assert sensor.is_on
+    assert sensor.extra_state_attributes["codes"] == ["6249"]

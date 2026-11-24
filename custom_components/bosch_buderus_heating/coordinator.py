@@ -66,6 +66,7 @@ from .energy_contracts import assess_energy, is_energy_collection
 from .faults import (
     FaultTracker,
     discovery_fully_answered,
+    fault_family,
     fault_resource_candidates,
     is_fault_resource_path,
 )
@@ -895,7 +896,9 @@ class BoschBuderusDataUpdateCoordinator(
         # Z2: the weekly switch program writes and their value-free counters.
         self._switch_program_service = SwitchProgramService(client)
         self.switch_program_write_stats = RrcWriteStats()
-        self.faults = FaultTracker(hass, config_entry.entry_id, gateway.gateway_id)
+        self.faults = FaultTracker(
+            hass, config_entry.entry_id, gateway.gateway_id, fault_family(gateway)
+        )
         self.faults.state_limit = self._fault_state_limit
         # O51: control paths whose entities are all disabled poll slowly.
         from .entity_use import entity_use

@@ -563,6 +563,7 @@ def test_fault_texts_in_a_new_language() -> None:
     object.__setattr__(fault, "code", "4711")
     object.__setattr__(fault, "subcode", None)
     object.__setattr__(fault, "severity", faults.FaultSeverity.UNKNOWN)
+    object.__setattr__(fault, "class_unknown", False)
     unknown = i18n.CATALOGS["da"]["Unknown fault (code {code})"]
     assert faults.fault_summary(fault, "da") == unknown.format(code="4711")
     object.__setattr__(fault, "severity", faults.FaultSeverity.MAINTENANCE)

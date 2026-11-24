@@ -117,9 +117,9 @@ def test_maintenance_and_warnings_are_not_called_unknown_faults(
 @pytest.mark.parametrize(
     ("item", "english"),
     [
-        # Faults and unknown classes keep their texts.
+        # Faults keep their texts; without a class a warning says so (U-02).
         ({"ccd": "4711", "fc": "12"}, "Unknown fault (code 4711)"),
-        ({"ccd": "4711"}, "Unknown fault (code 4711)"),
+        ({"ccd": "4711"}, "Warning, class unknown (code 4711)"),
         (
             {"ccd": "1875", "dcd": "A84", "fc": 4, "dlv": 8},
             "Radio device fault (code 1875)",
@@ -401,34 +401,37 @@ async def test_a_failed_read_keeps_the_dismissal(hass: HomeAssistant, bell) -> N
 
 
 @pytest.mark.parametrize(
-    ("item", "severity"),
+    ("item", "severity", "other_severity"),
     [
-        ({"fc": "4", "dlv": "2"}, FaultSeverity.INFO),
-        ({"fc": 4, "dlv": 0}, FaultSeverity.INFO),
-        ({"fc": "17", "dlv": "4"}, FaultSeverity.INFO),
-        ({"fc": "4", "dlv": "8"}, FaultSeverity.FAULT),
+        ({"fc": "4", "dlv": "2"}, FaultSeverity.INFO, FaultSeverity.FAULT),
+        ({"fc": 4, "dlv": 0}, FaultSeverity.INFO, FaultSeverity.FAULT),
+        ({"fc": "17", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.MAINTENANCE),
+        ({"fc": "4", "dlv": "8"}, FaultSeverity.FAULT, FaultSeverity.FAULT),
         # A missing or another level stays unknown, so a problem.
-        ({"fc": "4"}, FaultSeverity.UNKNOWN),
-        ({"fc": "4", "dlv": "16"}, FaultSeverity.UNKNOWN),
-        ({"fc": "4", "dlv": "x"}, FaultSeverity.UNKNOWN),
-        ({"fc": "19", "dlv": "2"}, FaultSeverity.UNKNOWN),
+        ({"fc": "4"}, FaultSeverity.UNKNOWN, FaultSeverity.FAULT),
+        ({"fc": "4", "dlv": "16"}, FaultSeverity.UNKNOWN, FaultSeverity.FAULT),
+        ({"fc": "4", "dlv": "x"}, FaultSeverity.UNKNOWN, FaultSeverity.FAULT),
+        # P01.1: every class but 18 and 20 below the user's level.
+        ({"fc": "19", "dlv": "2"}, FaultSeverity.INFO, FaultSeverity.MAINTENANCE),
+        ({"fc": "21", "dlv": "4"}, FaultSeverity.INFO, FaultSeverity.FAULT),
         # Known meanings win over the display level.
-        ({"fc": "12", "dlv": "4"}, FaultSeverity.FAULT),
-        ({"fc": "18", "dlv": "2"}, FaultSeverity.MAINTENANCE),
-        ({"fc": "WARNING", "dlv": "0"}, FaultSeverity.WARNING),
+        ({"fc": "12", "dlv": "4"}, FaultSeverity.FAULT, FaultSeverity.FAULT),
+        (
+            {"fc": "18", "dlv": "2"},
+            FaultSeverity.MAINTENANCE,
+            FaultSeverity.MAINTENANCE,
+        ),
+        ({"fc": "WARNING", "dlv": "0"}, FaultSeverity.WARNING, FaultSeverity.WARNING),
     ],
 )
 def test_display_levels_of_a_room_controller(
-    item: dict[str, object], severity: FaultSeverity
+    item: dict[str, object], severity: FaultSeverity, other_severity: FaultSeverity
 ) -> None:
     fault = only(ccd="300", dcd="Z1", room_controller=True, **item)
     assert fault.severity is severity
-    # Other gateways keep their classes: no display level hides anything.
+    # Other gateways read the class by its number at every display level.
     other = only(ccd="300", dcd="Z1", **item)
-    if severity is FaultSeverity.INFO:
-        assert other.severity is FaultSeverity.UNKNOWN
-    else:
-        assert other.severity is severity
+    assert other.severity is other_severity
     # The display level never changes the identity of the notification.
     assert other.fingerprint == fault.fingerprint
 
@@ -446,7 +449,9 @@ def test_a_k40_tracker_keeps_counting_installer_levels(hass: HomeAssistant) -> N
     tracker.process_resources({NOTIFICATIONS: notifications(INSTALLER)})
     assert not tracker.room_controller
     (fault,) = tracker.active_faults
-    assert fault.severity is FaultSeverity.UNKNOWN
+    # Class 4 locks at every display level (B-19).
+    assert fault.severity is FaultSeverity.FAULT
+    assert fault.pointt_class == "locking"
     assert "below_user_display_level" not in tracker.diagnostics()
 
 
