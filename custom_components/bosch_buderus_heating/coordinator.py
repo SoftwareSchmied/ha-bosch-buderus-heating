@@ -101,7 +101,7 @@ from .icom_profile import (
     is_icom_gateway,
 )
 from .legacy_holiday_writes import IcomHolidayWriteService
-from .legacy_holidays import SYSTEM_INFO_PATH, is_icom_slot
+from .legacy_holidays import SYSTEM_INFO_PATH, icom_components, is_icom_slot
 from .live_target import with_live_target
 from .null_reading import holds_value, is_null_reading
 from .null_reading import without_answer as null_without_answer
@@ -941,6 +941,8 @@ class BoschBuderusDataUpdateCoordinator(
         new paths); entity properties ask for it often.
         """
         data, resources = self.data, self.resources
+        # The component list may be read again in place: its reading counts.
+        system_info = self._latest_resource(SYSTEM_INFO_PATH)
         cached = self._control_context_key
         if (
             cached is None
@@ -949,36 +951,45 @@ class BoschBuderusDataUpdateCoordinator(
             or cached[2] != len(resources)
             or cached[3] != self.gateway.device_type
             or cached[4] != self.room_controller_checked
+            or cached[5] is not system_info
         ):
             from .device import is_rrc_plant
 
-            self._control_context = (
+            context = (
                 self._rrc_control_context()
                 if is_rrc_plant(self)
                 else GENERIC_CONTEXT
                 if self.room_controller_checked
                 else UNCHECKED_CONTEXT
             )
+            if is_icom_gateway(self.gateway):
+                context = replace(
+                    context,
+                    icom=True,
+                    hmi800_hp_light=icom_components(system_info).hmi800_hp_light,
+                )
+            self._control_context = context
             self._control_context_key = (
                 data,
                 resources,
                 len(resources),
                 self.gateway.device_type,
                 self.room_controller_checked,
+                system_info,
             )
         return self._control_context
+
+    def _latest_resource(self, path: str) -> Resource | None:
+        """The polled reading of a path, else the discovered resource."""
+        snapshot = (self.data or {}).get(path)
+        return snapshot.resource if snapshot is not None else self.resources.get(path)
 
     def _rrc_control_context(self) -> ControlContext:
         """VER-03: an RRC plant whose heat source type reads as a heat pump
         or a hybrid plant; any other or no reading keeps the plain one."""
         from .rrc_energy import HEAT_SOURCE_TYPE_PATH, legacy_meaning
 
-        snapshot = (self.data or {}).get(HEAT_SOURCE_TYPE_PATH)
-        resource = (
-            snapshot.resource
-            if snapshot is not None
-            else self.resources.get(HEAT_SOURCE_TYPE_PATH)
-        )
+        resource = self._latest_resource(HEAT_SOURCE_TYPE_PATH)
         if (
             resource is not None
             and resource.has_value
