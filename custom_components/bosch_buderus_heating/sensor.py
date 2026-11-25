@@ -59,6 +59,7 @@ from . import (
 from .aircon_program_sensor import track_aircon_program_sensors
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
+from .bacon.history import track as track_bacon_history
 from .bacon.purifier_entities import (
     BaconPurifierSensor,
 )
@@ -624,6 +625,8 @@ def _setup_entities(
             sensor=True,
         )
         track_softener_entities(entry, account, async_add_entities, "sensor")
+        # P18.3: daily and monthly electricity use as statistics, no entities.
+        track_bacon_history(entry, account)
     track_wallbox_entities(Platform.SENSOR, entry, async_add_entities)
     track_wallbox_history_sensors(entry, async_add_entities)
     track_aircon_program_sensors(entry, async_add_entities)

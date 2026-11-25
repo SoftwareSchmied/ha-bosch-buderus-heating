@@ -4129,6 +4129,24 @@
       "name_part_energy_history_outdoor_temperature": {
         "name": "Außentemperatur Tagesmittel (erwartet)"
       },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "Strom Heizen (kWh erwartet)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "Strom Kühlen (kWh erwartet)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "Strom Entfeuchten (kWh erwartet)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "Strom nur Lüften (kWh erwartet)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "Strom Warmwasser (kWh erwartet)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Energieverbrauch Warmwasser (kWh erwartet)"
+      },
       "name_part_low_salt": {
         "name": "Salzvorrat niedrig"
       },

@@ -51,8 +51,8 @@ Eco appears as the HA preset `eco` (with `none` for normal operation) only
 when the device declares `ecoEnabled` with `ro=false` and reports a boolean.
 A preset change sends only `ecoEnabled` and needs the usual reported
 confirmation. Other comfort functions such as sleep, turbo power, ionizer,
-setback and breeze away, as well as schedules and energy history curves, are
-not offered; timers and lifetime energy totals are described below. The fan speed named `turbo` is distinct from the advanced power
+setback and breeze away, as well as schedules, are not offered; timers,
+lifetime energy totals and daily statistics are described below. The fan speed named `turbo` is distinct from the advanced power
 mode and is never changed by the Eco preset.
 
 ## Timers and energy totals (expected, untested on a real unit)
@@ -89,7 +89,47 @@ limit (429) as every other request of the account. If the service answers 404,
 405, 403 or a second 401, I stop the query for the rest of the session and log
 it once; the sensors stay unavailable. After other failures the query waits 5
 minutes, then longer each time, at most 30 minutes. Values older than two hours become
-unavailable. Warm-water heat pumps and air purifiers get no energy sensors.
+unavailable. Water heaters and air purifiers get no energy sensors; water
+heaters get [daily statistics](bacon-water-heaters.md#daily-statistics-expected-untested-on-a-real-device).
+
+## Daily and monthly statistics (expected, untested on a real unit)
+
+The electricity use per day is imported from the history service of the
+account's region as long-term statistics of Home Assistant, one per mode: heating, cooling, dehumidifying and fan only. They are
+no entities: they appear in statistics graphs (day, week, month) and can be
+added to the Energy dashboard (unit kWh, with a sum). The name is the device
+name followed by the kind, for example *Appliance (…) Electricity heating (kWh expected)*.
+
+- One row per completed day at local midnight, the day's value as state and
+  the running total as sum. Today is never written.
+- The first import reaches back 400 days, from the first day of that month.
+  Older months come once as one row each on their first day, before the days,
+  in the same statistic; a month never has both.
+- A statistic starts with its first value above zero, so modes that are never
+  used get none.
+- The last 31 days are read again in each cycle; a day that changed later in
+  the cloud is replaced and the following sums follow.
+- A value that is missing, negative, not a number or above 1,000 kWh per day
+  (31,000 per month) is left out, never taken as 0, and counted in the
+  diagnostics.
+- Load: the first cycle 15 minutes after the start, then every 3 hours, at most
+  8 requests per device and cycle (months included); a first import is spread
+  over several cycles. Requests share the sign-in token, the request slot and
+  the pause after a rate limit with the other requests of the account.
+- If the service answers 403, 404, 405, a second 401 or an error to the query,
+  the import of that device stops until the next start and is logged once;
+  other devices go on. Other failures wait an hour.
+- The import runs while the device is selected and assigned to the account,
+  also while it is offline (the values are kept in the cloud). Where it stands
+  is stored privately and removed with the entry; an empty state continues
+  from the rows already recorded, so no sum runs backwards.
+- The service groups days with the time zone offset of the moment of the
+  request; around a change of summer time a day may be grouped an hour off.
+  After a change of the Home Assistant time zone
+  the days already written stay as they are.
+
+The amounts are taken as kWh; this is expected and not confirmed on a real
+device.
 
 ## Units, validity and command confirmation
 
@@ -177,8 +217,8 @@ aus. Für einen anschließenden Temperaturwechsel ist zuerst die Betriebsart
 umzustellen. Meldet das Gerät `ecoEnabled` als beschreibbar und liefert einen
 Ein/Aus-Wert, kannst du Eco über die Voreinstellung `eco` oder `none` der
 Klimaentität schalten. Dabei sende ich nur dieses Feld; die Lüfterstufe Turbo
-bleibt unverändert. Weitere Sondermodi, Programme und Verbrauchsverläufe
-bietet die Integration nicht an; Timer und Gesamtverbrauch stehen unten.
+bleibt unverändert. Weitere Sondermodi und Programme bietet die Integration
+nicht an; Timer, Gesamtverbrauch und Tages- und Monatsstatistik stehen unten.
 
 ### Timer und Gesamtverbrauch (erwartet, am echten Gerät ungetestet)
 
@@ -216,8 +256,35 @@ Anfragebegrenzung und die gemeinsame Pause nach einer Ratenbegrenzung (429)
 wie alle anderen Anfragen des Kontos. Antwortet der Dienst mit 404, 405, 403
 oder einem zweiten 401, beende ich die Abfrage für den Rest der Sitzung und
 schreibe das einmal ins Protokoll; die Sensoren bleiben nicht verfügbar. Werte
-älter als zwei Stunden werden nicht verfügbar. Warmwasser-Wärmepumpen und
-Luftreiniger erhalten keine Energiesensoren.
+älter als zwei Stunden werden nicht verfügbar. Warmwassergeräte und
+Luftreiniger erhalten keine Energiesensoren; Warmwassergeräte erhalten eine
+Tagesstatistik.
+
+**Tages- und Monatsstatistik (erwartet, am echten Gerät ungetestet).** Den
+Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des Kontos
+als Langzeitstatistik von Home Assistant, je Betriebsart (Heizen, Kühlen,
+Entfeuchten, nur Lüften) eine. Das sind keine Entitäten: Sie erscheinen in
+Statistik-Diagrammen (Tag, Woche, Monat) und lassen sich im Energie-Dashboard
+auswählen (kWh, mit Summe). Je abgeschlossenem Tag eine Zeile zu lokaler
+Mitternacht, der Tageswert als Zustand und die laufende Summe; heute wird nie
+geschrieben. Der erste Import reicht 400 Tage zurück, ab dem Ersten dieses
+Monats; ältere Monate kommen einmal als je eine Zeile am Monatsersten vor den
+Tagen in derselben Statistik, nie ein Monat doppelt. Eine Statistik beginnt
+mit ihrem ersten Wert über null. Die letzten 31 Tage lese ich in jedem Durchlauf
+erneut; ein später geänderter Tag wird ersetzt, die Summen danach folgen.
+Fehlende, negative, ungültige oder über 1.000 kWh je Tag (31.000 je Monat)
+liegende Werte bleiben weg, nie 0, und werden in der Diagnose gezählt. Last:
+erster Durchlauf 15 Minuten nach dem Start, dann alle 3 Stunden, höchstens 8
+Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token,
+Anfrageplatz und derselben Pause wie die anderen Anfragen des Kontos. Bei 403,
+404, 405, einem zweiten 401 oder einer Fehlerantwort auf die Abfrage endet der
+Import dieses Geräts bis zum nächsten Start (einmal im Protokoll), andere Geräte
+laufen weiter; andere Fehler warten eine Stunde. Der Stand wird privat
+gespeichert und mit dem Eintrag gelöscht; ein leerer Stand setzt an den schon
+aufgezeichneten Zeilen fort. Der Dienst fasst Tage mit dem Zeitversatz zum
+Zeitpunkt der Anfrage zusammen; um eine Zeitumstellung kann ein Tag um eine
+Stunde verschoben sein. Die Mengen werden als kWh angenommen;
+das ist erwartet, an keinem echten Gerät bestätigt.
 
 Jeder Schreibzugriff prüft die aktuellen Fähigkeiten erneut und ändert nur
 die angeforderten Felder. Die Rückmeldung muss den neuen Zustand bestätigen.

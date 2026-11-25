@@ -89,6 +89,45 @@ command, field value or confirmation field to send. I therefore do not offer
 holiday, boost or disinfection controls; I will add them if a device shows a
 complete command.
 
+## Daily statistics (expected, untested on a real device)
+
+The electricity use per day is imported from the history service of the
+account's region as long-term statistics of Home Assistant, one per water heater (Heat Pump Water Heater: electricity, Hot Water Series: energy use). They are
+no entities: they appear in statistics graphs (day, week, month) and can be
+added to the Energy dashboard (unit kWh, with a sum). The name is the device
+name followed by the kind, for example *Appliance (…) Electricity hot water (kWh expected)*.
+
+- One row per completed day at local midnight, the day's value as state and
+  the running total as sum. Today is never written.
+- The first import reaches back 400 days, from the first day of that month.
+  Older months come once as one row each on their first day, before the days,
+  in the same statistic; a month never has both.
+- A statistic starts with its first value above zero, so modes that are never
+  used get none.
+- The last 31 days are read again in each cycle; a day that changed later in
+  the cloud is replaced and the following sums follow.
+- A value that is missing, negative, not a number or above 1,000 kWh per day
+  (31,000 per month) is left out, never taken as 0, and counted in the
+  diagnostics.
+- Load: the first cycle 15 minutes after the start, then every 3 hours, at most
+  8 requests per device and cycle (months included); a first import is spread
+  over several cycles. Requests share the sign-in token, the request slot and
+  the pause after a rate limit with the other requests of the account.
+- If the service answers 403, 404, 405, a second 401 or an error to the query,
+  the import of that device stops until the next start and is logged once;
+  other devices go on. Other failures wait an hour.
+- The import runs while the device is selected and assigned to the account,
+  also while it is offline (the values are kept in the cloud). Where it stands
+  is stored privately and removed with the entry; an empty state continues
+  from the rows already recorded, so no sum runs backwards.
+- The service groups days with the time zone offset of the moment of the
+  request; around a change of summer time a day may be grouped an hour off.
+  After a change of the Home Assistant time zone
+  the days already written stay as they are.
+
+The amounts are taken as kWh; this is expected and not confirmed on a real
+device. Whether the service offers months for water heaters is not known; if it refuses them, only the days are imported.
+
 ## Writes and diagnostics
 
 Each write reads state under the existing device lock and rechecks the family,
@@ -157,6 +196,18 @@ frischer Zustand dargestellt. Nach einem Wiederverbinden der Integration
 bleiben die letzten Werte innerhalb ihrer Altersgrenzen sichtbar; nach einer
 Geräteentfernung oder einem erneut hinzugefügten Gerät müssen die benötigten
 Daten erneut eintreffen. Namen, IDs und deaktivierte Entitäten bleiben erhalten.
+
+Den Energieverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des
+Kontos als Langzeitstatistik von Home Assistant, je Warmwassergerät eine
+(Heat Pump Water Heater: Strom, Hot Water Series: Energieverbrauch). Das sind
+keine Entitäten; sie erscheinen in Statistik-Diagrammen und lassen sich im
+Energie-Dashboard auswählen. Es gelten dieselben Regeln wie bei den
+[Klimageräten](bacon-air-conditioners.md) (400 Tage, ältere Monate am
+Monatsersten, Neuberechnung der letzten 31 Tage, höchstens 8 Anfragen je
+Durchlauf, Stopp bei Ablehnung durch den Dienst). Ob der Dienst Monatswerte für
+Warmwassergeräte liefert, ist nicht bekannt; lehnt er sie ab, kommen nur die
+Tage. Die Mengen werden als kWh angenommen; erwartet, an keinem echten Gerät
+getestet.
 
 Diagnose-Schema 22 ergänzt nur Familien- und Aktualitätszähler ohne
 Anlagenwerte, Gerätekennungen oder zusätzliche Anfragen.

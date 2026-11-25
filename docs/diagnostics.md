@@ -54,7 +54,12 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `v1_fallback`, the list that named it) and `region_changes`, and
   `water_softeners` with the counts `identified`, `metadata_current`,
   `sensor_current` and `unknown_phase` (see
-  [water softeners](bacon-water-softeners.md)).
+  [water softeners](bacon-water-softeners.md)), and `bacon_history` per family
+  (`rac`, `hpwh`, `dhw`) for the daily energy statistics: `devices`,
+  `imported_days`, `imported_months`, `months_refused`, `invalid_records`,
+  `days_behind`, `last_cycle_requests` and the categories `stopped`, `waiting`
+  and `reasons`, never values, dates or names (see
+  [air conditioners](bacon-air-conditioners.md)).
 - `heat_source_type`, `heat_source_type_evidence` and `unnamed_modules` in
   `gateways[].heat_generator`: the heat source type (`air`, `brine` or
   `water`), the paths or signals it comes from (`reported_defrost` for a
