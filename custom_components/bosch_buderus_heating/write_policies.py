@@ -128,6 +128,10 @@ class EnumWritePolicy:
     # whose context reads as a heat pump (VER-03), whatever the current
     # value is.
     heat_pump_options: tuple[str, ...] = ()
+    # P11.8: ``fallback_options`` without ``allowedValues`` or with an empty
+    # list, whatever the current value is (a value that is none of them
+    # shows as unknown).
+    fallback_any_current: bool = False
     # Advertised placeholders left out of the options, such as "" (never
     # written); fewer than ``min_options`` usable options leave no control.
     ignored_options: frozenset[str] = frozenset()

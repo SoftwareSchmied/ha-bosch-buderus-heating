@@ -630,3 +630,27 @@ async def test_a_plant_without_the_paths_gets_no_entity_and_no_request(hass):
     assert chosen == {}
     assert gateway.puts == [] and gateway.reads == []
     assert set(plant()) == set(hybrid.CONTROL_PATHS)
+
+
+# --- P11.8: the basic strategies without a list -------------------------------
+
+
+async def test_a_basic_strategy_without_a_list_is_sent_once_and_confirmed(hass):
+    from tests.test_hybrid_controls import strategy_without_list
+
+    resource = strategy_without_list("heatPumpOnly")
+    gateway, coordinator = setup(hass, resource)
+    chosen, _ = await entities(hass, coordinator)
+    select = chosen[STRATEGY]
+    assert select.options == ["cost", "max_renewable_share"]
+    assert select.current_option is None
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(
+            STRATEGY, "boilerOnly", policy_of(resource)
+        )
+    assert gateway.puts == []
+    await select.async_select_option("cost")
+    assert gateway.puts == [(STRATEGY, "cost")]
+    # One live read for each of the two writes.
+    assert gateway.client.get_resources_bulk.await_count == 2
+    assert select.current_option == "cost"

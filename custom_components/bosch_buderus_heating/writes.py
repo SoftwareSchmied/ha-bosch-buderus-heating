@@ -1098,9 +1098,17 @@ def advertised_options(
     with ``heat_pump_options``.
 
     An empty or different list stays as advertised, so it keeps the strict
-    rules (#113, generalised from ``userMode``).
+    rules (#113, generalised from ``userMode``). A policy with
+    ``fallback_any_current`` (P11.8) offers its fallback options without a
+    list or with an empty one, whatever the current value is.
     """
     metadata = resource.metadata
+    if (
+        policy.fallback_any_current
+        and policy.fallback_options
+        and not metadata.allowed_values
+    ):
+        return policy.fallback_options
     if (
         policy.fallback_options
         and metadata.allowed_values_missing

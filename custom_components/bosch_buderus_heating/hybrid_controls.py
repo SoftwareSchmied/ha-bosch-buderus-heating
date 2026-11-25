@@ -10,8 +10,10 @@ What a hybrid plant reports (``/heatSources/hybrid/controlStrategy`` and
 real installation yet; the controls are created disabled.
 
 * The strategy is a select over the advertised values the integration knows
-  (an unknown value is never offered). Without ``allowedValues``,
-  or with fewer than two usable values, there is no control.
+  (an unknown value is never offered). Without ``allowedValues`` or with an
+  empty list it offers the two basic strategies ``cost`` and
+  ``maxRenewableShare`` (0.9.3); a current value that is neither shows as
+  unknown. With fewer than two usable advertised values there is no control.
 * The prices are numbers on the grid and within the limits the plant
   reports. Both limits are required. A value off the grid is refused, not
   rounded: the plant would store it rounded and the read-back would never
@@ -82,6 +84,9 @@ STRATEGY_POLICY: Final = EnumWritePolicy(
     known_only=True,
     enabled_by_default=False,
     min_options=2,
+    # P11.8: the two basic strategies without a list of the plant.
+    fallback_options=("cost", "maxRenewableShare"),
+    fallback_any_current=True,
 )
 PRICE_POLICY: Final = NumberWritePolicy(
     r"^/system/energyTariff/(?:electricity|gas|oil|pv)$",

@@ -559,3 +559,38 @@ async def test_a_refused_put_is_never_read_back_or_sent_again(status):
     assert raised.value.status == status
     client.put_resource_value.assert_awaited_once()
     client.get_resource.assert_not_awaited()
+
+
+# P11.8: fallback options whatever the current value is ------------------------
+
+
+@pytest.mark.parametrize("missing", [True, False])
+@pytest.mark.parametrize("value", ["fast", "unknownValue"])
+def test_fallback_any_current_offers_the_fallback_options(missing, value) -> None:
+    from dataclasses import replace
+
+    from custom_components.bosch_buderus_heating.write_policies import (
+        EnumWritePolicy,
+    )
+    from custom_components.bosch_buderus_heating.writes import advertised_options
+
+    base = EnumWritePolicy(
+        r"^/x$",
+        frozenset({"stringValue"}),
+        frozenset({"slow", "fast"}),
+        known_only=True,
+        fallback_options=("slow", "fast"),
+    )
+    resource = _resource(value, path="/x", allowed_values=())
+    resource = replace(
+        resource,
+        metadata=replace(resource.metadata, allowed_values_missing=missing),
+    )
+    # Without the flag (#113): only without any list and with a known value.
+    expected = ("slow", "fast") if missing and value == "fast" else ()
+    assert advertised_options(resource, base) == expected
+    flagged = replace(base, fallback_any_current=True)
+    assert advertised_options(resource, flagged) == ("slow", "fast")
+    # A reported list stays as reported.
+    listed = replace(resource, metadata=replace(resource.metadata, allowed_values=("slow",)))
+    assert advertised_options(listed, flagged) == ("slow",)

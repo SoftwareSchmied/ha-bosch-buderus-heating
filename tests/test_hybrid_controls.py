@@ -338,11 +338,74 @@ def test_malformed_flags_give_no_control(flag):
 
 @pytest.mark.parametrize(
     "options",
-    [(), ("cost",), ("somethingNew",), ("somethingNew", "alsoNew"), ("",)],
-    ids=["empty", "one", "only_unknown", "two_unknown", "blank"],
+    [("cost",), ("somethingNew",), ("somethingNew", "alsoNew"), ("",)],
+    ids=["one", "only_unknown", "two_unknown", "blank"],
 )
 def test_too_few_known_options_give_no_control(options):
     assert selects({STRATEGY: strategy(options=options)}) == {}
+
+
+def strategy_without_list(value="cost", *, missing=True, **meta):
+    """A strategy reported without ``allowedValues`` (or with an empty list)."""
+    resource = strategy(value, options=(), **meta)
+    return replace(
+        resource,
+        metadata=replace(resource.metadata, allowed_values_missing=missing),
+    )
+
+
+@pytest.mark.parametrize("missing", [True, False], ids=["no_list", "empty_list"])
+@pytest.mark.parametrize(
+    ("value", "issue"),
+    [
+        ("cost", None),
+        ("maxRenewableShare", None),
+        ("heatPumpOnly", "current_option_not_advertised"),
+        ("vendorSpecial", "current_option_not_advertised"),
+    ],
+)
+def test_basis_options_without_allowed_values(missing, value, issue):
+    """P11.8: the two basic strategies like the app, whatever the current
+    value is; a value that is neither shows as unknown."""
+    resource = strategy_without_list(value, missing=missing)
+    chosen = selects({STRATEGY: resource})
+    assert chosen[STRATEGY].options == ["cost", "max_renewable_share"]
+    assert chosen[STRATEGY].entity_registry_enabled_default is False
+    assessment = assess_control(resource, GENERIC_CONTEXT)
+    assert assessment.options == ("cost", "maxRenewableShare")
+    assert assessment.current_value_issue == issue
+    validate_control_value(resource, "maxRenewableShare", GENERIC_CONTEXT)
+    for other in ("heatPumpOnly", "boilerOnly", "vendorSpecial"):
+        with pytest.raises(Exception, match="not currently advertised"):
+            validate_control_value(resource, other, GENERIC_CONTEXT)
+
+
+def test_basis_options_need_a_writable_strategy():
+    assert selects({STRATEGY: strategy_without_list(writable=False)}) == {}
+    assert selects({STRATEGY: strategy_without_list(resource_type="floatValue")}) == {}
+
+
+def test_a_reported_list_keeps_its_options():
+    resource = strategy("cost", options=("cost", "heatPumpOnly"))
+    assert selects({STRATEGY: resource})[STRATEGY].options == [
+        "cost",
+        "heat_pump_preferred",
+    ]
+
+
+async def test_the_selection_without_a_list_shows_an_unknown_value(
+    hass,
+    environment,  # noqa: F811
+):
+    coordinator, _, entry = environment
+    added = []
+    coordinator.data = snapshots(strategy_without_list("heatPumpOnly"))
+    await setup_selects(hass, entry, added.extend)
+    (select,) = added
+    assert select.options == ["cost", "max_renewable_share"]
+    assert select.current_option is None
+    coordinator.data = snapshots(strategy_without_list("cost"))
+    assert select.current_option == "cost"
 
 
 def test_known_and_unknown_options_offer_only_the_known_ones():
