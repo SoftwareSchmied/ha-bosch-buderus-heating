@@ -112,10 +112,25 @@ def test_a_level_program_without_its_level_reference_is_only_shown():
 
 
 @pytest.mark.parametrize(
+    "fields", [{"switchPointTimeRaster": 7}, {"maxNbOfSwitchPoints": 0}]
+)
+def test_unusable_limits_of_a_heating_program_leave_it_read_only(fields):
+    """P06.4: shown as read, never changed."""
+    result = assess(
+        HEATING,
+        [point("Mo", 390, "comfort2"), point("Mo", 1320, "eco")],
+        setpointProperty=levels_reference(),
+        **fields,
+    )
+    assert result.supported
+    assert result.read_only == "program_limits_missing"
+    assert not result.limits_reported
+    assert [item.level for item in result.points] == ["comfort2", "eco"]
+
+
+@pytest.mark.parametrize(
     ("fields", "reason"),
     [
-        ({"switchPointTimeRaster": 7}, "invalid_limits"),
-        ({"maxNbOfSwitchPoints": 0}, "invalid_limits"),
         ({"maxNbOfSwitchPoints": 1}, "too_many_switch_points"),
         ({"maxNbOfSwitchPointsPerDay": 1}, "too_many_switch_points"),
     ],

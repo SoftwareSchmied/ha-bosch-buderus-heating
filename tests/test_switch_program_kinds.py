@@ -755,3 +755,55 @@ def test_day_replacement_keeps_other_days():
     assert [point for point in week if point.day != 2] == [
         point for point in shown.points if point.day != 2
     ]
+
+
+# P06.4: heating and hot water programs in a form that is only shown -------------
+
+
+@pytest.mark.parametrize(
+    ("path", "change", "token"),
+    [
+        (
+            "/heatingCircuits/hc1/switchPrograms/A",
+            {"maxNbOfSwitchPointsPerDay": None},
+            "program_limits_missing",
+        ),
+        (
+            "/dhwCircuits/dhw1/switchPrograms/A",
+            {"switchPointTimeRaster": None},
+            "program_limits_missing",
+        ),
+        ("/heatingCircuits/hc1/switchPrograms/A", {"time": 365}, "point_off_raster"),
+        ("/dhwCircuits/dhw1/switchPrograms/A", {"time": 1440}, "point_at_end_of_day"),
+    ],
+)
+async def test_heating_and_hot_water_programs_shown_only_send_nothing(
+    environment, path, change, token
+):
+    from tests.switch_program_helpers import PAYLOADS
+
+    coordinator, client, _ = environment
+    coordinator._switch_program_service = SwitchProgramService(
+        client, sleep=AsyncMock()
+    )
+    data = copy.deepcopy(PAYLOADS)
+    item = data[path]
+    if "time" in change:
+        item["switchPoints"][0]["time"] = change["time"]
+    else:
+        for key in change:
+            del item[key]
+    gateway = CountingGateway(coordinator, client, data)
+    shown = gateway.read(path)
+    assessment = assess_switch_program(shown)
+    assert assessment.supported and assessment.read_only == token
+    assert edit_issue(shown, coordinator.switch_program_readings()) == token
+    with pytest.raises(ContractRejected, match="program_not_editable"):
+        await coordinator.async_write_switch_program(shown, assessment.points)
+    assert gateway.puts == 0
+    # The diagnostics name the form.
+    from custom_components.bosch_buderus_heating.switch_program_edit import (
+        program_shapes,
+    )
+
+    assert token in program_shapes(shown)["notes"]
