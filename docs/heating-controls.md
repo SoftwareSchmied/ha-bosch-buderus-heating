@@ -674,17 +674,36 @@ water. I list a program only when the gateway reports it as writable and
 in use, it is read in its clean form, its type is a level program
 (`level`, from a current reading where the circuit reports its type), and
 every level it uses belongs to the circuit's reported temperature levels.
-The program type itself and the program names are never written.
+The program type is written only by its own confirmed step (see **Program
+type** below), the program and circuit names only by their text entities.
+
+Since 0.9.3-beta.7 a heating program offers only the temperature levels its
+circuit lists, like the app; a circuit that lists no levels keeps `eco` and
+`comfort2`. A program that holds a level the circuit does not list can
+only be viewed.
 
 1. Choose a program. The week shows every day's switch points and the limits
    the gateway reports, for example at most 2 points per day, 14 per week and
    times in 15-minute steps. A heating program that is not the active one,
    and the hot water program, which applies only in the hot water mode Auto,
-   say so.
+   say so; a hot water program that is not the active one of its circuit
+   (where the gateway reports it) says so as well.
 2. Edit a day: change the time or level of a switch point, delete it or add
    one, within the reported limits. Or copy a day onto other days.
 3. The changes collect in a draft of the whole week. The last step shows the
    changed days before and after. Only then is the week sent.
+
+Since 0.9.3-beta.7 a heating or hot water week is saved the way the app
+saves it: sorted, a switch point with the same value as the one before is
+merged into it, and when the first and the last point of the week have the
+same value, the first one goes (the last one carries over). The limits per
+day and per week count for this written week, so a redundant extra point
+does not take a place. A switch point repeated at the same time in the
+reading counts with its later entry and is written once.
+When saving changes the week in one of these ways, or the program mixes
+temperature levels and temperatures, the last step says so before anything
+is sent, and "after" shows the week as it is written. A switch point entered
+twice at the same time is still refused.
 
 The program is read again just before sending, on a heating circuit
 together with its program type. If the program differs from what the dialog
@@ -699,10 +718,28 @@ can be set back by hand. Diagnostics count the writes and the switch points
 per day, without times or levels.
 
 The selection **Active schedule** switches between programs A and B. It
-appears only when the gateway allows both, the current one among them, and
-both programs can be read and are valid. The options are `a` and `b`; the
-reported names are in the attributes `program_names` and `program_name`.
-With a single program, as on some heat pumps, there is no selection.
+appears only when the gateway allows at least two values, the current one
+among them, and the programs A and B it allows can be read. The options are
+`a` and `b`; the reported names are in the attributes `program_names`
+and `program_name`. With a single program, as on some heat pumps, there is
+no selection.
+
+Since 0.9.3-beta.7 the selection offers every program the gateway lists,
+like the app; `HP_OPTIMIZED` is shown as "No time program", further values
+as reported (in lower case, after `a` and `b`). While such a value is
+active, the sensors of the programs A and B carry the attribute
+`active: false` and the dialog marks both as not active. Selecting a value
+other than A or B is expected, untested on a real installation. The sensor
+**Active schedule** keeps showing the raw value.
+
+Where the gateway reports the active program of a hot water circuit
+(`/dhwCircuits/{dhw}/activeSwitchProgram`), it is shown as a sensor, and a
+selection **Active schedule**, disabled by default, switches it with one
+write and a read-back, like the app. An iCom gateway reads it once per hot
+water circuit during the search of the system, also where the circuit does
+not list it; an answer "not found" (HTTP 404) creates nothing and is not
+asked again before the next search. Other gateways read it only where it is
+listed. Expected, untested on a real installation.
 
 If a gateway answers the program list of a heating circuit
 (`/heatingCircuits/{hc}/switchPrograms`) with "not found" (HTTP 404),
@@ -744,16 +781,23 @@ diagnostics name the reason.
 Since 0.9.3 programs are read tolerantly and changed only in their clean
 form. A program with further fields, points with further keys, a time such
 as `360.0`, a temperature in another form (`"21"`, `"21.50"`, a JSON
-number on a heating circuit), repeated points or more points than a change
-keeps to is shown, but not offered for changes; the diagnostics name the
-form (`notes`). A raster such as `15.0` counts as 15, larger point limits
+number on a heating circuit) or more points than a change keeps to is
+shown, but not offered for changes; the diagnostics name the form
+(`notes`). Since 0.9.3-beta.7 a heating or hot water program without
+reported limits, with a switch point off the time raster or at 24:00 is
+shown as well instead of being hidden: the sensor has its state and its
+switch points, and the dialog lists it as "read only" with the week and the
+reason. A point at 24:00 applies from midnight on and is kept as read. A
+repeated point no longer makes a heating or hot water program read-only
+(see above); on the further kinds it still does. A raster such as `15.0` counts as 15, larger point limits
 of the gateway are kept to 168 per week and 48 per day for a change, an
 empty program is shown empty and points can be added, and the hot water
 level `eco_plus` is read. The selection of the active program A or B needs
 only both programs read as programs; the gateway runs the selected one on
 its own. A point that cannot be read at all still hides its program. A temperature
 outside the range or off the step is refused, never rounded. Off (`"0.0"`)
-is offered only where the program already holds it. The cooling program is
+is always offered in a heating circuit's program with temperatures (since
+0.9.3-beta.7); in a zone program only where the program already holds it. The cooling program is
 written as program `A` only, the zone heating and cooling programs
 separately. The WDDW2 and air conditioner programs are sent as the object
 `{"switchPoints": [...]}`; all others go out as a raw array. A WDDW2 day
@@ -768,6 +812,32 @@ The sensor of an absolute or zone program shows the temperature scheduled
 now, a WDDW2 sensor as well; a switched-off point shows no temperature and
 the attribute `scheduled: off`. The attributes also hold `allowed_levels`
 (level programs) or `min_setpoint`, `max_setpoint` and `setpoint_step`.
+
+Since 0.9.3-beta.7 a heating program A/B that mixes temperature levels and
+temperatures (as text, such as `"21.5"`) can be viewed and changed: it
+needs the reference to the circuit's levels, a readable program
+type of a known value (`level`, `levels` or `absolute`) that does not
+change until the write, and the reported limits. Its sensor shows the level
+or the temperature in effect (`"0.0"` as `off`) and has the attributes
+`program_mode: mixed`, `allowed_levels`, `min_setpoint`,
+`max_setpoint` and `setpoint_step`. In the dialog a switch point takes a
+level or, through **Temperature …**, a temperature. Expected, untested on a
+real installation. The sensor's kind is set when it is created: a program
+that later becomes a plain program with temperatures shows no state until
+the integration is reloaded.
+
+#### Program type
+
+Since 0.9.3-beta.7 the program type of a heating circuit (temperature levels
+or temperatures, `switchProgramMode`) can be changed in the schedule dialog,
+like the app: the list offers **change program type** where the gateway
+reports the type as writable and lists a type of the other kind. The next
+step asks for an explicit confirmation: the heating system then reads every
+switch point of programs A and B with the new type; nothing is converted.
+Only the type is sent, once, read fresh before and read back after; then
+programs A and B are read once and the dialog opens program A as the
+heating system reports it. A type that changed meanwhile sends nothing.
+Expected, untested on a real installation.
 
 None of these programs has been read or changed on a real installation:
 their forms, reading and writing them are expected, untested. A diagnostics file of such a system shows the form
@@ -796,6 +866,16 @@ characters the coding cannot hold are refused; an empty name is not sent.
 iCom gateways get no name control. Expected,
 untested on a real installation.
 
+Since 0.9.3-beta.7, on K30/K40 gateways that report a circuit name
+(`/heatingCircuits/{hc}/name`, `/dhwCircuits/{dhw}/name`) as writable with
+a complete coding, a text entity **Circuit name**, disabled by default,
+changes the name stored in the heating system, in the coding the gateway
+reports, with the same rules (a UTF-16 name keeps to characters of one code
+unit). The device name follows the decoded name unless the device was
+renamed in Home Assistant. A name is never written to the log or the
+diagnostics. Not on iCom gateways and room controllers. Expected, untested
+on a real installation.
+
 #### Action `bosch_buderus_heating.set_switch_points`
 
 The integration's first action sets the switch points of one or more
@@ -823,7 +903,11 @@ sent. The base of every change is a fresh reading of the program; it is
 read a second time right before the single PUT, and a change in between
 sends nothing. The same rules as in the dialog apply. The response holds,
 per target, `result` (`sent`, `unchanged` or `validated`), `confirmed`, the
-previous and the new switch points by weekday, never a path or ID. Several
+previous and the new switch points by weekday, never a path or ID. A heating
+or hot water week is written as described above; the new switch points are
+the written ones, and `merged_switch_points` names the number of points
+merged (only when there were any). In a program that mixes levels and
+temperatures, `level` is a level key or a number. Several
 targets are handled one after the other; one that fails does not undo
 another one. Nothing is repeated automatically; an automation that repeats
 a call does so on its own account.
@@ -1390,20 +1474,40 @@ des Warmwassers. Angeboten wird ein Programm nur, wenn das Gateway es als
 schreibbar und in Gebrauch meldet, es in sauberer Form gelesen wird,
 es ein Stufenprogramm (`level`) ist (aus einer aktuellen Lesung, wo der
 Kreis seine Programmart meldet) und jede verwendete Stufe zu den gemeldeten
-Temperaturstufen des Kreises gehört. Die Programmart und die Programmnamen
-werden nie geschrieben.
+Temperaturstufen des Kreises gehört. Die Programmart schreibt nur ihr eigener,
+bestätigter Schritt (siehe **Programmart** unten), die Programm- und
+Kreisnamen nur ihre Text-Entitäten.
+
+Seit 0.9.3-beta.7 bietet ein Heizprogramm nur die Temperaturstufen an, die
+sein Kreis listet, wie die App; ein Kreis ohne gelistete Stufen behält `eco`
+und `comfort2`. Ein Programm mit einer Stufe, die der Kreis nicht listet,
+lässt sich nur ansehen.
 
 1. Programm wählen. Die Woche zeigt die Schaltpunkte jedes Tages und die
    gemeldeten Grenzen, zum Beispiel höchstens 2 Punkte pro Tag, 14 pro Woche
    und Uhrzeiten im 15-Minuten-Raster. Ein Heizprogramm, das nicht aktiv ist,
    und das Warmwasserprogramm, das nur in der Warmwasser-Betriebsart Auto
-   wirkt, weisen darauf hin.
+   wirkt, weisen darauf hin; ebenso ein Warmwasserprogramm, das nicht das
+   aktive seines Kreises ist (wo das Gateway es meldet).
 2. Tag bearbeiten: Uhrzeit oder Stufe eines Schaltpunkts ändern, ihn löschen
    oder einen hinzufügen, jeweils in den gemeldeten Grenzen. Oder einen Tag
    auf andere Tage kopieren.
 3. Die Änderungen sammeln sich in einem Entwurf der ganzen Woche. Der letzte
    Schritt zeigt die geänderten Tage vorher und nachher. Erst dann wird die
    Woche gesendet.
+
+Seit 0.9.3-beta.7 wird eine Heizungs- oder Warmwasserwoche so gespeichert wie
+in der App: sortiert, ein Schaltpunkt mit gleichem Wert wie der vorige wird
+mit ihm zusammengefasst, und haben der erste und der letzte Punkt der Woche
+denselben Wert, entfällt der erste (der letzte gilt über das Wochenende
+hinaus). Die Grenzen je Tag und je Woche zählen für diese geschriebene Woche;
+ein überflüssiger zusätzlicher Punkt belegt also keinen Platz. Ein in der
+Lesung doppelt vorhandener Schaltpunkt zur selben Zeit gilt mit seinem
+späteren Eintrag und wird einmal geschrieben. Ändert das Speichern die Woche
+auf eine dieser Arten oder mischt das Programm Temperaturstufen und
+Temperaturen, sagt der letzte Schritt das, bevor etwas gesendet wird, und
+„Nachher“ zeigt die Woche so, wie sie geschrieben wird. Ein zweimal zur
+selben Zeit eingegebener Schaltpunkt wird weiter abgelehnt.
 
 Direkt vor dem Senden wird das Programm erneut gelesen, bei einem Heizkreis
 zusammen mit seiner Programmart. Weicht das Programm vom Stand im Dialog ab,
@@ -1419,11 +1523,28 @@ Diagnose zählt die Schreibvorgänge und die Schaltpunkte pro Tag, ohne
 Uhrzeiten und Stufen.
 
 Die Auswahl **Aktives Zeitprogramm** wechselt zwischen den Programmen A und
-B. Sie entsteht nur, wenn das Gateway beide erlaubt, das aktuelle darunter
-ist und beide Programme lesbar und gültig sind. Die Optionen sind `a` und
-`b`; die gemeldeten Namen stehen in den Attributen `program_names` und
-`program_name`. Mit nur einem Programm, wie an manchen Wärmepumpen, gibt es
-keine Auswahl.
+B. Sie entsteht nur, wenn das Gateway mindestens zwei Werte erlaubt, das
+aktuelle darunter ist und die erlaubten Programme A und B lesbar sind. Die
+Optionen sind `a` und `b`; die gemeldeten Namen stehen in den Attributen
+`program_names` und `program_name`. Mit nur einem Programm, wie an manchen
+Wärmepumpen, gibt es keine Auswahl.
+
+Seit 0.9.3-beta.7 bietet die Auswahl jedes Programm an, das das Gateway
+listet, wie die App; `HP_OPTIMIZED` erscheint als „Kein Zeitprogramm“,
+weitere Werte wie gemeldet (klein geschrieben, nach `a` und `b`). Solange ein
+solcher Wert aktiv ist, tragen die Sensoren der Programme A und B das
+Attribut `active: false`, und der Dialog markiert beide als nicht aktiv. Die
+Wahl eines anderen Werts als A oder B ist erwartet, an keiner echten Anlage
+getestet. Der Sensor **Aktives Zeitprogramm** zeigt weiter den Rohwert.
+
+Wo das Gateway das aktive Programm eines Warmwasserkreises meldet
+(`/dhwCircuits/{dhw}/activeSwitchProgram`), erscheint es als Sensor, und eine
+standardmäßig deaktivierte Auswahl **Aktives Zeitprogramm** schaltet es mit
+einem Schreibvorgang und Rücklesen um, wie die App. Ein iCom-Gateway liest
+es bei der Suche der Anlage einmal je Warmwasserkreis, auch wo der Kreis es
+nicht listet; die Antwort „nicht gefunden“ (HTTP 404) legt nichts an und wird
+bis zur nächsten Suche nicht wieder gefragt. Andere Gateways lesen es nur,
+wo es gelistet ist. Erwartet, an keiner echten Anlage getestet.
 
 Antwortet ein Gateway auf die Programmliste eines Heizkreises
 (`/heatingCircuits/{hc}/switchPrograms`) mit „nicht gefunden“ (HTTP 404),
@@ -1469,9 +1590,16 @@ Schritten von 0,5; das Rücklesen nach dem Schreiben bestätigt, was der Kreis
 Seit 0.9.3 lese ich Programme tolerant und ändere sie nur in sauberer Form.
 Ein Programm mit weiteren Feldern, Punkten mit weiteren Schlüsseln, einer
 Zeit wie `360.0`, einer Temperatur in anderer Form (`"21"`, `"21.50"`,
-eine JSON-Zahl im Heizkreis), doppelten Punkten oder mehr Punkten, als eine
-Änderung einhält, wird angezeigt, aber nicht zum Ändern angeboten; die
-Diagnose nennt die Form (`notes`). Ein Raster wie `15.0` zählt als 15,
+eine JSON-Zahl im Heizkreis) oder mehr Punkten, als eine Änderung einhält,
+wird angezeigt, aber nicht zum Ändern angeboten; die Diagnose nennt die Form
+(`notes`). Seit 0.9.3-beta.7 erscheint auch ein Heizungs- oder
+Warmwasserprogramm ohne gemeldete Grenzen, mit einem Schaltpunkt neben dem
+Zeitraster oder auf 24:00, statt verborgen zu bleiben: Der Sensor hat seinen
+Zustand und seine Schaltpunkte, und der Dialog listet es als „nur Anzeige“
+mit der Woche und dem Grund. Ein Punkt auf 24:00 gilt ab Mitternacht und
+bleibt, wie gelesen. Ein doppelter Punkt macht ein Heizungs- oder
+Warmwasserprogramm nicht mehr schreibgeschützt (siehe oben); bei den
+weiteren Programmarten weiterhin. Ein Raster wie `15.0` zählt als 15,
 größere Punktgrenzen des Gateways werden beim Ändern auf 168 je Woche und 48
 je Tag begrenzt, ein leeres Programm erscheint leer und Punkte lassen sich
 hinzufügen, und die Warmwasserstufe `eco_plus` wird gelesen. Die Auswahl des
@@ -1480,7 +1608,8 @@ gelesen; das Gateway führt das gewählte selbst aus. Ein Punkt, der sich gar
 nicht lesen lässt, verbirgt sein Programm weiterhin. Ohne diese Angaben erscheint das
 Programm nur als Sensor, und die Diagnose nennt den Grund. Temperaturen
 außerhalb des Bereichs oder neben dem Schritt werden abgelehnt, nie
-gerundet; „aus“ (`"0.0"`) nur, wo das Programm es schon enthält. Das
+gerundet; „aus“ (`"0.0"`) bietet ein Heizprogramm mit Temperaturen seit
+0.9.3-beta.7 immer an, ein Zonenprogramm nur, wo es das schon enthält. Das
 WDDW2-Programm und die Klimageräte-Programme gehen als Objekt
 `{"switchPoints": [...]}` hinaus, alle anderen als rohes Array. Beim
 WDDW2-Programm lasse ich ein `off` um 00:00 weg, und ein
@@ -1492,6 +1621,33 @@ Zeitprogrammbetrieb läuft und eine Zeitzone hat.
 Keines dieser Programme wurde an einer echten Anlage gelesen oder geändert;
 ihre Formen, Lesen und Schreiben sind erwartet, ungetestet. Eine Diagnosedatei zeigt die Form (Schlüsselnamen und
 Werttypen, nie Werte).
+
+Seit 0.9.3-beta.7 lässt sich ein Heizprogramm A/B, das Temperaturstufen und
+Temperaturen (als Text wie `"21.5"`) mischt, ansehen und ändern: Es braucht
+den Verweis auf die Stufen seines Kreises, eine lesbare Programmart mit
+bekanntem Wert (`level`, `levels` oder `absolute`), die sich bis zum
+Schreiben nicht ändert, und die gemeldeten Grenzen. Sein Sensor zeigt die
+geltende Stufe oder Temperatur (`"0.0"` als `off`) und hat die Attribute
+`program_mode: mixed`, `allowed_levels`, `min_setpoint`, `max_setpoint` und
+`setpoint_step`. Im Dialog nimmt ein Schaltpunkt eine Stufe oder über
+**Temperatur …** eine Temperatur. Erwartet, an keiner echten Anlage getestet.
+Die Art des Sensors wird beim Anlegen festgelegt: Wird ein Programm später
+zu einem reinen Temperaturprogramm, zeigt der Sensor bis zum Neuladen der
+Integration keinen Zustand.
+
+#### Programmart
+
+Seit 0.9.3-beta.7 lässt sich die Programmart eines Heizkreises
+(Temperaturstufen oder Temperaturen, `switchProgramMode`) im
+Zeitprogramm-Dialog ändern, wie in der App: Die Liste bietet **Programmart
+ändern** an, wo das Gateway die Art als schreibbar meldet und eine Art der
+anderen Sorte listet. Der nächste Schritt verlangt eine ausdrückliche
+Bestätigung: Die Heizungsanlage liest danach jeden Schaltpunkt der Programme
+A und B mit der neuen Art; umgerechnet wird nichts. Gesendet wird nur die
+Art, einmal, vorher frisch gelesen und danach zurückgelesen; dann werden die
+Programme A und B einmal gelesen, und der Dialog öffnet Programm A so, wie
+die Heizungsanlage es meldet. Hat sich die Art inzwischen geändert, wird
+nichts gesendet. Erwartet, an keiner echten Anlage getestet.
 
 #### Wochenansicht
 
@@ -1514,6 +1670,16 @@ wird der dekodierte Name. Zu lange Namen und Zeichen, die die Kodierung nicht
 fasst, werden abgelehnt; ein leerer Name wird nicht gesendet. iCom-Gateways
 erhalten keine Namenssteuerung. Erwartet, ungetestet an einer echten Anlage.
 
+Seit 0.9.3-beta.7 ändert an K30/K40-Gateways, die einen Kreisnamen
+(`/heatingCircuits/{hc}/name`, `/dhwCircuits/{dhw}/name`) als schreibbar mit
+vollständiger Kodierung melden, eine standardmäßig deaktivierte Text-Entität
+**Kreisname** den in der Heizungsanlage gespeicherten Namen, in der
+gemeldeten Kodierung und nach denselben Regeln (ein UTF-16-Name bleibt bei
+Zeichen aus einer Code-Einheit). Der Gerätename folgt dem dekodierten Namen,
+sofern das Gerät in Home Assistant nicht umbenannt wurde. Ein Name gelangt
+nie ins Log oder in die Diagnose. Nicht an iCom-Gateways und Raumreglern.
+Erwartet, an keiner echten Anlage getestet.
+
 #### Aktion `bosch_buderus_heating.set_switch_points`
 
 Die erste Aktion der Integration setzt die Schaltpunkte eines oder mehrerer
@@ -1527,7 +1693,11 @@ frische Lesung; direkt vor dem einzigen PUT wird das Programm ein zweites
 Mal gelesen, eine Änderung dazwischen sendet nichts. Es gelten dieselben
 Regeln wie im Dialog. Die Antwort enthält je Ziel `result` (`sent`,
 `unchanged`, `validated`), `confirmed` sowie die bisherigen und neuen
-Schaltpunkte, nie Pfade oder Kennungen. Mehrere Ziele werden nacheinander
+Schaltpunkte, nie Pfade oder Kennungen. Eine Heizungs- oder Warmwasserwoche
+wird wie oben beschrieben geschrieben; die neuen Schaltpunkte sind die
+geschriebenen, und `merged_switch_points` nennt die Anzahl der
+zusammengefassten Punkte (nur, wenn es welche gab). In einem Programm mit
+Stufen und Temperaturen ist `level` eine Stufe oder eine Zahl. Mehrere Ziele werden nacheinander
 bearbeitet; ein Fehler macht einen Erfolg nicht rückgängig. Nichts wird
 automatisch wiederholt.
 

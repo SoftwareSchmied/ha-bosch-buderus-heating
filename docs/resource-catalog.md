@@ -129,7 +129,7 @@ of `/holidayMode/list`; a timeout does not cause the mutation to be repeated.
 |---|---|---:|---|
 | `/heatingCircuits` | Available heating circuits | R | Internal: dynamic discovery |
 | `/heatingCircuits/{hc}` | Heating circuit | R | Internal: circuit resources |
-| `.../activeSwitchProgram` | Active schedule | R/W | Sensor; a select with the options A/B only when at least two of A and B are allowed, the current one among them, and every allowed program is readable and valid |
+| `.../activeSwitchProgram` | Active schedule | R/W | Sensor (raw value); a select with every allowed value (A/B first, then further values such as `HP_OPTIMIZED`, "No time program") when at least two are allowed, the current one among them, and every allowed program A/B is readable; a value other than A/B is expected, untested |
 | `.../controlType` | Control type | R/W | Diagnostic; safety-relevant configuration, read-only initially |
 | `.../currentRoomSetpoint` | Desired temperature | R | Temperature sensor |
 | `.../currentSuWiMode` | Current heating/cooling status | R | `off`, `forced`, `cooling`; on iCom gateways also `idle` (summer mode) |
@@ -138,10 +138,10 @@ of `/holidayMode/list`; a timeout does not cause the mutation to be repeated.
 | `.../heatingType` | Circuit heating system | R | Diagnostic, for example underfloor heating or radiators |
 | `.../manualRoomSetpoint` | Manual setpoint | R/W | Number in °C |
 | `.../maxFlowTemp` | Maximum supply temperature | R/W | Number control in °C, disabled by default; uses the gateway's live limits within a broad 0–100 °C plausibility envelope |
-| `.../name` | Heating-circuit name | R/W | Decoded sensor only when configured; renaming not offered initially |
+| `.../name` | Heating-circuit name | R/W | Decoded sensor only when configured; on K30/K40 a text control (disabled) where reported writable with a known `valueConfig` coding (expected, untested) |
 | `.../operationMode` | Operation mode | R/W | Select: Off, Manual, Auto |
 | `.../overallStatus` | Operating status | R | Status sensor |
-| `.../switchProgramMode` | Schedule type | R/W | Read-only diagnostic; supports the `level`, `levels`, and `absolute` modes; never written, because it changes the meaning of every switch point |
+| `.../switchProgramMode` | Schedule type | R/W | Diagnostic sensor; supports the `level`, `levels`, and `absolute` modes; changed only in the schedule dialog after an explicit confirmation, because it changes the meaning of every switch point (expected, untested) |
 | `.../switchPrograms` | Available schedules | R | Internal: dynamic discovery |
 | `.../switchPrograms/{program}` | Schedule | R/W | Diagnostic enum sensor; changed as a whole week under Configure > Heating and hot water schedules (raw JSON array, one PUT, read-back) |
 | `.../switchPrograms/name{program}` | Schedule name | R/W | Readable decoded configuration value |
@@ -191,7 +191,8 @@ The `overallStatus` values for hot-water circuits are
 | `.../chargeRemainingTime` | Extra hot-water remaining time | R | Duration sensor in minutes |
 | `.../currentSetpoint` | Current hot-water setpoint | R | Temperature sensor |
 | `.../currentTemperatureLevel` | Current temperature level | R | Status sensor |
-| `.../name` | Hot-water circuit name | R/W | Readable device name; renaming not offered initially |
+| `.../activeSwitchProgram` | Active hot-water schedule | R/W | Where reported (iCom: read once per circuit during the search, 404 = none): sensor and a select of A/B (disabled by default; expected, untested) |
+| `.../name` | Hot-water circuit name | R/W | Readable device name; on K30/K40 a text control (disabled) where reported writable with a known `valueConfig` coding (expected, untested) |
 | `.../operationMode` | Hot-water operation mode | R/W | Select using app names: Off, Eco, Comfort, Auto, Eco+ |
 | `.../overallStatus` | Hot-water status | R | Status sensor |
 | `.../reduceTempOnAlarm` | Reduce temperature on alarm | R/W | Switch, after physical write test |
