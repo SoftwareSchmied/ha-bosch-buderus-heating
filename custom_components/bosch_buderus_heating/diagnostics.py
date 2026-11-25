@@ -1029,6 +1029,9 @@ def _rrc_program_diagnostics(
         else None,
         "program_count": len(identifiers) if identifiers is not None else 0,
         "program_names_readable": len(program_names(programs)),
+        # P07.6: why programs are not created, renamed, copied or deleted
+        # (a token, never a name).
+        "program_management_issue": coordinator.rrc_program_admin_issue(),
         "zones": zones,
         # R4 (T4): the week and day programs, with their reasons.
         "schedules": _rrc_schedule_summary(coordinator),

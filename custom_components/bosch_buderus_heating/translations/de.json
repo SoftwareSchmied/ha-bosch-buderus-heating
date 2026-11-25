@@ -1153,6 +1153,46 @@
       "result_rrc_special_day_saved": {
         "title": "Ergebnis",
         "description": "Der Sondertag wurde gespeichert und durch Zurücklesen bestätigt."
+      },
+      "rrc_program_new": {
+        "title": "Neues Zeitprogramm",
+        "description": "Gib einen Namen für das neue Zeitprogramm ein. Ein Name mit mehr als 32 Byte (weniger Zeichen mit Umlauten oder Emoji) wird wie in der App gekürzt, nie mitten in einem Zeichen; danach wird der gespeicherte Name angezeigt. Das Programm wird einmal angelegt und durch Lesen der Programmliste bestätigt.",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Zeitprogramm umbenennen",
+        "description": "**{program}**\n\nGib den neuen Namen ein. Ein Name mit mehr als 32 Byte wird wie in der App gekürzt, nie mitten in einem Zeichen. Der Name wird einmal gesendet und zurückgelesen.",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Zeitprogramm kopieren",
+        "description": "**{program}**\n\nEs wird ein neues Zeitprogramm mit den Schaltpunkten dieses Programms angelegt. Gib seinen Namen ein; ein Name mit mehr als 32 Byte wird wie in der App gekürzt. Können die Schaltpunkte nicht kopiert werden, bleibt das neue Programm ohne sie; es wird nichts gelöscht oder erneut gesendet.",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Zeitprogramm löschen",
+        "description": "**{program}**\n\nZonen, die dieses Programm verwenden: {zones}\n\nDas Programm wird im Raumregler gelöscht. Die Zuordnung dieser Zonen wird nicht geändert; was der Regler danach mit ihnen tut, ist nicht bestätigt. Die Anfrage wird einmal gesendet und die Programmliste zurückgelesen.",
+        "data": {
+          "confirm": "Dieses Programm löschen"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Ergebnis",
+        "description": "Das Zeitprogramm {name} wurde angelegt und durch Lesen der Programmliste bestätigt. Danach wird die Anlage erneut durchsucht, damit es bearbeitet und ausgewählt werden kann."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Ergebnis",
+        "description": "Das Zeitprogramm heißt jetzt {name}; der Name wurde durch Zurücklesen bestätigt."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Ergebnis",
+        "description": "Das Zeitprogramm {program} wurde gelöscht; die Programmliste zeigt es nicht mehr."
       }
     },
     "error": {
@@ -1302,7 +1342,12 @@
       "rrc_event_rejected": "Der Raumregler hat den Termin abgelehnt, zum Beispiel weil sein Kalender voll ist. Es wurde nichts geändert.",
       "rrc_event_pending": "Eine frühere Änderung der Termine ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis sie im Kalender erscheint, oder versuche es in zehn Minuten erneut.",
       "rrc_event_lists_unreadable": "Nicht jede Terminliste des Raumreglers lässt sich gerade lesen, deshalb können die Termine nicht vollständig geprüft werden. Es wurde nichts gesendet; versuche es später erneut.",
-      "rrc_event_type_invalid": "Wähle eine der angebotenen Arten."
+      "rrc_event_type_invalid": "Wähle eine der angebotenen Arten.",
+      "rrc_program_limit": "Der Raumregler hat bereits 24 Zeitprogramme, die höchste Anzahl, die die App anlegt.",
+      "rrc_program_name_invalid": "Gib einen Namen aus druckbarem Text ein.",
+      "rrc_program_copy_partial": "Das neue Zeitprogramm wurde angelegt, aber seine Schaltpunkte wurden nicht kopiert oder nicht bestätigt. Es wird nicht gelöscht oder erneut gesendet; prüfe es in der Programmliste.",
+      "rrc_program_pending": "Ein zuvor angelegtes Zeitprogramm ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis es in der Liste erscheint, oder versuche es in zehn Minuten erneut.",
+      "rrc_program_delete_confirm_required": "Schalte den Schalter ein, um das Löschen zu bestätigen. Es wurde nichts gesendet."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -2297,7 +2342,10 @@
     "rrc_schedule_action": {
       "options": {
         "edit": "Tag bearbeiten",
-        "copy": "Tag auf andere Tage kopieren"
+        "copy": "Tag auf andere Tage kopieren",
+        "rename": "Zeitprogramm umbenennen",
+        "copy_program": "Zeitprogramm in ein neues kopieren",
+        "delete": "Zeitprogramm löschen"
       }
     },
     "rrc_event_type": {
@@ -2317,6 +2365,12 @@
         "back": "← Zurück",
         "new": "Neuer Sondertag",
         "list": "Sondertage"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Neues Zeitprogramm",
+        "suggestion": "Neues Programm"
       }
     },
     "rrc_notes": {

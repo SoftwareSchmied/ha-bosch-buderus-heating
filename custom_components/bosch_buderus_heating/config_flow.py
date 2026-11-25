@@ -1120,6 +1120,7 @@ class BoschBuderusOptionsFlow(
                     if self._rrc_choices()
                     or self._sp_extra_choices()
                     or self._rrc_event_choices()
+                    or self._rrc_admin_choices()
                     else []
                 ),
                 *(

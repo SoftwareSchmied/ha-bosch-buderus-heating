@@ -170,6 +170,7 @@ from .rrc import (
     PROGRAM_LIST,
     flag_state,
     in_device_scope,
+    listed_ids,
     profile_evidence,
     program_list_expected,
 )
@@ -177,6 +178,7 @@ from .rrc_contract_zone import FOLLOW_UP_DELAY, follow_up_paths
 from .rrc_contracts import contract_for
 from .rrc_dhw_program import RrcDhwProgramService, reset_shows, week_shows
 from .rrc_events import LIST_PATHS as EVENT_LIST_PATHS
+from .rrc_program_admin import ProgramName, RrcProgramAdminService
 from .rrc_programs import (
     WEEK,
     RrcProgramService,
@@ -2100,6 +2102,140 @@ class BoschBuderusDataUpdateCoordinator(
             expected.path, operation, late_check=reset_shows(expected)
         )
         return not changed or changed[0]
+
+    def rrc_program_admin_issue(self) -> str | None:
+        """P07.6 (U-14): why programs cannot be created, renamed, copied or
+        deleted now, as a value-free token, or ``None``: a fresh, valid
+        program list and every listed name reported as writable."""
+        from .rrc_program_admin import NAME_PATH, management_issue
+
+        snapshots = self.data or {}
+        programs = snapshots.get(PROGRAM_LIST)
+        names: dict[int, Resource | None] = {}
+        for path, snapshot in snapshots.items():
+            match = NAME_PATH.fullmatch(path)
+            if (
+                match is not None
+                and snapshot.available
+                and snapshot.freshness is Freshness.FRESH
+            ):
+                names[int(match[1])] = snapshot.resource
+        fresh = (
+            programs is not None
+            and programs.available
+            and programs.freshness is Freshness.FRESH
+        )
+        return management_issue(
+            programs.resource if fresh and programs is not None else None, names
+        )
+
+    def _rrc_program_admin(self) -> RrcProgramAdminService:
+        if self.rrc_program_admin_issue() is not None:
+            raise WriteValidationError("Programs are not managed on this controller")
+        return RrcProgramAdminService(
+            self.client,
+            self.rrc_struct_writes,
+            sleep=self._rrc_program_service.sleep,
+            delays=self._rrc_program_service.delays,
+        )
+
+    async def async_create_rrc_program(self, name: ProgramName) -> int:
+        """P07.6: create a program once; its new ID. A search follows, so
+        that its week and name are read."""
+        service = self._rrc_program_admin()
+        created: list[int] = []
+
+        async def operation() -> tuple[Resource, ...]:
+            readings, identifier = await service.create(
+                self.gateway.gateway_id,
+                name,
+                on_sent=lambda: self.note_rrc_write_sent(PROGRAM_LIST),
+            )
+            created.append(identifier)
+            return readings
+
+        try:
+            await self.async_run_rrc_operation(
+                PROGRAM_LIST, operation, require_snapshot=False
+            )
+        finally:
+            self._rrc_programs_changed()
+        return created[0]
+
+    async def async_copy_rrc_program(self, source: Resource, name: ProgramName) -> int:
+        """P07.6: create a program with the week of ``source``; its new ID."""
+        service = self._rrc_program_admin()
+        created: list[int] = []
+
+        async def operation() -> tuple[Resource, ...]:
+            readings, identifier = await service.copy(
+                self.gateway.gateway_id,
+                source,
+                name,
+                on_sent=lambda: self.note_rrc_write_sent(PROGRAM_LIST),
+            )
+            created.append(identifier)
+            return readings
+
+        try:
+            await self.async_run_rrc_operation(
+                PROGRAM_LIST, operation, require_snapshot=False
+            )
+        finally:
+            self._rrc_programs_changed()
+        return created[0]
+
+    async def async_rename_rrc_program(
+        self, identifier: int, shown: str | None, name: ProgramName
+    ) -> None:
+        """P07.6: write a program's name once and read it back."""
+        from .rrc_program_admin import name_of, name_path
+
+        service = self._rrc_program_admin()
+        path = name_path(identifier)
+        await self.async_run_rrc_operation(
+            path,
+            lambda: service.rename(
+                self.gateway.gateway_id,
+                identifier,
+                shown,
+                name,
+                on_sent=lambda: self.note_rrc_write_sent(path),
+            ),
+            late_check=lambda resource: name_of(resource, identifier) == name.text,
+        )
+
+    async def async_delete_rrc_program(self, identifier: int) -> None:
+        """P07.6: delete a program once; the zones are not written."""
+        service = self._rrc_program_admin()
+
+        def gone(resource: Resource) -> bool:
+            listed = listed_ids(resource)
+            return (
+                resource.path == PROGRAM_LIST
+                and listed is not None
+                and identifier not in listed
+            )
+
+        try:
+            await self.async_run_rrc_operation(
+                PROGRAM_LIST,
+                lambda: service.delete(
+                    self.gateway.gateway_id,
+                    identifier,
+                    on_sent=lambda: self.note_rrc_write_sent(PROGRAM_LIST),
+                ),
+                require_snapshot=False,
+                late_check=gone,
+            )
+        finally:
+            self._rrc_programs_changed()
+
+    def _rrc_programs_changed(self) -> None:
+        """A program may have been created or deleted: search again, so that
+        a new week and name are read (``catalog_paths`` names them only to a
+        search)."""
+        self.request_rescan()
 
     async def async_write_program_name(self, expected: Resource, text: str) -> None:
         """TP-05: write the name of a weekly program (P06.8: or of a

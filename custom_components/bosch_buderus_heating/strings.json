@@ -1153,6 +1153,46 @@
       "result_rrc_special_day_saved": {
         "title": "Result",
         "description": "The special day was saved and confirmed by reading it back."
+      },
+      "rrc_program_new": {
+        "title": "New heating schedule",
+        "description": "Enter a name for the new heating schedule. A name longer than 32 bytes (fewer characters with umlauts or emoji) is shortened like in the app, never inside a character; the stored name is shown afterwards. The schedule is created once and confirmed by reading the list of schedules.",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Rename heating schedule",
+        "description": "**{program}**\n\nEnter the new name. A name longer than 32 bytes is shortened like in the app, never inside a character. The name is sent once and read back.",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Copy heating schedule",
+        "description": "**{program}**\n\nA new heating schedule with the switch points of this one is created. Enter its name; a name longer than 32 bytes is shortened like in the app. If the switch points cannot be copied, the new schedule stays empty; nothing is deleted or sent again.",
+        "data": {
+          "name": "Name"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Delete heating schedule",
+        "description": "**{program}**\n\nZones that use this schedule: {zones}\n\nThe schedule is deleted on the room controller. The assignment of these zones is not changed; what the controller does with them afterwards is not confirmed. The request is sent once and the list of schedules is read back.",
+        "data": {
+          "confirm": "Delete this schedule"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Result",
+        "description": "The heating schedule {name} was created and confirmed by reading the list of schedules. A search of the system follows, so that it can be edited and selected."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Result",
+        "description": "The heating schedule is now named {name}; the name was confirmed by reading it back."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Result",
+        "description": "The heating schedule {program} was deleted; the list of schedules no longer shows it."
       }
     },
     "error": {
@@ -1302,7 +1342,12 @@
       "rrc_event_rejected": "The room controller refused the event, for example because its calendar is full. Nothing was changed.",
       "rrc_event_pending": "An earlier change of the events is not confirmed yet. Nothing was sent; wait until it shows in the calendar or try again in ten minutes.",
       "rrc_event_lists_unreadable": "Not every event list of the room controller can be read right now, so the events cannot be checked completely. Nothing was sent; try again later.",
-      "rrc_event_type_invalid": "Choose one of the offered types."
+      "rrc_event_type_invalid": "Choose one of the offered types.",
+      "rrc_program_limit": "The room controller already has 24 heating schedules, the most the app creates.",
+      "rrc_program_name_invalid": "Enter a name of printable text.",
+      "rrc_program_copy_partial": "The new heating schedule was created, but its switch points were not copied or not confirmed. It is not deleted or sent again; check it in the list of schedules.",
+      "rrc_program_pending": "An earlier new heating schedule is not confirmed yet. Nothing was sent; wait until it shows in the list or try again in ten minutes.",
+      "rrc_program_delete_confirm_required": "Turn on the switch to confirm the deletion. Nothing was sent."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",
@@ -2297,7 +2342,10 @@
     "rrc_schedule_action": {
       "options": {
         "edit": "Edit the day",
-        "copy": "Copy the day to other days"
+        "copy": "Copy the day to other days",
+        "rename": "Rename the schedule",
+        "copy_program": "Copy the schedule to a new one",
+        "delete": "Delete the schedule"
       }
     },
     "rrc_event_type": {
@@ -2317,6 +2365,12 @@
         "back": "← Back",
         "new": "New special day",
         "list": "Special days"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "New heating schedule",
+        "suggestion": "New schedule"
       }
     },
     "rrc_notes": {

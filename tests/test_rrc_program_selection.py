@@ -376,6 +376,8 @@ async def test_diagnostics_name_the_reason_per_zone_without_names(environment):
         "program_list_issue": None,
         "program_count": 4,
         "program_names_readable": 3,
+        # P07.6: no program name is reported writable here.
+        "program_management_issue": "name_missing",
         "zones": [
             {"path": CLOCK, "selection": "offered", "used": True},
             {
