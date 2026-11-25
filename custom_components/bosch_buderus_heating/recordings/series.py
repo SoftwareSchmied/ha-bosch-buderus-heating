@@ -121,6 +121,9 @@ class Series:
     # Read for the diagnostics only (its state and unit): never a ledger, an
     # entity or a statistic.
     diagnostic: bool = False
+    # The circuit (``hc1``, ``dhw1``) whose own recording this is; its path
+    # fills a placeholder of the local catalogue (``CIRCUIT_SERIES``).
+    circuit: str | None = None
 
     @property
     def mean(self) -> bool:
@@ -288,9 +291,52 @@ def _heat_source_series() -> tuple[Series, ...]:
 
 
 HEAT_SOURCE_SERIES: Final = _heat_source_series()
-ALL_SERIES: Final = (*SERIES, *CLOUD_ONLY, *HEAT_SOURCE_SERIES)
+# The room temperature of each heating circuit and the hot water temperature
+# of each hot water circuit, recorded as sums with a sample count like the
+# outdoor temperature. Read (local, else cloud) only for a circuit whose
+# reading the plant shows (``gating.circuit_keys``).
+HEATING_CIRCUIT_IDS: Final = tuple(f"hc{index}" for index in range(1, 9))
+DHW_CIRCUIT_IDS: Final = tuple(f"dhw{index}" for index in range(1, 5))
+ROOM_TEMPERATURE: Final = "room_temperature"
+HOT_WATER_TEMPERATURE: Final = "hot_water_temperature"
+
+
+def _circuit_series() -> tuple[Series, ...]:
+    return (
+        *(
+            Series(
+                f"{circuit}_{ROOM_TEMPERATURE}",
+                f"{PREFIX}/heatingCircuits/{circuit}/roomtemperature",
+                None,
+                ROOM_TEMPERATURE,
+                Quantity.TEMPERATURE,
+                circuit=circuit,
+            )
+            for circuit in HEATING_CIRCUIT_IDS
+        ),
+        *(
+            Series(
+                f"{circuit}_actual_temperature",
+                f"{PREFIX}/dhwCircuits/{circuit}/actualTemp",
+                None,
+                HOT_WATER_TEMPERATURE,
+                Quantity.TEMPERATURE,
+                circuit=circuit,
+            )
+            for circuit in DHW_CIRCUIT_IDS
+        ),
+    )
+
+
+CIRCUIT_SERIES: Final = _circuit_series()
+ALL_SERIES: Final = (*SERIES, *CLOUD_ONLY, *HEAT_SOURCE_SERIES, *CIRCUIT_SERIES)
 BY_PATH: Final = {item.path: item for item in ALL_SERIES}
 BY_KEY: Final = {item.key: item for item in ALL_SERIES}
+
+
+def reading_path(series: Series) -> str:
+    """The reading a series records (its path without ``/recordings``)."""
+    return series.path.removeprefix(PREFIX)
 
 
 def electricity_parts(mode: str) -> tuple[str, str]:

@@ -77,6 +77,8 @@ from .anchor import has_recording_anchor
 from .gating import (
     SOFTENER_CIRCUIT,
     allowed_keys,
+    circuit_keys,
+    extra_cloud_keys,
     heat_pump_keys,
     heat_pump_source,
     heat_pump_source_basis,
@@ -113,6 +115,7 @@ from .series import (
     ALL_SERIES,
     BY_KEY,
     BY_PATH,
+    CIRCUIT_SERIES,
     HEAT_SOURCE_SERIES,
     SERIES,
     Quantity,
@@ -920,12 +923,18 @@ class RecordingsManager:
         return succeeded or (reachable and not busy)
 
     def _local_series(self) -> tuple[Series, ...]:
-        """The local paths of a run: the catalogue's and, on a hybrid system,
-        the heat pump's own (``gating``)."""
-        pump = heat_pump_keys(self.coordinator())
-        if not pump:
+        """The local paths of a run: the catalogue's, the circuits' shown by
+        the plant and, on a hybrid system, the heat pump's own (``gating``)."""
+        coordinator = self.coordinator()
+        pump = heat_pump_keys(coordinator)
+        circuits = circuit_keys(coordinator)
+        if not pump and not circuits:
             return SERIES
-        return (*SERIES, *(item for item in HEAT_SOURCE_SERIES if item.key in pump))
+        return (
+            *SERIES,
+            *(item for item in CIRCUIT_SERIES if item.key in circuits),
+            *(item for item in HEAT_SOURCE_SERIES if item.key in pump),
+        )
 
     def _history_pending(self, local_series: tuple[Series, ...] = SERIES) -> bool:
         """A local path still to be read with its whole history: one that
@@ -1020,6 +1029,8 @@ class RecordingsManager:
         and not while the local access answers them."""
         coordinator = self.coordinator()
         allowed = allowed_keys(coordinator)
+        # Without a working local access only (not ``exclusive``).
+        extra = frozenset() if exclusive else extra_cloud_keys(coordinator)
         pump = heat_pump_keys(coordinator)
         ordered = (
             (
@@ -1029,7 +1040,7 @@ class RecordingsManager:
             if pump
             else ALL_SERIES
         )
-        return [
+        found = [
             series
             for series in ordered
             if (
@@ -1041,7 +1052,11 @@ class RecordingsManager:
                     )
                 )
                 if series.heat_source is not None
-                else ((series.cloud and not exclusive) or series.key in allowed)
+                else (
+                    (series.cloud and not exclusive)
+                    or series.key in extra
+                    or series.key in allowed
+                )
             )
             and (CLOUD, series.path) not in self._forbidden
             and (self.cloud_paths.get(series.path) or [None])[0] != "unit"
@@ -1052,6 +1067,10 @@ class RecordingsManager:
             )
             and self._cloud_deferred.get(series.path, 0.0) <= now.timestamp()
         ]
+        # Energy before temperatures: what the budget of a run leaves out
+        # follows in the next run.
+        found.sort(key=lambda series: series.quantity is Quantity.TEMPERATURE)
+        return found
 
     def _current_tasks(
         self, today: date, now: datetime, exclusive: bool = False
@@ -1061,6 +1080,9 @@ class RecordingsManager:
         periods."""
         needed = self.hourly_series()
         running = self.running_series()
+        # A further series that answered 404 is looked for again once a day
+        # (``RECHECK_MISSING``), as it is not read otherwise.
+        extra = frozenset() if exclusive else extra_cloud_keys(self.coordinator())
         yesterday = today - timedelta(days=1)
         tasks: list[tuple[Series, str, Rate]] = []
         for series in self._cloud_candidates(now, exclusive):
@@ -1070,7 +1092,12 @@ class RecordingsManager:
                 continue
             if series.key in running:
                 tasks.append((series, today.isoformat(), Rate.HOUR))
-            if series.key in needed or series.path not in self.cloud_paths:
+            known = self.cloud_paths.get(series.path)
+            if (
+                series.key in needed
+                or known is None
+                or (series.key in extra and known[0] == "missing")
+            ):
                 tasks.append((series, yesterday.isoformat(), Rate.HOUR))
         return tasks
 

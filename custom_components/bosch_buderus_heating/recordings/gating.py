@@ -37,6 +37,7 @@ from typing import TYPE_CHECKING, Final
 
 from .anchor import _ANCHOR, _known
 from .series import (
+    CIRCUIT_SERIES,
     CLOUD_ONLY,
     HEAT_SOURCE_IDS,
     HEAT_SOURCE_SERIES,
@@ -44,6 +45,7 @@ from .series import (
     REQUIRES_ICOM_HEAT_PUMP,
     REQUIRES_SOFTENER,
     Series,
+    reading_path,
 )
 
 if TYPE_CHECKING:
@@ -236,6 +238,105 @@ def heat_pump_keys(
         return frozenset()
     return frozenset(
         item.key for item in HEAT_SOURCE_SERIES if item.heat_source == source
+    )
+
+
+# The burner and the boiler's own electricity per total, heating and hot
+# water: asked from the cloud for a plant with a boiler (``burner_plant``).
+BURNER_KEYS: Final = frozenset(
+    f"{mode}_{kind}"
+    for mode in ("total", "ch", "dhw")
+    for kind in ("burner", "electricity")
+)
+_SOLAR: Final = "/solarCircuits/"
+_VENTILATION: Final = "/ventilation"
+_COOLING: Final = "/heatSources/emon/coolingConsumption"
+_POOL: Final = "/heatSources/emon/poolConsumption"
+# Further series of the local catalogue the cloud is asked for, each when
+# the plant shows the reading it belongs to.
+_EXTRA: Final[tuple[tuple[frozenset[str], str, bool], ...]] = (
+    # (keys, the reading, a prefix of readings rather than one reading)
+    (frozenset({"cooling_compressor", "cooling_heat"}), _COOLING, False),
+    (frozenset({"pool_compressor", "pool_heat", "pool_eheater"}), _POOL, False),
+    (frozenset({"solar"}), _SOLAR, True),
+    (frozenset({"ventilation", "ventilation_heat_recovered"}), _VENTILATION, True),
+    (
+        frozenset({"outdoor_temperature"}),
+        "/system/sensors/temperatures/outdoor_t1",
+        False,
+    ),
+    (frozenset({"supply_temperature"}), "/heatSources/actualSupplyTemperature", False),
+)
+
+
+def _shows(paths: frozenset[str], reading: str, prefix: bool) -> bool:
+    if not prefix:
+        return reading in paths
+    return any(path.startswith(reading) for path in paths)
+
+
+def burner_plant(
+    coordinator: BoschBuderusDataUpdateCoordinator, paths: frozenset[str]
+) -> bool:
+    """A plant with the energy monitoring (``/heatSources/emon``) and a
+    boiler: a collection reports a burner part, a hybrid system is detected,
+    or the plant kind is ``boiler`` or hybrid. Never an iCom gateway."""
+    if _icom(coordinator) or not any(
+        path == _EMON or path.startswith(_EMON + "/") for path in paths
+    ):
+        return False
+    from ..burner_share import BURNER_PART, boiler_plant
+    from ..derived_inputs import energy_part, read
+    from ..performance import COLLECTIONS
+
+    try:
+        if any(
+            energy_part(read(coordinator, path), BURNER_PART) is not None
+            for path in COLLECTIONS.values()
+        ):
+            return True
+        return boiler_plant(coordinator)
+    except Exception:  # a plant whose readings cannot be judged: none
+        return False
+
+
+def extra_cloud_keys(
+    coordinator: BoschBuderusDataUpdateCoordinator | None,
+) -> frozenset[str]:
+    """The series of the local catalogue (and the circuits') the cloud is
+    asked for besides the heat pump's energy paths, when there is no
+    working local access: the burner and the boiler's own electricity of a
+    plant with a boiler (``burner_plant``), cooling, pool, solar,
+    ventilation and the outdoor and supply temperature where the plant shows
+    the matching reading, and the circuits' temperatures (``circuit_keys``).
+    Never for an iCom gateway, whose recordings are kept elsewhere."""
+    if coordinator is None or _icom(coordinator):
+        return frozenset()
+    paths = frozenset(_known(coordinator))
+    if not any(_ANCHOR.fullmatch(path) for path in paths):
+        return frozenset()
+    keys: set[str] = set()
+    if burner_plant(coordinator, paths):
+        keys.update(BURNER_KEYS)
+    for found, reading, prefix in _EXTRA:
+        if _shows(paths, reading, prefix):
+            keys.update(found)
+    keys.update(circuit_keys(coordinator, paths))
+    return frozenset(keys)
+
+
+def circuit_keys(
+    coordinator: BoschBuderusDataUpdateCoordinator | None,
+    paths: frozenset[str] | None = None,
+) -> frozenset[str]:
+    """The circuits' temperature series of a plant that shows the reading
+    of that circuit (a circuit without a room sensor is not asked), locally
+    and from the cloud. Never for an iCom gateway."""
+    if coordinator is None or _icom(coordinator):
+        return frozenset()
+    known = paths if paths is not None else frozenset(_known(coordinator))
+    return frozenset(
+        item.key for item in CIRCUIT_SERIES if reading_path(item) in known
     )
 
 

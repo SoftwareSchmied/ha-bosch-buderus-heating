@@ -93,9 +93,10 @@ async def read_local(
 ) -> Answer:
     try:
         request = (
-            # A heat source's path fills the placeholder of its template.
+            # A heat source's or a circuit's path fills the placeholder of
+            # its template.
             request_for_path(series.path, query=query)
-            if series.heat_source is not None
+            if series.heat_source is not None or series.circuit is not None
             else make_request(series.path, query=query)
         )
     except LocalResourceError:
