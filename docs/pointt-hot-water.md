@@ -16,7 +16,10 @@ The readings come from that circuit's `actualTemp` and `currentSetpoint`.
 Missing or invalid readings remain unknown. I do not substitute the extra
 hot-water target, an Eco/Comfort start temperature or another circuit's reading.
 Reported Celsius, Fahrenheit and Kelvin values are converted to Home
-Assistant's display unit.
+Assistant's display unit. Since 0.9.3 the current temperature follows the
+rules of the temperature sensors: a placeholder value is unknown on every
+gateway, and on an iCom gateway a value outside -100 to 200 °C is unknown as
+well.
 
 Since 0.9.3 the readings follow the kind of hot water, named in the
 attribute `hot_water_type` (`cylinder`, `friwa` or `combi`). The first
@@ -31,18 +34,48 @@ comfort level (`temperatureLevels/high`) as the target. Without that reading
 the modes and their changes are the same for every kind. Expected, untested
 on a real installation.
 
-The active setpoint is an **indication, not a temperature control**. The
-existing supported commands do not directly set `currentSetpoint`.
-The individually adjustable `temperatureLevels` are start thresholds; they
-remain under **Operate appliance** and in the existing number entities.
-A `water_heater.set_temperature` call cannot change those thresholds, start an
-extra charge or switch an operating mode. No artificial control limits or step
-size are advertised.
+### Temperature control
 
-Home Assistant's standard more-info dialog shows the current temperature and
-mode without a target-temperature control. The read-only target is available
-as the entity's `temperature` attribute. A standard tile can show all three
-values; replace the example entity ID with the one from your installation:
+Since 0.9.3 the entity has a temperature control. It changes the level that
+is active now: Comfort, Eco or Eco+ by the mode, in Auto or Follow heating
+schedule the level of the current schedule point (`currentTemperatureLevel`),
+and on a combination boiler always Comfort. It works in whole degrees within
+the limits the gateway reports for that level. While hot water is off, or the
+active level is off, not reported, not writable or not in °C, the entity
+offers no control, and a `water_heater.set_temperature` call is refused
+without sending anything. The level is written once and confirmed by reading
+it back, the same setting as its number entity under **Operate appliance**.
+The temperature shown stays the setpoint the appliance reports
+(`currentSetpoint`); after a level change it is unknown until the next
+regular reading. A set temperature call never switches the operating mode
+or starts an extra charge. On a room controller the water heater has no
+temperature control; its hot water temperature is a number entity of its own.
+
+Where the gateway reports `currentSetpoint` itself as writable (a number in
+a temperature unit with both limits), the control writes it directly, and a
+**Reset hot water setpoint** button (configuration, disabled by default)
+writes -1. A valid setpoint other than -1 within its limits confirms the
+reset; anything else counts as not confirmed, and nothing is sent again. I
+know of no gateway that reports it as writable; both are expected, untested
+on a real installation.
+
+### Risk of scalding
+
+After a hot water temperature above 60 °C has been confirmed (a level, the
+extra hot water temperature or the current setpoint, set through an entity,
+the water heater or **Operate appliance**; on a room controller its hot
+water temperature), Home Assistant shows a persistent notice about the risk
+of scalding at the tap. The value stays as set. A new notice of the same
+circuit replaces the last one; a reading alone, a refused or unconfirmed
+change and changes made elsewhere show none.
+
+### Display
+
+Home Assistant's standard more-info dialog shows the current temperature,
+the mode and, where offered, the temperature control. The reported setpoint
+is available as the entity's `temperature` attribute. A standard tile can
+show all three values; replace the example entity ID with the one from your
+installation:
 
 ```yaml
 type: tile
@@ -66,6 +99,9 @@ next regular reading. A confirmed mode does not yet confirm a new target.
 
 Only understood codes actually offered by the circuit are selectable. The
 labels follow the existing PointT selectors and the user's profile language.
+Since 0.9.3 a mode read as `off` is Off on every gateway, so the entity
+offers the listed modes again; Off is written as the gateway lists it (`Off`
+before `off`), and a reading of either confirms it.
 
 | PointT code | English | German |
 | --- | --- | --- |
@@ -79,7 +115,7 @@ labels follow the existing PointT selectors and the user's profile language.
 A read-only operating mode can still be displayed. A missing current mode
 makes the combined entity unavailable; a current mode that is not known
 keeps it with its temperatures, shows no operation (a known code in another
-case, such as `off`, is shown as that operation) and offers none. Additional offered codes
+case is shown as that operation) and offers none. Additional offered codes
 remain accessible through the existing select entity under its own contract.
 I do not infer heating activity, charging, disinfection or holiday status from
 the selected operating mode or from a temperature difference.
@@ -139,6 +175,9 @@ Die Temperaturen stammen aus `actualTemp` und `currentSetpoint` desselben
 Warmwasserkreises. Fehlende oder ungültige Werte bleiben unbekannt.
 Extra-Warmwasser-Sollwert, Starttemperaturen und Werte anderer Kreise dienen
 nicht als Ersatz. Die Anzeige berücksichtigt die eingestellte Temperatureinheit.
+Seit 0.9.3 gelten für die Isttemperatur die Regeln der Temperatursensoren: Ein
+Platzhalterwert ist auf jedem Gateway unbekannt, auf einem iCom-Gateway auch
+ein Wert außerhalb von -100 bis 200 °C.
 
 Seit 0.9.3 richten sich die Werte nach der Art der Warmwasserbereitung, die
 das Attribut `hot_water_type` nennt (`cylinder`, `friwa` oder `combi`). Der
@@ -153,15 +192,50 @@ bzw. `currentSetpoint`. Ein Speicher zeigt die bisherigen Werte; Betriebsarten
 und ihre Änderung sind für jede Art gleich. Erwartet, an keiner echten Anlage
 getestet.
 
-Der aktuelle Sollwert ist eine **Anzeige ohne direkten Temperaturregler**.
-Über die bisher unterstützten Befehle lässt sich `currentSetpoint` nicht direkt
-einstellen. Die getrennten Starttemperaturen für Eco, Eco+ und Komfort bleiben
-unter **Anlage bedienen** und in den vorhandenen Zahlenentitäten einstellbar.
-Ein Temperaturbefehl an die neue Entität verändert weder diese Schwellen noch
-die Betriebsart und startet auch keine Extra-Warmwasserbereitung.
+### Temperaturregler
 
-Der Standarddialog von Home Assistant zeigt Isttemperatur und Betriebsart.
-Der nur lesbare Sollwert steht im Attribut `temperature` zur Verfügung.
+Seit 0.9.3 hat die Entität einen Temperaturregler. Er ändert die Stufe, die
+gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
+„Heizungszeitprogramm folgen“ die Stufe des aktuellen Schaltpunkts
+(`currentTemperatureLevel`), bei einem Kombigerät immer Komfort. Er arbeitet
+in ganzen Grad innerhalb der Grenzen, die das Gateway für diese Stufe meldet.
+Ist Warmwasser aus oder ist die aktive Stufe aus, nicht gemeldet, nicht
+beschreibbar oder nicht in °C, bietet die Entität keinen Regler an, und ein
+Aufruf von `water_heater.set_temperature` wird abgelehnt, ohne etwas zu
+senden. Die Stufe wird einmal geschrieben und durch Rücklesen bestätigt; es
+ist dieselbe Einstellung wie ihre Zahlenentität unter **Anlage bedienen**.
+Angezeigt wird weiter der Sollwert, den die Anlage meldet (`currentSetpoint`);
+nach einer Stufenänderung ist er bis zum nächsten regulären Abruf unbekannt.
+Ein Temperaturbefehl schaltet nie die Betriebsart um und startet keine
+Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
+keinen Temperaturregler; dort ist die Warmwassertemperatur eine eigene
+Zahlenentität.
+
+Meldet das Gateway `currentSetpoint` selbst als beschreibbar (eine Zahl in
+einer Temperatureinheit mit beiden Grenzen), schreibt der Regler direkt
+diesen Wert, und eine Taste **Warmwasser-Sollwert zurücksetzen**
+(Konfiguration, standardmäßig deaktiviert) schreibt -1. Eine gültige Lesung
+ungleich -1 innerhalb der Grenzen bestätigt das Zurücksetzen; alles andere
+gilt als nicht bestätigt, und es wird nichts erneut gesendet. Mir ist kein
+Gateway bekannt, das den Wert als beschreibbar meldet; beides ist erwartet,
+an keiner echten Anlage getestet.
+
+### Verbrühungsgefahr
+
+Nachdem eine Warmwassertemperatur über 60 °C bestätigt wurde (eine Stufe, die
+Extra-Warmwasser-Temperatur oder der aktuelle Sollwert, gesetzt über eine
+Entität, den Warmwasserbereiter oder **Anlage bedienen**; bei einem
+Raumregler seine Warmwassertemperatur), zeigt Home Assistant eine dauerhafte
+Meldung zur Verbrühungsgefahr an der Zapfstelle. Der Wert bleibt wie
+eingestellt. Eine neue Meldung desselben Kreises ersetzt die letzte; eine
+reine Lesung, eine abgelehnte oder unbestätigte Änderung und Änderungen an
+anderer Stelle lösen keine aus.
+
+### Anzeige
+
+Der Standarddialog von Home Assistant zeigt Isttemperatur, Betriebsart und,
+wo angeboten, den Temperaturregler. Der gemeldete Sollwert steht im Attribut
+`temperature` zur Verfügung.
 Das oben gezeigte Beispiel für eine normale Dashboard-Kachel zeigt alle drei
 Angaben gemeinsam. Dafür muss lediglich die Beispiel-Entitäts-ID ersetzt werden.
 
@@ -176,11 +250,15 @@ bestätigt noch keinen neuen Sollwert.
 
 Die Tabelle oben zeigt die Betriebsarten und ihre deutschen Beschriftungen.
 Auswählbar sind nur bekannte Optionen, die der jeweilige Kreis tatsächlich
-anbietet und schreiben lässt. Eine nur lesbare Betriebsart bleibt sichtbar.
+anbietet und schreiben lässt. Seit 0.9.3 ist eine als `off` gelesene
+Betriebsart auf jedem Gateway Aus, sodass die Entität die gemeldeten
+Betriebsarten wieder anbietet; Aus wird so geschrieben, wie das Gateway es
+auflistet (`Off` vor `off`), und eine Lesung in beiden Schreibweisen
+bestätigt es. Eine nur lesbare Betriebsart bleibt sichtbar.
 Eine fehlende aktuelle Betriebsart macht die gemeinsame Entität nicht
 verfügbar; eine unbekannte lässt sie mit ihren Temperaturen bestehen, zeigt
-keine Betriebsart (ein bekannter Code in anderer Schreibweise wie `off` wird
-als diese angezeigt) und bietet keine an. Weitere angebotene Codes bleiben über das bisherige
+keine Betriebsart (ein bekannter Code in anderer Schreibweise wird als diese
+angezeigt) und bietet keine an. Weitere angebotene Codes bleiben über das bisherige
 Auswahlfeld erreichbar. Aus der gewählten Betriebsart wird keine aktive
 Aufheizung, Desinfektion oder Abwesenheit abgeleitet.
 

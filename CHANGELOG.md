@@ -5,6 +5,22 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
+### Added
+
+- **Hot water temperature control.** The hot water entity now has a temperature control like the app: it changes the level that is active now (Comfort, Eco, Eco+ or the level of the current schedule point; Comfort on a combination boiler) and offers none while hot water is off. Where the gateway reports the current setpoint as writable, the control writes it directly and a reset button, disabled by default, is added (expected, untested). Tested with simulated gateways; not yet confirmed on a real installation.
+- **Notice about the risk of scalding.** After a hot water temperature above 60 °C has been confirmed, Home Assistant shows a notice about the risk of scalding, like the app; the value is saved as set. Tested with simulated gateways.
+
+### Improved
+
+- **Extra hot water in full hours.** The extra hot water duration now uses full hours, like the app, when the system's shortest duration is 60 minutes or more and on systems with an HMI800 HP Light; other systems keep 15-minute steps. On my own K40 heat pump the step changes from 15 to 60 minutes. Tested with the cloud capture of my own K40 and simulated gateways; the HMI800 HP Light is not yet confirmed on a real system.
+- **Extra hot water on combination boilers.** On combination boilers that report a writable extra hot water duration, switching extra hot water on first sets 60 minutes, like the app (expected, untested); otherwise the boiler's own duration applies. If the duration is refused or not confirmed, nothing is started. Tested with simulated gateways; I am looking for someone with a combination boiler to confirm it.
+- **Hot water mode `off`.** A hot water mode read as "off" is now treated as Off on every gateway, so the hot water entity offers its modes again; Off is written as the gateway lists it. Tested with simulated gateways.
+- **Hot water temperature readings.** The water heater shows its temperature with the same rules as the sensors: placeholder values are unknown, and on iCom gateways a value outside -100 to 200 °C as well. Tested with simulated readings.
+- **Room controllers: hot water modes.** Hot water modes without a reported list now follow the app: all five modes only when the heat source is a heat pump; boilers and hybrid systems get off, comfort and own program, plus the eco levels while the controller reports one. The energy values of hybrid systems are unchanged. Tested with simulated controllers.
+- **Room controllers: thermal disinfection day.** The thermal disinfection day offers "every day" only on heat pumps, like the app, unless the controller lists the days itself or already uses it. Tested with simulated controllers.
+- **Room controllers: hot water temperature.** On room controllers that report no step, the hot water temperature can be set in 0.5 °C steps, like the app (expected, untested).
+- **Room controllers: thermal disinfection.** The disinfection switch, day and start time are now enabled by default for new installations where the controller reports them as writable; existing entities keep their state. Switching it off shows a notice that it protects the hot water against Legionella (expected, untested). Tested with simulated controllers.
+
 ## [0.9.3-beta.6] - 2026-11-23
 
 > [!IMPORTANT]
