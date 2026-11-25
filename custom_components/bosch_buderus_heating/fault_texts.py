@@ -166,8 +166,8 @@ ROOM_CONTROLLER: Final[Mapping[str, Texts]] = MappingProxyType(
             "Hybrid-Pumpengruppe ggf. reinigen",
         ),
         "5489": _texts(
-            "Check the energy prices for gas, oil and electricity or choose "
-            "another control strategy",
+            "Check the gas, oil and electricity prices or choose another "
+            "control strategy",
             "Energiepreise für Gas, Öl und Strom prüfen oder andere "
             "Regelstrategie wählen",
         ),
@@ -279,7 +279,7 @@ WATER_SOFTENER: Final[Mapping[str, Texts]] = MappingProxyType(
 )
 
 _HOT_TOO_HIGH = _texts(
-    "Water temperature too high, risk of scalding",
+    "Water too hot, scalding hazard",
     "Wassertemperatur zu hoch, Verbrühungsgefahr",
 )
 _SELF_TEST = _texts(
@@ -313,7 +313,7 @@ WATER_HEATER: Final[Mapping[str, Texts]] = MappingProxyType(
     {
         "E01": _HOT_TOO_HIGH,
         "E02": _texts(
-            "Outlet temperature too high, risk of scalding",
+            "Outlet water too hot, scalding hazard",
             "Auslauftemperatur zu hoch, Verbrühungsgefahr",
         ),
         "E03": _texts(
@@ -380,8 +380,8 @@ WATER_HEATER: Final[Mapping[str, Texts]] = MappingProxyType(
             "Wassertemperaturfühler defekt oder getrennt",
         ),
         "A2": _texts(
-            "External temperature sensor disconnected",
-            "Externer Temperaturfühler getrennt",
+            "External temperature sensor not connected",
+            "Externer Temperaturfühler nicht angeschlossen",
         ),
         "A3": _texts("Flue gas sensor disconnected", "Abgasfühler getrennt"),
         "A4": _texts(
@@ -416,7 +416,9 @@ WATER_HEATER: Final[Mapping[str, Texts]] = MappingProxyType(
         "C1": _VENTING,
         "C2": _FLUE_BLOCKED,
         "C3": _texts("Circulation pump disconnected", "Zirkulationspumpe getrennt"),
-        "C5": _texts("Bypass water valve disconnected", "Bypass-Wasserventil getrennt"),
+        "C5": _texts(
+            "Water bypass valve not connected", "Bypass-Wasserventil nicht angeschlossen"
+        ),
         "C7": _texts("Fan not working", "Gebläse arbeitet nicht"),
         "C8": _texts("Main water valve disconnected", "Hauptwasserventil getrennt"),
         "C9": _texts("Air pressure sensor damaged", "Luftdrucksensor beschädigt"),
