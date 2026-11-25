@@ -15,7 +15,8 @@
     "entity.select.rrc_control_strategy.state.weather",
     "entity.select.rrc_control_strategy.state.room",
     "entity.switch.rrc_cooling_humidity_sync.name",
-    "entity.number.rrc_controller_temperature_offset.name"
+    "entity.number.rrc_controller_temperature_offset.name",
+    "entity.switch.smart_function_enabled.name"
   ],
   "texts": [
     "Calibrate valve",

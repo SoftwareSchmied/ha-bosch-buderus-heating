@@ -2581,6 +2581,9 @@
       "pool_enabled": {
         "name": "Pool"
       },
+      "smart_function_enabled": {
+        "name": "Automatische Abwesenheit"
+      },
       "bacon_purifier_child_lock": {
         "name": "Kindersicherung"
       },

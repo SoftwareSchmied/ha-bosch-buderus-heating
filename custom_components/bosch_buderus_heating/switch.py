@@ -42,6 +42,7 @@ from .wallbox_entities import track_wallbox_entities
 from .writes import (
     CHARGE_DURATION_POLICY,
     POOL_ENABLED_POLICY,
+    SMART_FUNCTION_POLICY,
     SOFTENER_HOLIDAY_POLICY,
     STRING_SWITCH_POLICIES,
     ControlContext,
@@ -110,6 +111,7 @@ CONFIG_SWITCH_KEYS: Final = frozenset(
         "wddw2_holiday_mode",
         "softener_holiday_mode",
         "away_mode",
+        "smart_function_enabled",
     }
 )
 
@@ -160,6 +162,8 @@ def build_switch_descriptions(
             key, name = "softener_holiday_mode", "Urlaubsmodus"
         elif policy is POOL_ENABLED_POLICY:
             key, name = "pool_enabled", "Pool"
+        elif policy is SMART_FUNCTION_POLICY:
+            key, name = "smart_function_enabled", "Automatische Abwesenheit"
         descriptions.append(
             BoschBuderusSwitchEntityDescription(
                 key=_semantic_key(resource.path, None),

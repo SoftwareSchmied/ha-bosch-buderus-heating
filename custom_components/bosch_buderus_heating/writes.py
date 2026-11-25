@@ -190,10 +190,23 @@ POOL_ENABLED_POLICY = EnumWritePolicy(
     known_only=True,
     options_rule="exact",
 )
+# P12.7: the automatic absence (smart function) of a ConnectKey gateway:
+# exactly "on"/"off" as text, disabled by default; a gateway that reports a
+# boolean keeps the reading only.
+SMART_FUNCTION_POLICY = EnumWritePolicy(
+    r"^/heatSources/smartFunction/enabled$",
+    frozenset({"stringValue"}),
+    frozenset({"on", "off"}),
+    known_only=True,
+    enabled_by_default=False,
+    options_rule="exact",
+    fallback_options=("on", "off"),
+)
 STRING_SWITCH_POLICIES = (
     WDDW2_HOLIDAY_POLICY,
     SOFTENER_HOLIDAY_POLICY,
     POOL_ENABLED_POLICY,
+    SMART_FUNCTION_POLICY,
     EnumWritePolicy(
         r"^/dhwCircuits/[^/]+/charge$",
         frozenset({"stringValue"}),
