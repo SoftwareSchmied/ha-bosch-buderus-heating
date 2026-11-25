@@ -1138,6 +1138,8 @@ _APP_PATH_NAMES = {
 
 _SUBKEY_NAMES = {
     "absoluteHighPressure": "Absoluter Maximaldruck",
+    "boiler_auxiliary_electricity": "Kessel-Hilfsstrom",
+    "burner": "Brenner",
     "ch": "Heizung",
     "compressor": "Stromverbrauch Wärmepumpe",
     "cooling": "Kühlung",
@@ -1167,6 +1169,8 @@ _SUBKEY_NAMES = {
 
 _ENGLISH_SUBKEY_NAMES = {
     "absoluteHighPressure": "Absolute maximum pressure",
+    "boiler_auxiliary_electricity": "Boiler auxiliary electricity",
+    "burner": "Burner",
     "ch": "Heating",
     "compressor": "Heat pump electricity consumption",
     "cooling": "Cooling",
