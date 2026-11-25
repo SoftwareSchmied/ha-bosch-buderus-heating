@@ -133,6 +133,31 @@ def test_parsing_of_the_tariff_values():
 
 
 @pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        ("on", True),
+        ("On", True),
+        ("ON", True),
+        ("off", False),
+        ("Off", False),
+        ("OFF", False),
+        (" on", None),
+        ("on ", None),
+        ("1", None),
+        ("true", None),
+        ("", None),
+        (1, None),
+        (True, None),
+    ],
+)
+def test_the_tariff_state_ignores_upper_and_lower_case(value, expected):
+    from dataclasses import replace
+
+    item = variant(ICOM, "on")[TARIFF_ENABLE_PATH]
+    assert tariff_enabled(replace(item, value=value)) is expected
+
+
+@pytest.mark.parametrize(
     ("key", "state", "number", "chosen"),
     [
         ("on", True, 3, True),
