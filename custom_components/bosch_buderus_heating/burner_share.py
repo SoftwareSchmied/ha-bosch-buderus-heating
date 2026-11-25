@@ -40,6 +40,10 @@ if TYPE_CHECKING:
 
 BURNER_SHARE: Final = "burner_share"
 BURNER_PART: Final = "burner"
+# The attribute of a value that counts the boiler (``heat_generator``).
+HEAT_GENERATOR_BOILER: Final = "boiler"
+# The gateway's energy collections (not a heat source's own).
+_GATEWAY_EMON: Final = "/heatSources/emon/"
 
 
 def burner_reported(values: Mapping[str, float]) -> bool:
@@ -98,6 +102,39 @@ def _plant_evidence(coordinator: object) -> tuple[str, ...]:
     except Exception:  # the plant model never changes the rule by failing
         return ()
     return plant.evidence if plant is not None else ()
+
+
+def boiler_plant(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """A plant with a boiler: a hybrid manager or hybrid system is reported
+    (``hybrid_detected``), or the plant kind is ``boiler`` or hybrid."""
+    if hybrid_detected(coordinator):
+        return True
+    from .plant_inputs import current_plant
+
+    try:
+        plant = current_plant(coordinator)
+    except Exception:  # without a plant kind, the collection decides
+        return False
+    return plant is not None and (plant.plant_kind == "boiler" or bool(plant.hybrid))
+
+
+def boiler_electricity(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    values: Mapping[str, float],
+) -> bool:
+    """The collection's own ``electricity`` part is the boiler's auxiliary
+    electricity: the collection reports it directly and a burner part, or it
+    is one of the gateway's collections (``/heatSources/emon/...``) of a
+    plant with a boiler (``boiler_plant``). A heat pump's electricity
+    summed from its compressor (and heater), and a heat source's own
+    collection without a burner part (a hybrid system's heat pump), are never
+    the boiler's."""
+    if values.get("electricity") is None:
+        return False
+    if BURNER_PART in values:
+        return True
+    return path.startswith(_GATEWAY_EMON) and boiler_plant(coordinator)
 
 
 def burner_share(

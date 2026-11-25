@@ -313,6 +313,24 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
     return tuple(found)
 
 
+def direct_electricity(measure: Measure) -> bool:
+    """The plant's own electricity series (``emon/<mode>/electricity``), not
+    a sum of parts: the boiler's auxiliary electricity (a heat pump answers
+    404 there)."""
+    series = BY_KEY.get(measure.key)
+    return (
+        measure.kind == "electricity"
+        and measure.parts == (measure.key,)
+        and series is not None
+        and series.kind == "electricity"
+    )
+
+
+def boiler_measure(measure: Measure) -> bool:
+    """A measure that counts the boiler: its burner or its own electricity."""
+    return measure.kind == "burner" or direct_electricity(measure)
+
+
 def entity_specs(items: Iterable[Measure]) -> tuple[EntitySpec, ...]:
     """The period entities; the heat pump's own series have none."""
     return tuple(
@@ -349,6 +367,10 @@ def _kind_name(language: str, measure: Measure) -> str:
         return localize(language, "Strom Verdichter", "Compressor electricity")
     if kind == "eheater":
         return localize(language, "Strom Heizstab", "Electric heater electricity")
+    if kind == "electricity" and direct_electricity(measure):
+        return localize(
+            language, "Kessel-Hilfsstrom", "Boiler auxiliary electricity"
+        )
     if kind == "electricity":
         return localize(language, "Strom", "Electricity")
     if kind == "burner":

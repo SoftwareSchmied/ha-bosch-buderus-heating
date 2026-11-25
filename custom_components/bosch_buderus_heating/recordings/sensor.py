@@ -29,7 +29,7 @@ from ..device import device_info_for_resource, grouped_entity_name
 from ..platform_scope import DiscoveryLifecycle
 from .gating import heat_pump_source, heat_pump_source_basis
 from .manager import RecordingsManager, manager_for
-from .measures import EntitySpec, entity_name
+from .measures import EntitySpec, boiler_measure, entity_name
 from .series import Quantity
 
 if TYPE_CHECKING:
@@ -170,6 +170,9 @@ class RecordingPeriodSensor(SensorEntity):
         ):
             # A hybrid system: the gateway's heat is the boiler's; the heat
             # pump's own heat is recorded under its heat source.
+            attributes["heat_generator"] = "boiler"
+        if boiler_measure(measure):
+            # P15.2: the burner and the boiler's own (auxiliary) electricity.
             attributes["heat_generator"] = "boiler"
         if measure.kind in ("heat", "eheater"):
             # A cascade whose auxiliary heater is not in these values says so.

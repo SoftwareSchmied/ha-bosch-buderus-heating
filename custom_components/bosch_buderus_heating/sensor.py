@@ -66,7 +66,14 @@ from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
 from .bacon.rac_entities import track_entities as track_rac_entities
-from .burner_share import BURNER_SHARE, burner_reported, hybrid_detected
+from .burner_share import (
+    BURNER_PART,
+    BURNER_SHARE,
+    HEAT_GENERATOR_BOILER,
+    boiler_electricity,
+    burner_reported,
+    hybrid_detected,
+)
 from .component_devices import track_component_devices
 from .control import HeldCapabilities, track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
@@ -1774,8 +1781,13 @@ class BoschBuderusSensor(
             None if description.value_key in {None, "values"} else description.value_key
         )
         if description.value_kind == "total_electricity":
+            # P15.2: the boiler's own electricity is its auxiliary electricity.
             display_name = resource_name(
-                description.resource_path, "electricity", language=language
+                description.resource_path,
+                "boiler_auxiliary_electricity"
+                if self._boiler_electricity()
+                else "electricity",
+                language=language,
             )
         elif description.value_kind == "environmental_energy":
             display_name = resource_name(
@@ -2148,6 +2160,22 @@ class BoschBuderusSensor(
             return self._held_unit
         return self.entity_description.native_unit_of_measurement
 
+    def _boiler_electricity(self, resource: Resource | None = None) -> bool:
+        """The total electricity comes directly from the collection's
+        ``electricity`` part of a boiler (``burner_share.boiler_electricity``).
+        The name follows it when the entity is set up (after a reload)."""
+        if resource is None:
+            path = self.entity_description.resource_path
+            data = getattr(self.coordinator, "data", None) or {}
+            resource = (
+                data[path].resource
+                if path in data
+                else (getattr(self.coordinator, "resources", None) or {}).get(path)
+            )
+        return resource is not None and boiler_electricity(
+            self.coordinator, resource.path, _energy_values(resource)
+        )
+
     def _burner_share(self, resource: Resource) -> bool:
         """The environmental energy of a plant with a burner share is unknown."""
         return burner_reported(_energy_values(resource)) or hybrid_detected(
@@ -2176,6 +2204,9 @@ class BoschBuderusSensor(
             return None
         if description.value_kind == "switch_program":
             return self._switch_program_attributes()
+        if description.value_kind == "nested" and description.value_key == BURNER_PART:
+            # P15.2: the burner's energy is the boiler's.
+            return {"heat_generator": HEAT_GENERATOR_BOILER}
         if description.value_kind == "dew_point":
             calculation = self._dew_point_calculation
             if calculation is None:
@@ -2195,6 +2226,11 @@ class BoschBuderusSensor(
                 return None
             values = _energy_values(snapshot.resource)
             if values.get("electricity") is not None:
+                if self._boiler_electricity(snapshot.resource):
+                    return {
+                        "value_source": "direct",
+                        "heat_generator": HEAT_GENERATOR_BOILER,
+                    }
                 return {"value_source": "direct"}
             if values.get("compressor") is not None and compressor_is_electricity(
                 snapshot.resource
