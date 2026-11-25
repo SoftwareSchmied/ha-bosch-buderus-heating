@@ -48,7 +48,6 @@ def coordinator(hass, *resources: Resource, device_type: str | None = None):
     )
 
 
-
 @pytest.mark.parametrize(
     "value", ["heatPump", "heatpump", "HEAT_PUMP", "heat-pump", " Heat Pump "]
 )
