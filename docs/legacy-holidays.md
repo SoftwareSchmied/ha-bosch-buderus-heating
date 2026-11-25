@@ -24,6 +24,24 @@ The unused-slot markers `2009-01-01/2009-01-01`,
 events. Missing, invalid or unavailable dates do not make a slot free. These
 reserved markers cannot be submitted as a new holiday.
 
+A new holiday takes the first slot, in number order, that is unused or whose
+holiday has already ended. A holiday has ended when its last day lies before
+today's date on the gateway: the time of Home Assistant plus the last
+deviation of the gateway clock (`/gateway/DateTime`), in the holiday time
+zone; without a valid gateway clock the date of Home Assistant applies. On
+its last day a holiday keeps its slot. The slot is read again right before it
+is overwritten; if the app has set a new holiday there meanwhile, nothing is
+sent. The ended holiday then disappears from the calendar. When no slot is
+free, the dialog still offers a new holiday and says how many holidays the
+gateway stores instead of sending anything. Expected, untested on a real
+installation.
+
+A new holiday starts with the heating mode `AUTO_SAT` (as on Saturday) and
+the hot water mode `OFF` where the slot offers these modes; otherwise the
+slot's own modes stay. Both remain changeable in the dialog, and a new
+holiday from the calendar uses the same values. Editing a holiday keeps its
+modes. Expected, untested.
+
 Each slot supplies its own `assignedTo`, `hcMode`, `dhwMode` and optional
 `fixTemperature`. Assignment lists and offered modes must be valid.
 Temperature readings use unit `C` or `°C` without scaling. Changes require the
@@ -79,13 +97,17 @@ I read the component list `/system/info` and apply two rules to holidays. I
 use only the component type (`Id`) and its token (`Tok`) of each entry, never
 a serial number, name or version, and the rules only remove choices:
 
-- **HMI800 HP Light (`Id` 240):** with such a controller, the heating mode
-  (`hcMode`) and the circuit assignment (`assignedTo`) of a holiday are
-  expected not to be changeable through the cloud. With such a component the
-  dialog offers only the slot's current heating mode and circuits, and the
-  transaction refuses a change of either before the first PUT. Dates, hot
-  water mode and fixed temperature stay changeable. A free slot without
-  assigned circuits then offers no new holiday.
+- **HMI800 HP Light (`Id` 240):** with such a controller only the dates of
+  a holiday are changed. The dialog shows start and end only (and the delete
+  button where the slot allows it); circuits, heating and hot water modes and
+  the fixed temperature stay as the slot has them, also when they cannot be
+  read or no circuit is assigned. A change sends exactly one PUT of
+  `startStop` and reads it back; any other field is refused before the first
+  PUT. A new holiday gets its dates only, also in a free slot without
+  circuits. The heating circuit's program selection, its comfort and eco
+  level controls and the editing of its week programs are not offered there;
+  their readings stay, and hot water levels and programs remain (see
+  [heating controls](heating-controls.md)).
 - **Token 16:** when an entry has token 16, the heating circuits of the
   tokens 24 to 27 (`hc1` to `hc4`) are expected not to be available for a
   holiday. The dialog no longer offers these circuits for a holiday; a circuit
@@ -153,10 +175,35 @@ Zuordnungen, aktuellen Betriebsarten oder Temperaturen. Es entstehen dadurch
 keine zusätzlichen Cloud-Abfragen. Echte Schreibtests an ICOM- und
 WDDW2-Geräten sowie die Bestätigung ihrer jeweiligen Metadaten stehen aus.
 
+Ein neuer Urlaub nimmt den ersten Speicherplatz in Nummernfolge, der leer ist
+oder dessen Urlaub bereits vorbei ist. Vorbei ist ein Urlaub, wenn sein
+letzter Tag vor dem heutigen Datum des Gateways liegt: Uhrzeit von Home
+Assistant plus die letzte Abweichung der Gateway-Uhr (`/gateway/DateTime`),
+in der Zeitzone der Urlaube; ohne gültige Gateway-Uhr gilt das Datum von Home
+Assistant. Am letzten Tag behält ein Urlaub seinen Platz. Direkt vor dem
+Überschreiben lese ich den Platz erneut; hat die App dort inzwischen einen
+neuen Urlaub eingetragen, wird nichts gesendet. Der vergangene Urlaub
+verschwindet danach aus dem Kalender. Ist kein Platz frei, bietet der Dialog
+trotzdem einen neuen Urlaub an und nennt bei der Auswahl, wie viele Urlaube
+das Gateway speichert, statt etwas zu senden. Erwartet, an keiner echten
+Anlage getestet.
+
+Ein neuer Urlaub beginnt mit der Heizbetriebsart `AUTO_SAT` (wie Samstag) und
+der Warmwasser-Betriebsart `OFF`, wenn der Speicherplatz diese anbietet;
+sonst bleiben die Betriebsarten des Platzes. Beide bleiben im Dialog
+änderbar, ein neuer Urlaub aus dem Kalender nutzt dieselben Werte. Beim
+Bearbeiten bleiben die Betriebsarten erhalten. Erwartet, ungetestet.
+
 Aus der Komponentenliste `/system/info` lese ich nur Typ (`Id`) und Token
 (`Tok`) und wende zwei Regeln an, die nur Auswahl wegnehmen: Bei einem
-HMI800 HP Light (`Id` 240) bleiben Heizbetriebsart und Kreiszuordnung eines
-Urlaubs so, wie der Speicherplatz sie meldet; eine Änderung daran lehnt die
-Transaktion vor dem ersten Schreiben ab. Bei Token 16 biete ich die Heizkreise
-der Tokens 24 bis 27 nicht neu an. Beide Fälle habe ich an keiner Anlage
-gesehen; sie sind erwartet, aber ungetestet.
+HMI800 HP Light (`Id` 240) ändere ich bei einem Urlaub nur den Zeitraum. Der
+Dialog zeigt nur Beginn und Ende (und das Löschen, wenn der Platz es
+erlaubt); Kreise, Betriebsarten und konstante Temperatur bleiben, wie der
+Speicherplatz sie hat, auch wenn sie nicht lesbar sind oder kein Kreis
+zugeordnet ist. Gesendet wird genau ein PUT von `startStop` mit
+Zurücklesen; jede andere Änderung lehnt die Transaktion vor dem ersten
+Schreiben ab. Programmauswahl, Temperaturstufen Komfort und Eco und das
+Bearbeiten der Wochenprogramme des Heizkreises biete ich dort nicht an; die
+Anzeigen bleiben, Warmwasser-Stufen und -Programme ebenfalls. Bei Token 16
+biete ich die Heizkreise der Tokens 24 bis 27 nicht neu an. Beide Fälle habe
+ich an keiner Anlage gesehen; sie sind erwartet, aber ungetestet.
