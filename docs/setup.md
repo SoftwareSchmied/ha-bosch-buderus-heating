@@ -899,6 +899,31 @@ hänge die Diagnose an: `cloud_data_access` zeigt die Ablehnungen und, falls die
 Cloud einen geschickt hat, einen kurzen Fehlercode, ohne Passwörter oder
 Kennungen (siehe [Cloud-Datenzugriff](diagnostics.md#cloud-data-access)).
 
+### The heating system is still loading or was not detected
+
+Since 0.9.3-beta.7 **Settings → System → Repairs** may show "The heating
+system is still loading" or "The heating system was not detected" for a
+cloud gateway. The gateway reports that it has not finished loading the data
+of the heating system (`/gateway/dataProcessing/status` other than
+`completed`), or that it is still searching for a bus or has none
+(`/system/bus` `Detecting` or `No_Bus`); "not detected" is shown first.
+Until then values and controls may be missing. While a notice stands, the
+integration reads both values with every regular update (every one or two
+minutes) and removes the notice by itself; once loading is complete it
+searches the system once more for parts that were missing. Check the
+connection between the gateway and the heating system if "not detected"
+stays. An empty status raises no notice, and room controllers and iCom
+gateways keep their own handling.
+
+#### Deutsch: Die Heizungsanlage wird noch geladen oder wurde nicht erkannt
+
+Seit 0.9.3-beta.7 kann **Einstellungen → System → Reparaturen** „Die
+Heizungsanlage wird noch geladen“ oder „Die Heizungsanlage wurde nicht
+erkannt“ zeigen: Das Gateway meldet, dass es die Daten der Anlage noch lädt
+oder noch einen Bus sucht bzw. keinen hat. Solange der Hinweis steht, liest die
+Integration beide Werte bei jeder regulären Abfrage neu und entfernt ihn von
+selbst; nach dem Laden durchsucht sie die Anlage einmal nach fehlenden Teilen.
+
 ### No gateway is found
 
 - Open the official heating app and confirm that the system is online.
