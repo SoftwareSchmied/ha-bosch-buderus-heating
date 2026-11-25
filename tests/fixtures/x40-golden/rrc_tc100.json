@@ -680,10 +680,13 @@
      "1",
      "2",
      "3",
-     "4"
+     "4",
+     "0"
     ],
     "program_name": null,
-    "program_names": {}
+    "program_names": {
+     "0": "No schedule"
+    }
    },
    "state": "2"
   },
@@ -704,10 +707,13 @@
      "1",
      "2",
      "3",
-     "4"
+     "4",
+     "0"
     ],
     "program_name": null,
-    "program_names": {}
+    "program_names": {
+     "0": "No schedule"
+    }
    },
    "state": "4"
   },
