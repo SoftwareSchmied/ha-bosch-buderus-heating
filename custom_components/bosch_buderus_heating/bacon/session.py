@@ -20,7 +20,6 @@ from . import availability_report, dhw, dry, purifier, rac
 from .client import BaconClient
 from .live_report import DISABLING, LiveReport
 from .models import (
-    BROKER,
     MAX_BYTES,
     USER_AGENT,
     BaconError,
@@ -79,6 +78,10 @@ class BaconAccount:
         self.reconnects = 0
         self.renewals = 0
         self.invalid_messages = 0
+        # P18.1: reconnects because the device list named another region.
+        self.region_changes = 0
+        # The broker of the current connection.
+        self._broker: str | None = None
         self._factory, self._timeout = mqtt_factory, command_timeout
         self._mqtt: Any = None
         self._task: asyncio.Task[None] | None = None
@@ -393,6 +396,8 @@ class BaconAccount:
                         last_live = now
                         await self._report_live()
                     await self._selection_update(mqtt, subject)
+                    if self._region_moved():
+                        return
                     await self._refresh_descriptions(mqtt, subject)
                     await self._wait_for_maintenance(receiver)
                     if receiver.done():
@@ -429,6 +434,21 @@ class BaconAccount:
             raise BaconError("account_changed")
         return await self._enter(stack, token, subject, tls), token
 
+    def _region_moved(self) -> bool:
+        """P18.1: a device list of another region ends this connection once.
+
+        It ends like a token renewal (no failure, the devices stay shown over
+        the hold), and the next connection uses the broker of the new region.
+        """
+        if self._broker is None or self.client.broker == self._broker:
+            return False
+        self.region_changes += 1
+        _LOGGER.info(
+            "The additional cloud names another region for the account; "
+            "connecting to its service"
+        )
+        return True
+
     async def _enter(
         self,
         stack: contextlib.AsyncExitStack,
@@ -437,10 +457,11 @@ class BaconAccount:
         tls: ssl.SSLContext,
     ) -> Any:
         self.check_connection()
+        self._broker = self.client.broker
         # A fresh client has no queued messages from an earlier connection.
         return await stack.enter_async_context(
             self._factory(
-                BROKER,
+                self._broker,
                 443,
                 identifier=hashlib.sha256(uuid4().bytes).hexdigest(),
                 username=subject,
@@ -876,6 +897,10 @@ class BaconAccount:
             "error": self.error,
             "reconnects": self.reconnects,
             "renewals": self.renewals,
+            # P18.1: the region and which list named it; no device data.
+            "region": self.client.region,
+            "device_list": self.client.device_list_source,
+            "region_changes": self.region_changes,
             "cloud_hold": {
                 **self.cloud_hold.diagnostics(monotonic()),
                 "carried_over_expired": self.grace_expired,

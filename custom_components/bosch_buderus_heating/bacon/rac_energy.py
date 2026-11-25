@@ -21,12 +21,13 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from .client import BaconClient
-from .models import CLAIM_URL, MAX_BYTES, USER_AGENT, BaconError, identifier
+from .models import DEFAULT_REGION, MAX_BYTES, USER_AGENT, BaconError, identifier
+from .models import history_url as region_history_url
 
 if TYPE_CHECKING:
     from .access import BaconAccess
 
-GRAPHQL_URL: Final = "https://history.euc1.bacon.bosch-tt-cw.com/graphql"
+GRAPHQL_URL: Final = region_history_url(DEFAULT_REGION)
 # These totals are read at most every 30 minutes.
 INTERVAL: Final = 1800.0
 # Retry after a failed query, never faster than the pause the service named.
@@ -67,10 +68,8 @@ QUERY: Final = (
 
 
 def graphql_url(client: BaconClient) -> str:
-    """The history endpoint next to the claiming endpoint of this client."""
-    if client.url != CLAIM_URL and client.url.endswith("/devices"):
-        return client.url.removesuffix("devices") + "graphql"
-    return GRAPHQL_URL
+    """The history service of the account's region (P18.1)."""
+    return client.history_url
 
 
 def _offset_minutes() -> int:

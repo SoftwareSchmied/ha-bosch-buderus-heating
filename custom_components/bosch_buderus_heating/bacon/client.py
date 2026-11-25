@@ -19,14 +19,26 @@ from ..pointt.retry_after import (
 from ..pointt.transport import RateLimitBackoff
 from .models import (
     CLAIM_URL,
+    CLAIM_V2_URL,
+    DEFAULT_REGION,
     LIVE_URL,
     MAX_BYTES,
     USER_AGENT,
     BaconError,
     account_key,
+    broker_host,
+    claim_records,
     device_list,
+    history_url,
     token_subject,
 )
+
+# Answers of the record list that mean it is not offered (yet): the earlier
+# list is used instead, for the rest of the session.
+_LIST_UNSUPPORTED = frozenset({404, 405})
+# A label for the default of ``v2_url``: the record list next to the default
+# list only (a list of another address has no record list).
+_DEFAULT = ""
 
 
 class TokenProvider(Protocol):
@@ -42,6 +54,7 @@ class BaconClient:
         tokens: TokenProvider,
         *,
         url: str = CLAIM_URL,
+        v2_url: str | None = _DEFAULT,
         clock: Callable[[], float] = monotonic,
         request_guard: Callable[[], None] = lambda: None,
         backoff: RateLimitBackoff | None = None,
@@ -53,10 +66,21 @@ class BaconClient:
         if live_url is None:
             live_url = (
                 url.removesuffix("devices") + "live"
-                if url.endswith("/devices")
+                if url != CLAIM_URL and url.endswith("/devices")
                 else LIVE_URL
             )
         self.live_url = live_url
+        # P18.1: the record list names the region of the account; the earlier
+        # list (``url``) is the EU's and the fallback.
+        self.v2_url = (
+            (CLAIM_V2_URL if url == CLAIM_URL else None)
+            if v2_url == _DEFAULT
+            else v2_url
+        )
+        self.v2_unsupported = False
+        self.region = DEFAULT_REGION
+        # Which list gave the last device list: "v2" or "v1_fallback".
+        self.device_list_source: str | None = None
         self.retry_at = 0.0
         self.subject: str | None = None
         self._guard = request_guard
@@ -101,6 +125,19 @@ class BaconClient:
         self.subject = subject
         return token
 
+    @property
+    def broker(self) -> str:
+        """The MQTT broker of the account's region."""
+        return broker_host(self.region)
+
+    @property
+    def history_url(self) -> str:
+        """The history service next to a list of another address (tests), else
+        the one of the account's region."""
+        if self.url != CLAIM_URL and self.url.endswith("/devices"):
+            return self.url.removesuffix("devices") + "graphql"
+        return history_url(self.region)
+
     async def get_devices(self) -> tuple[str, ...]:
         self.check_request()
         try:
@@ -115,25 +152,47 @@ class BaconClient:
         if self.clock() < self.retry_at:
             raise BaconError("paused", self.retry_at - self.clock())
         token = await self.access_token()
+        if self.v2_url is not None and not self.v2_unsupported:
+            try:
+                token, (serials, region) = await self._list(token, self.v2_url)
+            except BaconError as err:
+                # Only a list that is not offered or not understood falls back,
+                # once per session; a pause, a server error or a rejected
+                # sign-in is the answer of the service itself.
+                if err.category not in ("list_unsupported", "invalid_device_list"):
+                    raise
+                self.v2_unsupported = True
+            else:
+                self.region, self.device_list_source = region, "v2"
+                return serials
+        _token, (serials, _region) = await self._list(token, self.url)
+        self.region, self.device_list_source = DEFAULT_REGION, "v1_fallback"
+        return serials
+
+    async def _list(
+        self, token: str, url: str
+    ) -> tuple[str, tuple[tuple[str, ...], str]]:
+        """One list with at most one token refresh; the token it ended with."""
         for attempt in range(2):
             async with self._semaphore:
                 self.check_request()
                 if self.clock() < self.retry_at:
                     raise BaconError("paused", self.retry_at - self.clock())
-                result = await self._request_devices(token, retry=attempt == 0)
+                result = await self._request_devices(token, retry=attempt == 0, url=url)
             if result is not None:
-                return result
+                return token, result
             # Release the response and resource slot before serialized OAuth.
             token = await self.access_token(rejected=token)
         raise BaconError("authentication")
 
     async def _request_devices(
-        self, token: str, *, retry: bool
-    ) -> tuple[str, ...] | None:
+        self, token: str, *, retry: bool, url: str
+    ) -> tuple[tuple[str, ...], str] | None:
         """Perform one bounded HTTP attempt; None requests one token refresh."""
+        records = url == self.v2_url
         try:
             async with self.session.get(
-                self.url,
+                url,
                 headers={
                     "Authorization": f"Bearer {token}",
                     "User-Agent": USER_AGENT,
@@ -148,6 +207,8 @@ class BaconClient:
                     raise BaconError("authentication")
                 if response.status == 429:
                     raise self._rate_limited(response)
+                if records and response.status in _LIST_UNSUPPORTED:
+                    raise BaconError("list_unsupported")
                 if response.status != 200:
                     raise BaconError("service_unavailable")
                 body = bytearray()
@@ -155,7 +216,9 @@ class BaconClient:
                     body.extend(chunk)
                     if len(body) > MAX_BYTES:
                         raise BaconError("invalid_device_list")
-                return device_list(json.loads(body))
+                if records:
+                    return claim_records(json.loads(body))
+                return device_list(json.loads(body)), DEFAULT_REGION
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BaconError("connection") from err
         except (ValueError, UnicodeError) as err:
