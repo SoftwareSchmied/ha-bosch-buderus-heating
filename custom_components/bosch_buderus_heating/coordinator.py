@@ -180,6 +180,15 @@ from .switch_program_service import (
 )
 from .switch_programs import SwitchPoint, is_switch_program_path
 from .update_load import update_load
+from .write_follow_up import (
+    SECOND_PASS_DELAY,
+    TARIFF_ID_PATH,
+    TARIFF_STATUS_PATH,
+    SecondPass,
+    after_write_paths,
+    second_pass_candidate,
+    second_pass_due,
+)
 from .write_policies import RRC_HEAT_PUMP_CONTEXT, UNCHECKED_CONTEXT, rrc_kwargs
 from .write_window import SendWindow, send_window
 from .writes import (
@@ -737,6 +746,9 @@ class BoschBuderusDataUpdateCoordinator(
         self._poll_yield = PollYield(self._update_lock)
         self._cycle_writes = CycleWrites()
         self._cycle_snapshots: dict[str, ResourceSnapshot] | None = None
+        # P03.6: the second reading a mode change with a variable tariff may
+        # need after its first one came in.
+        self._second_pass: SecondPass | None = None
         self._manual_setpoint_tasks: dict[str, asyncio.Task[None]] = {}
         self._manual_setpoint_attempted: set[str] = set()
         self._manual_setpoint_candidates: dict[str, str] = {}
@@ -1212,7 +1224,11 @@ class BoschBuderusDataUpdateCoordinator(
 
     @asynccontextmanager
     async def _write_transaction(
-        self, deadline: timedelta | None = None, *, steps: int = 1
+        self,
+        deadline: timedelta | None = None,
+        *,
+        steps: int = 1,
+        read_back: tuple[float, ...] | None = None,
     ) -> AsyncIterator[SendWindow]:
         """C58: hold the polling/write lock, but wait for it only so long.
 
@@ -1227,7 +1243,7 @@ class BoschBuderusDataUpdateCoordinator(
         each request (``ensure_send_window``); a transaction that ends before
         its first request sent nothing and ends with ``WriteBusy``.
         """
-        limit = self._write_deadline(deadline, steps)
+        limit = self._write_deadline(deadline, steps, read_back)
         try:
             await self._poll_yield.acquire_for_write(WRITE_LOCK_TIMEOUT.total_seconds())
         except TimeoutError as err:
@@ -1292,11 +1308,19 @@ class BoschBuderusDataUpdateCoordinator(
                 )
             writes.urgent |= self._urgent_reads - urgent
 
-    def _write_deadline(self, deadline: timedelta | None, steps: int) -> timedelta:
+    def _write_deadline(
+        self,
+        deadline: timedelta | None,
+        steps: int,
+        read_back: tuple[float, ...] | None = None,
+    ) -> timedelta:
         """D25: the overall deadline, never shorter than ``steps`` read-backs
-        with the read-back schedule of this gateway need."""
+        with the read-back schedule of this gateway (or ``read_back``, the
+        schedule of the write's policy, P03.4) need."""
         limit = deadline if deadline is not None else WRITE_TRANSACTION_DEADLINE
-        waits = sum(self.write_read_back_delays())
+        waits = sum(
+            read_back if read_back is not None else self.write_read_back_delays()
+        )
         needed = timedelta(seconds=steps * (waits + WRITE_STEP_MARGIN_SECONDS))
         return max(limit, needed)
 
@@ -1360,8 +1384,6 @@ class BoschBuderusDataUpdateCoordinator(
         category = (
             "control_write_unconfirmed"
             if isinstance(err, asyncio.CancelledError)
-            else f"http_{err.status}"
-            if isinstance(err, WriteRefused)
             else _pointt_result(err if isinstance(err, PointTError) else None)
         )
         self._record_capability(path, category, SnapshotSource.WRITE)
@@ -1449,7 +1471,8 @@ class BoschBuderusDataUpdateCoordinator(
                 self.rrc_write_stats.sent(contract)
 
         by_value = frozenset({path, *coupled_paths(path, policy)})
-        async with self._write_transaction() as window:
+        read_back = policy.read_back_delays or None
+        async with self._write_transaction(read_back=read_back) as window:
             now_monotonic = monotonic()
             if now_monotonic < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now_monotonic)
@@ -1655,6 +1678,9 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None and sent:
                 self.rrc_write_stats.confirmed(contract, path)
                 self._follow_up_zone_write(path)
+            elif after := after_write_paths(path):
+                # P03.4/P03.6: the readings that follow this change, once.
+                self._follow_up_after_write(path, confirmed.value, after)
             elif confirmed.value != snapshot.resource.value:
                 # A new mode may change whether its targets are used: read
                 # them once soon, instead of locking them until their group.
@@ -1709,21 +1735,55 @@ class BoschBuderusDataUpdateCoordinator(
         lock, the backoff, the breaker and the pauses apply."""
         self._follow_up_reads(follow_up_paths(path))
 
-    def _follow_up_reads(self, candidates: Iterable[str]) -> None:
-        """Read these discovered paths once about five seconds from now,
-        through the urgent reads of a regular cycle (``_follow_up_zone_write``)."""
+    def _follow_up_after_write(
+        self, path: str, value: object, candidates: tuple[str, ...]
+    ) -> None:
+        """P03.4/P03.6: read the readings that follow a confirmed change once
+        about five seconds later; after a mode change with a variable tariff
+        in use, once more a second after they came in."""
+        paths = tuple(item for item in candidates if item in self.resources)
+        self._second_pass = (
+            SecondPass(paths) if paths and second_pass_candidate(path, value) else None
+        )
+        self._follow_up_reads(paths)
+
+    def _check_second_pass(
+        self, attempted: set[str], snapshots: dict[str, ResourceSnapshot]
+    ) -> None:
+        """P03.6: after the cycle that read the first follow-up, read the same
+        readings once more a second later if the tariff asks for it."""
+        second = self._second_pass
+        if second is None or not second.armed or attempted.isdisjoint(second.paths):
+            return
+        self._second_pass = None
+        readings = {
+            path: snapshot.resource
+            for path in (TARIFF_ID_PATH, TARIFF_STATUS_PATH)
+            if (snapshot := snapshots.get(path)) is not None and snapshot.available
+        }
+        if second_pass_due(readings):
+            self._follow_up_reads(second.paths, delay=SECOND_PASS_DELAY)
+
+    def _follow_up_reads(
+        self, candidates: Iterable[str], *, delay: float = FOLLOW_UP_DELAY
+    ) -> None:
+        """Read these discovered paths once about five seconds (``delay``)
+        from now, through the urgent reads of a regular cycle
+        (``_follow_up_zone_write``)."""
         paths = [item for item in candidates if item in self.resources]
         if not paths or self.hass.is_stopping:
             return
         self._zone_follow_up.update(paths)
         self._cancel_zone_follow_up()
         self._zone_follow_up_unsub = async_call_later(
-            self.hass, FOLLOW_UP_DELAY, self._zone_follow_up_due
+            self.hass, delay, self._zone_follow_up_due
         )
 
     @callback
     def _zone_follow_up_due(self, _now: datetime) -> None:
         self._zone_follow_up_unsub = None
+        if self._second_pass is not None:
+            self._second_pass.armed = True
         self._urgent_reads.update(
             path for path in self._zone_follow_up if path in self.resources
         )
@@ -3587,6 +3647,7 @@ class BoschBuderusDataUpdateCoordinator(
         self._urgent_reads -= attempted_paths
         # Unless a write asked for it while the cycle gave way to it.
         self._urgent_reads |= self._cycle_writes.urgent
+        self._check_second_pass(attempted_paths, snapshots)
         if self._icom_bulk is not None:
             # I1: halve once after a timeout; recover after good cycles.
             if cycle_timed_out:

@@ -272,7 +272,7 @@ async def test_power_reduction_refuses_limits_that_changed_live(hass):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceForbidden(POWER, 403), "write_failed"),
+        (ResourceForbidden(POWER, 403), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],

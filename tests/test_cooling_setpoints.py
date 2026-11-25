@@ -242,7 +242,7 @@ def test_unavailable_gives_no_entity(path):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceForbidden(COOLING_SETPOINT, 403), "write_failed"),
+        (ResourceForbidden(COOLING_SETPOINT, 403), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],

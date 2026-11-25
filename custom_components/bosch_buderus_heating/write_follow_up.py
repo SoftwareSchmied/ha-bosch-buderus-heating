@@ -1,0 +1,92 @@
+"""Readings to read again shortly after a confirmed write (P03.4, P03.6).
+
+A change of a heating circuit's mode or room setpoint changes readings the
+heating system derives from it (the active setpoint, the season mode, the
+program mode and, with a variable tariff, its status); they are read once
+about five seconds later instead of with their group. With a variable tariff
+in use, a new mode other than manual heating and a tariff status other than
+off, they are read exactly once more a second after that first reading came
+in. A planned regeneration of a water softener reads the time until the next
+one again. Only discovered paths are read; pure logic without Home Assistant
+imports.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Mapping
+from dataclasses import dataclass
+from typing import Final
+
+from .pointt.models import Resource
+
+# The second reading after a mode change with a variable tariff in use.
+SECOND_PASS_DELAY: Final = 1.0
+
+_CIRCUIT_CHANGE = re.compile(
+    r"^(/heatingCircuits/hc[0-9]+)/"
+    r"(operationMode|cooling/operationMode|manualRoomSetpoint|temporaryRoomSetpoint)$"
+)
+_CIRCUIT_READINGS: Final = (
+    "currentRoomSetpoint",
+    "heatCoolMode",
+    "currentSuWiMode",
+    "switchProgramMode",
+    "activeSwitchProgram",
+    "operationMode",
+    "manualRoomSetpoint",
+    "temporaryRoomSetpoint",
+)
+TARIFF_ID_PATH: Final = "/system/variableTariff/tariffId"
+TARIFF_STATUS_PATH: Final = "/system/variableTariff/ch/status"
+TARIFF_OPTIMIZATION_PATH: Final = "/system/variableTariff/ch/optimization"
+_SOFTENER_PLAN = re.compile(r"^(/swCircuits/[^/]+/regeneration)/singleRegAppoint$")
+
+
+def after_write_paths(path: str) -> tuple[str, ...]:
+    """The readings to read again after a confirmed write of ``path``;
+    empty for every other path."""
+    if (match := _CIRCUIT_CHANGE.fullmatch(path)) is not None:
+        root = match.group(1)
+        return (
+            *(f"{root}/{leaf}" for leaf in _CIRCUIT_READINGS),
+            TARIFF_STATUS_PATH,
+            TARIFF_OPTIMIZATION_PATH,
+        )
+    if (match := _SOFTENER_PLAN.fullmatch(path)) is not None:
+        return (f"{match.group(1)}/timeUntilNext",)
+    return ()
+
+
+def second_pass_candidate(path: str, value: object) -> bool:
+    """A mode change that may need the second reading: any new mode of a
+    circuit except manual heating (manual cooling counts)."""
+    match = _CIRCUIT_CHANGE.fullmatch(path)
+    if match is None or not match.group(2).endswith("operationMode"):
+        return False
+    return match.group(2) == "cooling/operationMode" or value != "manual"
+
+
+def second_pass_due(readings: Mapping[str, Resource | None]) -> bool:
+    """A variable tariff is in use (a tariff ID) and its heating circuit
+    status is reported and not off."""
+    tariff = readings.get(TARIFF_ID_PATH)
+    status = readings.get(TARIFF_STATUS_PATH)
+    return (
+        tariff is not None
+        and isinstance(tariff.value, str)
+        and bool(tariff.value.strip())
+        and status is not None
+        and isinstance(status.value, str)
+        and bool(status.value.strip())
+        and status.value.strip().casefold() != "off"
+    )
+
+
+@dataclass(slots=True)
+class SecondPass:
+    """The second reading a mode change may need, once its first came in."""
+
+    paths: tuple[str, ...]
+    # The first reading was requested (its timer fired).
+    armed: bool = False

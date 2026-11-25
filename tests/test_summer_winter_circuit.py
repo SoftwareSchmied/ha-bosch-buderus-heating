@@ -312,8 +312,8 @@ async def test_fahrenheit_is_shown_and_written_natively(hass):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceForbidden(SWITCH_MODE, 403), "write_failed"),
-        (ResourceNotFound(SWITCH_MODE, 404), "write_failed"),
+        (ResourceForbidden(SWITCH_MODE, 403), "write_refused"),
+        (ResourceNotFound(SWITCH_MODE, 404), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],

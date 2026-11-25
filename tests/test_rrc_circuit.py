@@ -1127,7 +1127,7 @@ async def test_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         cloud.forbidden.add(SEASON_MODE)
         with pytest.raises(HomeAssistantError) as forbidden:
             await _select(hass, season_mode, "automatic")
-        assert forbidden.value.translation_key == "write_failed"
+        assert forbidden.value.translation_key == "write_refused"
         cloud.forbidden.discard(SEASON_MODE)
         await poll()
 

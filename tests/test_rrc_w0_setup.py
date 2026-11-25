@@ -216,7 +216,7 @@ async def test_rrc_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> No
         cloud.forbidden.add(MANUAL)
         with pytest.raises(HomeAssistantError) as refused:
             await _set_number(hass, number, 21.0)
-        assert refused.value.translation_key == "write_failed"
+        assert refused.value.translation_key == "write_refused"
         assert cloud.calls["PUT", MANUAL] == 3
         cloud.forbidden.discard(MANUAL)
         clock.now += 3600

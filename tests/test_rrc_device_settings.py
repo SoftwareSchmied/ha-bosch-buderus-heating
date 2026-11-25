@@ -948,7 +948,7 @@ async def test_write_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         cloud.forbidden.add(LOCK)
         with pytest.raises(HomeAssistantError) as refused:
             await turn("turn_on")
-        assert refused.value.translation_key == "write_failed"
+        assert refused.value.translation_key == "write_refused"
         assert cloud.calls["PUT", LOCK] == 5
         cloud.forbidden.discard(LOCK)
         clock.now += 3600

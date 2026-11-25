@@ -94,7 +94,12 @@ erfundenen Protokollgrenze. Gültige Zwischenwerte innerhalb der gemeldeten
 Grenzen werden nicht aufgrund dieses Bedienhinweises abgewiesen.
 Alle Schreibzugriffe verwenden die vorhandene gemeinsame Prüfung,
 Serialisierung und Rücklesebestätigung. Ein Timeout führt zu keinem zweiten
-Startbefehl. Eine Abbruchtaste für die Regeneration ist nicht freigegeben,
+Startbefehl. Seit 0.9.3-beta.7 lese ich den Start und die geplante
+Regeneration nach 2, 4 und 8 Sekunden zurück (14 Sekunden statt 3,5), damit
+eine langsamere Bestätigung nicht als „nicht bestätigt“ gemeldet wird; nach
+einer bestätigten geplanten Regeneration wird die Zeit bis zur nächsten
+Regeneration (falls vorhanden) etwa fünf Sekunden später einmal neu gelesen.
+Erwartet, an keiner echten Anlage getestet. Eine Abbruchtaste für die Regeneration ist nicht freigegeben,
 weil ein angebotener Code `off` allein keinen bestätigten Abbruchablauf belegt.
 
 Ich prüfe für Anzeigen und Bedienelemente dieselbe skalare Datenform.
@@ -179,7 +184,12 @@ Prepared controls cover the salt threshold, holiday switch, regeneration
 delay in days and a separate regeneration start button. They are disabled by
 default pending device verification. Current rights, options and bounds are
 required; UI steps do not invent API restrictions. Writes use the shared
-transaction and read-back. A timed-out command is not resent. Cancellation
+transaction and read-back. A timed-out command is not resent. Since
+0.9.3-beta.7 the start and the planned regeneration are read back after 2, 4
+and 8 seconds (14 s instead of 3.5 s), so a slower confirmation is no longer
+reported as not confirmed; after a confirmed planned regeneration the time
+until the next one (when found) is read again once, about five seconds
+later. Expected, untested on a real installation. Cancellation
 is not offered without a verified command contract.
 
 I use the same scalar-schema checks for readings and controls. References,

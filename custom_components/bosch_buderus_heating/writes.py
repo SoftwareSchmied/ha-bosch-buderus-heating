@@ -54,6 +54,7 @@ from .write_policies import DEFAULT_READ_BACK_DELAY as DEFAULT_READ_BACK_DELAY
 from .write_policies import GENERIC_CONTEXT as GENERIC_CONTEXT
 from .write_policies import RRC_CONTEXT as RRC_CONTEXT
 from .write_policies import RRC_READ_BACK_DELAYS as RRC_READ_BACK_DELAYS
+from .write_policies import SOFTENER_READ_BACK_DELAYS as SOFTENER_READ_BACK_DELAYS
 from .write_policies import UNCHECKED_CONTEXT as UNCHECKED_CONTEXT
 from .write_policies import ContractRejected as ContractRejected
 from .write_policies import ControlContext as ControlContext
@@ -160,6 +161,7 @@ SOFTENER_REGENERATION_POLICY = EnumWritePolicy(
     known_only=True,
     action=True,
     enabled_by_default=False,
+    read_back_delays=SOFTENER_READ_BACK_DELAYS,
 )
 SOFTENER_HOLIDAY_POLICY = EnumWritePolicy(
     r"^/swCircuits/[^/]+/holidayMode/enabled$",
@@ -311,6 +313,7 @@ NUMBER_WRITE_POLICIES = (
         "d",
         1.0,
         enabled_by_default=False,
+        read_back_delays=SOFTENER_READ_BACK_DELAYS,
     ),
     circuit_controls.MANUAL_SETPOINT_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -447,8 +450,15 @@ class WriteService:
         # I1: a fixed schedule for a slower gateway family (iCom).
         self._read_back_schedule = read_back_schedule
 
-    def read_back_delays(self, context: ControlContext | None) -> tuple[float, ...]:
-        """S7: the read-back schedule of a write in this context."""
+    def read_back_delays(
+        self,
+        context: ControlContext | None,
+        policy: EnumWritePolicy | NumberWritePolicy | None = None,
+    ) -> tuple[float, ...]:
+        """S7: the read-back schedule of a write in this context; P03.4: the
+        schedule of its policy first, if it has one."""
+        if policy is not None and policy.read_back_delays:
+            return policy.read_back_delays
         if _context(context).rrc_plant:
             return self._rrc_read_back_delays
         if self._read_back_schedule is not None:
@@ -555,7 +565,7 @@ class WriteService:
         # cover this request and its read-back.
         from .write_window import ensure_send_window
 
-        ensure_send_window(sum(self.read_back_delays(context)))
+        ensure_send_window(sum(self.read_back_delays(context, policy)))
         if on_sent is not None:
             on_sent()
         try:
@@ -580,7 +590,7 @@ class WriteService:
             _validate_write_response(response, resource.path, value, policy)
 
         last_temporary_error: RequestTimeout | ServiceUnavailable | None = None
-        for delay in self.read_back_delays(context):
+        for delay in self.read_back_delays(context, policy):
             await self._sleep(delay)
             try:
                 confirmed = await self._client.get_resource(
