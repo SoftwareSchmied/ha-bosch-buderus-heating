@@ -39,6 +39,7 @@ from custom_components.bosch_buderus_heating.legacy_holidays import (
 )
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
+    PointTError,
     Resource,
     WriteNotConfirmed,
     WriteValidationError,
@@ -47,6 +48,7 @@ from custom_components.bosch_buderus_heating.pointt.metrics import RequestMetric
 from custom_components.bosch_buderus_heating.pointt.models import ResourceMetadata
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.write_contract import TIMEOUT, write_error
 from tests.test_dynamic_controls import snapshots
 from tests.test_legacy_holidays import FREE, RESOURCES, SLOT, environment, wire
 
@@ -218,6 +220,34 @@ async def test_hmi800_changes_the_dates_with_one_put(environment, readable) -> N
     assert coordinator.data[f"{SLOT}/startStop"].resource.value == (
         "2030-10-26/2030-10-30"
     )
+
+
+@pytest.mark.parametrize("failure", [TIMEOUT, 412, 503])
+async def test_hmi800_dates_follow_the_write_contract(environment, failure) -> None:
+    """P08.9 through the real write: one PUT of startStop; a lost answer is
+    settled by reading back, a refusal stops; never a second PUT."""
+    state = _with_info(environment, HMI800)
+    coordinator, client, _ = environment
+    baseline = icom_write_values(state, SLOT)
+    original = client.put_resource_value.side_effect
+    applied = failure != 412
+
+    async def answer(gateway, path, value):
+        if applied:
+            await original(gateway, path, value)
+        raise write_error(failure, path)
+
+    client.put_resource_value.side_effect = answer
+    change = replace(baseline, end_date="2030-10-30")
+    if applied:
+        await coordinator.async_update_holiday(2, change, expected=baseline)
+        assert state[f"{SLOT}/startStop"].value == "2030-10-26/2030-10-30"
+    else:
+        with pytest.raises(PointTError):
+            await coordinator.async_update_holiday(2, change, expected=baseline)
+        assert state[f"{SLOT}/startStop"].value == "2030-10-26/2030-10-28"
+    client.put_resource_value.assert_awaited_once()
+    client.put_icom_holiday_assignments.assert_not_awaited()
 
 
 async def test_hmi800_new_holiday_sends_its_dates_only(environment) -> None:
