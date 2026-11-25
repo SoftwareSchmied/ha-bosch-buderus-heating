@@ -20,7 +20,8 @@
     "cascade",
     "components",
     "components_source",
-    "components_table_version"
+    "components_table_version",
+    "heat_pump_type"
   ],
   "properties": {
     "heat_generators": {
@@ -177,6 +178,16 @@
         "null"
       ],
       "minimum": 1
+    },
+    "heat_pump_type": {
+      "description": "The heat pump type the device reports (heatPumpType): air_water, exhaust_air_water (exhaust air), brine_water (a liquid source) or water_water; null when none is reported or two heat pumps report different types. heat_source_type stays the kind of heat source (air also for an exhaust air unit).",
+      "enum": [
+        "air_water",
+        "exhaust_air_water",
+        "brine_water",
+        "water_water",
+        null
+      ]
     }
   },
   "$defs": {

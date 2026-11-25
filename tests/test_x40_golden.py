@@ -502,6 +502,33 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The water heater names the kind of hot water (cylinder here).",
     ),
+    # P04.6: the heat generator sensor names the reported heat pump type.
+    GoldenException(
+        "P04.6",
+        frozenset({"k40_cloud", "k40_own_cloud", "k40_cloud_local", "k40_local_view"}),
+        (
+            Allow(
+                "new_attribute",
+                r"[^:]+:heat_generator",
+                name="heat_pump_type",
+                after="air_water",
+            ),
+        ),
+        "The K40 heat pump reports the type air_water.",
+    ),
+    GoldenException(
+        "P04.6",
+        frozenset({"icom_gateway"}),
+        (
+            Allow(
+                "new_attribute",
+                r"gateway-one:heat_generator",
+                name="heat_pump_type",
+                after=None,
+            ),
+        ),
+        "A boiler reports no heat pump type.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

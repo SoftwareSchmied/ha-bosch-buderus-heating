@@ -62,12 +62,13 @@ from .heat_generator import (
     unnamed_hardware_local,
     with_places,
 )
-from .heat_source_kind import KINDS, SourceKind, classify
+from .heat_source_kind import KINDS, SourceKind, classify, heat_pump_type
 from .local_api.models import SystemInfo
 from .plant_detection import EVIDENCE_CODES, HEAT_GENERATOR_PLACE, PlantResult
 from .plant_inputs import (
     ShownComponents,
     components,
+    current_inputs,
     current_plant,
     describe,
     existing_tracker,
@@ -126,6 +127,8 @@ CONTRACT_KEYS: Final = (
     "components",
     "components_source",
     "components_table_version",
+    # Added in contract 1: the reported heat pump type.
+    "heat_pump_type",
 )
 
 
@@ -281,16 +284,19 @@ class PlantView:
     components: tuple[Mapping[str, object], ...] = ()
     components_source: str | None = None
     components_table_version: int | None = None
+    heat_pump_type: str | None = None
 
 
 def plant_view(
     plant: PlantResult | None,
     shown: ShownComponents | None,
     table: ComponentTable | None,
+    pump_type: str | None = None,
 ) -> PlantView:
     """The plant model's part of the sensor from its result and components."""
     rows: tuple[ComponentRow, ...] = shown.rows if shown is not None else ()
     return PlantView(
+        heat_pump_type=pump_type,
         component_state=component_state(rows, table),
         plant_kind=plant.plant_kind if plant is not None else None,
         evidence=(
@@ -344,6 +350,7 @@ def contract_attributes(
         "components": [dict(item) for item in view.components],
         "components_source": view.components_source,
         "components_table_version": view.components_table_version,
+        "heat_pump_type": view.heat_pump_type,
     }
 
 
@@ -367,10 +374,14 @@ class PlantViews:
         if plant is None or shown is None:
             return None
         table = load_table()
-        key = (plant, shown.source, shown.rows, id(table))
+        inputs = current_inputs(self._coordinator)
+        pump_type = heat_pump_type(
+            value for _source, value in (inputs.heat_pump_types if inputs else ())
+        )
+        key = (plant, shown.source, shown.rows, id(table), pump_type)
         if self._view is None or key != self._key:
             self._key = key
-            self._view = plant_view(plant, shown, table)
+            self._view = plant_view(plant, shown, table, pump_type)
         return self._view
 
 

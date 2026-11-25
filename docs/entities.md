@@ -678,6 +678,7 @@ published as [`schemas/heat-generator-sensor.v1.json`](schemas/heat-generator-se
 | `components` | One entry per component, sorted by place number, type number and product name (at most 32): `place` (place key, `null` for an unknown place), `place_number` (the place as reported), `type_number` (the type number as reported), `type_name` (the name in the component table, `null` without one), `role` (only from an entry with the basis `rule`, `observed`, `documented` or `expected`, otherwise `null`), `basis` and `product_name` (`null` without one). The gateway's own rows (place 72 or 75, type 17) and rows without a valid type (0) are left out. No versions, no serial numbers. This attribute is not recorded in the history. |
 | `components_source` | `cloud` or `local`: which access supplied `components`; `null` without a list or without a valid component table |
 | `components_table_version` | Version of the component table `system_components.json`; `null` when the table is missing or faulty (then `components` stays empty and the state is never a component name) |
+| `heat_pump_type` | Since 0.9.3: the heat pump type the heat sources report (`heatPumpType`): `air_water`, `exhaust_air_water` (an exhaust air heat pump), `brine_water` (a liquid source) or `water_water`; `null` without one or when two heat pumps report different types. `heat_source_type` stays as it is (`air` also for an exhaust air heat pump). Taken from the plant model's inputs, so a restart does not change it. Exhaust air heat pumps are tested with simulated data only |
 
 A plant that names no heat generator module, for example an iCom heat pump,
 gets the sensor as well. Its state is then the name of the component at the
@@ -713,6 +714,7 @@ components:
     product_name: null
 components_source: cloud
 components_table_version: 3
+heat_pump_type: null
 ```
 
 Tested with a test case in the shape of the component list of a real iCom
