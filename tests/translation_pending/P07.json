@@ -92,7 +92,8 @@
     "options.error.rrc_program_name_invalid",
     "options.error.rrc_program_copy_partial",
     "options.error.rrc_program_pending",
-    "options.error.rrc_program_delete_confirm_required"
+    "options.error.rrc_program_delete_confirm_required",
+    "selector.rrc_notes.options.heat_pump_setback"
   ],
   "texts": [
     "No schedule"

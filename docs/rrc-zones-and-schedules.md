@@ -121,6 +121,14 @@ days; the whole week is sent once as `PUT /programs/pgN/week` (every point as
 untested). The week is read fresh first, so a change made in the app to any
 day stops the copy.
 
+On a room controller with a heat pump, the schedule dialog points out when a
+switch point differs from the week's first switch point by 2 K or more, like
+the app, as large setbacks can cost efficiency. The comparison is always with
+the first switch point of the week (Monday first), not with the one before;
+the note also shows before a change is saved when only the change brings it.
+It is only a note and changes nothing that is sent. A hybrid system, a boiler
+or an unknown heat source gets no note.
+
 Room controller heating schedules can be created, renamed, copied and
 deleted, like the app; deleting asks for confirmation and does not change the
 zones that use the schedule (expected, untested). This is offered only while

@@ -15,6 +15,7 @@ steps of the weekly programs (``switch_program_flow``), with its own write.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -93,6 +94,7 @@ from .rrc_programs import (
     edit_point,
     parse_schedule,
     program_names,
+    setback_note,
     sorted_week,
     week_body,
 )
@@ -889,6 +891,10 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors=errors or {},
             description_placeholders={
                 "program": markdown_literal(choice.label),
+                # P07.8: the efficiency note of a heat pump alone.
+                "note": await self._rrc_notes(
+                    self._rrc_setback(choice, choice.schedule.points)
+                ),
                 **{
                     day.lower(): ", ".join(
                         _point_label(point)
@@ -1124,7 +1130,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             after.append(
                 f"**{name}:** " + (", ".join(_point_label(p) for p in new) or "∅")
             )
-        note = await self._rrc_notes(["empty_day"] if emptied else [])
+        note = await self._rrc_notes(
+            [*(["empty_day"] if emptied else []), *self._rrc_setback(choice, week)]
+        )
         return self.async_show_form(
             step_id="rrc_copy_confirm",
             data_schema=vol.Schema({}),
@@ -1179,6 +1187,14 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 {"program": markdown_literal(choice.label)},
             )
         return await self._rrc_copy_confirm_form(choice, errors)
+
+    @staticmethod
+    def _rrc_setback(
+        choice: ScheduleChoice, points: Iterable[SwitchPoint]
+    ) -> list[str]:
+        """P07.8: the efficiency note, only with a heat pump alone."""
+        heat_pump = choice.coordinator.rrc_heat_source_is_heat_pump()
+        return ["heat_pump_setback"] if setback_note(points, heat_pump) else []
 
     async def _rrc_notes(self, tokens: list[str]) -> str:
         """The notes of a change before it is sent (``selector.rrc_notes``),
@@ -1257,8 +1273,18 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             assert self._rrc_pending is not None
             new = day_change(choice.schedule, day, add=self._rrc_pending)
         after = sorted(new)
-        # P07.2: a day left without points gets its own note.
-        note = await self._rrc_notes(["empty_day"] if not after else [])
+        week = (
+            *(point for point in choice.schedule.points if point.day != day),
+            *(SwitchPoint(day, minute, temperature) for minute, temperature in after),
+        )
+        # P07.2: a day left without points gets its own note; P07.8 the
+        # efficiency note of the week after the change.
+        note = await self._rrc_notes(
+            [
+                *(["empty_day"] if not after else []),
+                *self._rrc_setback(choice, week),
+            ]
+        )
         return self.async_show_form(
             step_id="rrc_confirm",
             data_schema=vol.Schema({}),
@@ -1364,6 +1390,12 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         assert self._rrc_pending is not None
         minute, temperature = self._rrc_pending
         after = SwitchPoint(original.day, minute, temperature)
+        index = self._rrc_point
+        week = tuple(
+            after if position == index else point
+            for position, point in enumerate(choice.schedule.points)
+        )
+        note = await self._rrc_notes(self._rrc_setback(choice, week))
         return self.async_show_form(
             step_id="rrc_confirm",
             data_schema=vol.Schema({}),
@@ -1371,7 +1403,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 "program": markdown_literal(choice.label),
                 "before": _point_label(original),
                 "after": _point_label(after),
-                "note": "",
+                "note": note,
             },
             last_step=True,
         )
