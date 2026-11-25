@@ -533,6 +533,8 @@ async def test_a_program_shown_read_only_names_its_reason(
     assert not labels[f"1:{PROGRAM_A}"].endswith("(read only)")
     week = await flow.async_step_switch_programs({"program": f"1:{PROGRAM_B}"})
     assert week["step_id"] == "switch_program_week_read_only"
+    # Continuing leads back to the list: "Next", not the closing button.
+    assert week["last_step"] is False
     assert set(map(str, week["data_schema"].schema)) == {"week_view"}
     selectors = await async_get_translations(hass, "en", "selector", {DOMAIN})
     reason = selectors[

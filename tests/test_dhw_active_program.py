@@ -149,6 +149,7 @@ async def test_the_dialog_marks_the_hot_water_program_that_is_not_active(
     )
     week, _ = await open_program(flow, DHW)
     assert week["step_id"] == "switch_program_week_dhw_inactive"
+    assert week["last_step"] is False
     week, _ = await open_program(flow, DHW_B)
     assert week["step_id"] == "switch_program_week_dhw"
 
