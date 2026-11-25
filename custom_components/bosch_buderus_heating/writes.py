@@ -1110,6 +1110,17 @@ def _enum_current_value_issue(
     return None
 
 
+def profile_lock(resource: Resource, context: ControlContext | None) -> str | None:
+    """A device profile that does not allow changing this control, or None.
+
+    Returns the refusal token (also the reason shown) before any policy is
+    chosen. The rules of a gateway family or controller go here and use only
+    the ``context`` (for example ``hmi800_hp_light`` or ``icom``); none
+    applies yet, so every control is assessed as before.
+    """
+    return None
+
+
 def assess_control(
     resource: Resource, context: ControlContext | None = None
 ) -> ControlAssessment:
@@ -1127,6 +1138,8 @@ def assess_control(
     )
     if (blocked := rrc_contracts.blocked_reason(resource.path)) is not None:
         return ControlAssessment(None, blocked)
+    if (locked := profile_lock(resource, context)) is not None:
+        return ControlAssessment(None, locked)
     if rrc.is_control(resource.path):
         schema_issue = rrc.control_issue(resource)
     if is_zone_control(resource.path):

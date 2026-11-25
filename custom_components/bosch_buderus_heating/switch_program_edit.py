@@ -292,6 +292,16 @@ def wddw2_lock(resources: Mapping[str, Resource]) -> str | None:
     return None
 
 
+def profile_issue(resource: Resource, resources: Mapping[str, Resource]) -> str | None:
+    """A device profile that does not allow changing this program, or None.
+
+    Checked before every other rule of ``edit_issue``; the token is the
+    reason shown. The rules of a controller or a gateway family go here and
+    read their evidence from ``resources``; none applies yet.
+    """
+    return None
+
+
 def edit_issue(
     resource: Resource | None,
     resources: Mapping[str, Resource],
@@ -308,6 +318,9 @@ def edit_issue(
     """
     if resource is None or not is_switch_program_path(resource.path):
         return "not_switch_program"
+    if (locked := profile_issue(resource, resources)) is not None:
+        # A device profile that keeps this program as it is comes first.
+        return locked
     assessment = assess_switch_program(resource)
     if not assessment.supported:
         return assessment.reason or "unsupported"

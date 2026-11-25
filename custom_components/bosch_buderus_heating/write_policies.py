@@ -65,6 +65,16 @@ class ControlContext:
     # the generic heating circuit settings wait for it, so a room controller
     # recognised late never shows them for a moment.
     room_controller_checked: bool = True
+    # The gateway is an iCom gateway (``icom_profile.is_icom_gateway``: its
+    # reported device type only, never a model name).
+    icom: bool = False
+    # An iCom system whose component list (``/system/info``) names the
+    # controller HMI800 HP Light (``legacy_holidays.icom_components``).
+    hmi800_hp_light: bool = False
+    # The device family and the bus of the system; None until they are set
+    # from the reported device type and ``/system/bus``.
+    family: str | None = None
+    bus: str | None = None
 
 
 # A gateway whose room controller check is still open.
