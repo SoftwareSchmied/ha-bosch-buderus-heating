@@ -33,9 +33,10 @@ so does a connection loss once the short hold has ended (see below).
 
 | Operation | Contract |
 | --- | --- |
-| Account devices | HTTPS GET https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/devices, returning a list of identifiers |
+| Account devices | HTTPS GET https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices (no region in the address), returning one record per device; only its serial number and region are read |
+| Account devices, fallback | HTTPS GET https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/devices, returning a list of identifiers; used for the rest of the session when the list above answers 404 or 405 or cannot be read |
 | Authentication | Bearer access token for HTTPS and the WebSocket upgrade |
-| Broker | broker.euc1.bacon.bosch-tt-cw.com:443, TLS certificate validation, WebSocket /mqtt, MQTT 5 |
+| Broker | broker.euc1.bacon.bosch-tt-cw.com:443 (EU) or broker.use1.bacon.bosch-tt-cw.com:443 (US), by the account's region; TLS certificate validation, WebSocket /mqtt, MQTT 5 |
 | MQTT credentials | Token subject as username, access token as password |
 | Client identifier | 64 hexadecimal characters from SHA-256 over a random UUID's bytes |
 | Subscription | users/{subject}/#, QoS 1; a reason code of 0x80 or higher is a failure |
@@ -125,7 +126,8 @@ the planned renewal.
 
 While the connection stands and a device is selected, I report the account as
 an active client with a `POST` (JSON content type, body `{}`) to
-`https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/live`, right after
+`https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live` (no region in the
+address), right after
 subscribing and then every 300 seconds, as an open client does.
 It uses the same token, the shared request slot and the shared cloud pause. A
 429 starts the shared pause without ending the connection; a 404 or 405 stops
@@ -146,8 +148,23 @@ current. After a restart, the first sample is dropped when its own time (seconds
 since 1970) lies more than an hour back, so an old sample is never shown as a
 current measurement.
 
-Only the European region of the cloud service is used (the addresses above end
-in `euc1`). Air conditioners registered in another region are not supported.
+The cloud service has an EU region (`euc1`) and a US region (`use1`). This
+applies to every device kind of this cloud: air conditioners, water heaters, air
+purifiers, dehumidifiers and water softeners. The device list names the region of
+each device; the region most devices name is used for the broker and the history
+service (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), like the
+HomeCom Easy app does. A list without a usable region means the EU. If a later
+device list names another region, the connection is set up again once with the
+new broker, like a token renewal, without a sign-in error. If the new list is not
+offered (404 or 405) or cannot be read, the earlier EU list is used for the rest
+of the session; a server error, a request limit or a rejected sign-in is no
+reason for that fallback. Diagnostics show the region (`eu` or `us`), which list
+gave it (`v2` or `v1_fallback`) and how often the region changed, never device
+data from the list. On 25 November 2026 I read the new list once with my own
+account: HTTP 200 with a JSON list, empty because the account has no such
+device. The records and the choice of the region are tested with synthetic data
+only. US accounts are expected to work but are not yet confirmed on a real
+system.
 
 Shadows require integer version and timestamp fields and an object state.
 A full get response replaces the reported snapshot; update responses merge
@@ -309,7 +326,7 @@ Erneuerung noch nicht beobachtet.
 
 Solange die Verbindung steht und ein Gerät ausgewählt ist, melde ich das Konto
 als aktiven Client mit einem `POST` (JSON-Inhaltstyp, Körper `{}`) an
-`https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/live`, direkt nach dem
+`https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live`, direkt nach dem
 Abonnement und dann alle 300 Sekunden, wie ein geöffneter Client. Dabei
 gelten dasselbe Token, der gemeinsame Anfrageplatz und die gemeinsame Cloud-Pause.
 Ein 401 erneuert das Token einmal, ein 429 startet die gemeinsame Pause ohne die
@@ -322,9 +339,28 @@ bestätigt werden.
 
 Nach einem Neustart verwerfe ich die erste Messprobe, wenn ihre eigene Zeit
 (Sekunden seit 1970) mehr als eine Stunde zurückliegt; eine alte Probe erscheint
-so nie als aktuelle Messung. Genutzt wird nur die europäische Region des
-Cloud-Dienstes (die Adressen oben enden auf `euc1`); in einer anderen Region
-registrierte Klimageräte werden nicht unterstützt.
+so nie als aktuelle Messung.
+
+Der Cloud-Dienst hat eine EU-Region (`euc1`) und eine US-Region (`use1`). Das
+gilt für alle Gerätearten dieser Cloud: Klimageräte, Warmwassergeräte,
+Luftreiniger, Luftentfeuchter und Wasserenthärter. Die Geräteliste kommt jetzt von
+`https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices` (ohne Region in der
+Adresse) und nennt je Gerät die Region; die Region der meisten Geräte bestimmt
+Broker (`broker.<euc1|use1>.bacon.bosch-tt-cw.com:443`) und Verlaufsdienst
+(`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), wie in der App
+HomeCom Easy. Ohne verwertbare Region gilt die EU. Nennt eine spätere Geräteliste
+eine andere Region, baue ich die Verbindung einmal mit dem neuen Broker neu auf,
+wie bei einer Token-Erneuerung und ohne Anmeldefehler. Antwortet die neue Liste
+mit 404 oder 405 oder ist sie nicht lesbar, verwende ich für den Rest der Sitzung
+die bisherige EU-Liste (`/v1` auf `claiming.euc1…`); Serverfehler, Anfragelimit
+oder abgelehnte Anmeldung lösen diesen Rückfall nicht aus. Die aktive
+Client-Meldung geht an `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live`.
+Die Diagnose zeigt Region (`eu` oder `us`), die Quelle der Liste (`v2` oder
+`v1_fallback`) und die Zahl der Regionswechsel, nie Gerätedaten aus der Liste.
+Am 25.11.2026 habe ich die neue Liste einmal mit meinem eigenen Konto gelesen:
+HTTP 200 mit einer JSON-Liste, leer, weil das Konto kein solches Gerät hat.
+Einträge und Regionswahl sind nur mit synthetischen Daten getestet; US-Konten
+sollten funktionieren, sind aber an keiner echten Anlage bestätigt.
 
 Die interne Schreibgrundlage prüft Zustand, offene Änderungen und eine
 verpflichtende Prüfung durch den jeweiligen Geräteadapter. Erst ein neuerer

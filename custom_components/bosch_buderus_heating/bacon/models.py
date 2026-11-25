@@ -10,9 +10,19 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-CLAIM_URL = "https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/devices"
-LIVE_URL = "https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/live"
-BROKER = "broker.euc1.bacon.bosch-tt-cw.com"
+# The device list of every region, on the claiming service without a region.
+CLAIM_V2_URL = "https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices"
+# The earlier list of the EU region: the fallback while the list above is not
+# offered (P18.1).
+CLAIM_V1_EU_URL = "https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/devices"
+CLAIM_URL = CLAIM_V1_EU_URL
+LIVE_URL = "https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live"
+# Region of the account -> host part of its broker and history service. The
+# first one is the default: an account without a usable region is in the EU.
+REGIONS = {"eu": "euc1", "us": "use1"}
+DEFAULT_REGION = "eu"
+# Longest region text that is looked at; a longer one is no region.
+MAX_REGION_LENGTH = 32
 MAX_BYTES = 128 * 1024
 MAX_DEVICES = 128
 CONF_BACON_IDS = "bacon_device_ids"
@@ -73,6 +83,65 @@ def device_list(payload: object) -> tuple[str, ...]:
     if len(result) != len(set(result)):
         raise BaconError("invalid_device_list")
     return result
+
+
+def broker_host(region: str) -> str:
+    """The MQTT broker of a region (EU for an unknown one)."""
+    return (
+        f"broker.{REGIONS.get(region, REGIONS[DEFAULT_REGION])}.bacon.bosch-tt-cw.com"
+    )
+
+
+def history_url(region: str) -> str:
+    """The history service of a region (EU for an unknown one)."""
+    host = REGIONS.get(region, REGIONS[DEFAULT_REGION])
+    return f"https://history.{host}.bacon.bosch-tt-cw.com/graphql"
+
+
+BROKER = broker_host(DEFAULT_REGION)
+
+
+def _region_of(value: object) -> str | None:
+    """``eu``/``us`` for a region text starting like that, in any case."""
+    if not isinstance(value, str) or len(value) > MAX_REGION_LENGTH:
+        return None
+    text = value.strip().casefold()
+    return next((region for region in REGIONS if text.startswith(region)), None)
+
+
+def claim_records(payload: object) -> tuple[tuple[str, ...], str]:
+    """The serial numbers and the region of a device list in record form.
+
+    Each record is an object; only its serial number and its region are
+    read, every other field (names, users, dates) is dropped at once. A
+    record without a valid serial number is left out, so one odd record
+    does not hide the other devices. A list that is no list, too long, has
+    a serial number twice or no valid record at all is invalid. The region
+    is the one most records name (``eu...`` or ``us...``); a tie or no
+    usable region is the EU.
+    """
+    if not isinstance(payload, list) or len(payload) > MAX_DEVICES:
+        raise BaconError("invalid_device_list")
+    serials: list[str] = []
+    votes = dict.fromkeys(REGIONS, 0)
+    for item in payload:
+        if not isinstance(item, dict):
+            continue
+        try:
+            serial = identifier(item.get("serialNumber"))
+        except BaconError:
+            continue
+        serials.append(serial)
+        if (region := _region_of(item.get("region"))) is not None:
+            votes[region] += 1
+    if (payload and not serials) or len(serials) != len(set(serials)):
+        raise BaconError("invalid_device_list")
+    best = max(votes.values())
+    region = next(
+        (name for name, count in votes.items() if best and count == best),
+        DEFAULT_REGION,
+    )
+    return tuple(serials), region
 
 
 def object_payload(payload: bytes | str) -> dict[str, Any]:
