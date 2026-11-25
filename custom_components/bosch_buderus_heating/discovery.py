@@ -57,7 +57,7 @@ from .pointt import (
 )
 from .pointt.const import MAX_BULK_PATHS
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
-from .resource_catalog import is_never_read
+from .resource_catalog import MODULE_VERSION_PATHS, is_never_read
 from .rrc import (
     DEVICE_LIST,
     PRODUCT_TYPE_PATH,
@@ -1119,6 +1119,13 @@ async def _async_discover(
             root == "/devices" or root.startswith("/devices/") for root in roots
         ):
             schedule(DEVICE_LIST, depth, DiscoveryPathSource.CATALOG)
+        if not rediscovery or any(
+            root == "/gateway" or root.startswith("/gateway/") for root in roots
+        ):
+            # The versions of the Wi-Fi and HomematicIP modules, also when
+            # the gateway does not list them.
+            for version in MODULE_VERSION_PATHS:
+                schedule(version, 2, DiscoveryPathSource.OPTIONAL)
         enable_contract_paths(depth)
 
     def enable_contract_paths(depth: int) -> None:

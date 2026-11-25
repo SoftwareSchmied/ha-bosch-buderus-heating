@@ -26,6 +26,10 @@
     "Power limitation: auxiliary heater heating",
     "Power limitation: auxiliary heater hot water tank",
     "Power limitation: auxiliary heater primary circuit",
-    "Power limitation: refrigerant circuit"
+    "Power limitation: refrigerant circuit",
+    "Wi-Fi firmware version",
+    "Wi-Fi firmware build",
+    "HmIP OS version",
+    "HmIP application version"
   ]
 }

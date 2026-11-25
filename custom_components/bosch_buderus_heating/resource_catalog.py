@@ -138,6 +138,20 @@ _PRIVATE_PATHS = frozenset(
 )
 
 _PRIVATE_PREFIXES = ("/gateway/wifi",)
+# The firmware version and build of the Wi-Fi module identify nobody; they
+# are shown like the gateway's own firmware version. Everything else below
+# /gateway/wifi (network name, addresses, access points, pairing) stays
+# private.
+_PUBLIC_VERSION_PATHS = frozenset(
+    {"/gateway/wifi/versionFirmware", "/gateway/wifi/versionFirmwareBuild"}
+)
+# The versions of the Wi-Fi and HomematicIP modules (disabled diagnostic
+# sensors, read once).
+MODULE_VERSION_PATHS = (
+    *sorted(_PUBLIC_VERSION_PATHS),
+    "/gateway/hmip/versionOS",
+    "/gateway/hmip/versionApplication",
+)
 
 _PRIVATE_PATTERNS = (
     re.compile(r"^/devices/[^/]+/(?:inclusionTime|sgtin)$", re.IGNORECASE),
@@ -359,6 +373,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/dhwCircuits/waterTotalConsumption$",
         # The tank temperature a solar circuit reports.
         r"^/solarCircuits/[^/]+/dhwTankTemperature$",
+        # The versions of the Wi-Fi and HomematicIP modules.
+        r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$",
     )
 )
 
@@ -498,6 +514,12 @@ _APP_RESOURCE_SCHEMA_RULES = (
         re.compile(r"^/solarCircuits/[^/]+/dhwTankTemperature$"),
         frozenset({"floatValue"}),
         frozenset({"C"}),
+    ),
+    _EntitySchemaRule(
+        re.compile(
+            r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$"
+        ),
+        frozenset({"stringValue"}),
     ),
 )
 
@@ -1099,6 +1121,16 @@ _APP_PATH_NAMES = {
         "Speichertemperatur Solar",
         "Solar tank temperature",
     ),
+    "/gateway/wifi/versionFirmware": ("WLAN-Firmwareversion", "Wi-Fi firmware version"),
+    "/gateway/wifi/versionFirmwareBuild": (
+        "WLAN-Firmware-Build",
+        "Wi-Fi firmware build",
+    ),
+    "/gateway/hmip/versionOS": ("HmIP-Betriebssystemversion", "HmIP OS version"),
+    "/gateway/hmip/versionApplication": (
+        "HmIP-Anwendungsversion",
+        "HmIP application version",
+    ),
 }
 
 _SUBKEY_NAMES = {
@@ -1172,7 +1204,7 @@ def is_private_resource(path: str) -> bool:
     return (
         is_never_read(path)
         or path in _PRIVATE_PATHS
-        or path.startswith(_PRIVATE_PREFIXES)
+        or (path.startswith(_PRIVATE_PREFIXES) and path not in _PUBLIC_VERSION_PATHS)
         or any(pattern.fullmatch(path) for pattern in _PRIVATE_PATTERNS)
     )
 
@@ -1583,6 +1615,11 @@ _STATIC_SETTLED_PATHS = frozenset(
         # The variable tariff of an iCom gateway, read once (0.9.2).
         "/application/tbso/enable",
         "/application/tbso/electricity/tariffID",
+        # The module versions change with a firmware update only (the HmIP
+        # application version, read before, keeps its interval).
+        "/gateway/wifi/versionFirmware",
+        "/gateway/wifi/versionFirmwareBuild",
+        "/gateway/hmip/versionOS",
     }
 )
 _SLOW_SETTLED_PATHS = frozenset(

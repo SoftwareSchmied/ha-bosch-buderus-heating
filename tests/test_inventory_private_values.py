@@ -201,3 +201,32 @@ async def test_an_inventory_start_keeps_the_registered_model_and_versions(
     )
     created = device_info_for_resource(other, "/system/brand")
     assert "model" in created and "sw_version" in created
+
+
+def test_module_versions_are_kept_but_never_the_network_data(
+    hass: HomeAssistant,
+) -> None:
+    """S-18/R-12: the Wi-Fi and HmIP versions identify nobody; the network
+    name, the addresses and the MAC address stay out."""
+    versions = {
+        "/gateway/wifi/versionFirmware": "4.5.6",
+        "/gateway/wifi/versionFirmwareBuild": "1234",
+        "/gateway/hmip/versionOS": "2.0",
+        "/gateway/hmip/versionApplication": "2.1",
+    }
+    network = {
+        "/gateway/wifi/ssid": "synthetic-network",
+        "/gateway/wifi/mac": "synthetic-hardware-address",
+        "/gateway/wifi/ip/ipv4": "synthetic-network-address",
+    }
+    resources = {
+        path: _text(path, value) for path, value in {**versions, **network}.items()
+    }
+    inventory = DiscoveryInventory(hass, "entry")
+    inventory.record(Gateway(GATEWAY, model="CT200"), resources)
+    stored = inventory.resources(GATEWAY)
+    for path, value in versions.items():
+        assert stored[path].value == value
+    saved = repr(inventory._data())
+    for secret in network.values():
+        assert secret not in saved
