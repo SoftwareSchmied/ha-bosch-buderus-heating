@@ -8,6 +8,7 @@ import re
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, replace
 from functools import lru_cache
+from types import MappingProxyType
 
 from . import (
     circuit_controls,
@@ -134,10 +135,15 @@ RRC_OPERATION_MODE_POLICY = EnumWritePolicy(
 )
 # With the control type rule of the circuit (``circuit_controls``).
 HEATING_CIRCUIT_OPERATION_MODE_POLICY = circuit_controls.OPERATION_MODE_POLICY
+# P09.8: a reading of "off" is Off and confirms it (and the other way
+# round); the code written is the one the gateway advertises.
 DHW_OPERATION_MODE_POLICY = EnumWritePolicy(
     r"^/dhwCircuits/[^/]+/operationMode$",
     frozenset({"stringValue"}),
     frozenset({"Off", "low", "high", "ownprogram", "eco"}),
+    equivalent_reads=MappingProxyType(
+        {"Off": frozenset({"off"}), "off": frozenset({"Off"})}
+    ),
 )
 SILENT_MODE_POLICY = EnumWritePolicy(
     r"^/system/silentMode/enabled$",

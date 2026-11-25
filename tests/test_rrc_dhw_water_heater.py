@@ -1,9 +1,9 @@
 """W3: the PointT water heater on an RRC 2.0 room controller.
 
-The same entity serves every gateway. Only a recognised room controller
-(S11) reads "off" as off and uses the hot water contract's mode policy;
-other gateways keep their exact spelling and the generic policy (the
-regression tests in ``test_pointt_water_heater*.py`` stay as they are).
+The same entity serves every gateway. A recognised room controller (S11)
+uses the hot water contract's mode policy; every gateway reads "off" as off
+(P09.8), and other gateways keep the generic policy (the regression tests in
+``test_pointt_water_heater*.py`` stay as they are).
 """
 
 from __future__ import annotations
@@ -56,14 +56,46 @@ def test_room_controller_reads_off_and_offers_the_fallback_modes(hass) -> None:
     assert heater.operation_list == ["off", "high", "ownprogram"]
 
 
-async def test_other_gateways_keep_their_exact_spelling(hass) -> None:
-    """Regression: "off" is no EMS code, and without options no control.
+async def test_other_gateways_read_off_as_off_with_their_list(hass) -> None:
+    """P09.8: on every gateway a mode read as "off" is Off. With a list of
+    modes the water heater offers them and writes Off as listed; a reading
+    of "off" confirms it."""
+    _, coordinator, heater, plant = _room_controller(
+        hass, mode="off", options=("Off", "high", "ownprogram"), missing=False
+    )
+    coordinator.control_context = lambda: GENERIC_CONTEXT
+    calls = []
 
-    Since 0.9.3-beta.6 the water heater stays shown with a code that is not
-    known here, without an operation to set."""
+    async def write(_gateway, path, value):
+        calls.append((path, value))
+        plant[path] = replace(plant[path], value="off" if value == "Off" else value)
+
+    coordinator.client.put_resource_value.side_effect = write
+    assert heater.available
+    assert heater.current_operation == "off"
+    assert heater.operation_list == ["off", "high", "ownprogram"]
+    assert heater.supported_features
+    await heater.async_set_operation_mode("high")
+    assert calls == [(MODE, "high")]
+    _refresh(coordinator, plant)
+    await heater.async_set_operation_mode("off")
+    assert calls == [(MODE, "high"), (MODE, "Off")]
+    _refresh(coordinator, plant)
+    assert plant[MODE].value == "off"
+    assert heater.current_operation == "off"
+    assert heater.operation_list == ["off", "high", "ownprogram"]
+    # The reading "off" is Off already: nothing is sent again.
+    await heater.async_set_operation_mode("off")
+    assert len(calls) == 2
+
+
+async def test_other_gateways_without_a_list_offer_no_mode(hass) -> None:
+    """Regression: without a list of modes, no control on other gateways
+    (the generic policy has no fallback); the reading stays shown."""
     _, coordinator, heater, _ = _room_controller(hass, mode="off")
     coordinator.control_context = lambda: GENERIC_CONTEXT
     assert heater.available
+    assert heater.current_operation == "off"
     assert heater.operation_list == []
     assert not heater.supported_features
     with pytest.raises(ServiceValidationError):

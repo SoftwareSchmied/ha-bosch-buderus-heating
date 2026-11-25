@@ -210,7 +210,10 @@ def test_off_is_confirmed_by_either_spelling() -> None:
     assert policy.confirms("off", "Off")
     assert policy.confirms("Off", "off")
     assert not policy.confirms("high", "Off")
-    assert not DHW_OPERATION_MODE_POLICY.confirms("off", "Off")
+    # P09.8: the same on every other gateway.
+    assert DHW_OPERATION_MODE_POLICY.confirms("off", "Off")
+    assert DHW_OPERATION_MODE_POLICY.confirms("Off", "off")
+    assert not DHW_OPERATION_MODE_POLICY.confirms("high", "Off")
 
 
 def test_unavailable_extra_hot_water_has_no_control_and_unused_one_is_locked() -> None:

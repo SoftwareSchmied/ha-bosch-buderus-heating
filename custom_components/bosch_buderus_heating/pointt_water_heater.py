@@ -47,17 +47,17 @@ else:
 
 _MODE_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/operationMode$")
 # Keep the exact wire spelling. In particular, `eco` denotes Eco+, not Eco.
+# P09.8: a mode read as "off" is Off on every gateway; "Off" comes first, so
+# it is the code written when both are advertised.
 _OPERATIONS = {
     "Off": "off",
+    "off": "off",
     "low": "low",
     "high": "high",
     "ownprogram": "ownprogram",
     "eco": "eco",
     "HCprogram": "follow_heating_program",
 }
-# W3: an RRC room controller may read its "Off" back as "off". Only there;
-# other gateways keep their exact spelling.
-_RRC_OPERATIONS = {**_OPERATIONS, "off": "off"}
 _POLICIES = (DHW_OPERATION_MODE_POLICY, RRC_OPERATION_MODE_POLICY)
 
 
@@ -140,9 +140,7 @@ class PointTWaterHeater(
 
     @property
     def _operations(self) -> dict[str, str]:
-        """Wire codes and their operations, by the kind of gateway (S11)."""
-        if context_of(self.coordinator).rrc_plant:
-            return _RRC_OPERATIONS
+        """Wire codes and their operations, the same on every gateway."""
         return _OPERATIONS
 
     def _mode_reading(self) -> Resource | None:
@@ -306,7 +304,7 @@ class PointTWaterHeater(
             return []
         _policy, codes = writable
         # In the order of the operations, not of the codes.
-        order = list(dict.fromkeys(_RRC_OPERATIONS.values()))
+        order = list(dict.fromkeys(_OPERATIONS.values()))
         return sorted(codes, key=order.index)
 
     @property
