@@ -6,6 +6,11 @@ sensor of the level in effect; an absolute program (heating circuit with
 show the scheduled temperature. A switched-off point (``"0.0"``, ``"off"``)
 shows no temperature and the attribute ``scheduled: off``.
 
+P06.5: a heating program that mixes levels and temperatures is an enum
+sensor like a level program; its states are the levels and the
+temperatures as text (``"21.5"``), a switched-off point (``"0.0"``) is
+``off``.
+
 P06.1: while the circuit runs a value other than the programs A and B (such
 as ``HP_OPTIMIZED``, no time program), the sensors of its programs A and B
 carry the attribute ``active: false``; otherwise there is no such attribute.
@@ -32,6 +37,7 @@ from .switch_programs import (
     DAYS,
     SwitchProgramAssessment,
     assess_switch_program,
+    is_level_key,
     program_kind,
 )
 
@@ -71,12 +77,22 @@ def enabled_by_default(resource: Resource) -> bool:
 
 
 def options(resource: Resource, translation_key: str) -> list[str] | None:
-    """The enum options of a level program: known levels, then its own."""
+    """The enum options of a level program: known levels, then its own (of
+    a mixed program also its temperatures)."""
     if translation_key not in KNOWN_LEVELS:
         return None
     assessment = assess_switch_program(resource)
-    used = assessment.levels if assessment.value_type == "level" else ()
+    used = (
+        tuple(_enum_level(level) for level in assessment.levels)
+        if assessment.value_type in ("level", "mixed")
+        else ()
+    )
     return list(dict.fromkeys((*KNOWN_LEVELS[translation_key], *used)))
+
+
+def _enum_level(level: str) -> str:
+    """A setpoint as an enum state: ``"0.0"`` of a mixed program is ``off``."""
+    return "off" if level in _OFF and not is_level_key(level) else level
 
 
 def state(
@@ -86,11 +102,12 @@ def state(
 
     A reading of another kind than the sensor was created for has no state.
     """
-    if not assessment.supported or (assessment.value_type != "level") != numeric:
+    enum = assessment.value_type in ("level", "mixed")
+    if not assessment.supported or enum == numeric:
         return None
     level = assessment.active_level(day, minute)
     if level is None or not numeric:
-        return level
+        return None if level is None else _enum_level(level)
     if level in _OFF:
         return None
     return float(level)
@@ -120,15 +137,15 @@ def attributes(
     }
     if assessment.kind not in ("heating", "dhw") or assessment.value_type != "level":
         result["program_mode"] = assessment.value_type
-    if assessment.value_type == "level":
+    if assessment.value_type in ("level", "mixed"):
         levels = allowed_levels(resource.path, assessment, readings)
         if levels:
             result["allowed_levels"] = list(levels)
-    elif assessment.value_type == "degrees":
+    if assessment.value_type == "degrees":
         bounds = wddw2_range(readings)
         if bounds is not None:
             result["min_setpoint"], result["max_setpoint"] = bounds
-    else:
+    elif assessment.value_type != "level":
         result["min_setpoint"] = assessment.minimum
         result["max_setpoint"] = assessment.maximum
         result["setpoint_step"] = assessment.step

@@ -1831,7 +1831,8 @@ class BoschBuderusSensor(
         if (
             snapshot is None
             or not snapshot.available
-            or assess_switch_program(snapshot.resource).value_type != "level"
+            or assess_switch_program(snapshot.resource).value_type
+            not in ("level", "mixed")
             or self.entity_description.translation_key is None
         ):
             return self.entity_description.options

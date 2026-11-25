@@ -16,7 +16,15 @@
     "selector.switch_program_read_only_reason.options.mixed_setpoints",
     "selector.switch_program_read_only_reason.options.unsupported_setpoint_property",
     "selector.switch_program_read_only_reason.options.unsupported_schema",
-    "selector.switch_program_read_only_reason.options.program_over_limit"
+    "selector.switch_program_read_only_reason.options.program_over_limit",
+    "options.step.switch_program_confirm_notes.title",
+    "options.step.switch_program_confirm_notes.description",
+    "options.error.switch_program_mode_changed",
+    "selector.switch_program_value.options.temperature",
+    "selector.switch_program_save_note.options.merged",
+    "selector.switch_program_save_note.options.duplicates",
+    "selector.switch_program_save_note.options.mixed",
+    "services.set_switch_points.description"
   ],
   "texts": []
 }

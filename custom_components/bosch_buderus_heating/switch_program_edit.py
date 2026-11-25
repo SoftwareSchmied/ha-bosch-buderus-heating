@@ -14,10 +14,18 @@ reported limit, level set or range a program is shown, never changed.
 
 A heating circuit program is changed only with a current reading of its
 program type (``switchProgramMode``) that matches its points: a level
-program as ``level``/``levels``, an absolute program as ``absolute``. The
-write reads it again right before sending. A program the gateway reports as
-not used (``used: false``) is not offered either. The program type itself is
-never written.
+program as ``level``/``levels``, an absolute program as ``absolute``. A
+program that mixes levels and temperatures (P06.5) needs a known type of
+either kind that does not change until the write. The write reads it again
+right before sending. A program the gateway reports as not used
+(``used: false``) is not offered either. The program type itself is written
+only by its own confirmed step (P06.6, ``switch_program_mode``).
+
+When a heating or hot water week is written, it is normalized first, like
+the app (P06.5, ``normalize_week``): sorted, a switch point with the same
+value as the one before is left out, and when the first and the last point
+of the week have the same value, the first one is left out. The limits
+count for the normalized week.
 
 An air conditioner's program (``aircon_program_rules``) is changed only with
 a readable program configuration: its modes, temperature ranges and fan
@@ -47,6 +55,7 @@ from .switch_programs import (
     assess_switch_program,
     canonical_number,
     is_dhw_switch_program_path,
+    is_level_key,
     is_switch_program_path,
     program_circuit,
     program_kind,
@@ -66,6 +75,8 @@ VENTILATION_LEVELS = ("min", "red", "nom", "max", "dem", "off")
 # The program types whose setpoints are level keys.
 LEVEL_MODES = frozenset({"level", "levels"})
 ABSOLUTE_MODES = frozenset({"absolute"})
+# The program kinds whose weeks are normalized when written (P06.5).
+NORMALIZED_KINDS = frozenset({"heating", "dhw"})
 # The setpoint "off" of an absolute program: always offered in a heating
 # circuit's program (P06.3, like the app), elsewhere only where the reading
 # has it.
@@ -104,6 +115,9 @@ def program_mode_issue(
     if program_mode is None or program_mode.path != program_mode_path(path):
         return "program_mode_unknown"
     value = program_mode.value if program_mode.has_value else None
+    if value_type == "mixed":
+        # P06.5: any known type; that it stays the same is checked on write.
+        return None if value in LEVEL_MODES | ABSOLUTE_MODES else "program_mode_unknown"
     if value_type == "absolute":
         return None if value in ABSOLUTE_MODES else "program_mode_not_absolute"
     return None if value in LEVEL_MODES else "not_level_program"
@@ -163,6 +177,11 @@ class EditableProgram:
         """A temperature program (a number per point)."""
         return self.value_type in ("absolute", "degrees")
 
+    @property
+    def mixed(self) -> bool:
+        """P06.5: levels and temperatures in one heating program."""
+        return self.value_type == "mixed"
+
 
 def day_points(points: Iterable[SwitchPoint], day: int) -> tuple[SwitchPoint, ...]:
     """The points of one weekday (Mo = 0), sorted by time."""
@@ -193,13 +212,14 @@ def allowed_levels(
     lists it. A
     cooling program has ``off`` and, with a readable cooling level ``on``,
     ``on``; a ventilation program the known levels its unit lists. An
-    absolute program has numbers instead of levels: none.
+    absolute program has numbers instead of levels: none; a mixed one
+    (P06.5) the levels of a heating program.
     """
-    if assessment.value_type not in (None, "level"):
+    if assessment.value_type not in (None, "level", "mixed"):
         return ()
     circuit = circuit_path(path)
     kind = kind_key(path)
-    used = frozenset(assessment.levels)
+    used = frozenset(level for level in assessment.levels if is_level_key(level))
     if kind == "cooling":
         allowed = (
             COOLING_LEVELS
@@ -351,7 +371,7 @@ def edit_issue(
         return lock
     mode_path = program_mode_path(resource.path)
     if mode_path is not None and (
-        assessment.value_type == "absolute"
+        assessment.value_type in ("absolute", "mixed")
         or program_mode is not None
         or mode_path in resources
     ):
@@ -375,17 +395,26 @@ def edit_issue(
         return "program_limits_missing"
     if "program_over_limit" in assessment.notes:
         return "program_over_limit"
-    if assessment.value_type == "level":
+    if assessment.value_type in ("level", "mixed"):
         levels = allowed_levels(resource.path, assessment, resources)
         if not levels:
             return "levels_unknown"
-        if any(level not in levels for level in assessment.levels):
+        if any(
+            level not in levels
+            for level in assessment.levels
+            if is_level_key(level) or assessment.value_type == "level"
+        ):
             return "level_not_listed"
-        return None
+        if assessment.value_type == "level":
+            return None
     rules = _numeric_rules(resource.path, assessment, resources)
     if isinstance(rules, str):
         return rules
-    if any(value_issue(point.level, rules) for point in assessment.points):
+    if any(
+        value_issue(point.level, rules)
+        for point in assessment.points
+        if not is_level_key(point.level) or assessment.value_type != "mixed"
+    ):
         return "point_out_of_range"
     return None
 
@@ -440,8 +469,9 @@ def _numeric_rules(
 
 
 def numeric_rules(program: EditableProgram) -> NumericRules | None:
-    """The number rules of an editable numeric program, ``None`` for levels."""
-    if not program.numeric:
+    """The number rules of an editable numeric (or mixed) program, ``None``
+    for levels."""
+    if not program.numeric and not program.mixed:
         return None
     assert program.minimum is not None and program.maximum is not None
     assert program.step is not None
@@ -461,7 +491,8 @@ def value_issue(level: object, program: EditableProgram | NumericRules) -> str |
         if program.aircon is not None:
             return aircon_program_rules.setting_issue(level, program.aircon)
         rules = numeric_rules(program)
-        if rules is None:
+        if rules is None or (program.mixed and is_level_key(level)):
+            # A mixed program's level keys are checked like a level program's.
             return (
                 None
                 if isinstance(level, str) and level in program.levels
@@ -504,7 +535,7 @@ def setpoint_text(program: EditableProgram, value: object) -> str | None:
     """
     if program.aircon is not None:
         return aircon_program_rules.canonical_setting(value)
-    if not program.numeric:
+    if not program.numeric and not (program.mixed and not is_level_key(value)):
         return value if isinstance(value, str) else None
     if isinstance(value, str):
         if value in (ABSOLUTE_OFF, "off"):
@@ -563,6 +594,7 @@ def editable_program(
     off: str | None = None
     as_text: bool | None = True
     if assessment.value_type != "level":
+        # Absolute and mixed (P06.5): the number rules.
         rules = _numeric_rules(resource.path, assessment, resources)
         assert isinstance(rules, NumericRules)
         minimum, maximum, step = rules.minimum, rules.maximum, rules.step
@@ -629,12 +661,12 @@ def week_issue(
     one point per time and day, no more points than reported per day and in
     all, only the program's levels (or numbers in its range and on its
     step), and at least one point in the week (an empty week would mean one
-    level all week and is never sent).
+    level all week and is never sent). The limits count for the week as it
+    is written (``normalize_week``, P06.5).
     """
     if not points:
         return "empty_week"
     seen: set[tuple[int, int]] = set()
-    per_day = [0] * len(DAYS)
     for point in points:
         if (
             not isinstance(point, SwitchPoint)
@@ -649,13 +681,16 @@ def week_issue(
         if (point.day, point.minute) in seen:
             return "duplicate_time"
         seen.add((point.day, point.minute))
-        per_day[point.day] += 1
-        if per_day[point.day] > program.max_switch_points_per_day:
-            return "too_many_per_day"
         issue = value_issue(point.level, program)
         if issue is not None:
-            return issue if program.numeric else "level_not_allowed"
-    if len(points) > program.max_switch_points:
+            return issue if program.numeric or program.mixed else "level_not_allowed"
+    written, _merged = normalize_week(program.path, points)
+    per_day = [0] * len(DAYS)
+    for point in written:
+        per_day[point.day] += 1
+    if max(per_day) > program.max_switch_points_per_day:
+        return "too_many_per_day"
+    if len(written) > program.max_switch_points:
         return "too_many_in_all"
     if any(not per_day[day] for day in program.keep_days):
         return "day_emptied"
@@ -687,6 +722,43 @@ def same_points(left: Iterable[SwitchPoint], right: Iterable[SwitchPoint]) -> bo
     return len(first) == len(second) and set(first) == set(second)
 
 
+def _same_setpoint(left: str, right: str) -> bool:
+    """Two setpoints with the same meaning: the same text, or the same
+    number (compared as numbers, like the app)."""
+    if left == right:
+        return True
+    if is_level_key(left) or is_level_key(right):
+        return False
+    try:
+        return float(left) == float(right)
+    except ValueError:
+        return False
+
+
+def normalize_week(
+    path: str, points: Iterable[SwitchPoint]
+) -> tuple[tuple[SwitchPoint, ...], int]:
+    """P06.5: the week of a heating or hot water program as the app writes
+    it, and the number of points left out.
+
+    Sorted by day and time; a point with the same value as the one before is
+    left out; when the first and the last point of the week then have the
+    same value, the first one is left out (the last one carries over). At
+    least one point stays. Other program kinds are only sorted.
+    """
+    week = sorted_points(points)
+    if kind_key(path) not in NORMALIZED_KINDS:
+        return week, 0
+    kept: list[SwitchPoint] = []
+    for point in week:
+        if kept and _same_setpoint(kept[-1].level, point.level):
+            continue
+        kept.append(point)
+    if len(kept) > 1 and _same_setpoint(kept[0].level, kept[-1].level):
+        kept.pop(0)
+    return tuple(kept), len(week) - len(kept)
+
+
 def wire_week(path: str, points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ...]:
     """The week as it is written for the program ``path``, sorted.
 
@@ -700,10 +772,14 @@ def wire_week(path: str, points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ..
       last setting over midnight is off before the day's first point, as
       the program shows it. It counts against the limits like any point.
 
+    - Heating and hot water: normalized (``normalize_week``, P06.5).
+
     Every other program is written as it is.
     """
     week = sorted_points(points)
     key = kind_key(path)
+    if key in NORMALIZED_KINDS:
+        return normalize_week(path, week)[0]
     if key == "wddw2":
         return tuple(
             point for point in week if not (point.minute == 0 and point.level == "off")

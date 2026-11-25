@@ -468,6 +468,10 @@
         "title": "Zeitprogramm speichern",
         "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
       },
+      "switch_program_confirm_notes": {
+        "title": "Zeitprogramm speichern",
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\n**Beim Speichern:**\n\n{notes}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
+      },
       "controls": {
         "title": "Anlage auswählen",
         "data": {
@@ -1092,6 +1096,7 @@
       "switch_program_unused": "Die Heizungsanlage verwendet dieses Zeitprogramm zurzeit nicht. Es wurde nichts gesendet.",
       "switch_program_paused": "Das Schreiben an die Heizungsanlage pausiert nach wiederholt fehlgeschlagenen Abfragen einige Minuten. Es wurde nichts gesendet. Versuche es später noch einmal.",
       "switch_program_mode": "Das Zeitprogramm ist kein Stufenprogramm mehr, oder seine Programmart ließ sich nicht lesen. Es wurde nichts gesendet. Öffne das Zeitprogramm erneut.",
+      "switch_program_mode_changed": "Die Programmart des Heizkreises hat sich inzwischen geändert. Es wurde nichts gesendet. Öffne das Zeitprogramm erneut.",
       "switch_program_failed": "Das Zeitprogramm konnte nicht geändert werden. Prüfe die Verbindung und öffne das Zeitprogramm erneut.",
       "controls_invalid": "Eine Eingabe ist ungültig oder die angezeigten Werte haben sich geändert. Prüfe die Eingaben oder lade die Werte neu. Es wurde nichts geschrieben.",
       "controls_changed": "Eine Einstellung wurde inzwischen geändert oder ist nicht mehr verfügbar. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
@@ -2022,6 +2027,13 @@
         "program_over_limit": "das Programm enthält mehr Schaltpunkte, als eine Änderung zulässt"
       }
     },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Schaltpunkte mit gleichem Wert wie der vorige werden zusammengefasst: {count}.",
+        "duplicates": "Doppelte Schaltpunkte zur selben Zeit werden bereinigt; der spätere Eintrag bleibt.",
+        "mixed": "Dieses Zeitprogramm mischt Temperaturstufen und Temperaturen."
+      }
+    },
     "local_method": {
       "options": {
         "label": "Angaben vom Geräteaufkleber (empfohlen)",
@@ -2073,7 +2085,8 @@
     "switch_program_value": {
       "options": {
         "off": "Aus",
-        "decimal_sign": ","
+        "decimal_sign": ",",
+        "temperature": "Temperatur …"
       }
     },
     "rrc_dhw_level": {
@@ -4315,7 +4328,7 @@
   "services": {
     "set_switch_points": {
       "name": "Schaltpunkte eines Zeitprogramms setzen",
-      "description": "Setzt die Schaltpunkte eines oder mehrerer Wochen-Zeitprogramme der Heizungsanlage, frisch gelesen und gegen die gemeldeten Grenzen geprüft. Jedes Programm wird einmal gesendet und zurückgelesen; nichts wird automatisch wiederholt.",
+      "description": "Setzt die Schaltpunkte eines oder mehrerer Wochen-Zeitprogramme der Heizungsanlage, frisch gelesen und gegen die gemeldeten Grenzen geprüft. Jedes Programm wird einmal gesendet und zurückgelesen; nichts wird automatisch wiederholt. Eine Heizungs- oder Warmwasserwoche wird ohne wiederholte Werte geschrieben: Ein Schaltpunkt mit gleichem Wert wie der vorige wird zusammengefasst, und die Antwort nennt die Anzahl der zusammengefassten Punkte (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Art",
