@@ -2012,6 +2012,30 @@
     },
     "hybrid_low_noise_unsupported_shape": {
       "message": "The low-noise mode of this hybrid system has a form that cannot be changed here. Nothing was sent."
+    },
+    "gateway_clock_no_target": {
+      "message": "Choose the device of a gateway of this integration."
+    },
+    "gateway_clock_not_supported": {
+      "message": "The clock of this system cannot be set here. A room controller keeps its own clock; set it at the controller or in the app. Nothing was sent."
+    },
+    "gateway_clock_not_writable": {
+      "message": "The gateway does not report its clock as writable. Nothing was sent; set the clock in the app or at the controller."
+    },
+    "gateway_clock_not_readable": {
+      "message": "The clock of the gateway cannot be read right now. Nothing was sent; try again after the next update."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "The gateway reports its time in another form than date and time without a time zone. Nothing was sent, so that no time program is shifted; set the clock in the app or at the controller."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistant has no valid time zone. Set it in the general settings of the system first. Nothing was sent."
+    },
+    "gateway_clock_convention": {
+      "message": "The gateway clock deviates by nearly whole hours, so the gateway probably uses another time convention. Nothing was sent; set the clock in the app or at the controller."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Turn on Confirm to set the clock. Nothing was sent."
     }
   },
   "selector": {
@@ -4548,6 +4572,20 @@
         "validate_only": {
           "name": "Only check",
           "description": "Check the rooms and values and answer, without sending."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Set gateway clock",
+      "description": "Sets the date and time of the gateway to the current time of Home Assistant; for a gateway that reports its clock as writable. The clock is read fresh first. The change is refused when the gateway reports its time in an unclear form or deviates by nearly whole hours (probably another time convention), because a wrong clock shifts every time program. The time is sent once and read back. Expected, untested on a real installation.",
+      "fields": {
+        "confirm": {
+          "name": "Confirm",
+          "description": "Must be on: a wrong time shifts every time program of the heating system."
+        },
+        "validate_only": {
+          "name": "Only check",
+          "description": "Read and check the clock and answer with the time to be set and the current deviation, without sending."
         }
       }
     }

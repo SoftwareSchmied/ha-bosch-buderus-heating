@@ -1,0 +1,20 @@
+{
+  "package": "P13",
+  "keys": [
+    "exceptions.gateway_clock_no_target.message",
+    "exceptions.gateway_clock_not_supported.message",
+    "exceptions.gateway_clock_not_writable.message",
+    "exceptions.gateway_clock_not_readable.message",
+    "exceptions.gateway_clock_format_unknown.message",
+    "exceptions.gateway_clock_no_time_zone.message",
+    "exceptions.gateway_clock_convention.message",
+    "exceptions.gateway_clock_confirm_required.message",
+    "services.set_gateway_clock.name",
+    "services.set_gateway_clock.description",
+    "services.set_gateway_clock.fields.confirm.name",
+    "services.set_gateway_clock.fields.confirm.description",
+    "services.set_gateway_clock.fields.validate_only.name",
+    "services.set_gateway_clock.fields.validate_only.description"
+  ],
+  "texts": []
+}
