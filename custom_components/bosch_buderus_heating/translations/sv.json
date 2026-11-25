@@ -1168,7 +1168,6 @@
       "icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt i den gamla enhetsappen med telefonen i samma Wi-Fi som gatewayen och skriv in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet.",
       "icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange det en gång i den gamla enhetsappen med telefonen i samma Wi-Fi som gatewayen och försök sedan igen här med samma lösenord.",
       "icom_busy": "Gatewayen är upptagen. Försök igen om några minuter.",
-      "icom_no_identity": "Gatewayen kunde inte kopplas till anläggningen: den rapporterar inget användbart ID och dess värden stämmer inte tillräckligt väl med molnets värden. Försök igen om några minuter.",
       "icom_other_gateway": "Det här är inte gatewayen för den valda anläggningen. Kontrollera adressen.",
       "invalid_icom_identity": "Gatewayen kändes igen, men det ID den rapporterar kunde inte sparas i en användbar form. Inget ändrades. Försök igen; om meddelandet finns kvar, rapportera problemet.",
       "icom_invalid_host": "Ange en IP-adress eller ett värdnamn i ditt hemnätverk.",

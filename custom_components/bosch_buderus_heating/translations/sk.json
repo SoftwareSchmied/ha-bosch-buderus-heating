@@ -1168,7 +1168,6 @@
       "icom_invalid_auth": "Odpoveď brány sa nepodarilo dešifrovať. Skontrolujte obe heslá; záleží na veľkých a malých písmenách. Najčastejšia príčina: súkromné heslo sa líši od hesla uloženého v bráne. Je to osobné heslo brány (4 až 16 znakov), nastavené pri párovaní brány v aplikácii alebo v starej aplikácii zariadenia. Ak si nie ste istí, ktoré to je, alebo bolo resetované, nastavte ho znova v starej aplikácii zariadenia s telefónom v rovnakej Wi-Fi sieti ako brána a zadajte sem rovnaké. Heslo na displeji vykurovacieho zariadenia nie je toto heslo.",
       "icom_no_private_password": "V bráne nie je uložené žiadne súkromné heslo, napríklad po resete. Nastavte ho raz v starej aplikácii zariadenia s telefónom v rovnakej Wi-Fi sieti ako brána a potom to tu skúste znova s rovnakým heslom.",
       "icom_busy": "Brána je zaneprázdnená. Skúste to znova o niekoľko minút.",
-      "icom_no_identity": "Bránu nemožno priradiť k sústave: nehlási použiteľné ID a jej hodnoty sa dostatočne presne nezhodujú s hodnotami z cloudu. Skúste to znova o pár minút.",
       "icom_other_gateway": "Toto nie je brána vybranej sústavy. Skontrolujte adresu.",
       "invalid_icom_identity": "Brána bola rozpoznaná, ale ID, ktoré hlási, sa nepodarilo uložiť v použiteľnej podobe. Nič sa nezmenilo. Skúste to znova; ak správa zostane, nahláste prosím problém.",
       "icom_invalid_host": "Zadajte IP adresu alebo názov hostiteľa vo svojej domácej sieti.",
