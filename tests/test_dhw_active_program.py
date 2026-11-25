@@ -240,3 +240,18 @@ async def test_the_search_for_missing_parts_does_not_ask_again():
 def test_the_hot_water_child_is_known_and_understood():
     assert "/activeSwitchProgram" in known_child_suffixes()["dhwCircuits"]
     assert capability_maturity(DHW_ACTIVE) is CapabilityMaturity.UNDERSTOOD
+
+
+def test_the_sensor_is_disabled_like_the_heating_circuit_one():
+    from custom_components.bosch_buderus_heating.sensor import (
+        build_sensor_descriptions,
+    )
+
+    found = {
+        description.resource_path: description
+        for description in build_sensor_descriptions(readings())
+        if description.resource_path.endswith("/activeSwitchProgram")
+    }
+    for path in (DHW_ACTIVE, "/heatingCircuits/hc1/activeSwitchProgram"):
+        assert found[path].entity_registry_enabled_default is False
+        assert found[path].translation_key is None
