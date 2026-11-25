@@ -998,6 +998,22 @@ class BoschBuderusDataUpdateCoordinator(
             return RRC_HEAT_PUMP_CONTEXT
         return RRC_CONTEXT
 
+    def rrc_heat_source_is_heat_pump(self) -> bool:
+        """Whether the heat source type a room controller reports
+        (``/heatSources/type``) is a heat pump alone, not a hybrid plant.
+
+        Read like the write context reads it; False without a current value.
+        The caller decides whether the gateway is a room controller.
+        """
+        from .rrc_energy import HEAT_SOURCE_TYPE_PATH, is_heat_pump_only
+
+        resource = self._latest_resource(HEAT_SOURCE_TYPE_PATH)
+        return (
+            resource is not None
+            and resource.has_value
+            and is_heat_pump_only(resource.value)
+        )
+
     @callback
     def _entity_use_changed(self) -> None:
         """An entity was enabled or disabled: poll its paths at their pace.

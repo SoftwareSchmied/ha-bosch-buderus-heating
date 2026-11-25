@@ -126,6 +126,19 @@ def legacy_meaning(heat_source_type: object) -> Legacy:
     return "gas"
 
 
+def is_heat_pump_only(heat_source_type: object) -> bool:
+    """Whether a room controller's heat source type is a heat pump alone.
+
+    Normalised like ``legacy_meaning`` (letters only, any case); true only
+    for ``heatpump``. A hybrid plant, a boiler, no appliance, an unknown
+    or a missing type is not.
+    """
+    return (
+        isinstance(heat_source_type, str)
+        and re.sub(r"[^a-z]", "", heat_source_type.casefold()) == "heatpump"
+    )
+
+
 def uses_legacy_keys(items: Iterable[object]) -> bool:
     """Whether an answer carries a value under an older key."""
     return any(
