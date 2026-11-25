@@ -74,6 +74,7 @@ def test_the_three_series_and_their_units() -> None:
     assert series_unit_factor(GAS, "kWh") == 1.0
     assert series_unit_factor(GAS_VOLUME, "m3") == 1.0
     assert series_unit_factor(GAS_VOLUME, "ft³") == pytest.approx(0.028316846592)
+    assert series_unit_factor(GAS_VOLUME, "ft3") == pytest.approx(0.028316846592)
     # Gas without a unit: energy or volume is unknown.
     assert series_unit_factor(GAS, None) is None
     assert series_unit_factor(GAS_VOLUME, None) is None

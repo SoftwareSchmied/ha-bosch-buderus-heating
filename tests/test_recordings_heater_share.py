@@ -12,6 +12,7 @@ want of data, or the boiler's own electricity. Synthetic answers.
 from __future__ import annotations
 
 from datetime import timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -56,11 +57,16 @@ async def _shown(
     key: str = MONTH_KEY,
     case: str = "k40_own",
     counted: PeriodValue | None = None,
+    share: float | None = None,
 ) -> dict[str, Any]:
     coordinator = await plant(hass, case)
     manager, _calls = await recordings(hass, coordinator, Clock(NOW), answers)
     await manager.async_run("start")
     spec = next(spec for spec in manager.specs() if spec.key == key)
+    if share is not None:
+        # A share the parts would give: the value's own source still rules
+        # it out.
+        manager._heater_share = lambda _spec, _today: share  # type: ignore[method-assign]
     if counted is not None:
 
         async def count(_now: Any, _zone: Any) -> None:
@@ -119,9 +125,38 @@ async def test_no_share_for_a_value_from_the_counters(hass: HomeAssistant) -> No
         "hourly",
         frozenset({"counters"}),
     )
-    attributes = await _shown(hass, {COMPRESSOR: gaps, HEATER: gaps}, counted=counted)
+    attributes = await _shown(
+        hass, {COMPRESSOR: gaps, HEATER: gaps}, counted=counted, share=50.0
+    )
     assert attributes["_value"] == 7.5 and attributes["source"] == "counters"
     assert ATTRIBUTE not in attributes
+
+
+def test_no_share_when_a_part_has_no_data(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A part whose period is a gap: no share (0 % would be a guess)."""
+    from custom_components.bosch_buderus_heating.recordings import manager as module
+    from custom_components.bosch_buderus_heating.recordings.measures import (
+        EntitySpec,
+        measures,
+    )
+
+    measure = next(
+        item
+        for item in measures(("total_compressor", "total_eheater"))
+        if item.kind == "electricity"
+    )
+    spec = EntitySpec(measure, Period.CURRENT_MONTH, RECORDING)
+    day = NOW.date()
+
+    def value(y: float, c: float) -> PeriodValue:
+        return PeriodValue(day, day, y, c, False, "daily", frozenset({"cloud"}))
+
+    values = {"total_compressor": value(8.0, 24.0), "total_eheater": value(0.0, 0.0)}
+    monkeypatch.setattr(module, "period_value", lambda ledger, _p, _t: values[ledger])
+    fake = SimpleNamespace(ledgers={key: key for key in values})
+    assert module.RecordingsManager._heater_share(fake, spec, day) is None  # type: ignore[arg-type]
+    values["total_eheater"] = value(2.0, 24.0)
+    assert module.RecordingsManager._heater_share(fake, spec, day) == 20.0  # type: ignore[arg-type]
 
 
 async def test_no_share_for_the_calculated_companion(hass: HomeAssistant) -> None:
@@ -159,6 +194,7 @@ async def test_no_share_for_a_heater_counted_as_zero(hass: HomeAssistant) -> Non
         },
         key="heatSources:total:energyMonitoring:electricity:current_month",
         case="issue_467_icom_heat_pump",
+        share=50.0,
     )
     assert attributes["parts_missing"] == ["eheater"]
     assert ATTRIBUTE not in attributes

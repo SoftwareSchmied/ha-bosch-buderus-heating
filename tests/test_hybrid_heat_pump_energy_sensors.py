@@ -20,12 +20,14 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.recordings import Period
+from custom_components.bosch_buderus_heating.recordings.manager import _difference
 from custom_components.bosch_buderus_heating.recordings.measures import (
     CALCULATED,
     entity_name,
     entity_specs,
     measures,
 )
+from custom_components.bosch_buderus_heating.recordings.periods import PeriodValue
 from custom_components.bosch_buderus_heating.recordings.sensor import (
     RecordingPeriodSensor,
 )
@@ -95,6 +97,26 @@ def test_the_entities_of_the_heat_pumps_own_values() -> None:
         spec.measure.heat_source is None
         for spec in entity_specs(measures(("total_heat",)))
     )
+
+
+def test_the_difference_of_a_period() -> None:
+    """Heat minus electricity; a gap when either is a gap or it is negative."""
+    day = NOW.date()
+
+    def value(y: float, c: float = 24.0) -> PeriodValue:
+        return PeriodValue(day, day, y, c, False, "daily", frozenset({"cloud"}))
+
+    found = _difference(value(5.0), value(2.0))
+    assert found is not None and found.y == 3.0 and not found.gap
+    for heat, electricity in (
+        (value(5.0), value(0.0, 0.0)),  # no electricity data
+        (value(0.0, 0.0), value(2.0)),  # no heat data
+        (value(1.0), value(2.0)),  # negative
+    ):
+        found = _difference(heat, electricity)
+        assert found is not None and found.gap
+    assert _difference(None, value(2.0)) is None
+    assert _difference(value(2.0), None) is None
 
 
 async def _run(
