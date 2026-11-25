@@ -263,4 +263,3 @@ def test_without_a_lock_the_program_rules_decide_as_before(monkeypatch):
     assert {path: edit_issue(resources[path], resources) for path in PAYLOADS} == (
         before
     )
-
