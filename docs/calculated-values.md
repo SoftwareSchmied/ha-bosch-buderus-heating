@@ -384,8 +384,8 @@ defrosts, so the heat taken back from the water is netted.
   `reason: heat_pump_recordings_only`. Both recordings of the mode must have
   answered; the limits of the factors apply as usual. Expected, untested on
   a real installation. The boiler's efficiency
-  is not calculated here; room controllers calculate it from their energy
-  history (see below). Through the cloud the integration reads only the heat
+  is not part of these factors; K30/K40 boilers and room controllers get a
+  value of their own (see below). Through the cloud the integration reads only the heat
   pump's total counters (`/heatSources/hsN/emon/totalConsumption`), not its
   heating and hot water counters, so a hybrid system connected only through
   the cloud gets the total factors and environmental energy of the heat pump,
@@ -443,6 +443,52 @@ untested on a real installation.
   brine outlet (`brineCircuit/collectorInflowTemp`), while the brine pump
   runs, without a brine pump reading while the compressor runs. Disabled by
   default.
+
+### Boiler efficiency (K30/K40)
+
+*Expected, untested on a real boiler.* K30/K40 gateways whose energy
+collections (`/heatSources/emon/{total,ch,dhw}Consumption`) report burner
+energy above zero and the produced heat get a calculated boiler efficiency
+per period, like the performance factors: today, yesterday, this and the
+previous month, this and the previous year and since commissioning; each for
+heating, hot water and in total. The total is enabled by default, heating and
+hot water are disabled. Every name ends with "(calculated)", for example
+"Total – Boiler efficiency this month (calculated)".
+
+- Formula: (heat + solar heat) / (fuel + the boiler's auxiliary electricity)
+  × 100, at most 150 %: a higher result is shown as 150 %. The heat is the
+  collection's `outputProduced`, the fuel its `burner` part and the
+  auxiliary electricity its `electricity` part. Solar heat counts in the
+  total only and only where the plant reports it (the `solar` part of the
+  total collection, the recording `/recordings/heatSources/emon/total/solar`);
+  without it nothing is added. The attribute
+  `efficiency_without_solar_percent` shows the value without the solar heat,
+  limited the same way.
+- With less than 0.1 kWh of fuel in the period the value is unknown
+  (`reason: too_little_fuel`). Without the boiler's electricity it counts as
+  0 and `auxiliary_electricity_included` is `false`.
+- Since commissioning comes from the collection's counters, today from the
+  counters since midnight (as for the performance factors), the other periods
+  from the plant's recordings of heat, burner, auxiliary electricity and solar
+  heat (read every hour while the value exists), else from the counters'
+  long-term statistics. A day counts only when its heat and its fuel are
+  known; a past month without all of its days takes the plant's month values.
+  Until the history was read after a start, the months and years are unknown
+  (`reason: history_loading`); without data the reason is `no_data`.
+- Hybrid systems get no boiler efficiency, because their collections count
+  the heat pump's heat as well: a detected hybrid manager or hybrid system
+  type, the plant kind `hybrid`, a heat source with heat pump counters of
+  its own, or a compressor part in the gateway's total collection. A value
+  that already exists stays unknown with `reason: hybrid_system`.
+- Room controllers calculate their boiler efficiency without solar heat and
+  without the 150 % limit (see below).
+
+Attributes (not recorded): `period_start`, `period_end` (the last day),
+`days`, `missing_days`, `first_day`, `heat_kwh`, `fuel_kwh`,
+`auxiliary_electricity_kwh`, `auxiliary_electricity_included`, `solar_kwh`
+(only where reported), `efficiency_without_solar_percent`, `derived_from`
+(the collection with `local` or `cloud`, the recorded paths with
+`recording`) and `reason`.
 
 ### Deutsch: Leistungszahl und Arbeitszahlen
 
@@ -525,8 +571,8 @@ nimmt die bisher aufgezeichneten Stunden, soweit sie gelesen wurden (ohne
 zusätzliche Cloud-Abrufe); seit Inbetriebnahme bleibt unbekannt (`reason:
 heat_pump_recordings_only`). Beide Aufzeichnungen des Modus müssen geantwortet
 haben; die Grenzen der Arbeitszahlen gelten wie sonst. Erwartet, an keiner
-echten Anlage getestet. Der Wirkungsgrad des Kessels wird hier nicht berechnet
-(Raumregler: siehe unten). Über die
+echten Anlage getestet. Der Wirkungsgrad des Kessels gehört nicht zu diesen
+Arbeitszahlen (K30/K40-Kessel und Raumregler: siehe unten). Über die
 Cloud liest die Integration nur die Gesamtzähler der Wärmepumpe
 (`/heatSources/hsN/emon/totalConsumption`), nicht ihre Zähler für Heizung und
 Warmwasser. Ein Hybridsystem, das nur über die Cloud angebunden ist, erhält
@@ -543,6 +589,26 @@ Heizstab-Energie die Attribute `auxiliary_heater_not_included: true` und
 selbst bleiben unverändert. Eine einzelne Wärmepumpe, ein anderer
 Zuheizer-Typ, ein unbekannter Systemtyp oder kein gemeldeter Typ ergibt kein
 Attribut. Erwartet, an keiner echten Anlage getestet.
+
+### Deutsch: Kesselwirkungsgrad (K30/K40)
+
+*Erwartet, an keinem echten Kessel getestet.* K30/K40-Gateways, deren
+Energiesammlungen Brennerenergie über null und die erzeugte Wärme melden,
+erhalten einen berechneten Kesselwirkungsgrad je Zeitraum wie die
+Arbeitszahlen (heute, gestern, dieser und letzter Monat, dieses und letztes
+Jahr, seit Inbetriebnahme; gesamt aktiv, Heizung und Warmwasser deaktiviert;
+Namen mit „(berechnet)“). Formel: (Wärme + Solarwärme) / (Brennstoff +
+Kessel-Hilfsstrom) × 100, höchstens 150 %; ein höherer Rechenwert wird als
+150 % angezeigt. Solarwärme zählt nur gesamt und nur, wenn die Anlage sie
+meldet; das Attribut `efficiency_without_solar_percent` zeigt den Wert ohne
+Solar. Unter 0,1 kWh Brennstoff bleibt der Wert unbekannt (`reason:
+too_little_fuel`); fehlt der Kessel-Hilfsstrom, zählt er als 0. Seit
+Inbetriebnahme kommt aus den Zählern, heute aus den Zählern seit Mitternacht,
+die übrigen Zeiträume aus den Aufzeichnungen der Anlage, sonst aus den
+Langzeitstatistiken der Zähler; ein Tag zählt nur mit Wärme und Brennstoff.
+Hybridanlagen erhalten keinen Kesselwirkungsgrad (`reason: hybrid_system`),
+weil ihre Sammlungen auch die Wärme der Wärmepumpe zählen. Raumregler rechnen
+ohne Solar und ohne Obergrenze.
 
 ## Room controllers: values from the energy history
 

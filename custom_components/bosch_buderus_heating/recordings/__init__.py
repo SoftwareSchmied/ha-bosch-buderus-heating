@@ -14,7 +14,7 @@ back to the first recorded day.
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from datetime import date
 
 from homeassistant.core import HomeAssistant
@@ -100,10 +100,11 @@ class RecordingsView:
         """Called after every run of the reads."""
         return self._manager.add_listener(listener)
 
-    def acquire(self) -> Callable[[], None]:
-        """Keep the recordings read even without enabled entities; call the
-        returned function to release."""
-        return self._manager.acquire()
+    def acquire(self, keys: Iterable[str] = ()) -> Callable[[], None]:
+        """Keep the recordings read even without enabled entities, and the
+        series ``keys`` every hour as well; call the returned function to
+        release."""
+        return self._manager.acquire(keys)
 
 
 def recordings_view(hass: HomeAssistant, gateway_id: str) -> RecordingsView | None:

@@ -24,6 +24,13 @@ Where the values come from:
   heat source (heat and compressor, all modes) first, its counters'
   statistics only where those are missing.
 
+A boiler (P14.4, ``boiler_efficiency``): once a boiler efficiency sensor
+asks for it (``track_boiler``), the heat, the fuel (the burner), the
+boiler's auxiliary electricity and the solar heat of every mode are kept the
+same way (``boiler_value``): the recordings first, the counters'
+statistics where they are missing, today from the counters. A day counts
+when its heat and its fuel are known.
+
 A day without counter statistics (Home Assistant off) puts its energy into
 the change of the next day; where the recordings fill such a day, the
 counters of the days next to it do not count (no energy twice).
@@ -52,6 +59,7 @@ from homeassistant.util.hass_dict import HassKey
 from .burner_share import burner_share
 from .const import DOMAIN
 from .counter_drop import DropHold, large_drop
+from .derived_inputs import energy_part, read
 from .derived_store import derived_store
 from .energy_contracts import compressor_is_electricity
 from .log_helpers import log_failure
@@ -91,6 +99,36 @@ RECORDING_KEYS: Final = {
     (mode, quantity): (f"{mode}_heat" if quantity == HEAT else f"{mode}_electricity")
     for mode in MODES
     for quantity in QUANTITIES
+}
+# P14.4: the quantities of a boiler's efficiency (``boiler_value``). The heat
+# is kept apart from the heat pump's ``HEAT``: here the recordings come first
+# for every mode, like the burner they are divided by.
+BOILER_HEAT: Final = "boiler_heat"
+FUEL: Final = "fuel"
+AUXILIARY: Final = "auxiliary"
+SOLAR: Final = "solar"
+BOILER_QUANTITIES: Final = (BOILER_HEAT, FUEL, AUXILIARY, SOLAR)
+# The part of a collection behind each of them.
+BOILER_PARTS: Final = {
+    BOILER_HEAT: "outputProduced",
+    FUEL: "burner",
+    AUXILIARY: "electricity",
+    SOLAR: "solar",
+}
+# The plant records solar heat for the total only.
+BOILER_ITEMS: Final = tuple(
+    (mode, quantity)
+    for mode in MODES
+    for quantity in BOILER_QUANTITIES
+    if quantity != SOLAR or mode == "total"
+)
+# The recordings' measure keys of each item.
+_BOILER_KINDS: Final = {BOILER_HEAT: "heat", FUEL: "burner", AUXILIARY: "electricity"}
+BOILER_RECORDING_KEYS: Final = {
+    (mode, quantity): (
+        "solar" if quantity == SOLAR else f"{mode}_{_BOILER_KINDS[quantity]}"
+    )
+    for mode, quantity in BOILER_ITEMS
 }
 # The integration's own counter entities (unique ID after ``<gateway>:``),
 # the first registered one counts.
@@ -158,6 +196,20 @@ class PeriodResult:
         return ratio(self.heat, self.electricity)
 
 
+@dataclass(frozen=True, slots=True)
+class BoilerPeriodResult:
+    """A boiler's quantities of a period (``end`` excluded), in kWh, only
+    those with a value, and where each came from (P14.4)."""
+
+    start: date
+    end: date
+    amounts: dict[str, float]
+    sources: dict[str, frozenset[str]]
+    days: int
+    missing_days: int
+    first_day: date | None = None
+
+
 def source_text(sources: Iterable[str]) -> str:
     return "+".join(sorted(set(sources)))
 
@@ -168,6 +220,16 @@ def _recording_source(source: str) -> str:
     if source == "cloud":
         return CLOUD_RECORDING
     return MIXED_RECORDING
+
+
+def _boiler_items(raw: object) -> dict[tuple[str, str], float]:
+    """A saved row of a boiler's readings (``"total:fuel": 12.5``)."""
+    found: dict[tuple[str, str], float] = {}
+    for key, value in dict(raw or {}).items():  # type: ignore[call-overload]
+        mode, _, quantity = str(key).partition(":")
+        if (mode, quantity) in BOILER_RECORDING_KEYS:
+            found[(mode, quantity)] = float(value)
+    return found
 
 
 def month_start(day: date) -> date:
@@ -232,6 +294,13 @@ class PerformanceHistory:
         self._baseline_method: str | None = None
         # The first day of a counter's statistics: incomplete, never used.
         self._partial_first: dict[tuple[str, str], date] = {}
+        # P14.4: a boiler's quantities, once asked for (``track_boiler``): the
+        # current counter readings and the start of the day, per mode and
+        # quantity.
+        self.boiler = False
+        self._boiler_live: dict[tuple[str, str], float] = {}
+        self._boiler_baseline: dict[tuple[str, str], float] = {}
+        self._boiler_acquired = False
         # How the last search for the counters at midnight ended.
         self._lookup: str | None = None
         self._listeners: list[Callable[[], None]] = []
@@ -293,6 +362,26 @@ class PerformanceHistory:
         self._unsubscribe.clear()
         self._view = None
 
+    @callback
+    def track_boiler(self) -> None:
+        """Keep a boiler's quantities from now on (P14.4): its recordings are
+        read every hour, and the next refresh reads the whole history."""
+        if self.boiler:
+            return
+        self.boiler = True
+        self._full_done = False
+        self._first.clear()
+        self._acquire_boiler()
+
+    def _acquire_boiler(self) -> None:
+        view = self._view
+        if view is None or not self.boiler or self._boiler_acquired:
+            return
+        self._boiler_acquired = True
+        self._unsubscribe.append(
+            view.acquire(sorted(set(BOILER_RECORDING_KEYS.values())))
+        )
+
     def add_listener(self, listener: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(listener)
 
@@ -328,29 +417,39 @@ class PerformanceHistory:
                     self._live[mode] = CounterReading(
                         float(pair[0]), float(pair[1]), "restored"
                     )
+            self._boiler_baseline = _boiler_items(row.get("boiler_baseline"))
+            self._boiler_live = _boiler_items(row.get("boiler_last"))
         except TypeError, ValueError, IndexError:
             self._baseline, self._baseline_day, self._live = {}, None, {}
+            self._boiler_baseline, self._boiler_live = {}, {}
             self._last_at = None
 
     def _save(self) -> None:
         if self._baseline_day is None:
             return
-        self._store.set(
-            self._key,
-            {
-                "day": self._baseline_day.isoformat(),
-                "baseline": {
-                    mode: [round(heat, 4), round(power, 4)]
-                    for mode, (heat, power) in self._baseline.items()
-                },
-                "method": self._baseline_method,
-                "last_at": self._last_at.timestamp() if self._last_at else None,
-                "last": {
-                    mode: [round(item.heat, 4), round(item.electricity, 4)]
-                    for mode, item in self._live.items()
-                },
+        row: dict[str, Any] = {
+            "day": self._baseline_day.isoformat(),
+            "baseline": {
+                mode: [round(heat, 4), round(power, 4)]
+                for mode, (heat, power) in self._baseline.items()
             },
-        )
+            "method": self._baseline_method,
+            "last_at": self._last_at.timestamp() if self._last_at else None,
+            "last": {
+                mode: [round(item.heat, 4), round(item.electricity, 4)]
+                for mode, item in self._live.items()
+            },
+        }
+        if self._boiler_baseline or self._boiler_live:
+            row["boiler_baseline"] = {
+                f"{mode}:{quantity}": round(value, 4)
+                for (mode, quantity), value in self._boiler_baseline.items()
+            }
+            row["boiler_last"] = {
+                f"{mode}:{quantity}": round(value, 4)
+                for (mode, quantity), value in self._boiler_live.items()
+            }
+        self._store.set(self._key, row)
 
     # ------------------------------------------------------------ today
     def _zone(self) -> tzinfo:
@@ -372,12 +471,13 @@ class PerformanceHistory:
             if (reading := lifetime(self.coordinator, mode)) is not None
             and not self._outlier(mode, reading)
         }
-        if not readings:
+        boiler = self._boiler_readings()
+        if not readings and not boiler:
             return
         today = self.today(now)
         if self._baseline_day != today:
             self._roll(today, now)
-        elif readings == self._live:
+        elif readings == self._live and boiler == self._boiler_live:
             # Unchanged (the heat pump stands still): still a reading at this
             # time, so the next midnight starts the day from it; saved at
             # most once a minute.
@@ -387,8 +487,32 @@ class PerformanceHistory:
                 self._save()
             return
         self._live.update(readings)
+        self._boiler_live.update(boiler)
         self._last_at = self._saved_at = now
         self._save()
+
+    def _boiler_readings(self) -> dict[tuple[str, str], float]:
+        """A boiler's current counter readings (P14.4), while tracked; a
+        single large drop waits for a later reading like the heat pump's."""
+        if not self.boiler:
+            return {}
+        found: dict[tuple[str, str], float] = {}
+        for mode in MODES:
+            reading = read(self.coordinator, COLLECTIONS[mode])
+            if reading is None:
+                continue
+            for quantity in self._boiler_quantities(mode):
+                value = energy_part(reading, BOILER_PARTS[quantity])
+                if value is None:
+                    continue
+                previous = self._boiler_live.get((mode, quantity))
+                dropped = previous is not None and large_drop(value, previous)
+                if self._drops.held(
+                    f"boiler:{mode}:{quantity}", dropped, reading.observed_at
+                ):
+                    continue
+                found[(mode, quantity)] = value
+        return found
 
     def _heat_pump_source(self) -> str | None:
         """The heat source of a hybrid system's heat pump: the one with
@@ -467,7 +591,7 @@ class PerformanceHistory:
         self._baseline_day = today
         if (
             previous is not None
-            and self._live
+            and (self._live or self._boiler_live)
             and self.today(previous) == today - timedelta(days=1)
             and now - previous <= ROLL_GAP
         ):
@@ -475,9 +599,11 @@ class PerformanceHistory:
             self._baseline = {
                 mode: (item.heat, item.electricity) for mode, item in self._live.items()
             }
+            self._boiler_baseline = dict(self._boiler_live)
             self._baseline_method = "midnight"
             return
         self._baseline = {}
+        self._boiler_baseline = {}
         self._baseline_method = None
         if not self.stopped:
             self.hass.async_create_background_task(
@@ -551,9 +677,17 @@ class PerformanceHistory:
                 values.append(float(state))
             else:
                 found[mode] = (values[0], values[1])
-        self._lookup = "found" if found else "no_statistic"
-        if found:
+        boiler: dict[tuple[str, str], float] = {}
+        for item in BOILER_ITEMS if self.boiler else ():
+            entity_id = ids.get(item)
+            items = rows.get(entity_id, []) if entity_id else []
+            state = items[-1].get("state") if items else None
+            if isinstance(state, int | float):
+                boiler[item] = float(state)
+        self._lookup = "found" if found or boiler else "no_statistic"
+        if found or boiler:
             self._baseline = found
+            self._boiler_baseline = boiler
             self._baseline_method = "statistics"
             self._save()
             self._notify()
@@ -606,7 +740,39 @@ class PerformanceHistory:
                         if entity_id is not None:
                             found[(HP_PREFIX + mode, quantity)] = entity_id
                             break
+        if self.boiler:
+            found.update(self._boiler_counter_ids(registry))
         self.counter_entities = found
+        return found
+
+    def _boiler_counter_ids(
+        self, registry: er.EntityRegistry
+    ) -> dict[tuple[str, str], str]:
+        """The counter entities of a boiler's quantities (P14.4): the
+        collection's parts, the heat and the electricity also under their
+        older IDs."""
+        found: dict[tuple[str, str], str] = {}
+        for mode, quantity in BOILER_ITEMS:
+            stem = f"heatSources:emon:{_COUNTER_PATH[mode]}"
+            part = BOILER_PARTS[quantity]
+            suffixes: tuple[str, ...] = (f"{stem}:{part}",)
+            if quantity == BOILER_HEAT:
+                suffixes = (_LEGACY[(mode, HEAT)], *suffixes)
+            elif quantity == AUXILIARY:
+                # The boiler's own electricity is the collection's total
+                # electricity there (``counter_selection``).
+                suffixes = (
+                    _LEGACY[(mode, ELECTRICITY)],
+                    f"{stem}:total_electricity",
+                    *suffixes,
+                )
+            for suffix in suffixes:
+                entity_id = registry.async_get_entity_id(
+                    "sensor", DOMAIN, f"{self.gateway_id}:{suffix}"
+                )
+                if entity_id is not None:
+                    found[(mode, quantity)] = entity_id
+                    break
         return found
 
     def _attach_recordings(self) -> None:
@@ -620,6 +786,7 @@ class PerformanceHistory:
         self._view = view
         self._unsubscribe.append(view.acquire())
         self._unsubscribe.append(view.add_listener(self._recordings_updated))
+        self._acquire_boiler()
 
     @callback
     def _recordings_updated(self) -> None:
@@ -639,7 +806,11 @@ class PerformanceHistory:
         months: dict[tuple[str, str], dict[date, Amount]] = {}
         current: dict[tuple[str, str], Amount] = {}
         pump = self._heat_pump_recording_keys()
-        wanted = {**RECORDING_KEYS, **pump}
+        wanted = {
+            **RECORDING_KEYS,
+            **pump,
+            **(BOILER_RECORDING_KEYS if self.boiler else {}),
+        }
         for item, key in wanted.items():
             if key not in keys:
                 continue
@@ -907,6 +1078,130 @@ class PerformanceHistory:
             power,
             frozenset(heat_sources),
             frozenset(power_sources),
+            days,
+            missing,
+            first if first is not None and first > start else None,
+        )
+
+    # ------------------------------------------------------ boiler (P14.4)
+    def _boiler_quantities(self, mode: str) -> tuple[str, ...]:
+        return tuple(
+            quantity for item_mode, quantity in BOILER_ITEMS if item_mode == mode
+        )
+
+    def _boiler_day(self, mode: str, day: date) -> dict[str, Amount] | None:
+        """A boiler's quantities of a day; none without its heat and fuel."""
+        found = {
+            quantity: amount
+            for quantity in self._boiler_quantities(mode)
+            if (amount := self._amount(mode, quantity, day)) is not None
+        }
+        return found if BOILER_HEAT in found and FUEL in found else None
+
+    def _boiler_month(self, mode: str, first: date) -> dict[str, Amount] | None:
+        found = {
+            quantity: amount
+            for quantity in self._boiler_quantities(mode)
+            if (amount := self._recorded_months.get((mode, quantity), {}).get(first))
+            is not None
+        }
+        return found if BOILER_HEAT in found and FUEL in found else None
+
+    def _boiler_today(self, mode: str, today: date) -> dict[str, Amount] | None:
+        """Today's quantities from the counters: now less the start of the
+        day; none without the heat and the fuel."""
+        if self._baseline_day != today:
+            return None
+        found: dict[str, Amount] = {}
+        for quantity in self._boiler_quantities(mode):
+            base = self._boiler_baseline.get((mode, quantity))
+            live = self._boiler_live.get((mode, quantity))
+            if base is not None and live is not None:
+                found[quantity] = Amount(live - base, COUNTERS)
+        return found if BOILER_HEAT in found and FUEL in found else None
+
+    def boiler_first_day(self, mode: str) -> date | None:
+        """The first day (or month) with a boiler's heat and fuel."""
+        key = f"boiler:{mode}"
+        if key in self._first:
+            return self._first[key]
+        candidates: set[date] = set()
+        for quantity in (BOILER_HEAT, FUEL):
+            candidates.update(self._recorded.get((mode, quantity), {}))
+            candidates.update(self._counted.get((mode, quantity), {}))
+        days = [day for day in sorted(candidates) if self._boiler_day(mode, day)]
+        months = [
+            month
+            for month in self._recorded_months.get((mode, BOILER_HEAT), {})
+            if self._boiler_month(mode, month) is not None
+        ]
+        found = min((*days[:1], *months), default=None)
+        self._first[key] = found
+        return found
+
+    def boiler_value(
+        self, period: Period, mode: str, now: datetime | None = None
+    ) -> BoilerPeriodResult | None:
+        """A boiler's heat, fuel, auxiliary electricity and solar heat of a
+        period (P14.4), like ``value``: ``None`` without any day, and for
+        a month or a year until the history was read. Since commissioning is
+        the counters' current reading (``boiler_efficiency``)."""
+        if period is Period.SINCE_COMMISSIONING or not self.boiler:
+            return None
+        if period is not Period.TODAY and not self.history_read:
+            return None
+        today = self.today(now)
+        start, end = bounds(period, today)
+        amounts: dict[str, float] = {}
+        sources: dict[str, set[str]] = {}
+
+        def add(found: dict[str, Amount]) -> None:
+            for quantity, amount in found.items():
+                amounts[quantity] = amounts.get(quantity, 0.0) + amount.kwh
+                sources.setdefault(quantity, set()).add(amount.source)
+
+        days = missing = 0
+        first = self.boiler_first_day(mode)
+        last = min(end, today) - timedelta(days=1)
+        if first is not None:
+            month = month_start(max(start, first))
+            while month <= last:
+                after = add_months(month, 1)
+                begin = max(month, start, first)
+                finish = min(after - timedelta(days=1), last)
+                span = [
+                    begin + timedelta(days=offset)
+                    for offset in range((finish - begin).days + 1)
+                ]
+                found = [item for day in span if (item := self._boiler_day(mode, day))]
+                monthly = (
+                    self._boiler_month(mode, month)
+                    if len(found) < len(span) and after <= today and month >= start
+                    else None
+                )
+                if monthly is not None:
+                    found = [monthly]
+                    days += (after - month).days
+                else:
+                    days += len(found)
+                    missing += len(span) - len(found)
+                for item in found:
+                    add(item)
+                month = after
+        if end > today:
+            current = self._boiler_today(mode, today)
+            if current is not None:
+                add(current)
+                days += 1
+            else:
+                missing += 1
+        if days == 0:
+            return None
+        return BoilerPeriodResult(
+            start,
+            end,
+            amounts,
+            {quantity: frozenset(found) for quantity, found in sources.items()},
             days,
             missing,
             first if first is not None and first > start else None,

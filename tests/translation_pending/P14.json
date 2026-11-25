@@ -40,7 +40,8 @@
     "entity.sensor.rrc_energy_correction_factor.name",
     "entity.sensor.rrc_energy_currency.name",
     "entity.time.rrc_energy_night_tariff_start.name",
-    "entity.time.rrc_energy_night_tariff_end.name"
+    "entity.time.rrc_energy_night_tariff_end.name",
+    "entity.sensor.calculated_boiler_efficiency.name"
   ],
   "texts": [
     "COP",

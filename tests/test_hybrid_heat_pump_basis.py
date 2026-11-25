@@ -368,3 +368,24 @@ async def test_the_statistics_of_the_heat_pump_counters_are_found(
     found = engine._counter_ids()
     assert ("hp:total", "heat") in found and ("hp:total", "electricity") in found
     assert ("total", "heat") not in found
+
+
+# ------------------------------------------------------ boiler efficiency (P14.4)
+async def test_a_hybrid_system_gets_no_boiler_efficiency(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """The gateway's collections count the heat pump's heat as well: no boiler
+    efficiency, while the factors stay as they are."""
+    plant = boiler_gateway(air(hass, freezer), heat=900.0, burner=1100.0)
+    heat_pump(plant, HS2_TOTAL, heat=1500.0, electricity=400.0)
+    keys = [key for key, _create in _candidates(plant.coordinator)]
+    assert not any(key.startswith("efficiency:") for key in keys)
+    assert sum(key.startswith("factor:") for key in keys) == 21
+    # Without a compressor in the gateway's collection: the heat pump's own
+    # counters still make it a hybrid system.
+    plant.cloud(
+        TOTAL,
+        values=({"outputProduced": 900.0}, {"burner": 1100.0}, {"electricity": 20.0}),
+    )
+    keys = [key for key, _create in _candidates(plant.coordinator)]
+    assert not any(key.startswith("efficiency:") for key in keys)

@@ -3183,6 +3183,9 @@
       "calculated_performance_factor": {
         "name": "Arbeitszahl (berechnet)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Kesselwirkungsgrad (berechnet)"
+      },
       "calculated_primary_spread": {
         "name": "Spreizung Primärkreis (berechnet)"
       },

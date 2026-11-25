@@ -3183,6 +3183,9 @@
       "calculated_performance_factor": {
         "name": "Performance factor (calculated)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Boiler efficiency (calculated)"
+      },
       "calculated_primary_spread": {
         "name": "Primary circuit spread (calculated)"
       },
