@@ -550,11 +550,11 @@ class WriteService:
         elif _reads_fresh(resource.path, policy, context):
             resource = await self._client.get_resource(gateway_id, resource.path)
         _validate_enum(resource, request, policy, context, related)
-        if _confirms(policy, resource.value, value):
+        if _enum_already_set(policy, resource, value):
             if not live:
                 resource = await self._client.get_resource(gateway_id, resource.path)
                 _validate_enum(resource, request, policy, context, related)
-            if _confirms(policy, resource.value, value):
+            if _enum_already_set(policy, resource, value):
                 return WriteResult(request, resource)
         return await self._async_write(request, resource, policy, context, on_sent)
 
@@ -1425,6 +1425,21 @@ def confirms_value(
 
 
 _confirms = confirms_value
+
+
+def _enum_already_set(policy: EnumWritePolicy, resource: Resource, value: str) -> bool:
+    """Whether the current reading already shows the requested code, so
+    nothing is sent: the same code, or an equivalent reading that the
+    gateway does not list as a code of its own (a reading of "off" for a
+    listed "Off"). A code the gateway lists next to it is written as
+    chosen."""
+    current = resource.value
+    if _values_equal(current, value):
+        return True
+    return (
+        _confirms(policy, current, value)
+        and current not in resource.metadata.allowed_values
+    )
 
 
 def _confirmed_by_reading(
