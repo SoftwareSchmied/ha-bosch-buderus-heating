@@ -251,6 +251,23 @@ async def test_the_factors_appear_without_the_gateways_counters(
     assert keys and all(key.startswith("factor:total:") for key in keys)
 
 
+async def test_a_heat_pump_with_counters_never_takes_its_recordings_as_basis(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A heat pump that reports counters of its own keeps them as the basis;
+    a mode without such counters keeps the burner share, as before."""
+    plant = _hybrid(hass, freezer, monkeypatch)
+    _view(monkeypatch, _recordings())
+    monkeypatch.setattr(
+        "custom_components.bosch_buderus_heating.recordings.gating"
+        ".heat_pump_source_basis",
+        lambda _coordinator: "counters",
+    )
+    engine = await _engine(plant)
+    await engine.async_refresh(full=True)
+    assert engine.heat_pump_recordings("total") is None
+
+
 def _loaded() -> Any:
     from homeassistant.config_entries import ConfigEntryState
 
