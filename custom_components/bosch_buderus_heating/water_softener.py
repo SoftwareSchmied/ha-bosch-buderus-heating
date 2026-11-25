@@ -12,6 +12,7 @@ import struct
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from .name_match import same_name
 from .pointt import Gateway, Resource
 from .unit_contracts import NUMBER_TYPES
 
@@ -149,9 +150,7 @@ def is_water_softener(
         values.append(appliance.value)
     return any(
         value is not None
-        and (
-            value.strip().casefold() == "watersoftener" or _PROFILE_MODELS.search(value)
-        )
+        and (same_name(value, "watersoftener") or _PROFILE_MODELS.search(value))
         for value in values
     )
 

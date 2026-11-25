@@ -29,6 +29,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Final
 
+from .name_match import keyed, lookup
 from .plant_detection import GATEWAY_FAMILIES
 from .pointt import PointTClient, Resource, WriteValidationError
 from .pointt.exceptions import ProtocolError
@@ -74,12 +75,14 @@ def is_circuit_name_path(path: str) -> bool:
     return CIRCUIT_NAME_PATTERN.fullmatch(path) is not None
 
 
+_GATEWAY_FAMILIES_BY_NAME: Final = keyed(GATEWAY_FAMILIES)
+
+
 def k30_k40_gateway(device_type: object) -> bool:
     """P06.8: a K30/K40 gateway by its reported device type (the only
-    gateways that get a circuit name control)."""
-    return isinstance(device_type, str) and GATEWAY_FAMILIES.get(
-        device_type.strip().casefold()
-    ) in ("k30", "k40")
+    gateways that get a circuit name control); its spelling does not
+    matter."""
+    return lookup(_GATEWAY_FAMILIES_BY_NAME, device_type) in ("k30", "k40")
 
 
 def is_writable_name_path(path: str) -> bool:

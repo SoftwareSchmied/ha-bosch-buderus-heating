@@ -47,6 +47,7 @@ from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
 from .family_hold import CloudHoldCoordinator, explicit_refusal
 from .faults import FaultFamily, FaultTracker
+from .name_match import same_name
 from .pointt import (
     AuthenticationError,
     BatchItemResult,
@@ -111,11 +112,7 @@ PROGRAM_WRITE_DEADLINE_SECONDS: Final = 3 * WRITE_TOTAL_TIMEOUT + sum(READ_BACK_
 
 def is_aircon_gateway(gateway: Gateway | None) -> bool:
     """Use the reported transport family only, never a retail name."""
-    return (
-        gateway is not None
-        and isinstance(gateway.device_type, str)
-        and gateway.device_type.strip().casefold() == AIRCON_DEVICE_TYPE
-    )
+    return gateway is not None and same_name(gateway.device_type, AIRCON_DEVICE_TYPE)
 
 
 def system_type(bus: object, model: object) -> SystemType | None:
@@ -128,7 +125,7 @@ def system_type(bus: object, model: object) -> SystemType | None:
     if bus == "Midea":
         return (
             "midea_gateway_connector"
-            if model == MIDEA_GATEWAY_CONNECTOR_MODEL
+            if same_name(model, MIDEA_GATEWAY_CONNECTOR_MODEL)
             else "midea"
         )
     if bus == "Echonet":

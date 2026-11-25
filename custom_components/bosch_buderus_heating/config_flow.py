@@ -123,6 +123,7 @@ from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
 from .local_token_flow import LocalTokenFlow
 from .markdown_text import markdown_literal
+from .name_match import same_name
 from .notifications import (
     gateway_notification_key,
     installation_name,
@@ -2220,7 +2221,7 @@ def _reconfigure_schema(
 
 def _gateway_label(gateway: Gateway) -> str:
     name = gateway.model or gateway.device_type or "Gateway"
-    if not gateway.model and name.strip().casefold() == GATEWAY_DEVICE_TYPE:
+    if not gateway.model and same_name(name, GATEWAY_DEVICE_TYPE):
         # CT-A01 (E05): the cloud lists room controllers without a name.
         name = TYPE_LABELS[CONTROLLER_TYPE][1]
     suffix = gateway.gateway_id[-4:]
