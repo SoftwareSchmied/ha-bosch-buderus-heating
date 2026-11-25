@@ -28,7 +28,8 @@ from .control import async_set_control, cloud_down_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .icom_profile import is_icom_gateway
 from .pointt import Resource
-from .writes import EnumWritePolicy, NumberWritePolicy
+from .rrc_energy import HEAT_SOURCE_TYPE_PATH
+from .writes import EnumWritePolicy, NumberWritePolicy, context_of
 from .zone_climate import assigned_circuit
 from .zone_controls import is_zone_control
 
@@ -94,11 +95,11 @@ def offered_on(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> boo
         for item, snapshot in data.items()
         if item.startswith("/heatingCircuits/")
     }
-    # The oil price only while no gas price is reported.
+    # Gas and oil: on a room controller after its heat source type.
     prices = {
         item: snapshot.resource
         for item, snapshot in data.items()
-        if hybrid_controls.is_price_path(item)
+        if hybrid_controls.is_price_path(item) or item == HEAT_SOURCE_TYPE_PATH
     }
     heat_sources = {
         item: snapshot.resource
@@ -107,7 +108,9 @@ def offered_on(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> boo
     }
     return (
         circuit_controls.offered(path, readings)
-        and hybrid_controls.offered(path, prices)
+        and hybrid_controls.offered(
+            path, prices, rrc_plant=context_of(coordinator).rrc_plant
+        )
         and hc_controls_extra.offered(path, heat_sources)
     )
 

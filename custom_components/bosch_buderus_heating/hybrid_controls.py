@@ -17,8 +17,12 @@ real installation yet; the controls are created disabled.
   rounded: the plant would store it rounded and the read-back would never
   confirm it. The unit is the one the plant reports, no unit when it
   reports none; nothing is converted.
-* Gas and oil: the oil price only when no gas price is
-  reported. The feed-in tariff is the PV price (``energyTariff/pv``).
+* Gas and oil (0.9.3): on a K30/K40 and every other gateway each reported
+  price, gas and oil also at the same time. On a room controller the heat
+  source type decides: an oil hybrid offers the oil price and no gas price,
+  a gas hybrid the gas price and no oil price, as long as its own price is
+  reported; without a known fuel both. The feed-in tariff is the PV price
+  (``energyTariff/pv``).
 * The bivalence point and the price reminder stay read-only.
 """
 
@@ -30,6 +34,7 @@ from collections.abc import Mapping
 from typing import Final
 
 from .pointt import Resource
+from .rrc_energy import HEAT_SOURCE_TYPE_PATH
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 STRATEGY_PATH: Final = "/heatSources/hybrid/controlStrategy"
@@ -97,14 +102,37 @@ def is_price_path(path: str) -> bool:
     return path in PRICE_PATHS
 
 
-def offered(path: str, readings: Mapping[str, Resource]) -> bool:
+# P11.7: the fuel a heat source type of a room controller names.
+_FUELS: Final[Mapping[str, str]] = {"hybridoil": "oil", "hybridgas": "gas"}
+
+
+def heat_source_fuel(readings: Mapping[str, Resource]) -> str | None:
+    """``oil`` or ``gas`` as the heat source type names it (``Hybrid_Oil``,
+    ``Hybrid_Gas`` in any spelling), else None (also a plain ``Hybrid``)."""
+    resource = readings.get(HEAT_SOURCE_TYPE_PATH)
+    value = resource.value if resource is not None and resource.has_value else None
+    if not isinstance(value, str):
+        return None
+    return _FUELS.get(re.sub(r"[^a-z]", "", value.casefold()))
+
+
+def offered(
+    path: str, readings: Mapping[str, Resource], *, rrc_plant: bool = False
+) -> bool:
     """Whether a control of ``path`` is offered with these readings.
 
-    The oil price only while no gas price is reported
-    (a plant may report both, and only one of them is in use); every other
-    path is not decided here.
+    Gas and oil: each reported price; only on a room controller
+    (``rrc_plant``) whose heat source type names a fuel, the other fuel's
+    price is left out while the price of its own fuel is reported. Every
+    other path is not decided here.
     """
-    return not (path == OIL_PATH and GAS_PATH in readings)
+    if not rrc_plant or path not in (GAS_PATH, OIL_PATH):
+        return True
+    fuel = heat_source_fuel(readings)
+    if fuel is None:
+        return True
+    own, other = (OIL_PATH, GAS_PATH) if fuel == "oil" else (GAS_PATH, OIL_PATH)
+    return not (path == other and own in readings)
 
 
 def display_unit(unit: str | None) -> str | None:
