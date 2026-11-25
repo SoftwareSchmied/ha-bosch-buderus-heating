@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Féach ar an sceideal téimh",
-        "description": "**{program}**\n\n**Dé Luain:** {mo}\n\n**Dé Máirt:** {tu}\n\n**Dé Céadaoin:** {we}\n\n**Déardaoin:** {th}\n\n**Dé hAoine:** {fr}\n\n**Dé Sathairn:** {sa}\n\n**Dé Domhnaigh:** {su}\n\nRoghnaigh lá den tseachtain. Athdhéantar na hamanna gach seachtain in am áitiúil an chórais téimh. Ciallaíonn ∅ nach bhfuil aon phointe lasctha stóráilte don lá sin. Beidh tionchar ag athruithe ar gach crios a úsáideann an sceideal seo.",
         "data": {
           "day": "Lá den tseachtain",
           "week_view": "Amharc seachtainiúil"

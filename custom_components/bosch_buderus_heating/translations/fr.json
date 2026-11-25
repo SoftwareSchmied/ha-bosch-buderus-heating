@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Afficher le programme de chauffage",
-        "description": "**{program}**\n\n**Lundi :** {mo}\n\n**Mardi :** {tu}\n\n**Mercredi :** {we}\n\n**Jeudi :** {th}\n\n**Vendredi :** {fr}\n\n**Samedi :** {sa}\n\n**Dimanche :** {su}\n\nChoisissez un jour de la semaine. Les heures se répètent chaque semaine à l'heure locale de l'installation de chauffage. ∅ signifie qu'aucun point de commutation n'est enregistré pour ce jour. Les modifications concernent toutes les zones qui utilisent ce programme.",
         "data": {
           "day": "Jour de la semaine",
           "week_view": "Vue hebdomadaire"

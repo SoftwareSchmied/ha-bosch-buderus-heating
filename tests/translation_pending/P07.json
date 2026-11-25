@@ -13,7 +13,18 @@
     "options.step.rrc_readonly.description",
     "options.error.rrc_points_required",
     "selector.rrc_point_choice.options.delete",
-    "selector.rrc_notes.options.empty_day"
+    "selector.rrc_notes.options.empty_day",
+    "options.step.rrc_schedule.description",
+    "options.step.rrc_schedule.data.action",
+    "options.step.rrc_copy.title",
+    "options.step.rrc_copy.description",
+    "options.step.rrc_copy.data.days",
+    "options.step.rrc_copy_confirm.title",
+    "options.step.rrc_copy_confirm.description",
+    "options.step.result_rrc_schedule_saved.title",
+    "options.step.result_rrc_schedule_saved.description",
+    "selector.rrc_schedule_action.options.edit",
+    "selector.rrc_schedule_action.options.copy"
   ],
   "texts": []
 }

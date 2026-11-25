@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Verwarmingstijdprogramma bekijken",
-        "description": "**{program}**\n\n**Maandag:** {mo}\n\n**Dinsdag:** {tu}\n\n**Woensdag:** {we}\n\n**Donderdag:** {th}\n\n**Vrijdag:** {fr}\n\n**Zaterdag:** {sa}\n\n**Zondag:** {su}\n\nKies een weekdag. De tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. ∅ betekent dat voor die dag geen schakelpunt is opgeslagen. Wijzigingen gelden voor elke zone die dit tijdprogramma gebruikt.",
         "data": {
           "day": "Weekdag",
           "week_view": "Weekoverzicht"

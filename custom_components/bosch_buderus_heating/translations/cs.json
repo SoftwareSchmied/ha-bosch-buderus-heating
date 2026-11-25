@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Zobrazení časového programu topení",
-        "description": "**{program}**\n\n**Pondělí:** {mo}\n\n**Úterý:** {tu}\n\n**Středa:** {we}\n\n**Čtvrtek:** {th}\n\n**Pátek:** {fr}\n\n**Sobota:** {sa}\n\n**Neděle:** {su}\n\nVyberte den v týdnu. Časy se opakují každý týden v místním čase topné soustavy. ∅ znamená, že pro tento den není uložen žádný spínací bod. Změny se týkají každé zóny, která tento program používá.",
         "data": {
           "day": "Den v týdnu",
           "week_view": "Týdenní přehled"

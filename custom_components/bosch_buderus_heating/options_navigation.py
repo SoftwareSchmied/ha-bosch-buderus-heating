@@ -68,6 +68,7 @@ RESULT_REASONS: Final = frozenset(
         "rescan_running",
         "rescan_unavailable",
         "rrc_program_saved",
+        "rrc_schedule_saved",
         "switch_program_saved",
         "wallbox_saved",
     }
@@ -87,6 +88,7 @@ NEXT_STEPS: Final = frozenset(
         "icom_setup",
         "local_tokens",
         "rrc_add",
+        "rrc_copy",
         "rrc_day",
         "rrc_delete",
         "rrc_programs",

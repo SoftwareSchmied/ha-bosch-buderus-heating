@@ -376,10 +376,11 @@
       },
       "rrc_schedule": {
         "title": "View heating schedule",
-        "description": "**{program}**\n\n**Monday:** {mo}\n\n**Tuesday:** {tu}\n\n**Wednesday:** {we}\n\n**Thursday:** {th}\n\n**Friday:** {fr}\n\n**Saturday:** {sa}\n\n**Sunday:** {su}\n\nChoose a weekday. Times repeat weekly in the heating system's local time. ∅ means no switch point is stored for that day. Changes affect every zone using this schedule.",
+        "description": "**{program}**\n\n**Monday:** {mo}\n\n**Tuesday:** {tu}\n\n**Wednesday:** {we}\n\n**Thursday:** {th}\n\n**Friday:** {fr}\n\n**Saturday:** {sa}\n\n**Sunday:** {su}\n\nChoose a weekday and what to do: edit its switch points or copy them to other days. Times repeat weekly in the heating system's local time. ∅ means no switch point is stored for that day. Changes affect every zone using this schedule.",
         "data": {
           "day": "Weekday",
-          "week_view": "Weekly view"
+          "week_view": "Weekly view",
+          "action": "Action"
         }
       },
       "rrc_readonly": {
@@ -415,6 +416,17 @@
         "data": {
           "points": "Switch points"
         }
+      },
+      "rrc_copy": {
+        "title": "Copy a day",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nChoose the days that get the switch points of {day}; their own switch points are replaced. The changed days are shown before and after next; nothing is sent before that.",
+        "data": {
+          "days": "Days"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Save the copied days",
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. It applies to all assigned zones.\n\n{note}"
       },
       "switch_programs": {
         "title": "Select schedule",
@@ -963,6 +975,10 @@
       "result_rrc_program_saved": {
         "title": "Result",
         "description": "The switch point was saved and confirmed by reading it back."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Result",
+        "description": "The schedule {program} was saved and confirmed by reading it back."
       },
       "result_switch_program_saved": {
         "title": "Result",
@@ -2230,6 +2246,12 @@
       "options": {
         "add": "Add a switch point",
         "delete": "Delete several switch points"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Edit the day",
+        "copy": "Copy the day to other days"
       }
     },
     "rrc_notes": {

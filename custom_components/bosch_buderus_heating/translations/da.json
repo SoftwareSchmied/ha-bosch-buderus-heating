@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Vis varmeprogram",
-        "description": "**{program}**\n\n**Mandag:** {mo}\n\n**Tirsdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lørdag:** {sa}\n\n**Søndag:** {su}\n\nVælg en ugedag. Tidspunkterne gentages hver uge i varmeanlæggets lokale tid. ∅ betyder, at der ikke er gemt noget koblingspunkt for den dag. Ændringer gælder for alle zoner, der bruger dette program.",
         "data": {
           "day": "Ugedag",
           "week_view": "Ugevisning"
