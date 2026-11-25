@@ -2538,6 +2538,13 @@
       },
       "pool_additional_heater_mode": {
         "name": "Pool-Betriebsart"
+      },
+      "rrc_control_strategy": {
+        "name": "Regelungsart",
+        "state": {
+          "weather": "Witterungsgeführt",
+          "room": "Raumgeführt"
+        }
       }
     },
     "switch": {

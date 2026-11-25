@@ -10,12 +10,16 @@
     "entity.button.rrc_valve_calibration.state_attributes.calibration_finished_at.name",
     "exceptions.rrc_valve_calibration_running.message",
     "entity.switch.rrc_repeater.name",
-    "entity.switch.rrc_hydraulic_balancing.name"
+    "entity.switch.rrc_hydraulic_balancing.name",
+    "entity.select.rrc_control_strategy.name",
+    "entity.select.rrc_control_strategy.state.weather",
+    "entity.select.rrc_control_strategy.state.room"
   ],
   "texts": [
     "Calibrate valve",
     "Valve calibration",
     "Repeater function",
-    "Hydraulic balancing"
+    "Hydraulic balancing",
+    "Control strategy"
   ]
 }

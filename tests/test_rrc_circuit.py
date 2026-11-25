@@ -79,6 +79,7 @@ SEASON_MODE = f"{HC1}/seasonOptMode"
 OPTIMIZATION = f"{HC1}/setpointOptimization"
 HEATUP = f"{HC1}/buildingHeatup"
 SEASON = f"{HC1}/operatingSeason"
+CONTROL = f"{HC1}/control"
 RRC_GATEWAY = Gateway("gateway-one", device_type="rrc2")
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -205,7 +206,6 @@ def test_settings_become_controls_only_on_an_rrc_plant(
         # S4: a step wider than the range.
         (f"{HC2}/nightThreshold", "invalid_step"),
         # Installer settings and readings: never a control.
-        (f"{HC1}/control", "no_scalar_control_policy"),
         (f"{HC1}/type", "no_scalar_control_policy"),
         (f"{HC1}/typeRoomControl", "no_scalar_control_policy"),
         (SEASON, "no_scalar_control_policy"),
@@ -312,12 +312,12 @@ def test_season_mode_needs_its_current_mode_among_the_offered_ones(
     assert assessment.eligible is eligible
     if not eligible:
         assert assessment.rejection_reason == "current_option_not_advertised"
-    # Only the season mode needs it.
+    # Only the control strategy (P12.4) and the season mode need it.
     assert [
         policy
         for policy in rrc_contract_circuit.ENUM_POLICIES
         if policy.current_required
-    ] == [rrc_contract_circuit.SEASON_MODE_POLICY]
+    ] == [rrc_contract_circuit.CONTROL_POLICY, rrc_contract_circuit.SEASON_MODE_POLICY]
 
 
 @pytest.mark.parametrize(
@@ -687,6 +687,8 @@ async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
             ("select", uid(NIGHT_MODE)): True,
             ("select", uid(SEASON_MODE)): False,
             ("switch", uid(OPTIMIZATION)): False,
+            # P12.4: the control strategy, disabled by default.
+            ("select", uid(CONTROL)): True,
         }
         for (domain, unique_id), disabled in expected.items():
             entity = registry.async_get(_entity_id(hass, domain, unique_id))
@@ -705,7 +707,6 @@ async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
             ("select", f"{HC2}/nightSwitchMode"),
             ("number", f"{HC2}/suWiThreshold"),
             ("number", f"{HC2}/nightThreshold"),
-            ("select", f"{HC1}/control"),
             ("select", f"{HC1}/type"),
             ("select", f"{HC1}/typeRoomControl"),
         ):
@@ -919,6 +920,153 @@ async def test_weather_settings_only_with_weather_compensated_control(
             await _set_number(hass, curve_max, 62)
         assert off.value.translation_key == "rrc_weather_control_off"
         assert len(cloud.written("PUT")) == 3
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+# ------------------------------------------------- control strategy (P12.4)
+
+
+@pytest.mark.parametrize("value", ["weather", "room"])
+def test_the_control_strategy_is_a_disabled_configuration_selection(
+    value: str,
+) -> None:
+    """P12.4: weather-compensated or room-controlled, disabled by default."""
+    resource = replace(circuit_tree()[CONTROL], value=value)
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert assessment.eligible, assessment.rejection_reason
+    assert assessment.policy is rrc_contract_circuit.CONTROL_POLICY
+    assert assessment.platform == "select"
+    assert assessment.options == ("weather", "room")
+    assert assessment.enabled_by_default is False
+    assert rrc_contracts.category(CONTROL) == "config"
+    assert rrc_contracts.entity_key(CONTROL, "select") == "rrc_control_strategy"
+    assert rrc_contracts.is_mirror(CONTROL)
+    # S11: no control strategy selection on another gateway.
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+    # Only one of the two values is ever written.
+    validate_control_value(resource, "weather", RRC_CONTEXT)
+    validate_control_value(resource, "room", RRC_CONTEXT)
+    with pytest.raises(WriteValidationError):
+        validate_control_value(resource, "none", RRC_CONTEXT)
+
+
+@pytest.mark.parametrize(
+    ("value", "writable", "reason"),
+    [
+        # No choice ("none"): no selection.
+        ("none", True, "missing_options"),
+        ("weather", False, "not_writable"),
+    ],
+)
+def test_no_control_strategy_selection_without_a_choice_or_write_access(
+    value: str, writable: bool, reason: str
+) -> None:
+    base = circuit_tree()[CONTROL]
+    resource = replace(
+        base, value=value, metadata=replace(base.metadata, writable=writable)
+    )
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert not assessment.eligible
+    assert assessment.rejection_reason == reason
+
+
+async def test_the_control_strategy_switches_the_weather_settings_on(
+    hass: HomeAssistant,
+) -> None:
+    """P12.4 in real cycles: room control shows "room"; a change to
+    "weather" reads the leaf freshly, sends exactly one PUT and reads it back;
+    the heating curve then takes writes without a restart."""
+    tree = plant()
+    tree[CONTROL] = replace(tree[CONTROL], value="room")
+    cloud = CircuitCloud(tree)
+    entry, coordinator, sleeps, stack, _clock = await _setup(
+        hass, cloud, enabled=(uid(CURVE_MAX), ("select", uid(CONTROL)))
+    )
+    control_id = _entity_id(hass, "select", uid(CONTROL))
+    curve_max = _entity_id(hass, "number", uid(CURVE_MAX))
+    try:
+        state = hass.states.get(control_id)
+        assert state.state == "room"
+        assert state.attributes["options"] == ["weather", "room"]
+        with pytest.raises(ServiceValidationError) as off:
+            await _set_number(hass, curve_max, 61)
+        assert off.value.translation_key == "rrc_weather_control_off"
+        assert cloud.written() == []
+
+        before = cloud.calls.copy()
+        await _select(hass, control_id, "weather")
+        # S5: read freshly first, then exactly one PUT of the string.
+        assert cloud.calls["BULK", CONTROL] > before["BULK", CONTROL]
+        assert cloud.written() == [("PUT", CONTROL, "weather")]
+        assert sleeps == [1.0]
+        assert hass.states.get(control_id).state == "weather"
+        assert coordinator.data[CONTROL].resource.value == "weather"
+
+        # No restart: the heating curve takes the write now.
+        await _set_number(hass, curve_max, 61)
+        assert cloud.written("PUT")[-1] == ("PUT", CURVE_MAX, 61.0)
+
+        # Back to room control: the settings refuse again.
+        await _select(hass, control_id, "room")
+        assert cloud.written("PUT")[-1] == ("PUT", CONTROL, "room")
+        with pytest.raises(ServiceValidationError) as off_again:
+            await _set_number(hass, curve_max, 62)
+        assert off_again.value.translation_key == "rrc_weather_control_off"
+        assert len(cloud.written("PUT")) == 3
+        # Never a value outside the two.
+        with pytest.raises(ServiceValidationError):
+            await _select(hass, control_id, "none")
+        assert len(cloud.written("PUT")) == 3
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_a_control_strategy_not_taken_over_stays_at_the_reading(
+    hass: HomeAssistant,
+) -> None:
+    """P12.4: a read-back with the old value reports the write as not
+    confirmed, never sends it again, and the selection shows the reading."""
+    tree = plant()
+    tree[CONTROL] = replace(tree[CONTROL], value="room")
+    cloud = CircuitCloud(tree)
+    entry, coordinator, _sleeps, stack, clock = await _setup(
+        hass, cloud, enabled=(("select", uid(CONTROL)),)
+    )
+    control_id = _entity_id(hass, "select", uid(CONTROL))
+    try:
+        cloud.ignore_writes.add(CONTROL)
+        with pytest.raises(HomeAssistantError) as ignored:
+            await _select(hass, control_id, "weather")
+        assert ignored.value.translation_key == "rrc_write_pending_confirmation"
+        assert cloud.written() == [("PUT", CONTROL, "weather")]
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(control_id).state == "room"
+        assert cloud.written() == [("PUT", CONTROL, "weather")]
+
+        # A 4xx refusal: nothing changes, nothing is repeated.
+        cloud.ignore_writes.clear()
+        cloud.forbidden.add(CONTROL)
+        with pytest.raises(HomeAssistantError) as forbidden:
+            await _select(hass, control_id, "weather")
+        assert forbidden.value.translation_key == "write_refused"
+        assert len(cloud.written()) == 2
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_no_control_strategy_selection_for_none(hass: HomeAssistant) -> None:
+    """P12.4: a circuit without a choice ("none") keeps its reading only."""
+    tree = plant()
+    tree[CONTROL] = replace(tree[CONTROL], value="none")
+    cloud = CircuitCloud(tree)
+    entry, _coordinator, _sleeps, stack, _clock = await _setup(hass, cloud)
+    try:
+        registry = er.async_get(hass)
+        assert registry.async_get_entity_id("select", DOMAIN, uid(CONTROL)) is None
+        assert cloud.written() == []
     finally:
         await _teardown(hass, entry, stack)
 
