@@ -5718,7 +5718,7 @@
       "max": 2880.0,
       "min": 60.0,
       "mode": "box",
-      "step": 15
+      "step": 60.0
      },
      "device_class": null,
      "disabled_by": null,
