@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Visualizza programma di riscaldamento",
-        "description": "**{program}**\n\n**Lunedì:** {mo}\n\n**Martedì:** {tu}\n\n**Mercoledì:** {we}\n\n**Giovedì:** {th}\n\n**Venerdì:** {fr}\n\n**Sabato:** {sa}\n\n**Domenica:** {su}\n\nScegli un giorno della settimana. Gli orari si ripetono ogni settimana nell'ora locale dell'impianto di riscaldamento. ∅ significa che per quel giorno non è memorizzato nessun punto di commutazione. Le modifiche riguardano ogni zona che usa questo programma.",
         "data": {
           "day": "Giorno della settimana",
           "week_view": "Vista settimanale"

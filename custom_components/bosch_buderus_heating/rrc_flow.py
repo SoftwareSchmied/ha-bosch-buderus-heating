@@ -62,11 +62,14 @@ from .rrc_programs import (
     WEEK,
     Schedule,
     SwitchPoint,
+    copy_day,
     day_body,
     day_change,
     edit_point,
     parse_schedule,
     program_names,
+    sorted_week,
+    week_body,
 )
 from .schedule_week import ScheduleWeekSelector, week_days
 from .switch_program_flow import ProgramChoice
@@ -80,6 +83,9 @@ _DAY_ERRORS = {
     "rrc_point_limit": "rrc_point_limit",
     "rrc_point_duplicate": "rrc_point_duplicate",
 }
+# What can be done with a heating schedule that can be changed: edit a day,
+# or copy a day to other days (P07.3).
+_SCHEDULE_ACTIONS = ("edit", "copy")
 # The default of a new point: 12:00, 15 °C.
 _NEW_MINUTE = 12 * 60
 _NEW_TEMPERATURE = 15.0
@@ -124,6 +130,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     # points of ``_rrc_delete`` (P07.2: one or several).
     _rrc_action: str = "edit"
     _rrc_delete: frozenset[int] = frozenset()
+    # P07.3: the week after a copied day, shown before it is sent.
+    _rrc_week: tuple[SwitchPoint, ...] | None = None
     # TP-19: set here, kept by the weekly program steps (annotations only).
     _sp_choice: ProgramChoice | None
     _sp_draft: tuple[SwitchPoint_, ...]
@@ -305,6 +313,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             if day is None:
                 return self.async_abort(reason="no_rrc_schedules")
             self._rrc_day = day
+            if user_input.get("action") == "copy":
+                # P07.3: the chosen day is the one copied.
+                return await self.async_step_rrc_copy()
             return await self.async_step_rrc_day()
         # P07.2: an empty day or week can be filled again.
         can_edit = choice.schedule.editable
@@ -313,6 +324,13 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             vol.Schema(
                 {
                     **view,
+                    vol.Optional("action", default="edit"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=list(_SCHEDULE_ACTIONS),
+                            translation_key="rrc_schedule_action",
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
                     vol.Required("day"): SelectSelector(
                         SelectSelectorConfig(
                             # TP-17: every day, also one to add a first point.
@@ -481,6 +499,146 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             description_placeholders=self._rrc_day_placeholders(choice),
             last_step=False,
         )
+
+    async def async_step_rrc_copy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.3: copy the chosen day to other days, like the app; their
+        points are replaced, then the week is shown before and after."""
+        choice, day = self._rrc_choice, self._rrc_day
+        if choice is None or day is None or not choice.schedule.editable:
+            return await self.async_step_rrc_programs()
+        errors: dict[str, str] = {}
+        targets = [other for other in DAYS if other != day]
+        if user_input is not None:
+            selected = user_input.get("days")
+            chosen = [
+                other
+                for other in targets
+                if isinstance(selected, list) and other.lower() in selected
+            ]
+            if not chosen:
+                errors["days"] = "switch_program_day_required"
+            else:
+                week = copy_day(choice.schedule, day, chosen)
+                try:
+                    week_body(choice.schedule, week)
+                except ContractRejected as err:
+                    errors["base"] = _DAY_ERRORS.get(err.reason, "rrc_point_invalid")
+                except WriteValidationError:
+                    errors["base"] = "rrc_point_invalid"
+                else:
+                    if week == sorted_week(choice.schedule.points):
+                        errors["base"] = "switch_program_no_changes"
+                    else:
+                        self._rrc_week = week
+                        return await self._rrc_copy_confirm_form(choice)
+        return self.async_show_form(
+            step_id="rrc_copy",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("days"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[other.lower() for other in targets],
+                            translation_key="rrc_weekday",
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
+            description_placeholders={
+                **self._rrc_day_placeholders(choice),
+                "day": await self._rrc_day_name(day),
+            },
+            last_step=False,
+        )
+
+    async def _rrc_day_name(self, day: str) -> str:
+        selectors = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        return selectors.get(
+            f"component.{DOMAIN}.selector.rrc_weekday.options.{day.lower()}", day
+        )
+
+    async def _rrc_copy_confirm_form(
+        self, choice: ScheduleChoice, errors: dict[str, str] | None = None
+    ) -> ConfigFlowResult:
+        """The changed days before and after a copy."""
+        week = self._rrc_week or ()
+        before: list[str] = []
+        after: list[str] = []
+        emptied = False
+        for day in DAYS:
+            old = choice.schedule.day_points(day)
+            new = tuple(point for point in week if point.day == day)
+            if sorted_week(old) == new:
+                continue
+            emptied = emptied or not new
+            name = await self._rrc_day_name(day)
+            before.append(
+                f"**{name}:** " + (", ".join(_point_label(p) for p in old) or "∅")
+            )
+            after.append(
+                f"**{name}:** " + (", ".join(_point_label(p) for p in new) or "∅")
+            )
+        note = await self._rrc_notes(["empty_day"] if emptied else [])
+        return self.async_show_form(
+            step_id="rrc_copy_confirm",
+            data_schema=vol.Schema({}),
+            errors=errors or {},
+            description_placeholders={
+                "program": markdown_literal(choice.label),
+                "before": "\n\n".join(before),
+                "after": "\n\n".join(after),
+                "note": note,
+            },
+            last_step=True,
+        )
+
+    async def async_step_rrc_copy_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.3: send the whole week once; a refusal stays on this step."""
+        choice, week = self._rrc_choice, self._rrc_week
+        if choice is None or week is None:
+            return await self.async_step_rrc_programs()
+        if choice.coordinator not in (pointt_coordinators(self._entry) or ()):
+            return self.async_abort(reason="no_rrc_schedules")
+        if user_input is None:
+            return await self._rrc_copy_confirm_form(choice)
+        errors: dict[str, str] = {}
+        try:
+            await choice.coordinator.async_write_rrc_week(choice.resource, week)
+        except RateLimited:
+            errors["base"] = "write_rate_limited"
+        except AuthenticationError:
+            errors["base"] = "write_authentication_failed"
+        except ContractRejected as err:
+            errors["base"] = _DAY_ERRORS.get(
+                err.reason, _refused_error(choice.coordinator)
+            )
+        except WriteValidationError:
+            errors["base"] = _refused_error(choice.coordinator)
+        except WriteNotConfirmed:
+            errors["base"] = "rrc_not_confirmed"
+        except WriteBusy:
+            errors["base"] = "write_busy"
+        except WriteRefused:
+            errors["base"] = "switch_program_rejected"
+        except PointTError:
+            errors["base"] = "rrc_failed"
+        else:
+            self._rrc_choice = None
+            self._rrc_week = None
+            return await self.async_return_to_menu(
+                "init",
+                "rrc_schedule_saved",
+                {"program": markdown_literal(choice.label)},
+            )
+        return await self._rrc_copy_confirm_form(choice, errors)
 
     async def _rrc_notes(self, tokens: list[str]) -> str:
         """The notes of a change before it is sent (``selector.rrc_notes``),

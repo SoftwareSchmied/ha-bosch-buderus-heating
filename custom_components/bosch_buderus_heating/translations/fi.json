@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Näytä lämmitysaikaohjelma",
-        "description": "**{program}**\n\n**Maanantai:** {mo}\n\n**Tiistai:** {tu}\n\n**Keskiviikko:** {we}\n\n**Torstai:** {th}\n\n**Perjantai:** {fr}\n\n**Lauantai:** {sa}\n\n**Sunnuntai:** {su}\n\nValitse viikonpäivä. Ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. ∅ tarkoittaa, ettei kyseiselle päivälle ole tallennettu kytkentäpistettä. Muutokset vaikuttavat kaikkiin tätä aikaohjelmaa käyttäviin vyöhykkeisiin.",
         "data": {
           "day": "Viikonpäivä",
           "week_view": "Viikkonäkymä"

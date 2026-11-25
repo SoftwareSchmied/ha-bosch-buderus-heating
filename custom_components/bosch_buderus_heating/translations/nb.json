@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Vis tidsprogram for oppvarming",
-        "description": "**{program}**\n\n**Mandag:** {mo}\n\n**Tirsdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lørdag:** {sa}\n\n**Søndag:** {su}\n\nVelg en ukedag. Tidspunktene gjentas ukentlig i varmeanleggets lokale tid. ∅ betyr at det ikke er lagret noe koblingspunkt for den dagen. Endringer gjelder alle soner som bruker dette tidsprogrammet.",
         "data": {
           "day": "Ukedag",
           "week_view": "Ukevisning"

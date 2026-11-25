@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Prikaz časovnega programa ogrevanja",
-        "description": "**{program}**\n\n**Ponedeljek:** {mo}\n\n**Torek:** {tu}\n\n**Sreda:** {we}\n\n**Četrtek:** {th}\n\n**Petek:** {fr}\n\n**Sobota:** {sa}\n\n**Nedelja:** {su}\n\nIzberite dan v tednu. Časi se tedensko ponavljajo po lokalnem času ogrevalnega sistema. ∅ pomeni, da za ta dan ni shranjena nobena preklopna točka. Spremembe vplivajo na vsako cono, ki uporablja ta časovni program.",
         "data": {
           "day": "Dan v tednu",
           "week_view": "Tedenski pogled"

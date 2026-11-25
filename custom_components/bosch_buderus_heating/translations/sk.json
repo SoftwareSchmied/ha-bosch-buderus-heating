@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Zobrazenie vykurovacieho časového programu",
-        "description": "**{program}**\n\n**Pondelok:** {mo}\n\n**Utorok:** {tu}\n\n**Streda:** {we}\n\n**Štvrtok:** {th}\n\n**Piatok:** {fr}\n\n**Sobota:** {sa}\n\n**Nedeľa:** {su}\n\nVyberte deň v týždni. Časy sa opakujú každý týždeň v miestnom čase vykurovacieho systému. ∅ znamená, že pre daný deň nie je uložený žiadny spínací bod. Zmeny sa týkajú každej zóny, ktorá tento časový program používa.",
         "data": {
           "day": "Deň v týždni",
           "week_view": "Týždenný prehľad"

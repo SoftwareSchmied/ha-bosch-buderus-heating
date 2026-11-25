@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Prikaz vremenskog programa grijanja",
-        "description": "**{program}**\n\n**Ponedjeljak:** {mo}\n\n**Utorak:** {tu}\n\n**Srijeda:** {we}\n\n**Četvrtak:** {th}\n\n**Petak:** {fr}\n\n**Subota:** {sa}\n\n**Nedjelja:** {su}\n\nOdaberite dan u tjednu. Vremena se ponavljaju tjedno u lokalnom vremenu sustava grijanja. ∅ znači da za taj dan nije spremljena nijedna točka uklapanja. Promjene utječu na svaku zonu koja koristi ovaj vremenski program.",
         "data": {
           "day": "Dan u tjednu",
           "week_view": "Tjedni prikaz"

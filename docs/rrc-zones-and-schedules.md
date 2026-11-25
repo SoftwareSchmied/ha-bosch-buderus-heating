@@ -108,7 +108,11 @@ down to an empty day, like the app; what the controller does on a day without
 switch points is not confirmed (expected, untested). The day is then sent as
 `{"value": []}`, and an empty day or a week without any switch point can be
 filled again. Each change shows the day before and after and then sends the whole
-day once. Programs are not created, renamed or deleted. Empty, unsorted,
+day once. A day of a room controller heating schedule can be copied to other
+days; the whole week is sent once as `PUT /programs/pgN/week` (every point as
+`{d, t, Th}`, sorted, without `name`) and read back, like the app (expected,
+untested). The week is read fresh first, so a change made in the app to any
+day stops the copy. Programs are not created, renamed or deleted. Empty, unsorted,
 duplicate or extended formats remain unchanged. Supported readable formats can
 be viewed; unknown fields, a point key other than `d`,
 `t`, `Th` and `name`, or a `name` that is not a whole number prevent

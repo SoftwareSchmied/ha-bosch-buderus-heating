@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Ver programa horario de calefacción",
-        "description": "**{program}**\n\n**Lunes:** {mo}\n\n**Martes:** {tu}\n\n**Miércoles:** {we}\n\n**Jueves:** {th}\n\n**Viernes:** {fr}\n\n**Sábado:** {sa}\n\n**Domingo:** {su}\n\nElige un día de la semana. Las horas se repiten cada semana en la hora local de la instalación de calefacción. ∅ significa que no hay ningún punto de conmutación guardado para ese día. Los cambios afectan a todas las zonas que usan este programa horario.",
         "data": {
           "day": "Día de la semana",
           "week_view": "Vista semanal"

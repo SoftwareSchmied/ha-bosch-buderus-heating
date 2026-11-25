@@ -411,6 +411,90 @@ def day_change(
     return points
 
 
+def sorted_week(points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ...]:
+    """The points of a week by weekday (Monday first) and time."""
+    return tuple(
+        sorted(points, key=lambda point: (DAYS.index(point.day), point.minute))
+    )
+
+
+def copy_day(
+    schedule: Schedule, source: str, targets: Iterable[str]
+) -> tuple[SwitchPoint, ...]:
+    """P07.3: the week with the points of each target day replaced by those
+    of ``source``, like the app; an empty source day empties the targets."""
+    chosen = frozenset(targets)
+    if (
+        not schedule.editable
+        or source not in DAYS
+        or not chosen
+        or any(day not in DAYS or day == source for day in chosen)
+    ):
+        raise WriteValidationError("Unsupported RRC schedule change")
+    copied = schedule.day_points(source)
+    return sorted_week(
+        (
+            *(point for point in schedule.points if point.day not in chosen),
+            *(
+                SwitchPoint(day, point.minute, point.temperature)
+                for day in chosen
+                for point in copied
+            ),
+        )
+    )
+
+
+def week_body(schedule: Schedule, points: Iterable[SwitchPoint]) -> list[JsonValue]:
+    """P07.3: the whole week as ``{d, t, Th}``, sorted by day and time,
+    without ``name``; a point as read keeps its temperature as read.
+
+    The rules of a day hold for every day: at most
+    ``APP_MAX_POINTS_PER_DAY`` points on the 5-minute grid from 5 to 30 °C
+    in steps of 0.5, no two at the same time.
+    """
+    if not schedule.editable:
+        raise WriteValidationError("Unsupported RRC schedule change")
+    week = sorted_week(points)
+    read: dict[tuple[str, int, float], JsonValue] = {}
+    for position, item in enumerate(schedule.encode()):
+        point = schedule.points[position]
+        if isinstance(item, dict):
+            read[(point.day, point.minute, point.temperature)] = item.get("Th")
+    body: list[JsonValue] = []
+    for day in DAYS:
+        own = [point for point in week if point.day == day]
+        if len(own) > APP_MAX_POINTS_PER_DAY:
+            raise ContractRejected("rrc_point_limit")
+        minutes = [point.minute for point in own]
+        if len(set(minutes)) != len(minutes):
+            raise ContractRejected("rrc_point_duplicate")
+        for point in own:
+            if not _valid_point(point.minute, point.temperature):
+                raise WriteValidationError("Unsupported RRC schedule change")
+            body.append(
+                {
+                    "d": day,
+                    "t": point.minute,
+                    "Th": read.get(
+                        (day, point.minute, point.temperature), point.temperature
+                    ),
+                }
+            )
+    return body
+
+
+def week_shows(path: str, desired: Iterable[SwitchPoint]) -> Callable[[Resource], bool]:
+    """Whether a later reading of the week shows exactly ``desired``
+    (compared as ``(d, t, Th)``, in any order)."""
+    wanted = sorted_week(desired)
+
+    def shows(resource: Resource) -> bool:
+        parsed = parse_schedule(resource) if resource.path == path else None
+        return parsed is not None and sorted_week(parsed.points) == wanted
+
+    return shows
+
+
 def day_shows(
     path: str, day: str, desired: tuple[SwitchPoint, ...]
 ) -> Callable[[Resource], bool]:
@@ -621,6 +705,59 @@ class RrcProgramService:
             raise WriteValidationError("Unsupported RRC week")
         body = day_body(original, day, points)
         return await self._write_day(gateway_id, expected, original, day, body, on_sent)
+
+    async def write_week(
+        self,
+        gateway_id: str,
+        expected: Resource,
+        points: Iterable[SwitchPoint],
+        *,
+        on_sent: Callable[[], None] | None = None,
+    ) -> tuple[Resource, ...]:
+        """P07.3: write the whole week once (``PUT /programs/pgN/week``),
+        like the app when a day is copied to other days.
+
+        The week is read fresh and must still show what was shown, so a
+        change made in the app to any day is never overwritten. One PUT,
+        read-back of the week, never a second PUT.
+        """
+        original = parse_schedule(expected)
+        if original is None or WEEK.fullmatch(expected.path) is None:
+            raise WriteValidationError("Unsupported RRC week")
+        body = week_body(original, points)
+        shows = week_shows(expected.path, projection(body))
+        current_week = await self.client.get_resource(gateway_id, expected.path)
+        current = parse_schedule(current_week)
+        if (
+            current is None
+            or current_week.path != expected.path
+            or not current.editable
+            or current.points != original.points
+        ):
+            raise WriteValidationError("RRC schedule changed; reopen the schedule")
+        if shows(current_week):
+            return (current_week,)
+
+        async def preflight() -> None:
+            return None
+
+        async def send(_state: None) -> None:
+            try:
+                await self.client.put_resource_value(gateway_id, expected.path, body)
+            except ProtocolError:
+                # Accepted (2xx) with an answer that cannot be read: only the
+                # read-back tells whether the week was stored.
+                return
+
+        async def confirm(_state: None) -> tuple[Resource, ...] | None:
+            confirmed = await self.client.get_resource(gateway_id, expected.path)
+            return (confirmed,) if shows(confirmed) else None
+
+        return await _refused(
+            self._writer().async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        )
 
     async def _write_day(
         self,

@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Ver programa horário de aquecimento",
-        "description": "**{program}**\n\n**Segunda-feira:** {mo}\n\n**Terça-feira:** {tu}\n\n**Quarta-feira:** {we}\n\n**Quinta-feira:** {th}\n\n**Sexta-feira:** {fr}\n\n**Sábado:** {sa}\n\n**Domingo:** {su}\n\nEscolha um dia da semana. As horas repetem-se semanalmente na hora local do sistema de aquecimento. ∅ significa que não há nenhum ponto de comutação guardado para esse dia. As alterações afetam todas as zonas que utilizam este programa horário.",
         "data": {
           "day": "Dia da semana",
           "week_view": "Vista semanal"

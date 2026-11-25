@@ -365,7 +365,6 @@
       },
       "rrc_schedule": {
         "title": "Wyświetl program czasowy grzania",
-        "description": "**{program}**\n\n**Poniedziałek:** {mo}\n\n**Wtorek:** {tu}\n\n**Środa:** {we}\n\n**Czwartek:** {th}\n\n**Piątek:** {fr}\n\n**Sobota:** {sa}\n\n**Niedziela:** {su}\n\nWybierz dzień tygodnia. Godziny powtarzają się co tydzień w czasie lokalnym instalacji grzewczej. ∅ oznacza, że dla tego dnia nie zapisano punktu przełączenia. Zmiany dotyczą każdej strefy używającej tego programu czasowego.",
         "data": {
           "day": "Dzień tygodnia",
           "week_view": "Widok tygodniowy"

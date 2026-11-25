@@ -186,7 +186,10 @@ from .rrc_programs import (
     parse_schedule,
     projection,
     selection_shows,
+    week_body,
 )
+from .rrc_programs import SwitchPoint as RrcSwitchPoint
+from .rrc_programs import week_shows as rrc_week_shows
 from .rrc_write import (
     CORE_CONTRACT,
     RrcStructWrite,
@@ -2027,6 +2030,26 @@ class BoschBuderusDataUpdateCoordinator(
                 on_sent=lambda: self.note_rrc_write_sent(expected.path),
             ),
             late_check=day_shows(expected.path, day, desired),
+        )
+
+    async def async_write_rrc_week(
+        self, expected: Resource, points: tuple[RrcSwitchPoint, ...]
+    ) -> None:
+        """P07.3: write the whole week of an RRC heating program once (a day
+        copied to other days); see ``RrcProgramService.write_week``."""
+        schedule = parse_schedule(expected)
+        if WEEK.fullmatch(expected.path) is None or schedule is None:
+            raise WriteValidationError("Unsupported RRC schedule path")
+        desired = projection(week_body(schedule, points))
+        await self.async_run_rrc_operation(
+            expected.path,
+            lambda: self._rrc_program_service.write_week(
+                self.gateway.gateway_id,
+                expected,
+                points,
+                on_sent=lambda: self.note_rrc_write_sent(expected.path),
+            ),
+            late_check=rrc_week_shows(expected.path, desired),
         )
 
     async def async_write_rrc_dhw_program(

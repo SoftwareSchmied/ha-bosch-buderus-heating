@@ -376,10 +376,11 @@
       },
       "rrc_schedule": {
         "title": "Zeitprogramm ansehen",
-        "description": "**{program}**\n\n**Montag:** {mo}\n\n**Dienstag:** {tu}\n\n**Mittwoch:** {we}\n\n**Donnerstag:** {th}\n\n**Freitag:** {fr}\n\n**Samstag:** {sa}\n\n**Sonntag:** {su}\n\nWähle einen Wochentag. Die Zeiten gelten jede Woche in der Ortszeit der Heizungsanlage. ∅ bedeutet, dass an diesem Tag kein eigener Schaltpunkt gespeichert ist. Änderungen gelten für alle Zonen, die dieses Programm verwenden.",
+        "description": "**{program}**\n\n**Montag:** {mo}\n\n**Dienstag:** {tu}\n\n**Mittwoch:** {we}\n\n**Donnerstag:** {th}\n\n**Freitag:** {fr}\n\n**Samstag:** {sa}\n\n**Sonntag:** {su}\n\nWähle einen Wochentag und was geschehen soll: seine Schaltpunkte bearbeiten oder auf andere Tage kopieren. Die Zeiten gelten jede Woche in der Ortszeit der Heizungsanlage. ∅ bedeutet, dass an diesem Tag kein eigener Schaltpunkt gespeichert ist. Änderungen gelten für alle Zonen, die dieses Programm verwenden.",
         "data": {
           "day": "Wochentag",
-          "week_view": "Wochenansicht"
+          "week_view": "Wochenansicht",
+          "action": "Aktion"
         }
       },
       "rrc_readonly": {
@@ -415,6 +416,17 @@
         "data": {
           "points": "Schaltpunkte"
         }
+      },
+      "rrc_copy": {
+        "title": "Tag kopieren",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nWähle die Tage, die die Schaltpunkte von {day} bekommen; ihre eigenen Schaltpunkte werden ersetzt. Als Nächstes werden die geänderten Tage vorher und nachher gezeigt; vorher wird nichts gesendet.",
+        "data": {
+          "days": "Tage"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Kopierte Tage speichern",
+        "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}"
       },
       "switch_programs": {
         "title": "Zeitprogramm auswählen",
@@ -963,6 +975,10 @@
       "result_rrc_program_saved": {
         "title": "Ergebnis",
         "description": "Der Schaltpunkt wurde gespeichert und durch Zurücklesen bestätigt."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Ergebnis",
+        "description": "Das Zeitprogramm {program} wurde gespeichert und durch Zurücklesen bestätigt."
       },
       "result_switch_program_saved": {
         "title": "Ergebnis",
@@ -2230,6 +2246,12 @@
       "options": {
         "add": "Schaltpunkt hinzufügen",
         "delete": "Mehrere Schaltpunkte löschen"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Tag bearbeiten",
+        "copy": "Tag auf andere Tage kopieren"
       }
     },
     "rrc_notes": {

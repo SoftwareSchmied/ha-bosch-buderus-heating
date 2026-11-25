@@ -20,6 +20,7 @@ from tests.helpers.options_menu import connection_choice
 from tests.test_local_enrollment import journal as journal
 from tests.test_local_flow import submit, supported
 from tests.test_local_setup import registered
+from tests.test_translations import pending_translations
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 
@@ -35,7 +36,13 @@ def _steps(path: Path) -> dict:
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
 def test_every_outcome_has_a_page_in_every_language(path: Path) -> None:
     steps = _steps(path)
+    # A page whose texts wait for the translation step is only in the
+    # source, English and German (tests/translation_pending).
+    pending, _texts = pending_translations()
     for reason in RESULT_REASONS:
+        key = f"options.step.{RESULT_PREFIX}{reason}.description"
+        if path.stem not in ("strings", "en", "de") and key in pending:
+            continue
         page = steps[RESULT_PREFIX + reason]
         assert page["title"].strip() and page["description"].strip(), reason
         assert set(page) == {"title", "description"}, reason
@@ -265,6 +272,8 @@ def test_variants_of_intermediate_forms_say_next() -> None:
         "local_tokens_remove",
         "local_tokens_remove_none",
     }
+    # The confirmation that copies a room controller day ends the dialog.
+    others.add("rrc_copy_confirm")
     variants = {
         step
         for step in strings["options"]["step"]
