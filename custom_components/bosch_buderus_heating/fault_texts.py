@@ -417,7 +417,8 @@ WATER_HEATER: Final[Mapping[str, Texts]] = MappingProxyType(
         "C2": _FLUE_BLOCKED,
         "C3": _texts("Circulation pump disconnected", "Zirkulationspumpe getrennt"),
         "C5": _texts(
-            "Water bypass valve not connected", "Bypass-Wasserventil nicht angeschlossen"
+            "Water bypass valve not connected",
+            "Bypass-Wasserventil nicht angeschlossen",
         ),
         "C7": _texts("Fan not working", "Gebläse arbeitet nicht"),
         "C8": _texts("Main water valve disconnected", "Hauptwasserventil getrennt"),
