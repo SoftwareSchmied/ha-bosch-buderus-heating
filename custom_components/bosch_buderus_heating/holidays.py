@@ -311,14 +311,29 @@ def parse_holiday_state(
     )
 
 
-def parse_confirmed_holiday_list(
+@dataclass(frozen=True, slots=True)
+class ConfirmedHolidayList:
+    """A complete holiday list: its readable periods and every row's ID."""
+
+    periods: tuple[HolidayPeriod, ...]
+    # P08.4: also the IDs of rows that cannot be read; such a row is kept as
+    # it is and cannot be changed here.
+    identifiers: frozenset[int]
+
+
+def parse_confirmed_holiday_rows(
     resource: Resource,
     resources: Mapping[str, Resource],
     *,
     fallback_timezone: tzinfo,
     timezones: Mapping[str, tzinfo | None] | None = None,
-) -> tuple[HolidayPeriod, ...] | None:
-    """Require a complete explicit list before confirming a calendar mutation."""
+) -> ConfirmedHolidayList | None:
+    """Require a complete explicit list before confirming a calendar mutation.
+
+    Every row needs its own numeric ID; a row without one, a repeated ID or
+    more than 64 rows make the list unusable. A row with an ID whose dates
+    cannot be read stays out of the periods but keeps its ID (P08.4).
+    """
     if resource.path != HOLIDAY_LIST_PATH:
         return None
     if resource.has_value and isinstance(resource.value, list):
@@ -336,14 +351,38 @@ def parse_confirmed_holiday_list(
     for row in rows:
         if not isinstance(row, dict):
             return None
-        period = _parse_period(row, timezone, codec, timezones)
-        if period is None or (identifier := holiday_period_id(period)) is None:
-            return None
-        if identifier in seen:
+        identifier = _row_id(row)
+        if identifier is None or identifier in seen:
             return None
         seen.add(identifier)
-        periods.append(period)
-    return tuple(periods)
+        period = _parse_period(row, timezone, codec, timezones)
+        if period is not None and holiday_period_id(period) == identifier:
+            periods.append(period)
+    return ConfirmedHolidayList(tuple(periods), frozenset(seen))
+
+
+def parse_confirmed_holiday_list(
+    resource: Resource,
+    resources: Mapping[str, Resource],
+    *,
+    fallback_timezone: tzinfo,
+    timezones: Mapping[str, tzinfo | None] | None = None,
+) -> tuple[HolidayPeriod, ...] | None:
+    """The readable periods of a complete list (``parse_confirmed_holiday_rows``)."""
+    rows = parse_confirmed_holiday_rows(
+        resource, resources, fallback_timezone=fallback_timezone, timezones=timezones
+    )
+    return rows.periods if rows is not None else None
+
+
+def _row_id(row: Mapping[str, JsonValue]) -> int | None:
+    """The bounded numeric ID of one list row, read like a period's ID."""
+    normalized = {_normalize_key(key): value for key, value in row.items()}
+    identifier = _identifier_text(_find_value(normalized, _ID_KEYS))
+    if identifier is None or not identifier.isdecimal():
+        return None
+    value = int(identifier)
+    return value if 0 <= value <= _MAX_HOLIDAY_ID else None
 
 
 def parse_holiday_write_configuration(

@@ -17,6 +17,7 @@ from .holiday_timezones import async_resolve_holiday_timezones
 from .holidays import (
     HOLIDAY_LIST_PATH,
     HOLIDAY_TIMEZONE_PATH,
+    ConfirmedHolidayList,
     HolidayPeriod,
     HolidayWriteConfiguration,
     HolidayWriteValues,
@@ -24,6 +25,7 @@ from .holidays import (
     holiday_period_id,
     is_holiday_resource_path,
     parse_confirmed_holiday_list,
+    parse_confirmed_holiday_rows,
     parse_holiday_state,
     parse_holiday_write_configuration,
 )
@@ -175,27 +177,21 @@ class HolidayWriteService:
             self._timezones = await async_resolve_holiday_timezones(
                 current_resources, self._timezones
             )
-            periods = parse_confirmed_holiday_list(
+            rows = parse_confirmed_holiday_rows(
                 current,
                 current_resources,
                 fallback_timezone=fallback_timezone,
                 timezones=self._timezones,
             )
-            if periods is None:
+            if rows is None:
                 raise WriteValidationError(
                     "Current holiday list is incomplete or invalid"
                 )
-            if any(_same_creation(period, values) for period in periods):
+            if any(_same_creation(period, values) for period in rows.periods):
                 raise HolidayAlreadyExists(current)
-            pending = _PendingCreation(
-                values,
-                frozenset(
-                    identifier
-                    for period in periods
-                    if (identifier := holiday_period_id(period)) is not None
-                ),
-                self._clock(),
-            )
+            # P08.4: an unreadable row's ID counts too: the new holiday must
+            # appear under an ID that no row had before.
+            pending = _PendingCreation(values, rows.identifiers, self._clock())
             # D25: refused before sending when the time left is too short.
             ensure_send_window(self._read_back_seconds())
             # Record before POST: cancellation or a lost response must not cause
@@ -223,12 +219,12 @@ class HolidayWriteService:
         attempted = pending.values
         previous_ids = pending.previous_ids
 
-        def confirmed(periods: tuple[HolidayPeriod, ...]) -> bool:
+        def confirmed(rows: ConfirmedHolidayList) -> bool:
             return any(
                 (identifier := holiday_period_id(period)) is not None
                 and identifier not in previous_ids
                 and _period_matches_values(period, attempted)
-                for period in periods
+                for period in rows.periods
             )
 
         def candidate(periods: tuple[HolidayPeriod, ...]) -> HolidayPeriod | None:
@@ -328,14 +324,13 @@ class HolidayWriteService:
             value=[{"id": holiday_id, **values.as_payload()}],
             has_value=True,
         )
-        if (
-            parse_confirmed_holiday_list(
-                merged_resource,
-                resources,
-                fallback_timezone=fallback_timezone,
-                timezones=self._timezones,
-            )
-            is None
+        # The changed row must still read as a holiday; an unreadable row
+        # would keep its ID only (P08.4).
+        if not parse_confirmed_holiday_list(
+            merged_resource,
+            resources,
+            fallback_timezone=fallback_timezone,
+            timezones=self._timezones,
         ):
             raise WriteValidationError("Updated holiday no longer has a valid timespan")
         ensure_send_window(self._read_back_seconds())
@@ -344,12 +339,12 @@ class HolidayWriteService:
                 gateway_id, holiday_id, values.as_payload()
             )
 
-        def confirmed(periods: tuple[HolidayPeriod, ...]) -> bool:
+        def confirmed(rows: ConfirmedHolidayList) -> bool:
             return any(
                 period.source_path == "/holidayMode"
                 and holiday_period_id(period) == holiday_id
                 and _period_matches_values(period, values)
-                for period in periods
+                for period in rows.periods
             )
 
         return await self._async_confirm(
@@ -400,8 +395,9 @@ class HolidayWriteService:
         with suppress(RequestTimeout, ServiceUnavailable):
             await self._client.delete_holiday_period(gateway_id, holiday_id)
 
-        def confirmed(periods: tuple[HolidayPeriod, ...]) -> bool:
-            return all(holiday_period_id(period) != holiday_id for period in periods)
+        def confirmed(rows: ConfirmedHolidayList) -> bool:
+            # P08.4: a row that became unreadable under this ID is not gone.
+            return holiday_id not in rows.identifiers
 
         return await self._async_confirm(
             gateway_id,
@@ -437,7 +433,7 @@ class HolidayWriteService:
         self,
         gateway_id: str,
         resources: Mapping[str, Resource],
-        confirmed: Callable[[tuple[HolidayPeriod, ...]], bool],
+        confirmed: Callable[[ConfirmedHolidayList], bool],
         *,
         fallback_timezone: tzinfo,
         candidate: Callable[[tuple[HolidayPeriod, ...]], HolidayPeriod | None]
@@ -461,16 +457,16 @@ class HolidayWriteService:
             self._timezones = await async_resolve_holiday_timezones(
                 current, self._timezones
             )
-            periods = parse_confirmed_holiday_list(
+            rows = parse_confirmed_holiday_rows(
                 holiday_list,
                 current,
                 fallback_timezone=fallback_timezone,
                 timezones=self._timezones,
             )
-            if periods is not None:
+            if rows is not None:
                 latest = holiday_list
-                actual = candidate(periods) if candidate is not None else None
-                if confirmed(periods):
+                actual = candidate(rows.periods) if candidate is not None else None
+                if confirmed(rows):
                     return holiday_list
         expected_period: HolidayPeriod | None = None
         if actual is not None and requested is not None:
