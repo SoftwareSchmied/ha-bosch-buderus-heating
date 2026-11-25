@@ -1,8 +1,12 @@
-"""The extra hot water duration of a KM200 reports limits in 1/15 minutes.
+"""The extra hot water duration: unclear scales and full hours.
 
-Issue 602 of another project: 225 to 960 "mins" (15 minutes = 225, one hour =
-900). The scale is not confirmed, so the control is created disabled and no
-conversion is guessed.
+A KM200 may report limits in 1/15 minutes: 225 to 960 "mins" (15 minutes =
+225, one hour = 900). The scale is not confirmed, so the control is created
+disabled and no conversion is guessed.
+
+P09.2: from a shortest duration of one hour on, and with the controller
+HMI800 HP Light, the duration is set in full hours, from the first to the
+last full hour within the limits.
 """
 
 from __future__ import annotations
@@ -10,12 +14,22 @@ from __future__ import annotations
 import pytest
 
 from custom_components.bosch_buderus_heating.charge_duration import (
+    FULL_HOURS,
+    full_hours,
+    full_hours_check,
+    hour_bounds,
     scale_is_unclear,
 )
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
+)
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.writes import (
+    CHARGE_DURATION_POLICY,
+    ControlContext,
+    assess_control,
 )
 
 PATH = "/dhwCircuits/dhw1/chargeDuration"
@@ -36,12 +50,33 @@ def _duration(minimum: float, maximum: float, unit: str = "mins") -> Resource:
     )
 
 
+HMI800 = ControlContext(icom=True, hmi800_hp_light=True)
+
+
+def _info(*ids: str) -> Resource:
+    return parse_resource(
+        {
+            "id": "/system/info",
+            "type": "systeminfo",
+            "values": [{"Id": item, "Tok": "1"} for item in ids],
+        }
+    )
+
+
 def _enabled(resource: Resource) -> bool:
     (description,) = build_number_descriptions({resource.path: resource})
     assert description.translation_key == "extra_hot_water_duration"
-    # The limits stay the ones the gateway reports, nothing is converted.
-    assert description.native_min_value == resource.metadata.minimum
-    assert description.native_max_value == resource.metadata.maximum
+    # The limits are the ones the gateway reports, nothing is converted; in
+    # full hours the first and the last full hour within them.
+    bounds = hour_bounds(resource.metadata)
+    if full_hours(resource.path, resource.metadata):
+        assert bounds is not None
+        assert description.native_min_value == bounds[0]
+        assert description.native_max_value == bounds[1]
+        assert description.native_step == 60
+    else:
+        assert description.native_min_value == resource.metadata.minimum
+        assert description.native_max_value == resource.metadata.maximum
     return bool(description.entity_registry_enabled_default)
 
 
@@ -69,3 +104,84 @@ def test_ordinary_limits_keep_the_control_enabled(
 def test_only_the_charge_duration_is_judged() -> None:
     metadata = _duration(225, 960).metadata
     assert not scale_is_unclear("/dhwCircuits/dhw1/singleChargeSetpoint", metadata)
+
+
+@pytest.mark.parametrize(
+    ("minimum", "maximum", "step", "low", "high"),
+    [
+        # The K40: 60 to 2880 minutes, in full hours.
+        (60, 2880, 60, 60, 2880),
+        (60, 2870, 60, 60, 2820),
+        (61, 239, 60, 120, 180),
+        (119, 960, 60, 120, 960),
+        # An unclear scale keeps the hours (and stays disabled).
+        (225, 960, 60, 240, 960),
+        # Below one hour: 15-minute steps as before (K30, iCom).
+        (59, 240, 15, 59, 240),
+        (15, 240, 15, 15, 240),
+        (15, 2880, 15, 15, 2880),
+        # No full hour within the limits: the limits as reported.
+        (61, 119, 15, 61, 119),
+    ],
+)
+def test_full_hours_from_a_shortest_duration_of_one_hour(
+    minimum: float, maximum: float, step: float, low: float, high: float
+) -> None:
+    resource = _duration(minimum, maximum)
+    assessment = assess_control(resource)
+    assert assessment.eligible and assessment.policy is CHARGE_DURATION_POLICY
+    assert (assessment.ui_step, assessment.minimum, assessment.maximum) == (
+        step,
+        low,
+        high,
+    )
+    (description,) = build_number_descriptions({PATH: resource})
+    assert description.native_step == step
+    assert (description.native_min_value, description.native_max_value) == (low, high)
+
+
+def test_a_hmi800_hp_light_sets_full_hours_from_its_context() -> None:
+    """F-20: with the controller HMI800 HP Light (its context), 15 to 2880
+    minutes become 60 to 2880 in full hours; without it 15-minute steps."""
+    resource = _duration(15, 2880)
+    hours = assess_control(resource, HMI800)
+    assert (hours.ui_step, hours.minimum, hours.maximum) == (60, 60, 2880)
+    (description,) = build_number_descriptions({PATH: resource}, HMI800)
+    assert (description.native_step, description.native_min_value) == (60, 60)
+    plain = assess_control(resource, ControlContext(icom=True))
+    assert (plain.ui_step, plain.minimum) == (15, 15)
+
+
+@pytest.mark.parametrize("unit", ["h", "s"])
+def test_full_hours_only_for_a_duration_in_minutes(unit: str) -> None:
+    resource = _duration(1, 48, unit)
+    assert not full_hours(PATH, resource.metadata, hmi800_hp_light=True)
+    assert assess_control(resource, HMI800).ui_step == 15
+
+
+def test_the_write_check_refuses_a_value_off_the_full_hours() -> None:
+    k40 = _duration(60, 2880)
+    assert CHARGE_DURATION_POLICY.value_check is full_hours_check
+    assert full_hours_check(k40, 120, {}) is None
+    assert full_hours_check(k40, 75, {}) == FULL_HOURS
+    assert full_hours_check(k40, 90.0, {}) == FULL_HOURS
+    icom = _duration(15, 2880)
+    assert full_hours_check(icom, 75, {}) is None
+    # The component list of the write names a HMI800 HP Light.
+    assert full_hours_check(icom, 90, {"/system/info": _info("189", "240")}) == (
+        FULL_HOURS
+    )
+    assert full_hours_check(icom, 60, {"/system/info": _info("189", "240")}) is None
+    # Another controller, or no component list: only the limits decide.
+    assert full_hours_check(icom, 90, {"/system/info": _info("189")}) is None
+    assert full_hours_check(icom, 90, {}) is None
+    # Not a number: left to the other checks.
+    assert full_hours_check(k40, "75", {}) is None
+    assert full_hours_check(k40, True, {}) is None
+
+
+def test_only_the_charge_duration_has_full_hours() -> None:
+    metadata = _duration(60, 2880).metadata
+    assert full_hours(PATH, metadata)
+    assert not full_hours("/dhwCircuits/dhw1/singleChargeSetpoint", metadata)
+    assert hour_bounds(ResourceMetadata(minimum=None, maximum=60)) is None

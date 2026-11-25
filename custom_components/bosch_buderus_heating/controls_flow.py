@@ -227,6 +227,7 @@ _REJECTED_ERRORS = {
     "rrc_curve_order": "controls_curve_order",
     "rrc_weather_control_off": "controls_weather_control_off",
     "rrc_extra_dhw_duration_zero": "controls_extra_dhw_duration_zero",
+    "extra_hot_water_full_hours": "extra_hot_water_full_hours",
 }
 
 

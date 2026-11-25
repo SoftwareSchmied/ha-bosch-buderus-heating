@@ -11,6 +11,7 @@ from functools import lru_cache
 from types import MappingProxyType
 
 from . import (
+    charge_duration,
     circuit_controls,
     hc_controls_extra,
     hybrid_controls,
@@ -215,6 +216,15 @@ POOL_SETPOINT_POLICY = NumberWritePolicy(
 )
 # The value that ends a temporary setpoint of a heating circuit.
 TEMPORARY_SETPOINT_CLEAR_VALUE = -1.0
+# The extra hot water duration: 15-minute steps, full hours where the
+# shortest duration is an hour or more or with a HMI800 HP Light (P09.2,
+# ``charge_duration``).
+CHARGE_DURATION_POLICY = NumberWritePolicy(
+    r"^/dhwCircuits/[^/]+/chargeDuration$",
+    "mins",
+    15,
+    value_check=charge_duration.full_hours_check,
+)
 
 
 def _temporary_setpoint_cleared(read: object, requested: JsonScalar) -> bool:
@@ -331,7 +341,7 @@ NUMBER_WRITE_POLICIES = (
     ),
     # The heating and setback levels, with the level rules of the circuit.
     circuit_controls.HEATING_LEVEL_POLICY,
-    NumberWritePolicy(r"^/dhwCircuits/[^/]+/chargeDuration$", "mins", 15),
+    CHARGE_DURATION_POLICY,
     NumberWritePolicy(
         r"^/dhwCircuits/[^/]+/(?:singleChargeSetpoint|temperatureLevels/(?:eco|high|low))$",
         "C",
@@ -1203,6 +1213,10 @@ def assess_control(
         )
     if isinstance(policy, NumberWritePolicy):
         number_policy = policy
+        if number_policy is CHARGE_DURATION_POLICY and (
+            hours := _full_hour_assessment(resource, context)
+        ):
+            return hours
         return ControlAssessment(
             number_policy,
             schema_issue
@@ -1233,6 +1247,33 @@ def assess_control(
             ),
         )
     return ControlAssessment(None, "no_scalar_control_policy")
+
+
+def _full_hour_assessment(
+    resource: Resource, context: ControlContext | None
+) -> ControlAssessment | None:
+    """P09.2: the extra hot water duration in full hours, from the first to
+    the last full hour within the limits; None where 15-minute steps stay."""
+    metadata = resource.metadata
+    if not charge_duration.full_hours(
+        resource.path, metadata, hmi800_hp_light=_context(context).hmi800_hp_light
+    ):
+        return None
+    bounds = charge_duration.hour_bounds(metadata)
+    assert bounds is not None  # ``full_hours`` needs a full hour within
+    return ControlAssessment(
+        CHARGE_DURATION_POLICY,
+        _contract_availability_issue(resource, CHARGE_DURATION_POLICY)
+        or _number_rejection_reason(resource, CHARGE_DURATION_POLICY),
+        writable=metadata.writable,
+        minimum=bounds[0],
+        maximum=bounds[1],
+        unit=metadata.unit,
+        ui_step=charge_duration.FULL_HOUR,
+        current_value_issue=_number_value_rejection_reason(
+            resource, resource.value if resource.has_value else None
+        ),
+    )
 
 
 # The enum policies in the order ``assess_control`` tries them.

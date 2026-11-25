@@ -1,0 +1,8 @@
+{
+  "package": "P09",
+  "keys": [
+    "options.error.extra_hot_water_full_hours",
+    "exceptions.extra_hot_water_full_hours.message"
+  ],
+  "texts": []
+}

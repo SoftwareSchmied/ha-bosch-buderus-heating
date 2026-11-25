@@ -168,8 +168,14 @@ def build_number_descriptions(
                 name=name,
                 resource_path=resource.path,
                 write_policy=policy,
-                native_min_value=display_minimum(policy, minimum, assessment.ui_step),
-                native_max_value=maximum,
+                native_min_value=display_minimum(
+                    policy,
+                    minimum if assessment.minimum is None else assessment.minimum,
+                    assessment.ui_step,
+                ),
+                native_max_value=maximum
+                if assessment.maximum is None
+                else assessment.maximum,
                 native_step=assessment.ui_step,
                 native_unit_of_measurement=unit,
                 device_class=policy_device_class(policy, unit),
@@ -280,7 +286,10 @@ class BoschBuderusNumber(
     def native_min_value(self) -> float:
         snapshot = self._snapshot
         if snapshot is not None and (policy := self._policy(snapshot.resource)):
-            minimum = snapshot.resource.metadata.minimum
+            # The limits of the control (full hours of a duration, P09.2).
+            minimum = assess_control(
+                snapshot.resource, context_of(self.coordinator)
+            ).minimum
             if minimum is not None:
                 return display_minimum(policy, minimum, self.native_step)
         return super().native_min_value
@@ -289,7 +298,9 @@ class BoschBuderusNumber(
     def native_max_value(self) -> float:
         snapshot = self._snapshot
         if snapshot is not None and self._policy(snapshot.resource):
-            maximum = snapshot.resource.metadata.maximum
+            maximum = assess_control(
+                snapshot.resource, context_of(self.coordinator)
+            ).maximum
             if maximum is not None:
                 return maximum
         return super().native_max_value

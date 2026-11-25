@@ -620,6 +620,45 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/dhwCircuits/dhw[12]/activeSwitchProgram"),),
         "iCom reads the active hot water program of each circuit once.",
     ),
+    # P09.2 (U-22 a): the K40 (60 to 2880 minutes) sets the extra hot water
+    # duration in full hours; only the step changes, its limits stay.
+    GoldenException(
+        "P09.2",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:chargeDuration:control",
+                name="step",
+                before=15,
+                after=60,
+            ),
+        ),
+        "Extra hot water is set in full hours.",
+    ),
+    # P09.2 (F-20): with the HMI800 HP Light the duration (15 to 2880
+    # minutes) is set in full hours from the first full hour on.
+    GoldenException(
+        "P09.2",
+        frozenset({"icom_gateway_hmi800_hp_light"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:chargeDuration:control",
+                name="step",
+                before=15,
+                after=60,
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:chargeDuration:control",
+                name="min",
+                before=15,
+                after=60,
+            ),
+        ),
+        "The HMI800 HP Light sets extra hot water in full hours.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
@@ -2559,6 +2598,43 @@ def test_the_example_of_the_docstring_on_the_k40_golden_files() -> None:
             assert differences(name, golden, changed) == [
                 f"attribute changed: number {entity}: step"
             ], name
+
+
+def test_the_full_hours_rows_cover_the_duration_step_only() -> None:
+    """P09.2 (U-22 a): on the K40 only the step of the extra hot water
+    duration, 15 -> 60, on the three cloud plants; on the HMI800 fixture the
+    step and the minimum. Its limits on the K40 stay forbidden."""
+    rows = [row for row in NAMED_EXCEPTIONS if row.entry == "P09.2"]
+    assert len(rows) == 2
+    k40, hmi800 = rows
+    assert k40.plants == frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"})
+    assert hmi800.plants == frozenset({REMOVABLE_PLANT})
+    entity = r"gateway-one:dhwCircuits:dhw1:chargeDuration:control"
+    assert k40.allows == (
+        Allow("changed_attribute", entity, name="step", before=15, after=60),
+    )
+    assert {(allow.name, allow.before, allow.after) for allow in hmi800.allows} == {
+        ("step", 15, 60),
+        ("min", 15, 60),
+    }
+    base = _small()
+    small = r"gw:dhw1:chargeDuration:control"
+    k40_row = replace(k40, allows=(replace(k40.allows[0], pattern=small),))
+    with _named(k40_row):
+        assert differences("k40_own_cloud", base, _step(60)) == []
+        wrong = _step(60)
+        wrong["states"][_DURATION]["attributes"]["min"] = 15.0
+        assert differences("k40_own_cloud", base, wrong) == [
+            f"attribute changed: {_DURATION}: min"
+        ]
+        wrong = _step(60)
+        wrong["states"][_DURATION]["attributes"]["max"] = 2820.0
+        assert differences("k40_own_cloud", base, wrong) == [
+            f"new attributes: {_DURATION}: max"
+        ]
+        assert differences("k40_local_view", base, _step(60)) == [
+            f"attribute changed: {_DURATION}: step"
+        ]
 
 
 def test_only_the_hmi800_plant_loses_its_three_controls() -> None:
