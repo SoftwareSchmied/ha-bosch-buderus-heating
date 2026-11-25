@@ -3738,6 +3738,14 @@
           "active_off": "Aktiv (aus)",
           "active_low": "Aktiv (reduziert)"
         }
+      },
+      "power_constraint_domain": {
+        "name": "Leistungsbegrenzung",
+        "state": {
+          "power_elec_limitation": "Elektrische Leistungsbegrenzung",
+          "power_guard": "Leistungswächter",
+          "power_peak_shaving": "Lastspitzenkappung"
+        }
       }
     },
     "binary_sensor": {

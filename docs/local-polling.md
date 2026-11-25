@@ -16,6 +16,11 @@ such as battery level and names; descriptive system metadata uses an hour;
 static identifiers and the installation date signals use a day.
 The signal directory uses 900 seconds and participates in initial discovery.
 History and administration require explicit requests.
+The eight domains a power limitation affects
+(`/system/powerConstraints/affectedDomain/…`) are live values; since 0.9.3
+four of them have sensors of their own, created disabled (see
+[readings only the local access provides](entities.md#readings-only-the-local-access-provides)).
+No further request is made for them.
 
 The configured live interval accepts 60 through 900 seconds in 60-second steps.
 Each periodic class uses the larger of its own interval and that setting.

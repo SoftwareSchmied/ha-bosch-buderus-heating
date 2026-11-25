@@ -131,6 +131,10 @@ class LocalOnlyDefinition:
     # A generic signal that is an on/off state whatever form its answer
     # takes: never a number, a unit or a temperature.
     flag_only: bool = False
+    # A state outside the reviewed and the declared ones is shown as
+    # reported (an option of its own); camel case words are joined with
+    # "_", as in the reviewed states.
+    reported_states: bool = False
 
 
 def _define(
@@ -144,6 +148,7 @@ def _define(
     options: tuple[str, ...] = (),
     counter: bool = False,
     flag_only: bool = False,
+    reported_states: bool = False,
 ) -> LocalOnlyDefinition:
     return LocalOnlyDefinition(
         re.compile(pattern),
@@ -155,10 +160,12 @@ def _define(
         options,
         counter=counter,
         flag_only=flag_only,
+        reported_states=reported_states,
     )
 
 
 _FLAG_OPTIONS = ("on", "off")
+POWER_CONSTRAINT_STATES = ("power_elec_limitation", "power_guard", "power_peak_shaving")
 SMART_GRID_MODES = ("blocked", "normal", "preferred", "forced")
 _SMART_GRID_OPTIONS = (*SMART_GRID_MODES, "not_used")
 # LOE-3: the numbers of a smart grid mode without a state map, as the
@@ -1297,6 +1304,54 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         translation_key="pv_contact_state",
         options=("active", "inactive"),
     ),
+    # Which parts a power limitation affects: four of the eight domains the
+    # controller reports. Only the three limitation states are translated;
+    # any other state is shown as reported. Disabled by default.
+    *(
+        _define(
+            f"/system/powerConstraints/affectedDomain/{domain}",
+            f"power_constraint_{key}",
+            STATE,
+            names,
+            translation_key="power_constraint_domain",
+            options=POWER_CONSTRAINT_STATES,
+            reported_states=True,
+        )
+        for domain, key, names in (
+            (
+                "additionalHeaterCh",
+                "additional_heater_ch",
+                (
+                    "Leistungsbegrenzung: Zuheizer Heizung",
+                    "Power limitation: auxiliary heater heating",
+                ),
+            ),
+            (
+                "additionalHeaterDhwTank",
+                "additional_heater_dhw_tank",
+                (
+                    "Leistungsbegrenzung: Zuheizer Warmwasserspeicher",
+                    "Power limitation: auxiliary heater hot water tank",
+                ),
+            ),
+            (
+                "additionalHeaterPrimaryCircuit",
+                "additional_heater_primary_circuit",
+                (
+                    "Leistungsbegrenzung: Zuheizer Primärkreis",
+                    "Power limitation: auxiliary heater primary circuit",
+                ),
+            ),
+            (
+                "refrigerantCircuit",
+                "refrigerant_circuit",
+                (
+                    "Leistungsbegrenzung: Kältekreis",
+                    "Power limitation: refrigerant circuit",
+                ),
+            ),
+        )
+    ),
     # The refrigerant circuit temperatures. Since 0.9.0-alpha.6 the ones a
     # hydraulic view of the heat pump shows are enabled (hot gas TR6, liquid
     # line heating TR3, high and low pressure JR1/JR0, suction line TR5); the
@@ -2027,6 +2082,15 @@ def state_options(
     declared = _declared(observation.declared if observation is not None else ())
     if definition.kind == STATE and observation is not None:
         declared = (*declared, *_declared(observation.state_names))
+    if definition.reported_states and observation is not None:
+        declared = _declared(
+            (
+                *observation.declared,
+                *observation.state_names,
+                *_reported(observation),
+            ),
+            camel=True,
+        )
     if definition.kind == MODE:
         names = _declared(observation.state_names if observation is not None else ())
         declared = tuple(_SMART_GRID_NAMES.get(name, name) for name in names)
@@ -2054,10 +2118,36 @@ def _state_key(value: str) -> str | None:
     return key if 0 < len(key) <= _MAX_STATE_LENGTH else None
 
 
-def _declared(values: Iterable[object]) -> tuple[str, ...]:
+def _declared(values: Iterable[object], *, camel: bool = False) -> tuple[str, ...]:
     """C5: declared states as option keys, deduplicated and bounded."""
-    keys = (state_key(item) for item in values)
+    keys = (state_key(_camel_words(item) if camel else item) for item in values)
     return tuple(dict.fromkeys(key for key in keys if key is not None))[:_MAX_STATES]
+
+
+_CAMEL_BOUNDARY = re.compile(r"(?<=[a-z0-9])(?=[A-Z])")
+
+
+def _camel_words(value: object) -> object:
+    """``powerGuard`` as ``power_Guard`` (a state key then casefolds it)."""
+    return _CAMEL_BOUNDARY.sub("_", value) if isinstance(value, str) else value
+
+
+def _definition_state_key(definition: LocalOnlyDefinition, value: object) -> str | None:
+    """The state key of a value, camel case words joined for a definition
+    that shows its states as reported."""
+    return state_key(_camel_words(value) if definition.reported_states else value)
+
+
+def _reported(observation: Observation) -> tuple[str, ...]:
+    """The current text of a valid reading, as a state of its own."""
+    value = observation.value
+    if (
+        observation.status is ValueStatus.VALID
+        and not observation.parts
+        and isinstance(value, str)
+    ):
+        return (value,)
+    return ()
 
 
 def flag_state(value: object) -> str | None:
@@ -2132,7 +2222,7 @@ def native_value(
         return _flag_of(definition, observation.matched[0])
     if definition.kind == STATE and observation.matched:
         # C7-2: a declared state, shown by its name.
-        key = state_key(observation.matched[0])
+        key = _definition_state_key(definition, observation.matched[0])
         return key if key in state_options(definition, observation) else None
     if observation.status is ValueStatus.UNKNOWN_UNIT and definition.kind == GENERIC:
         pass  # C7: the number is shown; its unknown unit never is
@@ -2142,7 +2232,7 @@ def native_value(
     if isinstance(value, bool) or value is None:
         return None
     if definition.kind == STATE:
-        key = state_key(value)
+        key = _definition_state_key(definition, value)
         return key if key in state_options(definition, observation) else None
     if definition.kind == FLAG:
         return _flag_of(definition, value)

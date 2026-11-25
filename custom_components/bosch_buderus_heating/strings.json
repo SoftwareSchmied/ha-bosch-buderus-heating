@@ -3738,6 +3738,14 @@
           "active_off": "Active (off)",
           "active_low": "Active (reduced)"
         }
+      },
+      "power_constraint_domain": {
+        "name": "Power limitation",
+        "state": {
+          "power_elec_limitation": "Electrical power limitation",
+          "power_guard": "Power guard",
+          "power_peak_shaving": "Peak shaving"
+        }
       }
     },
     "binary_sensor": {

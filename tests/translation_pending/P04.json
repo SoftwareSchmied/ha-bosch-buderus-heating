@@ -15,9 +15,17 @@
     "entity.sensor.low_noise_mode.state.active_low",
     "entity.select.low_noise_mode.state.inactive",
     "entity.select.low_noise_mode.state.active_off",
-    "entity.select.low_noise_mode.state.active_low"
+    "entity.select.low_noise_mode.state.active_low",
+    "entity.sensor.power_constraint_domain.name",
+    "entity.sensor.power_constraint_domain.state.power_elec_limitation",
+    "entity.sensor.power_constraint_domain.state.power_guard",
+    "entity.sensor.power_constraint_domain.state.power_peak_shaving"
   ],
   "texts": [
-    "Solar tank temperature"
+    "Solar tank temperature",
+    "Power limitation: auxiliary heater heating",
+    "Power limitation: auxiliary heater hot water tank",
+    "Power limitation: auxiliary heater primary circuit",
+    "Power limitation: refrigerant circuit"
   ]
 }
