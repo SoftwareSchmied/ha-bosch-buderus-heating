@@ -23,12 +23,17 @@ Rücklesen wie bisher. Englische Fassung: [icom-local-access.md](icom-local-acce
   Gateways festgelegt hast (zum Beispiel MyDevice). Wurde nie eines festgelegt
   oder wurde es zurückgesetzt, lässt sich der lokale Zugang nicht einrichten;
   der Dialog meldet dann, dass auf dem Gateway kein privates Passwort
-  gespeichert ist. Lege es einmal in der alten Geräte-App fest, mit dem Handy im
-  selben WLAN wie das Gateway, und verwende hier dasselbe. Die häufigste Ursache
-  für „ließ sich nicht entschlüsseln“ ist ein privates Passwort, das vom
-  Passwort des Gateways abweicht: Bist du unsicher, welches das ist, lege es auf
-  dieselbe Weise neu fest. Ein am Display des Heizgeräts eingegebenes Passwort
-  beweist dazu nichts.
+  gespeichert ist. Es gibt zwei Wege, es festzulegen:
+  1. In der aktuellen App (HomeCom Easy, MyBuderus): Hat das Gateway beim
+     Koppeln kein privates Passwort gespeichert, fragt die App nach einem neuen.
+  2. Alternativ in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere),
+     mit dem Handy im selben WLAN wie das Gateway.
+
+  Gib dann hier dasselbe ein. Die Integration setzt dieses Passwort nie selbst.
+  Die häufigste Ursache für „ließ sich nicht entschlüsseln“ ist ein privates
+  Passwort, das vom Passwort des Gateways abweicht: Bist du unsicher, welches
+  das ist, lege es auf einem dieser Wege neu fest. Ein am Display des
+  Heizgeräts eingegebenes Passwort beweist dazu nichts.
 - Das private Passwort wird genau so verwendet, wie du es eingibst. Lässt sich
   die Antwort des Gateways damit nicht entschlüsseln, probiert die Einrichtung
   dieselbe Antwort auch ohne Leerzeichen am Anfang und Ende des Passworts (ohne
@@ -169,7 +174,7 @@ wieder ein.
 |---|---|
 | Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit; Adresse und Port 80 prüfen. |
 | Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
-| Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege es einmal in der alten Geräte-App fest (Handy im selben WLAN wie das Gateway) und versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
+| Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
 | Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet; später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |

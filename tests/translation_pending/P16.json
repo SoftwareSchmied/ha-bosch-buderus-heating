@@ -1,0 +1,12 @@
+{
+  "package": "P16",
+  "keys": [
+    "options.step.connection_test_auth_icom.description",
+    "options.step.connection_test_auth_icom_reset.description",
+    "options.step.icom_access.description",
+    "options.step.icom_access.data_description.private_password",
+    "options.error.icom_invalid_auth",
+    "options.error.icom_no_private_password"
+  ],
+  "texts": []
+}

@@ -580,11 +580,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Connection test",
-        "description": "Sign-in failed: the passwords do not fit the gateway. Check them via “Change iCom access data”. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again in the old device app with the phone in the same Wi-Fi as the gateway and enter the same one here. A password on the heater display is not this password."
+        "description": "Sign-in failed: the passwords do not fit the gateway. Check them via “Change iCom access data”. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password."
       },
       "connection_test_auth_icom_reset": {
         "title": "Connection test",
-        "description": "Sign-in failed: the gateway has no private password stored any more, for example after a reset. Set it once in the old device app with the phone in the same Wi-Fi as the gateway, then enter the same one via “Change iCom access data”."
+        "description": "Sign-in failed: the gateway has no private password stored any more, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one via “Change iCom access data”."
       },
       "connection_test_certificate_changed": {
         "title": "Connection test",
@@ -1114,7 +1114,7 @@
       },
       "icom_access": {
         "title": "Local access to an iCom gateway",
-        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Writing stays with the cloud. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
+        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Writing stays with the cloud. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
         "data": {
           "host": "IP address or hostname",
           "gateway_password": "Gateway password (device sticker)",
@@ -1122,7 +1122,7 @@
         },
         "data_description": {
           "gateway_password": "The password on the device sticker; dashes and spaces are ignored.",
-          "private_password": "The personal password of the gateway, set when pairing it in the app or in the old device app (for example MyDevice). It is not the account password of the new app."
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app."
         }
       },
       "result_icom_connected": {
@@ -1326,8 +1326,8 @@
       "wallbox_name_invalid": "The name may contain up to 64 printable characters.",
       "switch_program_aircon_setting": "Choose a mode the air conditioner offers and, for it, a temperature within its range and steps and one of its fan speeds.",
       "icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
-      "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again in the old device app with the phone in the same Wi-Fi as the gateway and enter the same one here. A password on the heater display is not this password.",
-      "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set it once in the old device app with the phone in the same Wi-Fi as the gateway, then try again here with the same password.",
+      "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password.",
+      "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
       "icom_busy": "The gateway is busy. Try again in a few minutes.",
       "icom_other_gateway": "This is not the gateway of the selected system. Check the address.",
       "invalid_icom_identity": "The gateway was recognised, but the ID it reports could not be stored in a usable form. Nothing was changed. Try again; if this message stays, please report it.",

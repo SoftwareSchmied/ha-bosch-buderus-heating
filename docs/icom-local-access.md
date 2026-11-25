@@ -22,12 +22,17 @@ and a read-back as before. German version: [icom-local-access.de.md](icom-local-
   it in the app when pairing the gateway, or in the old device app of the
   gateway (for example MyDevice). If you never set one, or it was reset, the
   local access cannot be set up; the dialog then says that the gateway has no
-  private password stored. Set it once in the old device app with the phone in
-  the same Wi-Fi as the gateway and use the same one here. The most common
-  cause of "could not be decrypted" is a private password that differs from the
-  one the gateway has: if you are not sure which one that is, set it again the
-  same way. A password entered on the display of the heating appliance proves
-  nothing about it.
+  private password stored. There are two ways to set it:
+  1. In the current app (HomeCom Easy, MyBuderus): when you pair the gateway
+     and it has no private password stored, the app asks for a new one.
+  2. Alternatively in the old device app (MyDevice, EasyRemote, IVT Anywhere),
+     with the phone in the same Wi-Fi as the gateway.
+
+  Then enter the same one here. The integration never sets this password
+  itself. The most common cause of "could not be decrypted" is a private
+  password that differs from the one the gateway has: if you are not sure
+  which one that is, set it again one of these ways. A password entered on the
+  display of the heating appliance proves nothing about it.
 - The private password is used exactly as typed. If the gateway's answer cannot
   be decrypted with it, the setup also tries the same answer without spaces at
   the start and end of the password (no further request); if that fits, that
@@ -158,7 +163,7 @@ access on again.
 |---|---|
 | The gateway did not answer | No connection within the time limit; check the address and port 80. |
 | The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
-| No private password stored | The gateway answers as one whose private password was reset. Set it once in the old device app (phone in the same Wi-Fi as the gateway), then try again. The connection test of an existing access names this too. |
+| No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
 | The gateway is busy | It answered with an overload message; try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
