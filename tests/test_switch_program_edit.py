@@ -241,6 +241,38 @@ def test_heating_levels_are_eco_and_comfort2_and_listed_used_ones():
     assert edit_issue(unusual, listed, program_mode=READINGS[MODE]) is None
 
 
+def test_heating_levels_are_cut_to_the_listed_ones():
+    """P06.2: a circuit that lists levels offers only those."""
+    only_comfort2 = {
+        MODE: READINGS[MODE],
+        "/heatingCircuits/hc1/temperatureLevels/comfort2": HEATING,
+    }
+    item = payload(PROGRAM_A)
+    for point in item["switchPoints"]:
+        point["setpoint"] = "comfort2"
+    comfort_only = resource(item)
+    assessment = assess_switch_program(comfort_only)
+    assert allowed_levels(PROGRAM_A, assessment, only_comfort2) == ("comfort2",)
+    program = editable_program(comfort_only, only_comfort2, program_mode=READINGS[MODE])
+    assert program is not None and program.levels == ("comfort2",)
+    assert week_issue((SwitchPoint(0, 360, "eco"),), program) == "level_not_allowed"
+    # A program that uses the unlisted eco cannot be changed.
+    assert edit_issue(HEATING, only_comfort2, program_mode=READINGS[MODE]) == (
+        "level_not_listed"
+    )
+
+
+def test_heating_levels_without_any_listing_stay_eco_and_comfort2():
+    levels = allowed_levels(PROGRAM_A, assess_switch_program(HEATING), {MODE: HEATING})
+    assert set(levels) == {"comfort2", "eco"}
+    # Levels of another circuit are no listing of this one.
+    other = {"/heatingCircuits/hc2/temperatureLevels/comfort2": HEATING}
+    assert set(allowed_levels(PROGRAM_A, assess_switch_program(HEATING), other)) == {
+        "comfort2",
+        "eco",
+    }
+
+
 def test_fingerprint_ignores_the_order_but_not_the_content():
     item = payload(PROGRAM_A)
     item["switchPoints"].reverse()
