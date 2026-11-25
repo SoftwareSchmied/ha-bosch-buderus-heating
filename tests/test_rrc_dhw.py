@@ -279,6 +279,47 @@ def test_comfort_level_follows_the_advertised_step_on_a_room_controller() -> Non
     validate_control_value(high, 45, GENERIC_CONTEXT)
 
 
+def test_comfort_level_in_half_degrees_without_a_step() -> None:
+    """P09.7: without an advertised step the hot water temperature of a room
+    controller takes 0.5 °C steps from its minimum; other gateways keep
+    their 1 °C grid."""
+    advertised = fixture(HIGH)
+    high = replace(advertised, metadata=replace(advertised.metadata, step_size=None))
+    assessment = assess_control(high, RRC_CONTEXT)
+    assert assessment.eligible and assessment.ui_step == 0.5
+    validate_control_value(high, 52.5, RRC_CONTEXT)
+    validate_control_value(high, 52, RRC_CONTEXT)
+    for refused in (52.3, 52.25):
+        with pytest.raises(WriteValidationError):
+            validate_control_value(high, refused, RRC_CONTEXT)
+    assert rrc_contract_dhw.LEVEL_HIGH_POLICY.step == 0.5
+    with pytest.raises(WriteValidationError):
+        validate_control_value(high, 52.5, GENERIC_CONTEXT)
+    assert assess_control(high, GENERIC_CONTEXT).ui_step == 1.0
+
+
+async def test_comfort_level_half_degree_written_once(hass: HomeAssistant) -> None:
+    """P09.7 in a real setup: 52.5 °C is sent once and confirmed, 52.3 °C is
+    refused before sending."""
+    resources = tree()
+    resources[HIGH] = replace(
+        resources[HIGH], metadata=replace(resources[HIGH].metadata, step_size=None)
+    )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    try:
+        high = _entity_id(hass, "number", _uid(HIGH))
+        assert hass.states.get(high).attributes["step"] == 0.5
+        await _call(hass, "number", "set_value", high, value=52.5)
+        assert cloud.written("PUT") == [("PUT", HIGH, 52.5)]
+        assert float(hass.states.get(high).state) == 52.5
+        with pytest.raises(ServiceValidationError):
+            await _call(hass, "number", "set_value", high, value=52.3)
+        assert cloud.calls["PUT", HIGH] == 1
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 def test_disinfection_time_needs_a_float_value_in_minutes() -> None:
     """P10: the documented type "float" has no control (unsupported_resource_type)."""
     good = fixture(TIME)
