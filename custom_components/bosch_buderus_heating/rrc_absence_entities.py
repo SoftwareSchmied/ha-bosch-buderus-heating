@@ -9,8 +9,10 @@ and numbers of the contract (``rrc_contract_absence``). This module adds the
 events calendar and the boost entities: a switch and two numbers over the
 one structure ``boostShortcut`` (``rrc_boost``). The numbers send nothing
 themselves (AWAY-06): while the boost is off they keep a preset that the
-switch sends with the next start; while it runs they refuse a change. All
-of it is expected, untested on hardware.
+switch sends with the next start; while it runs they refuse a change. The
+switch also starts the boost for chosen rooms for the action
+``start_room_boost`` (P12.6, ``rrc_boost_action``). All of it is
+expected, untested on hardware.
 """
 
 from __future__ import annotations

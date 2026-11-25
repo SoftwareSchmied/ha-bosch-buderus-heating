@@ -410,7 +410,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Passive-cooling inlet temperature | Sensor | `/heatSources/passiveCooling/inflowTemp` | No | No | 60 s |
 | PV contact status | Sensor | `/heatSources/pvContactState` | No | No | 60 s |
 | Smart Function active | Sensor or binary sensor | `/heatSources/smartFunction/active` | No | No | 60 s |
-| Smart Function enabled (disabled) | Diagnostic sensor or binary sensor | `/heatSources/smartFunction/enabled` | Capability-dependent | No | 5 min |
+| Smart Function enabled (disabled); switch **Automatic absence** since 0.9.3-beta.7 (disabled, configuration) | Diagnostic sensor or binary sensor, and switch | `/heatSources/smartFunction/enabled` | Capability-dependent | Yes, only as text `on`/`off` with write permission (expected, untested) | 5 min; read back after change |
 | Standby mode | Sensor | `/heatSources/standbyMode` | No | No | 60 s |
 | System pressure | Sensor | `/heatSources/systemPressure` | No | No | 60 s |
 | System pressure status (calculated) | Derived status sensor | System pressure and `/heatSources/systemPressureRange` | No | No | with system pressure |
@@ -459,6 +459,23 @@ eine vorhandene Entität übernimmt die Kategorie beim Laden. **Extra-Warmwasser
 und **Pool** bleiben unverändert: Eine Bereichsaktion kann also weiterhin eine
 Zusatzladung oder die Poolheizung starten; eine Szene sollte die gemeinten
 Entitäten nennen oder diese beiden ausnehmen.
+
+**Automatic absence (smart function, since 0.9.3-beta.7):** on a ConnectKey
+system that reports `/heatSources/smartFunction/enabled` as writable text
+with exactly `on` and `off` (or without a list and a current `on` or
+`off`), the switch **Automatic absence** turns it on or off. It is a
+configuration entity, disabled by default; a change reads the value first, is
+sent once and read back. A boolean or another form keeps the reading only,
+which stays as it was. *Expected, untested on a real installation.*
+
+*Deutsch:* Meldet eine ConnectKey-Anlage `/heatSources/smartFunction/enabled`
+als beschreibbaren Text mit genau `on` und `off` (oder ohne Liste mit dem
+aktuellen Wert `on` oder `off`), schaltet der Schalter **Automatische
+Abwesenheit** die Smart Function ein oder aus (seit 0.9.3-beta.7). Er ist
+eine Konfigurationsentität, standardmäßig deaktiviert; eine Änderung liest
+den Wert zuerst, wird einmal gesendet und zurückgelesen. Ein boolescher Wert
+oder eine andere Form bleibt nur lesbar, der Lesesensor bleibt unverändert.
+*Erwartet, an keiner echten Anlage getestet.*
 
 The system-pressure sensor also receives the six validated limits as numeric
 attributes with the unit in each attribute name:

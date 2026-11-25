@@ -296,6 +296,35 @@ settings readings look right; everything else is expected, untested.*
   boost; without such a room, or if the controller names no allowed rooms,
   the boost is refused. A boost in a form the integration does not know
   completely is shown but not changed.
+- **Start room boost** (action `bosch_buderus_heating.start_room_boost`,
+  since 0.9.3-beta.7, *expected, untested on a real installation*): starts
+  the boost for rooms you choose, with an optional duration in hours and
+  temperature in °C. The target is the boost switch, the rooms are the room
+  climate entities of the same controller. Before sending, the boost, the
+  zone list and the limits are read again in one request. A room the
+  controller does not allow for the boost, a running boost (stop it first)
+  and a value outside the limits are refused, and nothing is sent. The
+  limits are the ones the controller reports; without them the action takes
+  1 to 8 hours and 5 to 30 °C in steps of 0.5. Without a duration the boost
+  runs 8 hours where the limits allow it, otherwise for the controller's
+  duration; without a temperature it uses the controller's boost
+  temperature. The boost is sent once as a whole and read back. If the
+  controller refuses the rooms (HTTP 400), the message names them and the
+  boost is read again with the next cycle. `validate_only: true` only
+  checks and answers. The answer lists the rooms, the duration, the
+  temperature and `confirmed`. The values kept by the boost numbers are
+  not used by the action. Example:
+
+  ```yaml
+  action: bosch_buderus_heating.start_room_boost
+  target:
+    entity_id: switch.room_controller_boost
+  data:
+    zones:
+      - climate.bathroom
+    duration: 2
+    temperature: 23
+  ```
 - **Fireplace function:** a switch, disabled by default.
 
 ## Hot water
@@ -383,8 +412,23 @@ is expected, untested.*
   control. While the circuit uses another control (control strategy other
   than `weather`), a change is refused with a message, and **Operate
   appliance** does not show these settings.
-- Installer settings (control strategy, heating system type, room control
-  type) are never written.
+- **Control strategy** (since 0.9.3-beta.7, *expected, untested on a real
+  installation*): a selection between weather-compensated and
+  room-controlled control, a configuration entity disabled by default. It
+  exists only while the controller reports the leaf as writable and its
+  current value is one of the two; a circuit without a choice (`none`)
+  keeps the reading. **It changes how the heating circuit is controlled**:
+  change it only if you know what your system needs. A change reads the
+  value again, is sent once and read back; after a change to
+  weather-compensated control the heating curve and the other settings
+  above accept changes again without a restart.
+- **Cooling humidity synchronisation** (since 0.9.3-beta.7, *expected,
+  untested on a real installation*): a switch over the strings
+  `true`/`false`, a configuration entity disabled by default, only on a
+  controller with cooling that lists the leaf as writable. A controller that
+  does not list it is never asked for it.
+- Installer settings (heating system type, room control type) are never
+  written.
 - The heat-up speed is switched off by the manufacturer and is never
   written; it is at most a disabled reading.
 - A setting that the controller reports but that gets no control, for
@@ -410,6 +454,15 @@ on a TC100.2; everything else is expected, untested.*
   HomematicIP module, as diagnostic sensors disabled by default; read once,
   also when the controller does not list them. The network name, addresses
   and the MAC address stay excluded. *Expected, untested.*
+- **Controller temperature offset** (since 0.9.3-beta.7, *expected,
+  untested on a real installation*): a number for the controller's own
+  temperature offset, a configuration entity disabled by default, only
+  while the controller reports it as writable with limits in °C or K. A
+  value outside the limits or off the step the controller reports is
+  refused without sending; a change is read back. The offset is a
+  temperature difference. The former reading keeps its entity ID and stays
+  a disabled diagnostic sensor. The offset of a radio device (see below) is
+  a separate setting with its own name.
 - Binary sensors **Locking fault** (the appliance is locked out until a
   manual reset), **Blocking fault** (clears on its own), **Maintenance due**
   and **Refill needed**. Since 0.9.3-beta.7 the refill flag is read once per
@@ -470,9 +523,16 @@ on a TC100.2, nothing was switched or compared against the app.*
   and sensor **Coming home prediction** (the controller's value in minutes,
   disabled by default).
 - **Presence sensor setting** (the controller's text value, disabled by
-  default, diagnostic) and binary sensor **Hydraulic balancing** (disabled by
-  default, diagnostic). Both are writable on the controller but shown as
-  readings only.
+  default, diagnostic): writable on the controller but shown as a reading
+  only.
+- **Hydraulic balancing** (since 0.9.3-beta.7, *expected, untested on a
+  real installation*): a switch over the strings `true`/`false`, a
+  configuration entity disabled by default, only while the controller
+  reports the leaf as writable with one of these values. **It acts on every
+  valve of the system**, and a wrong setting may only show much later; there
+  is no extra confirmation step. A change reads the value
+  again, is sent once and read back. The binary sensor **Hydraulic
+  balancing** (disabled by default, diagnostic) stays as it was.
 - **Total solar yield** per solar circuit (kWh, total increasing, only with
   the unit kWh) and **Hot water system** per hot water circuit (the
   controller's text, disabled by default, diagnostic).
@@ -566,8 +626,25 @@ and their battery and valve state look right.*
   there is no selection, and the diagnostics count it as
   `window_sensitivity_too_few_options`. The real limits are not confirmed
   yet.
-- **Never written:** the valve calibration and the whisper mode. Adding,
-  removing and pairing radio devices stays on the controller.
+- **Calibrate valve** (since 0.9.3-beta.7, *expected, untested on a real
+  installation*): a button for each radiator thermostat whose calibration
+  leaf the controller reports as writable, a configuration entity disabled
+  by default. **The valve moves through its whole range**; calibration can
+  take up to a minute. A press reads the valve status first, sends the
+  calibration once and then reads the valve status every 10 seconds for up
+  to one minute. The attribute `calibration_result` shows `confirmed`
+  (the valve reported a running or newly finished adaption), `problem`
+  (the valve reported a problem state) or `sent_not_confirmed` (no such
+  state within the minute), `calibration_finished_at` the time. A second
+  press while the status is still read is refused without sending.
+- **Repeater function** (since 0.9.3-beta.7, *expected, untested on a real
+  installation*): a switch for a plug-in repeater whose repeater leaf the
+  controller reports as writable with the strings `true`/`false`, a
+  configuration entity disabled by default. Other device types are never
+  asked for it; the diagnostics count the device types and the form of the
+  leaf, without identifiers.
+- **Never written:** the whisper mode. Adding, removing and pairing radio
+  devices stays on the controller.
 
 The device settings are read every 15 minutes.
 
@@ -723,7 +800,15 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   und Dauer gehen nur zusammen mit dem Start hinaus, bei ausgeschaltetem
   Boost merke ich sie als Vorgabe für den nächsten Start, bei laufendem
   Boost wird eine Änderung abgelehnt; ein Start heizt nur Räume, die es noch
-  gibt und die der Regler für den Boost erlaubt; Kaminfunktion.
+  gibt und die der Regler für den Boost erlaubt; Kaminfunktion. Die Aktion
+  **Raum-Boost starten** (`bosch_buderus_heating.start_room_boost`, seit
+  0.9.3-beta.7, erwartet, an keiner echten Anlage getestet) startet den
+  Boost für gewählte Räume, optional mit Dauer und Temperatur: Räume, die
+  der Regler für den Boost nicht zulässt, ein laufender Boost und Werte
+  außerhalb der Grenzen werden ohne Senden abgelehnt; ohne gemeldete
+  Grenzen gelten 1 bis 8 Stunden und 5 bis 30 °C in Schritten von 0,5; ohne
+  Dauer läuft der Boost 8 Stunden, wenn die Grenzen das zulassen, sonst mit
+  der Dauer des Reglers; einmal gesendet und zurückgelesen.
 - **Warmwasser:** Betriebsart, Warmwassertemperatur (seit 0.9.0 so benannt,
   vorher „Komfort-Starttemperatur“), Extra-Warmwasser mit
   Dauer, thermische Desinfektion (Startzeit in 5-Minuten-Schritten; seit
@@ -764,7 +849,14 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   ist vom Hersteller abgeschaltet und wird nie geschrieben. Eine Einstellung
   ohne Steuerung (nicht schreibbar, nur ein Saisonbetrieb, ohne Grenzen)
   zeigt ab 0.9.0 ihr Lesesensor, ein standardmäßig aktivierter
-  Diagnosesensor; bestehende Entitäten behalten ihre Einstellung.
+  Diagnosesensor; bestehende Entitäten behalten ihre Einstellung. Seit
+  0.9.3-beta.7 (erwartet, an keiner echten Anlage getestet): Auswahl
+  **Regelungsart** (witterungsgeführt oder raumgeführt, standardmäßig
+  deaktivierte Konfigurationsentität, nur bei beschreibbarem Wert
+  `weather` oder `room`; **sie ändert, wie der Heizkreis geregelt
+  wird**) und Schalter **Feuchte-Synchronisation Kühlung** (`true`/`false`,
+  standardmäßig deaktiviert, nur wenn der Regler den Wert listet). Heizsystem-
+  und Raumregelungsart werden nie geschrieben.
 - **System:** Anzeige- und Ursachencode, Anlagendruck, Raumluftfeuchte,
   verriegelnde Störung (bis zum manuellen Reset), blockierende Störung,
   Wartung fällig, Nachfüllen erforderlich (seit 0.9.3-beta.7 je Discovery
@@ -788,13 +880,23 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   standardmäßig deaktivierte Diagnosesensoren; einmal gelesen, auch wenn der
   Regler sie nicht listet. Netzwerkname, Adressen und MAC-Adresse bleiben
   ausgeschlossen. *Erwartet, ungetestet.*
+- **Temperatur-Offset des Reglers** (seit 0.9.3-beta.7, erwartet, an keiner
+  echten Anlage getestet): Zahl, standardmäßig deaktivierte
+  Konfigurationsentität, nur wenn der Regler den Wert als beschreibbar mit
+  Grenzen in °C oder K meldet; Werte außerhalb der Grenzen oder der
+  Schrittweite werden ohne Senden abgelehnt. Der bisherige Lesesensor
+  behält seine ID und bleibt deaktiviert.
 - **Weitere Einstellungen und Messwerte (erwartet, ungetestet):**
   Schalter „Auto-Abwesenheit“ und „Benachrichtigungslicht“ (Zeichenketten
   `true`/`false`, standardmäßig deaktiviert, nur bei genau diesen Werten),
   Binärsensor „Heimkehr erwartet“, Sensor „Prognose Heimkehr“ (Minuten),
-  „Einstellung Präsenzsensor“ und „Hydraulischer Abgleich“ (nur lesend),
-  „Solar-Gesamtertrag“ (kWh, `total_increasing`) und „Warmwassersystem“.
-  Die Nutzerliste der Auto-Abwesenheit wird nie gelesen.
+  „Einstellung Präsenzsensor“ und Binärsensor „Hydraulischer Abgleich“
+  (nur lesend), „Solar-Gesamtertrag“ (kWh, `total_increasing`) und
+  „Warmwassersystem“. Die Nutzerliste der Auto-Abwesenheit wird nie
+  gelesen. Seit 0.9.3-beta.7 zusätzlich der Schalter „Hydraulischer
+  Abgleich“ (`true`/`false`, standardmäßig deaktivierte
+  Konfigurationsentität; **wirkt auf alle Ventile**, ohne zusätzliche
+  Rückfrage; erwartet, an keiner echten Anlage getestet).
 - **Energiehistorie:** Tageswerte als Statistiken mit dem Zusatz
   „(kWh erwartet)“, weil die Einheit nicht bestätigt ist; Gas nur mit
   bestätigter Einheit; die älteren Schlüssel `eCH`/`eHW` je nach
@@ -816,8 +918,13 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
   Ventiladaption); Kindersicherung, Temperatur-Offset und Empfindlichkeit der
   Fenster-offen-Erkennung (standardmäßig deaktiviert; nur die Stufen, die
-  Grenzen und Schrittweite des Geräts erlauben). Ventilkalibrierung und
-  Flüstermodus werden nie geschrieben.
+  Grenzen und Schrittweite des Geräts erlauben). Seit 0.9.3-beta.7
+  (erwartet, an keiner echten Anlage getestet, standardmäßig deaktiviert):
+  Taste **Ventil kalibrieren** je Heizkörperthermostat mit beschreibbarem
+  Wert (das Ventil fährt seinen ganzen Weg; das Ergebnis aus dem
+  Ventilstatus binnen einer Minute steht im Attribut `calibration_result`)
+  und Schalter **Repeater-Funktion** für Zwischenstecker-Repeater. Der
+  Flüstermodus wird nie geschrieben.
 
 Vor jeder Änderung einer Raumregler-Einstellung lese ich den Wert, seine
 Grenzen und seine Kennzeichen frisch vom Regler; schlägt das fehl, wird
