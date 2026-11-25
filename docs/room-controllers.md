@@ -583,6 +583,16 @@ with older firmware does not appear in the account's device list until its
 firmware has been updated and it has been set up in the current app with the
 SingleKey ID.
 
+If the cloud answers the product type of a room controller
+(`/gateway/productType`) with HTTP 400 while its other data arrive, it reports
+the device as not supported. **Settings → System → Repairs** then shows "The
+cloud reports this room controller as not supported", the log has one
+warning, and the diagnostics show `product_type_status: 400` under
+`cloud_data_access`. The notice ends as soon as the cloud reports the product
+type, or with a reload of the integration. A 400 without any other answer of
+the gateway stays an ordinary failed request. Expected, not yet observed on a
+real controller.
+
 ## Deutsch
 
 Raumregler der Plattform RRC 2.0 wie TC100.2 und CT200 sind nur über die
