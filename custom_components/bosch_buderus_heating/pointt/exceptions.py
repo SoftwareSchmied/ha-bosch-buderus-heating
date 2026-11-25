@@ -242,3 +242,50 @@ class ServerTimeout(RequestTimeout):
     def __init__(self, status: int) -> None:
         super().__init__(f"PointT request timed out (HTTP {status})")
         self.status = status
+
+
+class WriteRefused(WriteRejected):
+    """P03.3: the cloud refused a write with a client error (HTTP 4xx).
+
+    Nothing was applied: the request is not read back and never sent again,
+    and the current reading stays valid. HTTP 412 means that a precondition
+    is missing (``precondition``).
+    """
+
+    def __init__(self, status: int) -> None:
+        super().__init__(f"PointT refused the write with HTTP {status}")
+        self.status = status
+
+    @property
+    def precondition(self) -> bool:
+        return self.status == 412
+
+
+# A 4xx answer that is no refusal of a write: a sign-in to renew (401), a rate
+# limit (429) and no answer in time on the cloud side (408, 499), whose
+# outcome only a read-back tells.
+_NOT_A_REFUSAL = frozenset({401, 408, 429, 499})
+
+
+def refusal_from(error: BaseException) -> WriteRefused | None:
+    """P03.3: the refusal a failed write request carries, else None.
+
+    For every write path: a request answered with HTTP 400 to 499, except
+    401, 408, 429 and 499, was refused and changed nothing; read nothing
+    back and send nothing again, raise the result (``raise refused from
+    error``). None: decide as before (a timeout or a server error is read
+    back, a rate limit or a sign-in is raised as it is).
+    """
+    if isinstance(error, WriteRefused):
+        return error
+    if isinstance(error, RefreshRefused | AuthenticationError | RateLimited):
+        # The sign-in or the account pause stopped it before it was sent.
+        return None
+    status = (
+        error.status
+        if isinstance(error, UnexpectedHttpStatus | ResourceError | ServerTimeout)
+        else None
+    )
+    if status is None or not 400 <= status < 500 or status in _NOT_A_REFUSAL:
+        return None
+    return WriteRefused(status)

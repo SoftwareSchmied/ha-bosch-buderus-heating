@@ -36,8 +36,11 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RateLimited,
     RequestTimeout,
     ResourceForbidden,
+    ResourceNotFound,
+    ServerTimeout,
     ServiceUnavailable,
     UnexpectedHttpStatus,
+    WriteRefused,
 )
 from custom_components.bosch_buderus_heating.select import (
     async_setup_entry as setup_selects,
@@ -338,23 +341,105 @@ async def test_the_entity_reports_an_unconfirmed_write_as_an_error(hass):
     assert not chosen[ELECTRICITY].available
 
 
+def _refusal(path, status):
+    if status == 403:
+        return ResourceForbidden(path, status)
+    if status == 404:
+        return ResourceNotFound(path, status)
+    if status in (408, 499):
+        return ServerTimeout(status)
+    if status == 429:
+        return RateLimited(retry_after=30)
+    if status >= 500:
+        return ServiceUnavailable(status)
+    return UnexpectedHttpStatus(status)
+
+
 @pytest.mark.parametrize(
-    "failure", [ResourceForbidden(ELECTRICITY, 403), UnexpectedHttpStatus(400)]
+    ("status", "key"),
+    [
+        (412, "write_refused_precondition"),
+        (400, "write_refused"),
+        (403, "write_refused"),
+        (404, "write_refused"),
+        (409, "write_refused"),
+        (423, "write_refused"),
+    ],
 )
-async def test_a_refused_put_is_sent_once_and_changes_nothing(hass, failure):
+async def test_a_refused_put_is_sent_once_and_changes_nothing(hass, status, key):
+    """P03.3 (F-14): a client error refuses the change; nothing is read back,
+    nothing is sent again, the reading stays current."""
     gateway, coordinator = setup(hass)
+    chosen, _ = await entities(hass, coordinator)
+    select = chosen[STRATEGY]
 
     async def refuse(gateway_id, path, value):
         gateway.puts.append((path, value))
-        raise failure
+        raise _refusal(path, status)
 
     gateway.client.put_resource_value.side_effect = refuse
 
-    with pytest.raises((WriteNotConfirmed, ResourceForbidden)):
-        await coordinator.async_write_control(ELECTRICITY, 0.31, policy_of(POLLED[1]))
+    with pytest.raises(HomeAssistantError) as error:
+        await select.async_select_option("max_renewable_share")
 
-    assert gateway.puts == [(ELECTRICITY, 0.31)]
-    assert gateway.state[ELECTRICITY].value == 0.55
+    assert error.value.translation_key == key
+    assert isinstance(error.value.__cause__, WriteRefused)
+    assert error.value.__cause__.status == status
+    assert gateway.puts == [(STRATEGY, "maxRenewableShare")]
+    gateway.client.get_resource.assert_not_awaited()
+    assert gateway.state[STRATEGY].value == "cost"
+    assert coordinator.data[STRATEGY].freshness is Freshness.FRESH
+    assert coordinator.data[STRATEGY].available
+    assert select.available and select.current_option == "cost"
+
+
+@pytest.mark.parametrize(
+    ("status", "key", "read_back"),
+    [
+        (408, "write_not_confirmed", True),
+        (499, "write_not_confirmed", True),
+        (503, "write_not_confirmed", True),
+        (429, "write_rate_limited", False),
+    ],
+)
+async def test_other_put_failures_keep_their_handling(hass, status, key, read_back):
+    """P03.3 negative cases: no answer in time and server errors are read
+    back, a rate limit stays a rate limit; never a second PUT."""
+    gateway, coordinator = setup(hass)
+    chosen, _ = await entities(hass, coordinator)
+
+    async def fail(gateway_id, path, value):
+        gateway.puts.append((path, value))
+        raise _refusal(path, status)
+
+    gateway.client.put_resource_value.side_effect = fail
+
+    with pytest.raises(HomeAssistantError) as error:
+        await chosen[STRATEGY].async_select_option("max_renewable_share")
+
+    assert error.value.translation_key == key
+    assert gateway.puts == [(STRATEGY, "maxRenewableShare")]
+    assert (gateway.client.get_resource.await_count > 0) is read_back
+
+
+async def test_an_invalid_write_answer_still_fails_and_is_not_current(hass):
+    """P03.3: an unreadable answer is no refusal: ``write_failed``, and the
+    reading is no longer current."""
+    gateway, coordinator = setup(hass)
+    chosen, _ = await entities(hass, coordinator)
+
+    async def garbled(gateway_id, path, value):
+        gateway.puts.append((path, value))
+        raise InvalidPayload("garbled")
+
+    gateway.client.put_resource_value.side_effect = garbled
+
+    with pytest.raises(HomeAssistantError) as error:
+        await chosen[STRATEGY].async_select_option("max_renewable_share")
+
+    assert error.value.translation_key == "write_failed"
+    assert not isinstance(error.value.__cause__, WriteRefused)
+    assert coordinator.data[STRATEGY].freshness is Freshness.STALE
 
 
 async def test_a_rate_limit_on_the_put_starts_the_backoff_and_ends_the_requests(hass):

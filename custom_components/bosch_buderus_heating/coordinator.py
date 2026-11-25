@@ -108,6 +108,7 @@ from .pointt import (
     ResourceOmitted,
     SignInUnavailable,
     WriteNotConfirmed,
+    WriteRefused,
     WriteRejected,
     WriteValidationError,
 )
@@ -1359,6 +1360,8 @@ class BoschBuderusDataUpdateCoordinator(
         category = (
             "control_write_unconfirmed"
             if isinstance(err, asyncio.CancelledError)
+            else f"http_{err.status}"
+            if isinstance(err, WriteRefused)
             else _pointt_result(err if isinstance(err, PointTError) else None)
         )
         self._record_capability(path, category, SnapshotSource.WRITE)
@@ -1612,6 +1615,10 @@ class BoschBuderusDataUpdateCoordinator(
                     # A valid reading ended the wait (for example a temporary
                     # setpoint the controller ended): it is current.
                     self._publish_write_reading(reading)
+                elif isinstance(err, WriteRefused):
+                    # P03.3: refused with a client error; nothing was applied
+                    # and the reading stays current.
+                    pass
                 elif isinstance(
                     err, (WriteNotConfirmed, WriteRejected, asyncio.CancelledError)
                 ):

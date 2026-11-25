@@ -1590,6 +1590,12 @@
     "write_busy": {
       "message": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment."
     },
+    "write_refused": {
+      "message": "The heating system refused the change. Nothing was changed; the current value stays shown."
+    },
+    "write_refused_precondition": {
+      "message": "The heating system refused the change because a precondition is missing. For the hybrid control strategy this is usually missing energy prices; enter them in the app first. Nothing was changed; the current value stays shown."
+    },
     "command_cloud_auth_required": {
       "message": "Not possible right now: the cloud access needs a new sign-in. Nothing was sent."
     },

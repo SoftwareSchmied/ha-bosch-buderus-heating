@@ -23,6 +23,7 @@ from .pointt import (
     RateLimited,
     Resource,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .rrc_contract_base import RRC_ID
@@ -273,6 +274,17 @@ def cloud_down_error(coordinator: object) -> HomeAssistantError | None:
     )
 
 
+def refused_error(err: WriteRefused) -> HomeAssistantError:
+    """P03.3: the message of a write the cloud refused with a client error;
+    with HTTP 412 it names the missing precondition."""
+    return HomeAssistantError(
+        translation_domain=DOMAIN,
+        translation_key="write_refused_precondition"
+        if err.precondition
+        else "write_refused",
+    )
+
+
 def refuse_in_hold(coordinator: object) -> None:
     """A change during the hold over a short cloud blip is refused with the
     usual "cloud not reachable" (``cloud_hold``).
@@ -346,6 +358,8 @@ async def async_set_control(
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_not_confirmed"
         ) from err
+    except WriteRefused as err:
+        raise refused_error(err) from err
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"

@@ -317,6 +317,15 @@ An HTTP 408 or 499 means that the cloud got no answer in time itself: a read
 is repeated once like any timeout, a write is never sent again and its
 read-back tells whether it took effect.
 
+Since 0.9.3-beta.7 a write the cloud refuses with a client error (HTTP 400 to
+499 except 401, 408, 429 and 499; for example 400, 403, 404, 409, 412 or 423)
+is reported as refused instead of "not confirmed": nothing was applied, so it
+is not read back, never sent again, and the value shown stays current. HTTP
+412 adds the hint that a precondition is missing, such as the energy prices
+for the hybrid control strategy. A rate limit (429) and a sign-in to renew
+(401) keep their own messages; a timeout, 408, 499 or a server error is read
+back as before.
+
 A polling cycle lets a waiting write go first: before each of its requests (a
 batch, a single read, or a repeated attempt after a timeout or a server error)
 it hands the gateway to the writes waiting for it, which then read fresh, send
