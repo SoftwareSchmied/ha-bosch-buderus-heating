@@ -195,6 +195,8 @@ _P16_ICOM_ERRORS = {
     "invalid_private_password": "p16_icom_invalid_private_password",
     "p16_icom_other_id": "p16_icom_other_id",
     "p16_icom_invalid_id": "p16_icom_invalid_id",
+    "p16_icom_not_found": "p16_icom_not_found",
+    "p16_icom_several_found": "p16_icom_several_found",
 }
 # The address of the discovered gateway that new entry was set up for.
 LOCAL_FOUND_ADDRESS = "local_found_address"
@@ -305,16 +307,34 @@ class BoschBuderusConfigFlow(
         )
 
         errors: dict[str, str] = {}
+        placeholders = {"found": ""}
         values = dict(user_input or {})
         if user_input is not None:
             try:
+                host, port = (
+                    str(values.get("host") or "").strip(),
+                    icom_setup.SETUP_PORT,
+                )
+                if not host:
+                    # P16.3: no address: the gateway is searched in the network.
+                    from .icom_address import setup_search
+
+                    found = await setup_search(
+                        self.hass,
+                        values.get("gateway_password", ""),
+                        values.get("private_password", ""),
+                        expected=icom_setup.entered_gateway_id(
+                            values.get("gateway_id", "")
+                        ),
+                    )
+                    host, port = found.host, found.port
                 verification = await verify_icom_local_only(
                     async_get_clientsession(self.hass),
                     gateway_id=values.get("gateway_id", ""),
-                    host=values.get("host", ""),
+                    host=host,
                     gateway_password=values.get("gateway_password", ""),
                     private_password=values.get("private_password", ""),
-                    port=icom_setup.SETUP_PORT,
+                    port=port,
                 )
                 wanted = comparable_id(verification.gateway_id)
                 if any(
@@ -331,6 +351,7 @@ class BoschBuderusConfigFlow(
                 errors["base"] = _P16_ICOM_ERRORS.get(
                     str(error), "p16_icom_cannot_connect"
                 )
+                placeholders["found"] = str(getattr(error, "found", ""))
             except ConfigurationError:
                 return self.async_abort(reason="configuration_changed")
             else:
@@ -348,7 +369,7 @@ class BoschBuderusConfigFlow(
             step_id="p16_icom_local",
             data_schema=vol.Schema(
                 {
-                    vol.Required("host", default=values.get("host", "")): str,
+                    vol.Optional("host", default=values.get("host", "")): str,
                     vol.Required(
                         "gateway_id", default=values.get("gateway_id", "")
                     ): str,
@@ -357,6 +378,7 @@ class BoschBuderusConfigFlow(
                 }
             ),
             errors=errors,
+            description_placeholders=placeholders,
         )
 
     async def _create_local_only_entry(self) -> ConfigFlowResult:

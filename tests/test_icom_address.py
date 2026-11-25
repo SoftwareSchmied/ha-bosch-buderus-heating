@@ -1,0 +1,307 @@
+"""P16.3: find an iCom gateway in the home network and follow a new address.
+
+Real HTTP and encryption against simulated gateways; only the announcements
+of the home network are given by the test. A device counts only when its
+answer decrypts with the passwords; a running access offers a found address
+as a repair and never changes it by itself.
+"""
+
+import json
+from pathlib import Path
+
+import pytest
+from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
+
+from custom_components.bosch_buderus_heating import icom_address, icom_setup
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.icom_access import load_icom_access
+from custom_components.bosch_buderus_heating.icom_address import (
+    Candidate,
+    issue_id,
+    masked,
+    setup_search,
+)
+from custom_components.bosch_buderus_heating.icom_crypto import derive_key
+from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
+from custom_components.bosch_buderus_heating.icom_setup import IcomSetupError
+from custom_components.bosch_buderus_heating.local_state import LocalCondition
+from tests.helpers.icom_gateway import SimulatedIcomGateway
+from tests.test_icom_local_only import open_form, submit
+from tests.test_icom_source import (
+    GATEWAY_PASSWORD,
+    PRIVATE_PASSWORD,
+    build,
+    fast,
+    gateway,
+    source,
+    state,
+    until,
+)
+from tests.test_local_flow import supported as supported
+
+__all__ = ("fast", "gateway")
+pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+MANIFEST = (
+    Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/manifest.json"
+)
+
+
+@pytest.fixture
+async def foreign():
+    """Another web device: an iCom gateway with other passwords."""
+    other = SimulatedIcomGateway(
+        gateway_password="zzzz-zzzz-zzzz-zzzz", private_password="other-secret"
+    )
+    await other.start()
+    yield other
+    await other.stop()
+
+
+@pytest.fixture
+def network(monkeypatch):
+    """The announcements of the home network (address, port, name)."""
+    announced: list[Candidate] = []
+    calls: list[int] = []
+
+    async def browse(hass, seconds=0.0):
+        calls.append(1)
+        return list(announced)
+
+    monkeypatch.setattr(icom_address, "browse_http", browse)
+    monkeypatch.setattr(icom_setup, "normalize_icom_host", lambda value: str(value))
+    return announced, calls
+
+
+# ------------------------------------------------------------------- setup
+
+
+async def test_only_the_gateway_whose_answer_decrypts_is_taken(
+    hass, gateway, foreign, network
+):
+    announced, _ = network
+    announced += [
+        Candidate("127.0.0.1", foreign.port, "printer-01._http._tcp.local."),
+        Candidate("127.0.0.1", gateway.port, "Gateway-7a._http._tcp.local."),
+    ]
+    found = await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    assert found.port == gateway.port
+    # The other device got one request without any data, nothing else.
+    assert foreign.requests == [UUID_PATH] and foreign.writes == []
+    for headers in foreign.headers_seen:
+        assert PRIVATE_PASSWORD not in json.dumps(headers)
+    diagnostics = icom_address.diagnostics(hass)
+    assert diagnostics["hits"] == 1 and diagnostics["checked"] == 2
+    # Only the form of the found gateway's name, never the name itself.
+    assert diagnostics["found_name"] == masked("Gateway-7a")
+    assert "Gateway" not in json.dumps(diagnostics)
+    assert "printer" not in json.dumps(diagnostics)
+
+
+async def test_no_gateway_or_several_are_named(hass, gateway, foreign, network):
+    announced, _ = network
+    announced.append(Candidate("127.0.0.1", foreign.port, "x"))
+    with pytest.raises(IcomSetupError, match="p16_icom_not_found"):
+        await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    second = SimulatedIcomGateway(
+        gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
+    )
+    await second.start()
+    announced[:] = [
+        Candidate("127.0.0.1", gateway.port, "a"),
+        Candidate("127.0.0.1", second.port, "b"),
+    ]
+    with pytest.raises(IcomSetupError, match="p16_icom_several_found") as raised:
+        await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    await second.stop()
+    assert raised.value.found == f"127.0.0.1:{gateway.port}, 127.0.0.1:{second.port}"
+
+
+async def test_a_gateway_with_another_own_id_is_not_taken(hass, gateway, network):
+    announced, _ = network
+    announced.append(Candidate("127.0.0.1", gateway.port, "a"))
+    with pytest.raises(IcomSetupError, match="p16_icom_not_found"):
+        await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD, expected="999999")
+    found = await setup_search(
+        hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD, expected="000123"
+    )
+    assert found.host == "127.0.0.1"
+
+
+async def test_the_dialog_without_an_address_searches_and_saves_the_found_one(
+    hass, gateway, network
+):
+    announced, calls = network
+    announced.append(Candidate("127.0.0.1", gateway.port, "a"))
+    result = await submit(hass, await open_form(hass), host="")
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    connection = next(iter(result["result"].data["connections"].values()))
+    access = load_icom_access(connection)
+    assert (access.host, access.port) == ("127.0.0.1", gateway.port)
+    assert calls == [1]
+
+
+async def test_an_entered_address_is_never_searched(
+    hass, gateway, network, monkeypatch
+):
+    _, calls = network
+    monkeypatch.setattr(icom_setup, "SETUP_PORT", gateway.port)
+    result = await submit(hass, await open_form(hass), host="127.0.0.1")
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert calls == []
+
+
+async def test_the_access_dialog_of_a_cloud_system_searches_without_an_address(
+    hass, supported, gateway, foreign, network
+):
+    from tests.helpers.options_menu import outcome
+    from tests.test_icom_setup import open_icom, registered
+
+    announced, calls = network
+    announced += [
+        Candidate("127.0.0.1", foreign.port, "x"),
+        Candidate("127.0.0.1", gateway.port, "y"),
+    ]
+    entry, management, _cloud, _target = registered(hass)
+    manager, result = await open_icom(hass, entry)
+    done = await manager.async_configure(
+        result["flow_id"],
+        {
+            "host": "",
+            "gateway_password": GATEWAY_PASSWORD,
+            "private_password": PRIVATE_PASSWORD,
+        },
+    )
+    assert await outcome(hass, done) == "icom_connected"
+    access = next(
+        load_icom_access(item.to_data())
+        for item in management.current().connections.values()
+        if "icom_access" in item.to_data()
+    )
+    assert (access.host, access.port) == ("127.0.0.1", gateway.port)
+    assert calls == [1]
+
+
+async def test_the_repair_saves_the_address_only_after_confirmation(
+    hass, gateway, network
+):
+    from custom_components.bosch_buderus_heating.repairs import (
+        IcomAddressRepairFlow,
+    )
+
+    p = build(hass, gateway)
+    identifier = issue_id(p.entry.entry_id, "local")
+    flow = IcomAddressRepairFlow(identifier)
+    flow.hass = hass
+    expired = await flow.async_step_init()
+    assert expired["reason"] == "p16_icom_address_expired"
+    icom_address._state(hass).offers[identifier] = (
+        p.entry.entry_id,
+        "local",
+        "127.0.0.1",
+        gateway.port,
+    )
+    form = await flow.async_step_init()
+    assert form["step_id"] == "confirm"
+    again = await flow.async_step_confirm({"confirm": False})
+    assert again["errors"] == {"base": "confirmation_required"}
+    assert icom_address.offered(hass, identifier) is not None
+    done = await flow.async_step_confirm({"confirm": True})
+    assert done["type"] is FlowResultType.CREATE_ENTRY
+
+
+def test_the_checks_of_a_running_access_are_bounded(hass):
+    state = icom_address._state(hass)
+    assert state.admit("a", 0.0)
+    assert not state.admit("a", 100.0)  # the same address within five minutes
+    assert state.admit("a", 301.0)
+    for number in range(6):
+        assert state.admit(f"h{number}", 302.0)
+    assert not state.admit("other", 303.0)  # eight in ten minutes
+    assert state.admit("other", 700.0)
+
+
+def test_web_devices_never_start_a_setup():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    assert "_http._tcp.local." not in json.dumps(manifest.get("zeroconf", []))
+
+
+# ------------------------------------------------------- follow an address
+
+
+async def test_a_reachable_gateway_is_never_searched(hass, gateway, fast, network):
+    _, calls = network
+    p = build(hass, gateway)
+    p.runtime.start()
+    try:
+        await until(
+            hass,
+            lambda: state(p) is not None and state(p).condition is LocalCondition.READY,
+        )
+        await until(hass, lambda: len(gateway.requests) > 20)
+        assert calls == []
+    finally:
+        await p.runtime.close()
+
+
+async def test_a_moved_gateway_is_offered_and_withdrawn_when_it_answers_again(
+    hass, gateway, fast, network
+):
+    announced, _calls = network
+    moved = SimulatedIcomGateway(
+        gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
+    )
+    await moved.start()
+    p = build(hass, gateway)
+    p.runtime.start()
+    try:
+        await until(
+            hass,
+            lambda: state(p) is not None and state(p).condition is LocalCondition.READY,
+        )
+        identifier = issue_id(p.entry.entry_id, "local")
+        registry = ir.async_get(hass)
+        # The same gateway now answers at another address only.
+        announced += [
+            Candidate("127.0.0.1", gateway.port, "old"),
+            Candidate("127.0.0.1", moved.port, "new"),
+        ]
+        gateway.hang = True
+        await until(hass, lambda: registry.async_get_issue(DOMAIN, identifier))
+        issue = registry.async_get_issue(DOMAIN, identifier)
+        assert issue.is_fixable and issue.translation_key == "p16_icom_address_moved"
+        assert issue.translation_placeholders == {"address": f"127.0.0.1:{moved.port}"}
+        # Its own address is never asked by the search; nothing is changed
+        # until the owner confirms.
+        assert source(p).access.port == gateway.port
+        assert moved.requests == [UUID_PATH]
+        # The gateway answers at its address again: the note goes.
+        gateway.hang = False
+        await until(hass, lambda: not registry.async_get_issue(DOMAIN, identifier))
+        assert icom_address.offered(hass, identifier) is None
+    finally:
+        await p.runtime.close()
+        await moved.stop()
+
+
+async def test_a_confirmed_address_is_proved_again_and_saved(
+    hass, gateway, foreign, network
+):
+    p = build(hass, gateway)
+    identifier = issue_id(p.entry.entry_id, "local")
+    offers = icom_address._state(hass).offers
+    # A device that does not decrypt is never saved.
+    offers[identifier] = (p.entry.entry_id, "local", "127.0.0.1", foreign.port)
+    assert await icom_address.apply(hass, identifier) == "p16_icom_address_not_proved"
+    record = p.runtime.management.current().connections["local"].to_data()
+    assert load_icom_access(record).port == gateway.port
+    offers[identifier] = (p.entry.entry_id, "local", "127.0.0.1", gateway.port)
+    assert await icom_address.apply(hass, identifier) == "applied"
+    assert icom_address.offered(hass, identifier) is None
+    assert await icom_address.apply(hass, "unknown") == "p16_icom_address_expired"
+
+
+def test_the_key_of_a_search_is_the_access_key():
+    assert derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD) != derive_key(
+        GATEWAY_PASSWORD, "other"
+    )

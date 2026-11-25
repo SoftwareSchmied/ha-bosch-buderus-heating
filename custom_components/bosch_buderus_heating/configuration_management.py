@@ -448,6 +448,29 @@ class ConfigurationManagement:
         section(options, "connections")[edit.connection_id]["local_interval"] = seconds
         return self._save(data, options)
 
+    def set_icom_host(
+        self, edit: ConnectionEdit, host: str, port: int
+    ) -> ConfigurationSnapshot:
+        """P16.3: the new address of an iCom gateway, proved by the caller.
+
+        Only the address changes; the passwords and the identity stay.
+        """
+        from .icom_setup import normalize_icom_host
+
+        before = self._checked(edit)
+        connection = before.connections[edit.connection_id]
+        if connection.kind != LOCAL_KIND or not is_icom_connection(
+            connection.to_data()
+        ):
+            raise ConfigurationError("unsupported_connection")
+        data, options = before.to_data(), before.to_options()
+        record = section(data, "connections")[edit.connection_id]
+        endpoint = cast(dict[str, Any], record["endpoint"])
+        endpoint["host"] = normalize_icom_host(host)
+        endpoint["port"] = port
+        record["config_revision"] = cast(int, record["config_revision"]) + 1
+        return self._save(data, options)
+
     def set_local_writes(
         self, edit: ConnectionEdit, mode: str
     ) -> ConfigurationSnapshot:

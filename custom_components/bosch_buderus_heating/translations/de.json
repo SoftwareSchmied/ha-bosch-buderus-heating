@@ -166,7 +166,7 @@
           "private_password": "Privates Passwort"
         },
         "data_description": {
-          "host": "Die IP-Adresse oder der Hostname des Gateways im Heimnetz. Eine feste Adresse (Reservierung im Router) erspart dir eine erneute Einrichtung.",
+          "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert.",
           "gateway_id": "Die Gateway-ID vom Aufkleber am Gateway (zum Beispiel als Login oder ID angegeben). Leerzeichen und Bindestriche zählen nicht.",
           "gateway_password": "Das Gateway-Passwort vom Aufkleber auf dem Gerät; Bindestriche und Leerzeichen werden ignoriert.",
           "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
@@ -233,7 +233,9 @@
       "p16_icom_invalid_gateway_password": "Gib das Gateway-Passwort vom Aufkleber des Geräts ein.",
       "p16_icom_invalid_private_password": "Gib das private Passwort ein (4 bis 16 Zeichen).",
       "p16_icom_other_id": "Das Gateway unter dieser Adresse meldet eine andere Gateway-ID als die eingegebene. Prüfe Gateway-ID und Adresse. Es wurde nichts gespeichert.",
-      "p16_icom_invalid_id": "Gib die Gateway-ID vom Aufkleber am Gateway ein (mindestens drei Buchstaben oder Ziffern)."
+      "p16_icom_invalid_id": "Gib die Gateway-ID vom Aufkleber am Gateway ein (mindestens drei Buchstaben oder Ziffern).",
+      "p16_icom_not_found": "Kein Gateway im Heimnetz hat mit diesen Passwörtern geantwortet. Prüfe beide Passwörter oder gib die Adresse des Gateways ein.",
+      "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein."
     },
     "abort": {
       "configuration_changed": "Die Verbindungseinstellungen haben sich geändert, während dieser Dialog geöffnet war. Bitte schließe ihn und versuche es erneut.",
@@ -1167,7 +1169,8 @@
         },
         "data_description": {
           "gateway_password": "Das Passwort auf dem Geräteaufkleber; Bindestriche und Leerzeichen werden ignoriert.",
-          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App.",
+          "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert."
         }
       },
       "result_icom_connected": {
@@ -1374,6 +1377,8 @@
       "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
       "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
       "icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
+      "p16_icom_not_found": "Kein Gateway im Heimnetz hat mit diesen Passwörtern geantwortet. Prüfe beide Passwörter oder gib die Adresse des Gateways ein.",
+      "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein.",
       "icom_other_gateway": "Das ist nicht das Gateway der gewählten Anlage. Prüfe die Adresse.",
       "invalid_icom_identity": "Das Gateway wurde erkannt, aber die gemeldete Kennung ließ sich nicht in brauchbarer Form speichern. Es wurde nichts geändert. Versuche es erneut; bleibt die Meldung, melde das Problem bitte.",
       "icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",
@@ -1596,6 +1601,27 @@
           "local_address_expired": "Dieser Hinweis ist nicht mehr aktuell, zum Beispiel nach einem Neustart. Es wurde nichts geändert. Er erscheint erneut, wenn das Gateway wieder unter einer neuen Adresse antwortet.",
           "local_address_recovered": "Der lokale Zugang erreicht sein Gateway wieder. Es wurde nichts geändert.",
           "local_address_unproven": "Das Gateway unter der neuen Adresse konnte nicht erneut bestätigt werden. Es wurde nichts geändert."
+        }
+      }
+    },
+    "p16_icom_address_moved": {
+      "title": "iCom-Gateway unter neuer Adresse gefunden",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Neue Gateway-Adresse verwenden",
+            "description": "Der lokale Zugang erreicht sein iCom-Gateway nicht. Ein Gateway, dessen Antworten sich mit den gespeicherten Passwörtern entschlüsseln lassen, antwortet jetzt unter {address}.\n\nBestätige unten, um die neue Adresse zu speichern; das Gateway wird dort vorher noch einmal geprüft. Die Passwörter bleiben unverändert. Damit das künftig nicht passiert, reserviere die Adresse des Gateways im Router (DHCP-Reservierung).\n\nWenn du die Adresse nicht verwenden willst, schließe den Dialog oder wähle **Ignorieren**.",
+            "data": {
+              "confirm": "Neue Adresse verwenden"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Bitte bestätige, um fortzufahren."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Dieser Hinweis ist nicht mehr aktuell, zum Beispiel nach einem Neustart. Es wurde nichts geändert.",
+          "p16_icom_address_not_proved": "Das Gateway unter der neuen Adresse ließ sich nicht erneut bestätigen. Es wurde nichts geändert."
         }
       }
     },

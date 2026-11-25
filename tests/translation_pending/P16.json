@@ -40,7 +40,19 @@
     "config.error.p16_icom_invalid_private_password",
     "config.error.p16_icom_other_id",
     "config.error.p16_icom_invalid_id",
-    "config.abort.p16_icom_already_configured"
+    "config.abort.p16_icom_already_configured",
+    "config.error.p16_icom_not_found",
+    "config.error.p16_icom_several_found",
+    "options.error.p16_icom_not_found",
+    "options.error.p16_icom_several_found",
+    "options.step.icom_access.data_description.host",
+    "issues.p16_icom_address_moved.title",
+    "issues.p16_icom_address_moved.fix_flow.step.confirm.title",
+    "issues.p16_icom_address_moved.fix_flow.step.confirm.description",
+    "issues.p16_icom_address_moved.fix_flow.step.confirm.data.confirm",
+    "issues.p16_icom_address_moved.fix_flow.error.confirmation_required",
+    "issues.p16_icom_address_moved.fix_flow.abort.p16_icom_address_expired",
+    "issues.p16_icom_address_moved.fix_flow.abort.p16_icom_address_not_proved"
   ],
   "texts": []
 }
