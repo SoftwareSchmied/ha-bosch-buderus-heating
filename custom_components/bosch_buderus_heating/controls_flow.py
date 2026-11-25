@@ -53,6 +53,7 @@ from .rrc_contract_circuit import (
 )
 from .switch_program_selection import is_active_program_path
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
+from .variable_tariff import TariffOptimisationActive
 from .writes import (
     CHARGE_DURATION_POLICY,
     ContractRejected,
@@ -235,6 +236,8 @@ _REJECTED_ERRORS = {
 
 def _refusal_error(err: WriteValidationError) -> str | None:
     """The message of the dialog for a refusal that names its reason."""
+    if isinstance(err, TariffOptimisationActive):
+        return "controls_tbso_active"
     if isinstance(err, ControlUnused):
         return "controls_unused"
     if isinstance(err, ControlLocked):

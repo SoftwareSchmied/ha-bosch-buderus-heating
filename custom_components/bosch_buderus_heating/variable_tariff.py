@@ -22,10 +22,11 @@ installation.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Iterable, Mapping
 from typing import Final
 
-from .pointt import Resource
+from .pointt import Resource, WriteValidationError
 
 TARIFF_ENABLE_PATH: Final = "/application/tbso/enable"
 TARIFF_ID_PATH: Final = "/application/tbso/electricity/tariffID"
@@ -33,6 +34,26 @@ TARIFF_ID_PATH: Final = "/application/tbso/electricity/tariffID"
 ICOM_TARIFF_PATHS: Final = (TARIFF_ENABLE_PATH, TARIFF_ID_PATH)
 # The tariff number of the factory setting: no tariff chosen.
 NO_TARIFF_ID: Final = 0
+# P11.1: the settings of a heating circuit that are not changed while the
+# tariff optimisation is on: the operating mode and the room setpoints (also
+# the off with 0 of an iCom circuit). Temperature levels, the summer/winter
+# switching and hot water stay free.
+_LOCKED_WRITE = re.compile(
+    r"/heatingCircuits/[^/]+/(?:operationMode|manualRoomSetpoint|temporaryRoomSetpoint)"
+)
+# The reason shown (``write_lock``) and the key of the message.
+TARIFF_LOCK: Final = "tbso"
+TARIFF_ACTIVE_KEY: Final = "tbso_active"
+
+
+class TariffOptimisationActive(WriteValidationError):
+    """P11.1: the tariff optimisation of an iCom gateway is on; the operating
+    mode and the setpoints of a heating circuit are not changed."""
+
+
+def tariff_locks_write(path: str) -> bool:
+    """Whether a write of this path waits until the optimisation is off."""
+    return _LOCKED_WRITE.fullmatch(path) is not None
 
 
 def tariff_enabled(resource: Resource | None) -> bool | None:

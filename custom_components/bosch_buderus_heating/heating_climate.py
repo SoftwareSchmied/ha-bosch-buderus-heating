@@ -71,6 +71,12 @@ from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .unit_contracts import TEMPERATURE_UNITS
+from .variable_tariff import (
+    TARIFF_ACTIVE_KEY,
+    TARIFF_ENABLE_PATH,
+    TARIFF_LOCK,
+    tariff_enabled,
+)
 from .write_policies import ValueCheck
 from .writes import (
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
@@ -348,8 +354,24 @@ class HeatingCircuitClimate(
         while the season is unclear, or while an iCom circuit cools (its
         changes stay with the controller); ``mode`` while the mode of the side
         shown cannot be changed (not writable, not advertised, not known);
-        None when changes are possible. Further reasons go here."""
-        return view.lock
+        ``tbso`` while the tariff optimisation of an iCom gateway is on
+        (P11.1; every write of the circuit, also the cooling side and the off
+        with 0); None when changes are possible. Further reasons go here."""
+        if view.lock is not None:
+            return view.lock
+        if self._tariff_optimisation_on():
+            return TARIFF_LOCK
+        return None
+
+    def _tariff_optimisation_on(self) -> bool:
+        """P11.1: the iCom gateway reports its tariff optimisation as on (the
+        last valid reading; each write reads it again with its guards)."""
+        return (
+            self._icom
+            and TARIFF_ENABLE_PATH in self.coordinator.resources
+            and tariff_enabled(valid_resource(self.coordinator, TARIFF_ENABLE_PATH))
+            is True
+        )
 
     def _checked_mode(self, *, strict: bool) -> Resource | None:
         resource = self._resource("operationMode", strict=strict)
@@ -968,8 +990,13 @@ class HeatingCircuitClimate(
         """The current view for a change: refused while it is locked for the
         season or its side changed since it was shown."""
         view = self._view(strict=True)
-        if self._lock_reason(view) == "season":
+        lock = self._lock_reason(view)
+        if lock == "season":
             raise _season_locked()
+        if lock == TARIFF_LOCK:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
+            )
         if view.side != self._view(strict=False).side:
             raise _invalid()
         return view

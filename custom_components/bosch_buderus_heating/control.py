@@ -28,6 +28,7 @@ from .pointt import (
 )
 from .rrc_contract_base import RRC_ID
 from .rrc_write import RrcWritePending
+from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
 from .writes import (
     ContractRejected,
     ControlContext,
@@ -342,6 +343,10 @@ async def async_set_control(
         # A contract's own refusal; its token is the translation key.
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=err.translation_key
+        ) from err
+    except TariffOptimisationActive as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
         ) from err
     except WriteValidationError as err:
         if (down := cloud_down_error(coordinator)) is not None:
