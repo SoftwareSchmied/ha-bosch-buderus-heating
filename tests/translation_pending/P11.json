@@ -1,7 +1,10 @@
 {
   "package": "P11",
   "keys": [
+    "exceptions.hybrid_gateway_update_required.message",
     "exceptions.tbso_active.message",
+    "issues.hybrid_gateway_update_required.description",
+    "issues.hybrid_gateway_update_required.title",
     "options.error.controls_tbso_active"
   ],
   "texts": []

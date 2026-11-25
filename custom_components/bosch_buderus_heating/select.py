@@ -157,6 +157,13 @@ def build_select_descriptions(
             or not isinstance(policy, EnumWritePolicy)
             # Z1: a select of its own, which also checks the programs.
             or policy is ACTIVE_SWITCH_PROGRAM_POLICY
+            # P11.9: no hybrid strategy while the gateway needs an update.
+            or not hybrid_controls.offered(
+                resource.path,
+                resources,
+                update_required=context is not None
+                and context.hybrid_update_required,
+            )
         ):
             continue
         options: tuple[str, ...]

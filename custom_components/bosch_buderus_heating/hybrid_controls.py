@@ -26,6 +26,9 @@ real installation yet; the controls are created disabled.
   reported; without a known fuel both. The feed-in tariff is the PV price
   (``energyTariff/pv``).
 * The bivalence point and the price reminder stay read-only.
+* An XCU hybrid manager on a K30/K40 with a gateway firmware older than
+  14.00.00 (``hybrid_gateway_update``): the strategy and the prices are not
+  offered and not written until the gateway is updated (0.9.3).
 """
 
 from __future__ import annotations
@@ -35,7 +38,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
-from .pointt import Resource
+from .pointt import Resource, WriteValidationError
 from .rrc_energy import HEAT_SOURCE_TYPE_PATH
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
@@ -121,16 +124,31 @@ def heat_source_fuel(readings: Mapping[str, Resource]) -> str | None:
     return _FUELS.get(re.sub(r"[^a-z]", "", value.casefold()))
 
 
+class HybridGatewayUpdateRequired(WriteValidationError):
+    """P11.9: the gateway needs a firmware update before the hybrid settings
+    can be changed; nothing is sent."""
+
+
+UPDATE_REQUIRED_KEY: Final = "hybrid_gateway_update_required"
+
+
 def offered(
-    path: str, readings: Mapping[str, Resource], *, rrc_plant: bool = False
+    path: str,
+    readings: Mapping[str, Resource],
+    *,
+    rrc_plant: bool = False,
+    update_required: bool | None = False,
 ) -> bool:
     """Whether a control of ``path`` is offered with these readings.
 
     Gas and oil: each reported price; only on a room controller
     (``rrc_plant``) whose heat source type names a fuel, the other fuel's
-    price is left out while the price of its own fuel is reported. Every
+    price is left out while the price of its own fuel is reported. With
+    ``update_required`` (P11.9) neither the strategy nor a price. Every
     other path is not decided here.
     """
+    if update_required is True and path in CONTROL_PATHS:
+        return False
     if not rrc_plant or path not in (GAS_PATH, OIL_PATH):
         return True
     fuel = heat_source_fuel(readings)

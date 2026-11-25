@@ -80,6 +80,15 @@ from .faults import (
 )
 from .firmware_watch import FirmwareWatch, firmware_values
 from .holiday_timezones import async_resolve_holiday_timezones
+from .hybrid_controls import CONTROL_PATHS as HYBRID_CONTROL_PATHS
+from .hybrid_controls import HybridGatewayUpdateRequired
+from .hybrid_gateway_update import (
+    ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY,
+)
+from .hybrid_gateway_update import (
+    MINIMUM_FIRMWARE as HYBRID_UPDATE_MINIMUM,
+)
+from .hybrid_gateway_update import coordinator_update_required
 from .holiday_writes import (
     HolidayAlreadyExists,
     HolidayWriteNotConfirmed,
@@ -910,6 +919,8 @@ class BoschBuderusDataUpdateCoordinator(
         # counters of the RRC contracts and their structured writes.
         self._control_context: ControlContext = GENERIC_CONTEXT
         self._control_context_key: tuple[object, ...] | None = None
+        # P11.9: the last state of the hybrid update notice (None: not set).
+        self._hybrid_update_state: tuple[bool, str | None] | None = None
         self.rrc_write_stats = RrcWriteStats()
         self.rrc_struct_writes = RrcStructWrite()
         self._rrc_program_service = RrcProgramService(client)
@@ -953,6 +964,8 @@ class BoschBuderusDataUpdateCoordinator(
         data, resources = self.data, self.resources
         # The component list may be read again in place: its reading counts.
         system_info = self._latest_resource(SYSTEM_INFO_PATH)
+        # P11.9: from the plant model's last inputs (a cheap read).
+        update_required = coordinator_update_required(self)
         cached = self._control_context_key
         if (
             cached is None
@@ -962,6 +975,7 @@ class BoschBuderusDataUpdateCoordinator(
             or cached[3] != self.gateway.device_type
             or cached[4] != self.room_controller_checked
             or cached[5] is not system_info
+            or cached[6] is not update_required
         ):
             from .device import is_rrc_plant
 
@@ -978,6 +992,8 @@ class BoschBuderusDataUpdateCoordinator(
                     icom=True,
                     hmi800_hp_light=icom_components(system_info).hmi800_hp_light,
                 )
+            if update_required is not False:
+                context = replace(context, hybrid_update_required=update_required)
             self._control_context = context
             self._control_context_key = (
                 data,
@@ -986,6 +1002,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self.gateway.device_type,
                 self.room_controller_checked,
                 system_info,
+                update_required,
             )
         return self._control_context
 
@@ -1535,6 +1552,14 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None:
                 self.rrc_write_stats.sent(contract)
 
+        if (
+            context.hybrid_update_required is True
+            and path in HYBRID_CONTROL_PATHS
+        ):
+            # P11.9: an XCU hybrid on a gateway that needs an update.
+            raise HybridGatewayUpdateRequired(
+                "The gateway needs a firmware update for the hybrid settings"
+            )
         by_value = frozenset({path, *coupled_paths(path, policy)})
         read_back = policy.read_back_delays or None
         async with self._write_transaction(read_back=read_back) as window:
@@ -2603,6 +2628,7 @@ class BoschBuderusDataUpdateCoordinator(
                     return snapshots
                 self._confirm_inventory(snapshots)
                 self._update_system_notice(snapshots)
+                self._update_hybrid_update_notice()
                 if (
                     self._fault_candidates_pending
                     and self._shared_pause_remaining() <= 0
@@ -5003,6 +5029,45 @@ class BoschBuderusDataUpdateCoordinator(
             # The system is loaded now: parts that were missing may be there.
             _LOGGER.info("The gateway finished loading the heating system")
             self.request_rescan()
+
+    def _update_hybrid_update_notice(self) -> None:
+        """P11.9: the repair notice of an XCU hybrid manager on a K30/K40
+        whose gateway firmware is older than 14.00.00; removed once the
+        condition ends (also when the firmware is no longer known)."""
+        required = coordinator_update_required(self) is True
+        firmware = None
+        if required:
+            from .plant_inputs import existing_tracker
+
+            tracker = existing_tracker(self)
+            inputs = tracker.last_inputs if tracker is not None else None
+            firmware = inputs.gateway_firmware if inputs is not None else None
+        state = (required, firmware)
+        if state == self._hybrid_update_state:
+            return
+        self._hybrid_update_state = state
+        issue_id = repair_id(
+            HYBRID_UPDATE_ISSUE_KEY + "_",
+            self._config_entry,
+            self.connection_id or "",
+            self.gateway.gateway_id,
+        )
+        if not required:
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+            return
+        ir.async_create_issue(
+            self.hass,
+            DOMAIN,
+            issue_id,
+            data=repair_data(self._config_entry, self.connection_id or ""),
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=HYBRID_UPDATE_ISSUE_KEY,
+            translation_placeholders={
+                "firmware": firmware or "",
+                "minimum": HYBRID_UPDATE_MINIMUM,
+            },
+        )
 
     def _precondition_issue_id(self) -> str:
         return repair_id(

@@ -75,6 +75,10 @@ class ControlContext:
     # from the reported device type and ``/system/bus``.
     family: str | None = None
     bus: str | None = None
+    # P11.9: an XCU hybrid manager on a K30/K40 whose gateway firmware is
+    # older than 14.00.00 (``hybrid_gateway_update``): its strategy and
+    # prices are not offered. None while that gateway firmware is not known.
+    hybrid_update_required: bool | None = False
 
 
 # A gateway whose room controller check is still open.

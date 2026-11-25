@@ -90,6 +90,7 @@ def write_guards(
 def offered_on(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> bool:
     """``circuit_controls.offered`` with the coordinator's current readings."""
     data = coordinator.data or {}
+    context = context_of(coordinator)
     readings = {
         item: snapshot.resource
         for item, snapshot in data.items()
@@ -109,7 +110,10 @@ def offered_on(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> boo
     return (
         circuit_controls.offered(path, readings)
         and hybrid_controls.offered(
-            path, prices, rrc_plant=context_of(coordinator).rrc_plant
+            path,
+            prices,
+            rrc_plant=context.rrc_plant,
+            update_required=context.hybrid_update_required,
         )
         and hc_controls_extra.offered(path, heat_sources)
     )
