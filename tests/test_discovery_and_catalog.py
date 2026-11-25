@@ -903,3 +903,43 @@ def test_global_number_of_starts_requires_scalar_schema(
     assert supports_entity(resource) is supported
     assert entity_enabled_by_default(resource.path)
     assert poll_group(resource) is PollGroup.SLOW
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/heatSources/hybrid/activeHeatSource",
+        "/ventilation/zone1/exhaustFanLevel",
+        "/ventilation/zone2/maxIndoorAirQuality",
+        "/ventilation/zone1/maxRelativeHumidity",
+        "/system/powerLimitation/active",
+    ],
+)
+@pytest.mark.parametrize("writable", [False, True])
+def test_live_values_are_read_every_minute(path, writable):
+    """P03.5 (F-06): also when the gateway reports them as writable."""
+    resource = Resource(
+        path,
+        value="on",
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue", writable=writable),
+    )
+    assert poll_group(resource) is PollGroup.FAST
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/system/powerLimitation/reminderLapsed",
+        "/ventilation/zone1/exhaustFanLevelX",
+        "/heatSources/hybrid/activeHeatSources",
+    ],
+)
+def test_neighbours_of_the_live_values_keep_their_group(path):
+    resource = Resource(
+        path,
+        value="on",
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue"),
+    )
+    assert poll_group(resource) is PollGroup.SLOW
