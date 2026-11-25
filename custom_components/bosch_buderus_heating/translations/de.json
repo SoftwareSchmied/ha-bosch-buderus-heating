@@ -2642,6 +2642,24 @@
       "hybrid_feed_in_price": {
         "name": "Einspeisevergütung"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Strompreis"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Brennstoffpreis"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Jahresziel Strom"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Jahresziel Gas"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Jahresziel Öl"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Preis Nachttarif"
+      },
       "silent_mode_power_reduction": {
         "name": "Flüstermodus: Leistungsreduzierung"
       },
@@ -2798,6 +2816,25 @@
           "saturday": "Samstag",
           "sunday": "Sonntag",
           "daily": "Täglich"
+        }
+      },
+      "rrc_energy_currency": {
+        "name": "Währung"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Anzeigeeinheit Gas",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Gasart",
+        "state": {
+          "natural": "Erdgas",
+          "lpg": "Flüssiggas"
         }
       },
       "rrc_summer_winter_mode": {
@@ -2981,6 +3018,9 @@
       },
       "rrc_fireplace": {
         "name": "Kaminfunktion"
+      },
+      "rrc_energy_night_tariff": {
+        "name": "Nachttarif"
       },
       "wallbox_boost": {
         "name": "Boost"
@@ -4121,10 +4161,10 @@
         "name": "Heizgerät Wärme Warmwasser (kWh erwartet)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Gas Heizen (kWh)"
+        "name": "Gas Heizen (kWh erwartet)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Gas Warmwasser (kWh)"
+        "name": "Gas Warmwasser (kWh erwartet)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Außentemperatur Tagesmittel (erwartet)"
@@ -4346,6 +4386,66 @@
           "power_guard": "Leistungswächter",
           "power_peak_shaving": "Lastspitzenkappung"
         }
+      },
+      "rrc_energy_cop": {
+        "name": "Leistungszahl (berechnet)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Kesselwirkungsgrad (berechnet)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Wärmepumpenanteil an der Wärme (berechnet)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Strom letzte 24 h"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Strom Tagesmittel 30 Tage"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korrekturfaktor Kesselwerte"
+      },
+      "rrc_energy_currency": {
+        "name": "Währung"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Umweltenergie Heizen (berechnet, kWh erwartet)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Umweltenergie Warmwasser (berechnet, kWh erwartet)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Umweltenergie Kühlen (berechnet, kWh erwartet)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Umweltenergie gesamt (berechnet, kWh erwartet)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Wärmepumpe Strom Heizen Kosten (berechnet)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Wärmepumpe Strom Warmwasser Kosten (berechnet)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Wärmepumpe Strom Kühlen Kosten (berechnet)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Heizgerät Strom Heizen Kosten (berechnet)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Heizgerät Strom Warmwasser Kosten (berechnet)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Elektroheizstab Heizen Kosten (berechnet)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Elektroheizstab Warmwasser Kosten (berechnet)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Gas Heizen Kosten (berechnet)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Gas Warmwasser Kosten (berechnet)"
       }
     },
     "binary_sensor": {
@@ -4798,6 +4898,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Startzeit der thermischen Desinfektion"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Beginn Nachttarif"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Ende Nachttarif"
       }
     },
     "update": {

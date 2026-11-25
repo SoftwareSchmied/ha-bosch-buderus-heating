@@ -3,15 +3,20 @@ setup of an RRC 2.0 room controller (``ct200-shapes.json``, firmware
 05.04.00) and the fake cloud of ``tests/helpers/rrc_cloud.py``.
 
 The history records come from ``energy.json`` (synthetic). The import is
-expected, untested on real hardware: energy values as kWh, gas only with
-a confirmed unit, nothing as the state of an entity (P39).
+expected, untested on real hardware: energy values as kWh, gas in every
+unit (P14.1), nothing as the state of an entity (P39).
 """
 
 from __future__ import annotations
 
+import base64
 import hashlib
 import hmac
 import json
+import math
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -157,12 +162,19 @@ def history_cloud(
     return cloud
 
 
+# The paths only the history import reads, one request each (the settings
+# of the energy view are read by the discovery and the polls, P14 U1).
+IMPORT_PATHS = frozenset(
+    {HISTORY, "/energy/historyEntries", "/energy/gas/unit", "/energy/historyHourly"}
+)
+
+
 def history_requests(cloud: RrcCloud) -> int:
     """The requests of the history import (the plant type only for it)."""
     return sum(
         count
         for (method, path), count in cloud.calls.items()
-        if path.startswith("/energy")
+        if (method in ("GET", "GET?", "GET+") and path in IMPORT_PATHS)
         or (method == "GET" and path == HEAT_SOURCE_TYPE_PATH)
     )
 
@@ -381,24 +393,30 @@ def test_day_starts_are_local_midnight_at_the_top_of_an_hour() -> None:
     assert GW not in statistic_id(gateway_digest("key", GW), "gas_heating")
 
 
-async def test_gas_in_another_unit_stays_out_of_the_recorder(
+async def test_gas_in_another_unit_is_recorded_as_kwh(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
 ) -> None:
+    """P14.1: gas in m³ is recorded like every other value, in kWh, under
+    its name with "kWh expected"; the diagnostics name the unit as a token."""
     freezer.move_to(START)
     cloud = history_cloud(records(), page=20, gas_unit="m3")
     entry, stack = await start(hass, cloud)
     try:
         await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
         written = {
-            call.args[1]["statistic_id"] for call in recorder_loaded.call_args_list
+            call.args[1]["statistic_id"]: call.args[1]
+            for call in recorder_loaded.call_args_list
         }
         assert await sid(hass, "heat_pump_electricity_heating") in written
-        assert await sid(hass, "gas_heating") not in written
+        gas = written[await sid(hass, "gas_heating")]
+        assert gas["unit_of_measurement"] == "kWh" and gas["has_sum"] is True
+        assert gas["name"] == "Gas heating (kWh expected)"
         history = history_of(entry.runtime_data.coordinators[0])
-        assert history.state.reason == "gas_unit_unconfirmed"
+        assert history.state.reason is None
         report = rrc_energy_statistics.diagnostics(entry.runtime_data.coordinators[0])
         assert report["gas_unit_confirmed"] is False
-        assert "gas_heating" not in report["statistics"]
+        assert report["gas_unit"] == "m3"
+        assert "gas_heating" in report["statistics"]
     finally:
         await stop(hass, entry, stack)
 
@@ -437,8 +455,8 @@ def legacy_record(day: date, **values: float) -> dict[str, object]:
 async def test_a_boiler_never_records_older_keys_as_heat_pump_electricity(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
 ) -> None:
-    """SYSTEM-02: on a boiler ``eCH``/``eHW`` are gas, here without a
-    confirmed unit, so only the temperature is recorded."""
+    """SYSTEM-02: on a boiler ``eCH``/``eHW`` are gas, also with the unit
+    m³ (P14.1), never heat pump electricity."""
     freezer.move_to(START)
     first = date(2026, 10, 15)
     items = [legacy_record(first + timedelta(days=n)) for n in range(4)]
@@ -449,10 +467,14 @@ async def test_a_boiler_never_records_older_keys_as_heat_pump_electricity(
         written = {
             call.args[1]["statistic_id"] for call in recorder_loaded.call_args_list
         }
-        assert written == {await sid(hass, "outdoor_temperature")}
+        assert written == {
+            await sid(hass, "outdoor_temperature"),
+            await sid(hass, "gas_heating"),
+            await sid(hass, "gas_hot_water"),
+        }
         history = history_of(entry.runtime_data.coordinators[0])
         assert history.state.heat_source == "gas"
-        assert history.state.reason == "gas_unit_unconfirmed"
+        assert history.state.reason is None
         assert history.state.last_day == date(2026, 10, 18)
     finally:
         await stop(hass, entry, stack)
@@ -802,3 +824,242 @@ async def test_the_wait_for_the_plant_type_survives_a_restart(
         assert written == {await sid(hass, "outdoor_temperature")}
     finally:
         await stop(hass, entry, stack)
+
+
+# ------------------------------------------------- P14.7/P14.8: energy view
+CURRENCY = rrc_energy_statistics.CURRENCY_PATH
+OFFSET = rrc_energy_statistics.OFFSET_PATH
+ELECTRICITY = rrc_energy_statistics.ELECTRICITY_PRICE_PATH
+GAS_PRICE = rrc_energy_statistics.GAS_PRICE_PATH
+GAS_TYPE = rrc_energy_statistics.GAS_TYPE_PATH
+TARIFF = "/system/energyTariff"
+
+
+def reading(path: str, value: object, **metadata: object) -> Resource:
+    """A setting of the energy view as the controller answers it."""
+    kind = "stringValue" if isinstance(value, str) else "floatValue"
+    return parse_resource({"id": path, "type": kind, "value": value, **metadata})
+
+
+def encoded(text: str) -> str:
+    return base64.b64encode(text.encode()).decode()
+
+
+@contextmanager
+def energy_view(readings: dict[str, Resource]) -> Iterator[list[str | None]]:
+    """The settings of the energy view next to the coordinator's resources,
+    as its contract reads them; ``readings`` may change between cycles.
+    Yields the gas units the prices were asked for."""
+    module = rrc_energy_statistics
+    prices, currency, offset = (
+        module.energy_prices,
+        module.energy_currency,
+        module.energy_offset,
+    )
+    units: list[str | None] = []
+
+    def priced(resources, gas_unit):
+        units.append(gas_unit)
+        return prices({**resources, **readings}, gas_unit)
+
+    with (
+        patch.object(module, "energy_prices", side_effect=priced),
+        patch.object(
+            module,
+            "energy_currency",
+            side_effect=lambda resources, fallback: currency(
+                {**resources, **readings}, fallback
+            ),
+        ),
+        patch.object(
+            module,
+            "energy_offset",
+            side_effect=lambda resources: offset({**resources, **readings}),
+        ),
+    ):
+        yield units
+
+
+@pytest.mark.parametrize(
+    ("heat_source", "unit", "values", "expected"),
+    [
+        ("Heatpump", "kwh", {ELECTRICITY: 0.30, GAS_PRICE: 0.10}, (0.30, 0.10)),
+        (
+            "Boiler",
+            "m3",
+            {GAS_PRICE: 1.20, GAS_TYPE: "natural"},
+            (None, 1.20 * 0.12307692),
+        ),
+        (
+            "Boiler",
+            "m3",
+            {GAS_PRICE: 1.20, GAS_TYPE: "LPG"},
+            (None, 1.20 * 0.040742416),
+        ),
+        ("Boiler", "m3", {GAS_PRICE: 1.20}, (None, None)),
+        ("Boiler", "mbtu", {GAS_PRICE: 0.01}, (None, 0.01 * 3.4121463)),
+        ("Boiler", "l", {GAS_PRICE: 1.10}, (None, 1.10 * 0.094339624)),
+        ("Boiler", "other", {GAS_PRICE: 1.10}, (None, None)),
+        ("Boiler", None, {GAS_PRICE: 0.10}, (None, 0.10)),
+        (
+            "Hybrid_Oil",
+            "kwh",
+            {
+                f"{TARIFF}/electricity": 0.25,
+                f"{TARIFF}/oil": 1.10,
+                GAS_PRICE: 0.5,
+                ELECTRICITY: 0.9,
+            },
+            (0.25, 1.10 * 0.094339624),
+        ),
+        (
+            "Hybrid_Gas",
+            "kwh",
+            {f"{TARIFF}/gas": 0.12, f"{TARIFF}/oil": 1.10, GAS_PRICE: 0.5},
+            (None, 0.12),
+        ),
+        ("Heatpump", "kwh", {ELECTRICITY: 0, GAS_PRICE: -0.1}, (None, None)),
+        ("Heatpump", "kwh", {ELECTRICITY: "x", GAS_PRICE: 1001}, (None, None)),
+    ],
+)
+def test_the_prices_of_the_energy_view_per_kwh(heat_source, unit, values, expected):
+    """P14.8 (U-36): the price per kWh; a fuel price is per unit of the gas
+    unit shown and converted once; an oil hybrid prices per litre."""
+    resources = {path: reading(path, value) for path, value in values.items()}
+    resources[HEAT_SOURCE_TYPE_PATH] = reading(HEAT_SOURCE_TYPE_PATH, heat_source)
+    prices = rrc_energy_statistics.energy_prices(resources, unit)
+    electricity, fuel = expected
+    assert prices.get("electricity") == (
+        pytest.approx(electricity) if electricity is not None else None
+    )
+    assert prices.get("fuel") == (pytest.approx(fuel) if fuel is not None else None)
+
+
+def test_a_price_that_is_no_number_never_prices() -> None:
+    resources = {ELECTRICITY: replace(reading(ELECTRICITY, 0.3), value=math.nan)}
+    assert rrc_energy_statistics.energy_prices(resources, "kwh") == {}
+
+
+@pytest.mark.parametrize(
+    ("value", "currency"),
+    [
+        (encoded("CHF"), "CHF"),
+        (encoded("€"), "€"),
+        (encoded(" Kč "), "Kč"),
+        (encoded("EU\x07R"), None),
+        (encoded("X" * 40), None),
+        ("%%%", None),
+        ("", None),
+        ("/w==", None),
+        (5, None),
+    ],
+)
+def test_the_currency_is_a_short_plain_text_or_none(value, currency) -> None:
+    """P14.8: Base64 decoded; control characters, long or broken texts are
+    no currency and the costs use the one of Home Assistant."""
+    assert rrc_energy_statistics.decode_currency(value) == currency
+    resources = {CURRENCY: reading(CURRENCY, value)}
+    expected = (currency, "controller") if currency else ("EUR", "home_assistant")
+    assert rrc_energy_statistics.energy_currency(resources, "EUR") == expected
+
+
+def test_the_correction_factor_is_read_with_its_limits() -> None:
+    assert rrc_energy_statistics.energy_offset({}) is None
+    resource = reading(OFFSET, 90, minValue=50, maxValue=150)
+    assert rrc_energy_statistics.energy_offset({OFFSET: resource}) == (90, 50, 150)
+
+
+async def test_costs_are_recorded_in_the_currency_with_the_diagnostics(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
+) -> None:
+    """P14.7/P14.8 through the real setup: the prices are asked with the gas
+    unit of the cycle; the cost statistics carry the currency named by the
+    controller; the diagnostics show the state without any value or date."""
+    freezer.move_to(START)
+    first = date(2026, 10, 15)
+    items = [
+        {
+            "d": (first + timedelta(days=n)).strftime("%d-%m-%Y"),
+            "T": 5.0,
+            "eCh": 10.0,
+            "gCh": 20.0,
+            "pChB": 15.0,
+        }
+        for n in range(4)
+    ]
+    cloud = history_cloud(items, page=10, gas_unit="m3", heat_source="Boiler")
+    readings = {
+        ELECTRICITY: reading(ELECTRICITY, 0.30),
+        GAS_PRICE: reading(GAS_PRICE, 1.20),
+        GAS_TYPE: reading(GAS_TYPE, "natural"),
+        CURRENCY: reading(CURRENCY, encoded("CHF")),
+        OFFSET: reading(OFFSET, 90, minValue=0, maxValue=200),
+    }
+    with energy_view(readings) as units:
+        entry, stack = await start(hass, cloud)
+        try:
+            await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+            assert units == ["m3"]
+            calls = {
+                call.args[1]["statistic_id"]: call
+                for call in recorder_loaded.call_args_list
+            }
+            cost = calls[await sid(hass, "heat_pump_electricity_heating_cost")]
+            metadata = cost.args[1]
+            assert metadata["unit_of_measurement"] == "CHF"
+            assert metadata["unit_class"] is None and metadata["has_sum"] is True
+            assert metadata["name"] == "Heat pump electricity heating cost (calculated)"
+            assert [row["sum"] for row in cost.args[2]] == pytest.approx(
+                [3.0, 6.0, 9.0, 12.0]
+            )
+            gas_cost = calls[await sid(hass, "gas_heating_cost")].args[2]
+            # 20 kWh x 0.9 (the factor) x 0.12307692 m3/kWh x 1.20 per m3.
+            per_day = 20 * 0.9 * 0.12307692 * 1.20
+            assert gas_cost[-1]["sum"] == pytest.approx(4 * per_day)
+            gas = calls[await sid(hass, "gas_heating")].args[2]
+            assert gas[-1]["sum"] == pytest.approx(72.0)
+            assert await sid(hass, "boiler_heat_heating_cost") not in calls
+            coordinator = entry.runtime_data.coordinators[0]
+            report = rrc_energy_statistics.diagnostics(coordinator)
+            assert report["offset_applied_percent"] == 90.0
+            assert report["offset_invalid"] is False
+            assert report["gas_unit"] == "m3"
+            assert report["first_fill_complete"] is True
+            assert report["oldest_day_age_days"] == (START.date() - first).days
+            assert report["reload"] == {
+                "done": True,
+                "running": False,
+                "reason": None,
+                "days_read": 0,
+                "completed": 0,
+            }
+            assert report["costs"] == {
+                "statistics": [
+                    "gas_heating_cost",
+                    "heat_pump_electricity_heating_cost",
+                ],
+                "price_groups": ["electricity", "fuel"],
+                "currency_source": "controller",
+                "reason": None,
+            }
+            assert report["hourly_refused"] is True
+            assert report["hourly_days"] == 0
+            assert report["hourly_mismatch_days"] == 0
+            assert report["hourly_reason"] is None
+            text = json.dumps(report)
+            for secret in ("CHF", "1.2", "0.3", "2026-10", "natural"):
+                assert secret not in text
+            # A currency the controller cannot name plainly: Home Assistant's.
+            readings[CURRENCY] = reading(CURRENCY, encoded("C\x07HF"))
+            await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+            report = rrc_energy_statistics.diagnostics(coordinator)
+            assert report["costs"]["currency_source"] == "home_assistant"
+            # Without prices: no cost statistic, the energy goes on.
+            for path in (ELECTRICITY, GAS_PRICE):
+                readings[path] = reading(path, 0)
+            await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+            report = rrc_energy_statistics.diagnostics(coordinator)
+            assert report["costs"]["price_groups"] == []
+            assert report["costs"]["reason"] == "price_missing"
+        finally:
+            await stop(hass, entry, stack)

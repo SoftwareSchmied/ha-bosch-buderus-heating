@@ -24,7 +24,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.rrc_energy import (
-    FIRST_FILL_DAYS,
+    DIGEST_DAYS,
     HEAT_SOURCE_TYPE_PATH,
     HEAT_SOURCE_WAIT,
     MAX_REQUESTS,
@@ -45,6 +45,10 @@ TODAY = date(2026, 10, 20)
 NOW = datetime(2026, 10, 20, 9, 0, tzinfo=UTC)
 NEW_FIRMWARE = "05.04.00"
 OLD_FIRMWARE = "05.02.07"
+
+
+# P14.6: the hourly pages of a controller by the ``next`` that asks for them.
+type HourlyPages = dict[int | None, tuple[list[object], int | None]]
 
 
 def fixture() -> dict[str, object]:
@@ -89,6 +93,11 @@ class Source:
         self.errors: dict[int, Exception] = {}
         self.unit_error: Exception | None = None
         self.type_error: Exception | None = None
+        # P14.6: the pages of the hourly values by the ``next`` that asks for
+        # them (None for the first): (records, next). Without them the
+        # controller answers HTTP 404, as one without hourly values.
+        self.hourly_answers: HourlyPages | None = None
+        self.hourly_error: Exception | None = None
 
     def _call(self, name: str, detail: object = None) -> None:
         self.calls.append((name, detail))
@@ -132,8 +141,20 @@ class Source:
             raise self.type_error
         return self.heat_source
 
+    async def hourly(self, after: int | None) -> tuple[list[object], int | None]:
+        self._call("hourly", after)
+        if self.hourly_error is not None:
+            raise self.hourly_error
+        if self.hourly_answers is None:
+            raise HistoryRefused("HTTP 404")
+        items, following = self.hourly_answers[after]
+        return list(items), following
+
     def queries(self) -> list[object]:
         return [detail for name, detail in self.calls if name == "page"]
+
+    def names(self) -> list[str]:
+        return [name for name, _ in self.calls]
 
 
 class Sink:
@@ -159,6 +180,9 @@ async def cycle(
     today: date = TODAY,
     now: datetime = NOW,
     heat_source_type: str | None = None,
+    offset: tuple[object, float | None, float | None] | None = None,
+    prices: object = None,
+    replace: Replace | None = None,
 ) -> rrc_energy.CycleResult:
     return await run_cycle(
         state,
@@ -168,7 +192,29 @@ async def cycle(
         firmware=firmware,
         write=sink,
         heat_source_type=heat_source_type,
+        offset=offset,
+        prices=prices,  # type: ignore[arg-type]
+        replace=replace,
     )
+
+
+class Replace:
+    """Stands for the recorder: takes the rows of a finished second reading
+    in place of the recorded ones and answers the recorded sum before the
+    first row of each statistic (``baselines``)."""
+
+    def __init__(self, baselines: Mapping[str, float] | None = None) -> None:
+        self.calls: list[rrc_energy.Rows] = []
+        self.baselines = dict(baselines or {})
+
+    async def __call__(self, rows: rrc_energy.Rows) -> Mapping[str, float]:
+        self.calls.append(rows)
+        return dict(self.baselines)
+
+
+def roundtrip(state: HistoryState) -> HistoryState:
+    """A restart: the state as stored and read again."""
+    return HistoryState.from_dict(json.loads(json.dumps(state.to_dict())))
 
 
 def parsed() -> list[rrc_energy.DayRecord]:
@@ -240,17 +286,22 @@ def test_sums_run_on_from_the_first_value_and_skip_zero_keys() -> None:
     assert state.imported_days == 9
 
 
-def test_today_and_days_beyond_the_first_filling_are_left_out() -> None:
+def test_only_today_is_left_out_however_old_a_day_is() -> None:
+    """P14.2: no day is too old for the import; only the running day waits."""
     state = HistoryState()
-    old = TODAY - timedelta(days=FIRST_FILL_DAYS + 1)
+    old = TODAY - timedelta(days=DIGEST_DAYS * 3)
     parsed, _ = parse_records(
         [day_record(old), day_record(TODAY - timedelta(days=1)), day_record(TODAY)]
     )
     rows = merge(state, parsed, TODAY)
     assert list(dict(rows["heat_pump_electricity_heating"])) == [
-        TODAY - timedelta(days=1)
+        old,
+        TODAY - timedelta(days=1),
     ]
     assert state.last_day == TODAY - timedelta(days=1)
+    assert state.first_day == old
+    # Its digest is not kept: only the store is bounded, never the import.
+    assert old not in state.digests
 
 
 def test_a_changed_recent_day_recalculates_the_later_sums() -> None:
@@ -285,14 +336,15 @@ def test_a_change_older_than_the_window_is_counted_and_left_alone() -> None:
     assert state.old_changes == 1
 
 
-def test_gas_needs_a_confirmed_unit() -> None:
-    unconfirmed = HistoryState(gas_unit_confirmed=False)
-    rows = merge(unconfirmed, parsed(), TODAY)
-    assert "gas_heating" not in rows
-    assert unconfirmed.gas_seen is True
-    confirmed = HistoryState(gas_unit_confirmed=True)
-    rows = merge(confirmed, parsed(), TODAY)
+@pytest.mark.parametrize("confirmed", [False, None, True])
+def test_gas_is_imported_whatever_its_unit(confirmed) -> None:
+    """P14.1: gas is taken as kWh like every other value."""
+    state = HistoryState(gas_unit_confirmed=confirmed)
+    rows = merge(state, parsed(), TODAY)
     assert dict(rows["gas_heating"])[date(2026, 10, 1)] == 4.0
+    assert dict(rows["gas_heating"])[date(2026, 10, 10)] == pytest.approx(47.5)
+    assert state.gas_seen is True
+    assert "gas_heating" in state.active
 
 
 def test_the_stored_state_survives_and_bad_data_starts_over() -> None:
@@ -368,12 +420,13 @@ async def test_a_first_filling_by_entry_spends_at_most_eight_requests() -> None:
     assert state.imported_days == 40
 
 
-async def test_a_first_filling_reaches_back_at_most_400_entries() -> None:
+async def test_a_first_filling_by_entry_starts_at_the_oldest_entry() -> None:
+    """P14.2: entry 0 is the oldest day the controller keeps."""
     source = Source([], page=3)
     source.entries_value = 995
     state = HistoryState(gas_checked_at=NOW)
     await cycle(state, source, Sink())
-    assert source.queries()[0] == {"entry": 995 - FIRST_FILL_DAYS}
+    assert source.queries()[0] == {"entry": 0}
 
 
 async def test_new_firmware_reads_by_date_from_the_last_known_day() -> None:
@@ -508,14 +561,38 @@ async def test_a_counter_that_went_back_reads_again_from_the_last_day() -> None:
     )
 
 
-async def test_gas_unit_m3_leaves_gas_out_with_a_reason() -> None:
-    source = Source(records(), gas_unit=fixture()["gas_units"]["unconfirmed"])
+@pytest.mark.parametrize(
+    ("unit", "token"),
+    [
+        ("m3", "m3"),
+        ("m³", "m3"),
+        ("L", "l"),
+        ("MBtu", "mbtu"),
+        ("kWh", "kwh"),
+        (" KWH ", "kwh"),
+        ("gallons", "other"),
+        ("k\x07Wh", "other"),
+        ("m3" * 200, "other"),
+        (None, None),
+    ],
+)
+async def test_gas_is_imported_in_every_unit_and_the_unit_is_a_token(
+    unit, token
+) -> None:
+    """P14.1: the gas unit never keeps gas out; it is kept as a token only,
+    never as the controller's text."""
+    source = Source(records(), gas_unit=unit)
     state = HistoryState()
     sink = Sink()
     result = await cycle(state, source, sink)
-    assert result.reason == "gas_unit_unconfirmed"
-    assert "gas_heating" not in sink.rows
+    assert result.reason is None
+    assert sink.rows["gas_heating"][date(2026, 10, 10)] == pytest.approx(47.5)
+    assert sink.rows["gas_hot_water"][date(2026, 10, 1)] == 2.0
     assert "heat_pump_electricity_heating" in sink.rows
+    assert state.gas_unit == token
+    assert state.gas_unit_confirmed is (token == "kwh")
+    assert rrc_energy.gas_unit_token(unit) == token
+    assert HistoryState.from_dict(state.to_dict()).gas_unit == token
 
 
 async def test_a_missing_gas_unit_does_not_stop_the_cycle() -> None:
@@ -525,8 +602,18 @@ async def test_a_missing_gas_unit_does_not_stop_the_cycle() -> None:
     sink = Sink()
     result = await cycle(state, source, sink)
     assert state.gas_unit_confirmed is False
-    assert result.reason == "gas_unit_unconfirmed"
+    assert state.gas_unit is None
+    assert result.reason is None
     assert state.last_day == date(2026, 10, 10)
+    assert sink.rows["gas_heating"][date(2026, 10, 10)] == pytest.approx(47.5)
+    # A unit read before stays through a server error; a refused path has
+    # no unit.
+    state = HistoryState(gas_unit="m3")
+    await cycle(state, source, Sink())
+    assert state.gas_unit == "m3"
+    source.unit_error = ResourceNotFound("/energy/gas/unit", 404)
+    await cycle(state, source, Sink(), now=NOW + timedelta(days=1))
+    assert state.gas_unit is None
     # A rate limit there ends the cycle like everywhere else.
     source.unit_error = RateLimited(retry_after=None)
     state = HistoryState()
@@ -668,9 +755,9 @@ def test_older_keys_on_a_boiler_are_gas_never_heat_pump_electricity() -> None:
     assert not uses_legacy_keys([day_record(TODAY), "x", {"eCH": None}])
 
 
-@pytest.mark.parametrize(("unit", "imported"), [("m3", False), ("kWh", True)])
-async def test_a_boiler_with_older_keys_imports_gas_only_with_its_unit(
-    unit, imported
+@pytest.mark.parametrize("unit", ["m3", "kWh", "L"])
+async def test_a_boiler_with_older_keys_imports_them_as_gas_in_every_unit(
+    unit,
 ) -> None:
     first = TODAY - timedelta(days=5)
     items = [legacy_record(first + timedelta(days=n)) for n in range(5)]
@@ -679,12 +766,9 @@ async def test_a_boiler_with_older_keys_imports_gas_only_with_its_unit(
     result = await cycle(state, source, sink)
     assert state.heat_source == "gas"
     assert not [slug for slug in sink.rows if slug.startswith("heat_pump")]
-    assert ("gas_heating" in sink.rows) is imported
-    if imported:
-        assert result.reason is None
-        assert sink.rows["gas_heating"][TODAY - timedelta(days=1)] == 15.0
-    else:
-        assert result.reason == "gas_unit_unconfirmed"
+    assert result.reason is None
+    assert sink.rows["gas_heating"][TODAY - timedelta(days=1)] == 15.0
+    assert sink.rows["gas_hot_water"][TODAY - timedelta(days=1)] == 5.0
     assert state.last_day == TODAY - timedelta(days=1)
     # The type is read once, not in every cycle.
     await cycle(state, source, sink)
@@ -799,8 +883,8 @@ async def test_a_type_readable_within_the_day_loses_no_value() -> None:
     result = await cycle(state, refused, sink)
     assert state.heat_source == "gas"
     assert state.heat_source_unreadable_since is None
-    assert result.reason == "gas_unit_unconfirmed"
-    assert set(sink.rows) == {"outdoor_temperature"}
+    assert result.reason is None
+    assert set(sink.rows) == {"outdoor_temperature", "gas_heating", "gas_hot_water"}
 
 
 async def test_a_firmware_update_ends_the_wait_for_the_type() -> None:
@@ -891,30 +975,37 @@ async def test_by_date_a_day_without_a_record_never_stops_the_import() -> None:
 
 
 @pytest.mark.parametrize("exact", [False, True])
-async def test_by_date_a_long_history_starts_at_the_first_filling_limit(
-    exact,
-) -> None:
-    oldest = TODAY - timedelta(days=FIRST_FILL_DAYS)
-    first = oldest - timedelta(days=30)
-    items = [day_record(first + timedelta(days=n)) for n in range(33)]
+async def test_by_date_a_long_history_is_read_from_its_first_day(exact) -> None:
+    """P14.2: no jump to a limit; the reads go on from the first day over as
+    many cycles as it takes, never asking for a day before it."""
+    first = TODAY - timedelta(days=DIGEST_DAYS + 30)
+    days = [first + timedelta(days=n) for n in range(DIGEST_DAYS + 30)]
     if exact:
-        # The limit itself has no record: the jump finds nothing.
-        items = [item for item in items if parse_day(item["d"]) != oldest]
-    source = Source(items, page=5, exact=exact)
+        days = [day for day in days if day.day != 15]  # gaps in the history
+    items = [day_record(day) for day in days]
+    source = Source(items, page=20, exact=exact)
     state, sink = HistoryState(gas_checked_at=NOW), Sink()
-    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
-    assert source.queries()[:2] == [{}, {"date": oldest.isoformat()}]
-    if not exact:
-        assert len(source.queries()) == 3
-    # The remaining cycles step on from the known day, never back.
-    cursors = [state.cursor]
-    while state.last_day != oldest + timedelta(days=2):
+    cursors: list[date | None] = []
+    queries: list[object] = []
+    while state.last_day != TODAY - timedelta(days=1):
         assert len(cursors) < 6
-        await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+        source.calls.clear()
+        result = await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+        assert result.requests <= MAX_REQUESTS
         cursors.append(state.cursor)
+        queries.extend(source.queries())
+    assert len(cursors) >= 3
+    assert queries[0] == {}
+    assert all(
+        date.fromisoformat(str(query["date"])) >= first  # type: ignore[index]
+        for query in queries[1:]
+    )
     assert cursors == sorted(cursors)
+    assert state.caught_up
+    assert state.first_day == first
     heating = sink.rows["heat_pump_electricity_heating"]
-    assert min(heating) >= oldest
+    assert sorted(heating) == days
+    assert heating[TODAY - timedelta(days=1)] == pytest.approx(len(days))
     assert ascending(heating)
 
 
@@ -994,3 +1085,748 @@ def test_an_empty_state_goes_on_from_the_recorded_statistics() -> None:
         },
     )
     assert broken.base == {"heat_pump_electricity_heating": 0.0, "gas_heating": 0.0}
+
+
+# ---------------------------------------- P14.1/P14.2/P14.7: second reading
+YESTERDAY = TODAY - timedelta(days=1)
+# The fields of an import state as 0.9.3-beta.6 stored it.
+BETA6_FIELDS = frozenset(
+    {
+        "version",
+        "mode",
+        "switched",
+        "unsupported",
+        "firmware",
+        "position",
+        "entries",
+        "last_day",
+        "cursor",
+        "floor",
+        "statistics_checked",
+        "heat_source",
+        "heat_source_errors",
+        "heat_source_unreadable_since",
+        "base",
+        "recent",
+        "active",
+        "digests",
+        "gas_unit_confirmed",
+        "gas_seen",
+        "server_errors",
+        "gas_checked_at",
+        "next_due",
+        "reason",
+        "cycles",
+        "last_requests",
+        "imported_days",
+        "invalid_records",
+        "records_seen",
+        "old_changes",
+    }
+)
+
+
+def history(days: int, **values: float) -> list[dict[str, object]]:
+    """``days`` completed days up to yesterday."""
+    first = TODAY - timedelta(days=days)
+    return [day_record(first + timedelta(days=n), **values) for n in range(days)]
+
+
+def boiler_record(day: date, **values: float) -> dict[str, object]:
+    """A hybrid day: boiler heat and gas next to heat pump and solar values."""
+    return {
+        "d": day.strftime("%d-%m-%Y"),
+        "T": 5.0,
+        "pChB": 10.0,
+        "pHwB": 5.0,
+        "gCh": 20.0,
+        "gHw": 10.0,
+        "eChB": 1.0,
+        "eHwB": 0.5,
+        "pS": 2.0,
+        "eCh": 3.0,
+        "pChH": 9.0,
+        **values,
+    }
+
+
+def beta6_state(items: list[dict[str, object]], *, gas: bool) -> HistoryState:
+    """What 0.9.3-beta.6 stored after importing ``items`` by date: at most
+    the last 400 days, gas only with the unit kWh, no second reading."""
+    kept = items[-400:]
+    if not gas:
+        kept = [
+            {key: value for key, value in item.items() if key not in ("gCh", "gHw")}
+            for item in kept
+        ]
+    state = HistoryState(mode="date", firmware=NEW_FIRMWARE, gas_unit_confirmed=gas)
+    merge(state, parse_records(kept, "electricity")[0], TODAY)
+    state.cursor = state.last_day
+    stored = json.loads(json.dumps(state.to_dict()))
+    return HistoryState.from_dict(
+        {key: value for key, value in stored.items() if key in BETA6_FIELDS}
+    )
+
+
+async def reload(
+    state: HistoryState,
+    source: Source,
+    sink: Sink,
+    replace: Replace,
+    *,
+    restart: bool = False,
+    offset: tuple[object, float | None, float | None] | None = None,
+    firmware: str = NEW_FIRMWARE,
+) -> tuple[HistoryState, list[object]]:
+    """Cycles until the second reading is written, each within the budget;
+    ``restart`` stores and reads the state again after every cycle."""
+    written = len(replace.calls)
+    queries: list[object] = []
+    for _ in range(12):
+        source.calls.clear()
+        result = await cycle(
+            state, source, sink, firmware=firmware, replace=replace, offset=offset
+        )
+        assert result.requests <= MAX_REQUESTS
+        queries.extend(source.queries())
+        if len(replace.calls) > written:
+            return state, queries
+        if restart:
+            state = roundtrip(state)
+    raise AssertionError("the second reading did not finish")
+
+
+@pytest.mark.parametrize("restart", [False, True])
+@pytest.mark.parametrize("gas_in_store", [False, True])
+async def test_a_beta6_import_reads_the_whole_history_once_and_rewrites_the_sums(
+    gas_in_store, restart
+) -> None:
+    """U-32: a plant that imported with beta.6 (its last 400 days, gas only
+    with the unit kWh) reads its whole history once more, and every sum is
+    written anew from the first day, the gas in m³ included. A restart in
+    between goes on at the cursor of the second reading."""
+    items = history(1000, gCh=2.0)
+    days = [parse_day(item["d"]) for item in items]
+    state = beta6_state(items, gas=gas_in_store)
+    assert not state.reloaded and state.rebuild is None
+    # The sums before: the last 400 days, gas only with the unit kWh.
+    sum_before = rrc_energy._sum_before
+    assert sum_before(state, "heat_pump_electricity_heating", TODAY) == 400.0
+    assert ("gas_heating" in state.active) is gas_in_store
+    source = Source(items, page=50, gas_unit="m3")
+    replace, sink = Replace(), Sink()
+    state, queries = await reload(state, source, sink, replace, restart=restart)
+    # Read once from the first day on, never from the start again.
+    assert queries.count({}) == 1
+    (rows,) = replace.calls
+    for slug, per_day in (("heat_pump_electricity_heating", 1.0), ("gas_heating", 2.0)):
+        assert [day for day, _ in rows[slug]] == days, slug  # each day once
+        assert [value for _, value in rows[slug]] == pytest.approx(
+            [per_day * (n + 1) for n in range(1000)]
+        )
+    assert [day for day, _ in rows["outdoor_temperature"]] == days
+    assert state.reloaded and state.rebuild is None and state.rebuild_rows == {}
+    assert state.rebuilds == 1 and state.rebuild_reason is None
+    assert state.floor is None and state.first_day == days[0]
+    assert sum_before(state, "gas_heating", TODAY) == pytest.approx(2000.0)
+    # Another start reads nothing again; the next day goes on from the
+    # rewritten sums.
+    state = roundtrip(state)
+    source.items = [*items, day_record(TODAY, gCh=2.0)]
+    source.calls.clear()
+    tomorrow = TODAY + timedelta(days=1)
+    await cycle(
+        state,
+        source,
+        sink,
+        firmware=NEW_FIRMWARE,
+        replace=replace,
+        today=tomorrow,
+        now=NOW + timedelta(days=1),
+    )
+    assert source.queries()[0] == {"date": YESTERDAY.isoformat()}
+    assert {} not in source.queries()
+    assert len(replace.calls) == 1
+    assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(1001.0)
+    assert sink.rows["gas_heating"][TODAY] == pytest.approx(2002.0)
+
+
+async def test_the_rewritten_sums_go_on_from_the_recorded_row_before_them() -> None:
+    """A day the controller no longer keeps stays recorded: the second
+    reading starts from its sum, and so does every later day."""
+    items = history(100)
+    state = beta6_state(items, gas=True)
+    replace = Replace({"heat_pump_electricity_heating": 50.0})
+    sink = Sink()
+    state, _ = await reload(state, Source(items, page=50), sink, replace)
+    assert dict(replace.calls[0]["heat_pump_electricity_heating"])[
+        YESTERDAY
+    ] == pytest.approx(100.0)
+    source = Source([*items, day_record(TODAY)], page=50)
+    await cycle(
+        state,
+        source,
+        sink,
+        firmware=NEW_FIRMWARE,
+        replace=replace,
+        today=TODAY + timedelta(days=1),
+    )
+    assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(151.0)
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (RateLimited(retry_after=600), "rate_limited"),
+        (ServiceUnavailable(503), "http_503"),
+        (RequestTimeout("timeout"), "request_timeout"),
+    ],
+)
+async def test_a_failure_in_the_second_reading_rewrites_nothing_and_goes_on(
+    error, reason
+) -> None:
+    """U-32: an answer that fails in the second reading ends the cycle
+    without a half rewritten sum; the next cycle, also after a restart, goes
+    on at its cursor, and the result is that of an undisturbed reading."""
+    items = history(200, gCh=1.0)
+    undisturbed = Replace()
+    await reload(
+        beta6_state(items, gas=False), Source(items, page=10), Sink(), undisturbed
+    )
+    state = beta6_state(items, gas=False)
+    source = Source(items, page=10)
+    replace = Replace()
+    # The gas unit, the known day, the first page of the second reading.
+    source.errors[4] = error
+    result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, replace=replace)
+    assert result.reason == reason
+    assert replace.calls == []
+    assert not state.reloaded
+    assert state.rebuild is not None
+    cursor = state.rebuild.cursor
+    assert cursor == parse_day(items[9]["d"])
+    state = roundtrip(state)
+    source.errors.clear()
+    state, queries = await reload(state, source, Sink(), replace)
+    assert {} not in queries
+    assert queries[1] == {"date": cursor.isoformat()}
+    assert replace.calls == undisturbed.calls
+    assert state.reloaded and state.rebuilds == 1
+
+
+async def test_the_second_reading_keeps_its_rows_only_until_they_are_written() -> None:
+    """P14.2: while the second reading runs the store holds one value per
+    day and statistic it has read; once written they are gone, and the
+    digests never reach back more than ``DIGEST_DAYS``."""
+    items = history(1000)
+    state = beta6_state(items, gas=True)
+    source = Source(items, page=50)
+    replace = Replace()
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, replace=replace)
+    assert state.rebuild is not None
+    read = state.rebuild.imported_days
+    assert 0 < read < 1000
+    assert state.rebuild_rows
+    assert all(len(rows) <= read for rows in state.rebuild_rows.values())
+    assert len(state.rebuild.digests) <= DIGEST_DAYS
+    during = len(json.dumps(state.to_dict()))
+    state, _ = await reload(state, source, Sink(), replace)
+    stored = state.to_dict()
+    assert stored["rebuild"] is None and stored["rebuild_rows"] == {}
+    assert len(state.digests) <= DIGEST_DAYS
+    assert len(state.recent) <= rrc_energy.RECOMPUTE_DAYS
+    assert len(json.dumps(stored)) < during
+
+
+@pytest.mark.parametrize("firmware", [OLD_FIRMWARE, NEW_FIRMWARE])
+async def test_five_years_fill_over_several_cycles_and_a_restart_goes_on(
+    firmware,
+) -> None:
+    """P14.2: a first filling of five years over at least three cycles,
+    restarted after each; the store stays bounded, no second reading."""
+    days = 5 * 365 + 1
+    items = history(days, gCh=1.0)
+    source = Source(items, page=100)
+    state, sink = HistoryState(), Sink()
+    sizes: list[int] = []
+    cycles = 0
+    while not state.caught_up:
+        cycles += 1
+        assert cycles < 8
+        source.calls.clear()
+        result = await cycle(state, source, sink, firmware=firmware)
+        assert result.requests <= MAX_REQUESTS
+        if cycles > 1:
+            # The restart went on where the last cycle stopped.
+            assert {} not in source.queries()
+            assert {"entry": 0} not in source.queries()
+        state = roundtrip(state)
+        sizes.append(len(json.dumps(state.to_dict())))
+        assert len(state.digests) <= DIGEST_DAYS
+        assert len(state.recent) <= rrc_energy.RECOMPUTE_DAYS
+    assert cycles >= 3
+    assert state.reloaded and state.rebuild is None and state.rebuilds == 0
+    heating = sink.rows["heat_pump_electricity_heating"]
+    assert len(heating) == days
+    assert heating[YESTERDAY] == pytest.approx(days)
+    assert sink.rows["gas_heating"][YESTERDAY] == pytest.approx(days)
+    assert ascending(heating)
+    assert max(sizes) < 40_000
+
+
+def test_the_new_fields_survive_a_restart_and_damaged_ones_are_dropped() -> None:
+    state = HistoryState(
+        gas_unit="m3",
+        offset_percent=90.0,
+        offset_invalid=True,
+        caught_up=True,
+        rebuilds=2,
+        hourly_refused="05.03.00",
+        hourly_pages=2,
+        hourly_mismatches=1,
+    )
+    merge(state, parsed(), TODAY, {"electricity": 0.3, "fuel": 0.1})
+    shadow = rrc_energy.start_rebuild(state, "offset")
+    merge(shadow, parsed()[:3], TODAY, {"electricity": 0.3})
+    state.rebuild_rows = {
+        "heat_pump_electricity_heating": {date(2026, 10, 1): 3.0},
+        "gas_heating_cost": {date(2026, 10, 1): 0.4},
+    }
+    state.hourly = {date(2026, 10, 10): {"heat_pump_electricity_heating": {0: 1.0}}}
+    state.hourly_days = {date(2026, 10, 10)}
+    assert state.first_day == date(2026, 10, 1) and state.prices and state.cost_active
+    assert roundtrip(state) == state
+    stored = json.loads(json.dumps(state.to_dict()))
+    stored.update(
+        {
+            "gas_unit": "gallons",
+            "offset_percent": -5,
+            "rebuild_reason": "other",
+            "rebuild_rows": {"unknown": {"2026-10-01": 1.0}},
+            "prices": {"2026-10-01": {"electricity": -1, "fuel": "x"}},
+            "hourly": {"2026-10-10": {"heat_pump_electricity_heating": {"24": 1}}},
+            "hourly_days": "x",
+            "hourly_refused": 5,
+        }
+    )
+    restored = HistoryState.from_dict(stored)
+    assert restored.gas_unit is None
+    assert restored.offset_percent == 100.0
+    assert restored.rebuild_reason is None
+    assert restored.rebuild_rows == {}
+    assert restored.prices == {date(2026, 10, 1): {}}
+    assert restored.hourly == {date(2026, 10, 10): {}}
+    assert restored.hourly_days == set()
+    assert restored.hourly_refused is None
+    # A second reading stored inside a second reading is not read.
+    nested = {**stored, "rebuild": {**stored["rebuild"], "rebuild": stored["rebuild"]}}
+    assert HistoryState.from_dict(nested).rebuild.rebuild is None  # type: ignore[union-attr]
+
+
+# ------------------------------------------------ P14.7: correction factor
+@pytest.mark.parametrize(
+    ("offset", "percent", "reason"),
+    [
+        ((90, None, None), 90.0, None),
+        (("90", None, None), 90.0, None),
+        ((110, 50.0, 120.0), 110.0, None),
+        ((0, None, None), 100.0, None),
+        ((None, None, None), 100.0, None),
+        (None, 100.0, None),
+        ((-10, None, None), 100.0, "offset_invalid"),
+        ((150, 50.0, 120.0), 100.0, "offset_invalid"),
+        ((math.nan, None, None), 100.0, "offset_invalid"),
+        (("x", None, None), 100.0, "offset_invalid"),
+    ],
+)
+async def test_the_correction_factor_applies_to_boiler_heat_and_gas_only(
+    offset, percent, reason
+) -> None:
+    """P14.7: the factor in percent multiplies the boiler heat and the gas;
+    0 or no value is 100; a negative one or one outside the reported limits
+    is not applied. Heat pump, solar and auxiliary values stay as read."""
+    state, sink = HistoryState(), Sink()
+    source = Source([boiler_record(YESTERDAY)], heat_source="Hybrid")
+    result = await cycle(state, source, sink, offset=offset)
+    assert result.reason == reason
+    assert state.offset_percent == percent
+    assert state.offset_invalid is (reason is not None)
+    factor = percent / 100.0
+    for slug, value in (
+        ("boiler_heat_heating", 10.0),
+        ("boiler_heat_hot_water", 5.0),
+        ("gas_heating", 20.0),
+        ("gas_hot_water", 10.0),
+    ):
+        assert sink.rows[slug][YESTERDAY] == pytest.approx(value * factor), slug
+    for slug, value in (
+        ("boiler_electricity_heating", 1.0),
+        ("boiler_electricity_hot_water", 0.5),
+        ("solar_electricity_produced", 2.0),
+        ("heat_pump_electricity_heating", 3.0),
+        ("heat_pump_heat_heating", 9.0),
+    ):
+        assert sink.rows[slug][YESTERDAY] == value, slug
+
+
+async def test_a_new_factor_reads_every_day_again_once_with_its_costs() -> None:
+    """U-35: a change of the applied factor reads the whole history again
+    and rewrites every sum, the costs of the gas included; a day of the
+    recalculation window keeps the price of its import, an older day costs
+    the price now. The same factor, also after a restart, reads nothing
+    again, and a factor that cannot be applied changes nothing."""
+    items = [boiler_record(TODAY - timedelta(days=60 - n)) for n in range(60)]
+    source = Source(items, page=100, heat_source="Boiler")
+    state, sink, replace = HistoryState(), Sink(), Replace()
+    prices = {"electricity": 0.3, "fuel": 0.1}
+
+    async def run(offset):
+        return await cycle(
+            state, source, sink, offset=offset, prices=prices, replace=replace
+        )
+
+    await run((100, None, None))
+    assert state.reloaded and replace.calls == []
+    assert sink.rows["gas_heating"][YESTERDAY] == pytest.approx(1200.0)
+    assert sink.rows["gas_heating_cost"][YESTERDAY] == pytest.approx(120.0)
+    prices = {"electricity": 0.6, "fuel": 0.2}
+    await run((90, None, None))
+    (rows,) = replace.calls
+    expected = {
+        "gas_heating": 1080.0,
+        "gas_hot_water": 540.0,
+        "boiler_heat_heating": 540.0,
+        "boiler_heat_hot_water": 270.0,
+        "heat_pump_electricity_heating": 180.0,
+        "boiler_electricity_heating": 60.0,
+        "solar_electricity_produced": 120.0,
+        # 29 older days at the price now, the 31 of the window at theirs.
+        "gas_heating_cost": 29 * 18 * 0.2 + 31 * 18 * 0.1,
+        "heat_pump_electricity_heating_cost": 29 * 3 * 0.6 + 31 * 3 * 0.3,
+    }
+    for slug, total in expected.items():
+        assert len(rows[slug]) == 60, slug
+        assert dict(rows[slug])[YESTERDAY] == pytest.approx(total), slug
+    first_day = parse_day(items[0]["d"])
+    assert dict(rows["gas_heating"])[first_day] == pytest.approx(18.0)
+    assert state.rebuilds == 1 and state.offset_percent == 90.0
+    assert state.rebuild is None and state.rebuild_reason is None
+    state = roundtrip(state)
+    for offset in ((90, None, None), None, (-10, None, None), (300, 0.0, 200.0)):
+        source.calls.clear()
+        await run(offset)
+        assert len(replace.calls) == 1, offset
+        assert state.offset_percent == 90.0 and state.rebuild is None
+        assert source.names().count("entries") == 1, offset
+    # 0 is 100 again: one more reading.
+    await run((0, None, None))
+    assert len(replace.calls) == 2
+    assert dict(replace.calls[1]["gas_heating"])[YESTERDAY] == pytest.approx(1200.0)
+
+
+async def test_a_factor_change_while_the_second_reading_runs_starts_it_again() -> None:
+    """U-35: what was read with the earlier factor is dropped; the reading
+    starts again from the first day and is written once, with the new one."""
+    items = [boiler_record(TODAY - timedelta(days=120 - n)) for n in range(120)]
+    state = beta6_state(items, gas=True)
+    source = Source(items, page=10, heat_source="Boiler")
+    replace = Replace()
+    await cycle(
+        state,
+        source,
+        Sink(),
+        firmware=NEW_FIRMWARE,
+        offset=(100, None, None),
+        replace=replace,
+    )
+    assert state.rebuild is not None and state.rebuild.cursor is not None
+    source.calls.clear()
+    await cycle(
+        state,
+        source,
+        Sink(),
+        firmware=NEW_FIRMWARE,
+        offset=(90, None, None),
+        replace=replace,
+    )
+    assert source.queries()[1] == {}
+    assert state.rebuild_reason == "history"
+    state, _ = await reload(state, source, Sink(), replace, offset=(90, None, None))
+    (rows,) = replace.calls
+    assert len(rows["gas_heating"]) == 120
+    assert dict(rows["gas_heating"])[YESTERDAY] == pytest.approx(120 * 18.0)
+    assert dict(rows["heat_pump_electricity_heating"])[YESTERDAY] == 360.0
+    assert state.rebuilds == 1
+
+
+# ------------------------------------------------------------ P14.8: costs
+async def test_costs_are_the_value_times_the_price_of_its_import_day() -> None:
+    """P14.8: 10 kWh at 0.30 cost 3.00; a new price counts from the next new
+    day on, a day already imported keeps its price, also when it is
+    recalculated. The prices are asked once the gas unit is known."""
+    day = TODAY - timedelta(days=2)
+    source = Source([day_record(day, eCh=10.0)], gas_unit="m3")
+    seen: list[str | None] = []
+
+    def prices(unit: str | None) -> dict[str, float]:
+        seen.append(unit)
+        return {"electricity": 0.30}
+
+    state, sink = HistoryState(), Sink()
+    await cycle(state, source, sink, prices=prices)
+    assert seen == ["m3"]
+    assert sink.rows["heat_pump_electricity_heating_cost"] == {day: pytest.approx(3.0)}
+    assert "gas_heating_cost" not in sink.rows
+    source.items.append(day_record(YESTERDAY, eCh=10.0))
+    await cycle(state, source, sink, prices={"electricity": 0.40})
+    costs = sink.rows["heat_pump_electricity_heating_cost"]
+    assert costs[day] == pytest.approx(3.0)
+    assert costs[YESTERDAY] == pytest.approx(7.0)
+    rows = merge(
+        state, parse_records([day_record(day, eCh=20.0)])[0], TODAY, {"electricity": 1}
+    )
+    assert dict(rows["heat_pump_electricity_heating_cost"]) == {
+        day: pytest.approx(6.0),
+        YESTERDAY: pytest.approx(10.0),
+    }
+
+
+@pytest.mark.parametrize("prices", [None, {}])
+async def test_without_a_price_there_are_no_costs(prices) -> None:
+    sink = Sink()
+    await cycle(HistoryState(), Source(records()), sink, prices=prices)
+    assert "heat_pump_electricity_heating" in sink.rows
+    assert not [slug for slug in sink.rows if slug.endswith("_cost")]
+
+
+@pytest.mark.parametrize(
+    ("unit", "gas_type", "fuel", "per_kwh"),
+    [
+        ("kwh", None, "gas", 1.0),
+        (None, None, "gas", 1.0),
+        ("m3", "natural", "gas", 0.12307692),
+        ("m3", "Natural", "gas", 0.12307692),
+        ("m3", "lpg", "gas", 0.040742416),
+        ("m3", "LPG", "gas", 0.040742416),
+        ("m3", None, "gas", None),
+        ("m3", "biogas", "gas", None),
+        ("mbtu", None, "gas", 3.4121463),
+        ("l", None, "gas", 0.094339624),
+        ("other", None, "gas", None),
+        ("kwh", None, "oil", 0.094339624),
+        ("m3", "natural", "oil", 0.094339624),
+    ],
+)
+def test_one_kwh_of_fuel_in_the_unit_of_its_price(unit, gas_type, fuel, per_kwh):
+    assert rrc_energy.fuel_per_kwh(unit, gas_type, fuel) == per_kwh
+
+
+def test_litres_are_priced_per_litre_and_converted_once() -> None:
+    """U-36: 1000 kWh at 1.10 per litre are 94.34 l and cost 103.77, not
+    1100 (kWh times the litre price) and not 9.79 (converted twice)."""
+    per_kwh = 1.10 * rrc_energy.fuel_per_kwh("l", None, "gas")  # type: ignore[operator]
+    record = {"d": YESTERDAY.strftime("%d-%m-%Y"), "gCh": 1000.0}
+    rows = merge(HistoryState(), parse_records([record])[0], TODAY, {"fuel": per_kwh})
+    assert dict(rows["gas_heating_cost"])[YESTERDAY] == pytest.approx(103.77, abs=0.005)
+    assert dict(rows["gas_heating"])[YESTERDAY] == 1000.0
+
+
+@pytest.mark.parametrize("price", [0, -0.3, math.nan, math.inf, "x", True, 1001])
+def test_a_price_that_is_no_plausible_price_is_none(price) -> None:
+    assert rrc_energy.valid_price(price) is None
+
+
+# ------------------------------------------ P14.3: environmental energy
+def test_environmental_energy_takes_cooling_and_may_go_down() -> None:
+    """U-33: the heat pump's heat less its electricity, cooling included;
+    a day below zero stays below zero and the sum goes down."""
+    cooling_day = TODAY - timedelta(days=2)
+    items = [
+        {"d": cooling_day.strftime("%d-%m-%Y"), "pCo": 10.0, "eCo": 4.0},
+        {"d": YESTERDAY.strftime("%d-%m-%Y"), "pChH": 3.0, "eCh": 5.0},
+    ]
+    state = HistoryState()
+    rows = merge(state, parse_records(items)[0], TODAY)
+    assert dict(rows["environmental_energy_total"]) == {
+        cooling_day: 6.0,
+        YESTERDAY: 4.0,
+    }
+    assert dict(rows["environmental_energy_cooling"]) == {cooling_day: 6.0}
+    assert dict(rows["environmental_energy_heating"]) == {YESTERDAY: -2.0}
+    assert "environmental_energy_hot_water" not in rows
+    # Stored and read again, a negative day stays negative.
+    assert roundtrip(state).recent[YESTERDAY]["environmental_energy_heating"] == -2.0
+    # Heat without electricity gives none.
+    (record,), _ = parse_records([{"d": "01-10-2026", "pChH": 3.0}])
+    assert set(rrc_energy.day_values(record.values, 100.0)) == {
+        "heat_pump_heat_heating"
+    }
+
+
+# ---------------------------------------------------- P14.6: hourly values
+HOURLY = rrc_energy.HOURLY_PATH
+
+
+def hour_record(day: date, hour: int, **values: object) -> dict[str, object]:
+    """One hour of a day; the hour comes as text."""
+    return {"d": day.strftime("%d-%m-%Y"), "h": str(hour), **values}
+
+
+def hours_of(day: date, per_hour: float, hours: range = range(24)) -> list[object]:
+    return [hour_record(day, hour, eCh=per_hour, T=float(hour)) for hour in hours]
+
+
+async def test_a_completed_day_with_its_hours_is_written_hour_by_hour() -> None:
+    """P14.6: the pages follow ``next``; a missing hour adds nothing; the
+    last hour carries the day's sum; today's hours wait."""
+    first, second = TODAY - timedelta(days=2), YESTERDAY
+    source = Source([day_record(first, eCh=6.0), day_record(second, eCh=6.0)], page=10)
+    source.hourly_answers = {
+        None: (hours_of(first, 0.25), 7),
+        7: (hours_of(second, 0.5, range(12)) + hours_of(TODAY, 9.0), None),
+    }
+    state, sink = HistoryState(), Sink()
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert result.reason is None
+    assert [detail for name, detail in source.calls if name == "hourly"] == [None, 7]
+    heating = sink.rows["heat_pump_electricity_heating"]
+    at = rrc_energy._hour_start
+    assert [heating[at(first, hour)] for hour in range(24)] == pytest.approx(
+        [0.25 * (hour + 1) for hour in range(24)]
+    )
+    assert [heating[at(second, hour)] for hour in range(24)] == pytest.approx(
+        [6.0 + 0.5 * (min(hour, 11) + 1) for hour in range(24)]
+    )
+    assert at(TODAY, 0) not in heating
+    temperature = sink.rows["outdoor_temperature"]
+    assert temperature[at(first, 13)] == 13.0
+    assert state.hourly_days == {first, second}
+    assert state.hourly_pages == 2 and state.hourly_mismatches == 0
+    # The same hours again write nothing more.
+    writes = sink.writes
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert sink.writes == writes
+
+
+@pytest.mark.parametrize(
+    ("delta", "taken"), [(0.04, True), (-0.04, True), (0.06, False), (-0.06, False)]
+)
+async def test_hours_count_only_when_they_add_up_to_the_day(delta, taken) -> None:
+    """P14.6: hours that miss the daily value by more than 0.05 kWh leave the
+    value one row for the day (its sum at every hour, no jump)."""
+    source = Source([day_record(YESTERDAY, eCh=6.0)], page=10)
+    hours = hours_of(YESTERDAY, 0.25)
+    hours[5] = hour_record(YESTERDAY, 5, eCh=0.25 + delta, T=5.0)
+    source.hourly_answers = {None: (hours, None)}
+    state, sink = HistoryState(), Sink()
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    heating = sink.rows["heat_pump_electricity_heating"]
+    at = rrc_energy._hour_start
+    values = [heating[at(YESTERDAY, hour)] for hour in range(24)]
+    assert values[-1] == 6.0
+    if taken:
+        assert values[0] == 0.25 and values == sorted(values)
+        assert state.hourly_mismatches == 0
+    else:
+        assert values == [6.0] * 24
+        assert state.hourly_mismatches == 1
+    # The temperature is taken hour by hour either way.
+    assert sink.rows["outdoor_temperature"][at(YESTERDAY, 5)] == 5.0
+
+
+async def test_hourly_pages_stay_within_the_budget_and_keep_whole_days() -> None:
+    """P14.6: the hourly pages share the eight requests; when the budget
+    ends between two pages the days read so far count except the last."""
+    days = [TODAY - timedelta(days=n) for n in (3, 2, 1)]
+    source = Source([day_record(day, eCh=6.0) for day in days], page=10)
+    pages: list[list[object]] = []
+    for day in days:
+        hours = hours_of(day, 0.25)
+        pages += [hours[:12], hours[12:]]
+    source.hourly_answers = {
+        (None if n == 0 else n): (page, n + 1 if n + 1 < len(pages) else None)
+        for n, page in enumerate(pages)
+    }
+    state, sink = HistoryState(), Sink()
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    # The gas unit, two pages of days, five hourly pages.
+    assert result.requests == MAX_REQUESTS
+    assert result.reason == "request_budget_reached"
+    assert source.names().count("hourly") == 5
+    assert state.hourly_days == set(days[:2])
+    source.calls.clear()
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert result.requests <= MAX_REQUESTS and result.reason is None
+    assert state.hourly_days == set(days)
+
+
+async def test_older_firmware_never_asks_for_hourly_values() -> None:
+    source = Source([day_record(YESTERDAY)], page=10)
+    source.hourly_answers = {None: (hours_of(YESTERDAY, 1 / 24), None)}
+    for firmware in (OLD_FIRMWARE, "05.02.99", None):
+        await cycle(HistoryState(), source, Sink(), firmware=firmware)
+    assert "hourly" not in source.names()
+
+
+async def test_refused_hourly_values_are_not_asked_until_the_firmware_changes() -> None:
+    """P14.6: HTTP 400/404 stop the hourly reads until another firmware;
+    a server error only for this cycle; neither touches the history."""
+    source = Source([day_record(YESTERDAY)], page=10)
+    state, sink = HistoryState(), Sink()
+    source.hourly_error = ServiceUnavailable(503)
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert result.reason is None and state.hourly_refused is None
+    assert state.server_errors == 0
+    source.hourly_error = None  # now HTTP 404
+    for _ in range(2):
+        await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert source.names().count("hourly") == 2
+    assert state.hourly_refused == NEW_FIRMWARE
+    await cycle(state, source, sink, firmware="05.05.00")
+    assert source.names().count("hourly") == 3
+    # A rate limit there ends the cycle like everywhere else.
+    source.hourly_error = RateLimited(retry_after=60)
+    result = await cycle(state, source, sink, firmware="05.06.00")
+    assert result.reason == "rate_limited"
+
+
+@pytest.mark.parametrize(
+    ("payload", "count", "following"),
+    [
+        ({"values": [{"d": "01-10-2026", "h": "0"}], "next": 24}, 1, 24),
+        ({"value": [{"d": "01-10-2026", "h": "0"}], "next": "24"}, 1, 24),
+        ({"values": [{"d": "01-10-2026"}], "next": 0}, 1, None),
+        ({"values": [{"d": "01-10-2026"}], "next": True}, 1, None),
+        ({"values": [{"d": "01-10-2026"}], "next": -1}, 1, None),
+        ({"values": [{"d": "01-10-2026"}], "next": 10**9}, 1, None),
+        ({"values": [{"d": "01-10-2026"}], "next": "x"}, 1, None),
+        ({"values": [{"d": "01-10-2026"}]}, 1, None),
+        ([], 0, None),
+        ("x", 0, None),
+    ],
+)
+def test_an_hourly_page_gives_its_records_and_the_next_page(
+    payload, count, following
+) -> None:
+    items, after = rrc_energy.hourly_page(payload)
+    assert len(items) == count
+    assert after == following
+
+
+@pytest.mark.parametrize(
+    ("text", "hour"),
+    [
+        ("0", 0),
+        ("07", 7),
+        (" 23 ", 23),
+        (5, 5),
+        ("24", None),
+        (-1, None),
+        (True, None),
+        ("x", None),
+        (None, None),
+        (1.5, None),
+    ],
+)
+def test_the_hour_of_an_hourly_record(text, hour) -> None:
+    assert rrc_energy._hour(text) == hour

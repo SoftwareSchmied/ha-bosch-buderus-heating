@@ -613,6 +613,8 @@ def test_the_diagnostics_count_records_without_values(hass: HomeAssistant) -> No
     history = EnergyHistory.__new__(EnergyHistory)
     history.state = HistoryState(records_seen=4, reason="all_series_empty")
     history.waiting = None
+    history.price_groups = ()
+    history.currency_source = None
     history._now = lambda: datetime(2026, 10, 20, tzinfo=UTC)
     report = EnergyHistory.diagnostics(history)
     assert report["records_seen"] == 4 and report["reason"] == "all_series_empty"

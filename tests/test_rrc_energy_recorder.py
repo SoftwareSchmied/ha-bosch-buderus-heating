@@ -10,25 +10,46 @@ module has no module-wide fixtures.
 from __future__ import annotations
 
 import json
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from typing import Any
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
+from custom_components.bosch_buderus_heating import rrc_energy_statistics
+from custom_components.bosch_buderus_heating.pointt import ServiceUnavailable
+from custom_components.bosch_buderus_heating.rrc_energy import (
+    HOURLY_PATH,
+    HistoryState,
+    merge,
+    parse_records,
+)
 from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
+    CADENCE,
     START_DELAY,
     day_start,
     history_of,
 )
+from tests.helpers.rrc_cloud import RrcCloud
+from tests.test_entry import _entry
+from tests.test_rrc_energy_history import BETA6_FIELDS
 from tests.test_rrc_energy_statistics import (
+    ELECTRICITY,
+    GAS_PRICE,
     GW,
+    HISTORY,
+    OFFSET,
     advance,
     day_record,
+    energy_view,
     history_cloud,
     legacy_setup_path,  # noqa: F401 - fixture
+    reading,
     sid,
     start,
     stop,
+    store_key,
 )
 from tests.test_start_counters import (
     recorder_runtime_annotations,  # noqa: F401 - fixture
@@ -52,11 +73,13 @@ async def test_the_history_becomes_sums_and_means_in_the_recorder(
 
     await hass.config.async_update(time_zone="Europe/Berlin")
     freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
-    # Across the end of summer time (25 October) and a gap (27 October).
+    # Across the end of summer time (25 October) and a gap (27 October). The
+    # environmental energy (P14.3, U-33) is the heat less the electricity:
+    # +3, -2 (below zero, the sum goes down), +4.
     items = [
-        day_record(date(2026, 10, 24), eCh=2.0, gCh=1.0, T=8.0),
-        day_record(date(2026, 10, 25), eCh=3.0, gCh=1.5, T=6.0),
-        day_record(date(2026, 10, 26), eCh=4.0, gCh=0.5, T=-1.0),
+        day_record(date(2026, 10, 24), eCh=2.0, gCh=1.0, T=8.0, pChH=5.0),
+        day_record(date(2026, 10, 25), eCh=3.0, gCh=1.5, T=6.0, pChH=1.0),
+        day_record(date(2026, 10, 26), eCh=4.0, gCh=0.5, T=-1.0, pChH=8.0),
         day_record(date(2026, 10, 28), eCh=9.0, gCh=9.0, T=0.0),  # today
     ]
     cloud = history_cloud(items, page=10)
@@ -69,12 +92,13 @@ async def test_the_history_becomes_sums_and_means_in_the_recorder(
         heating = await sid(hass, "heat_pump_electricity_heating")
         gas = await sid(hass, "gas_heating")
         temperature = await sid(hass, "outdoor_temperature")
+        environmental = await sid(hass, "environmental_energy_total")
         rows = await get_instance(hass).async_add_executor_job(
             statistics_during_period,
             hass,
             datetime(2026, 10, 20, tzinfo=UTC),
             None,
-            {heating, gas, temperature},
+            {heating, gas, temperature, environmental},
             "hour",
             None,
             {"sum", "mean", "state"},
@@ -88,7 +112,13 @@ async def test_the_history_becomes_sums_and_means_in_the_recorder(
         assert [row["sum"] for row in rows[heating]] == [2.0, 5.0, 9.0]
         assert [row["sum"] for row in rows[gas]] == [1.0, 2.5, 3.0]
         assert [row["mean"] for row in rows[temperature]] == [8.0, 6.0, -1.0]
+        assert [row["sum"] for row in rows[environmental]] == [3.0, 1.0, 5.0]
         metadata = await get_instance(hass).async_add_executor_job(get_metadata, hass)
+        assert metadata[environmental][1]["has_sum"] is True
+        assert metadata[environmental][1]["name"] == (
+            "Environmental energy total (calculated, kWh expected)"
+        )
+        assert metadata[gas][1]["name"] == "Gas heating (kWh expected)"
         assert metadata[heating][1]["unit_of_measurement"] == "kWh"
         assert metadata[heating][1]["has_sum"] is True
         assert "expected" in metadata[heating][1]["name"]
@@ -104,16 +134,33 @@ async def test_the_history_becomes_sums_and_means_in_the_recorder(
         await stop(hass, entry, stack)
 
 
-async def test_an_empty_import_state_continues_the_recorded_sums(
-    recorder_runtime_annotations,  # noqa: F811
-    recorder_mock,
-    enable_custom_integrations,
-    hass: HomeAssistant,
-    freezer,
-) -> None:
-    """SYSTEM-05: rows of an earlier import whose state is gone (a new entry,
-    an unreadable store) are continued, never run backwards or rewritten."""
+async def recorded_rows(
+    hass: HomeAssistant, ids: set[str], since: datetime
+) -> dict[str, list[dict[str, Any]]]:
     from homeassistant.components.recorder import get_instance
+    from homeassistant.components.recorder.statistics import statistics_during_period
+
+    from tests.ha_recorder_helpers import async_wait_recording_done
+
+    # The cycle is a background task; it reads the recorder first.
+    await hass.async_block_till_done(wait_background_tasks=True)
+    await async_wait_recording_done(hass)
+    return await get_instance(hass).async_add_executor_job(
+        statistics_during_period,
+        hass,
+        since,
+        None,
+        ids,
+        "hour",
+        None,
+        {"sum", "mean"},
+    )
+
+
+async def record_sums(
+    hass: HomeAssistant, slug: str, sums: list[tuple[date, float]]
+) -> str:
+    """Rows of an earlier import of one statistic, at local midnight."""
     from homeassistant.components.recorder.models import (
         StatisticData,
         StatisticMeanType,
@@ -121,16 +168,12 @@ async def test_an_empty_import_state_continues_the_recorded_sums(
     )
     from homeassistant.components.recorder.statistics import (
         async_add_external_statistics,
-        statistics_during_period,
     )
 
     from tests.ha_recorder_helpers import async_wait_recording_done
 
-    await hass.config.async_update(time_zone="Europe/Berlin")
-    freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
     zone = dt_util.get_default_time_zone()
-    heating = await sid(hass, "heat_pump_electricity_heating")
-    temperature = await sid(hass, "outdoor_temperature")
+    statistic = await sid(hass, slug)
     async_add_external_statistics(
         hass,
         StatisticMetaData(
@@ -138,45 +181,316 @@ async def test_an_empty_import_state_continues_the_recorded_sums(
             has_sum=True,
             name="Heat pump electricity heating (kWh expected)",
             source="bosch_buderus_heating",
-            statistic_id=heating,
+            statistic_id=statistic,
             unit_class="energy",
             unit_of_measurement="kWh",
         ),
-        [
-            StatisticData(start=day_start(date(2026, 10, 24), zone), sum=480.0),
-            StatisticData(start=day_start(date(2026, 10, 25), zone), sum=500.0),
-        ],
+        [StatisticData(start=day_start(day, zone), sum=total) for day, total in sums],
     )
     await async_wait_recording_done(hass)
+    return statistic
+
+
+def first_reading_fails_once(cloud: RrcCloud, error: Exception) -> None:
+    """The first read of the history without a query (the start of a second
+    reading) fails once; the reads by date answer as before."""
+    plain = cloud.get_resource
+    failures = [error]
+
+    async def get(gateway_id, path, **kwargs):
+        if path == HISTORY and failures:
+            cloud.calls["GET", path] += 1
+            raise failures.pop()
+        return await plain(gateway_id, path, **kwargs)
+
+    cloud.get_resource = get  # type: ignore[method-assign]
+
+
+async def test_an_empty_import_state_continues_then_rewrites_the_sums(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+) -> None:
+    """SYSTEM-05 and U-32: rows of an earlier import whose state is gone are
+    continued at once; the second reading of the whole history then writes
+    every sum anew from the recorded row before the first day the controller
+    keeps. A server error at its start rewrites nothing; a recorded day the
+    controller no longer has keeps the sum before it. No sum runs back."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
+    heating = await record_sums(
+        hass,
+        "heat_pump_electricity_heating",
+        [
+            (date(2026, 10, 23), 478.0),
+            (date(2026, 10, 24), 480.0),
+            (date(2026, 10, 25), 500.0),  # no longer in the history
+        ],
+    )
+    temperature = await sid(hass, "outdoor_temperature")
     items = [
         day_record(date(2026, 10, 24), eCh=2.0, T=8.0),
-        day_record(date(2026, 10, 25), eCh=3.0, T=6.0),
         day_record(date(2026, 10, 26), eCh=4.0, T=-1.0),
+        day_record(date(2026, 10, 27), eCh=5.0, T=2.0),
         day_record(date(2026, 10, 28), eCh=9.0, T=0.0),  # today
     ]
     cloud = history_cloud(items, page=10)
+    first_reading_fails_once(cloud, ServiceUnavailable(503))
+    since = datetime(2026, 10, 20, tzinfo=UTC)
     entry, stack = await start(hass, cloud)
     try:
         await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
-        # The cycle is a background task; it reads the recorder first.
-        await hass.async_block_till_done(wait_background_tasks=True)
-        await async_wait_recording_done(hass)
-        rows = await get_instance(hass).async_add_executor_job(
-            statistics_during_period,
-            hass,
-            datetime(2026, 10, 20, tzinfo=UTC),
-            None,
-            {heating, temperature},
-            "hour",
-            None,
-            {"sum", "mean"},
-        )
+        rows = await recorded_rows(hass, {heating, temperature}, since)
         # The recorded days stay as they were; the sum goes on from 500.
-        assert [row["sum"] for row in rows[heating]] == [480.0, 500.0, 504.0]
-        assert [row["mean"] for row in rows[temperature]] == [-1.0]
-        state = history_of(entry.runtime_data.coordinators[0]).state
-        assert state.statistics_checked
+        assert [row["sum"] for row in rows[heating]] == [478, 480, 500, 504, 509]
+        assert [row["mean"] for row in rows[temperature]] == [-1.0, 2.0]
+        history = history_of(entry.runtime_data.coordinators[0])
+        state = history.state
+        assert state.reason == "http_503"
         assert state.floor == date(2026, 10, 25)
-        assert state.last_day == date(2026, 10, 26)
+        assert state.last_day == date(2026, 10, 27)
+        assert state.rebuild is not None and not state.reloaded
+        # The next cycle the second reading runs and rewrites every sum.
+        await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+        rows = await recorded_rows(hass, {heating, temperature}, since)
+        assert [row["sum"] for row in rows[heating]] == [478, 480, 480, 484, 489]
+        assert [row["mean"] for row in rows[temperature]] == [8.0, -1.0, 2.0]
+        state = history.state
+        assert state.reloaded and state.rebuild is None and state.floor is None
+        assert state.reason is None
+        report = rrc_energy_statistics.diagnostics(entry.runtime_data.coordinators[0])
+        assert report["reload"]["completed"] == 1
+        # The next day goes on from the rewritten sums.
+        cloud.history = [  # type: ignore[attr-defined]
+            *items[:3],
+            day_record(date(2026, 10, 28), eCh=1.0),
+            day_record(date(2026, 10, 29), eCh=9.0),
+        ]
+        await advance(hass, freezer, timedelta(days=1))
+        rows = await recorded_rows(hass, {heating}, since)
+        assert [row["sum"] for row in rows[heating]][-1] == 490.0
     finally:
         await stop(hass, entry, stack)
+
+
+async def test_a_beta6_store_reads_the_whole_history_once_gas_in_m3(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+    hass_storage,
+) -> None:
+    """U-32: an import stored by beta.6 (its last days, gas left out with the
+    unit m³) gets every day of the history once, gas included, under the
+    same statistic IDs; a restart afterwards reads nothing again."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
+    today = date(2026, 10, 28)
+    days = [date(2026, 10, 20) + timedelta(days=n) for n in range(8)]
+    items = [day_record(day, eCh=1.0, gCh=2.0) for day in days]
+    # beta.6 imported the last four days without gas.
+    stored = HistoryState(mode="date", firmware="05.04.00", gas_unit_confirmed=False)
+    merge(stored, parse_records([day_record(day) for day in days[4:]])[0], today)
+    stored.cursor = stored.last_day
+    stored.statistics_checked = True
+    data = {
+        key: value for key, value in stored.to_dict().items() if key in BETA6_FIELDS
+    }
+    heating = await record_sums(
+        hass,
+        "heat_pump_electricity_heating",
+        [(day, float(n + 1)) for n, day in enumerate(days[4:])],
+    )
+    entry = _entry(hass)
+    key = await store_key(hass, entry.entry_id)
+    hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": data}
+    cloud = history_cloud([*items, day_record(today)], page=10, gas_unit="m3")
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+    entry, stack = await start(hass, cloud, entry)
+    gas = await sid(hass, "gas_heating")
+    try:
+        before = await recorded_rows(hass, {heating, gas}, since)
+        assert [row["sum"] for row in before[heating]] == [1.0, 2.0, 3.0, 4.0]
+        assert gas not in before
+        await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        rows = await recorded_rows(hass, {heating, gas}, since)
+        assert [row["sum"] for row in rows[heating]] == [float(n) for n in range(1, 9)]
+        assert [row["sum"] for row in rows[gas]] == [2.0 * n for n in range(1, 9)]
+        zone = dt_util.get_default_time_zone()
+        assert [dt_util.utc_from_timestamp(row["start"]) for row in rows[gas]] == [
+            day_start(day, zone) for day in days
+        ]
+        history = history_of(entry.runtime_data.coordinators[0])
+        assert history.state.reloaded and history.state.rebuilds == 1
+        assert history.state.gas_unit == "m3"
+        assert cloud.history_queries.count({}) == 1  # type: ignore[attr-defined]
+    finally:
+        await stop(hass, entry, stack)
+    cloud.history_queries.clear()  # type: ignore[attr-defined]
+    entry, stack = await start(hass, cloud, entry)
+    try:
+        await advance(hass, freezer, timedelta(hours=4))
+        assert cloud.history_queries  # type: ignore[attr-defined]
+        assert {} not in cloud.history_queries  # type: ignore[attr-defined]
+        rows = await recorded_rows(hass, {gas}, since)
+        assert [row["sum"] for row in rows[gas]][-1] == 16.0
+    finally:
+        await stop(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("zone_name", "now", "day", "count"),
+    [
+        # The end of summer time: 25 hours, local 2:00 comes twice.
+        (
+            "Europe/Berlin",
+            datetime(2026, 10, 26, 7, tzinfo=UTC),
+            date(2026, 10, 25),
+            24,
+        ),
+        # Its start: 23 hours, local 2:00 does not exist.
+        ("Europe/Berlin", datetime(2026, 3, 30, 7, tzinfo=UTC), date(2026, 3, 29), 23),
+        # A zone half an hour off the UTC hours.
+        ("Asia/Kolkata", datetime(2026, 10, 21, 7, tzinfo=UTC), date(2026, 10, 20), 24),
+    ],
+)
+async def test_hourly_values_become_hourly_rows_in_the_recorder(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+    zone_name,
+    now,
+    day,
+    count,
+) -> None:
+    """P14.6: a completed day with its hours, read over two pages, becomes a
+    row at the top of each UTC hour of its local hours; two local hours on
+    one UTC hour keep the later. The day before stays one row."""
+    await hass.config.async_update(time_zone=zone_name)
+    freezer.move_to(now)
+    zone = dt_util.get_time_zone(zone_name)
+    assert zone is not None
+    before = day - timedelta(days=1)
+    items = [
+        day_record(before, eCh=10.0),
+        day_record(day, eCh=12.0),
+        day_record(day + timedelta(days=1), eCh=1.0),  # today
+    ]
+    cloud = history_cloud(items, page=10)
+    hours = [
+        {"d": day.strftime("%d-%m-%Y"), "h": str(hour), "eCh": 0.5, "T": 4.0}
+        for hour in range(24)
+    ]
+
+    def hourly(query: dict[str, object]) -> dict[str, object]:
+        if not query:
+            return {"values": hours[:12], "next": "12"}
+        assert query == {"next": 12}
+        return {"values": hours[12:]}
+
+    cloud.payloads[HOURLY_PATH] = hourly
+    heating = await sid(hass, "heat_pump_electricity_heating")
+    entry, stack = await start(hass, cloud)
+    try:
+        await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        rows = await recorded_rows(hass, {heating}, now - timedelta(days=5))
+        expected: dict[datetime, float] = {}
+        for hour in range(24):
+            local = datetime.combine(day, time(hour), tzinfo=zone)
+            start_utc = local.astimezone(UTC).replace(minute=0)
+            expected[start_utc] = 10.0 + 0.5 * (hour + 1)
+        found = {
+            dt_util.utc_from_timestamp(row["start"]): row["sum"]
+            for row in rows[heating]
+        }
+        assert found.pop(day_start(before, zone)) == 10.0
+        assert len(found) == count
+        assert found == expected
+        assert max(found.values()) == 22.0
+        assert cloud.calls["GET+", HOURLY_PATH] == 2
+        history = history_of(entry.runtime_data.coordinators[0])
+        assert history.state.hourly_days == {day}
+    finally:
+        await stop(hass, entry, stack)
+
+
+async def test_a_new_correction_factor_rewrites_the_boiler_sums_and_their_costs(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+) -> None:
+    """U-35: 100 -> 90 reads the history again once; the boiler heat, the gas
+    and its costs of every day are rewritten with the factor, the heat pump
+    values stay as they were; the same factor again changes nothing."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
+    days = [date(2026, 10, 24) + timedelta(days=n) for n in range(4)]
+    items = [
+        {
+            "d": day.strftime("%d-%m-%Y"),
+            "T": 5.0,
+            "pChB": 10.0,
+            "gCh": 20.0,
+            "eCh": 3.0,
+        }
+        for day in (*days, date(2026, 10, 28))
+    ]
+    cloud = history_cloud(items, page=10, heat_source="Boiler")
+    readings = {
+        OFFSET: reading(OFFSET, 100, minValue=0, maxValue=200),
+        ELECTRICITY: reading(ELECTRICITY, 0.30),
+        GAS_PRICE: reading(GAS_PRICE, 0.10),
+    }
+    slugs = (
+        "gas_heating",
+        "boiler_heat_heating",
+        "heat_pump_electricity_heating",
+        "gas_heating_cost",
+        "heat_pump_electricity_heating_cost",
+    )
+    with energy_view(readings):
+        entry, stack = await start(hass, cloud)
+        ids = {slug: await sid(hass, slug) for slug in slugs}
+        since = datetime(2026, 10, 20, tzinfo=UTC)
+
+        async def sums() -> dict[str, list[float]]:
+            rows = await recorded_rows(hass, set(ids.values()), since)
+            return {
+                slug: [round(row["sum"], 6) for row in rows[ids[slug]]]
+                for slug in slugs
+            }
+
+        try:
+            await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+            assert await sums() == {
+                "gas_heating": [20.0, 40.0, 60.0, 80.0],
+                "boiler_heat_heating": [10.0, 20.0, 30.0, 40.0],
+                "heat_pump_electricity_heating": [3.0, 6.0, 9.0, 12.0],
+                "gas_heating_cost": [2.0, 4.0, 6.0, 8.0],
+                "heat_pump_electricity_heating_cost": [0.9, 1.8, 2.7, 3.6],
+            }
+            readings[OFFSET] = reading(OFFSET, 90, minValue=0, maxValue=200)
+            await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+            rewritten = {
+                "gas_heating": [18.0, 36.0, 54.0, 72.0],
+                "boiler_heat_heating": [9.0, 18.0, 27.0, 36.0],
+                "heat_pump_electricity_heating": [3.0, 6.0, 9.0, 12.0],
+                "gas_heating_cost": [1.8, 3.6, 5.4, 7.2],
+                "heat_pump_electricity_heating_cost": [0.9, 1.8, 2.7, 3.6],
+            }
+            assert await sums() == rewritten
+            history = history_of(entry.runtime_data.coordinators[0])
+            assert history.state.rebuilds == 1
+            assert history.state.offset_percent == 90.0
+            await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+            assert await sums() == rewritten
+            assert history.state.rebuilds == 1
+        finally:
+            await stop(hass, entry, stack)

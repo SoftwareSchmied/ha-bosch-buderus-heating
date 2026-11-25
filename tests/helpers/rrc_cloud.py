@@ -151,6 +151,8 @@ class RrcCloud:
         self.post_handlers: dict[str, Callable[[Any], None]] = {}
         self.delete_handlers: dict[str, Callable[[], None]] = {}
         self._pending: dict[str, _Pending] = {}
+        # Reads answered as sent (``get_resource_payload``), by path.
+        self.payloads: dict[str, Any] = {}
 
     # ------------------------------------------------------------- helpers
     def requested(self, path: str) -> int:
@@ -261,6 +263,24 @@ class RrcCloud:
         if key not in self.queries:
             raise ResourceError(path, 404)
         return self.queries[key]
+
+    async def get_resource_payload(self, gateway_id, path, query=None, **_kwargs):
+        """A read answered as sent (P14.6, the hourly energy values): from
+        ``payloads[path]`` (a list of answers, one per page, or a callable
+        of the query); a path without one answers 404."""
+        self.calls["GET+", path] += 1
+        self._check_rate_limit(path)
+        failure = self.down.get(path)
+        if isinstance(failure, int):
+            raise ResourceError(path, failure)
+        if failure is not None:
+            raise failure
+        answer = self.payloads.get(path)
+        if answer is None:
+            raise ResourceError(path, 404)
+        if callable(answer):
+            return answer(dict(query or {}))
+        return answer
 
     async def get_recording(self, gateway_id, path, interval, **_kwargs):
         self.recordings.append((path, interval))
@@ -373,6 +393,12 @@ def cloud_patches(
             PointTClient,
             "get_resource_query",
             AsyncMock(side_effect=cloud.get_resource_query),
+            create=True,
+        ),
+        patch.object(
+            PointTClient,
+            "get_resource_payload",
+            AsyncMock(side_effect=cloud.get_resource_payload),
             create=True,
         ),
         # The plant's recordings (read by every set-up entry with a heat

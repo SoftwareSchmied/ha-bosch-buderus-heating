@@ -383,6 +383,28 @@ class PointTClient:
         )
         return parse_resource(payload, path=normalized)
 
+    async def get_resource_payload(
+        self,
+        gateway_id: str,
+        path: str,
+        query: Mapping[str, str | int] | None = None,
+    ) -> JsonValue:
+        """Read one resource as answered, with an optional validated query.
+
+        P14.6: the hourly energy values page with a ``next`` field that is
+        not part of a resource. Errors, metrics and logs name the path
+        without its query.
+        """
+        gateway = self._encode_gateway(gateway_id)
+        normalized = normalize_resource_path(path)
+        suffix = f"?{urlencode(normalize_query(query))}" if query else ""
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource/{_encode_path(normalized)}{suffix}",
+            retryable=True,
+            resource_path=normalized,
+        )
+
     async def get_recording(
         self, gateway_id: str, path: str, interval: str
     ) -> JsonValue:
