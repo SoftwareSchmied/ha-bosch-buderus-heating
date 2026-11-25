@@ -418,6 +418,23 @@ def sorted_week(points: Iterable[SwitchPoint]) -> tuple[SwitchPoint, ...]:
     )
 
 
+# P07.8: the difference to the week's first switch point from which the
+# dialog points out a large setback with a heat pump, like the app.
+SETBACK_NOTE_KELVIN = 2.0
+
+
+def setback_note(points: Iterable[SwitchPoint], heat_pump: bool) -> bool:
+    """P07.8: whether a heat pump alone (``heat_pump``) gets the efficiency
+    note: a switch point differs from the week's first one (Monday first,
+    then by time) by 2 K or more. Always against the first point, never
+    against the one before."""
+    week = sorted_week(points)
+    if not heat_pump or not week:
+        return False
+    first = week[0].temperature
+    return any(abs(point.temperature - first) >= SETBACK_NOTE_KELVIN for point in week)
+
+
 def copy_day(
     schedule: Schedule, source: str, targets: Iterable[str]
 ) -> tuple[SwitchPoint, ...]:

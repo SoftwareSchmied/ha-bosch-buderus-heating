@@ -376,7 +376,7 @@
       },
       "rrc_schedule": {
         "title": "Zeitprogramm ansehen",
-        "description": "**{program}**\n\n**Montag:** {mo}\n\n**Dienstag:** {tu}\n\n**Mittwoch:** {we}\n\n**Donnerstag:** {th}\n\n**Freitag:** {fr}\n\n**Samstag:** {sa}\n\n**Sonntag:** {su}\n\nWähle einen Wochentag und was geschehen soll: seine Schaltpunkte bearbeiten oder auf andere Tage kopieren. Die Zeiten gelten jede Woche in der Ortszeit der Heizungsanlage. ∅ bedeutet, dass an diesem Tag kein eigener Schaltpunkt gespeichert ist. Änderungen gelten für alle Zonen, die dieses Programm verwenden.",
+        "description": "**{program}**\n\n**Montag:** {mo}\n\n**Dienstag:** {tu}\n\n**Mittwoch:** {we}\n\n**Donnerstag:** {th}\n\n**Freitag:** {fr}\n\n**Samstag:** {sa}\n\n**Sonntag:** {su}\n\nWähle einen Wochentag und was geschehen soll: seine Schaltpunkte bearbeiten oder auf andere Tage kopieren. Die Zeiten gelten jede Woche in der Ortszeit der Heizungsanlage. ∅ bedeutet, dass an diesem Tag kein eigener Schaltpunkt gespeichert ist. Änderungen gelten für alle Zonen, die dieses Programm verwenden.\n\n{note}",
         "data": {
           "day": "Wochentag",
           "week_view": "Wochenansicht",
@@ -2375,7 +2375,8 @@
     },
     "rrc_notes": {
       "options": {
-        "empty_day": "Was der Regler an einem Tag ohne Schaltpunkte tut, ist nicht bestätigt."
+        "empty_day": "Was der Regler an einem Tag ohne Schaltpunkte tut, ist nicht bestätigt.",
+        "heat_pump_setback": "Ein Schaltpunkt weicht um 2 K oder mehr vom ersten Schaltpunkt der Woche ab. Bei einer Wärmepumpe können große Absenkungen Effizienz kosten."
       }
     }
   },

@@ -376,7 +376,7 @@
       },
       "rrc_schedule": {
         "title": "View heating schedule",
-        "description": "**{program}**\n\n**Monday:** {mo}\n\n**Tuesday:** {tu}\n\n**Wednesday:** {we}\n\n**Thursday:** {th}\n\n**Friday:** {fr}\n\n**Saturday:** {sa}\n\n**Sunday:** {su}\n\nChoose a weekday and what to do: edit its switch points or copy them to other days. Times repeat weekly in the heating system's local time. ∅ means no switch point is stored for that day. Changes affect every zone using this schedule.",
+        "description": "**{program}**\n\n**Monday:** {mo}\n\n**Tuesday:** {tu}\n\n**Wednesday:** {we}\n\n**Thursday:** {th}\n\n**Friday:** {fr}\n\n**Saturday:** {sa}\n\n**Sunday:** {su}\n\nChoose a weekday and what to do: edit its switch points or copy them to other days. Times repeat weekly in the heating system's local time. ∅ means no switch point is stored for that day. Changes affect every zone using this schedule.\n\n{note}",
         "data": {
           "day": "Weekday",
           "week_view": "Weekly view",
@@ -2375,7 +2375,8 @@
     },
     "rrc_notes": {
       "options": {
-        "empty_day": "What the controller does on a day without switch points is not confirmed."
+        "empty_day": "What the controller does on a day without switch points is not confirmed.",
+        "heat_pump_setback": "A switch point differs from the week's first switch point by 2 K or more. With a heat pump, large setbacks can cost efficiency."
       }
     }
   },
