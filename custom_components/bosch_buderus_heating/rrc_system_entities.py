@@ -11,6 +11,10 @@ guessed (P10): the pressure needs ``bar``, the humidity ``%``, a temperature
 ``C``. All of them are expected, untested on a CT200; the paths and types
 were seen on a TC100.2. The sensor tracker also starts the energy history
 import (``rrc_energy_statistics``), once the controller is recognised.
+
+The service values (``rrc_service_values``) add how the heat generator is
+connected, the states of the status icons, the bus connection and the
+hybrid values; all of them are expected, untested on a real installation.
 """
 
 from __future__ import annotations
@@ -41,7 +45,7 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import rrc_energy_statistics
+from . import rrc_energy_statistics, rrc_service_values
 from .control import track_rrc_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
@@ -75,7 +79,17 @@ _TRUE: Final = frozenset({"true", "on"})
 _FALSE: Final = frozenset({"false", "off"})
 _MAX_TEXT = 32
 
-type ValueKind = Literal["text", "code", "measurement", "pressure_status"]
+type ValueKind = Literal[
+    "text",
+    "code",
+    "measurement",
+    "pressure_status",
+    "appliance_connection",
+    "ems_connection",
+    "compressor_status",
+    "smart_grid_mode",
+    "hot_water_state",
+]
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -97,6 +111,12 @@ class SystemProblemDescription(BinarySensorEntityDescription):
 
     resource_path: str
     role: str = "problem"
+
+
+# The kinds whose sensor stays available with a reading it cannot map.
+_UNKNOWN_WHEN_UNMAPPED: Final = frozenset(
+    {"ems_connection", "compressor_status", "smart_grid_mode", "hot_water_state"}
+)
 
 
 def _sensor(
@@ -180,6 +200,56 @@ SENSORS: Final[tuple[SystemSensorDescription, ...]] = (
         icon="mdi:update",
     ),
 )
+# L-25: the bus connection and, on a hybrid system, its service values; all
+# diagnostic and disabled. A text outside the known states shows as it is.
+SERVICE_SENSORS: Final[tuple[SystemSensorDescription, ...]] = (
+    _sensor(
+        rrc_service_values.EMS_CONNECTION_TYPE,
+        "rrc_ems_connection_type",
+        "ems_connection",
+        enabled=False,
+        icon="mdi:lan-connect",
+    ),
+    _sensor(
+        rrc_service_values.HYBRID_COMPRESSOR_STATUS,
+        "rrc_hybrid_compressor_status",
+        "compressor_status",
+        enabled=False,
+        icon="mdi:heat-pump-outline",
+    ),
+    _sensor(
+        rrc_service_values.HYBRID_MAX_SUPPLY_TEMPERATURE,
+        "rrc_hybrid_max_supply_temperature",
+        "measurement",
+        units=_CELSIUS,
+        enabled=False,
+        native_unit_of_measurement=UnitOfTemperature.CELSIUS,
+        device_class=SensorDeviceClass.TEMPERATURE,
+        state_class=SensorStateClass.MEASUREMENT,
+    ),
+    _sensor(
+        rrc_service_values.HYBRID_SMART_GRID_MODE,
+        "smart_grid_mode",
+        "smart_grid_mode",
+        enabled=False,
+        device_class=SensorDeviceClass.ENUM,
+        options=list(rrc_service_values.SMART_GRID_MODES),
+        icon="mdi:transmission-tower",
+    ),
+)
+# L-04: how the heat generator is connected; on every room controller, as
+# the controller without a component list shows EMS. Unavailable while the
+# component list is not read.
+APPLIANCE_CONNECTION: Final = _sensor(
+    rrc_service_values.SYSTEM_INFO,
+    "rrc_appliance_connection",
+    "appliance_connection",
+    enabled=False,
+    device_class=SensorDeviceClass.ENUM,
+    options=list(rrc_service_values.CONNECTIONS),
+    role="appliance_connection",
+    icon="mdi:connection",
+)
 # The derived pressure status, only with the plant's own pressure limits.
 PRESSURE_STATUS: Final = _sensor(
     SYSTEM_PRESSURE,
@@ -189,6 +259,33 @@ PRESSURE_STATUS: Final = _sensor(
     category=None,
     device_class=SensorDeviceClass.ENUM,
     role="status",
+)
+
+
+@dataclass(frozen=True, kw_only=True)
+class IconStateDescription(BinarySensorEntityDescription):
+    """L-24: one state the status icons of the controller show."""
+
+    resource_path: str
+    state: str
+    role: str
+
+
+ICON_SENSORS: Final[tuple[IconStateDescription, ...]] = tuple(
+    IconStateDescription(
+        key=key,
+        translation_key=key,
+        resource_path=rrc_service_values.UI_ICONS,
+        state=state,
+        role=state,
+        device_class=BinarySensorDeviceClass.RUNNING,
+        icon=icon,
+    )
+    for state, key, icon in (
+        ("heating", "rrc_heating_active", "mdi:radiator"),
+        ("hot_water", "rrc_hot_water_active", "mdi:water-boiler"),
+        ("electric_heater", "rrc_electric_heater_active", "mdi:heating-coil"),
+    )
 )
 
 
@@ -251,6 +348,16 @@ def sensor_value(
             return None
         text = value.strip()
         return text[:_MAX_TEXT] if text else None
+    if description.kind == "appliance_connection":
+        return rrc_service_values.appliance_connection(resource)
+    if description.kind == "ems_connection":
+        return rrc_service_values.ems_connection(resource)
+    if description.kind == "compressor_status":
+        return rrc_service_values.compressor_status(resource)
+    if description.kind == "smart_grid_mode":
+        return rrc_service_values.smart_grid_mode(resource)
+    if description.kind == "hot_water_state":
+        return rrc_service_values.appliance_hot_water_state(resource)
     if description.kind == "code":
         number = _number(value)
         if number is None or number < 0 or not number.is_integer():
@@ -296,8 +403,8 @@ def build_sensors(
     resources: Mapping[str, Resource], _context: ControlContext
 ) -> tuple[SystemSensorDescription, ...]:
     """The system sensors whose resource exists in the expected shape."""
-    descriptions: list[SystemSensorDescription] = []
-    for description in SENSORS:
+    descriptions: list[SystemSensorDescription] = [APPLIANCE_CONNECTION]
+    for description in (*SENSORS, *SERVICE_SENSORS):
         resource = resources.get(description.resource_path)
         if (
             resource is None
@@ -315,6 +422,14 @@ def build_sensors(
     ):
         descriptions.append(PRESSURE_STATUS)
     return tuple(descriptions)
+
+
+def build_icon_states(
+    resources: Mapping[str, Resource], _context: ControlContext
+) -> tuple[IconStateDescription, ...]:
+    """L-24: the three states once the status icons were read."""
+    resource = resources.get(rrc_service_values.UI_ICONS)
+    return ICON_SENSORS if resource is not None and _usable(resource) else ()
 
 
 def build_problems(
@@ -381,6 +496,9 @@ class RrcSystemSensor(_SystemEntity, SensorEntity):
 
     @property
     def available(self) -> bool:
+        if self.entity_description.kind in _UNKNOWN_WHEN_UNMAPPED:
+            # L-25: a reading outside the known values is unknown, not gone.
+            return self._resource() is not None
         return self.native_value is not None
 
     @property
@@ -401,6 +519,91 @@ class RrcSystemSensor(_SystemEntity, SensorEntity):
         if not isinstance(pressure, float) or limits is None:
             return None
         return _pressure_status(pressure, limits)
+
+
+class RrcApplianceConnectionSensor(RrcSystemSensor):
+    """L-04: how the heat generator is connected (EMS, OpenTherm, IRTS,
+    on/off or a heat interface unit) and, as an attribute, the appliance.
+
+    Only the token and the type number of the component list are read. A
+    list the controller reports unavailable or unused counts as empty (EMS).
+    """
+
+    def _component_list(self) -> Resource | None:
+        snapshot = self.coordinator.display_snapshot(self.resource_path)
+        if snapshot is None or not snapshot.available:
+            return None
+        return snapshot.resource
+
+    def _reading(self, path: str) -> Resource | None:
+        snapshot = self.coordinator.display_snapshot(path)
+        return (
+            snapshot.resource if snapshot is not None and snapshot.available else None
+        )
+
+    @property
+    def native_value(self) -> str | None:
+        return rrc_service_values.appliance_connection(self._component_list())
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        connection = self.native_value
+        if connection is None:
+            return None
+        return {
+            "appliance": rrc_service_values.appliance(
+                connection,
+                self._reading(rrc_service_values.HEAT_SOURCE_INFO),
+                self._reading(rrc_service_values.HEAT_SOURCE_TYPE),
+            )
+        }
+
+
+def _system_sensor(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    description: SystemSensorDescription,
+) -> RrcSystemSensor:
+    if description.kind == "appliance_connection":
+        return RrcApplianceConnectionSensor(coordinator, description)
+    return RrcSystemSensor(coordinator, description)
+
+
+class RrcIconState(_SystemEntity, BinarySensorEntity):
+    """L-24: heating, hot water or the electric heater from the status
+    icons; unknown when the list shows neither state or is not valid. The
+    heating state carries the known icons as an attribute."""
+
+    entity_description: IconStateDescription
+
+    def __init__(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        description: IconStateDescription,
+    ) -> None:
+        super().__init__(coordinator, description.resource_path, description.role)
+        self.entity_description = description
+
+    def _icons(self) -> tuple[str, ...] | None:
+        return rrc_service_values.icon_list(self._resource())
+
+    @property
+    def available(self) -> bool:
+        return self._resource() is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        return rrc_service_values.icon_state(
+            self._icons(), self.entity_description.state
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        if self.entity_description.state != "heating":
+            return None
+        icons = self._icons()
+        if icons is None:
+            return None
+        return {"icons": list(rrc_service_values.known_icons(icons))}
 
 
 class RrcSystemProblem(_SystemEntity, BinarySensorEntity):
@@ -444,7 +647,7 @@ def _track_sensors(
             rrc_energy_statistics.track(entry.async_on_unload, coordinator)
         return build_sensors(resources, context)
 
-    track_rrc_entities(entry, coordinator, async_add_entities, build, RrcSystemSensor)
+    track_rrc_entities(entry, coordinator, async_add_entities, build, _system_sensor)
 
 
 def _track_problems(
@@ -454,6 +657,9 @@ def _track_problems(
 ) -> None:
     track_rrc_entities(
         entry, coordinator, async_add_entities, build_problems, RrcSystemProblem
+    )
+    track_rrc_entities(
+        entry, coordinator, async_add_entities, build_icon_states, RrcIconState
     )
 
 

@@ -76,6 +76,7 @@ from .rrc import (
     profile_evidence,
 )
 from .rrc_contract_absence import EVENT_LISTS
+from .rrc_service_values import hybrid_paths
 from .startup_data import LICENSE_PATH, StartupGatewayData, is_startup_path
 from .system_components import load_table
 from .variable_tariff import ICOM_TARIFF_PATHS
@@ -1417,6 +1418,10 @@ async def _async_discover(
                         continue
                     device_settings.add(child)
                     schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
+            if rrc_profile:
+                # L-25: the hybrid service values, only for the type Hybrid.
+                for child in hybrid_paths(resource):
+                    schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
             if resource.path == ZONE_LIST or rrc_enabled:
                 for child in listed_paths(resource):
                     schedule(child, depth + 1, DiscoveryPathSource.REFERENCE)

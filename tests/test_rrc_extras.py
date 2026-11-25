@@ -441,3 +441,82 @@ def test_poll_groups_and_paths_have_no_conflict() -> None:
         assert resource_poll_group(tree[path], rrc_plant=True) is PollGroup.CONTROL
     assert resource_poll_group(tree[PIR], rrc_plant=True) is PollGroup.SLOW
     rrc_contracts.registry().check_paths(tree)
+
+
+# ------------------------------------ L-34: heat generator connected (P05.6)
+CONNECTED = "/heatSources/enabled"
+BINARY_CONNECTED = ("binary_sensor", f"{GW}:heatSources:enabled:flag")
+
+
+def _connected(value: object, **fields: object) -> Resource:
+    return parse_resource(
+        {
+            "id": CONNECTED,
+            "type": "stringValue",
+            "writeable": 1,
+            "allowedValues": ["true", "false"],
+            "value": value,
+            **fields,
+        }
+    )
+
+
+async def test_heat_generator_connected_is_a_disabled_reading(
+    hass: HomeAssistant,
+) -> None:
+    """Case 1 and 3: "false" shows off; nothing else shows the value."""
+    tree = load_tree("rrc/ct200-shapes.json")
+    tree[CONNECTED] = _connected("false")
+    cloud = RrcCloud(tree)
+    entry, _clock, stack = await _setup(hass, cloud)
+    try:
+        found = _entries(hass, entry)
+        item = found[BINARY_CONNECTED]
+        assert item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert item.entity_category is not None
+        assert item.translation_key == "rrc_heat_source_connected"
+        # Case 2: never a switch, though the controller reports it writable.
+        assert not [
+            key
+            for key in found
+            if key[0] == "switch" and "heatSources:enabled" in key[1]
+        ]
+        # Case 3: at most the generic sensor, as a disabled diagnostic one.
+        others = [
+            value
+            for key, value in found.items()
+            if "heatSources:enabled" in key[1] and key != BINARY_CONNECTED
+        ]
+        for other in others:
+            assert other.disabled_by is not None
+            assert other.entity_category is not None
+        await _enable(hass, entry, BINARY_CONNECTED)
+        assert _state(hass, entry, BINARY_CONNECTED).state == STATE_OFF
+        assert cloud.writes == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_an_unavailable_heat_generator_connection_gives_no_entity(
+    hass: HomeAssistant,
+) -> None:
+    tree = load_tree("rrc/ct200-shapes.json")
+    tree[CONNECTED] = _connected("true", available="false")
+    entry, _clock, stack = await _setup(hass, RrcCloud(tree))
+    try:
+        assert BINARY_CONNECTED not in _entries(hass, entry)
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+def test_heat_generator_connected_is_never_a_switch() -> None:
+    """Case 2, on every platform: no write rule for the path."""
+    resource = _connected("true")
+    for context in (RRC_CONTEXT, GENERIC_CONTEXT):
+        assert build_switch_descriptions({CONNECTED: resource}, context) == ()
+        assert assess_control(resource, context).policy is None
+    assert rrc_contracts.is_mirror(CONNECTED)
+    keys = {item.key for item in build_flags({CONNECTED: resource}, RRC_CONTEXT)}
+    assert keys == {f"rrc_heat_source_connected:{CONNECTED}"}
+    assert not build_flags({CONNECTED: _connected("maybe")}, RRC_CONTEXT)
+    assert not build_flags({CONNECTED: _connected("true", used="false")}, RRC_CONTEXT)

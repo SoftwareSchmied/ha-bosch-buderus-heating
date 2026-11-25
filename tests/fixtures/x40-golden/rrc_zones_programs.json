@@ -251,6 +251,21 @@
     ]
    ],
    "disabled_by": "integration",
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.room_controller_heat_generator_connection",
+   "original_name": "Heat generator connection",
+   "platform": "sensor",
+   "translation_key": "rrc_appliance_connection",
+   "unique_id": "gateway-one:system:info:appliance_connection"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
+   "disabled_by": "integration",
    "entity_category": null,
    "entity_id": "sensor.room_controller_rrc_zone_2_temporary_heating_setpoint",
    "original_name": "RRC zone 2 – Temporary heating setpoint",
@@ -450,6 +465,7 @@
       "/pv",
       "/solarCircuits",
       "/system",
+      "/system/info",
       "/ventilation",
       "/zones"
      ],
@@ -515,7 +531,7 @@
      ]
     ],
     "queries": {},
-    "read_count": 65,
+    "read_count": 66,
     "reads": {
      "/devices": 1,
      "/devices/list": 1,
@@ -544,6 +560,7 @@
      "/pv": 1,
      "/solarCircuits": 1,
      "/system": 1,
+     "/system/info": 1,
      "/ventilation": 1,
      "/zones": 1,
      "/zones/configuration": 1,

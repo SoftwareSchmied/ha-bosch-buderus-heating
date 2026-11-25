@@ -1423,3 +1423,105 @@ async def test_dialog_offers_weather_settings_only_with_weather_control(
         assert f"{HC2}/heatCurveMin" in keys
     finally:
         await _teardown(hass, entry, stack)
+
+
+# ------------------------------ L-26, L-31: circuit readings (P05.5)
+POWER = f"{HC1}/powerSetpoint"
+SUPPLY_SETPOINT = f"{HC1}/supplyTemperatureSetpoint"
+DESIGN_OUTDOOR = f"{HC1}/minOutdoorTemp"
+
+
+def _generic(path: str) -> str:
+    return f"gateway-one:{path.strip('/').replace('/', ':')}"
+
+
+async def test_circuit_readings_have_their_names_units_and_defaults(
+    hass: HomeAssistant,
+) -> None:
+    """Power demand and supply temperature setpoint enabled, the design
+    outdoor temperature a disabled diagnostic one, each under its unique ID
+    of before; never a control (see the refusals above)."""
+    cloud = RrcCloud(plant())
+    entry, coordinator, _sleeps, stack, clock = await _setup(hass, cloud)
+    try:
+        registry = er.async_get(hass)
+        expected = {
+            POWER: ("rrc_power_setpoint", True, None),
+            SUPPLY_SETPOINT: ("rrc_supply_temperature_setpoint", True, None),
+            DESIGN_OUTDOOR: (
+                "rrc_min_outdoor_temperature",
+                False,
+                EntityCategory.DIAGNOSTIC,
+            ),
+        }
+        for path, (key, enabled, category) in expected.items():
+            item = registry.async_get(_entity_id(hass, "sensor", _generic(path)))
+            assert item is not None
+            assert item.translation_key == key, path
+            assert (item.disabled_by is None) is enabled, path
+            assert item.entity_category == category, path
+            for domain in ("number", "select", "switch"):
+                assert registry.async_get_entity_id(domain, DOMAIN, uid(path)) is None
+        power = hass.states.get(_entity_id(hass, "sensor", _generic(POWER)))
+        assert power.name.endswith("Power demand")
+        assert float(power.state) == 0
+        assert power.attributes["unit_of_measurement"] == "%"
+        assert power.attributes["state_class"] == "measurement"
+        supply = hass.states.get(_entity_id(hass, "sensor", _generic(SUPPLY_SETPOINT)))
+        assert supply.name.endswith("Supply temperature setpoint")
+        assert float(supply.state) == 35
+        assert supply.attributes["unit_of_measurement"] == "°C"
+        assert supply.attributes["device_class"] == "temperature"
+        assert supply.attributes["state_class"] == "measurement"
+
+        # Case 4 in the regular cycle: another unit shows no value, never a
+        # converted one; the reported unit again shows the value again.
+        for path, unit in ((POWER, "kW"), (SUPPLY_SETPOINT, "F")):
+            resource = cloud.tree[path]
+            cloud.tree[path] = replace(
+                resource,
+                value=40,
+                metadata=replace(resource.metadata, unit=unit),
+            )
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        for path in (POWER, SUPPLY_SETPOINT):
+            state = hass.states.get(_entity_id(hass, "sensor", _generic(path)))
+            assert state.state == "unknown", path
+        resource = cloud.tree[POWER]
+        cloud.tree[POWER] = replace(
+            resource, metadata=replace(resource.metadata, unit="%")
+        )
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        state = hass.states.get(_entity_id(hass, "sensor", _generic(POWER)))
+        assert float(state.state) == 40
+        assert cloud.writes == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+def test_the_unit_rule_applies_to_room_controllers_only() -> None:
+    from types import SimpleNamespace
+
+    from custom_components.bosch_buderus_heating.sensor import _rrc_unit_fits
+
+    reading = parse_resource(
+        {"id": POWER, "type": "floatValue", "unitOfMeasure": "kW", "value": 4}
+    )
+    rrc = SimpleNamespace(control_context=lambda: RRC_CONTEXT)
+    other = SimpleNamespace(control_context=lambda: GENERIC_CONTEXT)
+    assert _rrc_unit_fits(rrc, reading) is False
+    assert _rrc_unit_fits(other, reading) is True
+    percent = replace(reading, metadata=replace(reading.metadata, unit="%"))
+    assert _rrc_unit_fits(rrc, percent) is True
+    celsius = parse_resource(
+        {"id": SUPPLY_SETPOINT, "type": "floatValue", "unitOfMeasure": "°C"}
+    )
+    assert _rrc_unit_fits(rrc, celsius) is True
+    unrelated = parse_resource(
+        {"id": f"{HC1}/heatCurveMin", "type": "floatValue", "unitOfMeasure": "kW"}
+    )
+    assert _rrc_unit_fits(rrc, unrelated) is True

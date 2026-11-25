@@ -3416,6 +3416,16 @@
       "rrc_hot_water_system": {
         "name": "Hot water system"
       },
+      "rrc_appliance_hot_water_state": {
+        "name": "Hot water at the appliance",
+        "state": {
+          "off": "Off",
+          "eco": "ECO",
+          "intelli": "Intelligent",
+          "comfort": "Comfort",
+          "unknown": "Unknown"
+        }
+      },
       "rrc_thermal_disinfection_result": {
         "name": "Thermal disinfection result"
       },
@@ -3435,6 +3445,15 @@
           "cooling": "Cooling",
           "idle": "Idle"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Power demand"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Supply temperature setpoint"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Design outdoor temperature"
       },
       "rrc_display_code": {
         "name": "Display code"
@@ -3462,6 +3481,51 @@
       },
       "rrc_update_state": {
         "name": "Firmware update state"
+      },
+      "rrc_appliance_connection": {
+        "name": "Heat generator connection",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "On/off",
+          "hiu": "Heat interface unit"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Appliance",
+            "state": {
+              "no_appliance": "No appliance",
+              "heat_pump": "Heat pump",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "On/off",
+              "hiu": "Heat interface unit"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Bus connection",
+        "state": {
+          "wired": "Wired",
+          "wireless": "Wireless",
+          "none": "None"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Compressor status (hybrid)",
+        "state": {
+          "low_outd_temp": "Outdoor temperature too low",
+          "high_outd_temp": "Outdoor temperature too high",
+          "highest_permitted_temp": "Highest permitted temperature reached",
+          "heat_up": "Heating up",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Maximum supply temperature (hybrid)"
       },
       "name_part_rrc_room_temperature": {
         "name": "Room temperature"
@@ -3867,6 +3931,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Hydraulic balancing"
       },
+      "rrc_heat_source_connected": {
+        "name": "Heat generator connected"
+      },
       "rrc_locking_error": {
         "name": "Locking fault"
       },
@@ -3878,6 +3945,15 @@
       },
       "rrc_refill_needed": {
         "name": "Refill needed"
+      },
+      "rrc_heating_active": {
+        "name": "Heating operation"
+      },
+      "rrc_hot_water_active": {
+        "name": "Hot water preparation"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Electric heater"
       },
       "primary_flow_below_range": {
         "name": "Primary flow below measuring range"

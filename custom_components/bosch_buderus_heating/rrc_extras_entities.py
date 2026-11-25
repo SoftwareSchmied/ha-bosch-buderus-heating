@@ -1,5 +1,6 @@
 """RRC 2.0 entities: automatic absence, presence sensor, solar yield, hot
-water system and hydraulic balancing (readings).
+water system and hydraulic balancing (readings); whether the heat generator
+is connected (L-34) and the hot water state at the appliance (L-50).
 
 ``rrc_platforms.track`` calls the tracker of each platform listed in
 ``TRACKERS`` once per coordinator. The two switches of the contract
@@ -32,6 +33,7 @@ from .control import track_rrc_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
+from .rrc_contract_dhw import MODE as HOT_WATER_MODE
 from .rrc_contract_extras import (
     COMING_HOME,
     COMING_HOME_PREDICTION,
@@ -40,7 +42,9 @@ from .rrc_contract_extras import (
     PRESENCE_SENSITIVITY,
     SOLAR_YIELD,
 )
+from .rrc_contract_system import HEAT_SOURCE_ENABLED
 from .rrc_platforms import Tracker
+from .rrc_service_values import HOT_WATER_STATES
 from .rrc_system_entities import (
     RrcSystemProblem,
     RrcSystemSensor,
@@ -112,6 +116,23 @@ SENSORS: Final[tuple[tuple[str, SystemSensorDescription], ...]] = (
             icon="mdi:water-boiler",
         ),
     ),
+    (
+        # L-50: the hot water state the appliance reports with the mode
+        # (``infoText``); created once the controller reported one.
+        HOT_WATER_MODE,
+        SystemSensorDescription(
+            key="rrc_appliance_hot_water_state",
+            translation_key="rrc_appliance_hot_water_state",
+            resource_path="",
+            kind="hot_water_state",
+            role="appliance_state",
+            device_class=SensorDeviceClass.ENUM,
+            options=list(HOT_WATER_STATES),
+            entity_category=EntityCategory.DIAGNOSTIC,
+            entity_registry_enabled_default=False,
+            icon="mdi:water-boiler-alert",
+        ),
+    ),
 )
 FLAGS: Final[tuple[tuple[str, SystemProblemDescription], ...]] = (
     (
@@ -134,6 +155,20 @@ FLAGS: Final[tuple[tuple[str, SystemProblemDescription], ...]] = (
             entity_category=EntityCategory.DIAGNOSTIC,
             entity_registry_enabled_default=False,
             icon="mdi:valve",
+        ),
+    ),
+    (
+        # L-34: shown only; it is never offered as a switch, also when the
+        # controller reports it writable (no write rule).
+        HEAT_SOURCE_ENABLED,
+        SystemProblemDescription(
+            key="rrc_heat_source_connected",
+            translation_key="rrc_heat_source_connected",
+            resource_path="",
+            role="flag",
+            entity_category=EntityCategory.DIAGNOSTIC,
+            entity_registry_enabled_default=False,
+            icon="mdi:link-variant",
         ),
     ),
 )

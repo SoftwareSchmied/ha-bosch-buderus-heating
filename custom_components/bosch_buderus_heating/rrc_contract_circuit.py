@@ -25,6 +25,11 @@ controller yet ("expected, untested").
   change the control strategy: shown at most, never written. The heat-up
   speed (``buildingHeatup``) is not offered for changing by the manufacturer
   and its effect is unknown: a disabled reading, never written.
+- The power demand (``powerSetpoint``), the supply temperature setpoint
+  and the design outdoor temperature (``minOutdoorTemp``) are readings
+  with names of their own (L-26, L-31): the first two enabled, the last a
+  disabled diagnostic one. Each shows a value only in its unit (% or °C),
+  never converted. They never become a control.
 
 See ``docs/dev/rrc-packages.md`` for what each table does.
 """
@@ -421,6 +426,38 @@ _CATEGORIES: Final[Mapping[str, Category]] = MappingProxyType(
 )
 OPERATING_SEASON_NAMES: Final = ("Betriebssaison", "Operating season")
 
+# L-26, L-31: readings of the circuit with names of their own. Leaf ->
+# (German, English) name, translation key, enabled by default, category,
+# the units a value is shown in.
+_READINGS: Final[
+    Mapping[str, tuple[tuple[str, str], str, bool, Category | None, frozenset[str]]]
+] = MappingProxyType(
+    {
+        "powerSetpoint": (
+            ("Leistungsanforderung", "Power demand"),
+            "rrc_power_setpoint",
+            True,
+            None,
+            frozenset({"%"}),
+        ),
+        "supplyTemperatureSetpoint": (
+            ("Vorlauf-Sollwert", "Supply temperature setpoint"),
+            "rrc_supply_temperature_setpoint",
+            True,
+            None,
+            frozenset({"C"}),
+        ),
+        "minOutdoorTemp": (
+            ("Auslegungs-Außentemperatur", "Design outdoor temperature"),
+            "rrc_min_outdoor_temperature",
+            False,
+            "diagnostic",
+            frozenset({"C"}),
+        ),
+    }
+)
+READING_NAMES: Final = tuple(_READINGS)
+
 
 def _diagnostics(resources: Mapping[str, Resource]) -> Mapping[str, object]:
     """S12: counts and metadata flags per setting; no values, no names."""
@@ -467,6 +504,7 @@ CONTRACT = RrcContract(
         {
             **{leaf(name): names for name, (names, _, _) in _SETTINGS.items()},
             OPERATING_SEASON: OPERATING_SEASON_NAMES,
+            **{leaf(name): names for name, (names, *_) in _READINGS.items()},
         }
     ),
     entity_keys=MappingProxyType(
@@ -477,6 +515,10 @@ CONTRACT = RrcContract(
                 if name in _PLATFORMS
             },
             OPERATING_SEASON: MappingProxyType({"sensor": "rrc_operating_season"}),
+            **{
+                leaf(name): MappingProxyType({"sensor": key})
+                for name, (_, key, *_) in _READINGS.items()
+            },
         }
     ),
     option_keys=MappingProxyType(
@@ -488,8 +530,26 @@ CONTRACT = RrcContract(
     read_only_mirrors=tuple(leaf(name) for name in _SETTINGS),
     # Without a policy the heat-up speed is still a known reading: its
     # generic sensor (a disabled diagnostic mirror) stays.
-    understood=tuple(leaf(name) for name in READ_ONLY_SETTINGS),
-    categories=_CATEGORIES,
+    understood=(
+        *(leaf(name) for name in READ_ONLY_SETTINGS),
+        *(leaf(name) for name in _READINGS),
+    ),
+    categories=MappingProxyType(
+        {
+            **_CATEGORIES,
+            **{
+                leaf(name): category
+                for name, (_, _, _, category, _) in _READINGS.items()
+                if category is not None
+            },
+        }
+    ),
+    default_enabled=MappingProxyType(
+        {leaf(name): enabled for name, (_, _, enabled, _, _) in _READINGS.items()}
+    ),
+    units=MappingProxyType(
+        {leaf(name): units for name, (*_, units) in _READINGS.items()}
+    ),
     icons=MappingProxyType(
         {
             **{leaf(name): icon for name, (_, _, icon) in _SETTINGS.items()},

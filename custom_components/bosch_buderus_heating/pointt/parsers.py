@@ -372,6 +372,21 @@ def _aircon_configuration(path: str, data: Mapping[str, object]) -> bool:
     )
 
 
+# L-50: the state text of an operation mode is kept when it is short; a
+# longer one (a sentence) is dropped.
+MAX_INFO_TEXT = 16
+
+
+def _info_text(path: str, value: object) -> str | None:
+    """The ``infoText`` of an operation mode: a short printable text."""
+    if not path.endswith("/operationMode") or not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or len(text) > MAX_INFO_TEXT or not text.isprintable():
+        return None
+    return text
+
+
 def parse_resource(payload: object, *, path: str | None = None) -> Resource:
     """Parse one resource without rejecting unknown vendor fields."""
     data = _mapping(payload, message="Resource response must be an object")
@@ -449,6 +464,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             if key in data
         }
     switch_fields = frozenset(program_fields)
+    info_text = _info_text(resource_path, data.get("infoText"))
     if data.get("type") == "stringValue" and isinstance(data.get("valueConfig"), dict):
         # TP-05: the text coding of a name (charset, coding, length); kept
         # with its content, and still listed as an unknown field.
@@ -479,6 +495,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         ),
         references=_parse_references(data.get("references")),
         program_fields=program_fields,
+        info_text=info_text,
         unknown_fields=frozenset(data)
         - switch_fields
         - {

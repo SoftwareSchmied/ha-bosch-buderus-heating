@@ -693,3 +693,40 @@ async def test_read_back_check_ends_the_wait_with_its_own_token() -> None:
             )
     assert ended_early.value.translation_key == "rrc_override_ended"
     assert sleeps == [1.0] and client.puts == [21.0]
+
+
+def test_p05_service_leaves_and_units_are_declared() -> None:
+    """P05 (L-21, L-24, L-25, L-34): the optional leaves of the system
+    contract are valid leaves of one contract; L-26/L-31: the circuit
+    readings declare the units they are shown in."""
+    registry = rrc_contracts.registry()
+    assert registry.optional_children("/heatSources") == (
+        "/heatSources/refillNeeded",
+        "/heatSources/enabled",
+    )
+    assert registry.optional_children("/gateway") == ("/gateway/ui/icons",)
+    assert registry.optional_children("/system") == (
+        "/system/interfaces/ems/connectionType",
+    )
+    assert registry.optional_children("/heatSources/hs1") == ()
+    for leaf in ("powerSetpoint", "supplyTemperatureSetpoint", "minOutdoorTemp"):
+        path = f"/heatingCircuits/hc1/{leaf}"
+        assert rrc_contracts.units(path), path
+        assert rrc_contracts.is_understood(path), path
+        assert rrc_contracts.entity_key(path, "sensor"), path
+    assert rrc_contracts.units("/heatingCircuits/hc1/powerSetpoint") == frozenset({"%"})
+    assert rrc_contracts.default_enabled("/heatingCircuits/hc1/powerSetpoint") is True
+    assert rrc_contracts.default_enabled("/heatingCircuits/hc1/minOutdoorTemp") is False
+    assert rrc_contracts.category("/heatingCircuits/hc1/minOutdoorTemp") == (
+        "diagnostic"
+    )
+    assert rrc_contracts.units("/heatingCircuits/hc1/heatCurveMin") is None
+    registry.check_paths(
+        (
+            "/heatSources",
+            "/gateway",
+            "/system",
+            "/heatingCircuits/hc1/powerSetpoint",
+            "/gateway/ui/icons",
+        )
+    )

@@ -3151,12 +3151,12 @@
      "gateway-one"
     ]
    ],
-   "disabled_by": "integration",
-   "entity_category": "diagnostic",
+   "disabled_by": null,
+   "entity_category": null,
    "entity_id": "sensor.room_controller_heating_circuit_1_supply_temperature_setpoint",
-   "original_name": "Heating circuit 1 – Supply Temperature Setpoint",
+   "original_name": "Heating circuit 1 – Supply temperature setpoint",
    "platform": "sensor",
-   "translation_key": null,
+   "translation_key": "rrc_supply_temperature_setpoint",
    "unique_id": "gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint"
   },
   {
@@ -3218,6 +3218,21 @@
    "platform": "sensor",
    "translation_key": null,
    "unique_id": "gateway-one:system:awayMode:temperature"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
+   "disabled_by": "integration",
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.room_controller_heat_generator_connection",
+   "original_name": "Heat generator connection",
+   "platform": "sensor",
+   "translation_key": "rrc_appliance_connection",
+   "unique_id": "gateway-one:system:info:appliance_connection"
   },
   {
    "device": [
@@ -3783,6 +3798,21 @@
    ],
    "disabled_by": null,
    "entity_category": null,
+   "entity_id": "sensor.room_controller_raum_3_room_temperature",
+   "original_name": "Raum 3 – Room temperature",
+   "platform": "sensor",
+   "translation_key": null,
+   "unique_id": "gateway-one:zones:zn3:temperatureActual"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
    "entity_id": "sensor.room_controller_raum_3_active_heating_setpoint",
    "original_name": "Raum 3 – Active heating setpoint",
    "platform": "sensor",
@@ -4128,6 +4158,21 @@
    ],
    "disabled_by": null,
    "entity_category": null,
+   "entity_id": "sensor.room_controller_raum_6_room_temperature",
+   "original_name": "Raum 6 – Room temperature",
+   "platform": "sensor",
+   "translation_key": null,
+   "unique_id": "gateway-one:zones:zn6:temperatureActual"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
    "entity_id": "sensor.room_controller_raum_6_active_heating_setpoint",
    "original_name": "Raum 6 – Active heating setpoint",
    "platform": "sensor",
@@ -4463,6 +4508,21 @@
    "platform": "sensor",
    "translation_key": "rrc_zone_status",
    "unique_id": "gateway-one:zones:zn9:status"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.room_controller_raum_9_room_temperature",
+   "original_name": "Raum 9 – Room temperature",
+   "platform": "sensor",
+   "translation_key": null,
+   "unique_id": "gateway-one:zones:zn9:temperatureActual"
   },
   {
    "device": [
@@ -5322,6 +5382,7 @@
       "/pv",
       "/solarCircuits",
       "/system",
+      "/system/info",
       "/ventilation",
       "/zones"
      ],
@@ -5586,7 +5647,9 @@
       "/events/list2",
       "/events/list3",
       "/gateway/productType",
+      "/gateway/ui/icons",
       "/heatSources/Source/eHeater/status",
+      "/heatSources/enabled",
       "/heatSources/gasTotalConsumption",
       "/heatSources/hybrid/activeHeatSource",
       "/heatSources/hybrid/bivalentSetpoint",
@@ -5601,11 +5664,13 @@
       "/heatSources/poolStatus",
       "/heatSources/poolTemperature",
       "/heatSources/pvContactState",
+      "/heatSources/refillNeeded",
       "/heatSources/smartFunction/active",
       "/heatSources/smartFunction/enabled",
       "/heatSources/standbyMode",
       "/heatSources/type",
       "/heatSources/workingTime/totalSystem",
+      "/system/interfaces/ems/connectionType",
       "/zones/configuration"
      ],
      [
@@ -5883,7 +5948,7 @@
      ]
     ],
     "queries": {},
-    "read_count": 542,
+    "read_count": 548,
     "reads": {
      "/devices": 1,
      "/devices/device1/thermostat/childLock/enabled": 1,
@@ -6007,6 +6072,7 @@
      "/gateway/hmip/versionApplication": 1,
      "/gateway/leds/inactivityTimeout": 1,
      "/gateway/productType": 11,
+     "/gateway/ui/icons": 1,
      "/gateway/update": 1,
      "/gateway/update/state": 1,
      "/gateway/versionFirmware": 1,
@@ -6022,6 +6088,7 @@
      "/heatSources/compressor/status": 1,
      "/heatSources/currentEmergencyMode": 1,
      "/heatSources/electricityTotalConsumption": 1,
+     "/heatSources/enabled": 1,
      "/heatSources/gasTotalConsumption": 1,
      "/heatSources/hybrid/activeHeatSource": 1,
      "/heatSources/hybrid/bivalentSetpoint": 1,
@@ -6036,6 +6103,7 @@
      "/heatSources/poolStatus": 1,
      "/heatSources/poolTemperature": 1,
      "/heatSources/pvContactState": 1,
+     "/heatSources/refillNeeded": 1,
      "/heatSources/smartFunction/active": 1,
      "/heatSources/smartFunction/enabled": 1,
      "/heatSources/standbyMode": 1,
@@ -6177,6 +6245,8 @@
      "/system/holidayModes": 1,
      "/system/iSRC/installationStatus": 1,
      "/system/iSRC/supportStatus": 1,
+     "/system/info": 2,
+     "/system/interfaces/ems/connectionType": 1,
      "/system/lowNoise/duration": 1,
      "/system/lowNoise/mode": 1,
      "/system/powerGuard/active": 1,
@@ -6419,7 +6489,8 @@
      "/heatingCircuits/hc1/operationMode": 1,
      "/heatingCircuits/hc1/temperatureLevels": 1,
      "/heatingCircuits/hc1/temperatureLevels/comfort2": 1,
-     "/heatingCircuits/hc1/temperatureLevels/eco": 1
+     "/heatingCircuits/hc1/temperatureLevels/eco": 1,
+     "/system/info": 1
     },
     "writes": 0
    }
@@ -6806,7 +6877,7 @@
    "attributes": {
     "active_setpoint": 21.0,
     "away_mode": false,
-    "current_temperature": null,
+    "current_temperature": 20.3,
     "friendly_name": "Room controller Raum 3",
     "hvac_action": "idle",
     "hvac_modes": [
@@ -6872,7 +6943,7 @@
    "attributes": {
     "active_setpoint": 21.0,
     "away_mode": false,
-    "current_temperature": null,
+    "current_temperature": 20.6,
     "friendly_name": "Room controller Raum 6",
     "hvac_action": "idle",
     "hvac_modes": [
@@ -6938,7 +7009,7 @@
    "attributes": {
     "active_setpoint": 21.0,
     "away_mode": false,
-    "current_temperature": null,
+    "current_temperature": 20.9,
     "friendly_name": "Room controller Raum 9",
     "hvac_action": "idle",
     "hvac_modes": [
@@ -7918,6 +7989,15 @@
    },
    "state": "7.0"
   },
+  "sensor gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint": {
+   "attributes": {
+    "device_class": "temperature",
+    "friendly_name": "Room controller Heating circuit 1 – Supply temperature setpoint",
+    "state_class": "measurement",
+    "unit_of_measurement": "°C"
+   },
+   "state": "35.0"
+  },
   "sensor gateway-one:zones:zn10:nextSetpoint": {
    "attributes": {
     "device_class": "temperature",
@@ -8115,6 +8195,15 @@
    },
    "state": "idle"
   },
+  "sensor gateway-one:zones:zn3:temperatureActual": {
+   "attributes": {
+    "device_class": "temperature",
+    "friendly_name": "Room controller Raum 3 – Room temperature",
+    "state_class": "measurement",
+    "unit_of_measurement": "°C"
+   },
+   "state": "20.3"
+  },
   "sensor gateway-one:zones:zn3:temperatureHeatingSetpoint": {
    "attributes": {
     "device_class": "temperature",
@@ -8235,6 +8324,15 @@
    },
    "state": "idle"
   },
+  "sensor gateway-one:zones:zn6:temperatureActual": {
+   "attributes": {
+    "device_class": "temperature",
+    "friendly_name": "Room controller Raum 6 – Room temperature",
+    "state_class": "measurement",
+    "unit_of_measurement": "°C"
+   },
+   "state": "20.6"
+  },
   "sensor gateway-one:zones:zn6:temperatureHeatingSetpoint": {
    "attributes": {
     "device_class": "temperature",
@@ -8354,6 +8452,15 @@
     ]
    },
    "state": "idle"
+  },
+  "sensor gateway-one:zones:zn9:temperatureActual": {
+   "attributes": {
+    "device_class": "temperature",
+    "friendly_name": "Room controller Raum 9 – Room temperature",
+    "state_class": "measurement",
+    "unit_of_measurement": "°C"
+   },
+   "state": "20.9"
   },
   "sensor gateway-one:zones:zn9:temperatureHeatingSetpoint": {
    "attributes": {
@@ -8839,6 +8946,10 @@
    "cycle": 1,
    "setup": 1
   },
+  "sensor gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint": {
+   "cycle": 1,
+   "setup": 1
+  },
   "sensor gateway-one:zones:zn10:nextSetpoint": {
    "cycle": 1,
    "setup": 1
@@ -8911,6 +9022,10 @@
    "cycle": 1,
    "setup": 1
   },
+  "sensor gateway-one:zones:zn3:temperatureActual": {
+   "cycle": 1,
+   "setup": 1
+  },
   "sensor gateway-one:zones:zn3:temperatureHeatingSetpoint": {
    "cycle": 1,
    "setup": 1
@@ -8955,6 +9070,10 @@
    "cycle": 1,
    "setup": 1
   },
+  "sensor gateway-one:zones:zn6:temperatureActual": {
+   "cycle": 1,
+   "setup": 1
+  },
   "sensor gateway-one:zones:zn6:temperatureHeatingSetpoint": {
    "cycle": 1,
    "setup": 1
@@ -8996,6 +9115,10 @@
    "setup": 1
   },
   "sensor gateway-one:zones:zn9:status": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor gateway-one:zones:zn9:temperatureActual": {
    "cycle": 1,
    "setup": 1
   },

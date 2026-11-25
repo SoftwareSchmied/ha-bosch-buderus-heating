@@ -162,6 +162,9 @@ class Registry:
         self._children: tuple[_Entry[tuple[str, ...]], ...] = _entries(
             "optional_children", _pairs(contracts, "optional_children")
         )
+        self._units: tuple[_Entry[frozenset[str]], ...] = _entries(
+            "units", _pairs(contracts, "units")
+        )
         self._zone_fields = self._unique_leaves(
             "zone_fields",
             (
@@ -253,6 +256,7 @@ class Registry:
             self._icons,
             self._dialog,
             self._children,
+            self._units,
         )
         for path in paths:
             for table in tables:
@@ -312,6 +316,9 @@ class Registry:
 
     def in_dialog(self, path: str) -> bool:
         return self._first(self._dialog, path) is not None
+
+    def units(self, path: str) -> frozenset[str] | None:
+        return self._first(self._units, path)
 
     def zone_fields(self) -> tuple[str, ...]:
         return self._zone_fields
@@ -421,6 +428,10 @@ def icon(path: str) -> str | None:
 
 def in_dialog(path: str) -> bool:
     return _registry.in_dialog(path)
+
+
+def units(path: str) -> frozenset[str] | None:
+    return _registry.units(path)
 
 
 def zone_fields() -> tuple[str, ...]:

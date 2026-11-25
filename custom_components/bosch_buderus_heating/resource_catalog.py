@@ -206,6 +206,9 @@ _NO_ENTITY_PATHS = frozenset(
         "/gateway",
         "/gateway/tzInfo",
         "/gateway/update",
+        # L-24: the status icons of a room controller give states of their
+        # own (``rrc_system_entities``); the list itself is no entity.
+        "/gateway/ui/icons",
         "/system",
         "/system/awayMode",
         "/system/sensors",
