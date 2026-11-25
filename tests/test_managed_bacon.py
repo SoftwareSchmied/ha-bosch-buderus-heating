@@ -58,6 +58,8 @@ def family(name):
         if name == "air_6001i"
         else "dry"
         if name == "dry_8000i"
+        else "softener"
+        if name == "aq_4000i"
         else "dhw"
     )
     return json.loads(
@@ -366,6 +368,27 @@ async def test_existing_families_use_one_session_and_confirm_writes(hass, name):
         assert len(broker.writes) == 1 and broker.writes[0][0] == A
         assert a.device.state.reported != b.device.state.reported
         assert BaconConnectivity(a, A).unique_id != BaconConnectivity(b, B).unique_id
+
+
+async def test_water_softeners_read_over_the_shared_session(hass):
+    """P18.2: read only; nothing but the state reads is ever published."""
+    from custom_components.bosch_buderus_heating.bacon.softener_entities import (
+        BaconSoftenerBinarySensor,
+        BaconSoftenerSensor,
+    )
+
+    broker = Broker("aq_4000i")
+    async with connected(hass, broker) as (_, _, owner, _):
+        await eventually(lambda: ready(owner, A) and ready(owner, B))
+        a, b = view(owner, A), view(owner, B)
+        assert a.account is b.account and len(broker.connections) == 1
+        salt = BaconSoftenerSensor(a, A, "salt_level")
+        await eventually(lambda: salt.available and salt.native_value == 60)
+        assert BaconSoftenerBinarySensor(a, A, "low_salt").is_on is False
+        assert salt.unique_id != BaconSoftenerSensor(b, B, "salt_level").unique_id
+        assert broker.writes == []
+        report = a.account.diagnostics()["water_softeners"]["water_softener"]
+        assert report["identified"] == 2
 
 
 async def test_bacon_only_needs_no_pointt_discovery(hass):

@@ -3647,6 +3647,51 @@
       "bacon_purifier_humidity": {
         "name": "Relative humidity"
       },
+      "bacon_softener_salt_level": {
+        "name": "Salt level"
+      },
+      "bacon_softener_available_water": {
+        "name": "Available soft water"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Water flow"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Total water use"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Days until regeneration"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Regeneration phase",
+        "state": {
+          "normal": "Normal operation",
+          "refill": "Refill",
+          "brine_preparation": "Brine preparation",
+          "brine_draw": "Brine draw",
+          "backwash": "Backwash",
+          "rinse": "Rinse",
+          "end": "End"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Regeneration progress"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Regeneration end"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Salt alert threshold"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Regeneration time of day"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Days until scheduled regeneration"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneration (raw value)"
+      },
       "bacon_purifier_filter_life": {
         "name": "Remaining filter life"
       },
@@ -4358,6 +4403,12 @@
       },
       "bacon_connectivity": {
         "name": "Device connection"
+      },
+      "bacon_softener_holiday": {
+        "name": "Holiday mode"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Low salt"
       },
       "bacon_dhw_energy_saving": {
         "name": "Energy saving active"

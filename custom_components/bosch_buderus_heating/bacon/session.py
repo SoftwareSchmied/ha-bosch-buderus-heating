@@ -16,7 +16,7 @@ from uuid import uuid4
 import aiomqtt
 
 from ..cloud_hold import GRACE_MAX_SECONDS, CloudHold
-from . import availability_report, dhw, dry, purifier, rac
+from . import availability_report, dhw, dry, purifier, rac, softener
 from .client import BaconClient
 from .live_report import DISABLING, LiveReport
 from .models import (
@@ -1001,6 +1001,34 @@ class BaconAccount:
                     ),
                 }
                 for name in dhw.FAMILIES
+            },
+            # P18.2: counts only, never values, identifiers or names.
+            "water_softeners": {
+                name: {
+                    "identified": sum(
+                        softener.family(d) == name for d in self.devices.values()
+                    ),
+                    "metadata_current": sum(
+                        softener.family(d) == name
+                        and d.metadata_generation == self.generation
+                        and self.available(s)
+                        and d.online is True
+                        for s, d in self.devices.items()
+                    ),
+                    "sensor_current": sum(
+                        softener.family(d) == name
+                        and d.sensor_generation == self.generation
+                        and monotonic() - d.sensor_received_at <= SENSOR_STALE_AFTER
+                        and self.available(s)
+                        and d.online is True
+                        for s, d in self.devices.items()
+                    ),
+                    "unknown_phase": sum(
+                        softener.family(d) == name and softener.unknown_phase(d)
+                        for d in self.devices.values()
+                    ),
+                }
+                for name in softener.FAMILIES
             },
         }
 

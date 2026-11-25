@@ -19,6 +19,7 @@ mapping. `physical_device_verified: false`, `firmware: null` and
 | pointt-wallbox | `cp0.json`: the three cp0 objects of a synthetic wallbox; `cp0-control.json`: the objects plus every single value the controls read, in the expected shapes with constructed values (no device capture) |
 | pointt-rac | `airconditioning.json`: a synthetic air conditioner on a PointT gateway (`/airConditioning` leaves, function lists, solar state) and the five detection cases of `/system/bus` and `/system/appliance/model`, constructed values in the documented shapes; `switch-programs.json`: two weekly programs and the program configuration (modes with temperature range and fan speeds, limits), constructed values |
 | bacon-dry | Two synthetic Dry capability profiles with different humidity ranges and modes; all three families and six prefixes are exercised by tests |
+| bacon-softener | Two synthetic water softener profiles (litres and cubic metres, phase codes in two spellings, with and without optional state fields); all fourteen type prefixes are exercised by tests |
 
 `readings.json` contains payloads and independently stated expected HA values
 and units. Tests use the actual parser and sensor. `monitor-collection.json`

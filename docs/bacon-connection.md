@@ -7,7 +7,8 @@ selection, MQTT status and a diagnostic connection entity. Midea/RWH controls an
 [Midea Climate Series](bacon-air-conditioners.md) and
 [seven Air purifier families](bacon-air-purifiers.md) and
 [three Dry dehumidifier families](bacon-dehumidifiers.md), with individual scope
-and outstanding physical-device checks. Other family packages remain open.
+and outstanding physical-device checks. Water softeners of this cloud are shown
+read only ([water softeners](bacon-water-softeners.md)).
 Water heaters, air conditioners, air purifiers and dehumidifiers are not yet
 advertised as fully supported.
 
@@ -256,7 +257,9 @@ Ich habe eine getrennte Bacon-Verbindung für weitere Cloud-Geräte ergänzt.
 Die Umsetzung in v0.8.2-beta.6 bietet Geräteauswahl, Verbindung
 und **Geräteverbindung** als Diagnoseentität. Midea/RWH-Anzeigen und Bedienung
 sind inzwischen im [Warmwasserpaket](bacon-water-heaters.md) ergänzt.
-Weitere Familien bleiben offen. Warmwassergeräte, Klimageräte, Luftreiniger
+Die Wasserenthärter dieser Cloud erscheinen nur lesend
+([Wasserenthärter](bacon-water-softeners.md)). Weitere Familien bleiben offen.
+Warmwassergeräte, Klimageräte, Luftreiniger
 und Luftentfeuchter sind dadurch noch nicht vollständig unterstützt.
 
 Ich verwende die vorhandene SingleKey-ID-Anmeldung mit passender Berechtigung

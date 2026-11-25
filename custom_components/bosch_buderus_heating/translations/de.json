@@ -3647,6 +3647,51 @@
       "bacon_purifier_humidity": {
         "name": "Relative Luftfeuchtigkeit"
       },
+      "bacon_softener_salt_level": {
+        "name": "Salzfüllstand"
+      },
+      "bacon_softener_available_water": {
+        "name": "Verfügbares Weichwasser"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Wasserdurchfluss"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Gesamter Wasserverbrauch"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Tage bis zur Regeneration"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Regenerationsphase",
+        "state": {
+          "normal": "Normalbetrieb",
+          "refill": "Nachfüllen",
+          "brine_preparation": "Sole vorbereiten",
+          "brine_draw": "Sole ansaugen",
+          "backwash": "Rückspülen",
+          "rinse": "Spülen",
+          "end": "Abschluss"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Regenerationsfortschritt"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Ende der Regeneration"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Salz-Warnschwelle"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Uhrzeit der Regeneration"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Tage bis zur geplanten Regeneration"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneration (Rohwert)"
+      },
       "bacon_purifier_filter_life": {
         "name": "Filterrestlebensdauer"
       },
@@ -4358,6 +4403,12 @@
       },
       "bacon_connectivity": {
         "name": "Geräteverbindung"
+      },
+      "bacon_softener_holiday": {
+        "name": "Urlaubsmodus"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Salzvorrat niedrig"
       },
       "bacon_dhw_energy_saving": {
         "name": "Energiesparbetrieb aktiv"

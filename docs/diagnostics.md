@@ -50,6 +50,11 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   of devices per age class (`under_5_min`, `under_15_min`, `under_1_h`,
   `under_6_h`, `6_h_or_more`, `never`). The schema number stays 48. See
   [the connection foundation](bacon-connection.md).
+  0.9.3-beta.7 adds `region` (`eu` or `us`), `device_list` (`v2` or
+  `v1_fallback`, the list that named it) and `region_changes`, and
+  `water_softeners` with the counts `identified`, `metadata_current`,
+  `sensor_current` and `unknown_phase` (see
+  [water softeners](bacon-water-softeners.md)).
 - `heat_source_type`, `heat_source_type_evidence` and `unnamed_modules` in
   `gateways[].heat_generator`: the heat source type (`air`, `brine` or
   `water`), the paths or signals it comes from (`reported_defrost` for a

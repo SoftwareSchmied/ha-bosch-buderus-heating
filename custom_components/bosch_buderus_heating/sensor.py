@@ -66,6 +66,7 @@ from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
 from .bacon.rac_entities import track_entities as track_rac_entities
+from .bacon.softener_entities import track_entities as track_softener_entities
 from .burner_share import (
     BURNER_PART,
     BURNER_SHARE,
@@ -622,6 +623,7 @@ def _setup_entities(
             purifier.SENSORS,
             sensor=True,
         )
+        track_softener_entities(entry, account, async_add_entities, "sensor")
     track_wallbox_entities(Platform.SENSOR, entry, async_add_entities)
     track_wallbox_history_sensors(entry, async_add_entities)
     track_aircon_program_sensors(entry, async_add_entities)

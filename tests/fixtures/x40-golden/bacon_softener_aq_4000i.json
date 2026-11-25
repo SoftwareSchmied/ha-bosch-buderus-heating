@@ -1,0 +1,488 @@
+{
+ "devices": [
+  {
+   "entry_type": null,
+   "hw_version": null,
+   "identifiers": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "manufacturer": "Bosch Thermotechnology",
+   "model": null,
+   "model_id": null,
+   "name": "Appliance (…rial-A)",
+   "sw_version": null,
+   "via_device": null
+  },
+  {
+   "entry_type": null,
+   "hw_version": null,
+   "identifiers": [
+    [
+     "bosch_buderus_heating",
+     "bacon:d799cf7e1c08d253b8b33204b6f0fd113e0fbcf979ee53c1d547521bc122f64b"
+    ]
+   ],
+   "manufacturer": "Bosch Thermotechnology",
+   "model": null,
+   "model_id": null,
+   "name": "Appliance (…rial-B)",
+   "sw_version": null,
+   "via_device": null
+  }
+ ],
+ "entities": [
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.appliance_rial_a_device_connection",
+   "original_name": "Device connection",
+   "platform": "binary_sensor",
+   "translation_key": "bacon_connectivity",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:connectivity"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "binary_sensor.appliance_rial_a_holiday_mode",
+   "original_name": "Holiday mode",
+   "platform": "binary_sensor",
+   "translation_key": "bacon_softener_holiday",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_holiday"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "binary_sensor.appliance_rial_a_low_salt",
+   "original_name": "Low salt",
+   "platform": "binary_sensor",
+   "translation_key": "bacon_softener_low_salt",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_low_salt"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:d799cf7e1c08d253b8b33204b6f0fd113e0fbcf979ee53c1d547521bc122f64b"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "binary_sensor.appliance_rial_b_device_connection",
+   "original_name": "Device connection",
+   "platform": "binary_sensor",
+   "translation_key": "bacon_connectivity",
+   "unique_id": "bacon:d799cf7e1c08d253b8b33204b6f0fd113e0fbcf979ee53c1d547521bc122f64b:connectivity"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_available_soft_water",
+   "original_name": "Available soft water",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_available_water",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_available_water"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_days_until_regeneration",
+   "original_name": "Days until regeneration",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_days_until_regeneration",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_days_until_regeneration"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": "integration",
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.appliance_rial_a_regeneration_raw_value",
+   "original_name": "Regeneration (raw value)",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_regeneration_enabled",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_enabled"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_regeneration_end",
+   "original_name": "Regeneration end",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_regeneration_end",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_end"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_regeneration_phase",
+   "original_name": "Regeneration phase",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_regeneration_phase",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_phase"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_regeneration_progress",
+   "original_name": "Regeneration progress",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_regeneration_progress",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_progress"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.appliance_rial_a_regeneration_time_of_day",
+   "original_name": "Regeneration time of day",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_regeneration_time_of_day",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_time_of_day"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.appliance_rial_a_salt_alert_threshold",
+   "original_name": "Salt alert threshold",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_salt_alarm_level",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_salt_alarm_level"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_salt_level",
+   "original_name": "Salt level",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_salt_level",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_salt_level"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.appliance_rial_a_days_until_scheduled_regeneration",
+   "original_name": "Days until scheduled regeneration",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_single_regeneration_days",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_single_regeneration_days"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_total_water_use",
+   "original_name": "Total water use",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_total_water_consumption",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_total_water_consumption"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc"
+    ]
+   ],
+   "disabled_by": null,
+   "entity_category": null,
+   "entity_id": "sensor.appliance_rial_a_water_flow",
+   "original_name": "Water flow",
+   "platform": "sensor",
+   "translation_key": "bacon_softener_water_flow",
+   "unique_id": "bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_water_flow"
+  }
+ ],
+ "provenance": {
+  "device_class": "bacon:unspecified",
+  "firmware": null,
+  "kind": "test_snapshot",
+  "normalisation": "entry ID and managed-entry IDs replaced; request metric response times marked <volatile>",
+  "physical_device_verified": false,
+  "plant": "separately connected cloud device (softener, aq_4000i)",
+  "procedure": "tests/test_x40_golden.py: setup with the first discovery, then one coordinator cycle one hour later; wall clock frozen at 2026-11-20T10:00:00+00:00",
+  "recorded_at": "7eb6094",
+  "recorded_on": "2026-11-22",
+  "source": "bacon-softener/aq_4000i.json"
+ },
+ "requests": {
+  "cloud": {
+   "cycle": {
+    "publish": 0
+   },
+   "setup": {
+    "publish": 0
+   }
+  },
+  "local": null
+ },
+ "states": {
+  "binary_sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:connectivity": {
+   "attributes": {
+    "device_class": "connectivity",
+    "friendly_name": "Appliance (…rial-A) Device connection"
+   },
+   "state": "on"
+  },
+  "binary_sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_holiday": {
+   "attributes": {
+    "friendly_name": "Appliance (…rial-A) Holiday mode"
+   },
+   "state": "off"
+  },
+  "binary_sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_low_salt": {
+   "attributes": {
+    "device_class": "problem",
+    "friendly_name": "Appliance (…rial-A) Low salt"
+   },
+   "state": "off"
+  },
+  "binary_sensor bacon:d799cf7e1c08d253b8b33204b6f0fd113e0fbcf979ee53c1d547521bc122f64b:connectivity": {
+   "attributes": {
+    "device_class": "connectivity",
+    "friendly_name": "Appliance (…rial-B) Device connection"
+   },
+   "state": "on"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_available_water": {
+   "attributes": {
+    "device_class": "volume_storage",
+    "friendly_name": "Appliance (…rial-A) Available soft water",
+    "state_class": "measurement",
+    "unit_of_measurement": "L"
+   },
+   "state": "1250"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_days_until_regeneration": {
+   "attributes": {
+    "device_class": "duration",
+    "friendly_name": "Appliance (…rial-A) Days until regeneration",
+    "state_class": "measurement",
+    "unit_of_measurement": "d"
+   },
+   "state": "4"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_end": {
+   "attributes": {
+    "device_class": "timestamp",
+    "friendly_name": "Appliance (…rial-A) Regeneration end"
+   },
+   "state": "unknown"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_phase": {
+   "attributes": {
+    "device_class": "enum",
+    "friendly_name": "Appliance (…rial-A) Regeneration phase",
+    "options": [
+     "normal",
+     "refill",
+     "brine_preparation",
+     "brine_draw",
+     "backwash",
+     "rinse",
+     "end"
+    ]
+   },
+   "state": "normal"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_progress": {
+   "attributes": {
+    "friendly_name": "Appliance (…rial-A) Regeneration progress",
+    "state_class": "measurement",
+    "unit_of_measurement": "%"
+   },
+   "state": "0"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_time_of_day": {
+   "attributes": {
+    "friendly_name": "Appliance (…rial-A) Regeneration time of day",
+    "unit_of_measurement": "min"
+   },
+   "state": "120"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_salt_alarm_level": {
+   "attributes": {
+    "friendly_name": "Appliance (…rial-A) Salt alert threshold",
+    "unit_of_measurement": "%"
+   },
+   "state": "20"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_salt_level": {
+   "attributes": {
+    "friendly_name": "Appliance (…rial-A) Salt level",
+    "state_class": "measurement",
+    "unit_of_measurement": "%"
+   },
+   "state": "60"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_single_regeneration_days": {
+   "attributes": {
+    "device_class": "duration",
+    "friendly_name": "Appliance (…rial-A) Days until scheduled regeneration",
+    "unit_of_measurement": "d"
+   },
+   "state": "0"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_total_water_consumption": {
+   "attributes": {
+    "device_class": "water",
+    "friendly_name": "Appliance (…rial-A) Total water use",
+    "unit_of_measurement": "L"
+   },
+   "state": "182340"
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_water_flow": {
+   "attributes": {
+    "device_class": "volume_flow_rate",
+    "friendly_name": "Appliance (…rial-A) Water flow",
+    "state_class": "measurement",
+    "unit_of_measurement": "L/min"
+   },
+   "state": "3.5"
+  }
+ },
+ "writes": {
+  "binary_sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:connectivity": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "binary_sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_holiday": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "binary_sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_low_salt": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "binary_sensor bacon:d799cf7e1c08d253b8b33204b6f0fd113e0fbcf979ee53c1d547521bc122f64b:connectivity": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_available_water": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_days_until_regeneration": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_end": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_phase": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_progress": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_regeneration_time_of_day": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_salt_alarm_level": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_salt_level": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_single_regeneration_days": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_total_water_consumption": {
+   "cycle": 1,
+   "setup": 1
+  },
+  "sensor bacon:2ed3315da8efb646e6a02dcc2d6c2a277f3c30608980cc024bc1ee5569f6bacc:softener_water_flow": {
+   "cycle": 1,
+   "setup": 1
+  }
+ }
+}
