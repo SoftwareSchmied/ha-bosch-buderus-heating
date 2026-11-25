@@ -68,6 +68,8 @@ ANCHOR_OUTDOOR: Final = "/system/sensors/temperatures/outdoor_t1"
 ANCHOR_SUPPLY: Final = "/heatSources/actualSupplyTemperature"
 ANCHOR_STARTS: Final = "/heatSources/numberOfStarts"
 ANCHOR_WORKING: Final = "/heatSources/workingTime/totalSystem"
+# The solar yield of the first solar circuit (iCom): the solar circuit's device.
+SOLAR_CIRCUIT_YIELD: Final = "sc1_solar_yield"
 # The first reading of a softener circuit: its device and name group.
 ANCHOR_SOFTENER: Final = "/swCircuits/sw1/sensor/saltLevel"
 
@@ -108,7 +110,9 @@ class Measure:
 
     @property
     def anchor(self) -> str:
-        if self.circuit is not None and self.key in BY_KEY:
+        if (self.circuit is not None or self.key == SOLAR_CIRCUIT_YIELD) and (
+            self.key in BY_KEY
+        ):
             # The circuit's own reading: its device and name group.
             return reading_path(BY_KEY[self.key])
         if self.kind == "outdoor":
@@ -182,6 +186,9 @@ def _kind_slug(series: Series) -> str:
         return series.key.removeprefix(f"{series.mode}_")
     if series.kind in ("outdoor", "supply", ROOM_TEMPERATURE, HOT_WATER_TEMPERATURE):
         return series.kind
+    if series.kind == "solarYield":
+        # The solar yield of a solar circuit (iCom).
+        return "solar"
     return series.key
 
 

@@ -117,6 +117,7 @@ from .series import (
     BY_PATH,
     CIRCUIT_SERIES,
     HEAT_SOURCE_SERIES,
+    REQUIRES_ICOM,
     SERIES,
     Quantity,
     Series,
@@ -1096,7 +1097,13 @@ class RecordingsManager:
             if (
                 series.key in needed
                 or known is None
-                or (series.key in extra and known[0] == "missing")
+                or (
+                    (series.key in extra or series.requires == REQUIRES_ICOM)
+                    and known[0] == "missing"
+                )
+                # Answered before without anything kept (read for the
+                # diagnostics only by an earlier version): read again.
+                or (known[0] == "ok" and series.key not in self.ledgers)
             ):
                 tasks.append((series, yesterday.isoformat(), Rate.HOUR))
         return tasks

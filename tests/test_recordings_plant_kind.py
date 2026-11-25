@@ -44,6 +44,8 @@ from tests.test_plant_inputs import _start
 from tests.test_recordings_manager import Clock
 
 SOLAR = SOLAR_YIELD.key
+# P15.6: the boiler series with the boiler's total energy.
+BOILER_TOTAL = {*BOILER, "total_actual_power"}
 
 
 async def plant_of(hass: HomeAssistant, case: dict[str, Any]) -> Any:
@@ -115,7 +117,7 @@ async def test_no_hybrid_system_reads_no_series_of_hs2(
     assert not asked & set(HS2.values())
     assert not set(manager.available()) & set(HS2)
     assert "heat_pump_source" not in manager.diagnostics()
-    assert gating.allowed_keys(coordinator) == BOILER
+    assert gating.allowed_keys(coordinator) == BOILER_TOTAL
     assert CONSUMED in asked
     await coordinator.async_shutdown()
 
@@ -187,7 +189,8 @@ async def test_an_icom_boiler_with_its_outdoor_unit_not_connected_reads_as_a_boi
     assert result is not None and result.plant_kind == "boiler"
     assert not gating.icom_heat_pump(coordinator)
     assert gating.heat_pump_source(coordinator) is None
-    assert gating.allowed_keys(coordinator) == BOILER
+    # An iCom gateway: the solar yield too (P15.6).
+    assert gating.allowed_keys(coordinator) == {*BOILER_TOTAL, SOLAR}
     manager, calls = await recordings(hass, coordinator, Clock(NOW), consumed_in("kW"))
     await manager.async_run("start")
     asked = {path for path, _ in calls}
@@ -229,7 +232,7 @@ async def test_an_icom_heat_pump_with_a_boiler_keeps_its_series(
     assert "heat_source_types_combined" in result.evidence
     assert gating.icom_heat_pump_present(coordinator)
     assert not gating.icom_heat_pump(coordinator)
-    assert gating.allowed_keys(coordinator) == {*MONITORING, SOLAR, *BOILER}
+    assert gating.allowed_keys(coordinator) == {*MONITORING, SOLAR, *BOILER_TOTAL}
     # Never the series of hs2 of other hybrid systems.
     assert gating.heat_pump_source(coordinator) is None
     await coordinator.async_shutdown()
@@ -256,7 +259,7 @@ async def test_an_icom_hybrid_from_names_only_reads_no_heat_pump_series(
     assert result is not None and result.plant_kind == "hybrid"
     assert "hybrid_name_rule_only" in result.conflicts
     assert not gating.icom_heat_pump_present(coordinator)
-    assert gating.allowed_keys(coordinator) == BOILER
+    assert gating.allowed_keys(coordinator) == {*BOILER_TOTAL, SOLAR}
     await coordinator.async_shutdown()
 
 
