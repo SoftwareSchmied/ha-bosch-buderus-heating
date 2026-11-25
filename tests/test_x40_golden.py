@@ -85,13 +85,9 @@ is meant to change:
   device reports), and the plant kind boiler gives the sensor.
 - ``CHANGED_ATTRIBUTES``: plant -> unique ID pattern -> attribute keys whose
   value may change. Only for fixture plants, never a K40 plant (a test checks
-  this). The CT200 fixture reports the room temperature of zones 3, 6 and 9
-  with ``used`` false and a valid value; a measured zone value is shown
-  whatever ``used`` says, so these climates show it as their current
-  temperature (before: none).
+  this).
 - Reading tolerantly, changing strictly (0.9.3, ``EXPECTED_NEW`` entities):
-  the same three room temperatures become sensors on the CT200 fixture; the
-  boost switch of the absence fixture and the setpoint optimization switch of
+  the boost switch of the absence fixture and the setpoint optimization switch of
   the circuit fixture report no ``allowedValues`` and a current ``off``/
   ``on``, so on and off stand for both (neither fixture is recognised as a
   room controller in this harness, which would keep both as readings); the
@@ -270,7 +266,6 @@ EXPECTED_NEW: dict[str, dict[str, tuple[str, ...]]] = {
             "icom_season_circuit",
             "icom_tbso",
             "icom_temperature_levels",
-            "rrc_ct200",
             "rrc_device_settings",
             "rrc_dhw",
             "rrc_dhw_week_program",
@@ -309,16 +304,11 @@ EXPECTED_NEW: dict[str, dict[str, tuple[str, ...]]] = {
 for _plant, _entities in {
     "rrc_absence": (r"gateway-one:heatingCircuits:hc1:boostMode:control",),
     "rrc_circuit": (r"gateway-one:heatingCircuits:hc1:setpointOptimization:control",),
-    "rrc_ct200": (r"gateway-one:zones:zn[369]:temperatureActual",),
     "rrc_dhw": (r"gateway-one:dhwCircuits:dhw2:water_heater",),
     "wddw2_switch_program": (r"gateway-one:dhwCircuits:dhw1:water_heater",),
 }.items():
     EXPECTED_NEW[_plant] = {**EXPECTED_NEW.get(_plant, {}), "entities": _entities}
-CHANGED_ATTRIBUTES: dict[str, dict[str, frozenset[str]]] = {
-    "rrc_ct200": {
-        r"gateway-one:zones:zn[369]:climate": frozenset({"current_temperature"})
-    },
-}
+CHANGED_ATTRIBUTES: dict[str, dict[str, frozenset[str]]] = {}
 POSITION_FREE: frozenset[str] = frozenset({"/system/info"})
 # E3 (#138): the capture behind k40_cloud and k40_cloud_local
 # (captures/k40-cloud-2026-11-05.json) has the hardware type
@@ -450,7 +440,6 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "icom_gateway",
                 "icom_gateway_circuit_token_16",
                 "icom_gateway_hmi800_hp_light",
-                "rrc_ct200",
             }
         ),
         (
@@ -492,7 +481,6 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 "icom_gateway",
                 "icom_gateway_circuit_token_16",
                 "icom_gateway_hmi800_hp_light",
-                "rrc_ct200",
                 "rrc_dhw",
             }
         ),
@@ -534,8 +522,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         "A boiler reports no heat pump type.",
     ),
     # P04.11: a room controller reads the versions of its Wi-Fi and
-    # HomematicIP modules once (optional reads); the HmIP application
-    # version of the CT200 fixture becomes a disabled diagnostic sensor.
+    # HomematicIP modules once (optional reads). The CT200 fixture is
+    # recorded with them (and its HmIP application version sensor).
     GoldenException(
         "P04.11",
         frozenset(
@@ -548,19 +536,6 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         (Allow("requests", MODULE_VERSIONS),),
         "Room controllers read their module versions once.",
-    ),
-    GoldenException(
-        "P04.11",
-        frozenset({"rrc_ct200"}),
-        (
-            Allow("requests", MODULE_VERSIONS),
-            Allow(
-                "new_entity",
-                r"gateway-one:gateway:hmip:versionApplication",
-                platform="sensor",
-            ),
-        ),
-        "The HmIP application version as a disabled diagnostic sensor.",
     ),
 )
 
