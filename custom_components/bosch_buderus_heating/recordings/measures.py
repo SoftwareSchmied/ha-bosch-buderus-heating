@@ -34,12 +34,15 @@ from ..i18n import localize
 from .periods import Period
 from .series import (
     BY_KEY,
+    HOT_WATER_TEMPERATURE,
     ICOM_HEAT_PUMP_SERIES,
     MODES,
     REQUIRES_ICOM_HEAT_PUMP,
+    ROOM_TEMPERATURE,
     Quantity,
     Series,
     kind_slug,
+    reading_path,
 )
 
 RECORDING: Final = "recording"
@@ -96,6 +99,8 @@ class Measure:
     primary: str
     # The heat source of the heat pump's own series (``hs2``), else None.
     heat_source: str | None = None
+    # The circuit of a circuit's temperature (``hc1``, ``dhw1``), else None.
+    circuit: str | None = None
 
     @property
     def mean(self) -> bool:
@@ -103,6 +108,9 @@ class Measure:
 
     @property
     def anchor(self) -> str:
+        if self.circuit is not None and self.key in BY_KEY:
+            # The circuit's own reading: its device and name group.
+            return reading_path(BY_KEY[self.key])
         if self.kind == "outdoor":
             return ANCHOR_OUTDOOR
         if self.kind == "supply":
@@ -172,7 +180,9 @@ def _kind_slug(series: Series) -> str:
         return series.key.removeprefix(f"{series.heat_source}_{series.mode}_")
     if series.mode:
         return series.key.removeprefix(f"{series.mode}_")
-    return series.kind if series.kind in ("outdoor", "supply") else series.key
+    if series.kind in ("outdoor", "supply", ROOM_TEMPERATURE, HOT_WATER_TEMPERATURE):
+        return series.kind
+    return series.key
 
 
 def _counter(mode: str | None, kind: str) -> Counter | None:
@@ -228,6 +238,22 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                     None,
                     RECORDING,
                     series.heat_source,
+                )
+            )
+            continue
+        if series.circuit is not None:
+            # A circuit's temperature: no counter of the integration.
+            found.append(
+                Measure(
+                    key,
+                    None,
+                    kind,
+                    series.quantity,
+                    (key,),
+                    _path_id(series.path),
+                    None,
+                    RECORDING,
+                    circuit=series.circuit,
                 )
             )
             continue
@@ -395,6 +421,10 @@ def _kind_name(language: str, measure: Measure) -> str:
         return localize(
             language, "Außentemperatur (Mittel)", "Outdoor temperature (mean)"
         )
+    if kind == ROOM_TEMPERATURE:
+        return localize(language, "Raumtemperatur (Mittel)", "Room temperature (mean)")
+    if kind == HOT_WATER_TEMPERATURE:
+        return localize(language, "Temperatur (Mittel)", "Temperature (mean)")
     return localize(language, "Vorlauftemperatur (Mittel)", "Supply temperature (mean)")
 
 
@@ -478,9 +508,23 @@ def entity_name(language: str, spec: EntitySpec) -> str:
     return template.format(name=measure_name(language, spec.measure))
 
 
+def _circuit_name(language: str, measure: Measure) -> str:
+    """The circuit of a circuit's temperature (``Heating circuit 1``); the
+    entities take it from their device's name group instead."""
+    circuit = measure.circuit or ""
+    if circuit.startswith("hc"):
+        group = localize(language, "Heizkreis", "Heating circuit")
+        return f"{group} {circuit.removeprefix('hc')}"
+    group = localize(language, "Warmwasser", "Hot water")
+    return f"{group} {circuit.removeprefix('dhw')}"
+
+
 def statistic_name(language: str, series: Series) -> str:
     """The name of a series' statistic in the statistics and energy views."""
     measure = measures((series.key,))[0]
+    name = measure_name(language, measure)
+    if measure.circuit is not None:
+        name = f"{_circuit_name(language, measure)} \N{EN DASH} {name}"
     return localize(
         language, "{name} (Anlagenaufzeichnung)", "{name} (system recording)"
-    ).format(name=measure_name(language, measure))
+    ).format(name=name)

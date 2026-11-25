@@ -3,6 +3,8 @@
   "keys": [],
   "texts": [
     "Boiler auxiliary electricity",
-    "Burner"
+    "Burner",
+    "Room temperature (mean)",
+    "Temperature (mean)"
   ]
 }
