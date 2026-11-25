@@ -1987,6 +1987,15 @@
     },
     "hybrid_gateway_update_required": {
       "message": "The gateway needs a firmware update before the hybrid settings can be changed. Nothing was sent."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "The variable tariff setpoints read back after the change do not match the input (the conversion does not fit). The values from before the change were written back."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "The variable tariff setpoints read back after the change do not match the input, and writing back the values from before the change was not confirmed. Nothing more was sent; please check the setpoints in the app."
+    },
+    "vtn_result_unknown": {
+      "message": "The variable tariff setpoints could not be read again after the change. Nothing more was sent; please check the setpoints in the app."
     }
   },
   "selector": {
@@ -2361,6 +2370,15 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Pool target temperature"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Variable tariff: mid-price setpoint"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Variable tariff: low-price setpoint"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Variable tariff: high-price setpoint"
       }
     },
     "select": {
@@ -2580,6 +2598,9 @@
           "weather": "Weather-compensated",
           "room": "Room-controlled"
         }
+    },
+      "vtn_tariff_id": {
+        "name": "Variable tariff: tariff"
       }
     },
     "switch": {
@@ -2711,6 +2732,18 @@
       },
       "rrc_cooling_humidity_sync": {
         "name": "Cooling humidity synchronisation"
+    },
+      "vtn_ch_optimization": {
+        "name": "Variable tariff: heating optimisation"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Variable tariff: hot water optimisation"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Variable tariff: hot water at high price"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Variable tariff: hot water at low price"
       }
     },
     "sensor": {

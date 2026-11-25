@@ -89,11 +89,17 @@ def test_every_k40_tariff_child_is_a_disabled_reading():
         assert sensors[f"system:variableTariff:ch:{delta}"].device_class == (
             "temperature_delta"
         )
-    # Nothing to operate: no number, select, switch or binary sensor.
+    # P11.6: the writable switches (disabled); the three setpoints have
+    # numbers of their own (test_vtn_controls), the tariff no list.
+    assert {item.translation_key for item in build_switch_descriptions(resources)} == {
+        "vtn_ch_optimization",
+        "vtn_dhw_optimization",
+        "vtn_dhw_high_price_enable",
+        "vtn_dhw_low_price_enable",
+    }
     for build in (
         build_number_descriptions,
         build_select_descriptions,
-        build_switch_descriptions,
         build_binary_sensor_descriptions,
     ):
         assert build(resources) == ()
@@ -102,10 +108,9 @@ def test_every_k40_tariff_child_is_a_disabled_reading():
 @pytest.mark.parametrize(
     "path",
     [
-        "/system/variableTariff/tariffId",
-        "/system/variableTariff/ch/optimization",
-        "/system/variableTariff/dhw/highPriceEnable",
-        "/system/variableTariff/ch/highPriceDelta",
+        "/system/variableTariff/ch/currentSetpoint",
+        "/system/variableTariff/ch/status",
+        "/system/variableTariff/priceInfo",
         TARIFF_ENABLE_PATH,
         TARIFF_ID_PATH,
     ],

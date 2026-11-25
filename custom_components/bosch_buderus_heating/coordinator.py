@@ -919,6 +919,9 @@ class BoschBuderusDataUpdateCoordinator(
         # counters of the RRC contracts and their structured writes.
         self._control_context: ControlContext = GENERIC_CONTEXT
         self._control_context_key: tuple[object, ...] | None = None
+        # P11.6: whether the request of the last confirmed write got no answer
+        # in time (its read-back confirmed it); read right after the write.
+        self.last_write_put_timed_out = False
         # P11.9: the last state of the hybrid update notice (None: not set).
         self._hybrid_update_state: tuple[bool, str | None] | None = None
         self.rrc_write_stats = RrcWriteStats()
@@ -1395,6 +1398,45 @@ class BoschBuderusDataUpdateCoordinator(
         needed = timedelta(seconds=steps * (waits + WRITE_STEP_MARGIN_SECONDS))
         return max(limit, needed)
 
+    async def async_read_live(
+        self, readings: tuple[Resource, ...]
+    ) -> dict[str, Resource]:
+        """P11.6: read these readings again in one request, under the write
+        lock, and publish what changed; nothing is written. A change made of
+        several writes reads its inputs and checks its result with it."""
+        async with self._write_transaction():
+            now_monotonic = monotonic()
+            if now_monotonic < self._cloud_backoff_until:
+                raise RateLimited(self._cloud_backoff_until - now_monotonic)
+            try:
+                live = await self._async_read_write_guards(readings)
+            except PointTError as err:
+                if isinstance(err, RateLimited):
+                    self._activate_rate_limit_backoff(err, monotonic())
+                if isinstance(err, AuthenticationError):
+                    self._request_reauthentication()
+                raise
+            changed = dict(self.data or {})
+            published = False
+            for before in readings:
+                refreshed = live.get(before.path)
+                current = changed.get(before.path)
+                if refreshed is None or refreshed.path != before.path:
+                    continue
+                if (
+                    current is None
+                    or current.resource != refreshed
+                    or not current.available
+                ):
+                    changed[before.path] = ResourceSnapshot(
+                        refreshed, True, datetime.now(UTC)
+                    )
+                    self.resources[before.path] = refreshed
+                    published = True
+            if published:
+                self.async_set_updated_data(changed)
+            return live
+
     def _tariff_guard(self, path: str, context: ControlContext) -> Resource | None:
         """P11.1: the tariff optimisation reading that a mode or setpoint
         write of a heating circuit on an iCom gateway reads with its guards;
@@ -1545,6 +1587,7 @@ class BoschBuderusDataUpdateCoordinator(
         fresh: tuple[Resource, ...] = (),
     ) -> Resource:
         sent = False
+        self.last_write_put_timed_out = False
 
         def on_sent() -> None:
             nonlocal sent
@@ -1760,6 +1803,10 @@ class BoschBuderusDataUpdateCoordinator(
 
             confirmed_at = datetime.now(UTC)
             confirmed = result.resource
+            # P11.6: a change of several writes stops after a timed-out one.
+            self.last_write_put_timed_out = bool(
+                getattr(result, "put_timed_out", False)
+            )
             snapshots = dict(self.data or {})
             snapshots[path] = ResourceSnapshot(
                 resource=confirmed,

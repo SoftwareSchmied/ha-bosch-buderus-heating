@@ -59,6 +59,7 @@ from .system_controls_extra import DURATION_POLICIES as SYSTEM_DURATION_POLICIES
 from .system_controls_extra import icon as system_icon
 from .system_controls_extra import number_identity as system_number_identity
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
+from .variable_tariff_numbers import track_variable_tariff_numbers
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     ControlContext,
@@ -121,6 +122,8 @@ def _setup_entities(
             build_number_descriptions,
             BoschBuderusNumber,
         )
+        # P11.6: the heating setpoints of the variable tariff of a K30/K40.
+        track_variable_tariff_numbers(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.NUMBER, entry, coordinator, async_add_entities)
 
 

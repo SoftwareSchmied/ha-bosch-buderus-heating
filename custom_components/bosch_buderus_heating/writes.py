@@ -19,6 +19,7 @@ from . import (
     rrc_contract_zone,
     rrc_contracts,
     system_controls_extra,
+    variable_tariff_controls,
     zone_child_lock,
 )
 from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
@@ -412,6 +413,8 @@ NUMBER_WRITE_POLICIES = (
     # Silent mode window and power, low-noise duration, pool target of the
     # heat source (0.9.2).
     *system_controls_extra.NUMBER_POLICIES,
+    # The variable tariff of a K30/K40: the heating setpoints (P11.6).
+    *variable_tariff_controls.NUMBER_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_NUMBER_POLICIES,
 )
@@ -1363,6 +1366,8 @@ _ENUM_POLICIES = (
     *zone_child_lock.ENUM_POLICIES,
     # Low-noise operation mode and the pool mode of the auxiliary heater.
     *system_controls_extra.ENUM_POLICIES,
+    # The variable tariff of a K30/K40: switches and the tariff (P11.6).
+    *variable_tariff_controls.ENUM_POLICIES,
     # Air conditioners on a PointT gateway (``/airConditioning``).
     *AIRCON_ENUM_POLICIES,
 )
