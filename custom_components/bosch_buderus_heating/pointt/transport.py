@@ -39,6 +39,7 @@ from .exceptions import (
     ResourceForbidden,
     ResourceNotAcceptable,
     ResourceNotFound,
+    ResourcePasswordChanged,
     ResourcePreconditionRequired,
     ServerTimeout,
     ServiceUnavailable,
@@ -96,6 +97,7 @@ HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
     # P03.2: no answer in time on the cloud side; a read is repeated once.
     408: _server_timeout,
     499: _server_timeout,
+    423: _resource_error(ResourcePasswordChanged),
 }
 
 
@@ -500,6 +502,7 @@ class PointTTransport:
             ResourceNotFound,
             ResourceNotAcceptable,
             ResourcePreconditionRequired,
+            ResourcePasswordChanged,
         ):
             outcome = "resource_error"
             raise

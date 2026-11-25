@@ -1,6 +1,10 @@
 {
   "package": "P01",
-  "keys": [],
+  "keys": [
+    "issues.gateway_precondition.description",
+    "issues.gateway_password_changed.title",
+    "issues.gateway_password_changed.description"
+  ],
   "texts": [
     "Warning, class unknown (code {code})",
     "Warning, class unknown",

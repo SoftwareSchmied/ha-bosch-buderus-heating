@@ -7,7 +7,9 @@ from hypothesis import strategies as st
 from custom_components.bosch_buderus_heating.pointt import (
     InvalidBatchEnvelope,
     InvalidPayload,
+    ResourceError,
     ResourceNotFound,
+    ResourcePasswordChanged,
 )
 from custom_components.bosch_buderus_heating.pointt.bulk import (
     chunk_resource_paths,
@@ -428,6 +430,32 @@ def test_resource_error_maps_known_and_generic_statuses(status: int) -> None:
     error = resource_error("/path", status)
     assert error.status == status
     assert error.path == "/path"
+
+
+def test_a_423_bulk_item_is_a_changed_password() -> None:
+    """P01.8: HTTP 423 (locked) per item, in the bulk answer as well."""
+    results = parse_batch_response(
+        [
+            {
+                "gatewayId": "gw",
+                "resourcePaths": [
+                    {"resourcePath": "/system", "serverStatus": 423},
+                    {
+                        "resourcePath": "/gateway",
+                        "serverStatus": 200,
+                        "gatewayResponse": {"status": 423},
+                    },
+                ],
+            }
+        ],
+        gateway_id="gw",
+        requested_paths=("/system", "/gateway"),
+    )
+    for result in results:
+        assert isinstance(result.error, ResourcePasswordChanged)
+        assert isinstance(result.error, ResourceError)
+        assert result.status == 423
+    assert isinstance(resource_error("/path", 423), ResourcePasswordChanged)
 
 
 @pytest.mark.parametrize(

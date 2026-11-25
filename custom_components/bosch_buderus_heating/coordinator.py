@@ -32,7 +32,14 @@ from homeassistant.helpers.event import async_call_later, async_track_point_in_u
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
-from .access_precondition import ISSUE_TRANSLATION_KEY, gateway_access
+from .access_precondition import (
+    ISSUE_TRANSLATION_KEY,
+    PASSWORD_CHANGED_STATUS,
+    PASSWORD_CHANGED_TRANSLATION_KEY,
+    app_name,
+    gateway_access,
+    refusal_status,
+)
 from .circuit_controls import (
     GENERIC_ONLY_POLICIES,
     coupled_paths,
@@ -324,21 +331,17 @@ def _server_error_item(result: BatchItemResult) -> bool:
     )
 
 
-def _precondition_refused(results: Iterable[BatchItemResult]) -> bool:
-    """#146: the answers of a cycle show the cloud refusing the data (428).
+def _precondition_refused(results: Iterable[BatchItemResult]) -> int | None:
+    """#146, P01.8: the refusal of the cloud data the answers of a cycle show.
 
-    At least one item has status 428 and the other failures that are no
-    routine refusal (403, 404, 406) are fewer.
+    428 (precondition required) or 423 (device password changed): such
+    items are more than the other failures that are no routine refusal (403,
+    404, 406), and no item has data. None otherwise.
     """
-    refused = other = 0
-    for result in results:
-        if result.resource is not None:
-            return False
-        if result.status == 428:
-            refused += 1
-        elif result.status not in (403, 404, 406):
-            other += 1
-    return refused > other
+    results = tuple(results)
+    if any(result.resource is not None for result in results):
+        return None
+    return refusal_status(result.status for result in results)
 
 
 def _no_usable_item(results: tuple[BatchItemResult, ...]) -> bool:
@@ -3672,12 +3675,12 @@ class BoschBuderusDataUpdateCoordinator(
             not result.ok and result.status not in (403, 404, 406)
             for result in cycle_results
         )
-        if successful == 0 and _precondition_refused(cycle_results):
+        if successful == 0 and (refusal := _precondition_refused(cycle_results)):
             # #146: the cloud refuses the data itself; it is no outage of the
             # gateway (no breaker) but a failed cycle with a longer pause.
             failed_chunks += 1
-            failure_category = "precondition_required"
-            self._note_precondition_refused()
+            failure_category = _refusal_category(refusal)
+            self._note_precondition_refused(refusal)
         elif successful > 0 and self.gateway_access.precondition.active:
             self._clear_precondition()
         if not failed_chunks:
@@ -3946,11 +3949,12 @@ class BoschBuderusDataUpdateCoordinator(
         finally:
             _keep_module_probes(self)
         if not resources:
-            if self.discovery_diagnostics.precondition_required():
-                self._note_precondition_refused()
-                self.last_failed_refresh.cycle_failure("precondition_required")
+            if refusal := self.discovery_diagnostics.access_refusal():
+                self._note_precondition_refused(refusal)
+                self.last_failed_refresh.cycle_failure(_refusal_category(refusal))
                 raise UpdateFailed(
-                    "The cloud refuses the data of this gateway (precondition required)"
+                    "The cloud refuses the data of this gateway "
+                    f"({_refusal_category(refusal).replace('_', ' ')})"
                 )
             self.last_failed_refresh.cycle_failure("unknown")
             raise UpdateFailed("The cloud discovery returned no resources")
@@ -4913,16 +4917,19 @@ class BoschBuderusDataUpdateCoordinator(
             self.gateway.gateway_id,
         )
 
-    def _note_precondition_refused(self) -> None:
-        """#146: the cloud answers the data of this gateway with 428.
+    def _note_precondition_refused(self, status: int = 428) -> None:
+        """#146, P01.8: the cloud answers the data of this gateway with 428
+        (precondition required) or 423 (device password changed).
 
         Raises the repair note (once per outage, identical afterwards) and
         sets the next, longer pause. A gateway whose cloud pairing is
-        incomplete cannot be helped by asking every minute.
+        incomplete cannot be helped by asking every minute. The note names
+        the app the gateway is paired in.
         """
         precondition = self.gateway_access.precondition
         first = not precondition.active
-        pause = precondition.refused(monotonic())
+        pause = precondition.refused(monotonic(), status)
+        changed = status == PASSWORD_CHANGED_STATUS
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -4930,16 +4937,40 @@ class BoschBuderusDataUpdateCoordinator(
             data=repair_data(self._config_entry, self.connection_id or ""),
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key=ISSUE_TRANSLATION_KEY,
+            translation_key=(
+                PASSWORD_CHANGED_TRANSLATION_KEY if changed else ISSUE_TRANSLATION_KEY
+            ),
+            translation_placeholders={
+                "app": app_name(self._configured_brand(), bool(self.rrc_evidence()))
+            },
         )
         _LOGGER.log(
             logging.WARNING if first else logging.DEBUG,
-            "The cloud refuses the data of a gateway with HTTP 428 (precondition "
-            "required); the cloud pairing of the gateway may be incomplete. Next "
+            "The cloud refuses the data of a gateway with HTTP %d (%s). Next "
             "request in %.0f minutes (refusal %d in a row)",
+            status,
+            "the device password was changed"
+            if changed
+            else "precondition required; the cloud pairing of the gateway may be "
+            "incomplete",
             pause / 60,
             precondition.failures,
         )
+
+    def _configured_brand(self) -> object:
+        """The brand the cloud access was set up with, or None (P01.8)."""
+        from .configuration import ConfigurationError
+        from .configuration_access import EntryConfiguration
+        from .const import CONF_BRAND
+
+        try:
+            return (
+                EntryConfiguration(self._config_entry, self.connection_id)
+                .cloud_data()
+                .get(CONF_BRAND)
+            )
+        except ConfigurationError:
+            return None
 
     def _clear_precondition(self) -> None:
         """Data arrived: the refusal and its repair note end."""
@@ -5513,6 +5544,15 @@ def _error_category(error: PointTError | None, status: int | None) -> str:
     return "unknown"
 
 
+def _refusal_category(status: int) -> str:
+    """The failure category of a refused cycle (#146, P01.8)."""
+    return (
+        "password_changed"
+        if status == PASSWORD_CHANGED_STATUS
+        else ("precondition_required")
+    )
+
+
 def _result_category(error: PointTError | None, status: int | None) -> str:
     """Reduce a resource result to a stable, understandable category."""
     if status is not None and 200 <= status < 300:
@@ -5524,6 +5564,7 @@ def _result_category(error: PointTError | None, status: int | None) -> str:
         404: "not_found",
         428: "precondition_required",
         429: "rate_limited",
+        423: "password_changed",
         502: "service_unavailable",
         503: "service_unavailable",
         504: "service_unavailable",

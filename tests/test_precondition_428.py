@@ -12,6 +12,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
@@ -38,6 +39,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     PointTError,
     ResourceError,
+    ResourcePasswordChanged,
     ResourcePreconditionRequired,
 )
 from custom_components.bosch_buderus_heating.pointt.metrics import RequestMetrics
@@ -46,6 +48,7 @@ from custom_components.bosch_buderus_heating.pointt.parsers import (
     parse_gateway,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+from tests.ha_test_helpers import MockConfigEntry
 from tests.test_coordinator import _coordinator, _resource, _snapshot, _success
 
 CORE_ROOTS = frozenset(
@@ -445,6 +448,214 @@ def test_the_repair_text_exists_in_every_language() -> None:
         issue = json.loads(path.read_text(encoding="utf-8"))["issues"][
             "gateway_precondition"
         ]
-        assert issue["title"].strip() and len(issue["description"]) > 150, path.name
-        assert "428" in issue["description"], path.name
-        assert not re.search(r"\{[a-z_]+\}", issue["description"]), path.name
+        assert issue["title"].strip(), path.name
+        # P01.8: the description names the app; the other languages follow
+        # in the translation step (tests/translation_pending/P01.json).
+        if path.stem in ("en", "de", "strings"):
+            assert len(issue["description"]) > 150, path.name
+            assert "428" in issue["description"], path.name
+
+
+# ---- P01.8: HTTP 423 and the app named in the notice -----------------------
+
+
+def _status_client(status: int, *, refuse=CORE_ROOTS) -> AsyncMock:
+    """A cloud that answers the core paths with one refusal status and the rest
+    with a gateway 404, through the real bulk parser."""
+    client = AsyncMock()
+    client.metrics = RequestMetrics()
+
+    def answer(gateway: str, paths: tuple[str, ...]):
+        return parse_batch_response(
+            [
+                {
+                    "gatewayId": gateway,
+                    "resourcePaths": [
+                        {"resourcePath": path, "serverStatus": status}
+                        if path in refuse
+                        else {
+                            "resourcePath": path,
+                            "serverStatus": 200,
+                            "gatewayResponse": {"status": 404},
+                        }
+                        for path in paths
+                    ],
+                }
+            ],
+            gateway_id=gateway,
+            requested_paths=paths,
+        )
+
+    client.get_resources_bulk.side_effect = answer
+    return client
+
+
+def _branded(
+    hass: HomeAssistant, client: AsyncMock, *, brand: str | None, device_type: str
+) -> BoschBuderusDataUpdateCoordinator:
+    client.metrics = RequestMetrics()
+    entry = MockConfigEntry(domain=DOMAIN, data={"brand": brand} if brand else {})
+    entry.add_to_hass(hass)
+    return BoschBuderusDataUpdateCoordinator(
+        hass, client, Gateway("gateway-one", device_type=device_type), entry
+    )
+
+
+def test_a_423_item_is_its_own_error_category() -> None:
+    results = parse_batch_response(
+        [
+            {
+                "gatewayId": "gw",
+                "resourcePaths": [{"resourcePath": "/system", "serverStatus": 423}],
+            }
+        ],
+        gateway_id="gw",
+        requested_paths=("/system",),
+    )
+    assert isinstance(results[0].error, ResourcePasswordChanged)
+    assert _cycle_failure_category(list(results)) == "password_changed"
+
+
+async def test_a_refused_discovery_with_423_names_the_changed_password(
+    hass: HomeAssistant,
+) -> None:
+    client = _status_client(423)
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        assert not coordinator.last_update_success
+        issue = _issue(hass, coordinator)
+        assert issue is not None
+        assert issue.translation_key == "gateway_password_changed"
+        assert issue.translation_placeholders == {"app": "HomeCom Easy / MyBuderus"}
+        assert issue.is_fixable is False
+        report = coordinator.last_failed_refresh.diagnostics()
+        assert report is not None and report["category"] == "password_changed"
+        diagnostics = access_diagnostics(
+            hass, coordinator.config_entry.entry_id, now.now
+        )
+        assert diagnostics[0]["precondition"]["status"] == 423
+        # The pause of five minutes holds, as for 428.
+        now.now += PRECONDITION_BACKOFF[0].total_seconds() - 1
+        await coordinator.async_refresh()
+        assert client.get_resources_bulk.await_count == 1
+        now.now += 2
+        await coordinator.async_refresh()
+        assert client.get_resources_bulk.await_count == 2
+        # Data arrives: the notice goes.
+        client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+            _success(path, 1.0)
+            if path in CORE_ROOTS
+            else BatchItemResult(gateway, path, 404)
+            for path in paths
+        )
+        now.now += PRECONDITION_BACKOFF[1].total_seconds() + 1
+        await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert _issue(hass, coordinator) is None
+    assert coordinator.gateway_access.precondition.status is None
+
+
+@pytest.mark.parametrize(
+    ("brand", "device_type", "app"),
+    [
+        ("bosch", "rrc2", "EasyControl"),
+        ("buderus", "rrc2", "MyMode"),
+        (None, "rrc2", "EasyControl / MyMode"),
+        ("bosch", "K40", "HomeCom Easy"),
+        ("buderus", "K40", "MyBuderus"),
+        (None, "icom", "HomeCom Easy / MyBuderus"),
+    ],
+)
+@pytest.mark.parametrize("status", [428, 423])
+async def test_the_notice_names_the_app_of_the_device_type(
+    hass: HomeAssistant, brand, device_type, app, status
+) -> None:
+    coordinator = _branded(
+        hass, _status_client(status), brand=brand, device_type=device_type
+    )
+    with clock():
+        await coordinator.async_refresh()
+    issue = _issue(hass, coordinator)
+    assert issue is not None
+    assert issue.translation_placeholders == {"app": app}
+    assert issue.translation_key == (
+        "gateway_precondition" if status == 428 else "gateway_password_changed"
+    )
+
+
+async def test_a_single_423_beside_data_raises_no_notice(hass: HomeAssistant) -> None:
+    client = _status_client(423, refuse=frozenset({"/system/a"}))
+    coordinator = _coordinator(hass, client)
+    paths = ("/system/a", "/system/b")
+    coordinator.resources = {path: _resource(path, 1.0) for path in paths}
+    coordinator.data = {
+        path: _snapshot(resource) for path, resource in coordinator.resources.items()
+    }
+    coordinator._paths_by_group = {PollGroup.FAST: paths}
+
+    def answer(gateway: str, requested: tuple[str, ...]):
+        return tuple(
+            BatchItemResult(
+                gateway,
+                path,
+                423,
+                error=ResourcePasswordChanged(path, 423),
+                server_status=423,
+            )
+            if path == "/system/a"
+            else _success(path, 2.0)
+            for path in requested
+        )
+
+    client.get_resources_bulk.side_effect = answer
+    with clock():
+        await coordinator.async_refresh()
+    assert _issue(hass, coordinator) is None
+    assert not coordinator.gateway_access.precondition.active
+
+
+async def test_a_later_refresh_refused_with_423_raises_the_notice(
+    hass: HomeAssistant,
+) -> None:
+    client = _status_client(423, refuse=frozenset({"/system/a", "/system/b"}))
+    coordinator = _coordinator(hass, client)
+    paths = ("/system/a", "/system/b")
+    coordinator.resources = {path: _resource(path, 1.0) for path in paths}
+    coordinator.data = {
+        path: _snapshot(resource) for path, resource in coordinator.resources.items()
+    }
+    coordinator._paths_by_group = {PollGroup.FAST: paths}
+    with clock() as now:
+        await coordinator.async_refresh()
+        issue = _issue(hass, coordinator)
+        assert issue is not None
+        assert issue.translation_key == "gateway_password_changed"
+        assert coordinator._gateway_failure_count == 0
+        now.now += 60
+        await coordinator.async_refresh()
+        assert client.get_resources_bulk.await_count == 1  # paused
+        client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+            _success(path, 2.0) for path in paths
+        )
+        now.now += PRECONDITION_BACKOFF[0].total_seconds() + 1
+        await coordinator.async_refresh()
+    assert _issue(hass, coordinator) is None
+
+
+@pytest.mark.parametrize("key", ["gateway_precondition", "gateway_password_changed"])
+def test_the_notices_name_the_app_once(key: str) -> None:
+    for path in (
+        TRANSLATIONS.parent / "strings.json",
+        TRANSLATIONS / "en.json",
+        TRANSLATIONS / "de.json",
+    ):
+        issue = json.loads(path.read_text(encoding="utf-8"))["issues"][key]
+        assert issue["description"].count("{app}") == 1, path.name
+        assert re.findall(r"\{[a-z_]+\}", issue["description"]) == ["{app}"]
+    # The other languages follow in the translation step; until then a
+    # description they still carry names the app once as well.
+    for path in sorted(TRANSLATIONS.glob("*.json")):
+        issue = json.loads(path.read_text(encoding="utf-8"))["issues"].get(key, {})
+        if "description" in issue:
+            assert issue["description"].count("{app}") == 1, path.name

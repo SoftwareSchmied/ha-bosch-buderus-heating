@@ -15,6 +15,7 @@ from .exceptions import (
     ResourceNotAcceptable,
     ResourceNotFound,
     ResourceOmitted,
+    ResourcePasswordChanged,
     ResourcePreconditionRequired,
 )
 from .models import (
@@ -511,6 +512,8 @@ def resource_error(path: str, status: int) -> ResourceError:
         return ResourceNotAcceptable(path, status)
     if status == 428:
         return ResourcePreconditionRequired(path, status)
+    if status == 423:
+        return ResourcePasswordChanged(path, status)
     return ResourceError(path, status)
 
 

@@ -1,14 +1,16 @@
-"""A gateway whose cloud data the cloud refuses with HTTP 428 (#146).
+"""A gateway whose cloud data the cloud refuses with HTTP 428 or 423 (#146).
 
-The cloud answers "precondition required" for every path with content when a
-condition on the account or gateway side is not met, for example an incomplete
-cloud pairing. Asking again every minute cannot change that, so the retries
+The cloud answers "precondition required" (428) for every path with content
+when a condition on the account or gateway side is not met, for example an
+incomplete cloud pairing, and "locked" (423) when the device password was
+changed (P01.8). Asking again every minute cannot change that, so the retries
 grow: five minutes, then 15, 30 and from the fourth refusal on once an hour.
 Any answer with data ends it, and a reload of the integration starts anew.
 """
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import timedelta
 from typing import TYPE_CHECKING
 
@@ -23,6 +25,14 @@ if TYPE_CHECKING:
 
 _DATA_KEY = "bosch_buderus_heating_gateway_access"
 ISSUE_TRANSLATION_KEY = "gateway_precondition"
+# P01.8: the repair notice of a changed device password (HTTP 423).
+PASSWORD_CHANGED_TRANSLATION_KEY = "gateway_password_changed"
+ISSUE_TRANSLATION_KEYS = frozenset(
+    {ISSUE_TRANSLATION_KEY, PASSWORD_CHANGED_TRANSLATION_KEY}
+)
+PRECONDITION_STATUS = 428
+PASSWORD_CHANGED_STATUS = 423
+REFUSAL_STATUSES = frozenset({PRECONDITION_STATUS, PASSWORD_CHANGED_STATUS})
 
 PRECONDITION_BACKOFF = (
     timedelta(minutes=5),
@@ -35,20 +45,23 @@ PRECONDITION_BACKOFF = (
 class AccessPrecondition:
     """The refusals in a row of one coordinator and the pause that follows."""
 
-    __slots__ = ("failures", "until")
+    __slots__ = ("failures", "status", "until")
 
     def __init__(self) -> None:
         self.failures = 0
         self.until = 0.0
+        # The status of the last refusal: 428 or 423 (P01.8).
+        self.status: int | None = None
 
     @property
     def active(self) -> bool:
         """Whether the last cycle with an answer ended in a refusal."""
         return self.failures > 0
 
-    def refused(self, now: float) -> float:
+    def refused(self, now: float, status: int = PRECONDITION_STATUS) -> float:
         """Count one more refusal; return the seconds until the next request."""
         self.failures += 1
+        self.status = status
         pause = PRECONDITION_BACKOFF[
             min(self.failures, len(PRECONDITION_BACKOFF)) - 1
         ].total_seconds()
@@ -64,11 +77,14 @@ class AccessPrecondition:
         was_active = self.active
         self.failures = 0
         self.until = 0.0
+        self.status = None
         return was_active
 
     def diagnostics(self, now: float) -> dict[str, object]:
         return {
             "active": self.active,
+            # P01.8: 428 (precondition required) or 423 (password changed).
+            "status": self.status if self.active else None,
             "refusals_in_a_row": self.failures,
             "next_request_in_seconds": round(self.remaining(now)),
         }
@@ -124,6 +140,45 @@ class GatewayAccess:
         }
 
 
+def refusal_status(statuses: Iterable[int | None]) -> int | None:
+    """The refusal the failed answers of a cycle show, if any (#146, P01.8).
+
+    The statuses of the failed items: 428 and 423 count as a refusal when
+    they are more than the other failures that are no routine refusal (403,
+    404, 406); the more frequent of the two names it (428 on a tie).
+    """
+    counts = {PRECONDITION_STATUS: 0, PASSWORD_CHANGED_STATUS: 0}
+    other = 0
+    for status in statuses:
+        if status in counts:
+            counts[status] += 1
+        elif status not in (403, 404, 406):
+            other += 1
+    refused = counts[PRECONDITION_STATUS] + counts[PASSWORD_CHANGED_STATUS]
+    if refused <= other:
+        return None
+    if counts[PASSWORD_CHANGED_STATUS] > counts[PRECONDITION_STATUS]:
+        return PASSWORD_CHANGED_STATUS
+    return PRECONDITION_STATUS
+
+
+def app_name(brand: object, room_controller: bool) -> str:
+    """The app in which a gateway is paired, by kind and brand (F-19).
+
+    Room controllers are paired in EasyControl (Bosch) or MyMode (Buderus),
+    the other gateways in HomeCom Easy (Bosch) or MyBuderus (Buderus).
+    Without a known brand both names.
+    """
+    bosch, buderus = (
+        ("EasyControl", "MyMode") if room_controller else ("HomeCom Easy", "MyBuderus")
+    )
+    if brand == "bosch":
+        return bosch
+    if brand == "buderus":
+        return buderus
+    return f"{bosch} / {buderus}"
+
+
 def gateway_access(
     hass: HomeAssistant, entry_id: str, gateway_id: str
 ) -> GatewayAccess:
@@ -142,7 +197,7 @@ def forget_entry_access(hass: HomeAssistant, entry_id: str) -> None:
         issue = registry.issues[(domain, issue_id)]
         if (
             domain == DOMAIN
-            and issue.translation_key == ISSUE_TRANSLATION_KEY
+            and issue.translation_key in ISSUE_TRANSLATION_KEYS
             and (issue.data or {}).get("entry_id") == entry_id
         ):
             ir.async_delete_issue(hass, DOMAIN, issue_id)
