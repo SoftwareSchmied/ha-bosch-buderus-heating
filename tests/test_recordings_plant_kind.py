@@ -196,3 +196,84 @@ async def test_an_icom_boiler_with_its_outdoor_unit_not_connected_reads_as_a_boi
     day = NOW.date() - timedelta(days=1)
     assert manager.daily("total_consumed", day, day)[0].y == pytest.approx(24.0)
     await coordinator.async_shutdown()
+
+
+# --------------------------------------- iCom heat pump with a second boiler
+
+
+def icom_heat_pump_with_boiler() -> dict[str, Any]:
+    """The iCom heat pump of #467 with a boiler at hs2: a hybrid system."""
+    case = copy.deepcopy(load_case("issue_467_icom_heat_pump"))
+    case["values"]["/heatSources/hs2/type"] = "GasBoiler"
+    return case
+
+
+def icom_hybrid_from_names() -> dict[str, Any]:
+    """An iCom boiler with the resources of a hybrid control only."""
+    case = copy.deepcopy(load_case("issue_104_icom_boiler"))
+    case["named_paths"] = [
+        "/heatSources/hybrid/controlStrategy",
+        "/heatSources/hybrid/activeHeatSource",
+    ]
+    return case
+
+
+async def test_an_icom_heat_pump_with_a_boiler_keeps_its_series(
+    hass: HomeAssistant,
+) -> None:
+    """A-08: the plant kind stays hybrid; the heat pump's series and the
+    boiler series are both asked for."""
+    coordinator = await plant_of(hass, icom_heat_pump_with_boiler())
+    result = current_plant(coordinator)
+    assert result is not None and result.plant_kind == "hybrid"
+    assert "heat_source_types_combined" in result.evidence
+    assert gating.icom_heat_pump_present(coordinator)
+    assert not gating.icom_heat_pump(coordinator)
+    assert gating.allowed_keys(coordinator) == {*MONITORING, SOLAR, *BOILER}
+    # Never the series of hs2 of other hybrid systems.
+    assert gating.heat_pump_source(coordinator) is None
+    await coordinator.async_shutdown()
+
+
+async def test_an_icom_heat_pump_with_a_boiler_reads_both(
+    hass: HomeAssistant,
+) -> None:
+    coordinator = await plant_of(hass, icom_heat_pump_with_boiler())
+    manager, calls = await recordings(hass, coordinator, Clock(NOW), consumed_in("kWh"))
+    await manager.async_run("start")
+    asked = {path for path, _ in calls}
+    assert {BY_KEY[key].path for key in MONITORING} <= asked
+    assert {BY_KEY[key].path for key in BOILER} <= asked
+    assert not asked & set(HS2.values())
+    await coordinator.async_shutdown()
+
+
+async def test_an_icom_hybrid_from_names_only_reads_no_heat_pump_series(
+    hass: HomeAssistant,
+) -> None:
+    coordinator = await plant_of(hass, icom_hybrid_from_names())
+    result = current_plant(coordinator)
+    assert result is not None and result.plant_kind == "hybrid"
+    assert "hybrid_name_rule_only" in result.conflicts
+    assert not gating.icom_heat_pump_present(coordinator)
+    assert gating.allowed_keys(coordinator) == BOILER
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("case", "present"),
+    [
+        ("issue_467_icom_heat_pump", True),
+        ("issue_104_icom_boiler", False),
+        ("issue_467_icom_without_type", False),
+        # Another gateway: the hs2 rule of hybrid systems, unchanged.
+        ("hybman", False),
+        ("k40_own", False),
+    ],
+)
+async def test_an_icom_heat_pump_is_present(
+    hass: HomeAssistant, case: str, present: bool
+) -> None:
+    coordinator = await plant(hass, case)
+    assert gating.icom_heat_pump_present(coordinator) is present
+    await coordinator.async_shutdown()

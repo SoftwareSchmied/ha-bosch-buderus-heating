@@ -210,7 +210,12 @@ monitoring instead of the paths of a K30 or K40 heat pump:
 They are read from the cloud for an iCom gateway whose plant kind is
 `heat_pump` (the heat source type `hs1/type` reports a heat pump, see
 [system components](system-components.md)); of the three boiler paths only
-the consumed energy is then asked. An iCom boiler, an iCom gateway whose plant kind is not known yet
+the consumed energy is then asked. Since 0.9.3 they are read as well for
+an iCom hybrid system whose heat pump is reported (a heat pump type at one
+heat source and a boiler type at another): the plant kind stays `hybrid`,
+and its boiler series are read as on any boiler. A hybrid system known only
+from the names of its resources reads no heat pump series. Expected,
+untested on a real installation. An iCom boiler, an iCom gateway whose plant kind is not known yet
 and every other gateway read exactly as before. Each recording that answers
 becomes the five period entities, and the electricity (compressor plus
 heater) a measure of its own; enabled by default are the heat produced and
