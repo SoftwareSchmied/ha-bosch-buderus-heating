@@ -116,7 +116,12 @@ async def test_the_six_series_are_read_and_a_404_is_kept(hass: HomeAssistant) ->
     # the boiler series too).
     boiler = {
         BY_KEY[key].path
-        for key in ("ch_actual_power", "dhw_actual_power", "total_consumed")
+        for key in (
+            "ch_actual_power",
+            "dhw_actual_power",
+            "total_actual_power",
+            "total_consumed",
+        )
     }
     assert set(asked) == {*HS2.values(), *CLOUD_PATHS, *boiler}
     assert {"hs2_total_heat", "hs2_total_compressor"} <= set(manager.available())

@@ -52,7 +52,13 @@ DASH = chr(0x2013)
 WATER = BY_KEY["water"].path
 BOILER_PATHS = {
     BY_KEY[key].path
-    for key in ("ch_actual_power", "dhw_actual_power", "total_consumed")
+    for key in (
+        "ch_actual_power",
+        "dhw_actual_power",
+        # P15.6: the boiler's total energy.
+        "total_actual_power",
+        "total_consumed",
+    )
 }
 SOFTENER_RESOURCES = {
     "/swCircuits/sw1/sensor/saltLevel": object(),
@@ -118,9 +124,10 @@ def test_the_series_without_a_local_path_stay_out_of_the_local_catalogue() -> No
         "water",
         "ch_actual_power",
         "dhw_actual_power",
+        "total_actual_power",
         "total_consumed",
-        # A heat pump behind an iCom gateway (and its solar yield, read for
-        # the diagnostics only).
+        # A heat pump behind an iCom gateway, and the solar yield of every
+        # iCom gateway (P15.6).
         "monitoring_total_heat",
         "monitoring_total_compressor",
         "monitoring_total_eheater",

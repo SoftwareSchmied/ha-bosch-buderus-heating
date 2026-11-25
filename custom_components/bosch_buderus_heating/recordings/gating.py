@@ -9,11 +9,11 @@ what it belongs to, so that no other plant collects refusals for it:
   recordings are read for at all (``anchor``) but without the energy
   monitoring (``/heatSources/emon``) a heat pump has, except a heat pump
   behind an iCom gateway;
-- the series of a heat pump behind an iCom gateway, the consumed energy of
-  the energy monitoring (``icom_heat_pump_too``) and, for the diagnostics
-  only, the solar yield for an iCom gateway whose plant kind
-  (``plant_inputs.current_plant``) is ``heat_pump``; without a plant kind the
-  boiler series are read as before. The series of the heat pump itself are
+- the series of a heat pump behind an iCom gateway and the consumed energy
+  of the energy monitoring (``icom_heat_pump_too``) for an iCom gateway whose
+  plant kind (``plant_inputs.current_plant``) is ``heat_pump``; without a
+  plant kind the boiler series are read as before;
+- the solar yield of the first solar circuit for every iCom gateway. The series of the heat pump itself are
   read as well for an iCom hybrid system whose heat pump is reported (a heat
   pump type next to a boiler type, ``icom_heat_pump_present``); its boiler
   series stay.
@@ -42,6 +42,7 @@ from .series import (
     HEAT_SOURCE_IDS,
     HEAT_SOURCE_SERIES,
     REQUIRES_BOILER,
+    REQUIRES_ICOM,
     REQUIRES_ICOM_HEAT_PUMP,
     REQUIRES_SOFTENER,
     Series,
@@ -80,12 +81,14 @@ def allowed(
     *,
     icom_heat_pump: bool = False,
     icom_heat_pump_present: bool | None = None,
+    icom: bool = False,
 ) -> bool:
     """Whether a plant with these resources is asked for the series (a
     boiler or a heat pump needs a reading a recording belongs to, as for any
     read). ``icom_heat_pump``: a heat pump behind an iCom gateway.
     ``icom_heat_pump_present``: a heat pump there, also next to a boiler
-    (the heat pump's series); without it, ``icom_heat_pump``."""
+    (the heat pump's series); without it, ``icom_heat_pump``. ``icom``: any
+    iCom gateway (the solar yield)."""
     if series.requires is None:
         return True
     found = tuple(paths)
@@ -102,6 +105,8 @@ def allowed(
             icom_heat_pump if icom_heat_pump_present is None else icom_heat_pump_present
         )
         return present and anchored
+    if series.requires == REQUIRES_ICOM:
+        return (icom or icom_heat_pump) and anchored
     return False
 
 
@@ -166,10 +171,17 @@ def allowed_keys(
     paths = tuple(_known(coordinator))
     pump = icom_heat_pump(coordinator)
     present = icom_heat_pump_present(coordinator)
+    icom = _icom(coordinator)
     return frozenset(
         item.key
         for item in CLOUD_ONLY
-        if allowed(item, paths, icom_heat_pump=pump, icom_heat_pump_present=present)
+        if allowed(
+            item,
+            paths,
+            icom_heat_pump=pump,
+            icom_heat_pump_present=present,
+            icom=icom,
+        )
     )
 
 

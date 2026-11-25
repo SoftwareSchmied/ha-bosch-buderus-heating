@@ -124,6 +124,9 @@ class Series:
     # The circuit (``hc1``, ``dhw1``) whose own recording this is; its path
     # fills a placeholder of the local catalogue (``CIRCUIT_SERIES``).
     circuit: str | None = None
+    # Samples of the mean power that may come in W behind an iCom gateway
+    # (the solar yield): W is taken as well, as a thousandth of kW.
+    watt: bool = False
 
     @property
     def mean(self) -> bool:
@@ -185,8 +188,7 @@ REQUIRES_BOILER: Final = "boiler"
 # energy (``minute_sums``). The consumed energy itself is asked there as well
 # (``icom_heat_pump_too``): the electricity of the heat pump as the gateway
 # counts it, a measure of its own that is never added to the compressor and
-# the heater. The solar yield of the first solar circuit is read on such a
-# plant for the diagnostics only (state and unit).
+# the heater.
 REQUIRES_ICOM_HEAT_PUMP: Final = "icom_heat_pump"
 _MONITORING: Final = "/recordings/heatSources/total/energyMonitoring/"
 ICOM_HEAT_PUMP_SERIES: Final = tuple(
@@ -202,6 +204,9 @@ ICOM_HEAT_PUMP_SERIES: Final = tuple(
     )
     for kind in ("outputProduced", "compressor", "eheater")
 )
+# Every iCom gateway (heat pump or boiler): the solar yield of the first
+# solar circuit, as samples of the mean like the energy monitoring.
+REQUIRES_ICOM: Final = "icom"
 SOLAR_YIELD: Final = Series(
     "sc1_solar_yield",
     "/recordings/solarCircuits/sc1/solarYield",
@@ -209,8 +214,8 @@ SOLAR_YIELD: Final = Series(
     "solarYield",
     Quantity.ENERGY,
     cloud_only=True,
-    requires=REQUIRES_ICOM_HEAT_PUMP,
-    diagnostic=True,
+    requires=REQUIRES_ICOM,
+    watt=True,
 )
 CLOUD_ONLY: Final = (
     Series(
@@ -235,6 +240,16 @@ CLOUD_ONLY: Final = (
         "dhw_actual_power",
         "/recordings/heatSources/actualDHWPower",
         "dhw",
+        "actual_power",
+        Quantity.ENERGY,
+        cloud_only=True,
+        requires=REQUIRES_BOILER,
+    ),
+    # The boiler's total energy (heating and hot water together).
+    Series(
+        "total_actual_power",
+        "/recordings/heatSources/actualPower",
+        "total",
         "actual_power",
         Quantity.ENERGY,
         cloud_only=True,
@@ -357,6 +372,8 @@ _ENERGY_ANY_CASE: Final[dict[str, float]] = {"kwh": 1.0}
 # for a series kept as samples of the mean (``minute_sums``) behind an iCom
 # gateway, whose energy monitoring is read that way whatever its unit.
 _MEAN_POWER: Final[dict[str, float]] = {"kw": 1.0}
+# The mean of samples in W (a series with ``watt``), any case.
+_WATT: Final = frozenset({"w"})
 
 
 def unit_missing(unit: object) -> bool:
@@ -403,8 +420,11 @@ def mean_samples(series: Series, *, icom: bool = False) -> bool:
 
 
 def unit_assumed(series: Series, unit: object) -> bool:
-    """An energy answer without a unit, taken as kWh (``unit_factor``)."""
-    return series.quantity is Quantity.ENERGY and unit_missing(unit)
+    """An energy answer without a unit, taken as kWh (``unit_factor``); never
+    a series that may come in W (``watt``)."""
+    return (
+        series.quantity is Quantity.ENERGY and not series.watt and unit_missing(unit)
+    )
 
 
 def series_unit_factor(
@@ -414,6 +434,12 @@ def series_unit_factor(
     does not take. ``icom``: the answer comes from an iCom gateway, whose
     energy series are samples of the mean power (kW is taken as well); never
     for a K30, K40 or other gateway."""
+    if series.watt:
+        # W or kW only as reported: without a unit the scale is unknown.
+        if unit_missing(unit):
+            return None
+        if icom and isinstance(unit, str) and unit.strip().casefold() in _WATT:
+            return 0.001
     return unit_factor(
         series.quantity, unit, mean_power=icom and mean_samples(series, icom=icom)
     )

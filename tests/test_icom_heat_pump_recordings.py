@@ -53,6 +53,7 @@ from tests.test_recordings_manager import Clock
 ANCHOR = "/heatSources/numberOfStarts"
 MONITORING = {item.key: item.path for item in ICOM_HEAT_PUMP_SERIES}
 BOILER = {"ch_actual_power", "dhw_actual_power", "total_consumed"}
+TOTAL_POWER = "total_actual_power"
 CONSUMED = BY_KEY["total_consumed"].path
 HEAT = "/recordings/heatSources/total/energyMonitoring/outputProduced"
 NOW = local(2026, 11, 22, 10) + timedelta(minutes=20)
@@ -166,9 +167,13 @@ def test_the_series_and_measures_of_an_icom_heat_pump() -> None:
     assert statistic_name("de", BY_KEY["monitoring_total_eheater"]) == (
         "Gesamt \N{EN DASH} Strom Heizstab (Anlagenaufzeichnung)"
     )
-    # The solar yield is read for the diagnostics only.
-    assert SOLAR_YIELD.diagnostic
-    assert measures((SOLAR_YIELD.key,)) == ()
+    # P15.6: the solar yield is a series of its own with period entities.
+    assert not SOLAR_YIELD.diagnostic
+    solar = measures((SOLAR_YIELD.key,))[0]
+    assert solar.kind == "solar" and solar.counter is None
+    assert solar.anchor == "/solarCircuits/sc1/solarYield"
+    assert statistic_name("en", SOLAR_YIELD) == "Solar yield (system recording)"
+    assert not any(spec.enabled_default for spec in entity_specs((solar,)))
 
 
 # ------------------------------------------------------------------- gating
@@ -178,11 +183,12 @@ def test_the_series_and_measures_of_an_icom_heat_pump() -> None:
     ("case", "expected"),
     [
         ("issue_467_icom_heat_pump", {*MONITORING, SOLAR_YIELD.key, "total_consumed"}),
-        # An iCom boiler and an iCom plant without a plant kind: as before.
-        ("issue_104_icom_boiler", BOILER),
-        ("issue_467_icom_without_type", BOILER),
-        # A K40 heat pump without energy monitoring: as before.
-        ("k40_own", BOILER),
+        # An iCom boiler and an iCom plant without a plant kind: the boiler
+        # series with the total energy (P15.6) and the solar yield.
+        ("issue_104_icom_boiler", {*BOILER, TOTAL_POWER, SOLAR_YIELD.key}),
+        ("issue_467_icom_without_type", {*BOILER, TOTAL_POWER, SOLAR_YIELD.key}),
+        # A K40 heat pump without energy monitoring: the boiler series.
+        ("k40_own", {*BOILER, TOTAL_POWER}),
     ],
 )
 async def test_the_series_each_plant_is_asked_for(
@@ -217,9 +223,9 @@ async def test_an_icom_heat_pump_reads_its_energy_and_no_boiler_series(
     asked = {path for path, _ in calls}
     assert asked == {*CLOUD_PATHS, *MONITORING.values(), SOLAR_YIELD.path, CONSUMED}
     assert not asked & {BY_KEY[key].path for key in BOILER - {"total_consumed"}}
-    assert set(manager.available()) == set(MONITORING)
+    assert set(manager.available()) == {*MONITORING, SOLAR_YIELD.key}
     specs = {spec.measure.key for spec in manager.specs()}
-    assert specs == {*MONITORING, "monitoring_total_electricity"}
+    assert specs == {*MONITORING, "monitoring_total_electricity", SOLAR_YIELD.key}
     yesterday = manager.daily(
         "monitoring_total_heat",
         NOW.date() - timedelta(days=1),
@@ -230,10 +236,13 @@ async def test_an_icom_heat_pump_reads_its_energy_and_no_boiler_series(
     assert report["icom_heat_pump"] is True
     series = report["series"]
     assert series["monitoring_total_heat"]["cloud"] == "ok"  # type: ignore[index]
-    assert series[SOLAR_YIELD.key] == {"local": None, "cloud": "ok", "unit": "kWh"}  # type: ignore[index]
+    solar = series[SOLAR_YIELD.key]  # type: ignore[index]
+    assert solar["cloud"] == "ok" and solar["unit"] == "kWh"  # type: ignore[index]
+    assert solar["days_known"] >= 1  # type: ignore[index]
     assert series["total_consumed"]["cloud"] == "missing"  # type: ignore[index]
 
-    # The solar yield answered: it is not read again.
+    # The solar yield answered: without an entity or the import it is not
+    # read again.
     keep_reading(manager)
     clock.now += timedelta(hours=1)
     calls.clear()
@@ -360,16 +369,20 @@ async def test_an_icom_boiler_reads_as_before(hass: HomeAssistant) -> None:
     )
     await manager.async_run("start")
     asked = {path for path, _ in calls}
-    assert asked == {*CLOUD_PATHS, *(BY_KEY[key].path for key in BOILER)}
+    # P15.6: also the boiler's total energy and the solar yield.
+    assert asked == {
+        *CLOUD_PATHS,
+        *(BY_KEY[key].path for key in {*BOILER, TOTAL_POWER}),
+        SOLAR_YIELD.path,
+    }
     assert "icom_heat_pump" not in manager.diagnostics()
     await coordinator.async_shutdown()
 
 
-async def test_with_the_import_on_the_solar_yield_is_still_read_once(
+async def test_with_the_import_on_the_solar_yield_is_read_like_the_others(
     hass: HomeAssistant,
 ) -> None:
-    """The import reads every series every hour; the solar yield is read for
-    the diagnostics only: one day, never imported."""
+    """P15.6: the import reads every series every hour, the solar yield too."""
     from custom_components.bosch_buderus_heating.recordings.manager import (
         OPTION_IMPORT,
     )
@@ -382,12 +395,13 @@ async def test_with_the_import_on_the_solar_yield_is_still_read_once(
     manager, calls = await recordings(hass, coordinator, clock, heat_pump_answers())
     await manager.async_run("start")
     solar = [interval for path, interval in calls if path == SOLAR_YIELD.path]
-    assert solar == [(NOW.date() - timedelta(days=1)).isoformat()]
-    assert SOLAR_YIELD.key not in manager.ledgers
+    assert (NOW.date() - timedelta(days=1)).isoformat() in solar
+    assert NOW.date().isoformat() in solar
+    assert SOLAR_YIELD.key in manager.ledgers
     clock.now += timedelta(hours=1)
     calls.clear()
     await manager.async_run("hourly")
-    assert SOLAR_YIELD.path not in {path for path, _ in calls}
+    assert SOLAR_YIELD.path in {path for path, _ in calls}
     assert HEAT in {path for path, _ in calls}
     await coordinator.async_shutdown()
 
@@ -410,7 +424,10 @@ async def test_an_icom_heat_pump_reads_its_consumed_energy_on_its_own(
     manager, calls = await recordings(hass, coordinator, Clock(NOW), consumed_answers())
     await manager.async_run("start")
     assert CONSUMED in {path for path, _ in calls}
-    assert set(manager.available()) == {*MONITORING, "total_consumed"}
+    assert set(manager.available()) - {SOLAR_YIELD.key} == {
+        *MONITORING,
+        "total_consumed",
+    }
     day = NOW.date() - timedelta(days=1)
     assert manager.daily("total_consumed", day, day)[0].y == pytest.approx(24.0)
     specs = {spec.measure.key: spec for spec in manager.specs()}
