@@ -348,6 +348,15 @@
       "calculated_brine_spread": {
         "default": "mdi:thermometer-water"
       },
+      "rrc_energy_cop": {
+        "default": "mdi:chart-line"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "default": "mdi:gas-burner"
+      },
+      "rrc_energy_heat_split": {
+        "default": "mdi:chart-pie"
+      },
       "compressor_status": {
         "default": "mdi:heat-pump-outline",
         "state": {
