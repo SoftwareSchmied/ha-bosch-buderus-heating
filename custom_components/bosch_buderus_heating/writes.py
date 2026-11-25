@@ -800,7 +800,7 @@ def _validate_number(
     ):
         raise WriteValidationError("Resource path is not approved for this write")
     assessment = assess_control(resource, context)
-    if not assessment.eligible or assessment.policy != policy:
+    if not assessment.eligible or assessment.policy != (policy.command_of or policy):
         raise WriteValidationError(
             "Resource does not advertise a numeric write contract"
         )
@@ -813,6 +813,15 @@ def _validate_number(
         )
     if _not_offered(resource, policy):
         raise WriteValidationError("The gateway does not offer this setting now")
+    if policy.off_value is not None:
+        # P10.3: an off command writes its one value, past the limits, the
+        # grid and the floor, and only while its own rule allows it.
+        if policy.value_check is None or not _values_equal(
+            request.value, policy.off_value
+        ):
+            raise WriteValidationError("This command writes only its off value")
+        _run_value_check(policy, resource, request.value, related)
+        return
     if _sentinel_outside_limits(resource, policy, request.value):
         # The policy's command value outside the limits: no limit or grid
         # check applies to it, the contract rule still does.
