@@ -1207,3 +1207,43 @@ async def test_the_origin_survives_a_restart(hass: HomeAssistant, hass_storage) 
     await restarted.async_load()
     (fault,) = restarted.active
     assert fault_summary(fault, "en") == fault_texts.ORIGIN_8["5059"]["en"]
+
+
+def test_an_entry_current_in_one_source_stays_current(hass: HomeAssistant) -> None:
+    """P01.2: the same incident from two sources is history only when both
+    report it as history."""
+    tracker = FaultTracker(hass, "entry", "gateway")
+    item = {"occurrenceId": "o1", "ccd": "4711", "fc": "3"}
+    failure = "/heatSources/hs1/activefailure"
+    tracker.process_resources(
+        {
+            "/notifications": _notifications({**item, "act": "H"}),
+            failure: Resource(path=failure, values=(item,), has_values=True),
+        },
+        observed_at=NOW,
+    )
+    (fault,) = tracker.listed
+    assert not fault.history
+    assert tracker.active_faults == (fault,)
+
+
+async def test_the_coordinator_reads_by_the_family_of_its_gateway(
+    hass: HomeAssistant,
+) -> None:
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from custom_components.bosch_buderus_heating.coordinator import (
+        BoschBuderusDataUpdateCoordinator,
+    )
+    from tests.ha_test_helpers import MockConfigEntry
+
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type="icom"), entry
+    )
+    assert coordinator.faults.family is FaultFamily.ICOM
+    coordinator.faults.process_resources(
+        {"/notifications": _notifications({"ccd": "1", "fc": "3", "act": "X"})}
+    )
+    assert coordinator.faults.history and not coordinator.faults.active
+    await coordinator.async_shutdown()
