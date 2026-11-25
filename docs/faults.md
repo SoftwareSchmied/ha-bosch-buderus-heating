@@ -203,7 +203,37 @@ automation:
 ### Decoding codes
 
 For verified codes, `summary` already contains a short description. Unknown
-codes are shown without an invented explanation. Look them up in the official
+codes are shown without an invented explanation.
+
+Since 0.9.3-beta.7 these codes have a short, independently worded summary
+of their documented meaning, each only on the kind of gateway it belongs to:
+
+- 5061 on every gateway: a critical safety fault of the heat pump (leave the
+  installation room, do not switch electrical devices there, keep vents
+  clear, call a qualified installer). It is always **critical**, whatever its
+  class or display level.
+- Heat pump codes with origin 8 on K30, K40 and iCom gateways: 1018, 5011,
+  5012, 5014, 5017, 5018, 5050, 5051, 5056, 5057, 5059 (flammable gas
+  escaping), 5060 (emergency operation with the electric heater), 5062,
+  5063, 5065, 5068, 5070 (permanent safety shutdown) and 5071.
+- Single-room control on K30, K40 and iCom gateways: 1300–1304, 1311–1314,
+  1321–1324, 1331–1334, 1341–1344 and 1351–1354. These are always warnings;
+  codes between the groups keep their class and get no summary.
+- Room controllers (RRC 2.0), except with display code A84: 1180, 2983, 5103,
+  5135, 5152, 5165, 5453, 5480, 5481, 5485, 5489 and 5514; all but 5489 add
+  "contact a qualified installer if needed".
+- Water softeners: display codes E1 to E10 (expected, untested).
+- Water heaters (WDDW2): the display codes with one meaning on every kind of
+  water heater that uses them: E01 to E05, E07 to E11, E13 to E22, E24, EA2
+  to EA5, A0, A2 to A6, A8, A9, AA, AD, BB, BC, C1 to C3, C5, C7 to C9, CA,
+  CE, CF, E0, E5, E7, E9, EA, EB, ED, EE, EF, F2, F3, F9 and FA (expected,
+  untested). The gateway does
+  not say which kind of water heater it is, so a code with different
+  meanings on different kinds (for example E1 or A1) keeps no summary.
+
+The stage still follows the class (see
+[notification classes](#notification-classes)), except for 5061 and the
+single-room groups. Look them up in the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/),
 which lists possible causes and remedies, or in the troubleshooting chapter of
 your appliance's installation and service manual, which has the complete list.
@@ -212,8 +242,11 @@ The appliance display remains authoritative.
 For a fault with a code that has no verified summary, the fault entities carry
 the attribute `code_search_url` with the link of that search: the fault binary
 sensor, the entries of the fault list sensor and the fault event. The
-attribute is missing for verified codes and for maintenance, warning and
-information messages. The integration keeps no code table of the manufacturer.
+summaries added in 0.9.3-beta.7 (listed above) keep the link as well, also
+for a warning or maintenance message, and so does a warning whose class is
+unknown. The attribute is missing for the earlier verified codes (such as
+6249) and for other maintenance, warning and information messages. The
+integration keeps no code table of the manufacturer.
 
 ## Home Assistant bell notifications
 
@@ -567,8 +600,10 @@ see [fault sources that no longer exist](#fault-sources-that-no-longer-exist).
 Historical failure lists are capability-probed at startup but are not polled
 repeatedly because no history entity currently consumes them.
 
-Known code summaries are short, independently worded, and limited to verified
-cases. Unknown codes remain visible without an invented interpretation. For
+Known code summaries are short and independently worded: for verified cases
+and, since 0.9.3-beta.7, for codes whose meaning is documented (no
+manufacturer wording). Unknown codes remain visible without an invented
+interpretation. For
 detailed service information, use the appliance display and the official
 [Bosch error-code search](https://www.bosch-homecomfort.com/de/de/wohngebaeude/service-und-support/bosch-fehlercode-suche/).
 

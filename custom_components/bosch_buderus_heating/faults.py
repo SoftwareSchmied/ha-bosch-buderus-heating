@@ -18,7 +18,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import rrc
+from . import fault_texts, rrc
 from .const import DOMAIN
 from .i18n import localize
 from .icom_profile import is_icom_device_type
@@ -222,6 +222,11 @@ def fault_family(gateway: Gateway | None) -> FaultFamily:
     if is_water_softener(gateway, {}):
         return FaultFamily.WATER_SOFTENER
     return FaultFamily.HOMECOM
+
+
+# The heating gateways of the HomeCom family and iCom gateways: the single-room
+# control and origin-8 codes apply to them (P01.4).
+_HEATING_FAMILIES = frozenset({FaultFamily.HOMECOM, FaultFamily.ICOM})
 
 
 class FaultTimeSource(StrEnum):
@@ -577,6 +582,10 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
     generic = _KNOWN_SUMMARIES.get((fault.code or "", None))
     if summary := exact or generic:
         return localize(language, summary["de"], summary["en"])
+    if parts := _documented_summary(fault):
+        return fault_texts.HINT_JOIN.join(
+            localize(language, part["de"], part["en"]) for part in parts
+        )
     # SYSTEM-06: a message that is no fault is never called one.
     if fault.severity in _NOTICE_SEVERITIES:
         if fault.class_unknown:
@@ -628,13 +637,53 @@ def fault_code_search_url(fault: ActiveFault) -> str | None:
     """
     if (
         not fault.code
-        or (fault.severity in _NOTICE_SEVERITIES and not fault.class_unknown)
         or (fault.code, fault.subcode.upper() if fault.subcode else None)
         in _KNOWN_SUMMARIES
         or (fault.code, None) in _KNOWN_SUMMARIES
     ):
         return None
+    if _documented_summary(fault):
+        # U-06: a summary of a documented meaning keeps the link.
+        return FAULT_CODE_SEARCH_URL
+    if fault.severity in _NOTICE_SEVERITIES and not fault.class_unknown:
+        return None
     return FAULT_CODE_SEARCH_URL
+
+
+def _documented_summary(fault: ActiveFault) -> tuple[fault_texts.Texts, ...]:
+    """The summary of a documented code under its conditions (P01.3-P01.6).
+
+    Empty without one. 5061 has it on every gateway; the other tables only
+    apply to their kind of gateway (and the origin or display code).
+    """
+    code = fault.code or ""
+    if code == fault_texts.SAFETY_CODE:
+        return (fault_texts.SAFETY,)
+    display = fault_texts.display_code(fault.subcode)
+    family = fault.family
+    if family in _HEATING_FAMILIES:
+        if fault.origin_raw == "8" and (texts := fault_texts.ORIGIN_8.get(code)):
+            return (texts,)
+        if texts := fault_texts.single_room(code):
+            return (texts,)
+    elif family is FaultFamily.ROOM_CONTROLLER:
+        texts = fault_texts.ROOM_CONTROLLER.get(code)
+        if texts is not None and display != RADIO_DISPLAY_CODE:
+            if code in fault_texts.ROOM_CONTROLLER_WITHOUT_HINT:
+                return (texts,)
+            return (texts, fault_texts.INSTALLER_HINT)
+    elif family is not None and (
+        texts := _DISPLAY_CODE_SUMMARIES.get(family, {}).get(display)
+    ):
+        return (texts,)
+    return ()
+
+
+# P01.6: the summaries by display code of a water softener or water heater.
+_DISPLAY_CODE_SUMMARIES: dict[FaultFamily, Mapping[str, fault_texts.Texts]] = {
+    FaultFamily.WATER_SOFTENER: fault_texts.WATER_SOFTENER,
+    FaultFamily.WATER_HEATER: fault_texts.WATER_HEATER,
+}
 
 
 def fault_severity_label(severity: FaultSeverity, language: str | None) -> str:
@@ -1886,6 +1935,12 @@ def _parse_fault_item(
     pointt_class, severity, class_unknown = _classify_notification(
         class_raw, display_level, family=family
     )
+    if code == fault_texts.SAFETY_CODE:
+        # P01.3: always critical, whatever its class or gateway says.
+        pointt_class, severity, class_unknown = "fatal", FaultSeverity.CRITICAL, False
+    elif family in _HEATING_FAMILIES and fault_texts.single_room(code) is not None:
+        # U-04: single-room control reports warnings, whatever their class.
+        severity = FaultSeverity.WARNING
     component_type, component_id = _component_from_path(path)
     occurred_at = _parse_timestamp(data.get("t"), now)
     time_source = (
@@ -2343,6 +2398,12 @@ def _serialize_fault(fault: ActiveFault) -> dict[str, Any]:
             if _whole_number(fault.display_level_raw) is not None
             else {}
         ),
+        # P01.4: the origin chooses some summaries; a short number only.
+        **(
+            {"origin": fault.origin_raw}
+            if _whole_number(fault.origin_raw) is not None
+            else {}
+        ),
     }
 
 
@@ -2377,7 +2438,7 @@ def _restore_fault(value: object) -> ActiveFault | None:
         pointt_class_raw=None,
         component_type=_stored_optional_string(value.get("component_type")),
         component_id=None,
-        origin_raw=None,
+        origin_raw=_stored_level(value.get("origin")),
         occurrence_id=None,
         occurred_at=occurred,
         first_seen_at=first_seen,

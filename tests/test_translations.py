@@ -13,6 +13,7 @@ import pytest
 from custom_components.bosch_buderus_heating import (
     connection_status,
     control_presentation,
+    fault_texts,
     faults,
     i18n,
     local_only,
@@ -134,6 +135,7 @@ def code_texts() -> dict[str, str]:
         for table in (faults._KNOWN_SUMMARIES, faults._SEVERITY_LABELS)
         for texts in table.values()
     )
+    pairs.extend(fault_texts.texts())
     pairs.extend(
         (item.name_de, item.name_en) for item in water_softener.SOFTENER_CAPABILITIES
     )
@@ -564,6 +566,7 @@ def test_fault_texts_in_a_new_language() -> None:
     object.__setattr__(fault, "subcode", None)
     object.__setattr__(fault, "severity", faults.FaultSeverity.UNKNOWN)
     object.__setattr__(fault, "class_unknown", False)
+    object.__setattr__(fault, "family", None)
     unknown = i18n.CATALOGS["da"]["Unknown fault (code {code})"]
     assert faults.fault_summary(fault, "da") == unknown.format(code="4711")
     object.__setattr__(fault, "severity", faults.FaultSeverity.MAINTENANCE)
