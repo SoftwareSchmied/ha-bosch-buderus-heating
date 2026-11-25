@@ -234,6 +234,21 @@ def away_active(resource: Resource | None) -> bool | None:
     return isinstance(value, str) and value.strip().lower() in _ACTIVE
 
 
+def zone_unreachable(root: str, readings: Mapping[str, Resource]) -> bool:
+    """Whether the zone reports a zone or communication error (F-08, ZONE-05).
+
+    ``readings`` are the current readings; without a status reading the zone
+    counts as reachable.
+    """
+    status = readings.get(f"{root}/{STATUS}")
+    return (
+        status is not None
+        and status.has_value
+        and isinstance(status.value, str)
+        and status.value in UNREACHABLE_STATUS
+    )
+
+
 def zone_lock(
     root: str, readings: Mapping[str, Resource], *, setpoint: bool
 ) -> str | None:
@@ -246,13 +261,7 @@ def zone_lock(
     readings do not matter: a lock that is shown is kept (expected,
     untested).
     """
-    status = readings.get(f"{root}/{STATUS}")
-    if (
-        status is not None
-        and status.has_value
-        and isinstance(status.value, str)
-        and status.value in UNREACHABLE_STATUS
-    ):
+    if zone_unreachable(root, readings):
         return "unreachable"
     if function_icon(readings.get(ZONE_LIST), root) == FUNCTION_STANDBY:
         return "standby"
