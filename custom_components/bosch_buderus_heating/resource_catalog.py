@@ -1587,6 +1587,14 @@ _SLOW_SETTLED_PATHS = frozenset(
 _FAST_HEAT_SOURCE_PATTERN = re.compile(
     r"/heatSources/(?:passiveCooling/inflowTemp|hs[^/]+/(?:actualPower|defrostActive|powerPercentage|brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)))"
 )
+# P03.5 (F-06): live values read every minute, also when reported writable:
+# the active heat source of a hybrid system, the fan level, air quality and
+# humidity of a ventilation zone, and an active power limitation.
+_FAST_LIVE_PATTERN = re.compile(
+    r"/heatSources/hybrid/activeHeatSource"
+    r"|/ventilation/[^/]+/(?:exhaustFanLevel|maxIndoorAirQuality|maxRelativeHumidity)"
+    r"|/system/powerLimitation/active"
+)
 
 
 def poll_group(resource: Resource, *, rrc_plant: bool = False) -> PollGroup:
@@ -1725,6 +1733,8 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
     }:
         return PollGroup.FAST
     if _FAST_HEAT_SOURCE_PATTERN.fullmatch(resource.path):
+        return PollGroup.FAST
+    if _FAST_LIVE_PATTERN.fullmatch(resource.path):
         return PollGroup.FAST
     tail = resource.path.rsplit("/", 1)[-1].lower()
     if tail in _STATIC_TOKENS:

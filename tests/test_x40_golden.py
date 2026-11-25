@@ -420,7 +420,22 @@ class GoldenException:
     why: str
 
 
-NAMED_EXCEPTIONS: tuple[GoldenException, ...] = ()
+NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
+    # P03.5 (F-06): an active power limitation is read every minute; on the
+    # K40 it moves from a spread slow batch into the fast batch. The full fast
+    # batch moves the manual room setpoint into the next one, and the spreading
+    # fills the free place with the outdoor temperature source.
+    GoldenException(
+        "P03.5",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (
+            Allow("requests", r"/system/powerLimitation/active"),
+            Allow("requests", r"/system/sensors/temperatures/outdoorTemperatureSource"),
+            Allow("requests", r"/heatingCircuits/hc1/manualRoomSetpoint"),
+        ),
+        "Live values in the fast batch.",
+    ),
+)
 
 # ------------------------------------------------- Home Assistant versions
 # The golden files are recorded on Home Assistant 2026.11. Older versions down

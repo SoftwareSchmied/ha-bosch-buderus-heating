@@ -287,6 +287,17 @@ moves its control back to the control group within seconds, without a restart;
 a cloud value older than the control interval is then read at once. A reading
 that is also shown from the local access keeps the slower of the two rates.
 
+Since 0.9.3-beta.7 five live values are operating values even when the system
+reports them as writable: the active heat source of a hybrid system
+(`/heatSources/hybrid/activeHeatSource`), the fan level, air quality and
+humidity of a ventilation zone (`exhaustFanLevel`, `maxIndoorAirQuality`,
+`maxRelativeHumidity`) and an active power limitation
+(`/system/powerLimitation/active`). They are read every minute (every two
+minutes in the cloud-friendly profile) instead of every 15 or 30 minutes,
+usually in the batch that is sent anyway. The power limitation reminder stays
+a slow value, the room controller contracts keep their own groups, and a value
+shown from the local access keeps the slower rate of that access.
+
 The firmware update list of a cloud gateway is one extra request about ten
 minutes after the start and then every six hours, at most four a day per
 gateway; a gateway the list refuses or does not name is read once a day. It is
