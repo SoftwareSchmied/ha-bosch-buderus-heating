@@ -434,6 +434,15 @@
           "week_view": "Wochenansicht"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Zeitprogramm ändern",
+        "description": "**{program}**\n\n{week}\n\nHöchstens {per_day} Schaltpunkte pro Tag und {total} pro Woche, Uhrzeiten in Schritten von {raster} Minuten. Jeder Schaltpunkt gilt bis zum nächsten; die Zeiten gelten jede Woche in der Ortszeit der Heizungsanlage. Mit * markierte Tage haben noch nicht gespeicherte Änderungen. Vor dem letzten Schritt wird nichts gesendet.\n\nDas Warmwasserprogramm wirkt nur, solange die Warmwasser-Betriebsart auf Auto steht.\n\nDieses Programm ist nicht das aktive Programm des Warmwasserkreises. Änderungen wirken erst, wenn es ausgewählt ist.",
+        "data": {
+          "action": "Nächster Schritt",
+          "day": "Wochentag",
+          "week_view": "Wochenansicht"
+        }
+      },
       "switch_program_week_read_only": {
         "title": "Zeitprogramm ansehen",
         "description": "**{program}**\n\n{week}\n\nDieses Zeitprogramm wird hier nur angezeigt, nicht geändert: {reason}. Weiter führt zurück zur Liste.",

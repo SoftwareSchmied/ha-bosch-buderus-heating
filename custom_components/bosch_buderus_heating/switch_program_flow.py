@@ -304,7 +304,15 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 if read_only is not None:
                     hint = "read_only"
                 elif kind == "dhw":
-                    hint = "dhw"
+                    # P06.7: where the circuit reports its active program.
+                    active = readings.get(f"{circuit}/activeSwitchProgram")
+                    hint = (
+                        "dhw_inactive"
+                        if active is not None
+                        and isinstance(active.value, str)
+                        and active.value != letter
+                        else "dhw"
+                    )
                 elif kind == "heating":
                     active = readings.get(f"{circuit}/activeSwitchProgram")
                     hint = (
@@ -684,6 +692,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         )
         step_id = {
             "dhw": "switch_program_week_dhw",
+            "dhw_inactive": "switch_program_week_dhw_inactive",
             "inactive": "switch_program_week_inactive",
             "rrc_dhw": "switch_program_week_rrc_dhw",
             "aircon": "switch_program_week_aircon",
@@ -881,6 +890,11 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         return await self.async_step_switch_program_week(user_input)
 
     async def async_step_switch_program_week_dhw(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_switch_program_week(user_input)
+
+    async def async_step_switch_program_week_dhw_inactive(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_switch_program_week(user_input)

@@ -2,6 +2,9 @@
 
 P06.1: every further value the gateway allows (such as ``HP_OPTIMIZED``, no
 time program) is an option as well, in lower case.
+
+P06.7: a hot water circuit that reports its active program gets the same
+selection, disabled by default; its programs have no names.
 """
 
 from __future__ import annotations
@@ -27,6 +30,7 @@ from .switch_program_selection import (
     ACTIVE_SWITCH_PROGRAM_POLICY,
     PROGRAMS,
     is_active_program_path,
+    is_dhw_selection,
     is_program,
     name_path,
     offered_programs,
@@ -66,6 +70,8 @@ def descriptions(
             resource_path=path,
             translation_key="active_switch_program",
             entity_category=EntityCategory.CONFIG,
+            # P06.7: not seen on a real installation yet.
+            entity_registry_enabled_default=not is_dhw_selection(path),
         )
         for path, resource in resources.items()
         if is_active_program_path(path) and _offered(resource, resources, context)
@@ -109,6 +115,7 @@ class SwitchProgramSelect(
             item
             for program in PROGRAMS
             for item in (program_path(path, program), name_path(path, program))
+            if item is not None
         )
 
     def _readings(self) -> dict[str, Resource]:
@@ -152,7 +159,8 @@ class SwitchProgramSelect(
             _option(program): name
             for program in self._programs()
             if program in PROGRAMS
-            and (name := program_name(readings.get(name_path(path, program))))
+            and (named := name_path(path, program)) is not None
+            and (name := program_name(readings.get(named)))
         }
         current = self.current_option
         return {

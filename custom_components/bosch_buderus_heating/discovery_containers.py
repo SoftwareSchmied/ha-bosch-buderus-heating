@@ -121,6 +121,8 @@ _KNOWN_CHILDREN: dict[str, tuple[str, ...]] = {
         "/switchPrograms/A",
         "/switchPrograms/B",
         "/switchPrograms/program1",
+        # P06.7: the active hot water program, where the gateway reports it.
+        "/activeSwitchProgram",
         "/sensor",
         "/recirculation",
     ),

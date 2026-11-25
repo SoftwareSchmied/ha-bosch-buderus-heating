@@ -651,6 +651,12 @@ _DHW_CIRCUIT_OPTIONAL_SUFFIXES = (
     "/waterTotalConsumption",
 )
 
+# P06.7: an iCom gateway's active hot water program, read once per hot
+# water circuit also where the circuit does not list it (like the app); an
+# answer without it (404) is noted and not asked again until the next search.
+# Other gateways only read it where it is listed.
+_ICOM_DHW_CIRCUIT_SUFFIXES = ("/activeSwitchProgram",)
+
 _HEAT_SOURCE_OPTIONAL_SUFFIXES = (
     "/actualPower",
     "/brineCircuit/collectorInflowTemp",
@@ -881,7 +887,10 @@ async def _async_discover(
     softener_profile = is_water_softener(gateway, discovered)
     if softener_profile:
         probes.deactivate("water_softener")
-    if is_icom_gateway(gateway):
+    icom_gateway = is_icom_gateway(gateway)
+    # P06.7: path -> depth of the reads planned for after every other path.
+    icom_dhw_reads: dict[str, int] = {}
+    if icom_gateway:
         probes.deactivate("icom")
     if rediscovery:
         probes.deactivate("search_for_missing_parts")
@@ -1045,6 +1054,15 @@ async def _async_discover(
         nonlocal probe_phase
         if any(queues[:-1]):
             return False
+        # P06.7: the iCom hot water reads not planned or read meanwhile.
+        pending = {
+            path: depth
+            for path, depth in icom_dhw_reads.items()
+            if path not in report.paths
+        }
+        icom_dhw_reads.clear()
+        for path, depth in pending.items():
+            schedule(path, depth, DiscoveryPathSource.OPTIONAL)
         try:
             new = probes.plan(report.paths.__contains__)
             over_limit = probes.over_limit
@@ -1175,6 +1193,16 @@ async def _async_discover(
         if rrc_profile:
             for child in rrc_contracts.optional_children(path):
                 schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
+        if (
+            icom_gateway
+            and not rediscovery
+            and _DHW_CIRCUIT_PATH.fullmatch(path)
+            and path != "/dhwCircuits/list"
+        ):
+            # P06.7: read after every other path (like the targeted reads),
+            # so it never takes the place of another read.
+            for suffix in _ICOM_DHW_CIRCUIT_SUFFIXES:
+                icom_dhw_reads.setdefault(f"{path}{suffix}", depth + 1)
         for fallback in _optional_children(path):
             if (
                 softener_profile

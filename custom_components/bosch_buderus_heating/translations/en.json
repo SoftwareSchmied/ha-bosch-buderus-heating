@@ -434,6 +434,15 @@
           "week_view": "Weekly view"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Change schedule",
+        "description": "**{program}**\n\n{week}\n\nAt most {per_day} switch points per day and {total} per week, times in steps of {raster} minutes. Each switch point applies until the next one; the times repeat weekly in the heating system's local time. Days marked with * have changes that are not saved yet. Nothing is sent before the last step.\n\nThe hot water schedule applies only while the hot water operation mode is Auto.\n\nThis schedule is not the active one of the hot water circuit. Changes take effect once it is selected.",
+        "data": {
+          "action": "Next step",
+          "day": "Weekday",
+          "week_view": "Weekly view"
+        }
+      },
       "switch_program_week_read_only": {
         "title": "View schedule",
         "description": "**{program}**\n\n{week}\n\nThis schedule is only shown here, not changed: {reason}. Continue to go back to the list.",
