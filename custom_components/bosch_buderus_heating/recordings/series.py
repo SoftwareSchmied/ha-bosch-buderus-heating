@@ -38,6 +38,8 @@ class Quantity(StrEnum):
     DURATION = "duration"
     TEMPERATURE = "temperature"
     VOLUME = "volume"
+    # Gas by its volume (m³), as a water heater may count it.
+    GAS = "gas"
 
 
 # Each kind of value at the end of an energy path: its slug and quantity.
@@ -54,6 +56,9 @@ _KINDS: Final[dict[str, tuple[str, Quantity]]] = {
     "workingTime": ("working_time", Quantity.DURATION),
 }
 MODES: Final = ("total", "ch", "dhw", "cooling", "pool", "ventilation")
+# Cubic metres per cubic foot, litres per US gallon.
+_CUBIC_FOOT: Final = 0.028316846592
+_US_GALLON: Final = 3.785411784
 # The factor of each canonical duration to hours.
 _HOURS: Final[dict[str, float]] = {"s": 1 / 3600, "min": 1 / 60, "h": 1.0, "d": 24.0}
 # Units each quantity accepts, with the factor to the unit kept here
@@ -75,6 +80,12 @@ UNITS: Final[dict[Quantity, dict[str | None, float]]] = {
         unit: 1.0 for unit, name in TEMPERATURE_UNITS.items() if name == "°C"
     },
     Quantity.VOLUME: {"l": 1.0, "L": 1.0, "m3": 1000.0, "m³": 1000.0},
+    Quantity.GAS: {
+        "m3": 1.0,
+        "m³": 1.0,
+        "ft3": _CUBIC_FOOT,
+        "ft³": _CUBIC_FOOT,
+    },
 }
 UNIT_OF: Final[dict[Quantity, str | None]] = {
     Quantity.ENERGY: "kWh",
@@ -82,6 +93,7 @@ UNIT_OF: Final[dict[Quantity, str | None]] = {
     Quantity.DURATION: "h",
     Quantity.TEMPERATURE: "°C",
     Quantity.VOLUME: "L",
+    Quantity.GAS: "m³",
 }
 # The energy paths the cloud answers in its ``interval`` form, read hourly
 # only when there is no local access: heat, compressor and heater per total,
@@ -127,6 +139,11 @@ class Series:
     # Samples of the mean power that may come in W behind an iCom gateway
     # (the solar yield): W is taken as well, as a thousandth of kW.
     watt: bool = False
+    # An answer without a unit is not taken (its scale or kind is unknown).
+    unit_required: bool = False
+    # The series this one stands in for under the same path, in another
+    # kind of unit (the gas of a water heater by volume instead of energy).
+    variant_of: str | None = None
 
     @property
     def mean(self) -> bool:
@@ -216,7 +233,64 @@ SOLAR_YIELD: Final = Series(
     cloud_only=True,
     requires=REQUIRES_ICOM,
     watt=True,
+    unit_required=True,
 )
+# A WDDW2 water heater (``gating.wddw2_plant``): its electricity, its gas
+# (energy or volume, as the first answer taken names it) and its hot water.
+REQUIRES_WDDW2: Final = "wddw2"
+WDDW2_GAS: Final = "hs1_sensor_gas"
+WDDW2_GAS_VOLUME: Final = "hs1_sensor_gas_volume"
+WDDW2_WATER: Final = "dhw1_sensor_water"
+_WDDW2_GAS_PATH: Final = "/recordings/heatSources/hs1/sensor/gas"
+WDDW2_SERIES: Final = (
+    Series(
+        "hs1_sensor_electricity",
+        "/recordings/heatSources/hs1/sensor/electricity",
+        None,
+        "sensor_electricity",
+        Quantity.ENERGY,
+        cloud_only=True,
+        requires=REQUIRES_WDDW2,
+    ),
+    Series(
+        WDDW2_GAS,
+        _WDDW2_GAS_PATH,
+        None,
+        "sensor_gas",
+        Quantity.ENERGY,
+        cloud_only=True,
+        requires=REQUIRES_WDDW2,
+        unit_required=True,
+    ),
+    Series(
+        WDDW2_GAS_VOLUME,
+        _WDDW2_GAS_PATH,
+        None,
+        "sensor_gas",
+        Quantity.GAS,
+        cloud_only=True,
+        requires=REQUIRES_WDDW2,
+        unit_required=True,
+        variant_of=WDDW2_GAS,
+    ),
+    Series(
+        WDDW2_WATER,
+        "/recordings/dhwCircuits/dhw1/sensor/water",
+        None,
+        "sensor_water",
+        Quantity.VOLUME,
+        cloud_only=True,
+        requires=REQUIRES_WDDW2,
+    ),
+)
+# Further spellings a series takes besides those of its quantity.
+_SERIES_UNITS: Final[dict[str, dict[str, float]]] = {
+    WDDW2_WATER: {
+        "gal": _US_GALLON,
+        "gal (US)": _US_GALLON,
+        "US gal": _US_GALLON,
+    },
+}
 CLOUD_ONLY: Final = (
     Series(
         "water",
@@ -268,6 +342,7 @@ CLOUD_ONLY: Final = (
     ),
     *ICOM_HEAT_PUMP_SERIES,
     SOLAR_YIELD,
+    *WDDW2_SERIES,
 )
 # A hybrid system's heat pump keeps recordings of its own under its heat
 # source: heat and compressor per total, heating and hot water (it has no
@@ -345,8 +420,17 @@ def _circuit_series() -> tuple[Series, ...]:
 
 CIRCUIT_SERIES: Final = _circuit_series()
 ALL_SERIES: Final = (*SERIES, *CLOUD_ONLY, *HEAT_SOURCE_SERIES, *CIRCUIT_SERIES)
-BY_PATH: Final = {item.path: item for item in ALL_SERIES}
+# A variant shares its path; the path names the series it stands in for.
+BY_PATH: Final = {item.path: item for item in ALL_SERIES if item.variant_of is None}
 BY_KEY: Final = {item.key: item for item in ALL_SERIES}
+
+
+def gas_series(unit: object) -> Series:
+    """The variant of a WDDW2's gas series an answer in ``unit`` belongs to:
+    by volume for m³ or ft³, else by energy."""
+    if isinstance(unit, str) and unit.strip() in UNITS[Quantity.GAS]:
+        return BY_KEY[WDDW2_GAS_VOLUME]
+    return BY_KEY[WDDW2_GAS]
 
 
 def reading_path(series: Series) -> str:
@@ -421,9 +505,11 @@ def mean_samples(series: Series, *, icom: bool = False) -> bool:
 
 def unit_assumed(series: Series, unit: object) -> bool:
     """An energy answer without a unit, taken as kWh (``unit_factor``); never
-    a series that may come in W (``watt``)."""
+    a series that needs its unit (``unit_required``)."""
     return (
-        series.quantity is Quantity.ENERGY and not series.watt and unit_missing(unit)
+        series.quantity is Quantity.ENERGY
+        and not series.unit_required
+        and unit_missing(unit)
     )
 
 
@@ -434,12 +520,15 @@ def series_unit_factor(
     does not take. ``icom``: the answer comes from an iCom gateway, whose
     energy series are samples of the mean power (kW is taken as well); never
     for a K30, K40 or other gateway."""
-    if series.watt:
-        # W or kW only as reported: without a unit the scale is unknown.
-        if unit_missing(unit):
-            return None
-        if icom and isinstance(unit, str) and unit.strip().casefold() in _WATT:
+    if series.unit_required and unit_missing(unit):
+        # Without a unit the scale (W or kW) or the kind is unknown.
+        return None
+    if series.watt and icom and isinstance(unit, str):
+        if unit.strip().casefold() in _WATT:
             return 0.001
+    extra = _SERIES_UNITS.get(series.key)
+    if extra is not None and isinstance(unit, str) and unit.strip() in extra:
+        return extra[unit.strip()]
     return unit_factor(
         series.quantity, unit, mean_power=icom and mean_samples(series, icom=icom)
     )

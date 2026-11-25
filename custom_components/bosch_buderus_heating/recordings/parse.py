@@ -55,6 +55,8 @@ MAX_KWH_PER_HOUR_BOILER: Final = 500.0
 MAX_STARTS_PER_HOUR: Final = 60.0
 # A softener's water per hour, litres (a household line, far above any use).
 MAX_LITRES_PER_HOUR: Final = 10000.0
+# A water heater's gas per hour, m³ (far above a household appliance).
+MAX_GAS_M3_PER_HOUR: Final = 20.0
 # Readings outside this range are no outdoor or supply temperature.
 TEMPERATURE_RANGE: Final = (-60.0, 110.0)
 # Nothing recorded before this day can be a real value (a wrong clock).
@@ -170,7 +172,7 @@ def count_fits(
     without data (``c`` 0), a mean (temperature), a volume and a month are
     not judged.
     """
-    if c == 0 or quantity in (Quantity.TEMPERATURE, Quantity.VOLUME):
+    if c == 0 or quantity in (Quantity.TEMPERATURE, Quantity.VOLUME, Quantity.GAS):
         return True
     if rate is Rate.HOUR:
         return c == 1
@@ -596,5 +598,6 @@ def rejection(
         Quantity.COUNT: MAX_STARTS_PER_HOUR,
         Quantity.DURATION: 1.01,
         Quantity.VOLUME: MAX_LITRES_PER_HOUR,
+        Quantity.GAS: MAX_GAS_M3_PER_HOUR,
     }[series.quantity]
     return "implausible" if sample.y > limit * hours else None
