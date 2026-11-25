@@ -6,7 +6,9 @@ from datetime import UTC, datetime
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock
 
+import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
@@ -25,6 +27,13 @@ from custom_components.bosch_buderus_heating.switch import (
     build_switch_descriptions,
 )
 from tests.ha_test_helpers import MockConfigEntry
+from tests.helpers.write_contract import (
+    DEVIATING,
+    REFUSED_STATUSES,
+    ContractGateway,
+    contract_coordinator,
+)
+from tests.test_heating_controls import flow
 
 PATH = "/dhwCircuits/dhw1/charge"
 
@@ -155,3 +164,169 @@ async def test_platform_adds_switches(hass: HomeAssistant) -> None:
 
     assert len(added) == 1
     assert entity.coordinator._unsub_refresh is None
+
+
+# P09.3: a combination boiler starts extra hot water with one hour.
+DURATION = "/dhwCircuits/dhw1/chargeDuration"
+KIND = "/dhwCircuits/dhw1/dhwType"
+
+
+def _duration(
+    value: float = 30, minimum: float = 15, maximum: float = 240, *, writable=True
+) -> Resource:
+    return Resource(
+        path=DURATION,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="floatValue",
+            unit="mins",
+            minimum=minimum,
+            maximum=maximum,
+            writable=writable,
+        ),
+    )
+
+
+def _kind(value: str) -> Resource:
+    return Resource(
+        path=KIND,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue"),
+    )
+
+
+def _charge_switch(hass: HomeAssistant, *extra: Resource):
+    gateway = ContractGateway(_resource(), *extra)
+    coordinator = contract_coordinator(hass, gateway)
+    (description,) = (
+        item
+        for item in build_switch_descriptions(gateway.state)
+        if item.resource_path == PATH
+    )
+    switch = BoschBuderusSwitch(coordinator, description)
+    switch.hass = hass
+    return gateway, coordinator, switch
+
+
+def _sent(gateway: ContractGateway) -> list[tuple[str, object]]:
+    return [(item.path, item.value) for item in gateway.sent]
+
+
+async def test_a_combination_boiler_sets_one_hour_before_the_start(
+    hass: HomeAssistant,
+) -> None:
+    gateway, coordinator, switch = _charge_switch(hass, _kind("COMBI"), _duration())
+    await switch.async_turn_on()
+    assert _sent(gateway) == [(DURATION, 60.0), (PATH, "start")]
+    # Each write read back on its own.
+    assert gateway.read_back_count(DURATION) >= 1
+    assert gateway.read_back_count(PATH) >= 1
+    assert coordinator.data[DURATION].resource.value == 60
+    assert coordinator.data[PATH].resource.value == "start"
+    # Switching off is unchanged.
+    await switch.async_turn_off()
+    assert _sent(gateway)[-1] == (PATH, "stop")
+    assert gateway.write_count("PUT", DURATION) == 1
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        # No duration, one not writable, 60 outside its limits.
+        (_kind("COMBI"),),
+        (_kind("COMBI"), _duration(writable=False)),
+        (_kind("COMBI"), _duration(90, minimum=90, maximum=240)),
+        (_kind("COMBI"), _duration(15, minimum=15, maximum=45)),
+        # A cylinder, a layered cylinder, a storage combination boiler, no
+        # type, and another spelling (the type is compared exactly).
+        (_kind("CYL"), _duration()),
+        (_kind("SLS"), _duration()),
+        (_kind("STORAGE_COMBI"), _duration()),
+        (_kind("combi"), _duration()),
+        (_duration(),),
+    ],
+)
+async def test_otherwise_only_the_start_is_written(hass: HomeAssistant, extra) -> None:
+    gateway, _coordinator, switch = _charge_switch(hass, *extra)
+    await switch.async_turn_on()
+    assert _sent(gateway) == [(PATH, "start")]
+
+
+async def test_a_duration_already_at_one_hour_is_not_written_again(
+    hass: HomeAssistant,
+) -> None:
+    gateway, _coordinator, switch = _charge_switch(hass, _kind("COMBI"), _duration(60))
+    await switch.async_turn_on()
+    assert _sent(gateway) == [(PATH, "start")]
+
+
+@pytest.mark.parametrize("status", REFUSED_STATUSES)
+async def test_a_refused_duration_starts_nothing(hass: HomeAssistant, status) -> None:
+    gateway, coordinator, switch = _charge_switch(hass, _kind("COMBI"), _duration())
+    gateway.fail_next_write(status, path=DURATION)
+    with pytest.raises(HomeAssistantError):
+        await switch.async_turn_on()
+    assert _sent(gateway) == [(DURATION, 60.0)]
+    assert gateway.read_back_count() == 0
+    assert coordinator.data[PATH].resource.value == "stop"
+
+
+async def test_an_unconfirmed_duration_starts_nothing(hass: HomeAssistant) -> None:
+    gateway, _coordinator, switch = _charge_switch(hass, _kind("COMBI"), _duration())
+    # The gateway keeps showing the duration from before.
+    gateway.read_back(DEVIATING)
+    with pytest.raises(HomeAssistantError) as failure:
+        await switch.async_turn_on()
+    assert failure.value.translation_key == "write_not_confirmed"
+    assert _sent(gateway) == [(DURATION, 60.0)]
+    assert gateway.write_count("PUT", PATH) == 0
+
+
+async def test_the_dialog_sets_one_hour_before_the_start(hass: HomeAssistant) -> None:
+    options, coordinator, _, _ = await flow(hass)
+    for resource in (_resource(), _kind("COMBI"), _duration()):
+        coordinator.resources[resource.path] = resource
+        coordinator.data[resource.path] = ResourceSnapshot(
+            resource, True, datetime.now(UTC)
+        )
+    service = coordinator._write_service
+    order: list[tuple[str, object]] = []
+    service.async_write_number.side_effect = _recorded(
+        order, service.async_write_number.side_effect
+    )
+    service.async_write_enum.side_effect = _recorded(
+        order, service.async_write_enum.side_effect
+    )
+    options._control_displayed = None
+    await options.async_step_operate()
+    result = await options.async_step_operate(
+        {"controls": {"changes": {PATH: "start"}, "active": "hot_water"}}
+    )
+    assert not result.get("errors")
+    assert order == [(DURATION, 60.0), (PATH, "start")]
+    # A duration entered with the switch is written as entered.
+    order.clear()
+    coordinator.data[PATH] = ResourceSnapshot(_resource(), True, datetime.now(UTC))
+    coordinator.data[DURATION] = ResourceSnapshot(_duration(), True, datetime.now(UTC))
+    options._control_displayed = None
+    await options.async_step_operate()
+    result = await options.async_step_operate(
+        {
+            "controls": {
+                "changes": {PATH: "start", DURATION: 45},
+                "active": "hot_water",
+            }
+        }
+    )
+    assert not result.get("errors")
+    assert order == [(DURATION, 45), (PATH, "start")]
+
+
+def _recorded(order: list[tuple[str, object]], write):
+    async def recorded(gateway, resource, value, policy, **kwargs):
+        order.append((resource.path, value))
+        return await write(gateway, resource, value, policy, **kwargs)
+
+    return recorded

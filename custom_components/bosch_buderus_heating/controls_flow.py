@@ -23,6 +23,7 @@ from .const import DOMAIN
 from .control import pause_end_text
 from .control_presentation import control_category, control_icon, control_label
 from .coordinator import BoschBuderusDataUpdateCoordinator
+from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_resources import fresh_resource
 from .entry_sources import pointt_coordinators
 from .enum_translation import enum_value_to_ha
@@ -53,6 +54,7 @@ from .rrc_contract_circuit import (
 from .switch_program_selection import is_active_program_path
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .writes import (
+    CHARGE_DURATION_POLICY,
     ContractRejected,
     ControlContext,
     ControlLocked,
@@ -516,6 +518,8 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     # Each write is individually confirmed; the appliance API
                     # has no multi-setting commit.
                     shown_before = self._control_displayed
+                    # P09.3: the paths of the draft as entered.
+                    entered = frozenset(draft)
                     for path in sorted(
                         draft,
                         key=lambda item: _write_order(
@@ -537,6 +541,19 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                             stopped = path
                             break
                         try:
+                            lead = combi_duration(coordinator, path, value)
+                            if lead is not None and lead.path not in entered:
+                                # P09.3: a combination boiler starts extra hot
+                                # water with one hour, set first; the start
+                                # follows only once it is confirmed.
+                                led = await coordinator.async_write_control(
+                                    lead.path,
+                                    COMBI_DURATION,
+                                    CHARGE_DURATION_POLICY,
+                                    fresh=(lead,),
+                                )
+                                if lead.path in self._control_displayed:
+                                    self._control_displayed[lead.path] = led
                             confirmed = await coordinator.async_write_control(
                                 path,
                                 value,
