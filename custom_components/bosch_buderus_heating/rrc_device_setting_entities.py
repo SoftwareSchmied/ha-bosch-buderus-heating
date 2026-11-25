@@ -7,8 +7,8 @@ platform listed in ``TRACKERS`` once per coordinator; see
 The child lock and the read-only valve readings are generic entities of the
 contract (``rrc_contract_devices``). This module adds what the generic
 platforms cannot show: the temperature offset only while the device uses
-it, the open window sensitivity as the levels its limits allow, and the
-valve problem.
+it, the open window sensitivity as the levels its limits allow, the
+valve problem and the valve calibration (P12.1).
 Every entity sits on its radio device (E07); the controller's own settings
 on the controller. Writes go through the shared write path (metadata
 checks, one PUT, read-back); everything is expected, untested on hardware.
@@ -16,34 +16,51 @@ checks, one PUT, read-back); everything is expected, untested on hardware.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Mapping
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.components.number import NumberMode
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
 from homeassistant.const import EntityCategory, Platform, UnitOfTemperature
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from . import rrc, rrc_contracts, rrc_devices
+from .const import DOMAIN
 from .control import async_set_control, track_rrc_entities
 from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
 from .held_readings import cloud_usable, held_snapshot
+from .i18n import localize
 from .number import BoschBuderusNumber, BoschBuderusNumberEntityDescription
 from .number_temperature import temperature_device_class
 from .platform_scope import DiscoveryLifecycle
-from .pointt import Resource
+from .pointt import (
+    PointTError,
+    RateLimited,
+    RequestTimeout,
+    Resource,
+    ServiceUnavailable,
+    WriteValidationError,
+    refusal_from,
+)
 from .rrc_contract_devices import OFFSET_POLICY, SENSITIVITY_POLICY
 from .rrc_device_settings import (
+    CALIBRATION_INTERVAL,
+    CALIBRATION_READS,
+    CALIBRATION_VALUE,
     MIN_SENSITIVITY_OPTIONS,
     OFFSET,
     SENSITIVITY,
@@ -51,14 +68,21 @@ from .rrc_device_settings import (
     STATUS,
     SUBFOLDERS,
     VALVE,
+    VALVE_CALIBRATION,
+    calibration_step,
+    calibration_writable,
     offered,
     resource_sensitivity_options,
     sensitivity_level,
     split,
+    valve_states,
     valve_status,
 )
+from .rrc_event_calendar import async_run_rrc_write
 from .rrc_platforms import Tracker
+from .rrc_write import never_sent
 from .sensor import _semantic_key
+from .write_window import ensure_send_window
 from .writes import ControlContext, assess_control, context_of
 
 if TYPE_CHECKING:
@@ -445,9 +469,256 @@ def track_valve_problems(
     )
 
 
+# ---------------------------------------------------- valve calibration
+
+# P12.1: the outcomes of a press, shown as the attribute calibration_result.
+RESULT_RUNNING: Final = "running"
+RESULT_CONFIRMED: Final = "confirmed"
+RESULT_PROBLEM: Final = "problem"
+RESULT_NOT_CONFIRMED: Final = "sent_not_confirmed"
+# The wait between the status reads; tests replace it.
+_sleep = asyncio.sleep
+
+
+@dataclass(frozen=True, kw_only=True)
+class CalibrationDescription(ButtonEntityDescription):
+    """The calibration trigger of one listed radiator thermostat."""
+
+    resource_path: str
+    status_path: str
+
+
+class ValveCalibrationButton(
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], ButtonEntity
+):
+    """P12.1: start the calibration of a valve; disabled by default.
+
+    A press reads the trigger and the valve status again, then sends "true"
+    exactly once. The trigger has no state that shows the change, so the
+    valve status is read every 10 seconds, at most six times, in the
+    background: the attribute ``calibration_result`` becomes ``confirmed``
+    (the valve adapts, moves to its start position or newly reports a
+    successful adaption), ``problem`` (a new valve problem) or
+    ``sent_not_confirmed`` (nothing of that within one minute, or no status
+    to read). A second press while the status is still read is refused
+    unsent. Expected, untested on hardware.
+    """
+
+    _attr_has_entity_name = True
+    entity_description: CalibrationDescription
+
+    def __init__(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        description: CalibrationDescription,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self.resource_path = description.resource_path
+        # The reading is the contract's "Valve calibration"; the button
+        # names the action.
+        self._attr_name = control_name(
+            coordinator,
+            description.resource_path,
+            localize(
+                coordinator.hass.config.language,
+                "Ventil kalibrieren",
+                "Calibrate valve",
+            ),
+            contract=True,
+        )
+        self._attr_unique_id = (
+            f"{coordinator.gateway.gateway_id}:{description.key}:control"
+        )
+        self._result: str | None = None
+        self._finished_at: str | None = None
+        self._task: asyncio.Task[None] | None = None
+
+    @property
+    def available(self) -> bool:
+        resource = _fresh(self.coordinator, self.resource_path)
+        return (
+            cloud_usable(self.coordinator)
+            and calibration_writable(resource)
+            and _listed(_displayed_list(self.coordinator), self.resource_path)
+        )
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, Any]:
+        return {
+            "calibration_result": self._result,
+            "calibration_finished_at": self._finished_at,
+        }
+
+    @property
+    def running(self) -> bool:
+        return self._task is not None and not self._task.done()
+
+    async def async_press(self) -> None:
+        if self.running:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="rrc_valve_calibration_running",
+            )
+        coordinator = self.coordinator
+        gateway_id = coordinator.gateway.gateway_id
+        path = self.resource_path
+        status_path = self.entity_description.status_path
+        before: list[frozenset[str] | None] = []
+        sent: list[bool] = []
+
+        async def operation() -> tuple[Resource, ...]:
+            current = await coordinator.client.get_resource(gateway_id, path)
+            if not calibration_writable(current) or current.path != path:
+                raise WriteValidationError("The valve calibration is not offered")
+            status = await self._read_status(status_path)
+            before.append(valve_states(status))
+            ensure_send_window(0.0)
+            try:
+                await coordinator.client.put_resource_value(
+                    gateway_id, path, CALIBRATION_VALUE
+                )
+            except (RequestTimeout, ServiceUnavailable) as err:
+                if never_sent(err):
+                    raise
+                # The outcome is open: the valve status decides, never a
+                # second request.
+            except PointTError as err:
+                if (refused := refusal_from(err)) is not None:
+                    coordinator.note_rrc_write_sent(path)
+                    raise refused from err
+                raise
+            coordinator.note_rrc_write_sent(path)
+            sent.append(True)
+            return (status,) if status is not None else ()
+
+        await async_run_rrc_write(coordinator, path, operation)
+        if not sent:
+            return
+        start = before[0] if before else None
+        if start is None:
+            # No valve status to read: nothing can confirm it.
+            self._finish(RESULT_NOT_CONFIRMED)
+            return
+        self._result, self._finished_at = RESULT_RUNNING, None
+        self.async_write_ha_state()
+        self._task = self.hass.async_create_background_task(
+            self._async_confirm(start, status_path),
+            f"{DOMAIN} valve calibration {self.entity_id}",
+        )
+
+    async def _read_status(self, status_path: str) -> Resource | None:
+        """One read of the valve status; ``None`` when it fails or the
+        device has none."""
+        if status_path not in self.coordinator.resources:
+            return None
+        try:
+            return await self.coordinator.client.get_resource(
+                self.coordinator.gateway.gateway_id, status_path
+            )
+        except RateLimited:
+            raise
+        except PointTError:
+            return None
+
+    async def _async_confirm(self, before: frozenset[str], status_path: str) -> None:
+        """Read the valve status every 10 s, at most six times."""
+        seen_start = False
+        result: str | None = None
+        for _ in range(CALIBRATION_READS):
+            await _sleep(CALIBRATION_INTERVAL)
+            readings: list[Resource | None] = []
+
+            async def read(
+                readings: list[Resource | None] = readings,
+            ) -> tuple[Resource, ...]:
+                status = await self._read_status(status_path)
+                readings.append(status)
+                return (status,) if status is not None else ()
+
+            try:
+                # Serialised with polling; the reading is published.
+                await self.coordinator.async_run_rrc_operation(
+                    status_path, read, require_snapshot=False
+                )
+            except RateLimited:
+                break
+            except PointTError:
+                continue
+            step = calibration_step(before, valve_states(readings[0]))
+            if step == "problem":
+                result = RESULT_PROBLEM
+                break
+            if step == "finished":
+                result = RESULT_CONFIRMED
+                break
+            seen_start = seen_start or step == "started"
+        if result is None:
+            result = RESULT_CONFIRMED if seen_start else RESULT_NOT_CONFIRMED
+        self._finish(result)
+
+    def _finish(self, result: str) -> None:
+        self._result = result
+        self._finished_at = dt_util.utcnow().isoformat()
+        if self.hass is not None and self.entity_id:
+            self.async_write_ha_state()
+
+    async def async_will_remove_from_hass(self) -> None:
+        if self._task is not None and not self._task.done():
+            self._task.cancel()
+        await super().async_will_remove_from_hass()
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, self.resource_path)
+
+
+def build_calibrations(
+    resources: Mapping[str, Resource], _context: ControlContext
+) -> tuple[CalibrationDescription, ...]:
+    """A button only for a listed valve whose trigger is writable."""
+    descriptions: list[CalibrationDescription] = []
+    for path, resource in _candidates(resources, VALVE_CALIBRATION):
+        parts = split(path)
+        if (
+            parts is None
+            or parts.subfolder != VALVE
+            or not calibration_writable(resource)
+        ):
+            continue
+        descriptions.append(
+            CalibrationDescription(
+                key=_semantic_key(path, None),
+                resource_path=path,
+                status_path=f"/devices/device{parts.device_id}/{VALVE}/{STATUS}",
+                translation_key=rrc_contracts.entity_key(path, Platform.BUTTON.value),
+                icon=rrc_contracts.icon(path),
+                entity_category=EntityCategory.CONFIG,
+                entity_registry_enabled_default=False,
+            )
+        )
+    return tuple(descriptions)
+
+
+def _create_calibration(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    description: CalibrationDescription,
+) -> ValveCalibrationButton:
+    return ValveCalibrationButton(coordinator, description)
+
+
+def track_calibrations(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    add: AddConfigEntryEntitiesCallback,
+) -> None:
+    track_rrc_entities(entry, coordinator, add, build_calibrations, _create_calibration)
+
+
 TRACKERS: Mapping[Platform, Tracker] = MappingProxyType(
     {
         Platform.BINARY_SENSOR: track_valve_problems,
+        Platform.BUTTON: track_calibrations,
         Platform.NUMBER: track_offsets,
         Platform.SELECT: track_sensitivities,
     }

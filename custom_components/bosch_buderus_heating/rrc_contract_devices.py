@@ -12,9 +12,12 @@ Owned by work package W6 (CT-E04, CT-E05, CT-E09). See
 - Valve opening, its maximum, the temperature at the valve, the valve state
   and the whisper mode: read-only generic sensors, disabled by default.
 - Valve problem: a binary sensor from ``etrv/status``.
+- Valve calibration (P12.1): a button of its own in
+  ``rrc_device_setting_entities``, disabled by default, only for a writable
+  trigger; its reading is a disabled diagnostic mirror.
 
-Not offered (maintainer decisions W6-E1, W6-E2): the valve calibration, and
-any write of the whisper mode until its value format is known.
+Not offered (maintainer decision W6-E2): any write of the whisper mode
+until its value format is known.
 """
 
 from __future__ import annotations
@@ -30,6 +33,7 @@ from .rrc_device_settings import (
     OFFSET,
     SENSITIVITY,
     STATUS,
+    VALVE_CALIBRATION,
     VALVE_POSITION,
     VALVE_STATE,
     VALVE_TEMPERATURE,
@@ -49,6 +53,7 @@ MAX_VALVE_POSITION_PATTERN = leaf_pattern(MAX_VALVE_POSITION, valve_only=True)
 VALVE_TEMPERATURE_PATTERN = leaf_pattern(VALVE_TEMPERATURE, valve_only=True)
 VALVE_STATE_PATTERN = leaf_pattern(VALVE_STATE, valve_only=True)
 WHISPER_MODE_PATTERN = leaf_pattern(WHISPER_MODE, valve_only=True)
+VALVE_CALIBRATION_PATTERN = leaf_pattern(VALVE_CALIBRATION, valve_only=True)
 # Every leaf this contract reads below a listed device.
 DEVICE_SETTING_PATTERN = (
     rf"^/devices/device{RRC_ID}/(?:etrv|wth|bwth|thermostat)/"
@@ -96,16 +101,18 @@ CONTRACT = RrcContract(
     number_policies=(OFFSET_POLICY, SENSITIVITY_POLICY),
     blocked=MappingProxyType(
         {
-            # W6-E1: a trigger without a readable state, never confirmed.
-            rf"^/devices/device{RRC_ID}/etrv/valveCalibration$": (
-                "rrc_valve_calibration_not_offered"
-            ),
             # W6-E2: read only until the value format is known.
             WHISPER_MODE_PATTERN: "rrc_whisper_mode_read_only",
         }
     ),
     # P20, CT-H01: radio devices, batteries and valves at most every 15 min.
-    poll_groups=MappingProxyType({DEVICE_SETTING_PATTERN: PollGroup.SLOW}),
+    poll_groups=MappingProxyType(
+        {
+            DEVICE_SETTING_PATTERN: PollGroup.SLOW,
+            # P12.1: the trigger only tells whether it is writable.
+            VALVE_CALIBRATION_PATTERN: PollGroup.HOURLY,
+        }
+    ),
     names=MappingProxyType(
         {
             CHILD_LOCK_PATTERN: ("Kindersicherung", "Child lock"),
@@ -126,6 +133,7 @@ CONTRACT = RrcContract(
             ),
             VALVE_STATE_PATTERN: ("Ventilzustand", "Valve state"),
             WHISPER_MODE_PATTERN: ("Flüstermodus", "Whisper mode"),
+            VALVE_CALIBRATION_PATTERN: ("Ventilkalibrierung", "Valve calibration"),
         }
     ),
     entity_keys=MappingProxyType(
@@ -143,10 +151,18 @@ CONTRACT = RrcContract(
             ),
             VALVE_STATE_PATTERN: MappingProxyType({"sensor": "rrc_valve_state"}),
             WHISPER_MODE_PATTERN: MappingProxyType({"sensor": "rrc_whisper_mode"}),
+            VALVE_CALIBRATION_PATTERN: MappingProxyType(
+                {"button": "rrc_valve_calibration"}
+            ),
         }
     ),
     # The generic sensor of each setting becomes a disabled diagnostic one.
-    read_only_mirrors=(CHILD_LOCK_PATTERN, OFFSET_PATTERN, SENSITIVITY_PATTERN),
+    read_only_mirrors=(
+        CHILD_LOCK_PATTERN,
+        OFFSET_PATTERN,
+        SENSITIVITY_PATTERN,
+        VALVE_CALIBRATION_PATTERN,
+    ),
     device_leaves=DEVICE_LEAVES,
     diagnostics=diagnostics,
     # The status list stays "observed": it is a list, which no generic
@@ -160,6 +176,7 @@ CONTRACT = RrcContract(
         VALVE_TEMPERATURE_PATTERN,
         VALVE_STATE_PATTERN,
         WHISPER_MODE_PATTERN,
+        VALVE_CALIBRATION_PATTERN,
     ),
     default_enabled=MappingProxyType(
         {
@@ -178,6 +195,7 @@ CONTRACT = RrcContract(
             MAX_VALVE_POSITION_PATTERN: "diagnostic",
             VALVE_STATE_PATTERN: "diagnostic",
             WHISPER_MODE_PATTERN: "diagnostic",
+            VALVE_CALIBRATION_PATTERN: "config",
         }
     ),
     icons=MappingProxyType(
@@ -189,6 +207,7 @@ CONTRACT = RrcContract(
             MAX_VALVE_POSITION_PATTERN: "mdi:valve-open",
             VALVE_STATE_PATTERN: "mdi:valve",
             WHISPER_MODE_PATTERN: "mdi:volume-low",
+            VALVE_CALIBRATION_PATTERN: "mdi:tune-variant",
         }
     ),
 )

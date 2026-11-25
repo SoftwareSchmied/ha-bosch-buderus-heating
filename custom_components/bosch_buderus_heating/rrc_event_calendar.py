@@ -44,7 +44,7 @@ from homeassistant.util import dt as dt_util
 
 from . import rrc_events
 from .const import DOMAIN
-from .control import refuse_in_hold
+from .control import refuse_in_hold, refused_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable
@@ -59,6 +59,7 @@ from .pointt import (
     ResourceError,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .rrc_contract_absence import WEEKDAY_DESCRIPTIONS, WEEKDAY_TITLES
@@ -130,6 +131,9 @@ async def async_run_rrc_write(
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_rate_limited"
         ) from err
+    except WriteRefused as err:
+        # P03.3: refused by the cloud with a client error; nothing changed.
+        raise refused_error(err) from err
     except PointTError as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_failed"

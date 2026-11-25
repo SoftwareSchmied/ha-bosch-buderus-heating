@@ -9,8 +9,12 @@ controller keeps the settings of a listed radio device below
 Evidence: path, type and write flag of every leaf were seen on a TC100.2
 (diagnostics of issue 122, without values); the value formats are the
 expected ones. Everything here is expected, untested on real
-hardware. Not offered at all: the valve calibration (a trigger without a
-readable state, so no read-back), the repeater switch and the radio keys.
+hardware. Not offered at all: the radio keys.
+
+The valve calibration is a trigger without a state of its own: a press
+sends "true" once, and the valve status (``etrv/status``) shows within a
+minute whether the valve started or finished adapting, or reports a
+problem (``calibration_step``).
 """
 
 from __future__ import annotations
@@ -47,6 +51,7 @@ MAX_VALVE_POSITION: Final = "maxValvePosition"
 VALVE_TEMPERATURE: Final = "temperatureActual"
 VALVE_STATE: Final = "valveState"
 WHISPER_MODE: Final = "whisperMode/enabled"
+VALVE_CALIBRATION: Final = "valveCalibration"
 
 # Every type with a subfolder has a child lock and a temperature offset.
 SETTING_LEAVES: Final = (CHILD_LOCK, OFFSET)
@@ -64,6 +69,9 @@ VALVE_LEAVES: Final = (
     VALVE_STATE,
     MAX_VALVE_POSITION,
     WHISPER_MODE,
+    # P12.1: the calibration trigger, read only to know whether it is
+    # writable; the first leaf the cap drops.
+    VALVE_CALIBRATION,
 )
 
 
@@ -250,6 +258,22 @@ _TOKEN = re.compile(r"[A-Z][A-Z0-9_]{0,63}")
 MAX_STATUS_ITEMS: Final = 16
 
 
+# P12.1: the valve states after a calibration was sent. Adapting (or
+# moving to the start position) shows that it started; a successful
+# adaption that was not reported before shows that it finished.
+CALIBRATION_STARTED: Final = frozenset(
+    {"VALVE_ADAPTION_IN_PROGRESS", "VALVE_RUN_TO_STARTING_POSITION"}
+)
+CALIBRATION_DONE: Final = frozenset(
+    {"VALVE_ADAPTION_SUCESSFUL", "VALVE_ADAPTION_SUCCESSFUL"}
+)
+# The written trigger value and the reads of the status after it: every
+# 10 seconds, at most six times (one minute).
+CALIBRATION_VALUE: Final = "true"
+CALIBRATION_INTERVAL: Final = 10.0
+CALIBRATION_READS: Final = 6
+
+
 @dataclass(frozen=True, slots=True)
 class ValveStatus:
     """The valve states of one ``etrv/status`` reading, without values."""
@@ -272,6 +296,66 @@ def valve_status(resource: Resource | None) -> ValveStatus | None:
     the state in ``valve`` (beside an ID and a battery state, not used).
     An empty list reports no problem.
     """
+    parsed = _status_tokens(resource)
+    if parsed is None:
+        return None
+    shape, tokens = parsed
+    known = [token for token in tokens if token in KNOWN_STATES]
+    return ValveStatus(
+        shape=shape,
+        problems=tuple(
+            dict.fromkeys(token for token in known if token in PROBLEM_STATES)
+        ),
+        unknown=len(tokens) - len(known),
+    )
+
+
+def valve_states(resource: Resource | None) -> frozenset[str] | None:
+    """P12.1: the known valve states of a status reading; ``None`` when
+    there is no valid reading."""
+    parsed = _status_tokens(resource)
+    if parsed is None:
+        return None
+    return frozenset(token for token in parsed[1] if token in KNOWN_STATES)
+
+
+def calibration_step(
+    before: frozenset[str], after: frozenset[str] | None
+) -> str | None:
+    """P12.1: what one status reading after a sent calibration shows.
+
+    ``problem``: a problem state that was not reported before; ``finished``:
+    a successful adaption that was not reported before; ``started``: the
+    valve adapts or moves to its start position; ``None``: nothing yet (or
+    no valid reading).
+    """
+    if after is None:
+        return None
+    if (after & PROBLEM_STATES) - before:
+        return "problem"
+    if after & CALIBRATION_DONE and not before & CALIBRATION_DONE:
+        return "finished"
+    if after & CALIBRATION_STARTED:
+        return "started"
+    return None
+
+
+def calibration_writable(resource: Resource | None) -> bool:
+    """P12.1: a calibration trigger that may be pressed: a writable string
+    leaf whose flags offer it."""
+    return (
+        resource is not None
+        and resource.metadata.resource_type == "stringValue"
+        and resource.metadata.writable
+        and offered(resource)
+        and resource.metadata.available is not False
+    )
+
+
+def _status_tokens(
+    resource: Resource | None,
+) -> tuple[str, tuple[str, ...]] | None:
+    """The shape and the upper-case state words of a status reading."""
     if (
         resource is None
         or not resource.has_value
@@ -295,15 +379,8 @@ def valve_status(resource: Resource | None) -> ValveStatus | None:
         if not isinstance(raw, str):
             return None
         tokens.append(raw.strip().upper())
-    known = [token for token in tokens if token in KNOWN_STATES]
     shape = "empty" if not shapes else shapes.pop() if len(shapes) == 1 else "mixed"
-    return ValveStatus(
-        shape=shape,
-        problems=tuple(
-            dict.fromkeys(token for token in known if token in PROBLEM_STATES)
-        ),
-        unknown=len(tokens) - len(known),
-    )
+    return shape, tuple(tokens)
 
 
 def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
@@ -311,14 +388,16 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
     leaves: Counter[str] = Counter()
     shapes: Counter[str] = Counter()
     levels: Counter[str] = Counter()
-    problems = unknown = unused = too_few = 0
+    problems = unknown = unused = too_few = calibration_writable_count = 0
     for path, resource in resources.items():
         if (parts := split(path)) is None:
             continue
         leaves[f"{parts.subfolder}/{parts.leaf}"] += 1
         if not offered(resource):
             unused += 1
-        if parts.leaf == STATUS:
+        if parts.leaf == VALVE_CALIBRATION:
+            calibration_writable_count += calibration_writable(resource)
+        elif parts.leaf == STATUS:
             status = valve_status(resource)
             shapes[status.shape if status is not None else "invalid"] += 1
             if status is not None:
@@ -339,4 +418,6 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
         "unknown_valve_states": unknown,
         "window_sensitivity_levels": dict(sorted(levels.items())),
         "window_sensitivity_too_few_options": too_few,
+        # P12.1: how many calibration triggers may be pressed.
+        "valve_calibration_writable": calibration_writable_count,
     }

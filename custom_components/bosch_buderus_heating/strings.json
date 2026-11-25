@@ -1952,6 +1952,9 @@
     },
     "switch_points_unit_not_ready": {
       "message": "The water heater accepts changes to this time program only while it is switched on, runs in schedule mode and has a time zone. Nothing was sent."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "The valve calibration is still being checked (up to one minute). Nothing was sent."
     }
   },
   "selector": {
@@ -4127,6 +4130,23 @@
       },
       "aircon_end_temporary": {
         "name": "End temporary override"
+      },
+      "rrc_valve_calibration": {
+        "name": "Calibrate valve",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Calibration result",
+            "state": {
+              "running": "Checking",
+              "confirmed": "Confirmed",
+              "problem": "Valve problem",
+              "sent_not_confirmed": "Sent, not confirmed"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Calibration checked at"
+          }
+        }
       }
     },
     "water_heater": {
