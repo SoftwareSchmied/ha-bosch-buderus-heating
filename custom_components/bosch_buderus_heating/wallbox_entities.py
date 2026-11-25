@@ -231,6 +231,18 @@ def _leaf_known(path: str) -> Callable[[WallboxView], bool]:
     return lambda view: view.leaves.get(path) is not None
 
 
+# P19.1: single values that come before an info field of the same meaning.
+GRID_FRIENDLY_PATH = "info/paragraph14a"
+RELAYS_PATH = "info/relaisAvailable"
+
+
+def _single_or_info(path: str, key: str) -> Callable[[WallboxView], bool]:
+    """A usable single value, else the info field (fallback)."""
+    return lambda view: (
+        view.leaf_value(path) is not None or view.info.get(key) is not None
+    )
+
+
 SPECS: tuple[WallboxEntitySpec, ...] = (
     # Commands.
     WallboxEntitySpec(
@@ -425,9 +437,10 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
     WallboxEntitySpec(
         key="grid_friendly_configured",
         platform=Platform.BINARY_SENSOR,
-        creatable=_seen("info", "grid_friendly_configured"),
+        creatable=_single_or_info(GRID_FRIENDLY_PATH, "grid_friendly_configured"),
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
+        shows=(GRID_FRIENDLY_PATH,),
     ),
     WallboxEntitySpec(
         key="grid_friendly_active",
@@ -439,9 +452,10 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
     WallboxEntitySpec(
         key="relays_available",
         platform=Platform.BINARY_SENSOR,
-        creatable=_seen("info", "relays_available"),
+        creatable=_single_or_info(RELAYS_PATH, "relays_available"),
         enabled=True,
         category=EntityCategory.DIAGNOSTIC,
+        shows=(RELAYS_PATH,),
     ),
     WallboxEntitySpec(
         key="authentication_required",
@@ -743,9 +757,19 @@ class WallboxFlag(WallboxEntity, BinarySensorEntity):
         "authentication_required": ("conf", "authentication"),
     }
 
+    # P19.1: the single value first, the info field as fallback.
+    _SINGLE: ClassVar[dict[str, str]] = {
+        "grid_friendly_configured": GRID_FRIENDLY_PATH,
+        "relays_available": RELAYS_PATH,
+    }
+
     @property
     def is_on(self) -> bool | None:
         view = self.view
+        single = self._SINGLE.get(self.spec.key)
+        value = _on_off(view.leaf_value(single)) if single is not None else None
+        if value is not None:
+            return value
         source = self._SOURCES.get(self.spec.key)
         if source is not None:
             section, key = source

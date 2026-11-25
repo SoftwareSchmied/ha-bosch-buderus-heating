@@ -16,7 +16,9 @@ from typing import Final, Literal
 
 from .pointt.exceptions import ProtocolError
 
-type LeafKind = Literal["on_off", "number", "text", "meter_state", "strategy", "phases"]
+type LeafKind = Literal[
+    "on_off", "flag", "number", "text", "meter_state", "strategy", "phases"
+]
 type LeafValue = str | float | tuple[float, float, float] | None
 type Firmware = tuple[int, int, int]
 
@@ -63,6 +65,10 @@ LEAVES: Final[dict[str, LeafSpec]] = {
         LeafSpec("conf/overloadProtection/currentLimit", "phases", FW_OVERLOAD),
         LeafSpec("conf/overloadProtection/powerLimiter", "on_off", FW_OVERLOAD),
         LeafSpec("conf/overloadProtection/powerLimit", "number", FW_OVERLOAD),
+        # P19.1: read as single values like the info fields of the same name;
+        # the info fields stay the fallback.
+        LeafSpec("info/paragraph14a", "flag", FW_GRID_FRIENDLY),
+        LeafSpec("info/relaisAvailable", "flag", FW_GRID_FRIENDLY),
     )
 }
 
@@ -127,7 +133,18 @@ def _flag(data: dict[str, object], key: str) -> bool | None:
     return None
 
 
+def flag_text(raw: object) -> str | None:
+    """A reported on/off fact as "on" or "off": also "true"/"false" (any
+    case) and a JSON boolean; anything else is unknown."""
+    if isinstance(raw, bool):
+        return "on" if raw else "off"
+    text = raw.strip().lower() if isinstance(raw, str) else None
+    return {"on": "on", "off": "off", "true": "on", "false": "off"}.get(text or "")
+
+
 def _value(kind: LeafKind, raw: object) -> LeafValue:
+    if kind == "flag":
+        return flag_text(raw)
     if kind == "on_off":
         text = raw.strip().lower() if isinstance(raw, str) else None
         return text if text in ("on", "off") else None

@@ -1121,6 +1121,7 @@ def test_energy_manager_states(raw, expected):
 async def test_flags(hass, raw, expected):
     data = fixture()
     data["info"]["values"]["relaisAvailable"] = raw
+    data["leaves"]["info/relaisAvailable"]["value"] = raw
     data["leaves"]["telemetry/extInputState"]["value"] = raw
     coordinator, _ = await wallbox(hass, data)
     assert WallboxFlag(coordinator, _spec("relays_available")).is_on is expected
@@ -1352,3 +1353,139 @@ async def test_installation_facts_do_not_expire_with_the_readings(hass):
         assert view.leaf_value("info/extmeterCurrentMaximum") == 63.0
         assert view.leaf_value("telemetry/extmeterState") is None
         assert fake.writes() == []
+
+
+# P19.1: grid-friendly charging and relays as single values -------------------
+
+
+def _single(path, value):
+    return {
+        "id": f"/rest/v1/cp0/{path}",
+        "type": "stringValue",
+        "writeable": 0,
+        "value": value,
+    }
+
+
+def _without_info_flags(data):
+    for name in ("paragraph14aConfigured", "paragraph14aActive", "relaisAvailable"):
+        data["info"]["values"].pop(name, None)
+    return data
+
+
+async def test_single_values_create_the_two_flags_without_info_fields(hass):
+    data = _without_info_flags(fixture())
+    data["info"]["values"]["softwareVersion"] = "5.3.0"
+    data["leaves"]["info/paragraph14a"] = _single("info/paragraph14a", "on")
+    data["leaves"]["info/relaisAvailable"] = _single("info/relaisAvailable", "off")
+    coordinator, _ = await wallbox(hass, data)
+    view = cached_view(coordinator)
+    assert _spec("grid_friendly_configured").creatable(view)
+    assert _spec("relays_available").creatable(view)
+    # The info field alone, active, still has no single value.
+    assert not _spec("grid_friendly_active").creatable(view)
+    assert WallboxFlag(coordinator, _spec("grid_friendly_configured")).is_on is True
+    assert WallboxFlag(coordinator, _spec("relays_available")).is_on is False
+
+
+async def test_a_missing_single_value_falls_back_to_the_info_field(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.3.0"
+    del data["leaves"]["info/paragraph14a"]
+    del data["leaves"]["info/relaisAvailable"]
+    coordinator, fake = await wallbox(hass, data)
+    # Both single values answered 404 while every one was asked once.
+    assert coordinator.leaf_errors["info/paragraph14a"] == "http_404"
+    assert coordinator.leaf_errors["info/relaisAvailable"] == "http_404"
+    assert WallboxFlag(coordinator, _spec("grid_friendly_configured")).is_on is False
+    assert WallboxFlag(coordinator, _spec("relays_available")).is_on is True
+    # A refused single value is not asked again while an entity shows it.
+    release = coordinator.demand_leaf("info/paragraph14a")
+    for _ in range(3):
+        await coordinator.async_refresh()
+    release()
+    assert ("GET", "info/paragraph14a") not in fake.calls
+
+
+async def test_the_single_value_wins_over_the_info_field(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.3.0"
+    data["leaves"]["info/paragraph14a"] = _single("info/paragraph14a", "on")
+    coordinator, _ = await wallbox(hass, data)
+    assert coordinator.reading("info", "grid_friendly_configured") == "off"
+    assert WallboxFlag(coordinator, _spec("grid_friendly_configured")).is_on is True
+
+
+async def test_software_below_5_1_reads_no_single_value_also_when_shown(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.0.0"
+    data["leaves"]["info/paragraph14a"] = _single("info/paragraph14a", "on")
+    data["leaves"]["info/relaisAvailable"] = _single("info/relaisAvailable", "on")
+    fake = FakeWallbox(data)
+    coordinator = WallboxCoordinator(
+        hass, fake, Gateway(GW, device_type="commodule"), config(hass)
+    )
+    await coordinator.async_refresh()
+    coordinator.want_leaves()
+    # The entities from the info fields show the single values.
+    coordinator.demand_leaf("info/paragraph14a")
+    coordinator.demand_leaf("info/relaisAvailable")
+    for _ in range(len(LEAVES) // MAX_LEAF_READS + 3):
+        await coordinator.async_refresh()
+    asked = {call[1] for call in fake.calls}
+    assert "info/paragraph14a" not in asked
+    assert "info/relaisAvailable" not in asked
+    # Values of 5.0.0 are still read (the shown one in the polling interval).
+    assert "info/extmeterCurrentMaximum" in asked
+    assert WallboxFlag(coordinator, _spec("relays_available")).is_on is True
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("on", True),
+        ("OFF", False),
+        ("true", True),
+        ("False", False),
+        (True, True),
+        (False, False),
+        ("maybe", None),
+        (1, None),
+        ("", None),
+    ],
+)
+async def test_single_values_accept_on_off_true_false_and_booleans(hass, raw, expected):
+    data = _without_info_flags(fixture())
+    data["info"]["values"]["softwareVersion"] = "5.1.0"
+    data["leaves"]["info/relaisAvailable"] = _single("info/relaisAvailable", raw)
+    coordinator, _ = await wallbox(hass, data)
+    flag = WallboxFlag(coordinator, _spec("relays_available"))
+    assert flag.is_on is expected
+    # An unknown value alone creates no entity.
+    assert _spec("relays_available").creatable(cached_view(coordinator)) is (
+        expected is not None
+    )
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("true", "on"), ("false", "off"), (True, "on"), ("maybe", None), (0, None)],
+)
+def test_info_fields_accept_the_same_forms(raw, expected):
+    values = parse_section("info", {"values": {"relaisAvailable": raw}}).values
+    assert values["relays_available"] == expected
+
+
+async def test_a_shown_single_value_is_not_read_after_a_downgrade(hass):
+    data = fixture()
+    data["info"]["values"]["softwareVersion"] = "5.1.0"
+    coordinator, fake = await wallbox(hass, data)
+    assert "info/paragraph14a" in coordinator.leaves
+    release = coordinator.demand_leaf("info/paragraph14a")
+    fake.info(softwareVersion="5.0.0")
+    coordinator._next.clear()
+    coordinator._leaf_next.clear()
+    for _ in range(3):
+        await coordinator.async_refresh()
+    release()
+    assert ("GET", "info/paragraph14a") not in fake.calls
