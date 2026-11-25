@@ -149,7 +149,10 @@ async def test_an_existing_control_refuses_to_write(hass):
     await _start(hass, coordinator)
     client = coordinator.client
     coordinator._write_service = WriteService(client)
-    for path, value in ((hybrid.ELECTRICITY_PATH, 0.31), (hybrid.STRATEGY_PATH, "cost")):
+    for path, value in (
+        (hybrid.ELECTRICITY_PATH, 0.31),
+        (hybrid.STRATEGY_PATH, "cost"),
+    ):
         policy = assess_control(coordinator.data[path].resource).policy
         assert policy is not None
         with pytest.raises(hybrid.HybridGatewayUpdateRequired):
@@ -217,7 +220,9 @@ def test_the_hybrid_rule_alone():
         assert not hybrid.offered(path, readings, update_required=True)
         # Unknown firmware: no lock.
         assert hybrid.offered(path, readings, update_required=None)
-    assert hybrid.offered("/heatSources/hybrid/bivalentSetpoint", {}, update_required=True)
+    assert hybrid.offered(
+        "/heatSources/hybrid/bivalentSetpoint", {}, update_required=True
+    )
     report = _control_diagnostics(readings[hybrid.GAS_PATH])
     assert "gateway_update_required" not in report["hybrid"]
     assert replace(readings[hybrid.GAS_PATH]).path == hybrid.GAS_PATH

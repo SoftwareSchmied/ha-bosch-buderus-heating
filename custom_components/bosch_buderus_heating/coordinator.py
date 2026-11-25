@@ -80,15 +80,6 @@ from .faults import (
 )
 from .firmware_watch import FirmwareWatch, firmware_values
 from .holiday_timezones import async_resolve_holiday_timezones
-from .hybrid_controls import CONTROL_PATHS as HYBRID_CONTROL_PATHS
-from .hybrid_controls import HybridGatewayUpdateRequired
-from .hybrid_gateway_update import (
-    ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY,
-)
-from .hybrid_gateway_update import (
-    MINIMUM_FIRMWARE as HYBRID_UPDATE_MINIMUM,
-)
-from .hybrid_gateway_update import coordinator_update_required
 from .holiday_writes import (
     HolidayAlreadyExists,
     HolidayWriteNotConfirmed,
@@ -104,6 +95,15 @@ from .holidays import (
     is_holiday_resource_path,
     parse_holiday_write_configuration,
 )
+from .hybrid_controls import CONTROL_PATHS as HYBRID_CONTROL_PATHS
+from .hybrid_controls import HybridGatewayUpdateRequired
+from .hybrid_gateway_update import (
+    ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY,
+)
+from .hybrid_gateway_update import (
+    MINIMUM_FIRMWARE as HYBRID_UPDATE_MINIMUM,
+)
+from .hybrid_gateway_update import coordinator_update_required
 from .icom_profile import (
     ICOM_READ_BACK_DELAYS,
     AdaptiveBulkSize,
@@ -1552,10 +1552,7 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None:
                 self.rrc_write_stats.sent(contract)
 
-        if (
-            context.hybrid_update_required is True
-            and path in HYBRID_CONTROL_PATHS
-        ):
+        if context.hybrid_update_required is True and path in HYBRID_CONTROL_PATHS:
             # P11.9: an XCU hybrid on a gateway that needs an update.
             raise HybridGatewayUpdateRequired(
                 "The gateway needs a firmware update for the hybrid settings"
