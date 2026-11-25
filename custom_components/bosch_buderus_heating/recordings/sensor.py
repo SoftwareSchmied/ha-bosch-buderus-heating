@@ -24,6 +24,7 @@ from homeassistant.const import (
 from homeassistant.core import callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
+from ..auxiliary_heater_note import auxiliary_heater_note
 from ..device import device_info_for_resource, grouped_entity_name
 from ..platform_scope import DiscoveryLifecycle
 from .gating import heat_pump_source, heat_pump_source_basis
@@ -170,6 +171,9 @@ class RecordingPeriodSensor(SensorEntity):
             # A hybrid system: the gateway's heat is the boiler's; the heat
             # pump's own heat is recorded under its heat source.
             attributes["heat_generator"] = "boiler"
+        if measure.kind in ("heat", "eheater"):
+            # A cascade whose auxiliary heater is not in these values says so.
+            attributes.update(auxiliary_heater_note(self._manager.coordinator()))
         if shown is None:
             return attributes
         if shown.source == "counters":
