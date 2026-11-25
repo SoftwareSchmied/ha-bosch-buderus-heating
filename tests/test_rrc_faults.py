@@ -48,8 +48,8 @@ RADIO = {
         "Valve travel of a radiator thermostat too small",
     ),
     "1876": (
-        "Funkgerät hat die Verbindung zum Regler verloren",
-        "Radio device lost its connection to the controller",
+        "Verbindung zwischen Regler und Wärmeerzeuger unterbrochen",
+        "Connection between controller and heat generator interrupted",
     ),
     "1879": (
         "Ventil eines Heizkörperthermostats in Fehlstellung",
@@ -199,3 +199,20 @@ def test_below_the_user_level_counts_every_class(hass: HomeAssistant) -> None:
     assert diagnostics["below_user_display_level"] == 2
     assert diagnostics["history"] == 0
     assert [item.code for item in tracker.active_faults] == ["207"]
+
+
+def test_1876_names_the_heat_generator_only_with_a84() -> None:
+    """P01.5: only 1876 with display code A84 reads this text."""
+    english = "Connection between controller and heat generator interrupted"
+    fault = only(as_value({"ccd": 1876, "dcd": "A84", "fc": 4, "dlv": 8}))
+    assert fault_summary(fault, "en") == english
+    without = only(as_value({"ccd": 1876, "fc": 4, "dlv": 8}))
+    assert fault_summary(without, "en") == "Unknown fault (code 1876)"
+    radio = only(as_value({"ccd": 1869, "dcd": "A84", "fc": 4, "dlv": 8}))
+    assert fault_summary(radio, "en") == "Radio connection to a device lost"
+    # The earlier text is gone from every language file.
+    for code in i18n.LANGUAGES:
+        assert (
+            "Radio device lost its connection to the controller"
+            not in i18n.CATALOGS.get(code, {})
+        )

@@ -456,7 +456,6 @@
     "Radio connection to a device lost": "Radijska povezava z napravo je izgubljena",
     "Radio device": "Brezžična naprava",
     "Radio device fault (code {code})": "Napaka radijske naprave (koda {code})",
-    "Radio device lost its connection to the controller": "Radijska naprava je izgubila povezavo z regulatorjem",
     "Radio receiver": "Brezžični sprejemnik",
     "Radio repeater": "Brezžični ojačevalnik",
     "Radio signal": "Radijski signal",

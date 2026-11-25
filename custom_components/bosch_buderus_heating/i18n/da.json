@@ -456,7 +456,6 @@
     "Radio connection to a device lost": "Radioforbindelsen til en enhed er mistet",
     "Radio device": "Radioenhed",
     "Radio device fault (code {code})": "Fejl på radioenhed (kode {code})",
-    "Radio device lost its connection to the controller": "Radioenheden har mistet forbindelsen til regulatoren",
     "Radio receiver": "Radiomodtager",
     "Radio repeater": "Radiorepeater",
     "Radio signal": "Radiosignal",

@@ -456,7 +456,6 @@
     "Radio connection to a device lost": "Загубена радиовръзка с устройство",
     "Radio device": "Безжично устройство",
     "Radio device fault (code {code})": "Повреда на безжично устройство (код {code})",
-    "Radio device lost its connection to the controller": "Безжичното устройство е загубило връзката си с регулатора",
     "Radio receiver": "Безжичен приемник",
     "Radio repeater": "Безжичен повторител",
     "Radio signal": "Радиосигнал",
