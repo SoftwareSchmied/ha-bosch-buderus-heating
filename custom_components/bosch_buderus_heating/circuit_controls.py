@@ -58,6 +58,16 @@ CONTROL_TYPE: Final = "controlType"
 ROOM_CONTROLLER: Final = "ISRC"
 # The control type of a circuit run on constant values.
 CONSTANT_CONTROL: Final = "constants"
+# P10.5: control types of a circuit controlled externally (any letter case);
+# on a heat pump such a circuit is only shown.
+EXTERNAL_CONTROLS: Final = frozenset({"external", "two_zone"})
+# P10.6: the zone list of a ConnectKey controller with radio zones
+# (``zoneArray`` of zone numbers) and the radio devices naming their zone and
+# circuit.
+ZONE_LIST_PATH: Final = ZONE_LIST
+_DEVICE_ZONE: Final = re.compile(r"^(/devices/[^/]+)/zoneId$")
+_CIRCUIT_NUMBER: Final = re.compile(r"^(?:hc)?([0-9]+)$", re.IGNORECASE)
+_CIRCUIT_MODE: Final = re.compile(r"^(/heatingCircuits/[^/]+)/operationMode$")
 
 SUMMER_WINTER_MODE: Final = "suWiSwitchMode"
 # The known codes of the summer/winter switching; any other advertised code
@@ -72,6 +82,7 @@ COOLING_LEVELS: Final = ("on",)
 # Refusal tokens; each is also the translation key of the error shown.
 ROOM_CONTROLLER_REFUSAL: Final = "circuit_room_controller"
 CONSTANT_CONTROL_REFUSAL: Final = "circuit_constant_control"
+EXTERNAL_CONTROL_REFUSAL: Final = "hc_climate_external_control"
 COOLING_NOT_OFFERED_REFUSAL: Final = "cooling_not_offered"
 # A cooling setpoint of 0 or below: the general refusal text.
 COOLING_OFF_VALUE_REFUSAL: Final = "write_validation_failed"
@@ -116,26 +127,123 @@ def _circuit_check(
     return None
 
 
+def external_control(control_type: object, readings: Mapping[str, Resource]) -> bool:
+    """P10.5: a control type ``external`` or ``two_zone`` (any letter case) on
+    a plant whose heat source reads as a heat pump: the circuit is controlled
+    externally and only shown. On a boiler such a circuit stays controllable."""
+    return (
+        isinstance(control_type, str)
+        and control_type.strip().casefold() in EXTERNAL_CONTROLS
+        and hc_controls_extra.has_heat_pump(readings)
+    )
+
+
+def zone_numbers(resource: Resource | None) -> frozenset[int] | None:
+    """The zone numbers of a ConnectKey zone list (``zoneArray`` of whole
+    numbers), or None without a valid list."""
+    if resource is None or resource.metadata.resource_type != "zoneArray":
+        return None
+    if resource.has_values:
+        items: object = resource.values
+    elif resource.has_value and isinstance(resource.value, list):
+        items = resource.value
+    else:
+        return None
+    if not isinstance(items, tuple | list) or len(items) > 128:
+        return None
+    if any(type(item) is not int for item in items):
+        return None
+    return frozenset(items)
+
+
+def zoned_circuits(readings: Mapping[str, Resource]) -> frozenset[str] | None:
+    """P10.6: the heating circuits that a listed zone belongs to; None
+    without a valid zone list.
+
+    A zone belongs to the circuit its radio devices name (``zoneId`` of the
+    zone, ``assignedHC`` ``hc1`` or ``1``); devices naming two circuits or none
+    leave it without one. A zone no device names belongs to the only circuit
+    of a plant with exactly one (as the zone climate assigns it).
+    """
+    numbers = zone_numbers(readings.get(ZONE_LIST_PATH))
+    if numbers is None:
+        return None
+    circuits = {
+        match.group(1) for path in readings if (match := _CIRCUIT_MODE.fullmatch(path))
+    }
+    named: dict[int, set[str | None]] = {}
+    for path, reading in readings.items():
+        match = _DEVICE_ZONE.fullmatch(path)
+        zone = reading.value
+        if (
+            match is None
+            or not reading.has_value
+            or isinstance(zone, bool)
+            or not isinstance(zone, int | float)
+            or zone not in numbers
+        ):
+            continue
+        assigned = readings.get(f"{match.group(1)}/assignedHC")
+        number = (
+            _CIRCUIT_NUMBER.fullmatch(assigned.value.strip())
+            if assigned is not None and isinstance(assigned.value, str)
+            else None
+        )
+        named.setdefault(int(zone), set()).add(
+            f"/heatingCircuits/hc{number.group(1)}" if number else None
+        )
+    result: set[str] = set()
+    for zone_number in numbers:
+        names = named.get(zone_number)
+        if names:
+            circuit = next(iter(names)) if len(names) == 1 else None
+        else:
+            circuit = next(iter(circuits)) if len(circuits) == 1 else None
+        if circuit is not None and circuit in circuits:
+            result.add(circuit)
+    return frozenset(result)
+
+
+def zoned_room_controller(path: str, readings: Mapping[str, Resource]) -> bool:
+    """P10.6: the circuit is run by single room control (``ISRC``) and a
+    listed zone belongs to it: it is controlled through its zones."""
+    root = circuit_root(path)
+    if root is None or _control_type(path, readings) != ROOM_CONTROLLER:
+        return False
+    return root in (zoned_circuits(readings) or frozenset())
+
+
 def _level_check(
     resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
 ) -> str | None:
     """A temperature level: the room controller rule, and none on constant
-    values (the rule of the circuit's climate entity)."""
+    values or on an externally controlled circuit of a heat pump (the rules
+    of the circuit's climate entity)."""
     if (reason := _circuit_check(resource, value, readings)) is not None:
         return reason
-    if _control_type(resource.path, readings) == CONSTANT_CONTROL:
+    control_type = _control_type(resource.path, readings)
+    if control_type == CONSTANT_CONTROL:
         return CONSTANT_CONTROL_REFUSAL
+    if external_control(control_type, readings):
+        return EXTERNAL_CONTROL_REFUSAL
     return None
 
 
 def _constant_control_check(
     resource: Resource, _value: JsonScalar, readings: Mapping[str, Resource]
 ) -> str | None:
-    """The rule of the circuit's climate entity: a circuit on constant
-    values is only shown. A room controller (``ISRC``) does not lock the
-    mode and the manual setpoint (as the climate entity)."""
-    if _control_type(resource.path, readings) == CONSTANT_CONTROL:
+    """The rules of the circuit's climate entity: a circuit on constant
+    values, or controlled externally on a heat pump (P10.5), is only shown. A
+    room controller (``ISRC``) locks the mode and the manual setpoint only
+    while a listed zone belongs to the circuit (P10.6); otherwise they stay
+    (as the climate entity)."""
+    control_type = _control_type(resource.path, readings)
+    if control_type == CONSTANT_CONTROL:
         return CONSTANT_CONTROL_REFUSAL
+    if external_control(control_type, readings):
+        return EXTERNAL_CONTROL_REFUSAL
+    if zoned_room_controller(resource.path, readings):
+        return ROOM_CONTROLLER_REFUSAL
     return None
 
 

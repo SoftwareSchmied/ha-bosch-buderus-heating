@@ -1645,6 +1645,9 @@
     "heating_climate_command": {
       "message": "Diese Thermostatänderung ist gerade nicht möglich. Temperaturen lassen sich nur im manuellen Heizbetrieb ändern oder im Automatikbetrieb, wenn der Heizkreis einen vorübergehenden Sollwert anbietet. Wähle die Betriebsart separat und prüfe, ob die Anlage aktuelle Werte liefert."
     },
+    "hc_climate_external_control": {
+      "message": "Dieser Heizkreis wird extern geregelt. Er lässt sich hier nicht ändern. Diese Änderung wurde nicht gesendet."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "Dieser Heizkreis hat gerade keinen vorübergehenden Sollwert, der sich aufheben ließe."
     },

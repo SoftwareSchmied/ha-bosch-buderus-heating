@@ -1,7 +1,8 @@
 {
   "package": "P10",
   "keys": [
-    "entity.sensor.heating_circuit_summer_winter_mode.state.idle"
+    "entity.sensor.heating_circuit_summer_winter_mode.state.idle",
+    "exceptions.hc_climate_external_control.message"
   ],
   "texts": []
 }

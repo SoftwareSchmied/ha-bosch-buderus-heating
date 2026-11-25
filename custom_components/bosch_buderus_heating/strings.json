@@ -1645,6 +1645,9 @@
     "heating_climate_command": {
       "message": "This thermostat command is not currently available. Temperatures can only be changed in manual heating mode, or in automatic mode when the heating circuit offers a temporary setpoint. Select the mode separately and check that the appliance is providing current values."
     },
+    "hc_climate_external_control": {
+      "message": "This heating circuit is controlled externally. It cannot be changed here. This change was not sent."
+    },
     "heating_temporary_setpoint_not_active": {
       "message": "This heating circuit has no temporary setpoint to clear at the moment."
     },
