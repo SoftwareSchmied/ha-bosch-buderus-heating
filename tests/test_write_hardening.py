@@ -43,6 +43,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.writes import (
+    DHW_CURRENT_SETPOINT_POLICY,
     DHW_OPERATION_MODE_POLICY,
     GENERIC_CONTEXT,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
@@ -407,13 +408,27 @@ def test_the_confirmation_rule_belongs_to_the_clear_value():
     assert not confirms_value(policy, -1.0, 21.5)
     assert confirms_value(policy, 21.5, 21.5)
     # The temporary setpoint of a zone shares it; besides the timers of an
-    # air conditioner (their own countdown tolerance) no other policy has it.
+    # air conditioner (their own countdown tolerance) and the reset of the
+    # current hot water setpoint (its own reading rule, P09.1) no other
+    # policy has it.
     assert confirms_value(ZONE_TEMPORARY_SETPOINT_POLICY, -3.0, -1.0)
     assert not confirms_value(ZONE_TEMPORARY_SETPOINT_POLICY, -1.0, 21.5)
     assert all(
         item.confirm_if is None and item.sentinel_value is None
         for item in NUMBER_WRITE_POLICIES
-        if item not in (policy, ZONE_TEMPORARY_SETPOINT_POLICY, AIRCON_TIMER_POLICY)
+        if item
+        not in (
+            policy,
+            ZONE_TEMPORARY_SETPOINT_POLICY,
+            AIRCON_TIMER_POLICY,
+            DHW_CURRENT_SETPOINT_POLICY,
+        )
+    )
+    assert DHW_CURRENT_SETPOINT_POLICY.confirm_if is None
+    assert all(
+        item.sentinel_confirms is None
+        for item in NUMBER_WRITE_POLICIES
+        if item is not DHW_CURRENT_SETPOINT_POLICY
     )
 
 

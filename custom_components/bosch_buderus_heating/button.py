@@ -19,6 +19,7 @@ from .heating_climate import track_temporary_clear_buttons
 from .i18n import localize
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
+from .pointt_water_heater import track_setpoint_reset_buttons
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     SOFTENER_REGENERATION_POLICY,
@@ -72,6 +73,8 @@ def _setup_entities(
         )
         track_temporary_clear_buttons(entry, coordinator, async_add_entities)
         track_zone_clear_buttons(entry, coordinator, async_add_entities)
+        # P09.1: the reset of a writable current hot water setpoint.
+        track_setpoint_reset_buttons(entry, coordinator, async_add_entities)
         rrc_platforms.track(Platform.BUTTON, entry, coordinator, async_add_entities)
 
 

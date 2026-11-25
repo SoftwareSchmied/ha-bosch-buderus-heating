@@ -620,6 +620,42 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/dhwCircuits/dhw[12]/activeSwitchProgram"),),
         "iCom reads the active hot water program of each circuit once.",
     ),
+    # P09.1: the hot water fixture of a room controller is no room controller
+    # in this harness; there its circuit 1 (mode comfort, comfort level
+    # writable from 10 to 60 °C) gets the temperature control of the water
+    # heater. On a room controller the water heater keeps none.
+    GoldenException(
+        "P09.1",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:water_heater",
+                name="supported_features",
+                before=0,
+                after=1,
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:dhwCircuits:dhw1:water_heater",
+                name="min_temp",
+                after=10,
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:dhwCircuits:dhw1:water_heater",
+                name="max_temp",
+                after=60,
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:dhwCircuits:dhw1:water_heater",
+                name="target_temp_step",
+                after=1.0,
+            ),
+        ),
+        "The water heater changes the active comfort level.",
+    ),
     # P09.2 (U-22 a): the K40 (60 to 2880 minutes) sets the extra hot water
     # duration in full hours; only the step changes, its limits stay.
     GoldenException(

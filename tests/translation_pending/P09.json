@@ -2,7 +2,11 @@
   "package": "P09",
   "keys": [
     "options.error.extra_hot_water_full_hours",
-    "exceptions.extra_hot_water_full_hours.message"
+    "exceptions.extra_hot_water_full_hours.message",
+    "exceptions.pointt_dhw_temperature_read_only.message",
+    "entity.button.dhw_setpoint_reset.name"
   ],
-  "texts": []
+  "texts": [
+    "Reset hot water setpoint"
+  ]
 }

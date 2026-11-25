@@ -138,16 +138,23 @@ async def test_exact_mode_write_is_guarded_and_confirmed(hass, mode):
     await coordinator.async_shutdown()
 
 
-async def test_current_setpoint_cannot_be_written_or_replaced_with_a_start_level(hass):
+async def test_without_an_active_level_there_is_no_temperature_control(hass):
+    """P09.1: in a program without a reported level, and with a reported
+    setpoint that is not writable (every known gateway), nothing is offered
+    or written."""
     _, coordinator, heater, _ = setup(hass)
+    assert not heater.supported_features & WaterHeaterEntityFeature.TARGET_TEMPERATURE
+    with pytest.raises(ServiceValidationError) as failure:
+        await heater.async_set_temperature(temperature=45)
+    assert failure.value.translation_key == "pointt_dhw_temperature_read_only"
     for values in (
-        {"temperature": 45},
         {"temperature": 45, "operation_mode": "high"},
         {"temperature": float("nan")},
+        {"temperature": None},
     ):
         with pytest.raises(ServiceValidationError) as failure:
             await heater.async_set_temperature(**values)
-        assert failure.value.translation_key == "pointt_dhw_temperature_read_only"
+        assert failure.value.translation_key == "write_validation_failed"
     coordinator.client.put_resource_value.assert_not_awaited()
     coordinator.client.get_resource.assert_not_awaited()
     del coordinator.data[TARGET]
@@ -402,6 +409,202 @@ def test_target_requires_a_reading_after_a_confirmed_mode_write(hass):
     assert heater.native_target_temperature == 52
 
 
+# P09.1: the temperature control.
+LEVEL = ROOT + "/temperatureLevels/"
+CURRENT_LEVEL = ROOT + "/currentTemperatureLevel"
+
+
+def bounded(path, value, minimum=40, maximum=55, *, writable=True, unit="C"):
+    return Resource(
+        path,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="floatValue",
+            unit=unit,
+            writable=writable,
+            minimum=minimum,
+            maximum=maximum,
+        ),
+    )
+
+
+def with_readings(coordinator, plant, *resources):
+    for item in resources:
+        plant[item.path] = item
+        coordinator.resources[item.path] = item
+        coordinator.data[item.path] = ResourceSnapshot(item, True, datetime.now(UTC))
+
+
+def control_setup(hass, mode="high", *extra, **kwargs):
+    entry, coordinator, heater, plant = setup(hass, mode=mode, **kwargs)
+    with_readings(coordinator, plant, *extra)
+    return entry, coordinator, heater, plant
+
+
+def has_control(heater) -> bool:
+    return bool(heater.supported_features & WaterHeaterEntityFeature.TARGET_TEMPERATURE)
+
+
+async def test_the_active_level_is_the_temperature_control(hass):
+    """Comfort (mode high) writable 40-55: a control from 40 to 55 in steps of
+    1; 50 is written once on that level and confirmed by reading it back."""
+    _, coordinator, heater, plant = control_setup(
+        hass, "high", bounded(LEVEL + "high", 48)
+    )
+    assert has_control(heater)
+    assert heater.supported_features & WaterHeaterEntityFeature.OPERATION_MODE
+    assert (heater.min_temp, heater.max_temp) == (40, 55)
+    assert heater.target_temperature_step == 1.0
+    assert heater.capability_attributes["target_temp_step"] == 1.0
+    assert heater.capability_attributes["min_temp"] == 40
+    assert heater.capability_attributes["max_temp"] == 55
+    # The temperature shown stays the reported setpoint.
+    assert heater.native_target_temperature == 52
+    await heater.async_set_temperature(temperature=50)
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", LEVEL + "high", 50.0
+    )
+    assert plant[LEVEL + "high"].value == 50
+    assert coordinator.data[LEVEL + "high"].resource.value == 50
+    # The setpoint of the level follows with the next reading.
+    assert heater.native_target_temperature is None
+    coordinator.data[TARGET] = replace(
+        coordinator.data[TARGET],
+        last_success=datetime.now(UTC) + timedelta(seconds=1),
+    )
+    assert heater.native_target_temperature == 52
+
+
+@pytest.mark.parametrize(
+    ("mode", "level", "written"),
+    [
+        ("low", None, "low"),
+        ("eco", None, "eco"),
+        ("ownprogram", "low", "low"),
+        ("ownprogram", "eco", "eco"),
+        ("HCprogram", "high", "high"),
+    ],
+)
+async def test_the_level_of_the_mode_or_the_schedule_point(hass, mode, level, written):
+    readings = [bounded(LEVEL + name, 45) for name in ("high", "low", "eco")]
+    if level is not None:
+        readings.append(resource(CURRENT_LEVEL, level))
+    options = (*MODES, "HCprogram")
+    _, coordinator, heater, _ = control_setup(hass, mode, *readings, options=options)
+    assert has_control(heater)
+    await heater.async_set_temperature(temperature=47)
+    assert coordinator.client.put_resource_value.await_args_list == [
+        (("gateway", LEVEL + written, 47.0),)
+    ]
+
+
+@pytest.mark.parametrize(
+    ("mode", "level", "high"),
+    [
+        # Hot water off: a level shows only "Off" (W-102).
+        ("Off", None, bounded(LEVEL + "high", 45)),
+        ("off", None, bounded(LEVEL + "high", 45)),
+        ("ownprogram", "off", bounded(LEVEL + "high", 45)),
+        ("ownprogram", "comfort", bounded(LEVEL + "high", 45)),
+        ("ownprogram", None, bounded(LEVEL + "high", 45)),
+        # The level is not writable, has no limits or is in another unit.
+        ("high", None, bounded(LEVEL + "high", 45, writable=False)),
+        ("high", None, bounded(LEVEL + "high", 45, minimum=None)),
+        ("high", None, bounded(LEVEL + "high", 45, maximum=None)),
+        ("high", None, bounded(LEVEL + "high", 113, 104, 131, unit="F")),
+        ("high", None, None),
+    ],
+)
+async def test_no_control_without_a_writable_active_level(hass, mode, level, high):
+    readings = [] if high is None else [high]
+    if level is not None:
+        readings.append(resource(CURRENT_LEVEL, level))
+    _, coordinator, heater, _ = control_setup(hass, mode, *readings)
+    assert not has_control(heater)
+    assert "target_temp_step" not in (heater.capability_attributes or {})
+    with pytest.raises(ServiceValidationError) as failure:
+        await heater.async_set_temperature(temperature=47)
+    assert failure.value.translation_key == "pointt_dhw_temperature_read_only"
+    coordinator.client.put_resource_value.assert_not_awaited()
+
+
+@pytest.mark.parametrize("value", [39, 56, 52.5, 47.3])
+async def test_a_value_off_the_limits_or_the_whole_degrees_is_refused(hass, value):
+    _, coordinator, heater, _ = control_setup(hass, "high", bounded(LEVEL + "high", 48))
+    with pytest.raises(ServiceValidationError) as failure:
+        await heater.async_set_temperature(temperature=value)
+    assert failure.value.translation_key == "write_validation_failed"
+    coordinator.client.put_resource_value.assert_not_awaited()
+
+
+async def test_a_writable_current_setpoint_is_written_itself(hass):
+    """A gateway that reports the current setpoint as writable (floatValue,
+    °C, both limits): the control writes it, from its own limits; reported
+    not writable (every known gateway), the level is written."""
+    setpoint = bounded(TARGET, 52, 30, 60)
+    _, coordinator, heater, plant = control_setup(
+        hass, "high", bounded(LEVEL + "high", 48), setpoint
+    )
+    assert (heater.min_temp, heater.max_temp) == (30, 60)
+    await heater.async_set_temperature(temperature=58)
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", TARGET, 58.0
+    )
+    assert heater.native_target_temperature == 58
+    with_readings(coordinator, plant, bounded(TARGET, 58, 30, 60, writable=False))
+    assert (heater.min_temp, heater.max_temp) == (40, 55)
+    await heater.async_set_temperature(temperature=49)
+    assert coordinator.client.put_resource_value.await_args.args == (
+        "gateway",
+        LEVEL + "high",
+        49.0,
+    )
+
+
+async def test_hot_water_off_offers_no_setpoint_control_either(hass):
+    _, _coordinator, heater, _ = control_setup(
+        hass, "Off", bounded(TARGET, 52, 30, 60), bounded(LEVEL + "high", 48)
+    )
+    assert not has_control(heater)
+
+
+async def test_a_hmi800_hp_light_has_the_control_as_well(hass):
+    """U-24 q2: with the HMI800 HP Light (component type 240) the control
+    stays; it writes the hot water levels."""
+    from custom_components.bosch_buderus_heating.writes import ControlContext
+
+    _, coordinator, heater, _ = control_setup(hass, "high", bounded(LEVEL + "high", 48))
+    coordinator.control_context = lambda: ControlContext(
+        icom=True, hmi800_hp_light=True
+    )
+    assert has_control(heater)
+    await heater.async_set_temperature(temperature=50)
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", LEVEL + "high", 50.0
+    )
+
+
+async def test_a_room_controller_keeps_its_own_temperature_number(hass):
+    from custom_components.bosch_buderus_heating.writes import RRC_CONTEXT
+
+    _, coordinator, heater, _ = control_setup(hass, "high", bounded(LEVEL + "high", 48))
+    coordinator.control_context = lambda: RRC_CONTEXT
+    assert not has_control(heater)
+
+
+async def test_the_mode_is_checked_again_before_the_level_is_written(hass):
+    """The mode chose the level: a mode changed on the gateway since it was
+    shown sends nothing."""
+    _, coordinator, heater, plant = control_setup(
+        hass, "high", bounded(LEVEL + "high", 48)
+    )
+    plant[MODE] = replace(plant[MODE], value="low")
+    with pytest.raises(ServiceValidationError):
+        await heater.async_set_temperature(temperature=50)
+    coordinator.client.put_resource_value.assert_not_awaited()
+
+
 @pytest.mark.parametrize(
     ("value", "icom", "shown"),
     [
@@ -541,3 +744,18 @@ async def test_a_combination_boiler_writes_its_mode_as_before(hass):
         "gateway", MODE, "low"
     )
     assert heater.extra_state_attributes == {"hot_water_type": "combi"}
+
+
+async def test_a_combination_boiler_controls_its_comfort_level(hass):
+    """P09.1 (W-010): a combination boiler writes its comfort level in every
+    mode with hot water on, also in a program without a reported level."""
+    _entry, coordinator, heater, plant = setup(hass, mode="ownprogram")
+    combi = resource(ROOT + "/dhwType", "COMBI")
+    coordinator.resources[combi.path] = combi
+    with_readings(coordinator, plant, bounded(LEVEL + "high", 55, 40, 60))
+    assert has_control(heater)
+    await heater.async_set_temperature(temperature=57)
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", LEVEL + "high", 57.0
+    )
+    assert heater.native_target_temperature == 57
