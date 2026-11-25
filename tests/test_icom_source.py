@@ -873,17 +873,47 @@ def test_every_reading_keeps_the_period_of_its_class_at_least_the_interval():
     assert slower.period(request_for_path("/heatSources/flameStatus")) == 600
 
 
-async def test_removing_the_cloud_connection_ends_the_polling_probe(
+async def test_removing_the_cloud_connection_keeps_the_system_reading(
     hass, gateway, running
 ):
+    # P16.1: the system stays, shown from its local readings.
     p = running
     management = p.runtime.management
     management.remove(management.edit(p.cloud))
     await settle(hass)
     await asyncio.sleep(0.3)
     count = len(gateway.requests)
-    await asyncio.sleep(2.0)
-    assert len(gateway.requests) == count
+    await until(hass, lambda: len(gateway.requests) > count)
+
+
+async def test_without_a_cloud_or_a_local_plant_the_gateway_is_not_asked(
+    hass, gateway, fast
+):
+    from copy import deepcopy
+
+    p = build(hass, gateway)
+    data, options = deepcopy(dict(p.entry.data)), deepcopy(dict(p.entry.options))
+    for key, binding in list(data["bindings"].items()):
+        if binding["target_id"] == p.target and binding["adapter"] == "pointt":
+            del data["bindings"][key]
+            del options["bindings"][key]
+            options["targets"][p.target]["read_order"].remove(key)
+    hass.config_entries.async_update_entry(p.entry, data=data, options=options)
+    p.runtime.start()
+    try:
+        await until(
+            hass,
+            lambda: (
+                state(p) is not None
+                and state(p).condition is LocalCondition.UNAVAILABLE
+            ),
+        )
+        await asyncio.sleep(0.5)
+        assert gateway.requests == []
+        changes = source(p).diagnostics()["condition_changes"]
+        assert any(item.get("reason") == "no_cloud_system" for item in changes)
+    finally:
+        await p.runtime.close()
 
 
 # ------------------------------------------------ unusable ID, restart, session
