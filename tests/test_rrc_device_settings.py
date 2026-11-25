@@ -78,10 +78,9 @@ ETRV = "/devices/device{}/etrv"
 LOCK = "/devices/device2/etrv/childLock/enabled"
 OFFSET = "/devices/device2/etrv/offset"
 SENSITIVITY = "/devices/device2/etrv/openWindowDetection/sensitivity"
-# Never read: radio keys, the repeater switch and leaves no entity shows.
+# Never read: radio keys and leaves no entity shows.
 NEVER = re.compile(
-    r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|/repeater/toggle$"
-    r"|/temperatureGradient$"
+    r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|/temperatureGradient$"
 )
 MARKERS = ("MARKER",)
 
@@ -142,13 +141,16 @@ def test_each_type_reads_its_own_subfolder() -> None:
             f"{subfolder}/childLock/enabled",
             f"{subfolder}/offset",
         )
-    for kind in ("repeater", "appliance_link", "easy_receiver", "bwth", "unknown"):
+    # P12.2: a repeater reads its repeater function only.
+    assert rrc_contracts.device_leaves("repeater") == ("repeater/toggle",)
+    for kind in ("appliance_link", "easy_receiver", "bwth", "unknown"):
         assert rrc_contracts.device_leaves(kind) == ()
     assert set(DEVICE_LEAVES) == {
         "thermostat_valve",
         "room_thermostat",
         "device_underfloor_heating",
         "thermostat",
+        "repeater",
     }
     paths = rrc.device_setting_paths(
         listed("thermostat", "repeater", "room_thermostat")
@@ -156,6 +158,7 @@ def test_each_type_reads_its_own_subfolder() -> None:
     # Leaf by leaf over the devices, each round in list order.
     assert paths == (
         "/devices/device1/thermostat/childLock/enabled",
+        "/devices/device2/repeater/toggle",
         "/devices/device3/wth/childLock/enabled",
         "/devices/device1/thermostat/offset",
         "/devices/device3/wth/offset",
@@ -174,9 +177,11 @@ def test_only_the_package_leaves_are_split() -> None:
         "/devices/device2/homematicip/dlk",
         "/devices/device02/etrv/offset",
         "/devices/dev2/etrv/offset",
-        "/devices/device2/repeater/toggle",
+        "/devices/device2/repeater/childLock/enabled",
+        "/devices/device2/etrv/toggle",
     ):
         assert split(path) is None, path
+    assert split("/devices/device2/repeater/toggle") is not None
 
 
 @pytest.mark.parametrize(
@@ -675,8 +680,15 @@ async def test_settings_and_valve_details_reach_their_devices(
             mirror = sensors[f"gateway-one:devices:device2:etrv:{leaf}"]
             assert mirror.entity_category is EntityCategory.DIAGNOSTIC
             assert mirror.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-        # No entity for the repeater switch or the status list itself.
-        assert not [key for key in entries if "repeater" in key[1]]
+        # P12.2: the repeater function of the fixture is not writable: no
+        # switch, its reading is the only place it shows (an enabled
+        # diagnostic sensor). No entity for the status list itself.
+        assert not [
+            key for key in entries if key[0] == "switch" and "repeater" in key[1]
+        ]
+        repeater = entries[("sensor", "gateway-one:devices:device11:repeater:toggle")]
+        assert repeater.entity_category is EntityCategory.DIAGNOSTIC
+        assert repeater.disabled_by is None
         assert ("sensor", "gateway-one:devices:device2:etrv:status") not in entries
 
         # E07: on the radio device; the controller's own on the controller.
@@ -1293,5 +1305,146 @@ async def test_a_waiting_valve_adaption_is_a_valve_problem(
         state = _state(hass, entry, *unique_id)
         assert state.state == "off"
         assert state.attributes["valve_problems"] == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+# ------------------------------------------------------------ repeater (P12.2)
+
+REPEATER = "/devices/device11/repeater/toggle"
+REPEATER_ID = ("switch", "gateway-one:devices:device11:repeater:toggle:control")
+
+
+def _writable_repeater(value: object = "true", **fields: object) -> dict[str, Resource]:
+    resources = tree()
+    resources[REPEATER] = wire(
+        REPEATER, **{"type": "stringValue", "value": value, **fields}
+    )
+    return resources
+
+
+class RefusingCloud(RrcCloud):
+    """Refuses the PUT of one path with an HTTP status."""
+
+    refused: tuple[str, int] | None = None
+
+    async def put_resource_value(self, gateway_id, path, value, **kwargs):
+        from tests.helpers.write_contract import write_error
+
+        if self.refused is not None and path == self.refused[0]:
+            self._write("PUT", path, value)
+            raise write_error(self.refused[1], path)
+        return await super().put_resource_value(gateway_id, path, value, **kwargs)
+
+
+@pytest.mark.parametrize(
+    ("fields", "switch"),
+    [
+        ({"value": "true"}, True),
+        ({"value": "false"}, True),
+        ({"value": "on"}, False),
+        ({"value": True}, False),
+        ({"value": "true", "type": "booleanValue"}, False),
+        ({"value": "true", "writeable": 0}, False),
+        ({"value": "true", "allowedValues": ["true", "false", "auto"]}, False),
+    ],
+)
+def test_the_repeater_switch_needs_exactly_the_two_strings(
+    fields: dict[str, object], switch: bool
+) -> None:
+    resource = wire(REPEATER, **{"type": "stringValue", **fields})
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert (assessment.eligible and assessment.supports_switch) is switch
+    assert assessment.policy is rrc_contract_devices.REPEATER_POLICY
+
+
+def test_only_a_repeater_reads_its_repeater_function() -> None:
+    # The type in any case, as the device entities read it.
+    for kind in ("repeater", "Repeater", " REPEATER "):
+        assert rrc.device_setting_paths(listed(kind)) == (
+            "/devices/device1/repeater/toggle",
+        )
+    for kind in ("thermostat_valve", "room_thermostat", "thermostat", "appliance_link"):
+        assert not [
+            path
+            for path in rrc.device_setting_paths(listed(kind))
+            if path.endswith("/toggle")
+        ]
+
+
+def test_diagnostics_count_the_repeater_shape_and_the_device_types() -> None:
+    from custom_components.bosch_buderus_heating.rrc_device_settings import (
+        diagnostics,
+    )
+
+    resources = _writable_repeater(True, type="booleanValue")
+    counted = diagnostics(resources)
+    assert counted["repeater_toggle_shapes"] == {"other": 1}
+    assert counted["device_types"] == {
+        "repeater": 1,
+        "room_thermostat": 1,
+        "thermostat": 1,
+        "thermostat_valve": 8,
+    }
+    assert diagnostics(_writable_repeater())["repeater_toggle_shapes"] == {"flag": 1}
+    assert diagnostics(_writable_repeater("on"))["repeater_toggle_shapes"] == {
+        "other": 1
+    }
+
+
+async def test_the_repeater_switch_writes_once_and_reads_back(
+    hass: HomeAssistant,
+) -> None:
+    cloud, clock = RrcCloud(_writable_repeater()), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        item = _entries(hass, entry)[REPEATER_ID]
+        assert item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert item.entity_category is EntityCategory.CONFIG
+        assert item.translation_key == "rrc_repeater"
+        await _enable(hass, entry, REPEATER_ID)
+        state = _state(hass, entry, *REPEATER_ID)
+        assert state.state == "on"
+        assert state.attributes["friendly_name"].endswith("Repeater function")
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": state.entity_id}, blocking=True
+        )
+        assert cloud.written() == [("PUT", REPEATER, "false")]
+        assert _state(hass, entry, *REPEATER_ID).state == "off"
+        # The read-back shows another value: not confirmed, nothing sent again.
+        cloud.ignore_writes.add(REPEATER)
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call(
+                "switch", "turn_on", {"entity_id": state.entity_id}, blocking=True
+            )
+        assert cloud.written() == [
+            ("PUT", REPEATER, "false"),
+            ("PUT", REPEATER, "true"),
+        ]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize("status", [400, 403, 409])
+async def test_a_refused_repeater_switch_is_not_read_back(
+    hass: HomeAssistant, status: int
+) -> None:
+    cloud, clock = RefusingCloud(_writable_repeater()), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        await _enable(hass, entry, REPEATER_ID)
+        cloud.refused = (REPEATER, status)
+        before = cloud.requested(REPEATER)
+        with pytest.raises(HomeAssistantError) as refused:
+            await hass.services.async_call(
+                "switch",
+                "turn_off",
+                {"entity_id": _state(hass, entry, *REPEATER_ID).entity_id},
+                blocking=True,
+            )
+        assert refused.value.translation_key == "write_refused"
+        assert cloud.written() == [("PUT", REPEATER, "false")]
+        # Read fresh once before the PUT, never after it.
+        assert cloud.requested(REPEATER) - before == 1
     finally:
         await _teardown(hass, entry, stack)

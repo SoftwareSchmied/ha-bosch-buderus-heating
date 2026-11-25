@@ -715,6 +715,27 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Radiator thermostats can calibrate their valve.",
     ),
+    # P12.2: a plug-in repeater reads its repeater function; the fixture's is
+    # not writable, so its reading is shown as an enabled diagnostic sensor.
+    GoldenException(
+        "P12.2",
+        frozenset({"rrc_device_settings"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device11:repeater:toggle",
+                platform="sensor",
+            ),
+            Allow("requests", r"/devices/device11/repeater/toggle"),
+            # Moved to another bulk request by the added read.
+            Allow(
+                "requests",
+                r"/devices/device(?:2/etrv/openWindowDetection/sensitivity"
+                r"|7/etrv/valveState|9/etrv/offset)",
+            ),
+        ),
+        "Plug-in repeaters show their repeater function.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

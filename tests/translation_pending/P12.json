@@ -8,10 +8,12 @@
     "entity.button.rrc_valve_calibration.state_attributes.calibration_result.state.problem",
     "entity.button.rrc_valve_calibration.state_attributes.calibration_result.state.sent_not_confirmed",
     "entity.button.rrc_valve_calibration.state_attributes.calibration_finished_at.name",
-    "exceptions.rrc_valve_calibration_running.message"
+    "exceptions.rrc_valve_calibration_running.message",
+    "entity.switch.rrc_repeater.name"
   ],
   "texts": [
     "Calibrate valve",
-    "Valve calibration"
+    "Valve calibration",
+    "Repeater function"
   ]
 }

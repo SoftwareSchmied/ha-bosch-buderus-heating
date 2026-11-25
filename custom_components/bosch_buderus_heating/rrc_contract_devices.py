@@ -12,6 +12,8 @@ Owned by work package W6 (CT-E04, CT-E05, CT-E09). See
 - Valve opening, its maximum, the temperature at the valve, the valve state
   and the whisper mode: read-only generic sensors, disabled by default.
 - Valve problem: a binary sensor from ``etrv/status``.
+- Repeater function of a plug-in repeater (P12.2): a generic switch over
+  the exact strings "true"/"false", disabled by default, like the child lock.
 - Valve calibration (P12.1): a button of its own in
   ``rrc_device_setting_entities``, disabled by default, only for a writable
   trigger; its reading is a disabled diagnostic mirror.
@@ -31,6 +33,8 @@ from .rrc_device_settings import (
     DEVICE_LEAVES,
     MAX_VALVE_POSITION,
     OFFSET,
+    REPEATER,
+    REPEATER_TOGGLE,
     SENSITIVITY,
     STATUS,
     VALVE_CALIBRATION,
@@ -54,6 +58,7 @@ VALVE_TEMPERATURE_PATTERN = leaf_pattern(VALVE_TEMPERATURE, valve_only=True)
 VALVE_STATE_PATTERN = leaf_pattern(VALVE_STATE, valve_only=True)
 WHISPER_MODE_PATTERN = leaf_pattern(WHISPER_MODE, valve_only=True)
 VALVE_CALIBRATION_PATTERN = leaf_pattern(VALVE_CALIBRATION, valve_only=True)
+REPEATER_PATTERN = leaf_pattern(REPEATER_TOGGLE, subfolder=REPEATER)
 # Every leaf this contract reads below a listed device.
 DEVICE_SETTING_PATTERN = (
     rf"^/devices/device{RRC_ID}/(?:etrv|wth|bwth|thermostat)/"
@@ -66,6 +71,17 @@ DEVICE_SETTING_PATTERN = (
 # without allowedValues the current value must be one of them.
 CHILD_LOCK_POLICY = EnumWritePolicy(
     CHILD_LOCK_PATTERN,
+    frozenset({"stringValue"}),
+    frozenset({"true", "false"}),
+    enabled_by_default=False,
+    options_rule="exact",
+    fallback_options=("true", "false"),
+    on_value="true",
+    off_value="false",
+)
+# P12.2: the repeater function, the same exact strings as the child lock.
+REPEATER_POLICY = EnumWritePolicy(
+    REPEATER_PATTERN,
     frozenset({"stringValue"}),
     frozenset({"true", "false"}),
     enabled_by_default=False,
@@ -97,7 +113,7 @@ SENSITIVITY_POLICY = NumberWritePolicy(
 
 CONTRACT = RrcContract(
     name="devices",
-    enum_policies=(CHILD_LOCK_POLICY,),
+    enum_policies=(CHILD_LOCK_POLICY, REPEATER_POLICY),
     number_policies=(OFFSET_POLICY, SENSITIVITY_POLICY),
     blocked=MappingProxyType(
         {
@@ -111,6 +127,7 @@ CONTRACT = RrcContract(
             DEVICE_SETTING_PATTERN: PollGroup.SLOW,
             # P12.1: the trigger only tells whether it is writable.
             VALVE_CALIBRATION_PATTERN: PollGroup.HOURLY,
+            REPEATER_PATTERN: PollGroup.SLOW,
         }
     ),
     names=MappingProxyType(
@@ -134,6 +151,7 @@ CONTRACT = RrcContract(
             VALVE_STATE_PATTERN: ("Ventilzustand", "Valve state"),
             WHISPER_MODE_PATTERN: ("Flüstermodus", "Whisper mode"),
             VALVE_CALIBRATION_PATTERN: ("Ventilkalibrierung", "Valve calibration"),
+            REPEATER_PATTERN: ("Repeater-Funktion", "Repeater function"),
         }
     ),
     entity_keys=MappingProxyType(
@@ -154,6 +172,7 @@ CONTRACT = RrcContract(
             VALVE_CALIBRATION_PATTERN: MappingProxyType(
                 {"button": "rrc_valve_calibration"}
             ),
+            REPEATER_PATTERN: MappingProxyType({"switch": "rrc_repeater"}),
         }
     ),
     # The generic sensor of each setting becomes a disabled diagnostic one.
@@ -162,6 +181,7 @@ CONTRACT = RrcContract(
         OFFSET_PATTERN,
         SENSITIVITY_PATTERN,
         VALVE_CALIBRATION_PATTERN,
+        REPEATER_PATTERN,
     ),
     device_leaves=DEVICE_LEAVES,
     diagnostics=diagnostics,
@@ -177,6 +197,7 @@ CONTRACT = RrcContract(
         VALVE_STATE_PATTERN,
         WHISPER_MODE_PATTERN,
         VALVE_CALIBRATION_PATTERN,
+        REPEATER_PATTERN,
     ),
     default_enabled=MappingProxyType(
         {
@@ -196,6 +217,7 @@ CONTRACT = RrcContract(
             VALVE_STATE_PATTERN: "diagnostic",
             WHISPER_MODE_PATTERN: "diagnostic",
             VALVE_CALIBRATION_PATTERN: "config",
+            REPEATER_PATTERN: "config",
         }
     ),
     icons=MappingProxyType(
@@ -208,6 +230,7 @@ CONTRACT = RrcContract(
             VALVE_STATE_PATTERN: "mdi:valve",
             WHISPER_MODE_PATTERN: "mdi:volume-low",
             VALVE_CALIBRATION_PATTERN: "mdi:tune-variant",
+            REPEATER_PATTERN: "mdi:access-point-network",
         }
     ),
 )
