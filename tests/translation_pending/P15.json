@@ -5,6 +5,7 @@
     "Boiler auxiliary electricity",
     "Burner",
     "Room temperature (mean)",
-    "Temperature (mean)"
+    "Temperature (mean)",
+    "Gas consumption"
   ]
 }

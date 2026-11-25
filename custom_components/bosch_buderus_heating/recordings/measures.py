@@ -68,6 +68,8 @@ ANCHOR_OUTDOOR: Final = "/system/sensors/temperatures/outdoor_t1"
 ANCHOR_SUPPLY: Final = "/heatSources/actualSupplyTemperature"
 ANCHOR_STARTS: Final = "/heatSources/numberOfStarts"
 ANCHOR_WORKING: Final = "/heatSources/workingTime/totalSystem"
+# The consumption of a WDDW2 water heater.
+_WDDW2_KINDS: Final = frozenset({"sensor_electricity", "sensor_gas", "sensor_water"})
 # The solar yield of the first solar circuit (iCom): the solar circuit's device.
 SOLAR_CIRCUIT_YIELD: Final = "sc1_solar_yield"
 # The first reading of a softener circuit: its device and name group.
@@ -110,10 +112,13 @@ class Measure:
 
     @property
     def anchor(self) -> str:
-        if (self.circuit is not None or self.key == SOLAR_CIRCUIT_YIELD) and (
-            self.key in BY_KEY
-        ):
-            # The circuit's own reading: its device and name group.
+        if (
+            self.circuit is not None
+            or self.key == SOLAR_CIRCUIT_YIELD
+            or self.kind in _WDDW2_KINDS
+        ) and self.key in BY_KEY:
+            # The circuit's or the water heater's own reading: its device and
+            # name group.
             return reading_path(BY_KEY[self.key])
         if self.kind == "outdoor":
             return ANCHOR_OUTDOOR
@@ -184,7 +189,13 @@ def _kind_slug(series: Series) -> str:
         return series.key.removeprefix(f"{series.heat_source}_{series.mode}_")
     if series.mode:
         return series.key.removeprefix(f"{series.mode}_")
-    if series.kind in ("outdoor", "supply", ROOM_TEMPERATURE, HOT_WATER_TEMPERATURE):
+    if series.kind in (
+        "outdoor",
+        "supply",
+        ROOM_TEMPERATURE,
+        HOT_WATER_TEMPERATURE,
+        *_WDDW2_KINDS,
+    ):
         return series.kind
     if series.kind == "solarYield":
         # The solar yield of a solar circuit (iCom).
@@ -224,6 +235,14 @@ def _path_id(path: str) -> str:
     return path.removeprefix("/recordings/").replace("/", ":")
 
 
+def _series_path_id(series: Series) -> str:
+    """A variant under the same path (gas by volume) has entities of its own."""
+    found = _path_id(series.path)
+    if series.variant_of is not None:
+        return f"{found}:{series.quantity.value}"
+    return found
+
+
 def measures(available: Iterable[str]) -> tuple[Measure, ...]:
     """The measures of the available series keys."""
     keys = set(available)
@@ -241,7 +260,7 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                     kind,
                     series.quantity,
                     (key,),
-                    _path_id(series.path),
+                    _series_path_id(series),
                     None,
                     RECORDING,
                     series.heat_source,
@@ -257,7 +276,7 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                     kind,
                     series.quantity,
                     (key,),
-                    _path_id(series.path),
+                    _series_path_id(series),
                     None,
                     RECORDING,
                     circuit=series.circuit,
@@ -274,7 +293,7 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                 kind,
                 series.quantity,
                 (key,),
-                _path_id(series.path),
+                _series_path_id(series),
                 None
                 if series.requires == REQUIRES_ICOM_HEAT_PUMP
                 else _counter(series.mode, kind),
@@ -418,8 +437,12 @@ def _kind_name(language: str, measure: Measure) -> str:
         return localize(language, "Energie Kessel", "Boiler energy")
     if kind == "consumed":
         return localize(language, "Verbrauchte Energie", "Energy consumed")
-    if kind == "water":
+    if kind in ("water", "sensor_water"):
         return localize(language, "Wasserverbrauch", "Water consumption")
+    if kind == "sensor_electricity":
+        return localize(language, "Stromverbrauch", "Electricity consumption")
+    if kind == "sensor_gas":
+        return localize(language, "Gasverbrauch", "Gas consumption")
     if kind == "starts":
         return localize(language, "Starts", "Starts")
     if kind == "working_time":

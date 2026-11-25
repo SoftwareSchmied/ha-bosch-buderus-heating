@@ -85,6 +85,7 @@ from .gating import (
     icom_gateway,
     icom_heat_pump,
     softener_plant,
+    wddw2_plant,
 )
 from .ledger import CLOUD, LOCAL, DailyValue, Ledger
 from .measures import (
@@ -119,8 +120,11 @@ from .series import (
     HEAT_SOURCE_SERIES,
     REQUIRES_ICOM,
     SERIES,
+    WDDW2_GAS,
+    WDDW2_GAS_VOLUME,
     Quantity,
     Series,
+    gas_series,
     mean_samples,
     series_unit_factor,
 )
@@ -270,6 +274,9 @@ class RecordingsManager:
         # Energy paths whose last answer named no unit and was taken as kWh
         # (stored, for the diagnostics).
         self.units_assumed: set[str] = set()
+        # Paths whose kind of unit changed (a WDDW2's gas from energy to
+        # volume or back): the series was built anew (stored).
+        self.unit_changed: set[str] = set()
         # The day of the last cloud rate limit: no back-fill until the next.
         self._cloud_limited: date | None = None
         self._cloud_runs_ok = 0
@@ -472,6 +479,12 @@ class RecordingsManager:
             for path, text in (units.items() if isinstance(units, dict) else ())
             if path in BY_PATH and isinstance(text, str) and _unit_text(text) == text
         }
+        changed = data.get("unit_changed")
+        self.unit_changed = {
+            path
+            for path in (changed if isinstance(changed, list) else ())
+            if path in BY_PATH
+        }
         assumed = data.get("units_assumed")
         self.units_assumed = {
             path
@@ -535,6 +548,7 @@ class RecordingsManager:
             "units_rechecked": True,
             "units_missing_rechecked": True,
             "units_assumed": sorted(self.units_assumed),
+            "unit_changed": sorted(self.unit_changed),
         }
 
     def _save(self) -> None:
@@ -728,7 +742,11 @@ class RecordingsManager:
             or has_recording_anchor(coordinator)
             or self._heat_source_series_known()
         )
-        if not heat and not softener_plant(coordinator):
+        if (
+            not heat
+            and not softener_plant(coordinator)
+            and not wddw2_plant(coordinator)
+        ):
             # A room controller with a bare heat source (no counters, no
             # starts, no heat pump): nothing the recordings belong to.
             self.waiting = "no_heat_source_anchor"
@@ -1044,7 +1062,8 @@ class RecordingsManager:
         found = [
             series
             for series in ordered
-            if (
+            if series.variant_of is None
+            and (
                 (
                     series.key in pump
                     and not (
@@ -1071,7 +1090,36 @@ class RecordingsManager:
         # Energy before temperatures: what the budget of a run leaves out
         # follows in the next run.
         found.sort(key=lambda series: series.quantity is Quantity.TEMPERATURE)
-        return found
+        return [self._kept(series) for series in found]
+
+    def _kept(self, series: Series) -> Series:
+        """The series a path's values are kept under: the gas of a WDDW2 by
+        volume once its answers came in m³ or ft³ (``gas_series``)."""
+        if series.key == WDDW2_GAS and WDDW2_GAS_VOLUME in self.ledgers:
+            return BY_KEY[WDDW2_GAS_VOLUME]
+        return series
+
+    def _gas_answer(self, series: Series, unit: object) -> Series:
+        """The gas series of a WDDW2 an answer belongs to. When its kind of
+        unit changes (energy and volume), the series is built anew under the
+        other key (statistics of their own, nothing mixed) and the change
+        shows in the diagnostics (``unit_changed``)."""
+        if series.key not in (WDDW2_GAS, WDDW2_GAS_VOLUME):
+            return series
+        if series_unit_factor(gas_series(unit), unit) is None:
+            return series  # an unknown unit: not taken (``unit``)
+        chosen = gas_series(unit)
+        if chosen.key != series.key and series.key in self.ledgers:
+            del self.ledgers[series.key]
+            self.unit_changed.add(series.path)
+            # Its history is read again for the new kind.
+            prefix = f"{series.path}|"
+            self.cloud_done = {
+                item for item in self.cloud_done if not item.startswith(prefix)
+            }
+            for task in [key for key in self._cloud_read_at if key.startswith(prefix)]:
+                del self._cloud_read_at[task]
+        return chosen
 
     def _current_tasks(
         self, today: date, now: datetime, exclusive: bool = False
@@ -1272,6 +1320,7 @@ class RecordingsManager:
             self._count_outcome(report, CLOUD, outcome)
             if outcome is Outcome.OK:
                 read_at = self._now()
+                series = self._gas_answer(series, cloud_unit(answer.data))
                 parsed = parse_cloud(
                     answer.data, series, interval, zone, read_at, icom=icom
                 )
@@ -1819,6 +1868,9 @@ class RecordingsManager:
             if item.path in self.units_assumed:
                 # The last answer named no unit: taken as kWh.
                 report["unit_assumed"] = "kWh"
+            if item.path in self.unit_changed:
+                # The kind of unit changed: the series was built anew.
+                report["unit_changed"] = True
             if ledger is not None:
                 if (
                     item.quantity is Quantity.ENERGY

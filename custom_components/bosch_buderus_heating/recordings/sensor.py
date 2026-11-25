@@ -40,6 +40,7 @@ _KINDS: dict[Quantity, tuple[SensorDeviceClass | None, str | None, int]] = {
     Quantity.DURATION: (SensorDeviceClass.DURATION, UnitOfTime.HOURS, 1),
     Quantity.TEMPERATURE: (SensorDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS, 1),
     Quantity.VOLUME: (SensorDeviceClass.WATER, UnitOfVolume.LITERS, 0),
+    Quantity.GAS: (SensorDeviceClass.GAS, UnitOfVolume.CUBIC_METERS, 3),
     Quantity.COUNT: (None, None, 0),
 }
 

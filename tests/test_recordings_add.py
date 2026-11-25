@@ -132,12 +132,20 @@ def test_the_series_without_a_local_path_stay_out_of_the_local_catalogue() -> No
         "monitoring_total_compressor",
         "monitoring_total_eheater",
         "sc1_solar_yield",
+        # A WDDW2 water heater (P15.7); its gas by energy or by volume.
+        "hs1_sensor_electricity",
+        "hs1_sensor_gas",
+        "hs1_sensor_gas_volume",
+        "dhw1_sensor_water",
     }
     assert all(item.cloud_only and item.requires for item in CLOUD_ONLY)
     assert not any(item.path in LOCAL_PATHS for item in CLOUD_ONLY)
     assert not any(item.cloud_only for item in SERIES)
     assert len({item.key for item in ALL_SERIES}) == len(ALL_SERIES)
-    assert len({item.path for item in ALL_SERIES}) == len(ALL_SERIES)
+    # One path per series; a variant (the gas by volume) shares its path.
+    assert len({item.path for item in ALL_SERIES}) == len(
+        [item for item in ALL_SERIES if item.variant_of is None]
+    )
     # Not part of the energy paths read for another feature (the load).
     assert not any(item.cloud for item in CLOUD_ONLY)
 

@@ -124,7 +124,10 @@ def _hybrid(
 # ---------------------------------------------------------------- catalogue
 def test_the_heat_pumps_own_series_and_measures() -> None:
     assert len({item.key for item in ALL_SERIES}) == len(ALL_SERIES)
-    assert len({item.path for item in ALL_SERIES}) == len(ALL_SERIES)
+    # One path per series; a variant (the gas by volume, P15.7) shares it.
+    assert len({item.path for item in ALL_SERIES}) == len(
+        [item for item in ALL_SERIES if item.variant_of is None]
+    )
     heat = BY_KEY["hs2_total_heat"]
     assert heat.path == HS2_HEAT
     assert (heat.mode, heat.kind, heat.heat_source) == (

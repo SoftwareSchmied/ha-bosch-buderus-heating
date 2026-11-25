@@ -5,6 +5,8 @@ what it belongs to, so that no other plant collects refusals for it:
 
 - the water-softener series for a plant with a softener circuit
   (``/swCircuits/sw1/...``);
+- the electricity, gas and water consumption of a WDDW2 water heater for a
+  plant that shows its electricity or gas consumption;
 - the boiler series (energy of older firmware and boilers) for a plant the
   recordings are read for at all (``anchor``) but without the energy
   monitoring (``/heatSources/emon``) a heat pump has, except a heat pump
@@ -45,6 +47,7 @@ from .series import (
     REQUIRES_ICOM,
     REQUIRES_ICOM_HEAT_PUMP,
     REQUIRES_SOFTENER,
+    REQUIRES_WDDW2,
     Series,
     reading_path,
 )
@@ -62,6 +65,21 @@ HYBRID_HEAT_SOURCE: Final = "hs2"
 
 def has_softener_circuit(paths: Iterable[str]) -> bool:
     return any(path.startswith(SOFTENER_CIRCUIT) for path in paths)
+
+
+# The consumption readings of a WDDW2 water heater.
+WDDW2_READINGS: Final = frozenset(
+    {"/heatSources/hs1/sensor/electricity", "/heatSources/hs1/sensor/gas"}
+)
+
+
+def has_wddw2_readings(paths: Iterable[str]) -> bool:
+    """A WDDW2 water heater: it shows its electricity or gas consumption."""
+    return any(path in WDDW2_READINGS for path in paths)
+
+
+def wddw2_plant(coordinator: BoschBuderusDataUpdateCoordinator | None) -> bool:
+    return coordinator is not None and has_wddw2_readings(_known(coordinator))
 
 
 def has_boiler_shape(paths: Iterable[str]) -> bool:
@@ -94,6 +112,8 @@ def allowed(
     found = tuple(paths)
     if series.requires == REQUIRES_SOFTENER:
         return has_softener_circuit(found)
+    if series.requires == REQUIRES_WDDW2:
+        return has_wddw2_readings(found)
     anchored = any(_ANCHOR.fullmatch(p) for p in found)
     if series.requires == REQUIRES_BOILER:
         if icom_heat_pump:
