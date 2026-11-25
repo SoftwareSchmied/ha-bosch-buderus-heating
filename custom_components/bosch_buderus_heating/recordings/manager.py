@@ -263,6 +263,9 @@ class RecordingsManager:
         # The unit a recording answered in, per path, when it was not taken
         # (``unit``) or read for the diagnostics only (stored).
         self.unit_texts: dict[str, str] = {}
+        # Energy paths whose last answer named no unit and was taken as kWh
+        # (stored, for the diagnostics).
+        self.units_assumed: set[str] = set()
         # The day of the last cloud rate limit: no back-fill until the next.
         self._cloud_limited: date | None = None
         self._cloud_runs_ok = 0
@@ -465,19 +468,41 @@ class RecordingsManager:
             for path, text in (units.items() if isinstance(units, dict) else ())
             if path in BY_PATH and isinstance(text, str) and _unit_text(text) == text
         }
-        self._recheck_units(rechecked=data.get("units_rechecked") is True)
+        assumed = data.get("units_assumed")
+        self.units_assumed = {
+            path
+            for path in (assumed if isinstance(assumed, list) else ())
+            if path in BY_PATH
+        }
+        self._recheck_units(
+            rechecked=data.get("units_rechecked") is True,
+            missing_rechecked=data.get("units_missing_rechecked") is True,
+        )
 
-    def _recheck_units(self, *, rechecked: bool = True, icom: bool = False) -> None:
+    def _recheck_units(
+        self,
+        *,
+        rechecked: bool = True,
+        missing_rechecked: bool = True,
+        icom: bool = False,
+    ) -> None:
         """A recording left out for its unit is asked again when that unit is
         taken now, and once when an earlier version kept no unit text for it
-        (``units_rechecked``). ``icom``: the plant is behind an iCom gateway
-        (checked again in each run, when the gateway is known)."""
+        (``units_rechecked``). An energy recording left out without a unit
+        by an earlier version (now taken as kWh) is asked again once
+        (``units_missing_rechecked``). ``icom``: the plant is behind an iCom
+        gateway (checked again in each run, when the gateway is known)."""
         for known in (self.local_paths, self.cloud_paths):
             for path, item in list(known.items()):
                 if item[0] != "unit":
                     continue
                 text = self.unit_texts.get(path)
-                if (text is None and not rechecked) or (
+                missing = (
+                    text is None
+                    and not missing_rechecked
+                    and series_unit_factor(BY_PATH[path], None, icom=icom) is not None
+                )
+                if missing or (text is None and not rechecked) or (
                     text is not None
                     and series_unit_factor(BY_PATH[path], text, icom=icom) is not None
                 ):
@@ -504,6 +529,8 @@ class RecordingsManager:
             "last_local_ok": self.last_local_ok,
             "units": dict(sorted(self.unit_texts.items())),
             "units_rechecked": True,
+            "units_missing_rechecked": True,
+            "units_assumed": sorted(self.units_assumed),
         }
 
     def _save(self) -> None:
@@ -924,11 +951,12 @@ class RecordingsManager:
         path = series.path
         if answer.outcome is Outcome.OK:
             read_at = self._now()
-            parsed = parse_local(answer.data, series, zone)
+            parsed = parse_local(answer.data, series, zone, read_at)
             if parsed is None:
                 self.local_paths[path] = ["unit", read_at.timestamp()]
                 self._note_unit(path, getattr(answer.data, "unit", None))
                 return False
+            self._note_assumed(path, parsed)
             self._ledger(series).merge(
                 parsed,
                 LOCAL,
@@ -1217,6 +1245,7 @@ class RecordingsManager:
                     self.cloud_paths[series.path] = ["unit", read_at.timestamp()]
                     self._note_unit(series.path, cloud_unit(answer.data))
                     continue
+                self._note_assumed(series.path, parsed)
                 if series.diagnostic:
                     # Read for its state and unit only: no values are kept.
                     self.cloud_paths[series.path] = ["ok", read_at.timestamp()]
@@ -1265,6 +1294,13 @@ class RecordingsManager:
             item for item in self.cloud_done if item.rpartition("|")[2] >= limit
         }
         return succeeded
+
+    def _note_assumed(self, path: str, parsed: Any) -> None:
+        """Whether the path's last answer was taken as kWh without a unit."""
+        if parsed.issues.get("unit_assumed_kwh"):
+            self.units_assumed.add(path)
+        else:
+            self.units_assumed.discard(path)
 
     def _note_unit(self, path: str, unit: object) -> None:
         """Keep the unit a recording answered in, as a safe text."""
@@ -1746,6 +1782,9 @@ class RecordingsManager:
                 # The unit of an answer not taken, of a diagnostic series, or
                 # of the last answer taken of a series of mean samples.
                 report["unit"] = self.unit_texts[item.path]
+            if item.path in self.units_assumed:
+                # The last answer named no unit: taken as kWh.
+                report["unit_assumed"] = "kWh"
             if ledger is not None:
                 if (
                     item.quantity is Quantity.ENERGY

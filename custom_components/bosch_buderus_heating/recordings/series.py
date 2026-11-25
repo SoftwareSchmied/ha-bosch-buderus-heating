@@ -313,18 +313,29 @@ _ENERGY_ANY_CASE: Final[dict[str, float]] = {"kwh": 1.0}
 _MEAN_POWER: Final[dict[str, float]] = {"kw": 1.0}
 
 
+def unit_missing(unit: object) -> bool:
+    """An answer without a unit: none at all, empty or blanks only."""
+    return unit is None or (isinstance(unit, str) and not unit.strip())
+
+
 def unit_factor(
     quantity: Quantity, unit: str | None, *, mean_power: bool = False
 ) -> float | None:
     """The factor to this module's unit, or None for an unknown unit.
 
     ``mean_power``: the series is kept as samples of the mean power behind an
-    iCom gateway, so a unit of power (kW) is taken as well.
+    iCom gateway, so a unit of power (kW) is taken as well. An energy answer
+    without a unit (``unit_missing``) is taken as kWh (as kW for samples of
+    the mean power); an explicit unknown unit is not taken.
     """
     table = UNITS[quantity]
     if unit in table:
         return table[unit]
-    if quantity is not Quantity.ENERGY or not isinstance(unit, str):
+    if quantity is not Quantity.ENERGY:
+        return None
+    if unit_missing(unit):
+        return 1.0
+    if not isinstance(unit, str):
         return None
     text = unit.strip()
     if text in table:
@@ -343,6 +354,11 @@ def mean_samples(series: Series, *, icom: bool = False) -> bool:
     energy series behind an iCom gateway, the boiler's as well. A K30, K40 or
     other gateway keeps its energy sums as they are."""
     return series.minute_sums or (icom and series.quantity is Quantity.ENERGY)
+
+
+def unit_assumed(series: Series, unit: object) -> bool:
+    """An energy answer without a unit, taken as kWh (``unit_factor``)."""
+    return series.quantity is Quantity.ENERGY and unit_missing(unit)
 
 
 def series_unit_factor(
