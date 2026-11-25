@@ -124,6 +124,21 @@ async def test_a_failed_check_names_one_fixed_cause_and_saves_nothing(
         assert text not in str(raised.value)
 
 
+def test_a_path_the_gateway_does_not_offer_has_no_form_error_of_its_own():
+    # P16.6: 404/403 are handled where a path is read (the values decide);
+    # the dialog has no separate message for them.
+    from custom_components.bosch_buderus_heating import icom_flow
+    from custom_components.bosch_buderus_heating.icom_client import (
+        IcomError,
+        IcomProblem,
+    )
+
+    for problem in (IcomProblem.NOT_FOUND, IcomProblem.FORBIDDEN):
+        assert icom_setup._code(IcomError(problem)) == "icom_cannot_connect"
+    assert "icom_no_identity" not in icom_flow._FORM_ERRORS
+    assert not hasattr(icom_setup, "NO_IDENTITY")
+
+
 async def test_invalid_passwords_are_named_before_any_request(gateway, session):
     with pytest.raises(IcomSetupError, match="invalid_gateway_password"):
         await verify(session, gateway, gateway_password="")

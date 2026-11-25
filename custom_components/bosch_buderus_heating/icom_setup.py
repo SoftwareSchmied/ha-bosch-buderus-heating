@@ -77,15 +77,14 @@ _LOGGER = logging.getLogger(__name__)
 CANNOT_CONNECT = "icom_cannot_connect"
 INVALID_AUTH = "icom_invalid_auth"
 BUSY = "icom_busy"
-NO_IDENTITY = "icom_no_identity"
 OTHER_GATEWAY = "icom_other_gateway"
 INVALID_HOST = "icom_invalid_host"
 NO_PRIVATE_PASSWORD = "icom_no_private_password"
+# A gateway that does not offer a path (404, 403) is handled where the path
+# is read: its own ID is then missing, and the values decide (P16.6).
 _PROBLEM_CODES = {
     IcomProblem.UNDECRYPTABLE: INVALID_AUTH,
     IcomProblem.BUSY: BUSY,
-    IcomProblem.NOT_FOUND: NO_IDENTITY,
-    IcomProblem.FORBIDDEN: NO_IDENTITY,
 }
 
 

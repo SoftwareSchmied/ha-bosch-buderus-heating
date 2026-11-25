@@ -1168,7 +1168,6 @@
       "icom_invalid_auth": "Gatewayens svar kunne ikke dekrypteres. Kontrollér begge adgangskoder; der skelnes mellem store og små bogstaver. Hyppigste årsag: den private adgangskode afviger fra den, gatewayen har. Det er gatewayens personlige adgangskode (4 til 16 tegn), valgt ved parring af gatewayen i appen eller i den gamle enheds-app. Er du i tvivl om, hvilken det er, eller er den nulstillet, så vælg den igen i den gamle enheds-app med telefonen på samme Wi-Fi som gatewayen, og indtast den samme her. En adgangskode på varmeenhedens display er ikke denne adgangskode.",
       "icom_no_private_password": "Gatewayen har ingen privat adgangskode gemt, for eksempel efter en nulstilling. Vælg den én gang i den gamle enheds-app med telefonen på samme Wi-Fi som gatewayen, og prøv så igen her med den samme adgangskode.",
       "icom_busy": "Gatewayen er optaget. Prøv igen om nogle minutter.",
-      "icom_no_identity": "Gatewayen kunne ikke knyttes til anlægget: den rapporterer intet brugbart ID, og dens værdier stemmer ikke tilstrækkeligt præcist med skyens værdier. Prøv igen om nogle minutter.",
       "icom_other_gateway": "Det er ikke gatewayen til det valgte anlæg. Kontrollér adressen.",
       "invalid_icom_identity": "Gatewayen blev genkendt, men det ID, den rapporterer, kunne ikke gemmes i en brugbar form. Intet blev ændret. Prøv igen; hvis meddelelsen bliver ved, så rapportér det venligst.",
       "icom_invalid_host": "Angiv en IP-adresse eller et værtsnavn i dit hjemmenetværk.",

@@ -1168,7 +1168,6 @@
       "icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preveri obe gesli; velike in male črke so pomembne. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če nisi prepričan, katero je, ali je bilo ponastavljeno, ga znova nastavi v stari aplikaciji naprave, s telefonom v istem omrežju Wi-Fi kot prehod, in tukaj vnesi enako. Geslo na zaslonu ogrevalne naprave ni to geslo.",
       "icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Enkrat ga nastavi v stari aplikaciji naprave, s telefonom v istem omrežju Wi-Fi kot prehod, nato poskusi znova tukaj z enakim geslom.",
       "icom_busy": "Prehod je zaseden. Poskusi znova čez nekaj minut.",
-      "icom_no_identity": "Prehoda ni mogoče povezati s sistemom: ne sporoča uporabnega ID, njegove vrednosti pa se ne ujemajo dovolj natančno z vrednostmi iz oblaka. Poskusi znova čez nekaj minut.",
       "icom_other_gateway": "To ni prehod izbranega sistema. Preveri naslov.",
       "invalid_icom_identity": "Prehod je bil prepoznan, vendar ID-ja, ki ga sporoča, ni bilo mogoče shraniti v uporabni obliki. Nič ni bilo spremenjeno. Poskusi znova; če sporočilo ostane, prijavi težavo.",
       "icom_invalid_host": "Vnesi naslov IP ali ime gostitelja v svojem domačem omrežju.",

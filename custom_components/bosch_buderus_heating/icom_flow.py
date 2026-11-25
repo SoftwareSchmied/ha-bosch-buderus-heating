@@ -44,7 +44,6 @@ _FORM_ERRORS = frozenset(
         "icom_invalid_auth",
         "icom_no_private_password",
         "icom_busy",
-        "icom_no_identity",
         "icom_other_gateway",
         "icom_invalid_host",
         "invalid_icom_identity",

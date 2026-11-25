@@ -197,8 +197,9 @@ async def test_too_little_agreement_keeps_the_fingerprint_it_read(gateway, sessi
     assert proof_.check["values_matching"] == 1
 
 
-async def test_a_gateway_without_the_id_path_is_set_up_too(gateway, session):
-    gateway.path_status[UUID_PATH] = 404
+@pytest.mark.parametrize("status", [404, 403])
+async def test_a_gateway_without_the_id_path_is_set_up_too(gateway, session, status):
+    gateway.path_status[UUID_PATH] = status
     proof_ = await verify(session, gateway)
     assert proof_.method == "unverified"
     assert proof_.check["uuid"] == {"kind": "not_offered"}
