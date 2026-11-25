@@ -142,6 +142,7 @@ from .pointt import Resource
 from .pointt.metrics import RequestMetrics
 from .pointt.models import JsonValue
 from .pointt.redaction import resource_path_template
+from .program_names import coded_display_name, is_circuit_name_path, value_config
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
@@ -2057,6 +2058,9 @@ class BoschBuderusSensor(
             scalar = _enum_state(description.translation_key, scalar)
             return self._validated_enum_state(scalar)
         if isinstance(scalar, str) and _is_name_resource(resource.path):
+            if is_circuit_name_path(resource.path) and value_config(resource):
+                # P06.8: decoded as the coding the gateway reports.
+                return coded_display_name(resource)
             return configured_device_name(scalar)
         if isinstance(scalar, (int, float)):
             unit, device_class, _, scale = _measurement_attributes(

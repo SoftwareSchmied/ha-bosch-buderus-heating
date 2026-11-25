@@ -72,7 +72,12 @@ from .performance_history import performance_diagnostics
 from .plant_inputs import current_plant, plant_diagnostics, plant_has_values
 from .pointt import Gateway, Resource
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
-from .program_names import config_issue, is_name_path
+from .program_names import (
+    config_issue,
+    is_circuit_name_path,
+    is_name_path,
+    k30_k40_gateway,
+)
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
 from .resource_catalog import (
     PollGroup,
@@ -1788,15 +1793,20 @@ def _program_name_diagnostics(
     coordinator: BoschBuderusDataUpdateCoordinator,
 ) -> dict[str, object]:
     """TP-05: per program name whether it can be changed, or why not; no
-    name, no coding values."""
+    name, no coding values. P06.8: the circuit names as well (a control only
+    on a K30/K40 gateway)."""
     names: dict[str, object] = {}
     icom = is_icom_gateway(coordinator.gateway)
+    circuits = k30_k40_gateway(coordinator.gateway.device_type)
     for path, snapshot in sorted((coordinator.data or {}).items()):
-        if not is_name_path(path):
+        circuit = is_circuit_name_path(path)
+        if not is_name_path(path) and not circuit:
             continue
         issue = (
             "name_write_unproven_icom"
             if icom
+            else "circuit_name_not_offered"
+            if circuit and not circuits
             else config_issue(snapshot.resource)
             if snapshot.resource.metadata.writable
             else "not_writable"

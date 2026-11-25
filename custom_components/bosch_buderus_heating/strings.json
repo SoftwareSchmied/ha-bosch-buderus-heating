@@ -4339,6 +4339,9 @@
       "switch_program_name": {
         "name": "Time program name"
       },
+      "circuit_name": {
+        "name": "Circuit name"
+      },
       "wallbox_label": {
         "name": "Display name"
       }

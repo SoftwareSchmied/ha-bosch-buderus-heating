@@ -12,6 +12,11 @@ and compared with the one shown before; a name changed in the app meanwhile
 sends nothing. The same name sends nothing. An empty name is not written
 (its meaning, a reset to the default name, is not proven). iCom
 gateways get no name control: names are not written there.
+
+P06.8: the names of the heating and hot water circuits
+(``/heatingCircuits/hcN/name``, ``/dhwCircuits/dhwN/name``) follow the same
+coding and write rules; they get a control only on K30/K40 gateways
+(``text.py``). A name is user input: it never goes into logs or diagnostics.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
 from typing import Final
 
+from .plant_detection import GATEWAY_FAMILIES
 from .pointt import PointTClient, Resource, WriteValidationError
 from .pointt.exceptions import ProtocolError
 from .rrc_write import RrcStructWrite
@@ -31,6 +37,10 @@ from .write_policies import RRC_READ_BACK_DELAYS, ContractRejected
 
 NAME_PATTERN: Final = re.compile(
     r"^/heatingCircuits/hc[1-9][0-9]?/switchPrograms/name(?P<program>[AB])$"
+)
+# P06.8: the name of a heating or hot water circuit.
+CIRCUIT_NAME_PATTERN: Final = re.compile(
+    r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)[1-9][0-9]?/name$"
 )
 # The known charsets, by their normalized name, and the codec.
 _CODECS: Final = {
@@ -57,6 +67,24 @@ class ValueConfig:
 
 def is_name_path(path: str) -> bool:
     return NAME_PATTERN.fullmatch(path) is not None
+
+
+def is_circuit_name_path(path: str) -> bool:
+    """P06.8: the name of a heating or hot water circuit."""
+    return CIRCUIT_NAME_PATTERN.fullmatch(path) is not None
+
+
+def k30_k40_gateway(device_type: object) -> bool:
+    """P06.8: a K30/K40 gateway by its reported device type (the only
+    gateways that get a circuit name control)."""
+    return isinstance(device_type, str) and GATEWAY_FAMILIES.get(
+        device_type.strip().casefold()
+    ) in ("k30", "k40")
+
+
+def is_writable_name_path(path: str) -> bool:
+    """A name this module writes: a program name or a circuit name."""
+    return is_name_path(path) or is_circuit_name_path(path)
 
 
 def value_config(resource: Resource | None) -> ValueConfig | None:
@@ -87,7 +115,7 @@ def value_config(resource: Resource | None) -> ValueConfig | None:
 
 def config_issue(resource: Resource | None) -> str | None:
     """Why a name has no control, as a diagnostics token, or ``None``."""
-    if resource is None or not is_name_path(resource.path):
+    if resource is None or not is_writable_name_path(resource.path):
         return "not_a_name"
     if (
         resource.metadata.resource_type != "stringValue"
@@ -152,6 +180,9 @@ def name_issue(text: object, config: ValueConfig) -> str | None:
         # Characters, not bytes.
         return "program_name_too_long"
     if not text.isprintable():
+        return "program_name_charset"
+    if config.charset == "UTF16" and any(ord(character) > 0xFFFF for character in text):
+        # P06.8: UTF-16 names keep to single code units (no surrogate pairs).
         return "program_name_charset"
     try:
         text.encode(config.codec)
@@ -244,15 +275,28 @@ class ProgramNameService:
         )
 
 
+def coded_display_name(resource: Resource | None) -> str | None:
+    """P06.8: a circuit name decoded as its ``valueConfig`` says, for the
+    device name; ``None`` without a known coding (the caller keeps its own
+    reading of the raw value)."""
+    if value_config(resource) is None:
+        return None
+    return display_name(resource)
+
+
 __all__ = [
     "ProgramNameService",
     "ValueConfig",
     "WriteValidationError",
+    "coded_display_name",
     "config_issue",
     "decoded_name",
     "display_name",
     "encode_name",
+    "is_circuit_name_path",
     "is_name_path",
+    "is_writable_name_path",
+    "k30_k40_gateway",
     "name_issue",
     "value_config",
 ]

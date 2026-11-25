@@ -4339,6 +4339,9 @@
       "switch_program_name": {
         "name": "Name des Zeitprogramms"
       },
+      "circuit_name": {
+        "name": "Kreisname"
+      },
       "wallbox_label": {
         "name": "Anzeigename"
       }

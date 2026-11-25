@@ -138,7 +138,7 @@ from .pointt.redaction import resource_path_template
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .poll_slots import plan_poll_slots
 from .poll_yield import CycleWrites, PollYield, changed_paths
-from .program_names import ProgramNameService, is_name_path, name_shows
+from .program_names import ProgramNameService, is_writable_name_path, name_shows
 from .refresh_outage import RefreshOutageLog
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
@@ -1920,8 +1920,9 @@ class BoschBuderusDataUpdateCoordinator(
         )
 
     async def async_write_program_name(self, expected: Resource, text: str) -> None:
-        """TP-05: write the name of a weekly program once, read it back."""
-        if not is_name_path(expected.path):
+        """TP-05: write the name of a weekly program (P06.8: or of a
+        circuit) once, read it back."""
+        if not is_writable_name_path(expected.path):
             raise WriteValidationError("Unsupported program name path")
         service = ProgramNameService(
             self.client,
