@@ -202,6 +202,12 @@ from .switch_program_service import (
 from .switch_programs import SwitchPoint, is_switch_program_path
 from .system_notice import NOTICES, WATCHED_PATHS, SystemState, system_state
 from .update_load import update_load
+from .variable_tariff import (
+    TARIFF_ENABLE_PATH,
+    TariffOptimisationActive,
+    tariff_enabled,
+    tariff_locks_write,
+)
 from .write_follow_up import (
     SECOND_PASS_DELAY,
     TARIFF_ID_PATH,
@@ -1372,6 +1378,17 @@ class BoschBuderusDataUpdateCoordinator(
         needed = timedelta(seconds=steps * (waits + WRITE_STEP_MARGIN_SECONDS))
         return max(limit, needed)
 
+    def _tariff_guard(self, path: str, context: ControlContext) -> Resource | None:
+        """P11.1: the tariff optimisation reading that a mode or setpoint
+        write of a heating circuit on an iCom gateway reads with its guards;
+        None where the gateway does not report it or the write is free."""
+        if not context.icom or not tariff_locks_write(path):
+            return None
+        snapshot = (self.data or {}).get(TARIFF_ENABLE_PATH)
+        if snapshot is not None:
+            return snapshot.resource
+        return self.resources.get(TARIFF_ENABLE_PATH)
+
     async def _async_read_write_guards(
         self,
         expected: tuple[Resource, ...],
@@ -1548,6 +1565,11 @@ class BoschBuderusDataUpdateCoordinator(
                     or _guard_changed(before, current.resource, by_value)
                 ):
                     raise WriteValidationError("Control changed since it was shown")
+            # P11.1: the tariff optimisation of an iCom gateway is read live
+            # with the guards of a mode or setpoint write of a heating circuit.
+            tariff = self._tariff_guard(path, context)
+            if tariff is not None:
+                fresh = (*fresh, tariff)
             # S5: an RRC contract setting is checked against the controller's
             # current flags, limits and value, read in the same request as
             # the guards; a change there does not refuse the write by itself.
@@ -1602,6 +1624,10 @@ class BoschBuderusDataUpdateCoordinator(
                 if any(live.get(before.path, before) != before for before in reads):
                     # The setting itself changed: shown at once, checked below.
                     self.async_set_updated_data(changed)
+            if tariff is not None and tariff_enabled(live.get(TARIFF_ENABLE_PATH)):
+                # The live value counts (also On/ON); missing (404) or unknown
+                # values do not lock, like the app.
+                raise TariffOptimisationActive("The tariff optimisation is on")
             related: dict[str, Resource] = {}
             if policy.value_check is not None:
                 # A contract rule compares with the other current readings.

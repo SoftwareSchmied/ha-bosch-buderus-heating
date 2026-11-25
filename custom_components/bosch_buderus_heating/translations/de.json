@@ -1220,7 +1220,8 @@
       "invalid_icom_identity": "Das Gateway wurde erkannt, aber die gemeldete Kennung ließ sich nicht in brauchbarer Form speichern. Es wurde nichts geändert. Versuche es erneut; bleibt die Meldung, melde das Problem bitte.",
       "icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",
       "invalid_gateway_password": "Gib das Gateway-Passwort vom Geräteaufkleber ein.",
-      "invalid_private_password": "Gib das private Passwort aus der Geräte-App ein."
+      "invalid_private_password": "Gib das private Passwort aus der Geräte-App ein.",
+      "controls_tbso_active": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben übernommen."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -1976,6 +1977,9 @@
     },
     "rrc_valve_calibration_running": {
       "message": "Die Ventilkalibrierung wird noch geprüft (bis zu einer Minute). Es wurde nichts gesendet."
+    },
+    "tbso_active": {
+      "message": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten."
     }
   },
   "selector": {

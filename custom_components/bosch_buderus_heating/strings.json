@@ -1220,7 +1220,8 @@
       "invalid_icom_identity": "The gateway was recognised, but the ID it reports could not be stored in a usable form. Nothing was changed. Try again; if this message stays, please report it.",
       "icom_invalid_host": "Enter an IP address or hostname of your home network.",
       "invalid_gateway_password": "Enter the gateway password from the device sticker.",
-      "invalid_private_password": "Enter the private password from the device app."
+      "invalid_private_password": "Enter the private password from the device app.",
+      "controls_tbso_active": "The SmartGrid tariff (TBSO) is active. Please switch it off under SmartGrid in the EasyRemote or IVT Anywhere app. This change was not sent. Previously confirmed changes remain applied."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",
@@ -1976,6 +1977,9 @@
     },
     "rrc_valve_calibration_running": {
       "message": "The valve calibration is still being checked (up to one minute). Nothing was sent."
+    },
+    "tbso_active": {
+      "message": "The SmartGrid tariff (TBSO) is active. Please switch it off under SmartGrid in the EasyRemote or IVT Anywhere app."
     }
   },
   "selector": {
