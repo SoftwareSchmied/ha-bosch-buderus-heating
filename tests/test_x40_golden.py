@@ -1132,6 +1132,9 @@ def _plants() -> dict[str, Plant]:
         ("purifier", "air_6001i"),
         ("rac", "ac_186i3"),
         ("rac", "cl_7000i"),
+        # P18.2: synthetic water softeners of the additional cloud.
+        ("softener", "aq_4000i"),
+        ("softener", "we_800i"),
     ):
         plants.append(
             Plant(

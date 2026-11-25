@@ -27,6 +27,7 @@ from .bacon.access import BaconAccess
 from .bacon.dhw_status import track_status
 from .bacon.dry_entities import track_entities as track_dry_entities
 from .bacon.entity import BaconConnectivity
+from .bacon.softener_entities import track_entities as track_softener_entities
 from .control import track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
 from .derived_defrost import binary_sensors as defrost_binary_sensors
@@ -124,6 +125,7 @@ def _setup_entities(
     if (account := entry.bacon) is not None:
         track_dry_entities(entry, account, async_add_entities, "binary_sensor")
         _track_connectivity(entry, account, async_add_entities)
+        track_softener_entities(entry, account, async_add_entities, "binary_sensor")
     for coordinator in entry.coordinators:
         entities.append(BoschBuderusSystemFaultBinarySensor(coordinator))
         entities.append(BoschBuderusCloudControlBinarySensor(coordinator))
