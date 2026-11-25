@@ -346,18 +346,19 @@ def _assess_legacy(resource: Resource, kind: ProgramKind) -> SwitchProgramAssess
     device_per_day = _reported_count(fields.get("maxNbOfSwitchPointsPerDay"))
     raster = _bounded_int(fields.get("switchPointTimeRaster"), 60)
     raw_points = fields.get("switchPoints")
-    numbers = (
-        [_numeric_setpoint(item) for item in raw_points]
+    listed = (
+        raw_points
         if kind.values == "level_or_absolute" and isinstance(raw_points, list)
         else []
     )
+    numbers = [_numeric_setpoint(item) for item in listed]
     absolute = bool(numbers) and all(numbers)
     mixed = (
         any(numbers)
         and not absolute
         and all(
             number or (isinstance(item, dict) and is_level_key(item.get("setpoint")))
-            for number, item in zip(numbers, raw_points, strict=True)
+            for number, item in zip(numbers, listed, strict=True)
         )
     )
     notes: list[str] = []
