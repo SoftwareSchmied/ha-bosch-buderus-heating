@@ -176,6 +176,8 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "system",
         "devices",
         "extras",
+        # P11.11: the hybrid low-noise mode.
+        "hybrid_low_noise",
     ]
     # W0 itself declared nothing else; the packages fill their contracts.
     with installed() as w0:

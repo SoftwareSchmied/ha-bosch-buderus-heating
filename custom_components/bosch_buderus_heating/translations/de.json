@@ -1996,6 +1996,9 @@
     },
     "vtn_result_unknown": {
       "message": "Die Sollwerte des variablen Tarifs konnten nach der Änderung nicht erneut gelesen werden. Es wurde nichts weiter gesendet; bitte die Sollwerte in der App prüfen."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "Der Leisemodus dieser Hybridanlage hat eine Form, die hier nicht geändert werden kann. Es wurde nichts gesendet."
     }
   },
   "selector": {
@@ -2179,6 +2182,9 @@
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Hybrid-Leisemodus: Dauer"
+      },
       "manual_room_setpoint": {
         "name": "Manueller Sollwert"
       },
@@ -2382,6 +2388,14 @@
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Hybrid-Leisemodus: Modus",
+        "state": {
+          "inactive": "Aus",
+          "active_low": "Geräuschreduzierung",
+          "active_off": "Wärmepumpe aus"
+        }
+      },
       "zone_operation_mode": {
         "name": "Zonenbetriebsart einstellen",
         "state": {
@@ -2747,6 +2761,14 @@
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Hybrid-Leisemodus",
+        "state": {
+          "inactive": "Aus",
+          "active_low": "Geräuschreduzierung",
+          "active_off": "Wärmepumpe aus"
+        }
+      },
       "outdoor_temperature": {
         "name": "Außentemperatur"
       },

@@ -1996,6 +1996,9 @@
     },
     "vtn_result_unknown": {
       "message": "The variable tariff setpoints could not be read again after the change. Nothing more was sent; please check the setpoints in the app."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "The low-noise mode of this hybrid system has a form that cannot be changed here. Nothing was sent."
     }
   },
   "selector": {
@@ -2179,6 +2182,9 @@
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Hybrid low noise duration"
+      },
       "manual_room_setpoint": {
         "name": "Manual setpoint"
       },
@@ -2382,6 +2388,14 @@
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Hybrid low noise mode",
+        "state": {
+          "inactive": "Off",
+          "active_low": "Noise reduction",
+          "active_off": "Heat pump off"
+        }
+      },
       "zone_operation_mode": {
         "name": "Set zone operating mode",
         "state": {
@@ -2747,6 +2761,14 @@
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Hybrid low noise",
+        "state": {
+          "inactive": "Off",
+          "active_low": "Noise reduction",
+          "active_off": "Heat pump off"
+        }
+      },
       "outdoor_temperature": {
         "name": "Outdoor temperature"
       },
