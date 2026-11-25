@@ -159,9 +159,13 @@ def _with_info(coordinator, plant, info_text: str | None) -> None:
 def test_the_appliance_state_is_an_attribute_on_a_room_controller(hass) -> None:
     """Case 1 to 3; the mode stays as it is and every mode stays offered."""
     _, coordinator, heater, plant = _room_controller(hass, mode="high")
-    assert heater.extra_state_attributes is None  # case 2: no infoText
+    # Case 2: no infoText; the kind of hot water (P04.5) stays.
+    assert heater.extra_state_attributes == {"hot_water_type": "cylinder"}
     _with_info(coordinator, plant, "off")
-    assert heater.extra_state_attributes == {"appliance_hot_water_state": "off"}
+    assert heater.extra_state_attributes == {
+        "hot_water_type": "cylinder",
+        "appliance_hot_water_state": "off",
+    }
     assert heater.current_operation == "high"
     assert heater.operation_list == ["off", "high", "ownprogram"]
     for text, state in (
@@ -171,7 +175,10 @@ def test_the_appliance_state_is_an_attribute_on_a_room_controller(hass) -> None:
         ("abc", "unknown"),
     ):
         _with_info(coordinator, plant, text)
-        assert heater.extra_state_attributes == {"appliance_hot_water_state": state}
+        assert heater.extra_state_attributes == {
+            "hot_water_type": "cylinder",
+            "appliance_hot_water_state": state,
+        }
 
 
 def test_other_gateways_show_no_appliance_state(hass) -> None:
@@ -179,4 +186,4 @@ def test_other_gateways_show_no_appliance_state(hass) -> None:
     _, coordinator, heater, plant = _room_controller(hass, mode="high")
     coordinator.control_context = lambda: GENERIC_CONTEXT
     _with_info(coordinator, plant, "off")
-    assert heater.extra_state_attributes is None
+    assert heater.extra_state_attributes == {"hot_water_type": "cylinder"}

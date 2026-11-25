@@ -1362,6 +1362,7 @@ async def test_the_appliance_state_follows_the_mode_reading(
         heater_id = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
         heater = hass.states.get(heater_id)
         assert heater.attributes["appliance_hot_water_state"] == "off"
+        assert heater.attributes["hot_water_type"] == "cylinder"
         mode = heater.state
         assert mode == resources[MODE].value
 
