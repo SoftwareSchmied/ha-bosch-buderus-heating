@@ -1,0 +1,17 @@
+{
+  "package": "P12",
+  "keys": [
+    "entity.button.rrc_valve_calibration.name",
+    "entity.button.rrc_valve_calibration.state_attributes.calibration_result.name",
+    "entity.button.rrc_valve_calibration.state_attributes.calibration_result.state.running",
+    "entity.button.rrc_valve_calibration.state_attributes.calibration_result.state.confirmed",
+    "entity.button.rrc_valve_calibration.state_attributes.calibration_result.state.problem",
+    "entity.button.rrc_valve_calibration.state_attributes.calibration_result.state.sent_not_confirmed",
+    "entity.button.rrc_valve_calibration.state_attributes.calibration_finished_at.name",
+    "exceptions.rrc_valve_calibration_running.message"
+  ],
+  "texts": [
+    "Calibrate valve",
+    "Valve calibration"
+  ]
+}

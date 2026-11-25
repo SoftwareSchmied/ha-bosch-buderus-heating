@@ -78,11 +78,10 @@ ETRV = "/devices/device{}/etrv"
 LOCK = "/devices/device2/etrv/childLock/enabled"
 OFFSET = "/devices/device2/etrv/offset"
 SENSITIVITY = "/devices/device2/etrv/openWindowDetection/sensitivity"
-# Never read: radio keys, the repeater switch, the calibration trigger and
-# leaves no entity shows.
+# Never read: radio keys, the repeater switch and leaves no entity shows.
 NEVER = re.compile(
     r"^/devices/dev[0-9]+(?:/|$)|/homematicip(?:/|$)|/repeater/toggle$"
-    r"|/valveCalibration$|/temperatureGradient$"
+    r"|/temperatureGradient$"
 )
 MARKERS = ("MARKER",)
 
@@ -132,6 +131,7 @@ def test_each_type_reads_its_own_subfolder() -> None:
         "etrv/valveState",
         "etrv/maxValvePosition",
         "etrv/whisperMode/enabled",
+        "etrv/valveCalibration",
     )
     for kind, subfolder in (
         ("room_thermostat", "wth"),
@@ -169,7 +169,7 @@ def test_only_the_package_leaves_are_split() -> None:
     assert split("/devices/device2/wth/offset") is not None
     for path in (
         "/devices/device2/wth/valvePosition",  # only below etrv
-        "/devices/device2/etrv/valveCalibration",
+        "/devices/device2/wth/valveCalibration",
         "/devices/device2/etrv/temperatureGradient",
         "/devices/device2/homematicip/dlk",
         "/devices/device02/etrv/offset",
@@ -383,15 +383,21 @@ def test_child_lock_needs_exactly_the_two_strings(fields: dict[str, object]) -> 
     assert not (assessment.eligible and assessment.supports_switch)
 
 
-def test_valve_calibration_and_whisper_mode_are_never_written() -> None:
-    """W6-E1, W6-E2: refused on every gateway, whatever the metadata."""
-    for path, reason in (
-        ("/devices/device2/etrv/valveCalibration", "rrc_valve_calibration_not_offered"),
-        ("/devices/device2/etrv/whisperMode/enabled", "rrc_whisper_mode_read_only"),
-    ):
-        resource = wire(path, type="stringValue", value="false")
-        for context in (RRC_CONTEXT, GENERIC_CONTEXT):
-            assert assess_control(resource, context).rejection_reason == reason
+def test_whisper_mode_is_never_written() -> None:
+    """W6-E2: refused on every gateway, whatever the metadata. The valve
+    calibration (P12.1) has its own button and no generic control."""
+    path = "/devices/device2/etrv/whisperMode/enabled"
+    resource = wire(path, type="stringValue", value="false")
+    for context in (RRC_CONTEXT, GENERIC_CONTEXT):
+        assert (
+            assess_control(resource, context).rejection_reason
+            == "rrc_whisper_mode_read_only"
+        )
+    calibration = wire(
+        "/devices/device2/etrv/valveCalibration", type="stringValue", value="false"
+    )
+    assert assess_control(calibration, RRC_CONTEXT).policy is None
+    assert split(calibration.path) is not None
 
 
 # ----------------------------------------------------------------- budget
@@ -437,9 +443,9 @@ async def test_24_valves_stay_within_the_device_cap_and_come_last() -> None:
     order = [path for paths in cloud.requests for path in paths] + cloud.single
     settings = [path for path in dict.fromkeys(order) if split(path) is not None]
     assert len(settings) == MAX_RRC_DEVICE_SETTING_PROBES == 192
-    # Nine leaves per valve, leaf by leaf: the status of every valve first,
-    # then the next leaf of every valve; the cap drops the last leaf of all
-    # 24 valves instead of every leaf of the last ones.
+    # Ten leaves per valve, leaf by leaf: the status of every valve first,
+    # then the next leaf of every valve; the cap drops the last two leaves
+    # of all 24 valves instead of every leaf of the last ones.
     leaves = DEVICE_LEAVES["thermostat_valve"]
     assert settings[:24] == [f"/devices/device{n}/{leaves[0]}" for n in range(1, 25)]
     assert settings[-1] == f"/devices/device24/{leaves[7]}"
@@ -448,11 +454,11 @@ async def test_24_valves_stay_within_the_device_cap_and_come_last() -> None:
         for path, item in report.paths.items()
         if item.read_policy == "rrc_device_setting_limit"
     ]
-    assert len(limited) == 24 * 9 - 192
+    assert len(limited) == 24 * 10 - 192
     assert sorted(limited) == sorted(
-        f"/devices/device{n}/{leaves[8]}" for n in range(1, 25)
+        f"/devices/device{n}/{leaves[index]}" for n in range(1, 25) for index in (8, 9)
     )
-    assert report.snapshot()["paths_not_read"]["rrc_device_setting_limit"] == 24
+    assert report.snapshot()["paths_not_read"]["rrc_device_setting_limit"] == 48
     # Missing leaves answer 500: probably missing, the discovery goes on.
     assert report.paths["/devices/device1/etrv/offset"].read_policy == (
         "rrc_5xx_assumed_missing"

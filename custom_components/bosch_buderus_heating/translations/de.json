@@ -1952,6 +1952,9 @@
     },
     "switch_points_unit_not_ready": {
       "message": "Der Warmwasserbereiter nimmt Änderungen an diesem Zeitprogramm nur an, wenn er eingeschaltet ist, im Zeitprogrammbetrieb läuft und eine Zeitzone hat. Es wurde nichts gesendet."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "Die Ventilkalibrierung wird noch geprüft (bis zu einer Minute). Es wurde nichts gesendet."
     }
   },
   "selector": {
@@ -4127,6 +4130,23 @@
       },
       "aircon_end_temporary": {
         "name": "Temporäre Abweichung beenden"
+      },
+      "rrc_valve_calibration": {
+        "name": "Ventil kalibrieren",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Ergebnis der Kalibrierung",
+            "state": {
+              "running": "Wird geprüft",
+              "confirmed": "Bestätigt",
+              "problem": "Ventilproblem",
+              "sent_not_confirmed": "Gesendet, nicht bestätigt"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Kalibrierung geprüft um"
+          }
+        }
       }
     },
     "water_heater": {

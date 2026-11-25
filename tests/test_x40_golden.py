@@ -695,6 +695,26 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The HMI800 HP Light sets extra hot water in full hours.",
     ),
+    # P12.1: the valves read their calibration trigger; a writable one gets a
+    # disabled button, its reading a disabled diagnostic mirror.
+    GoldenException(
+        "P12.1",
+        frozenset({"rrc_device_settings"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[2-9]:etrv:valveCalibration:control",
+                platform="button",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device[2-9]:etrv:valveCalibration",
+                platform="sensor",
+            ),
+            Allow("requests", r"/devices/device[2-9]/etrv/valveCalibration"),
+        ),
+        "Radiator thermostats can calibrate their valve.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
