@@ -411,10 +411,19 @@ exported. Temporary failures recover automatically; see the
 | `/gateway/versionFirmware` | Firmware version | R | Device information and diagnostic entity |
 | `/gateway/versionHardware` | Hardware version | R | Device information and diagnostic entity |
 | `/gateway/wifi` | Wi-Fi information | R | Do not expose |
+| `/gateway/wifi/versionFirmware` | Wi-Fi firmware version | R | Since 0.9.3 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/wifi/versionFirmwareBuild` | Wi-Fi firmware build | R | Since 0.9.3 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/hmip/versionOS` | HmIP operating system version | R | Since 0.9.3 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/hmip/versionApplication` | HmIP application version | R | Since 0.9.3 a diagnostic entity, disabled by default |
 | `/gateway/wifi/ip` | IP information | R | Do not expose |
 | `/gateway/wifi/ip/ipv4` | IPv4 address | R | Do not expose |
 | `/gateway/wifi/mac` | MAC address | R | Do not expose |
 | `/gateway/wifi/ssid` | Wi-Fi networks/SSID | R | Do not expose |
+
+Only the two exact version paths below `/gateway/wifi` are shown; the network
+name, addresses, the MAC address, access point lists, the pairing state and
+every other value of that branch stay private (no entity, no diagnostics
+value, no stored value).
 
 ## Write release policy
 

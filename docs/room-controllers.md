@@ -380,6 +380,11 @@ on a TC100.2; everything else is expected, untested.*
   with the unit bar) and its status, and the indoor humidity. The
   maintenance request text, the controller's air, chip and board
   temperatures and the firmware update state are disabled by default.
+- **Module versions** (since 0.9.3): the firmware version and build of the
+  Wi-Fi module and the operating system and application version of the
+  HomematicIP module, as diagnostic sensors disabled by default; read once,
+  also when the controller does not list them. The network name, addresses
+  and the MAC address stay excluded. *Expected, untested.*
 - Binary sensors **Locking fault** (the appliance is locked out until a
   manual reset), **Blocking fault** (clears on its own), **Maintenance due**
   and **Refill needed**.
@@ -694,6 +699,11 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   für Fachleute oder
   Installateure (Anzeigeebene 0, 2 oder 4) nur unter „Aktive Meldungen“,
   siehe [Störungen](faults.md#display-levels-on-room-controllers).
+- **Modulversionen** (seit 0.9.3): Firmwareversion und Build des WLAN-Moduls
+  sowie Betriebssystem- und Anwendungsversion des HomematicIP-Moduls als
+  standardmäßig deaktivierte Diagnosesensoren; einmal gelesen, auch wenn der
+  Regler sie nicht listet. Netzwerkname, Adressen und MAC-Adresse bleiben
+  ausgeschlossen. *Erwartet, ungetestet.*
 - **Weitere Einstellungen und Messwerte (erwartet, ungetestet):**
   Schalter „Auto-Abwesenheit“ und „Benachrichtigungslicht“ (Zeichenketten
   `true`/`false`, standardmäßig deaktiviert, nur bei genau diesen Werten),

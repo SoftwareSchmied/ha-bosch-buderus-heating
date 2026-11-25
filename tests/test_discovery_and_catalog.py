@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating.discovery import (
 from custom_components.bosch_buderus_heating.holidays import HOLIDAY_RESOURCE_PATHS
 from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
+    Gateway,
     InvalidBatchEnvelope,
     InvalidPayload,
     RateLimited,
@@ -1020,3 +1021,134 @@ async def test_solar_tank_temperature_not_found_creates_nothing(status):
     assert path not in found
     assert not report.paths[path].discovered
     client.get_resource.assert_not_awaited()
+
+
+# ------------------------------------------- Wi-Fi and HmIP module versions
+
+WIFI_VERSION = "/gateway/wifi/versionFirmware"
+WIFI_BUILD = "/gateway/wifi/versionFirmwareBuild"
+HMIP_OS = "/gateway/hmip/versionOS"
+HMIP_APPLICATION = "/gateway/hmip/versionApplication"
+MODULE_VERSIONS = (WIFI_VERSION, WIFI_BUILD, HMIP_OS, HMIP_APPLICATION)
+
+
+def _version(path: str, value: object = "1.2.3") -> Resource:
+    return Resource(
+        path, value, True, metadata=ResourceMetadata(resource_type="stringValue")
+    )
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/gateway/wifi",
+        "/gateway/wifi/ssid",
+        "/gateway/wifi/mac",
+        "/gateway/wifi/ip",
+        "/gateway/wifi/ip/ipv4",
+        "/gateway/wifi/apList",
+        "/gateway/wifi/pairingStatus",
+        # Only the two exact paths are not private.
+        "/gateway/wifi/versionFirmwareX",
+        "/gateway/wifi/versionFirmware/ssid",
+        "/gateway/wifi/versionfirmware",
+        "/gateway/wifiversionFirmware",
+    ],
+)
+def test_the_wifi_branch_stays_private_but_for_its_versions(path):
+    assert is_private_resource(path)
+    assert not supports_entity(_version(path))
+
+
+def test_the_module_versions_are_disabled_diagnostic_text_sensors():
+    english = {
+        WIFI_VERSION: "Wi-Fi firmware version",
+        WIFI_BUILD: "Wi-Fi firmware build",
+        HMIP_OS: "HmIP OS version",
+        HMIP_APPLICATION: "HmIP application version",
+    }
+    german = {
+        WIFI_VERSION: "WLAN-Firmwareversion",
+        WIFI_BUILD: "WLAN-Firmware-Build",
+        HMIP_OS: "HmIP-Betriebssystemversion",
+        HMIP_APPLICATION: "HmIP-Anwendungsversion",
+    }
+    for path in MODULE_VERSIONS:
+        assert not is_private_resource(path), path
+        assert capability_maturity(path) is CapabilityMaturity.UNDERSTOOD
+        assert supports_entity(_version(path))
+        assert supports_entity(_version(path, "x" * 200))
+        assert not entity_enabled_by_default(path)
+        assert resource_name(path, language="en") == english[path]
+        assert resource_name(path) == german[path]
+        # A number or no text: no entity.
+        assert not supports_entity(
+            Resource(
+                path, 3, True, metadata=ResourceMetadata(resource_type="floatValue")
+            )
+        )
+    for path in (WIFI_VERSION, WIFI_BUILD, HMIP_OS):
+        assert poll_group(_version(path)) is PollGroup.STATIC
+
+
+async def _discover_gateway(device_type: str) -> tuple[dict, list[str]]:
+    resources = {
+        "/gateway": Resource(
+            "/gateway", references=(ResourceReference("/gateway/versionFirmware"),)
+        ),
+        "/gateway/versionFirmware": _version("/gateway/versionFirmware"),
+        WIFI_VERSION: _version(WIFI_VERSION, "4.5"),
+        HMIP_APPLICATION: _version(HMIP_APPLICATION, "2.1"),
+    }
+    client = AsyncMock()
+    client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+        BatchItemResult(gateway, item, 200, resource=resources[item])
+        if item in resources
+        else BatchItemResult(gateway, item, 404)
+        for item in paths
+    )
+    found = await async_discover_resources(
+        client,
+        "gateway",
+        roots=("/gateway",),
+        gateway=Gateway("gateway", device_type=device_type),
+    )
+    sent = [
+        item
+        for request in client.get_resources_bulk.await_args_list
+        for item in request.args[1]
+    ]
+    return found, sent
+
+
+async def test_a_room_controller_reads_its_module_versions_once():
+    found, sent = await _discover_gateway("rrc2")
+    for path in MODULE_VERSIONS:
+        assert sent.count(path) == 1, path
+    assert {WIFI_VERSION, HMIP_APPLICATION} <= set(found)
+    assert WIFI_BUILD not in found and HMIP_OS not in found
+
+
+async def test_other_gateways_read_no_module_versions():
+    _found, sent = await _discover_gateway("MX400")
+    assert not set(MODULE_VERSIONS) & set(sent)
+
+
+def test_the_module_version_sensors_are_disabled_diagnostics():
+    from homeassistant.const import EntityCategory
+
+    from custom_components.bosch_buderus_heating.sensor import (
+        build_sensor_descriptions,
+    )
+
+    resources = {path: _version(path) for path in MODULE_VERSIONS}
+    resources["/gateway/wifi/ssid"] = _version("/gateway/wifi/ssid", "network")
+    resources["/gateway/wifi/mac"] = _version("/gateway/wifi/mac", "00:00")
+    descriptions = {
+        item.resource_path: item for item in build_sensor_descriptions(resources)
+    }
+    assert set(descriptions) == set(MODULE_VERSIONS)
+    for description in descriptions.values():
+        assert description.entity_registry_enabled_default is False
+        assert description.entity_category is EntityCategory.DIAGNOSTIC
+        assert description.native_unit_of_measurement is None

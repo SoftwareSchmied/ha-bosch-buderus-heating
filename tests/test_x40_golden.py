@@ -420,6 +420,10 @@ class GoldenException:
     why: str
 
 
+# P04.11: the module versions a room controller reads once.
+MODULE_VERSIONS = (
+    r"/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))"
+)
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
@@ -528,6 +532,35 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "A boiler reports no heat pump type.",
+    ),
+    # P04.11: a room controller reads the versions of its Wi-Fi and
+    # HomematicIP modules once (optional reads); the HmIP application
+    # version of the CT200 fixture becomes a disabled diagnostic sensor.
+    GoldenException(
+        "P04.11",
+        frozenset(
+            {
+                "rrc_device_settings",
+                "rrc_zones_programs",
+                "rrc_tc100",
+                "rrc_zone_climate",
+            }
+        ),
+        (Allow("requests", MODULE_VERSIONS),),
+        "Room controllers read their module versions once.",
+    ),
+    GoldenException(
+        "P04.11",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow("requests", MODULE_VERSIONS),
+            Allow(
+                "new_entity",
+                r"gateway-one:gateway:hmip:versionApplication",
+                platform="sensor",
+            ),
+        ),
+        "The HmIP application version as a disabled diagnostic sensor.",
     ),
 )
 
