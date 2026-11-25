@@ -2642,6 +2642,24 @@
       "hybrid_feed_in_price": {
         "name": "Feed-in tariff"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Electricity price"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Fuel price"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Annual goal electricity"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Annual goal gas"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Annual goal oil"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Night tariff price"
+      },
       "silent_mode_power_reduction": {
         "name": "Silent mode: power reduction"
       },
@@ -2798,6 +2816,25 @@
           "saturday": "Saturday",
           "sunday": "Sunday",
           "daily": "Every day"
+        }
+      },
+      "rrc_energy_currency": {
+        "name": "Currency"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Gas display unit",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Gas type",
+        "state": {
+          "natural": "Natural gas",
+          "lpg": "Liquefied petroleum gas"
         }
       },
       "rrc_summer_winter_mode": {
@@ -2981,6 +3018,9 @@
       },
       "rrc_fireplace": {
         "name": "Fireplace function"
+      },
+      "rrc_energy_night_tariff": {
+        "name": "Night tariff"
       },
       "wallbox_boost": {
         "name": "Boost"
@@ -4121,10 +4161,10 @@
         "name": "Boiler heat hot water (kWh expected)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Gas heating (kWh)"
+        "name": "Gas heating (kWh expected)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Gas hot water (kWh)"
+        "name": "Gas hot water (kWh expected)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Outdoor temperature daily mean (expected)"
@@ -4346,6 +4386,66 @@
           "power_guard": "Power guard",
           "power_peak_shaving": "Peak shaving"
         }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (calculated)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Boiler efficiency (calculated)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Heat pump share of heat (calculated)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Electricity last 24 h"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Electricity daily average 30 days"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Boiler values correction factor"
+      },
+      "rrc_energy_currency": {
+        "name": "Currency"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Environmental energy heating (calculated, kWh expected)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Environmental energy hot water (calculated, kWh expected)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Environmental energy cooling (calculated, kWh expected)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Environmental energy total (calculated, kWh expected)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Heat pump electricity heating cost (calculated)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Heat pump electricity hot water cost (calculated)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Heat pump electricity cooling cost (calculated)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Boiler electricity heating cost (calculated)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Boiler electricity hot water cost (calculated)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Electric heater heating cost (calculated)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Electric heater hot water cost (calculated)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Gas heating cost (calculated)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Gas hot water cost (calculated)"
       }
     },
     "binary_sensor": {
@@ -4798,6 +4898,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Thermal disinfection start time"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Night tariff start"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Night tariff end"
       }
     },
     "update": {

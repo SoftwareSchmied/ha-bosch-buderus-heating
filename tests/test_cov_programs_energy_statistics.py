@@ -412,7 +412,9 @@ async def test_series_without_rows_add_no_statistic(
     entry, stack = await start(hass, cloud)
     try:
         history = history_of(entry.runtime_data.coordinators[0])
-        history._write({"outdoor_temperature": []}, dt_util.get_default_time_zone())
+        history._write(
+            {"outdoor_temperature": []}, dt_util.get_default_time_zone(), "EUR"
+        )
         assert recorder_loaded.call_count == 0
     finally:
         await stop(hass, entry, stack)
