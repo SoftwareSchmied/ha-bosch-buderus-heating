@@ -1,13 +1,17 @@
-"""Notices after confirmed hot water changes (P09.9).
+"""Notices after confirmed hot water changes (P09.6, P09.9).
 
-A persistent Home Assistant notification, shown only after a change made in
-Home Assistant was confirmed by reading it back, never for a reading alone,
-a refused or an unconfirmed change, or a change made elsewhere:
+Two persistent Home Assistant notifications, each shown only after a change
+made in Home Assistant was confirmed by reading it back, never for a
+reading alone, a refused or an unconfirmed change, or a change made
+elsewhere:
 
 - Risk of scalding: a hot water temperature above 60 °C was saved (a hot
   water level, the extra hot water temperature or the current setpoint;
   on a room controller its hot water temperature). The value is kept as
   set; the notice only informs.
+- Thermal disinfection switched off (room controllers): the disinfection
+  protects the hot water against germs such as Legionella. Switching it on
+  again removes the notice.
 
 Each notice has one ID per config entry and hot water circuit, so a new one
 replaces the last instead of piling up; the ID holds no gateway identifier.
@@ -41,10 +45,19 @@ _SCALD_PATH: Final = re.compile(
     r"^/dhwCircuits/(dhw[0-9]+)/(?:temperatureLevels/(?:high|low|eco)"
     r"|singleChargeSetpoint|currentSetpoint)$"
 )
+_DISINFECTION_PATH: Final = re.compile(
+    r"^/dhwCircuits/(dhw[0-9]+)/thermalDisinfect/state$"
+)
+_OFF: Final = "off"
+_ON: Final = "on"
 
 
 def scald_notification_id(entry_id: str, circuit: str) -> str:
     return f"{DOMAIN}_dhw_scald_{entry_id}_{circuit}"
+
+
+def disinfection_notification_id(entry_id: str, circuit: str) -> str:
+    return f"{DOMAIN}_dhw_disinfection_{entry_id}_{circuit}"
 
 
 def _celsius(value: object, unit: str | None) -> float | None:
@@ -106,3 +119,31 @@ def _after_confirmed_write(
             localize(language, "Verbrühungsgefahr", "Risk of scalding"),
             scald_notification_id(entry.entry_id, match[1]),
         )
+        return
+    match = _DISINFECTION_PATH.fullmatch(path)
+    if match is None or not coordinator.control_context().rrc_plant:
+        return
+    notification = disinfection_notification_id(entry.entry_id, match[1])
+    if requested == _ON:
+        pn.async_dismiss(hass, notification)
+        return
+    if requested != _OFF:
+        return
+    pn.async_create(
+        hass,
+        localize(
+            language,
+            "Die thermische Desinfektion verhindert, dass sich im Warmwasser "
+            "Keime wie Legionellen vermehren. Sie ist jetzt ausgeschaltet; "
+            "schalte sie wieder ein, falls das nicht beabsichtigt war.",
+            "Thermal disinfection prevents the growth of germs such as "
+            "Legionella in the hot water. It is now off; switch it on again "
+            "if this was not intended.",
+        ),
+        localize(
+            language,
+            "Thermische Desinfektion ausgeschaltet",
+            "Thermal disinfection switched off",
+        ),
+        notification,
+    )

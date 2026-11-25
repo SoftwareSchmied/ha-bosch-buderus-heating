@@ -1,4 +1,4 @@
-"""Notices after confirmed hot water changes (P09.9).
+"""Notices after confirmed hot water changes (P09.6, P09.9).
 
 The real coordinator and write service on the fake gateway of
 ``tests/helpers/write_contract.py``: a notice follows only a change that
@@ -15,10 +15,12 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.bosch_buderus_heating.control import async_set_control
 from custom_components.bosch_buderus_heating.dhw_notices import (
     SCALD_LIMIT_C,
+    disinfection_notification_id,
     scald_notification_id,
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
 from custom_components.bosch_buderus_heating.rrc_contract_dhw import (
+    DISINFECTION_POLICY,
     LEVEL_HIGH_POLICY,
 )
 from custom_components.bosch_buderus_heating.writes import (
@@ -36,6 +38,7 @@ from tests.helpers.write_contract import (
 SINGLE = "/dhwCircuits/dhw1/singleChargeSetpoint"
 HIGH = "/dhwCircuits/dhw1/temperatureLevels/high"
 SETPOINT = "/dhwCircuits/dhw1/currentSetpoint"
+DISINFECTION = "/dhwCircuits/dhw1/thermalDisinfect/state"
 
 
 def number(path: str, value: float, unit: str = "C", lo=50, hi=70) -> Resource:
@@ -49,6 +52,17 @@ def number(path: str, value: float, unit: str = "C", lo=50, hi=70) -> Resource:
             minimum=lo,
             maximum=hi,
             writable=True,
+        ),
+    )
+
+
+def switch(path: str, value: str) -> Resource:
+    return Resource(
+        path,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue", allowed_values=("on", "off"), writable=True
         ),
     )
 
@@ -194,10 +208,76 @@ async def test_the_room_controller_hot_water_temperature_counts(hass) -> None:
     assert "62 °C" in scald(hass, coordinator)["message"]
 
 
+def _disinfection_coordinator(hass, value: str = "on"):
+    gateway = ContractGateway(switch(DISINFECTION, value))
+    return gateway, contract_coordinator(hass, gateway, device_type="rrc2")
+
+
+def disinfection(hass, coordinator) -> dict | None:
+    return notices(hass).get(
+        disinfection_notification_id(coordinator.config_entry.entry_id, "dhw1")
+    )
+
+
+async def test_switching_disinfection_off_shows_the_legionella_notice(hass) -> None:
+    gateway, coordinator = _disinfection_coordinator(hass)
+    await async_set_control(coordinator, DISINFECTION, "off", DISINFECTION_POLICY)
+    assert gateway.write_count("PUT", DISINFECTION) == 1
+    shown = disinfection(hass, coordinator)
+    assert shown["title"] == "Thermal disinfection switched off"
+    assert "Legionella" in shown["message"]
+    # Off again (written as it is already off): replaced, not stacked.
+    await async_set_control(coordinator, DISINFECTION, "off", DISINFECTION_POLICY)
+    assert len(notices(hass)) == 1
+    # Switched on: the notice goes.
+    await async_set_control(coordinator, DISINFECTION, "on", DISINFECTION_POLICY)
+    assert disinfection(hass, coordinator) is None
+    assert not notices(hass)
+
+
+async def test_an_unconfirmed_or_refused_switch_off_shows_nothing(hass) -> None:
+    gateway, coordinator = _disinfection_coordinator(hass)
+    gateway.read_back(DEVIATING)
+    with pytest.raises(HomeAssistantError):
+        await async_set_control(coordinator, DISINFECTION, "off", DISINFECTION_POLICY)
+    assert not notices(hass)
+    gateway, coordinator = _disinfection_coordinator(hass)
+    gateway.fail_next_write(400)
+    with pytest.raises(HomeAssistantError):
+        await async_set_control(coordinator, DISINFECTION, "off", DISINFECTION_POLICY)
+    assert gateway.read_back_count() == 0
+    assert not notices(hass)
+
+
+async def test_a_disinfection_not_used_now_is_refused_without_notice(hass) -> None:
+    unused = Resource(
+        DISINFECTION,
+        value="on",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue",
+            allowed_values=("on", "off"),
+            writable=True,
+            used=False,
+            available=True,
+        ),
+    )
+    gateway = ContractGateway(unused)
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    with pytest.raises(HomeAssistantError):
+        await async_set_control(coordinator, DISINFECTION, "off", DISINFECTION_POLICY)
+    assert gateway.write_count() == 0
+    assert not notices(hass)
+
+
 def test_the_ids_hold_no_gateway_identifier() -> None:
-    identifier = scald_notification_id("entry-id", "dhw2")
-    assert GATEWAY_ID not in identifier
-    assert identifier.endswith("_entry-id_dhw2")
+    for make in (scald_notification_id, disinfection_notification_id):
+        identifier = make("entry-id", "dhw2")
+        assert GATEWAY_ID not in identifier
+        assert identifier.endswith("_entry-id_dhw2")
+    assert scald_notification_id("e", "dhw1") != disinfection_notification_id(
+        "e", "dhw1"
+    )
 
 
 @pytest.mark.parametrize(
