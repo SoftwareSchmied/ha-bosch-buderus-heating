@@ -130,7 +130,11 @@ of the whole week, before and after, one PUT of the whole week as
 `{"value": [...]}`, read back with the RRC schedule. The levels are program
 levels (high, off, low, eco), not temperatures: new points get `high` or
 `off`; `low` and `eco` stay where the program already uses them (their
-meaning depends on the heat source) and are never offered otherwise. A
+meaning depends on the heat source). On a room controller with a heat pump
+(not a hybrid system), new hot water switch points can also be set to Eco
+and Eco+, like the app (expected, untested); the dialog then names the levels
+Off, Eco (`low`), Eco+ (`eco`) and Comfort (`high`). With a hybrid system, a
+boiler or an unknown heat source the levels stay as before. A
 level as read is kept as read (`Off` stays `Off`). Six points per day (fixed
 limit), five-minute times, and a day that has points keeps at least one.
 Only program 1 is changed; unknown levels or fields keep the
