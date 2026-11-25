@@ -545,10 +545,11 @@ def device_setting_paths(
         kind = item.get("type") if isinstance(item, dict) else None
         if not isinstance(kind, str):
             continue
+        # P12.2: the type in any case, as the device entities read it.
         per_device.append(
             tuple(
                 f"/devices/device{identifier}/{leaf}"
-                for leaf in rrc_contracts.device_leaves(kind)
+                for leaf in rrc_contracts.device_leaves(kind.strip().casefold())
             )
         )
     paths = [

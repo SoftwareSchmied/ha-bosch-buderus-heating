@@ -2657,6 +2657,9 @@
       },
       "aircon_schedule_enabled": {
         "name": "Zeitprogramm aktiv"
+      },
+      "rrc_repeater": {
+        "name": "Repeater-Funktion"
       }
     },
     "sensor": {

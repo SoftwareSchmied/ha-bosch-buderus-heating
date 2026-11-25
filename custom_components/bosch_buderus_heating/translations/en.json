@@ -2657,6 +2657,9 @@
       },
       "aircon_schedule_enabled": {
         "name": "Schedule enabled"
+      },
+      "rrc_repeater": {
+        "name": "Repeater function"
       }
     },
     "sensor": {

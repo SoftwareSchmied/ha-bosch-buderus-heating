@@ -11,6 +11,10 @@ Evidence: path, type and write flag of every leaf were seen on a TC100.2
 expected ones. Everything here is expected, untested on real
 hardware. Not offered at all: the radio keys.
 
+A plug-in repeater (device type ``repeater``, in any case) reports its
+repeater function in ``repeater/toggle`` (P12.2); only that leaf is read for
+it, and other device types never read it.
+
 The valve calibration is a trigger without a state of its own: a press
 sends "true" once, and the valve status (``etrv/status``) shows within a
 minute whether the valve started or finished adapting, or reports a
@@ -38,9 +42,12 @@ SUBFOLDERS: Final[Mapping[str, str]] = MappingProxyType(
         "device_underfloor_heating": "bwth",
         # The room controller itself; its settings sit on its own device.
         "thermostat": "thermostat",
+        # P12.2: a plug-in repeater, with its repeater function only.
+        "repeater": "repeater",
     }
 )
 VALVE = "etrv"
+REPEATER: Final = "repeater"
 
 CHILD_LOCK: Final = "childLock/enabled"
 OFFSET: Final = "offset"
@@ -52,6 +59,7 @@ VALVE_TEMPERATURE: Final = "temperatureActual"
 VALVE_STATE: Final = "valveState"
 WHISPER_MODE: Final = "whisperMode/enabled"
 VALVE_CALIBRATION: Final = "valveCalibration"
+REPEATER_TOGGLE: Final = "toggle"
 
 # Every type with a subfolder has a child lock and a temperature offset.
 SETTING_LEAVES: Final = (CHILD_LOCK, OFFSET)
@@ -75,11 +83,22 @@ VALVE_LEAVES: Final = (
 )
 
 
+# P12.2: a repeater reports only whether it repeats.
+REPEATER_LEAVES: Final = (REPEATER_TOGGLE,)
+_LEAVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
+    {VALVE: VALVE_LEAVES, REPEATER: REPEATER_LEAVES}
+)
+
+
+def subfolder_leaves(subfolder: str) -> tuple[str, ...]:
+    """The leaves read below one subfolder."""
+    return _LEAVES.get(subfolder, SETTING_LEAVES)
+
+
 def type_leaves(kind: str) -> tuple[str, ...]:
     """The leaves below ``/devices/deviceN/`` read for one device type."""
     subfolder = SUBFOLDERS[kind]
-    leaves = VALVE_LEAVES if subfolder == VALVE else SETTING_LEAVES
-    return tuple(f"{subfolder}/{leaf}" for leaf in leaves)
+    return tuple(f"{subfolder}/{leaf}" for leaf in subfolder_leaves(subfolder))
 
 
 DEVICE_LEAVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
@@ -87,14 +106,24 @@ DEVICE_LEAVES: Final[Mapping[str, tuple[str, ...]]] = MappingProxyType(
 )
 
 _SUBFOLDER = "|".join(re.escape(item) for item in SUBFOLDERS.values())
+# The subfolders with a child lock and a temperature offset.
+_SETTING_SUBFOLDER = "|".join(
+    re.escape(item) for item in SUBFOLDERS.values() if item != REPEATER
+)
 SETTING_PATH: Final = re.compile(
     rf"^/devices/device({RRC_ID})/({_SUBFOLDER})/([A-Za-z]+(?:/[A-Za-z]+)?)$"
 )
 
 
-def leaf_pattern(leaf: str, *, valve_only: bool = False) -> str:
-    """The path pattern of one leaf below the subfolders that have it."""
-    subfolders = re.escape(VALVE) if valve_only else f"(?:{_SUBFOLDER})"
+def leaf_pattern(
+    leaf: str, *, valve_only: bool = False, subfolder: str | None = None
+) -> str:
+    """The path pattern of one leaf below the subfolders that have it (or
+    below the one ``subfolder``)."""
+    if subfolder is not None:
+        subfolders = re.escape(subfolder)
+    else:
+        subfolders = re.escape(VALVE) if valve_only else f"(?:{_SETTING_SUBFOLDER})"
     return rf"^/devices/device{RRC_ID}/{subfolders}/{re.escape(leaf)}$"
 
 
@@ -113,8 +142,11 @@ def split(path: str) -> SettingPath | None:
     if match is None:
         return None
     device_id, subfolder, leaf = int(match.group(1)), match.group(2), match.group(3)
-    allowed = VALVE_LEAVES if subfolder == VALVE else SETTING_LEAVES
-    return SettingPath(device_id, subfolder, leaf) if leaf in allowed else None
+    return (
+        SettingPath(device_id, subfolder, leaf)
+        if leaf in subfolder_leaves(subfolder)
+        else None
+    )
 
 
 def offered(resource: Resource) -> bool:
@@ -383,9 +415,38 @@ def _status_tokens(
     return shape, tuple(tokens)
 
 
+_DEVICE_TYPE = re.compile(r"[a-z][a-z0-9_]{0,47}")
+
+
+def device_types(devices: Resource | None) -> dict[str, int]:
+    """P12.2: how many listed devices have each type (a word, never an
+    identifier or name); malformed types count as ``invalid``."""
+    counts: Counter[str] = Counter()
+    if devices is None or not isinstance(devices.value, list):
+        return {}
+    for item in devices.value:
+        kind = item.get("type") if isinstance(item, dict) else None
+        token = kind.strip().casefold() if isinstance(kind, str) else ""
+        counts[token if _DEVICE_TYPE.fullmatch(token) else "invalid"] += 1
+    return dict(sorted(counts.items()))
+
+
+def repeater_shape(resource: Resource) -> str:
+    """P12.2: ``flag`` for the strings "true"/"false" (the switch), else
+    ``other``."""
+    return (
+        "flag"
+        if resource.metadata.resource_type == "stringValue"
+        and resource.has_value
+        and resource.value in ("true", "false")
+        else "other"
+    )
+
+
 def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
     """S12: what the device settings look like, counted, without values."""
     leaves: Counter[str] = Counter()
+    repeaters: Counter[str] = Counter()
     shapes: Counter[str] = Counter()
     levels: Counter[str] = Counter()
     problems = unknown = unused = too_few = calibration_writable_count = 0
@@ -397,6 +458,8 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
             unused += 1
         if parts.leaf == VALVE_CALIBRATION:
             calibration_writable_count += calibration_writable(resource)
+        elif parts.subfolder == REPEATER:
+            repeaters[repeater_shape(resource)] += 1
         elif parts.leaf == STATUS:
             status = valve_status(resource)
             shapes[status.shape if status is not None else "invalid"] += 1
@@ -420,4 +483,8 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, object]:
         "window_sensitivity_too_few_options": too_few,
         # P12.1: how many calibration triggers may be pressed.
         "valve_calibration_writable": calibration_writable_count,
+        # P12.2: the shapes of the repeater function and the device types of
+        # the list, so that the type of a repeater shows.
+        "repeater_toggle_shapes": dict(sorted(repeaters.items())),
+        "device_types": device_types(resources.get("/devices/list")),
     }
