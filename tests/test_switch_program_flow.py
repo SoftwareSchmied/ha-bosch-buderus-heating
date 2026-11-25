@@ -92,7 +92,14 @@ async def test_menu_and_program_choice(hass, environment):
     labels = {item["value"]: item["label"] for item in _options(first, "program")}
     # The first choice leads back to the main menu.
     assert next(iter(labels)) == "back"
-    assert set(labels) == {"back", f"1:{PROGRAM_A}", f"1:{PROGRAM_B}", f"1:{DHW}"}
+    # P06.6: the program type of the circuit may be changed as well.
+    assert set(labels) == {
+        "back",
+        f"1:{PROGRAM_A}",
+        f"1:{PROGRAM_B}",
+        f"1:{DHW}",
+        "mode:1:/heatingCircuits/hc1/switchProgramMode",
+    }
     # The name the gateway reports; an empty name adds nothing.
     assert labels[f"1:{PROGRAM_A}"].endswith("(Home office)")
     assert "(" not in labels[f"1:{PROGRAM_B}"]

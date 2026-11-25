@@ -472,6 +472,20 @@
         "title": "Save schedule",
         "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\n**When saving:**\n\n{notes}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
       },
+      "switch_program_mode": {
+        "title": "Change program type",
+        "description": "**{circuit}**\n\nCurrent program type: {current}. Choose the new program type of this heating circuit. The next step explains what the change means before anything is sent.",
+        "data": {
+          "target": "New program type"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Confirm program type",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nThe heating system then reads every switch point of the programs A and B with the new type; the switch points are not converted. Until you set the programs anew, the circuit can heat by switch points read in this new way. Only the program type is sent, once, and then read back; afterwards program A is shown as the heating system reports it. This change is expected to work but has not been tested on a real installation.",
+        "data": {
+          "confirm": "I understand that the switch points are read with the new type"
+        }
+      },
       "controls": {
         "title": "Select appliance",
         "data": {
@@ -1097,6 +1111,8 @@
       "switch_program_paused": "Writing to the heating system is paused for a few minutes after repeated failed readings. Nothing was sent. Try again later.",
       "switch_program_mode": "The schedule is no longer a level program, or its program type could not be read. Nothing was sent. Reopen the schedule.",
       "switch_program_mode_changed": "The program type of the heating circuit has changed in the meantime. Nothing was sent. Reopen the schedule.",
+      "switch_program_mode_not_confirmed": "The program type was sent but could not be confirmed by reading it back. It may still be applied; it is not sent again.",
+      "switch_program_mode_confirm_required": "Confirm that the switch points are read with the new type to continue.",
       "switch_program_failed": "The schedule could not be changed. Check the connection and reopen the schedule.",
       "controls_invalid": "An input is invalid or the displayed values have changed. Check your inputs or reload the values. Nothing was written.",
       "controls_changed": "A setting has changed or is no longer available. Previously confirmed changes remain applied. Reload the values before trying again.",
@@ -2009,7 +2025,8 @@
     },
     "switch_program_list": {
       "options": {
-        "read_only": "read only"
+        "read_only": "read only",
+        "program_mode": "change program type"
       }
     },
     "switch_program_read_only_reason": {

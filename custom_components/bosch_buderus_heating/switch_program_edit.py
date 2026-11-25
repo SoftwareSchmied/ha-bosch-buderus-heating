@@ -123,6 +123,45 @@ def program_mode_issue(
     return None if value in LEVEL_MODES else "not_level_program"
 
 
+# P06.6: the kind of program a type stands for; a change of type goes to
+# the other kind.
+_MODE_KINDS = {"level": "level", "levels": "level", "absolute": "absolute"}
+
+
+def mode_change_targets(mode: Resource | None) -> tuple[str, ...]:
+    """P06.6: the program types a heating circuit's type may be changed to.
+
+    Only with a reading of ``switchProgramMode`` that the gateway reports as
+    writable, with valid flags and with ``allowedValues`` holding the current
+    type and at least one known type of the other kind (temperature levels
+    or temperatures); otherwise none. Never a value it does not list.
+    """
+    if (
+        mode is None
+        or not mode.has_value
+        or not isinstance(mode.value, str)
+        or mode.value not in _MODE_KINDS
+    ):
+        return ()
+    metadata = mode.metadata
+    if (
+        not metadata.writable
+        or not metadata.availability_flags_valid
+        or metadata.available is False
+        or metadata.used is False
+        or mode.value not in metadata.allowed_values
+    ):
+        return ()
+    current = _MODE_KINDS[mode.value]
+    return tuple(
+        value
+        for value in dict.fromkeys(metadata.allowed_values)
+        if isinstance(value, str)
+        and value in _MODE_KINDS
+        and _MODE_KINDS[value] != current
+    )
+
+
 def contract_of(path: str) -> str:
     """The counter bucket of a program write: the program kind."""
     return kind_key(path) or "heating"

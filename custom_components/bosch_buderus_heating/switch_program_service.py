@@ -26,13 +26,14 @@ from .pointt import (
     RateLimited,
     Resource,
 )
-from .pointt.exceptions import SourceStopped
+from .pointt.exceptions import SourceStopped, refusal_from
 from .rrc_write import RrcStructWrite
 from .switch_program_edit import (
     EditableProgram,
     editable_program,
     encode_body,
     fingerprint,
+    mode_change_targets,
     program_mode_issue,
     program_mode_path,
     same_points,
@@ -219,6 +220,76 @@ class SwitchProgramService:
         if started:
             self.last_read_back_seconds = round(self._clock() - started[0], 1)
         return confirmed
+
+    async def async_write_mode(
+        self,
+        gateway_id: str,
+        expected: Resource,
+        target: str,
+        *,
+        delays: tuple[float, ...] = DEFAULT_DELAYS,
+        on_sent: Callable[[], None] | None = None,
+    ) -> tuple[Resource, ...]:
+        """P06.6: change the program type of a heating circuit once.
+
+        Fresh reading of the type, compared with the one shown (value,
+        listed values, permission); one PUT ``{"value": target}``, no
+        automatic retry; read-back until the type shows ``target``. The
+        switch points are not converted: afterwards the programs A and B are
+        read once as the gateway reports them. Returns the confirmed type
+        and the programs read.
+        """
+        path = expected.path
+        if target not in mode_change_targets(expected):
+            raise ContractRejected("program_mode_changed")
+        current = await self.client.get_resource(gateway_id, path)
+        if (
+            current.path != path
+            or current.value != expected.value
+            or current.metadata.allowed_values != expected.metadata.allowed_values
+            or target not in mode_change_targets(current)
+        ):
+            raise ContractRejected("program_mode_changed")
+
+        async def preflight() -> Resource:
+            return current
+
+        async def send(_current: Resource) -> None:
+            try:
+                await self.client.put_resource_value(gateway_id, path, target)
+            except ProtocolError:
+                # Accepted, but the answer could not be read: reading decides.
+                return
+
+        async def confirm(_current: Resource) -> Resource | None:
+            reading = await self.client.get_resource(gateway_id, path)
+            return reading if reading.has_value and reading.value == target else None
+
+        writer = RrcStructWrite(sleep=self.sleep, delays=delays, clock=self._clock)
+        try:
+            confirmed = await writer.async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        except PointTError as err:
+            if (refused := refusal_from(err)) is not None:
+                # P03.3: refused, nothing changed and nothing is read back.
+                raise refused from err
+            raise
+        circuit = path.rsplit("/", 1)[0]
+        programs: list[Resource] = []
+        for letter in ("A", "B"):
+            try:
+                programs.append(
+                    await self.client.get_resource(
+                        gateway_id, f"{circuit}/switchPrograms/{letter}"
+                    )
+                )
+            except AuthenticationError, RateLimited, SourceStopped:
+                raise
+            except PointTError:
+                # Read again with the next regular cycle.
+                continue
+        return (confirmed, *programs)
 
     async def read_mode(self, gateway_id: str, mode_path: str) -> Resource | None:
         """The current program type; ``None`` if it cannot be read now."""

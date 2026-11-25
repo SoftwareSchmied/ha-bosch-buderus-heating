@@ -8,8 +8,9 @@ only when every allowed one of them has been read as a program (type
 program), is offered as it is reported and selected without reading a
 program. The gateway runs the selected program on its own, so its form is
 checked only for showing and changing it (``switch_programs``). A gateway
-with one value gets no selection. The program type (``switchProgramMode``)
-and the program names are never written here.
+with one value gets no selection. The program type (``switchProgramMode``,
+its own confirmed step in the schedule dialog, P06.6) and the program names
+are never written here.
 
 Pure: no Home Assistant import.
 """

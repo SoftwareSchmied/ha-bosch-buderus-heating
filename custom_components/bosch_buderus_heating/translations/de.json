@@ -472,6 +472,20 @@
         "title": "Zeitprogramm speichern",
         "description": "**{program}**\n\n**Vorher:**\n\n{before}\n\n**Nachher:**\n\n{after}\n\n**Beim Speichern:**\n\n{notes}\n\nDie ganze Woche wird einmal gesendet und danach zurückgelesen. Notiere dir die bisherigen Schaltpunkte, falls du sie wieder zurückstellen möchtest."
       },
+      "switch_program_mode": {
+        "title": "Programmart ändern",
+        "description": "**{circuit}**\n\nAktuelle Programmart: {current}. Wähle die neue Programmart dieses Heizkreises. Der nächste Schritt erklärt, was die Änderung bedeutet, bevor etwas gesendet wird.",
+        "data": {
+          "target": "Neue Programmart"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Programmart bestätigen",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nDie Heizungsanlage liest danach jeden Schaltpunkt der Programme A und B mit der neuen Art; die Schaltpunkte werden nicht umgerechnet. Bis du die Programme neu setzt, kann der Kreis nach so neu gelesenen Schaltpunkten heizen. Gesendet wird nur die Programmart, einmal, danach wird sie zurückgelesen; anschließend wird Programm A so gezeigt, wie die Heizungsanlage es meldet. Diese Änderung ist erwartet, aber an keiner echten Anlage getestet.",
+        "data": {
+          "confirm": "Mir ist klar, dass die Schaltpunkte mit der neuen Art gelesen werden"
+        }
+      },
       "controls": {
         "title": "Anlage auswählen",
         "data": {
@@ -1097,6 +1111,8 @@
       "switch_program_paused": "Das Schreiben an die Heizungsanlage pausiert nach wiederholt fehlgeschlagenen Abfragen einige Minuten. Es wurde nichts gesendet. Versuche es später noch einmal.",
       "switch_program_mode": "Das Zeitprogramm ist kein Stufenprogramm mehr, oder seine Programmart ließ sich nicht lesen. Es wurde nichts gesendet. Öffne das Zeitprogramm erneut.",
       "switch_program_mode_changed": "Die Programmart des Heizkreises hat sich inzwischen geändert. Es wurde nichts gesendet. Öffne das Zeitprogramm erneut.",
+      "switch_program_mode_not_confirmed": "Die Programmart wurde gesendet, ließ sich aber durch Zurücklesen nicht bestätigen. Sie wird eventuell noch übernommen; sie wird nicht erneut gesendet.",
+      "switch_program_mode_confirm_required": "Bestätige, dass die Schaltpunkte mit der neuen Art gelesen werden, um fortzufahren.",
       "switch_program_failed": "Das Zeitprogramm konnte nicht geändert werden. Prüfe die Verbindung und öffne das Zeitprogramm erneut.",
       "controls_invalid": "Eine Eingabe ist ungültig oder die angezeigten Werte haben sich geändert. Prüfe die Eingaben oder lade die Werte neu. Es wurde nichts geschrieben.",
       "controls_changed": "Eine Einstellung wurde inzwischen geändert oder ist nicht mehr verfügbar. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
@@ -2009,7 +2025,8 @@
     },
     "switch_program_list": {
       "options": {
-        "read_only": "nur Anzeige"
+        "read_only": "nur Anzeige",
+        "program_mode": "Programmart ändern"
       }
     },
     "switch_program_read_only_reason": {
