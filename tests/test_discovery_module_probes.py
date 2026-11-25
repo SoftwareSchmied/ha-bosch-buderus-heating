@@ -445,7 +445,7 @@ class Cloud(RrcCloud):
 
 def _many_targets() -> dict[str, Resource]:
     """A hybrid system with ventilation and solar places whose containers
-    answer 500: 19 targeted reads (R1 5, R3 9, R4 5), only hs2's starts
+    answer 500: 20 targeted reads (R1 5, R3 9, R4 6), only hs2's starts
     answer."""
     leaves = heating(
         hs1=_leaf("/heatSources/hs1/type", "GasBoiler"),

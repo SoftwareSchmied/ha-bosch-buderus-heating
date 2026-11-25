@@ -119,6 +119,7 @@ SOLAR_PATHS: Final = tuple(
         "maxCylinderTemperature",
         "dhwTankBottomTemperature",
         "maxTemperatureReached",
+        "dhwTankTemperature",
     )
 )
 HOT_WATER_PATHS: Final = (
