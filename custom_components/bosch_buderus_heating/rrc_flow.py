@@ -4,9 +4,12 @@ A heating program: change, add (TP-17) or delete switch points of one day;
 each change is shown before and after and sent once for that day. A day
 holds at most six points (a fixed limit, not reported by the controller);
 several points can be deleted at once, down to an empty day (P07.2, like the
-app; what the controller does on such a day is not confirmed). The hot water
-week of the controller (TP-19) is opened here and edited with the steps of the weekly programs
-(``switch_program_flow``), with its own write.
+app; what the controller does on such a day is not confirmed). A day can be
+copied to other days (P07.3, one write of the week). Where the controller
+reports the program names as writable, programs are created, renamed, copied
+and deleted (P07.6); special days are created and changed (P07.5). The hot
+water week of the controller (TP-19) is opened here and edited with the
+steps of the weekly programs (``switch_program_flow``), with its own write.
 """
 
 from __future__ import annotations
@@ -39,6 +42,7 @@ from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .entry_sources import pointt_coordinators
 from .ha_schema import validation as vol
+from .i18n import localize
 from .markdown_text import markdown_literal
 from .name_translations import name_part
 from .notifications import installation_name
@@ -65,6 +69,18 @@ from .rrc_event_calendar import (
     write_state,
 )
 from .rrc_events import EventFields, RrcEvent
+from .rrc_program_admin import (
+    CHANGED,
+    INVALID_NAME,
+    LIMIT,
+    MAX_PROGRAMS,
+    RrcProgramCopyPartial,
+    name_of,
+    name_path,
+    program_name,
+    suggested_name,
+    zones_using,
+)
 from .rrc_programs import (
     APP_MAX_POINTS_PER_DAY,
     DAYS,
@@ -147,6 +163,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     _rrc_events_of: BoschBuderusDataUpdateCoordinator | None = None
     _rrc_event_original: RrcEvent | None = None
     _rrc_event_fields: EventFields | None = None
+    # P07.6: the controller a new program is created on.
+    _rrc_admin_of: BoschBuderusDataUpdateCoordinator | None = None
     # TP-19: set here, kept by the weekly program steps (annotations only).
     _sp_choice: ProgramChoice | None
     _sp_draft: tuple[SwitchPoint_, ...]
@@ -158,12 +176,16 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         result: dict[str, ScheduleChoice] = {}
         for number, coordinator in enumerate(coordinators, 1):
             names = _program_names(coordinator)
+            programs = (coordinator.data or {}).get(rrc.PROGRAM_LIST)
+            # P07.6: a program no longer listed (deleted) is not offered.
+            listed = rrc.listed_ids(programs.resource) if programs else None
             for path, snapshot in (coordinator.data or {}).items():
                 match = WEEK.fullmatch(path)
                 if (
                     match is None
                     or not snapshot.available
                     or snapshot.freshness is not Freshness.FRESH
+                    or (listed is not None and int(match[1]) not in listed)
                 ):
                     continue
                 schedule = parse_schedule(snapshot.resource)
@@ -269,12 +291,17 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         choices = self._rrc_choices()
         dhw = self._sp_extra_choices()
         special = self._rrc_event_choices()
-        if not choices and not dhw and not special:
+        new = self._rrc_admin_choices()
+        if not choices and not dhw and not special and not new:
             return self.async_abort(reason="no_rrc_schedules")
         if user_input is not None:
             if user_input.get("program") == BACK:
                 return await self._show_menu("init")
             selected = str(user_input.get("program", ""))
+            if selected in new:
+                # P07.6: a new program on this controller.
+                self._rrc_admin_of = new[selected]
+                return await self.async_step_rrc_program_new()
             if selected in special:
                 # P07.5: the special days of this room controller.
                 self._rrc_events_of = special[selected]
@@ -303,6 +330,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         special_label = (await self._rrc_selector_texts("rrc_special_day_choice")).get(
             "list", "special days"
         )
+        new_label = (await self._rrc_selector_texts("rrc_program_admin")).get(
+            "new", "new schedule"
+        )
         return self.async_show_form(
             step_id="rrc_programs",
             data_schema=vol.Schema(
@@ -327,6 +357,15 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                                         ),
                                     )
                                     for key, coordinator in special.items()
+                                ),
+                                *(
+                                    SelectOptionDict(
+                                        value=key,
+                                        label=self._rrc_system_label(
+                                            new_label, key, coordinator
+                                        ),
+                                    )
+                                    for key, coordinator in new.items()
                                 ),
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
@@ -561,6 +600,213 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             return await self.async_return_to_menu("init", "rrc_special_day_saved")
         return await self._rrc_special_day_confirm_form(coordinator, errors)
 
+    def _rrc_admin_choices(self) -> dict[str, BoschBuderusDataUpdateCoordinator]:
+        """P07.6: the controllers on which a new program can be created now
+        (U-14, fewer than 24 programs)."""
+        coordinators = pointt_coordinators(self._entry)
+        if coordinators is None:
+            return {}
+        result: dict[str, BoschBuderusDataUpdateCoordinator] = {}
+        for number, coordinator in enumerate(coordinators, 1):
+            if _admin_issue(coordinator) is not None:
+                continue
+            programs = (coordinator.data or {}).get(rrc.PROGRAM_LIST)
+            listed = rrc.listed_ids(programs.resource) if programs else None
+            if listed is not None and len(listed) < MAX_PROGRAMS:
+                result[f"new:{number}"] = coordinator
+        return result
+
+    def _rrc_admin_coordinator(self) -> BoschBuderusDataUpdateCoordinator | None:
+        coordinator = self._rrc_admin_of
+        if coordinator is None or coordinator not in (
+            pointt_coordinators(self._entry) or ()
+        ):
+            return None
+        return coordinator
+
+    async def _rrc_name_form(
+        self,
+        step_id: str,
+        default: str,
+        errors: dict[str, str],
+        placeholders: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=vol.Schema(
+                {vol.Required("name", default=default): TextSelector()}
+            ),
+            errors=errors,
+            description_placeholders=placeholders or {},
+            last_step=True,
+        )
+
+    async def _rrc_suggestion(
+        self, coordinator: BoschBuderusDataUpdateCoordinator, base: str | None = None
+    ) -> str:
+        """A new program's name, like the app: a fixed text or ``base`` with
+        the next free number."""
+        if base is None:
+            texts = await self._rrc_selector_texts("rrc_program_admin")
+            base = texts.get("suggestion", "New schedule")
+        return suggested_name(base, _program_names(coordinator).values())
+
+    async def async_step_rrc_program_new(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.6: create a program with a name; one POST, read back."""
+        coordinator = self._rrc_admin_coordinator()
+        if coordinator is None:
+            return self.async_abort(reason="no_rrc_schedules")
+        errors: dict[str, str] = {}
+        entered = None
+        if user_input is not None:
+            entered = user_input.get("name")
+            try:
+                name = program_name(entered)
+                await coordinator.async_create_rrc_program(name)
+            except Exception as err:
+                errors["base"] = _admin_error(err, coordinator)
+            else:
+                self._rrc_admin_of = None
+                return await self.async_return_to_menu(
+                    "init", "rrc_program_created", {"name": markdown_literal(name.text)}
+                )
+        default = (
+            entered
+            if isinstance(entered, str)
+            else await self._rrc_suggestion(coordinator)
+        )
+        return await self._rrc_name_form("rrc_program_new", default, errors)
+
+    def _rrc_program_id(self) -> int | None:
+        choice = self._rrc_choice
+        match = WEEK.fullmatch(choice.resource.path) if choice is not None else None
+        return int(match[1]) if match is not None else None
+
+    async def async_step_rrc_program_rename(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.6: rename the chosen program; a name equal to the current one
+        (also after shortening) sends nothing."""
+        choice, identifier = self._rrc_choice, self._rrc_program_id()
+        if choice is None or identifier is None:
+            return await self.async_step_rrc_programs()
+        snapshot = (choice.coordinator.data or {}).get(name_path(identifier))
+        shown = name_of(snapshot.resource if snapshot else None, identifier)
+        errors: dict[str, str] = {}
+        entered = None
+        if user_input is not None:
+            entered = user_input.get("name")
+            try:
+                name = program_name(entered)
+                if name.text == shown:
+                    errors["base"] = "switch_program_no_changes"
+                else:
+                    await choice.coordinator.async_rename_rrc_program(
+                        identifier, shown, name
+                    )
+            except Exception as err:
+                errors["base"] = _admin_error(err, choice.coordinator)
+            if not errors:
+                self._rrc_choice = None
+                return await self.async_return_to_menu(
+                    "init", "rrc_program_renamed", {"name": markdown_literal(name.text)}
+                )
+        default = entered if isinstance(entered, str) else (shown or "")
+        return await self._rrc_name_form(
+            "rrc_program_rename",
+            default,
+            errors,
+            {"program": markdown_literal(choice.label)},
+        )
+
+    async def async_step_rrc_program_copy(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.6: a new program with the week of the chosen one."""
+        choice, identifier = self._rrc_choice, self._rrc_program_id()
+        if choice is None or identifier is None:
+            return await self.async_step_rrc_programs()
+        errors: dict[str, str] = {}
+        entered = None
+        if user_input is not None:
+            entered = user_input.get("name")
+            try:
+                name = program_name(entered)
+                await choice.coordinator.async_copy_rrc_program(choice.resource, name)
+            except Exception as err:
+                errors["base"] = _admin_error(err, choice.coordinator)
+            else:
+                self._rrc_choice = None
+                return await self.async_return_to_menu(
+                    "init", "rrc_program_created", {"name": markdown_literal(name.text)}
+                )
+        own = _program_names(choice.coordinator).get(identifier)
+        default = (
+            entered
+            if isinstance(entered, str)
+            else await self._rrc_suggestion(choice.coordinator, own)
+        )
+        return await self._rrc_name_form(
+            "rrc_program_copy",
+            default,
+            errors,
+            {"program": markdown_literal(choice.label)},
+        )
+
+    async def async_step_rrc_program_delete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.6: delete the chosen program after a confirmation; the zones
+        that use it keep their assignment."""
+        choice, identifier = self._rrc_choice, self._rrc_program_id()
+        if choice is None or identifier is None:
+            return await self.async_step_rrc_programs()
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("confirm") is not True:
+                errors["confirm"] = "rrc_program_delete_confirm_required"
+            else:
+                try:
+                    await choice.coordinator.async_delete_rrc_program(identifier)
+                except Exception as err:
+                    errors["base"] = _admin_error(err, choice.coordinator)
+                else:
+                    self._rrc_choice = None
+                    return await self.async_return_to_menu(
+                        "init",
+                        "rrc_program_deleted",
+                        {"program": markdown_literal(choice.label)},
+                    )
+        zones = zones_using(choice.coordinator.resources, identifier)
+        return self.async_show_form(
+            step_id="rrc_program_delete",
+            data_schema=vol.Schema(
+                {vol.Required("confirm", default=False): BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders={
+                "program": markdown_literal(choice.label),
+                "zones": ", ".join(
+                    markdown_literal(self._rrc_zone_label(choice.coordinator, zone))
+                    for zone in zones
+                )
+                or "∅",
+            },
+            last_step=True,
+        )
+
+    def _rrc_zone_label(
+        self, coordinator: BoschBuderusDataUpdateCoordinator, zone: int
+    ) -> str:
+        """A zone by its name from the controller, else by its number."""
+        snapshot = (coordinator.data or {}).get(f"/zones/zn{zone}/name")
+        named = rrc.display_name(snapshot.resource.value) if snapshot else None
+        return named or (
+            localize(self.hass.config.language, "RRC-Zone", "RRC zone") + f" {zone}"
+        )
+
     async def async_step_rrc_schedule(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -572,16 +818,44 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 # Only shown: back to the main menu.
                 self._rrc_choice = None
                 return await self.async_return_to_menu("init")
+            action = user_input.get("action", "edit")
+            admin = self._rrc_schedule_actions(choice)
+            if action in ("rename", "copy_program", "delete") and action in admin:
+                # P07.6: the program itself, after its own step.
+                step = {
+                    "rename": self.async_step_rrc_program_rename,
+                    "copy_program": self.async_step_rrc_program_copy,
+                    "delete": self.async_step_rrc_program_delete,
+                }[action]
+                return await step()
             day = next(
                 (day for day in DAYS if day.lower() == user_input.get("day")), None
             )
+            if day is None and user_input.get("day") is None:
+                # P07.6: the day is needed only to edit or copy a day.
+                return await self._rrc_schedule_form(
+                    choice, {"day": "switch_program_day_required"}
+                )
             if day is None:
                 return self.async_abort(reason="no_rrc_schedules")
             self._rrc_day = day
-            if user_input.get("action") == "copy":
+            if action == "copy":
                 # P07.3: the chosen day is the one copied.
                 return await self.async_step_rrc_copy()
             return await self.async_step_rrc_day()
+        return await self._rrc_schedule_form(choice)
+
+    def _rrc_schedule_actions(self, choice: ScheduleChoice) -> tuple[str, ...]:
+        """What can be done with a changeable schedule: edit or copy a day
+        (P07.3) and, where the controller reports its program names as
+        writable (P07.6, U-14), rename, copy or delete the program."""
+        if _admin_issue(choice.coordinator) is not None:
+            return _SCHEDULE_ACTIONS
+        return (*_SCHEDULE_ACTIONS, "rename", "copy_program", "delete")
+
+    async def _rrc_schedule_form(
+        self, choice: ScheduleChoice, errors: dict[str, str] | None = None
+    ) -> ConfigFlowResult:
         # P07.2: an empty day or week can be filled again.
         can_edit = choice.schedule.editable
         view = {vol.Optional("week_view"): await self._rrc_week_view(choice)}
@@ -591,12 +865,12 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                     **view,
                     vol.Optional("action", default="edit"): SelectSelector(
                         SelectSelectorConfig(
-                            options=list(_SCHEDULE_ACTIONS),
+                            options=list(self._rrc_schedule_actions(choice)),
                             translation_key="rrc_schedule_action",
                             mode=SelectSelectorMode.LIST,
                         )
                     ),
-                    vol.Required("day"): SelectSelector(
+                    vol.Optional("day"): SelectSelector(
                         SelectSelectorConfig(
                             # TP-17: every day, also one to add a first point.
                             options=[day.lower() for day in DAYS],
@@ -612,6 +886,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         return self.async_show_form(
             step_id="rrc_schedule" if can_edit else "rrc_readonly",
             data_schema=schema,
+            errors=errors or {},
             description_placeholders={
                 "program": markdown_literal(choice.label),
                 **{
@@ -1233,7 +1508,7 @@ def _fields_label(fields: EventFields, kinds: dict[str, str]) -> str:
     days = (
         fields.start.isoformat()
         if fields.start == fields.end
-        else f"{fields.start.isoformat()} – {fields.end.isoformat()}"
+        else f"{fields.start.isoformat()} to {fields.end.isoformat()}"
     )
     return f"{name} ({days}, {kind})"
 
@@ -1277,6 +1552,40 @@ def _event_fields(
         errors["base"] = rrc_events.INVALID_DATES
         return None
     return EventFields(encoded, start, end, kind)
+
+
+def _admin_issue(coordinator: BoschBuderusDataUpdateCoordinator) -> str | None:
+    """P07.6: why programs are not managed on this gateway (U-14); a
+    coordinator without room controller programs has none."""
+    issue = getattr(coordinator, "rrc_program_admin_issue", None)
+    return issue() if callable(issue) else "not_a_room_controller"
+
+
+def _admin_error(err: Exception, coordinator: BoschBuderusDataUpdateCoordinator) -> str:
+    """P07.6: the dialog error of a program change that did not succeed."""
+    if isinstance(err, RateLimited):
+        return "write_rate_limited"
+    if isinstance(err, AuthenticationError):
+        return "write_authentication_failed"
+    if isinstance(err, RrcWritePending):
+        return "rrc_program_pending"
+    if isinstance(err, ContractRejected) and err.reason in (LIMIT, INVALID_NAME):
+        return err.reason
+    if isinstance(err, ContractRejected) and err.reason == CHANGED:
+        return "rrc_changed"
+    if isinstance(err, WriteValidationError):
+        return _refused_error(coordinator)
+    if isinstance(err, RrcProgramCopyPartial):
+        return "rrc_program_copy_partial"
+    if isinstance(err, WriteNotConfirmed):
+        return "rrc_not_confirmed"
+    if isinstance(err, WriteBusy):
+        return "write_busy"
+    if isinstance(err, WriteRefused):
+        return "switch_program_rejected"
+    if isinstance(err, PointTError):
+        return "rrc_failed"
+    raise err
 
 
 _PROGRAM_NAME = re.compile(rf"^/programs/pg({rrc.RRC_ID})/name$")

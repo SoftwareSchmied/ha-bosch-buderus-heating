@@ -1,0 +1,628 @@
+"""P07.6: create, rename, copy and delete room controller heating schedules.
+
+Offered only while the program list reads validly and every listed
+``/programs/pgN/name`` is reported writable (U-14). Names are cut to 32
+bytes of UTF-8 like the app, never inside a character (U-14 q2). Every
+request goes out once and is read back (the write contract). Every value
+is synthetic.
+"""
+
+from __future__ import annotations
+
+import base64
+from dataclasses import replace
+from datetime import UTC, datetime
+from typing import Any
+from unittest.mock import AsyncMock
+
+import pytest
+
+from custom_components.bosch_buderus_heating import rrc_events
+from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
+from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
+from custom_components.bosch_buderus_heating.pointt import (
+    RateLimited,
+    WriteNotConfirmed,
+    WriteRefused,
+    WriteValidationError,
+)
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.rrc_program_admin import (
+    MAX_PROGRAMS,
+    RrcProgramCopyPartial,
+    management_issue,
+    program_name,
+    suggested_name,
+    zones_using,
+)
+from custom_components.bosch_buderus_heating.rrc_write import RrcWritePending
+from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
+from custom_components.bosch_buderus_heating.write_policies import ContractRejected
+from tests.helpers.options_menu import outcome
+from tests.helpers.write_contract import (
+    ALL_FAILURES,
+    RATE_LIMIT_STATUS,
+    REFUSED_STATUSES,
+    TIMEOUT,
+    ContractGateway,
+    contract_coordinator,
+    reads_back_after,
+)
+
+LIST = "/programs/list"
+
+
+def b64(text: str) -> str:
+    return base64.b64encode(text.encode("utf-8")).decode("ascii")
+
+
+def item(path: str, kind: str, value: Any, **fields: Any):
+    return parse_resource(
+        {"id": path, "type": kind, "value": value, **fields}, path=path
+    )
+
+
+def week(points):
+    return [
+        {"d": day, "t": minute, "Th": temperature}
+        for day, minute, temperature in points
+    ]
+
+
+WEEK_1 = week([("Mo", 360, 21.0), ("Mo", 1320, 16.0), ("Sa", 480, 21.0)])
+
+
+def resources(*, count: int = 2, writable: int = 1):
+    found = [
+        item(
+            LIST,
+            "programArray",
+            [{"id": n, "name": b64(f"Programm {n}")} for n in range(1, count + 1)],
+            writeable=0,
+        )
+    ]
+    for n in range(1, count + 1):
+        found.append(
+            item(
+                f"/programs/pg{n}/name",
+                "stringValue",
+                b64(f"Programm {n}"),
+                writeable=writable,
+            )
+        )
+        found.append(
+            item(
+                f"/programs/pg{n}/week",
+                "weekProgram",
+                WEEK_1 if n == 1 else [],
+                writeable=1,
+            )
+        )
+    found += [
+        item(
+            "/zones/zn1/clockProgram",
+            "floatValue",
+            1.0,
+            writeable=1,
+            minValue=0.0,
+            maxValue=24.0,
+        ),
+        item(
+            "/zones/zn2/clockProgram",
+            "floatValue",
+            2.0,
+            writeable=1,
+            minValue=0.0,
+            maxValue=24.0,
+        ),
+        item("/zones/zn1/name", "stringValue", b64("Wohnzimmer"), writeable=1),
+    ]
+    return found
+
+
+class ProgramGateway(ContractGateway):
+    """A controller that creates, renames and deletes programs."""
+
+    def __init__(self, *found):
+        super().__init__(*found)
+        self.apply = self._programs
+        self.answer: Any = None
+
+    def _list(self):
+        return list(self.state[LIST].value)
+
+    def _programs(self, method, path, value):
+        if method == "POST" and path == "/programs":
+            identifier = max((entry["id"] for entry in self._list()), default=0) + 1
+            self.state[LIST] = replace(
+                self.state[LIST],
+                value=[*self._list(), {"id": identifier, "name": value}],
+            )
+            self.state[f"/programs/pg{identifier}/name"] = item(
+                f"/programs/pg{identifier}/name", "stringValue", value, writeable=1
+            )
+            self.state[f"/programs/pg{identifier}/week"] = item(
+                f"/programs/pg{identifier}/week", "weekProgram", [], writeable=1
+            )
+        elif method == "DELETE":
+            identifier = int(path.rsplit("pg", 1)[1])
+            self.state[LIST] = replace(
+                self.state[LIST],
+                value=[entry for entry in self._list() if entry["id"] != identifier],
+            )
+        elif method == "PUT" and (current := self.state.get(path)) is not None:
+            self.state[path] = replace(current, value=value, has_value=True)
+            if path.endswith("/name"):
+                identifier = int(path.split("/")[2][2:])
+                self.state[LIST] = replace(
+                    self.state[LIST],
+                    value=[
+                        {**entry, "name": value} if entry["id"] == identifier else entry
+                        for entry in self._list()
+                    ],
+                )
+
+    def _writer(self, method):
+        write = super()._writer(method)
+
+        async def answered(gateway_id, path, value, **kwargs):
+            await write(gateway_id, path, value, **kwargs)
+            return self.answer
+
+        return answered
+
+
+@pytest.fixture
+def gateway():
+    return ProgramGateway(*resources())
+
+
+@pytest.fixture
+def coordinator(hass, gateway):
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    coordinator._rrc_program_service.sleep = gateway.sleep
+    return coordinator
+
+
+# Names -----------------------------------------------------------------------
+
+
+EMOJI = chr(0x1F600)
+THUMB_TONED = chr(0x1F44D) + chr(0x1F3FD)
+HEART = chr(0x2764) + chr(0xFE0F)
+FLAG = chr(0x1F1E9) + chr(0x1F1EA)
+
+
+@pytest.mark.parametrize(
+    ("entered", "stored"),
+    [
+        ("a" * 32, "a" * 32),
+        ("a" * 33, "a" * 32),
+        ("a" * 31 + "ä", "a" * 31),
+        ("a" * 30 + "äb", "a" * 30 + "ä"),
+        ("a" * 30 + EMOJI, "a" * 30),
+        ("a" * 28 + EMOJI, "a" * 28 + EMOJI),
+        ("a" * 26 + THUMB_TONED, "a" * 26),
+        ("a" * 28 + HEART, "a" * 28),
+        ("a" * 26 + FLAG, "a" * 26),
+        ("  Wohnzimmer  ", "Wohnzimmer"),
+        ("Bad und Küche", "Bad und Küche"),
+    ],
+)
+def test_names_are_cut_to_32_bytes_between_characters(entered, stored):
+    name = program_name(entered)
+    assert name.text == stored
+    assert len(name.text.encode("utf-8")) <= 32
+    assert name.shortened is (stored != entered.strip())
+    # Standard Base64 without line breaks that decodes to valid UTF-8.
+    assert "\n" not in name.wire
+    assert base64.b64decode(name.wire, validate=True).decode("utf-8") == stored
+
+
+@pytest.mark.parametrize("entered", ["", "   ", "bell" + chr(7), None, 12])
+def test_empty_or_unprintable_names_are_refused(entered):
+    with pytest.raises(ContractRejected, match="rrc_program_name_invalid"):
+        program_name(entered)
+
+
+def test_event_names_over_32_bytes_stay_refused():
+    with pytest.raises(ContractRejected, match="rrc_event_invalid_name"):
+        rrc_events.encode_name("a" * 33)
+    assert rrc_events.encode_name("ä" * 16) == b64("ä" * 16)
+
+
+def test_suggested_names_count_like_the_app():
+    assert suggested_name("New schedule", ["Programm 1"]) == "New schedule"
+    assert suggested_name("New schedule", ["New schedule"]) == "New schedule 2"
+    assert (
+        suggested_name("New schedule", ["New schedule", "New schedule 4", "x 9"])
+        == "New schedule 5"
+    )
+
+
+# Gating ------------------------------------------------------------------------
+
+
+def names_of(found):
+    return {
+        int(res.path.split("/")[2][2:]): res
+        for res in found
+        if res.path.endswith("/name") and res.path.startswith("/programs")
+    }
+
+
+def test_management_needs_a_valid_list_and_writable_names():
+    found = resources()
+    programs = next(res for res in found if res.path == LIST)
+    assert management_issue(programs, names_of(found)) is None
+    assert management_issue(None, names_of(found)) == "program_list_missing"
+    broken = replace(programs, value=[{"id": "x"}])
+    assert management_issue(broken, names_of(found)) == "program_list_invalid"
+    assert management_issue(programs, {1: names_of(found)[1]}) == "name_missing"
+    locked = resources(writable=0)
+    assert management_issue(programs, names_of(locked)) == "name_not_writable"
+    empty = replace(programs, value=[])
+    assert management_issue(empty, {}) == "program_list_empty"
+
+
+async def test_without_writable_names_nothing_is_offered_or_sent(hass):
+    gateway = ProgramGateway(*resources(writable=0))
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    assert coordinator.rrc_program_admin_issue() == "name_not_writable"
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.sent == []
+    flow = make_flow(hass, coordinator, gateway)
+    assert flow._rrc_admin_choices() == {}
+
+
+def test_zones_that_use_a_program():
+    found = {res.path: res for res in resources()}
+    assert zones_using(found, 1) == (1,)
+    assert zones_using(found, 2) == (2,)
+    assert zones_using(found, 3) == ()
+
+
+# Create --------------------------------------------------------------------------
+
+
+async def test_create_sends_one_post_with_base64_utf8(coordinator, gateway):
+    identifier = await coordinator.async_create_rrc_program(program_name("Küche"))
+    assert identifier == 3
+    assert [(s.method, s.path, s.value) for s in gateway.sent] == [
+        ("POST", "/programs", b64("Küche"))
+    ]
+    # The list that shows it is published, and a search follows.
+    assert 3 in [entry["id"] for entry in coordinator.data[LIST].resource.value]
+    assert coordinator.rescan_result == "planned"
+
+
+@pytest.mark.parametrize(
+    "answer", [{"id": 3}, {"value": {"id": 3, "name": "x"}}, None, {"id": 7}, "?"]
+)
+async def test_the_list_decides_never_the_answer(coordinator, gateway, answer):
+    gateway.answer = answer
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 3
+
+
+def created_twice(gateway):
+    """Another program with the same name appears at the same time."""
+    original = gateway._programs
+
+    def twice(method, path, value):
+        original(method, path, value)
+        if method == "POST":
+            original(method, path, value)
+
+    gateway.apply = twice
+
+
+async def test_two_new_programs_with_the_name_take_the_answer(coordinator, gateway):
+    created_twice(gateway)
+    gateway.answer = {"id": 4}
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 4
+
+
+async def test_two_new_programs_with_the_name_and_no_answer_stay_open(
+    coordinator, gateway
+):
+    created_twice(gateway)
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.write_count("POST") == 1
+
+
+async def test_an_answer_alone_never_confirms_a_creation(coordinator, gateway):
+    """The list does not show the new program: an ID in the answer is not
+    taken (no guessed ID)."""
+    gateway.apply = lambda method, path, value: None
+    gateway.answer = {"id": 3, "name": b64("Neu")}
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.write_count("POST") == 1
+
+
+async def test_no_program_beyond_the_app_limit(hass):
+    gateway = ProgramGateway(*resources(count=MAX_PROGRAMS))
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    flow = make_flow(hass, coordinator, gateway)
+    assert flow._rrc_admin_choices() == {}
+    with pytest.raises(ContractRejected, match="rrc_program_limit"):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.sent == []
+
+
+async def test_a_lost_creation_is_never_sent_twice(coordinator, gateway):
+    gateway.fail_next_write(TIMEOUT, method="POST")
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    # Until the next regular reading the list is not current: nothing offered.
+    assert coordinator.data[LIST].available is False
+    assert coordinator.rrc_program_admin_issue() == "program_list_missing"
+    # The next regular reading shows the list again, still without it.
+    coordinator.data[LIST] = ResourceSnapshot(
+        gateway.state[LIST], True, datetime.now(UTC)
+    )
+    with pytest.raises(RrcWritePending):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.write_count("POST") == 1
+
+
+@pytest.mark.parametrize("failure", ALL_FAILURES)
+async def test_a_creation_is_sent_once_whatever_the_answer(
+    coordinator, gateway, failure
+):
+    gateway.fail_next_write(failure, method="POST")
+    expected = (
+        WriteRefused
+        if isinstance(failure, int) and failure in REFUSED_STATUSES
+        else RateLimited
+        if failure == RATE_LIMIT_STATUS
+        else WriteNotConfirmed
+    )
+    with pytest.raises(expected):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.write_count("POST") == 1
+    assert (gateway.read_back_count() > 0) is reads_back_after(failure)
+
+
+# Rename --------------------------------------------------------------------------
+
+
+async def test_rename_sends_one_put_and_reads_it_back(coordinator, gateway):
+    await coordinator.async_rename_rrc_program(1, "Programm 1", program_name("Wohnen"))
+    assert [(s.method, s.path, s.value) for s in gateway.sent] == [
+        ("PUT", "/programs/pg1/name", b64("Wohnen"))
+    ]
+
+
+async def test_rename_to_the_same_name_sends_nothing(coordinator, gateway):
+    await coordinator.async_rename_rrc_program(
+        1, "Programm 1", program_name("Programm 1" + " " * 3)
+    )
+    assert gateway.sent == []
+
+
+async def test_a_name_changed_elsewhere_stops_the_rename(coordinator, gateway):
+    gateway.state["/programs/pg1/name"] = replace(
+        gateway.state["/programs/pg1/name"], value=b64("Anders")
+    )
+    with pytest.raises(ContractRejected, match="rrc_program_changed"):
+        await coordinator.async_rename_rrc_program(
+            1, "Programm 1", program_name("Wohnen")
+        )
+    assert gateway.sent == []
+
+
+async def test_a_long_name_is_stored_shortened(coordinator, gateway):
+    name = program_name("a" * 31 + "ä")
+    await coordinator.async_rename_rrc_program(1, "Programm 1", name)
+    ((sent,),) = [gateway.sent]
+    assert base64.b64decode(sent.value).decode("utf-8") == "a" * 31
+
+
+@pytest.mark.parametrize("failure", ALL_FAILURES)
+async def test_a_rename_is_sent_once_whatever_the_answer(coordinator, gateway, failure):
+    gateway.fail_next_write(failure)
+    with pytest.raises((WriteRefused, RateLimited, WriteNotConfirmed)):
+        await coordinator.async_rename_rrc_program(
+            1, "Programm 1", program_name("Wohnen")
+        )
+    assert gateway.write_count("PUT") == 1
+
+
+# Delete --------------------------------------------------------------------------
+
+
+async def test_delete_sends_one_delete_and_leaves_the_zones(coordinator, gateway):
+    await coordinator.async_delete_rrc_program(2)
+    assert [(s.method, s.path) for s in gateway.sent] == [("DELETE", "/programs/pg2")]
+    assert [entry["id"] for entry in coordinator.data[LIST].resource.value] == [1]
+    # The zone keeps its assignment; nothing is written to it.
+    assert gateway.write_count("PUT") == 0
+    assert coordinator.rescan_result == "planned"
+
+
+@pytest.mark.parametrize("failure", ALL_FAILURES)
+async def test_a_deletion_is_sent_once_whatever_the_answer(
+    coordinator, gateway, failure
+):
+    gateway.fail_next_write(failure, method="DELETE")
+    with pytest.raises((WriteRefused, RateLimited, WriteNotConfirmed)):
+        await coordinator.async_delete_rrc_program(2)
+    assert gateway.write_count("DELETE") == 1
+    assert (gateway.read_back_count() > 0) is reads_back_after(failure)
+
+
+async def test_a_program_no_longer_listed_is_not_deleted(coordinator, gateway):
+    gateway.state[LIST] = replace(gateway.state[LIST], value=[{"id": 1}])
+    with pytest.raises(ContractRejected, match="rrc_program_changed"):
+        await coordinator.async_delete_rrc_program(2)
+    assert gateway.sent == []
+
+
+# Copy ----------------------------------------------------------------------------
+
+
+async def test_copy_creates_and_writes_the_week_once(coordinator, gateway):
+    source = gateway.state["/programs/pg1/week"]
+    identifier = await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert identifier == 3
+    assert [(s.method, s.path) for s in gateway.sent] == [
+        ("POST", "/programs"),
+        ("PUT", "/programs/pg3/week"),
+    ]
+    assert gateway.sent[1].value == WEEK_1
+    assert gateway.state["/programs/pg3/week"].value == WEEK_1
+
+
+@pytest.mark.parametrize("failure", [400, 412, 500, TIMEOUT])
+async def test_a_failed_week_leaves_the_created_program(coordinator, gateway, failure):
+    gateway.fail_next_write(failure, method="PUT")
+    source = gateway.state["/programs/pg1/week"]
+    with pytest.raises(RrcProgramCopyPartial) as partial:
+        await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert partial.value.identifier == 3
+    # Never deleted or repeated.
+    assert gateway.write_count("POST") == 1
+    assert gateway.write_count("PUT") == 1
+    assert gateway.write_count("DELETE") == 0
+
+
+async def test_a_changed_source_stops_the_copy(coordinator, gateway):
+    source = gateway.state["/programs/pg1/week"]
+    gateway.state[source.path] = replace(source, value=week([("Mo", 300, 20.0)]))
+    with pytest.raises(ContractRejected, match="rrc_program_changed"):
+        await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert gateway.sent == []
+
+
+# The dialog ----------------------------------------------------------------------
+
+
+def make_flow(hass, coordinator, gateway):
+    entry = coordinator.config_entry
+    entry.runtime_data = BoschBuderusRuntimeData(
+        client=gateway.client,
+        token_manager=AsyncMock(),
+        gateways=(coordinator.gateway,),
+        coordinators=(coordinator,),
+    )
+    flow = BoschBuderusOptionsFlow(entry)
+    flow.hass = hass
+    return flow
+
+
+async def open_program(flow, number=1):
+    first = await flow.async_step_rrc_programs()
+    options = first["data_schema"].schema["program"].config["options"]
+    key = next(
+        item["value"]
+        for item in options
+        if item["value"].endswith(f"/programs/pg{number}/week")
+    )
+    return await flow.async_step_rrc_programs({"program": key})
+
+
+async def test_dialog_creates_a_program_with_a_suggested_name(
+    hass, coordinator, gateway
+):
+    flow = make_flow(hass, coordinator, gateway)
+    first = await flow.async_step_rrc_programs()
+    options = [
+        item["value"]
+        for item in first["data_schema"].schema["program"].config["options"]
+    ]
+    assert "new:1" in options
+    form = await flow.async_step_rrc_programs({"program": "new:1"})
+    assert form["step_id"] == "rrc_program_new"
+    defaults = {str(key): key.default() for key in form["data_schema"].schema}
+    assert defaults == {"name": "New schedule"}
+    result = await flow.async_step_rrc_program_new({"name": "a" * 33})
+    assert result["step_id"] == "result_rrc_program_created"
+    # The stored (shortened) name is reported.
+    assert result["description_placeholders"]["name"] == "a" * 32
+    assert gateway.write_count("POST") == 1
+
+
+async def test_dialog_offers_program_actions_only_with_writable_names(hass):
+    for writable, offered in ((1, True), (0, False)):
+        gateway = ProgramGateway(*resources(writable=writable))
+        coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+        flow = make_flow(hass, coordinator, gateway)
+        schedule = await open_program(flow)
+        actions = schedule["data_schema"].schema["action"].config["options"]
+        assert ("delete" in actions) is offered
+        assert ("rename" in actions) is offered
+        assert ("copy_program" in actions) is offered
+
+
+async def test_dialog_asks_for_a_day_only_to_edit_or_copy_one(
+    hass, coordinator, gateway
+):
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    shown = await flow.async_step_rrc_schedule({"action": "copy"})
+    assert shown["step_id"] == "rrc_schedule"
+    assert shown["errors"] == {"day": "switch_program_day_required"}
+    rename = await flow.async_step_rrc_schedule({"action": "rename"})
+    assert rename["step_id"] == "rrc_program_rename"
+
+
+async def test_dialog_renames_and_reports_the_stored_name(hass, coordinator, gateway):
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    form = await flow.async_step_rrc_schedule({"action": "rename"})
+    assert form["step_id"] == "rrc_program_rename"
+    defaults = {str(key): key.default() for key in form["data_schema"].schema}
+    assert defaults == {"name": "Programm 1"}
+    same = await flow.async_step_rrc_program_rename({"name": " Programm 1 "})
+    assert same["errors"] == {"base": "switch_program_no_changes"}
+    result = await flow.async_step_rrc_program_rename({"name": "Wohnen"})
+    assert result["step_id"] == "result_rrc_program_renamed"
+    assert gateway.write_count("PUT", "/programs/pg1/name") == 1
+
+
+async def test_dialog_deletes_only_after_the_confirmation(hass, coordinator, gateway):
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    ask = await flow.async_step_rrc_schedule({"action": "delete"})
+    assert ask["step_id"] == "rrc_program_delete"
+    # The zones that use it, by their names.
+    assert ask["description_placeholders"]["zones"] == "Wohnzimmer"
+    refused = await flow.async_step_rrc_program_delete({"confirm": False})
+    assert refused["errors"] == {"confirm": "rrc_program_delete_confirm_required"}
+    assert gateway.sent == []
+    result = await flow.async_step_rrc_program_delete({"confirm": True})
+    assert await outcome(hass, result) == "rrc_program_deleted"
+    assert [(s.method, s.path) for s in gateway.sent] == [("DELETE", "/programs/pg1")]
+
+
+async def test_dialog_copy_reports_a_partial_copy(hass, coordinator, gateway):
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    form = await flow.async_step_rrc_schedule({"action": "copy_program"})
+    defaults = {str(key): key.default() for key in form["data_schema"].schema}
+    assert defaults == {"name": "Programm 1 2"}
+    gateway.fail_next_write(400, method="PUT")
+    result = await flow.async_step_rrc_program_copy({"name": "Kopie"})
+    assert result["errors"] == {"base": "rrc_program_copy_partial"}
+    assert gateway.write_count("POST") == 1
+    assert gateway.write_count("PUT") == 1
+
+
+async def test_dialog_names_a_refused_creation(hass, coordinator, gateway):
+    gateway.fail_next_write(409, method="POST")
+    flow = make_flow(hass, coordinator, gateway)
+    await flow.async_step_rrc_programs({"program": "new:1"})
+    result = await flow.async_step_rrc_program_new({"name": "Neu"})
+    assert result["errors"] == {"base": "switch_program_rejected"}
+    invalid = await flow.async_step_rrc_program_new({"name": " "})
+    assert invalid["errors"] == {"base": "rrc_program_name_invalid"}
+    assert gateway.write_count("POST") == 1
+
+
+async def test_diagnostics_name_the_reason_never_a_name(hass):
+    gateway = ProgramGateway(*resources(writable=0))
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    assert coordinator.rrc_program_admin_issue() == "name_not_writable"

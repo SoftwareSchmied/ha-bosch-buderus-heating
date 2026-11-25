@@ -112,7 +112,26 @@ day once. A day of a room controller heating schedule can be copied to other
 days; the whole week is sent once as `PUT /programs/pgN/week` (every point as
 `{d, t, Th}`, sorted, without `name`) and read back, like the app (expected,
 untested). The week is read fresh first, so a change made in the app to any
-day stops the copy. Programs are not created, renamed or deleted. Empty, unsorted,
+day stops the copy.
+
+Room controller heating schedules can be created, renamed, copied and
+deleted, like the app; deleting asks for confirmation and does not change the
+zones that use the schedule (expected, untested). This is offered only while
+the program list reads validly and the controller reports the name of every
+listed program as writable (`/programs/pgN/name`), because creating and
+deleting have no flag of their own. A new schedule is created with
+`POST /programs` and its name, renamed with `PUT /programs/pgN/name`, and
+deleted with `DELETE /programs/pgN`; a copy creates a schedule and then
+writes the week of the original once. Each request is sent once and read
+back; a creation that stays open blocks the next one until the list shows it
+or ten minutes have passed, and a copy whose week fails keeps the new
+schedule without deleting or repeating anything. Names are sent as Base64 of
+their UTF-8 text. Like the app, a name longer than 32 bytes is shortened,
+never inside a character (an umlaut or an emoji with its joiners, skin tone
+or flag stays whole or is left out), and the stored name is shown afterwards;
+an empty or unprintable name is refused. At most 24 schedules are created,
+the limit of the app. After a creation or deletion the system is searched
+again, so that a new schedule's week and name are read. Empty, unsorted,
 duplicate or extended formats remain unchanged. Supported readable formats can
 be viewed; unknown fields, a point key other than `d`,
 `t`, `Th` and `name`, or a `name` that is not a whole number prevent

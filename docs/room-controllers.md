@@ -237,8 +237,12 @@ circuit as well.
   heating schedules** you can change the time and temperature of an existing
   switch point of a week or day program, add switch points and delete one or
   several of them at once, down to an empty day, like the app; what the
-  controller does on a day without switch points is not confirmed. A change
-  affects every zone that uses the program. If the editor shows a program read-only, the diagnostics name
+  controller does on a day without switch points is not confirmed. A day can
+  be copied to other days (the whole week is sent once). Heating schedules can
+  be created, renamed, copied and deleted, like the app; deleting asks for
+  confirmation and does not change the zones that use the schedule. This is
+  offered where the controller reports the program names as writable. A
+  change affects every zone that uses the program. If the editor shows a program read-only, the diagnostics name
   the reason per program (`rrc_programs.schedules` and
   `rrc_contract.schedule_issues`, see [diagnostics](diagnostics.md)).
 

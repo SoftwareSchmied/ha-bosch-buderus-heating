@@ -1165,6 +1165,11 @@ and fixed codes only, never program names or current values:
   `value` or `ids`, see below), or `null` when it is valid or missing;
 - `program_count`: the number of programs in the list, 0 if it is unusable;
 - `program_names_readable`: how many of them have a readable name;
+- `program_management_issue`: why heating schedules are not created,
+  renamed, copied or deleted (`program_list_missing`,
+  `program_list_invalid`, `program_list_empty`, `name_missing`,
+  `name_not_writable`), or `null` when the program list is current and the
+  controller reports every program name as writable; never a name;
 - `zones`: one entry per zone with its `path`, `selection` and `used`. `used`
   is the flag the controller sets for the zone's program; it is `false` in
   manual mode, and the selection is offered all the same.
