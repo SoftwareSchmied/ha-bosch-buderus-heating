@@ -292,6 +292,7 @@ def test_an_old_published_value_without_the_start_is_still_read() -> None:
     rec = SimpleNamespace(
         published={"x": ["2026-01-01", "2027-01-01", 3.0, "counters", "hourly"]},
         _missing_parts={},
+        _heater_shares={},
     )
     shown = RecordingsManager.shown(rec, SimpleNamespace(key="x"))  # type: ignore[arg-type]
     assert isinstance(shown, Shown) and shown.history_start is None

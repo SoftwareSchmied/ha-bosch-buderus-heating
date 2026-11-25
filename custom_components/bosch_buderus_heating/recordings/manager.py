@@ -225,6 +225,9 @@ class Shown:
     history_start: date | None = None
     # Parts counted as 0 for want of any data in the period.
     parts_missing: tuple[str, ...] = ()
+    # The electric heater's share of the electricity in percent (compressor
+    # and heater recorded with data in the period), else None.
+    heater_share: float | None = None
 
 
 def _source_text(sources: frozenset[str]) -> str:
@@ -259,6 +262,9 @@ class RecordingsManager:
         # Parts a published value counts as 0 (``recorded``); not stored,
         # worked out again with the next publication.
         self._missing_parts: dict[str, tuple[str, ...]] = {}
+        # The electric heater's share of a published electricity
+        # (``heater_share``); not stored either.
+        self._heater_shares: dict[str, float] = {}
         self.cloud_done: set[str] = set()
         self.last_local_ok: float | None = None
         self.offset_mismatch: bool | None = None
@@ -1757,12 +1763,14 @@ class RecordingsManager:
                 if not spec.period.past:
                     self.published.pop(spec.key, None)
                     self._missing_parts.pop(spec.key, None)
+                    self._heater_shares.pop(spec.key, None)
                 continue
             value = candidate.value(spec.measure.mean)
             if value is None:
                 # A gap: no value rather than the last one or a zero.
                 self.published.pop(spec.key, None)
                 self._missing_parts.pop(spec.key, None)
+                self._heater_shares.pop(spec.key, None)
                 continue
             item: list[Any] = [
                 candidate.start.isoformat(),
@@ -1783,6 +1791,42 @@ class RecordingsManager:
                 self._missing_parts[spec.key] = tuple(sorted(candidate.missing))
             else:
                 self._missing_parts.pop(spec.key, None)
+            share = (
+                self._heater_share(spec, today)
+                if spec.method == RECORDING
+                and "counters" not in candidate.sources
+                and not candidate.missing
+                else None
+            )
+            if share is None:
+                self._heater_shares.pop(spec.key, None)
+            else:
+                self._heater_shares[spec.key] = share
+
+    def _heater_share(self, spec: EntitySpec, today: date) -> float | None:
+        """The electric heater's share of a recorded electricity in percent:
+        heater / (compressor + heater) x 100, one decimal, when both parts
+        have data in the period and their sum is above 0; else None (a
+        share of 0 would be a guess)."""
+        measure = spec.measure
+        if measure.kind != "electricity" or len(measure.parts) != 2:
+            return None
+        kinds = {BY_KEY[part].kind: part for part in measure.parts}
+        if set(kinds) != {"compressor", "eheater"}:
+            return None
+        values: dict[str, float] = {}
+        for kind, part in kinds.items():
+            ledger = self.ledgers.get(part)
+            found = (
+                period_value(ledger, spec.period, today) if ledger is not None else None
+            )
+            if found is None or found.gap:
+                return None
+            values[kind] = found.y
+        total = values["compressor"] + values["eheater"]
+        if total <= 0:
+            return None
+        return round(values["eheater"] / total * 100, 1)
 
     def shown(self, spec: EntitySpec) -> Shown | None:
         item = self.published.get(spec.key)
@@ -1797,6 +1841,7 @@ class RecordingsManager:
                 str(item[4]),
                 date.fromisoformat(item[5]) if len(item) > 5 else None,
                 self._missing_parts.get(spec.key, ()),
+                self._heater_shares.get(spec.key),
             )
         except TypeError, ValueError:
             return None
