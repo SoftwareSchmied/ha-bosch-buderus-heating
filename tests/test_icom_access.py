@@ -160,7 +160,11 @@ def test_readings_are_only_paired_paths_and_expand_per_circuit():
     requests = readings(["hc1", "hc2"], ["dhw1"], ["hs1"]).requests
     paths = [request.path for request in requests]
     assert len(paths) == len(set(paths))
-    assert all(pair_for_path(path) is not None for path in paths)
+    # P16.4: the error list is read as well; it is no paired reading.
+    assert all(
+        pair_for_path(path) is not None for path in paths if path != "/notifications"
+    )
+    assert paths.count("/notifications") == 1
     assert "/heatingCircuits/hc2/overallStatus" in paths
     assert "/dhwCircuits/dhw1/actualTemp" in paths
     assert "/heatSources/hs1/numberOfStarts" in paths
