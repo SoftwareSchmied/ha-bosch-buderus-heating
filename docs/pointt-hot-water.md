@@ -18,6 +18,19 @@ hot-water target, an Eco/Comfort start temperature or another circuit's reading.
 Reported Celsius, Fahrenheit and Kelvin values are converted to Home
 Assistant's display unit.
 
+Since 0.9.3 the readings follow the kind of hot water, named in the
+attribute `hot_water_type` (`cylinder`, `friwa` or `combi`). The first
+circuit (`dhw1`) is a fresh water station when the component list
+(`/system/info`) has a component at place 42; otherwise the circuit's
+`dhwType` decides: `COMBI` (in any case) is a combination boiler, any other
+type or none a cylinder. A fresh water station shows its outlet temperature
+(`outTemp`) as the current temperature; a combination boiler shows its
+comfort level (`temperatureLevels/high`) as the target. Without that reading
+(missing, invalid or a placeholder) the usual `actualTemp` or
+`currentSetpoint` is shown. A cylinder shows the same readings as before;
+the modes and their changes are the same for every kind. Expected, untested
+on a real installation.
+
 The active setpoint is an **indication, not a temperature control**. The
 existing supported commands do not directly set `currentSetpoint`.
 The individually adjustable `temperatureLevels` are start thresholds; they
@@ -126,6 +139,19 @@ Die Temperaturen stammen aus `actualTemp` und `currentSetpoint` desselben
 Warmwasserkreises. Fehlende oder ungültige Werte bleiben unbekannt.
 Extra-Warmwasser-Sollwert, Starttemperaturen und Werte anderer Kreise dienen
 nicht als Ersatz. Die Anzeige berücksichtigt die eingestellte Temperatureinheit.
+
+Seit 0.9.3 richten sich die Werte nach der Art der Warmwasserbereitung, die
+das Attribut `hot_water_type` nennt (`cylinder`, `friwa` oder `combi`). Der
+erste Kreis (`dhw1`) ist eine Frischwasserstation, wenn die Komponentenliste
+(`/system/info`) eine Komponente an Platz 42 hat; sonst entscheidet
+`dhwType` des Kreises: `COMBI` (in beliebiger Schreibweise) ist ein
+Kombigerät, jeder andere oder kein Typ ein Speicher. Eine Frischwasserstation
+zeigt ihre Auslauftemperatur (`outTemp`) als Isttemperatur, ein Kombigerät
+seine Komfortstufe (`temperatureLevels/high`) als Sollwert. Fehlt dieser Wert
+(oder ist er ungültig bzw. ein Platzhalter), erscheint wie bisher `actualTemp`
+bzw. `currentSetpoint`. Ein Speicher zeigt die bisherigen Werte; Betriebsarten
+und ihre Änderung sind für jede Art gleich. Erwartet, an keiner echten Anlage
+getestet.
 
 Der aktuelle Sollwert ist eine **Anzeige ohne direkten Temperaturregler**.
 Über die bisher unterstützten Befehle lässt sich `currentSetpoint` nicht direkt

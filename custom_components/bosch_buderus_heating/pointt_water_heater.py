@@ -23,6 +23,12 @@ from .dhw_instant import is_instant_zero
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members
 from .held_readings import cloud_usable, held_snapshot
+from .hot_water_type import (
+    COMBINATION_BOILER,
+    FRESH_WATER_STATION,
+    component_rows,
+    hot_water_type,
+)
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
@@ -200,7 +206,31 @@ class PointTWaterHeater(
         return folded.get(str(shown.value).strip().casefold())
 
     @property
+    def _hot_water_type(self) -> str:
+        """Cylinder, fresh water station or combination boiler."""
+        resources = self.coordinator.resources or {}
+        dhw_type = resources.get(self.root + "/dhwType")
+        return hot_water_type(
+            self.root,
+            component_rows(resources.get("/system/info")),
+            dhw_type.value if dhw_type is not None else None,
+        )
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any]:
+        return {"hot_water_type": self._hot_water_type}
+
+    @property
     def native_current_temperature(self) -> float | None:
+        if self._hot_water_type == FRESH_WATER_STATION:
+            # The outlet temperature of the station, with the same checks;
+            # without one the usual reading.
+            outlet = fresh_resource(
+                self.coordinator, self.root + "/outTemp", displayed=True, held=True
+            )
+            shown = temperature(outlet if outlet and not outlet.references else None)
+            if shown is not None:
+                return shown
         # The same reading as the hot-water temperature sensor: local first
         # (P13), with the usual checks. Mode, targets and writes stay cloud.
         resource = fresh_resource(
@@ -214,6 +244,12 @@ class PointTWaterHeater(
 
     @property
     def native_target_temperature(self) -> float | None:
+        if self._hot_water_type == COMBINATION_BOILER:
+            # A combination boiler heats to its comfort level; without one
+            # the reported setpoint.
+            comfort = temperature(self._resource("temperatureLevels/high"))
+            if comfort is not None:
+                return comfort
         # This is the reported active setpoint. The writable temperatureLevels
         # are separate start thresholds, including during automatic operation.
         snapshots = self.coordinator.data or {}

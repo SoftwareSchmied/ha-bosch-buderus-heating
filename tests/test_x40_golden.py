@@ -475,6 +475,33 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/solarCircuits/sc1/dhwTankTemperature"),),
         "The solar tank temperature is read where a solar circuit is listed.",
     ),
+    # P04.5: the water heater names the kind of hot water it stands for; no
+    # plant here has a fresh water station or a combination boiler.
+    GoldenException(
+        "P04.5",
+        frozenset(
+            {
+                "k40_cloud",
+                "k40_own_cloud",
+                "k40_cloud_local",
+                "connectkey_programs_ab",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_ct200",
+                "rrc_dhw",
+            }
+        ),
+        (
+            Allow(
+                "new_attribute",
+                r"gateway-one:dhwCircuits:dhw\d+:water_heater",
+                name="hot_water_type",
+                after="cylinder",
+            ),
+        ),
+        "The water heater names the kind of hot water (cylinder here).",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
