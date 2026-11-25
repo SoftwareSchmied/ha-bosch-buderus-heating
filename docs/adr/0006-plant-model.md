@@ -120,7 +120,10 @@ gateways keeps its own parser.
 - Evidence codes: `reported_system_type`, `reported_heat_source_type`,
   `reported_heat_pump_type`, `reported_outdoor_status`,
   `hybrid_manager_component`, `heat_source_types_combined`,
-  `hybrid_resources`, `hybrid_manager_signals`, `stored`.
+  `hybrid_resources`, `hybrid_manager_signals`, `ventilation_values` (since
+  0.9.3: a read ventilation value on an EMS 2 bus without a heat appliance
+  gives `ventilation`; the stored row keeps `inputs.ventilation_values` only
+  when true, so an earlier row reads as false), `stored`.
 - Conflict codes (diagnostics only): `system_type_vs_heat_source_type`,
   `components_vs_outdoor_status`, `heat_pump_component_on_boiler_plant`,
   `hybrid_name_rule_only`, `hybrid_evidence_vs_outdoor_status`,

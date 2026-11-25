@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.plant_detection import (
 )
 from custom_components.bosch_buderus_heating.plant_inputs import (
     CENTRAL,
+    VENTILATION_VALUE_PATHS,
     gateway_class,
 )
 from custom_components.bosch_buderus_heating.system_components import (
@@ -96,6 +97,7 @@ def inputs_of(case: dict[str, Any]) -> PlantInputs:
             item for item in readings if hybrid_path_counts(item[0])
         ),
         platform=platform,
+        ventilation_values=any(path in VENTILATION_VALUE_PATHS for path in values),
     )
 
 
@@ -105,8 +107,10 @@ def test_every_case_is_constructed_and_described() -> None:
     for name in names:
         case = load_case(name)
         header = case["header"]
-        assert (
-            header["method"] == "constructed from the structure of a diagnostics file"
+        assert header["method"] in (
+            "constructed from the structure of a diagnostics file",
+            # A rule no diagnostics file shows yet (icom_ventilation_ems2).
+            "constructed from the rule for a ventilation unit on an EMS 2 bus",
         )
         assert {"device_class", "firmware_family", "captured", "case"} <= set(header)
         rendered = json.dumps(case)
@@ -484,3 +488,63 @@ def test_the_order_of_rows_never_changes_the_kind_except_at_the_hybrid_place() -
     expected = resolve(inputs, table)
     reordered = replace(inputs, components=tuple(reversed(inputs.components)))
     assert resolve(reordered, table) == expected
+
+
+# --------------------------------------------- ventilation values (EMS 2)
+
+_NO_APPLIANCE = (("hs1", "No_Appliance"),)
+
+
+@pytest.mark.parametrize(
+    ("bus", "values", "kind", "evidence"),
+    [
+        ("EMS2_0", True, "ventilation", True),
+        ("EMS2_0", False, "none", False),
+        # The rule needs an EMS 2 bus.
+        ("EMS1_0", True, "none", False),
+        ("CAN", True, "none", False),
+        (None, True, "none", False),
+        # A Modbus unit is a ventilation system without values as before.
+        ("Modbus", False, "ventilation", False),
+        ("Modbus", True, "ventilation", False),
+    ],
+)
+def test_read_ventilation_values_on_an_ems2_bus(
+    bus: str | None, values: bool, kind: str, evidence: bool
+) -> None:
+    result = resolve(
+        PlantInputs(
+            heat_source_types=_NO_APPLIANCE,
+            bus=bus,
+            platform="icom",
+            ventilation_values=values,
+        ),
+        load_table(),
+    )
+    assert result.plant_kind == kind
+    assert ("ventilation_values" in result.evidence) is evidence
+    assert "reported_heat_source_type" in result.evidence
+
+
+def test_ventilation_values_never_change_a_heating_plant() -> None:
+    for heat_source in ("GasBoiler", "Heatpump"):
+        result = resolve(
+            PlantInputs(
+                heat_source_types=(("hs1", heat_source),),
+                bus="EMS2_0",
+                ventilation_values=True,
+            ),
+            load_table(),
+        )
+        assert result.plant_kind in ("boiler", "heat_pump")
+        assert "ventilation_values" not in result.evidence
+
+
+def test_the_icom_ventilation_case() -> None:
+    case = load_case("icom_ventilation_ems2")
+    inputs = inputs_of(case)
+    assert inputs.ventilation_values is True
+    result = resolve(inputs, load_table())
+    assert result.plant_kind == "ventilation"
+    assert result.evidence == ("reported_heat_source_type", "ventilation_values")
+    assert "ventilation_values" in EVIDENCE_CODES

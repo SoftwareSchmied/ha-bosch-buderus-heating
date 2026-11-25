@@ -131,6 +131,7 @@
           "items": {
             "enum": [
               "hybrid_manager_signals",
+              "ventilation_values",
               "hybrid_resources",
               "system_type",
               "heat_source_type"
@@ -157,6 +158,10 @@
         },
         "platform": {
           "$ref": "#/$defs/token"
+        },
+        "ventilation_values": {
+          "description": "Since 0.9.3: a ventilation value (exhaustFanLevel or operationMode of /ventilation/zone1) was read; left out (false) when none was.",
+          "type": "boolean"
         }
       }
     },
@@ -205,6 +210,7 @@
           "heat_source_types_combined",
           "hybrid_resources",
           "hybrid_manager_signals",
+          "ventilation_values",
           "stored"
         ]
       }
