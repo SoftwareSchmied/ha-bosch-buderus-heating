@@ -736,6 +736,14 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Plug-in repeaters show their repeater function.",
     ),
+    # P11.4: the variable tariff of an iCom gateway is read every hour; the
+    # cycle one hour after the setup reads both paths.
+    GoldenException(
+        "P11.4",
+        frozenset({"icom_tbso"}),
+        (Allow("requests", r"/application/tbso/(?:enable|electricity/tariffID)"),),
+        "The variable tariff of an iCom gateway is read every hour.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

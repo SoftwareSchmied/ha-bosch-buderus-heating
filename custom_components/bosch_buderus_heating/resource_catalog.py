@@ -1615,14 +1615,20 @@ _STATIC_SETTLED_PATHS = frozenset(
     {
         "/system/iSRC/installationStatus",
         "/system/variableTariff/supportStatus",
-        # The variable tariff of an iCom gateway, read once (0.9.2).
-        "/application/tbso/enable",
-        "/application/tbso/electricity/tariffID",
         # The module versions change with a firmware update only (the HmIP
         # application version, read before, keeps its interval).
         "/gateway/wifi/versionFirmware",
         "/gateway/wifi/versionFirmwareBuild",
         "/gateway/hmip/versionOS",
+    }
+)
+# P11.4: the variable tariff of an iCom gateway (on/off and the tariff
+# number) is read every hour, so a change made in the app shows without a
+# restart; before 0.9.3 it was read once.
+_HOURLY_SETTLED_PATHS = frozenset(
+    {
+        "/application/tbso/enable",
+        "/application/tbso/electricity/tariffID",
     }
 )
 _SLOW_SETTLED_PATHS = frozenset(
@@ -1769,6 +1775,8 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.STATIC
     if resource.path in _STATIC_SETTLED_PATHS:
         return PollGroup.STATIC
+    if resource.path in _HOURLY_SETTLED_PATHS:
+        return PollGroup.HOURLY
     if resource.path in _SLOW_SETTLED_PATHS:
         return PollGroup.SLOW
     if "/emon/" in resource.path or resource.path.endswith(

@@ -1,7 +1,7 @@
 """The entities of the variable tariff of an iCom gateway (``variable_tariff``).
 
-Diagnostic, disabled by default; they read what the regular cycle read and
-never send a request.
+Diagnostic, disabled by default; they show what the regular cycle read (every
+hour) and never send a request.
 """
 
 from __future__ import annotations
@@ -43,7 +43,8 @@ def _unique_id(gateway_id: str, path: str) -> str:
 def _current(
     coordinator: BoschBuderusDataUpdateCoordinator, path: str
 ) -> Resource | None:
-    snapshot = (coordinator.data or {}).get(path)
+    # The displayed copy: an hourly reading not renewed in time has expired.
+    snapshot = coordinator.display_snapshot(path)
     if (
         snapshot is None
         or not snapshot.available
