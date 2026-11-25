@@ -2,15 +2,18 @@
 
 Weekly program names (A and B) only where the gateway reports the name
 writable with a known coding (``valueConfig``), and never on an iCom gateway
-(names are not written there). Disabled by default: changing a name has not
-been confirmed on a real installation. The display name of a wallbox comes
-from the wallbox entities (disabled by default as well).
+(names are not written there). P06.8: on a K30/K40 gateway (not a room
+controller) also the names of the heating and hot water circuits, by the
+same rules. Disabled by default: changing a name has not been confirmed on a
+real installation. The display name of a wallbox comes from the wallbox
+entities (disabled by default as well).
 """
 
 from __future__ import annotations
 
 from collections.abc import Mapping
 from dataclasses import dataclass
+from functools import partial
 
 from homeassistant.components.text import TextEntity, TextEntityDescription, TextMode
 from homeassistant.const import EntityCategory, Platform
@@ -40,7 +43,9 @@ from .pointt import (
 from .program_names import (
     config_issue,
     decoded_name,
+    is_circuit_name_path,
     is_name_path,
+    k30_k40_gateway,
     value_config,
 )
 from .resource_catalog import resource_name
@@ -82,20 +87,30 @@ def _setup_entities(
             entry,
             coordinator,
             async_add_entities,
-            descriptions,
+            partial(
+                descriptions,
+                circuit_names=k30_k40_gateway(coordinator.gateway.device_type),
+            ),
             ProgramNameText,
         )
 
 
 def descriptions(
-    resources: Mapping[str, Resource], context: ControlContext | None = None
+    resources: Mapping[str, Resource],
+    context: ControlContext | None = None,
+    *,
+    circuit_names: bool = False,
 ) -> tuple[ProgramNameDescription, ...]:
-    """A name control per writable name with a known coding."""
+    """A name control per writable name with a known coding; circuit names
+    only where ``circuit_names`` allows them and not on a room controller."""
+    circuits = circuit_names and not (context is not None and context.rrc_plant)
     return tuple(
         ProgramNameDescription(
             key=path.strip("/").replace("/", ":"),
             resource_path=path,
-            translation_key="switch_program_name",
+            translation_key=(
+                "switch_program_name" if is_name_path(path) else "circuit_name"
+            ),
             entity_category=EntityCategory.CONFIG,
             entity_registry_enabled_default=False,
             mode=TextMode.TEXT,
@@ -103,7 +118,7 @@ def descriptions(
             native_max=max(1, config.max_length),
         )
         for path, resource in resources.items()
-        if is_name_path(path)
+        if (is_name_path(path) or (circuits and is_circuit_name_path(path)))
         and resource.metadata.writable
         and config_issue(resource) is None
         and (config := value_config(resource)) is not None

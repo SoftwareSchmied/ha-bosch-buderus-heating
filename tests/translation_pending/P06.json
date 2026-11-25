@@ -38,7 +38,8 @@
     "options.step.switch_program_week_dhw_inactive.description",
     "options.step.switch_program_week_dhw_inactive.data.action",
     "options.step.switch_program_week_dhw_inactive.data.day",
-    "options.step.switch_program_week_dhw_inactive.data.week_view"
+    "options.step.switch_program_week_dhw_inactive.data.week_view",
+    "entity.text.circuit_name.name"
   ],
   "texts": []
 }

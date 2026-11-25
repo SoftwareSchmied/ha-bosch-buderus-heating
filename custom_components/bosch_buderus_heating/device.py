@@ -18,6 +18,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
 from .pointt import Resource
+from .program_names import coded_display_name, is_circuit_name_path, value_config
 from .resource_catalog import configured_device_name, logical_device_for_path
 from .zone_radio_names import zone_assignment
 
@@ -393,7 +394,17 @@ def _configured_logical_name(
     logical_id: str,
 ) -> str | None:
     root = resource_path.strip("/").split("/", 1)[0]
-    value = _resource_string(coordinator, f"/{root}/{logical_id}/name")
+    name_path = f"/{root}/{logical_id}/name"
+    snapshot = (coordinator.data or {}).get(name_path)
+    if (
+        snapshot is not None
+        and is_circuit_name_path(name_path)
+        and value_config(snapshot.resource) is not None
+    ):
+        # P06.8: decoded as its coding says (a name written as UTF-8
+        # Base64 is shown as text).
+        return coded_display_name(snapshot.resource)
+    value = _resource_string(coordinator, name_path)
     if value is None:
         return None
     if rrc.ZONE.match(resource_path):
