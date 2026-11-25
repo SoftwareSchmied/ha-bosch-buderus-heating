@@ -38,6 +38,8 @@ READ_LEAVES: Final = frozenset(
         "conf/overloadProtection/currentLimit",
         "conf/overloadProtection/powerLimiter",
         "conf/overloadProtection/powerLimit",
+        "info/paragraph14a",
+        "info/relaisAvailable",
     }
 )
 

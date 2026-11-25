@@ -133,6 +133,12 @@ objects already read), and, disabled by default, **Boost active**,
 **Currency symbol**. All are diagnostic entities; unknown codes stay
 unknown.
 
+**Grid-friendly charging configured** and **Relays available** are read as
+single values (`info/paragraph14a`, `info/relaisAvailable`, software 5.1.0
+or newer), so they also appear on a wallbox whose info object does not report
+them; the info fields stay the fallback. On/off, true/false and a boolean are
+accepted, anything else stays unknown (expected, untested on a real wallbox).
+
 **Rules for every change:**
 
 - Nothing is sent while the cloud is paused, rate limited or unreachable,
@@ -188,7 +194,8 @@ exists and is writable. A value answered with 403, 404 or 406 is not asked
 again until the wallbox reports new software or the integration starts
 again. Afterwards only values that an enabled entity shows are read again,
 in the configuration interval (5 or 10 minutes). With the default
-entities that is only the external meter state.
+entities that is the external meter state and, where they answer, the two
+single values of grid-friendly charging and relays.
 
 The diagnostics list the single values by path (known, writable, refused,
 polled), whether the firmware is known, and counters of the write
@@ -346,6 +353,13 @@ Fehler; aktiv), **Begrenzt durch** (die gemeldete Begrenzungsquelle; aktiv),
 Zähler** und **Währungssymbol**. Alle sind Diagnose-Entitäten; unbekannte
 Codes bleiben unbekannt.
 
+**Netzdienliches Laden eingerichtet** und **Relais vorhanden** werden als
+Einzelwerte gelesen (`info/paragraph14a`, `info/relaisAvailable`, ab
+Software 5.1.0) und erscheinen damit auch bei einer Wallbox, deren
+Info-Objekt sie nicht meldet; die Felder des Info-Objekts bleiben der
+Rückfall. An/aus, true/false und ein Wahrheitswert werden angenommen, alles
+andere bleibt unbekannt (erwartet, an keiner echten Wallbox getestet).
+
 **Regeln für jede Änderung:**
 
 - Nichts wird gesendet, solange die Cloud pausiert, begrenzt oder nicht
@@ -406,8 +420,9 @@ erfahren, ob es ihn gibt und ob er schreibbar ist. Ein mit 403, 404 oder
 406 beantworteter Wert wird erst wieder abgefragt, wenn die Wallbox neue
 Software meldet oder die Integration neu startet. Danach werden nur Werte
 erneut gelesen, die eine aktivierte Entität anzeigt, im
-Konfigurationsintervall (5 oder 10 Minuten). Mit den Standard-Entitäten ist
-das nur der Zustand des externen Zählers.
+Konfigurationsintervall (5 oder 10 Minuten). Mit den Standard-Entitäten sind
+das der Zustand des externen Zählers und, wo sie antworten, die beiden
+Einzelwerte zu netzdienlichem Laden und Relais.
 
 Die Diagnose nennt die Einzelwerte mit ihrem Pfad (bekannt, schreibbar,
 abgelehnt, abgefragt), ob die Firmware bekannt ist, und Zähler der

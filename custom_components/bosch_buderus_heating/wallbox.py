@@ -38,6 +38,7 @@ from .wallbox_leaves import (
     Leaf,
     firmware_reaches,
     firmware_version,
+    flag_text,
     parse_leaf,
 )
 
@@ -298,9 +299,9 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
             "hardware_current_limit": _number(raw.get("hwCurrentLimit")),
             "product": _text(raw.get("productName")),
             "software": _text(raw.get("softwareVersion")),
-            "grid_friendly_configured": _on_off(raw.get("paragraph14aConfigured")),
-            "grid_friendly_active": _on_off(raw.get("paragraph14aActive")),
-            "relays_available": _on_off(raw.get("relaisAvailable")),
+            "grid_friendly_configured": flag_text(raw.get("paragraph14aConfigured")),
+            "grid_friendly_active": flag_text(raw.get("paragraph14aActive")),
+            "relays_available": flag_text(raw.get("relaisAvailable")),
         }
     unknown, unnamed = unknown_field_names(section, raw)
     return SectionSnapshot(
@@ -527,6 +528,11 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                 path
                 for path in self._leaf_demand
                 if path in LEAVES
+                # Asked for the first time in the order of LEAVES (below).
+                and path in self.leaves
+                # An entity may show a value an older firmware does not have
+                # (an info field as fallback): it is not asked for there.
+                and firmware_reaches(firmware, LEAVES[path].firmware)
                 and path not in self.leaf_errors
                 and self._leaf_next.get(path, 0) <= now
             ),

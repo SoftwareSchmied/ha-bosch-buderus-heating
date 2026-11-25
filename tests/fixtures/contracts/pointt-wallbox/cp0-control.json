@@ -66,6 +66,8 @@
     "conf/overloadProtection/currentLimiter": {"id": "/rest/v1/cp0/conf/overloadProtection/currentLimiter", "type": "stringValue", "writeable": 1, "value": "off"},
     "conf/overloadProtection/currentLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/currentLimit", "type": "arrayData", "writeable": 1, "value": [32.0, 32.0, 32.0]},
     "conf/overloadProtection/powerLimiter": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimiter", "type": "stringValue", "writeable": 1, "value": "off"},
-    "conf/overloadProtection/powerLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimit", "type": "floatValue", "writeable": 1, "value": 11000.0}
+    "conf/overloadProtection/powerLimit": {"id": "/rest/v1/cp0/conf/overloadProtection/powerLimit", "type": "floatValue", "writeable": 1, "value": 11000.0},
+    "info/paragraph14a": {"id": "/rest/v1/cp0/info/paragraph14a", "type": "stringValue", "writeable": 0, "value": "off"},
+    "info/relaisAvailable": {"id": "/rest/v1/cp0/info/relaisAvailable", "type": "stringValue", "writeable": 0, "value": "on"}
   }
 }
