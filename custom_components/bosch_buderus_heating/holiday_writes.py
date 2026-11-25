@@ -22,6 +22,7 @@ from .holidays import (
     HolidayWriteConfiguration,
     HolidayWriteValues,
     encode_holiday_name,
+    holiday_limit,
     holiday_period_id,
     is_holiday_resource_path,
     parse_confirmed_holiday_list,
@@ -63,6 +64,16 @@ class HolidayAlreadyExists(WriteValidationError):
         self.resource = resource
         self.previous_request = previous_request
         super().__init__("A corresponding holiday already exists; edit it instead")
+
+
+class HolidayLimitReached(WriteValidationError):
+    """Every place for a holiday is taken; nothing was sent (P08.8)."""
+
+    translation_key = "holiday_limit_reached"
+
+    def __init__(self, limit: int) -> None:
+        self.limit = limit
+        super().__init__("The heating system stores no further holiday")
 
 
 class HolidayWriteNotConfirmed(WriteNotConfirmed):
@@ -189,6 +200,12 @@ class HolidayWriteService:
                 )
             if any(_same_creation(period, values) for period in rows.periods):
                 raise HolidayAlreadyExists(current)
+            # P08.8: refused before sending when every place is taken; an
+            # unreadable row takes a place too.
+            if (limit := holiday_limit(resources)) is not None and len(
+                rows.identifiers
+            ) >= limit:
+                raise HolidayLimitReached(limit)
             # P08.4: an unreadable row's ID counts too: the new holiday must
             # appear under an ID that no row had before.
             pending = _PendingCreation(values, rows.identifiers, self._clock())

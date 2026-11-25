@@ -92,6 +92,7 @@ from .holiday_ui import (
 from .holiday_writes import (
     HolidayAlreadyExists,
     HolidayChangedError,
+    HolidayLimitReached,
     HolidayTimeError,
     HolidayTimeRangeError,
     HolidayTimeStepError,
@@ -103,6 +104,7 @@ from .holiday_writes import (
 )
 from .holidays import (
     HOLIDAY_CREATE_PATH,
+    HolidayCapacity,
     HolidayPeriod,
     HolidayWriteConfiguration,
     HolidayWriteValues,
@@ -1539,6 +1541,7 @@ class BoschBuderusOptionsFlow(
             )
 
         errors: dict[str, str] | None = None
+        placeholders: dict[str, str] | None = None
         suggested_values = dict(user_input) if user_input is not None else None
         if user_input is not None:
             displayed = self._displayed_choice
@@ -1685,6 +1688,10 @@ class BoschBuderusOptionsFlow(
                 errors = {err.field: err.translation_key}
             except HolidayTimeError as err:
                 errors = {"base": err.translation_key}
+            except HolidayLimitReached as err:
+                # P08.8: the fresh list shows every place taken; nothing sent.
+                errors = {"base": err.translation_key}
+                placeholders = {"holiday_limit": str(err.limit)}
             except HolidayAlreadyExists as err:
                 return self.async_abort(
                     reason="holiday_previous_request_found"
@@ -1728,7 +1735,10 @@ class BoschBuderusOptionsFlow(
             choice = replace(choice, period=displayed.period, label=displayed.label)
 
         return self._show_holiday_form(
-            choice, errors=errors, suggested_values=suggested_values
+            choice,
+            errors=errors,
+            suggested_values=suggested_values,
+            placeholders=placeholders,
         )
 
     def _holiday_choices(self) -> dict[str, _HolidayChoice] | None:
@@ -1777,10 +1787,8 @@ class BoschBuderusOptionsFlow(
                         language=self.hass.config.language,
                     ),
                 )
-            if (
-                configuration is None
-                or _creation_limit(resources, configuration, today) is not None
-            ):
+            capacity = _creation_capacity(resources, configuration, today)
+            if configuration is None or (capacity is not None and capacity.full):
                 continue
             seed = coordinator.gateway.gateway_id
             if configuration.source_path != HOLIDAY_CREATE_PATH:
@@ -1807,7 +1815,15 @@ class BoschBuderusOptionsFlow(
     def _holiday_limits_reached(self) -> dict[str, int]:
         """P08.1/P08.8: gateways that create holidays but have no place left,
         with the number of holidays they store."""
-        limits: dict[str, int] = {}
+        return {
+            gateway_id: capacity.limit
+            for gateway_id, capacity in self._holiday_capacities().items()
+            if capacity.full
+        }
+
+    def _holiday_capacities(self) -> dict[str, HolidayCapacity]:
+        """P08.1/P08.8: per gateway that creates holidays, how many it stores."""
+        capacities: dict[str, HolidayCapacity] = {}
         for coordinator in pointt_coordinators(self._entry) or ():
             snapshots = {
                 path: snapshot
@@ -1816,14 +1832,14 @@ class BoschBuderusOptionsFlow(
             }
             resources = holiday_resources_from_snapshots(snapshots)
             today = holiday_today(coordinator.data or {}, coordinator.holiday_timezones)
-            limit = _creation_limit(
+            capacity = _creation_capacity(
                 resources,
                 parse_holiday_write_configuration(resources, today=today),
                 today,
             )
-            if limit is not None:
-                limits[coordinator.gateway.gateway_id] = limit
-        return limits
+            if capacity is not None:
+                capacities[coordinator.gateway.gateway_id] = capacity
+        return capacities
 
     def _show_holiday_selection(
         self,
@@ -1833,6 +1849,17 @@ class BoschBuderusOptionsFlow(
         placeholders: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
         mode_choices = self._holiday_mode_choices()
+        # P08.8: how many holidays can be stored, when one number is known.
+        limits = {capacity.limit for capacity in self._holiday_capacities().values()}
+        notice = (
+            localize(
+                self.hass.config.language,
+                "Du kannst bis zu {holiday_limit} verschiedene Zeiträume anlegen.",
+                "You can add up to {holiday_limit} different periods.",
+            ).format(holiday_limit=next(iter(limits)))
+            if len(limits) == 1
+            else ""
+        )
         return self.async_show_form(
             step_id="holidays",
             data_schema=vol.Schema(
@@ -1866,7 +1893,10 @@ class BoschBuderusOptionsFlow(
                 }
             ),
             errors={"base": error} if error else None,
-            description_placeholders=placeholders,
+            description_placeholders={
+                "holiday_limit_notice": notice,
+                **(placeholders or {}),
+            },
         )
 
     def _show_holiday_form(
@@ -1875,6 +1905,7 @@ class BoschBuderusOptionsFlow(
         *,
         errors: dict[str, str] | None = None,
         suggested_values: dict[str, Any] | None = None,
+        placeholders: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
         current = choice.period.write_values
         if current is None:
@@ -1976,8 +2007,10 @@ class BoschBuderusOptionsFlow(
             else ("new_holiday" if creating else "holiday"),
             data_schema=HolidayFormSchema(schema.schema),
             description_placeholders=(
-                None if creating else {"holiday": markdown_literal(choice.label)}
-            ),
+                ({} if creating else {"holiday": markdown_literal(choice.label)})
+                | (placeholders or {})
+            )
+            or None,
             errors=errors,
             last_step=True,
         )
@@ -1992,22 +2025,23 @@ def _holiday_name_shown(
     ) or configuration.name_codec is not None
 
 
-def _creation_limit(
+def _creation_capacity(
     resources: Mapping[str, Resource],
     configuration: HolidayWriteConfiguration | None,
     today: date,
-) -> int | None:
-    """The number of holidays a gateway stores when it could create one but
-    every place is taken (P08.1), else None."""
+) -> HolidayCapacity | None:
+    """How many holidays a gateway that creates holidays stores and holds
+    (P08.1, P08.8), or None when unknown or when it creates none."""
     capacity = holiday_capacity(resources, today=today)
-    if capacity is None or not capacity.full:
-        return None
-    if configuration is None and not any(
-        icom_write_configuration(resources, slot) is not None
-        for slot in icom_slots(resources)
+    if capacity is None or (
+        configuration is None
+        and not any(
+            icom_write_configuration(resources, slot) is not None
+            for slot in icom_slots(resources)
+        )
     ):
         return None
-    return capacity.limit
+    return capacity
 
 
 def _holiday_date_suggestions(choice: _HolidayChoice) -> dict[str, str]:

@@ -341,6 +341,25 @@ def parse_confirmed_holiday_rows(
     more than 64 rows make the list unusable. A row with an ID whose dates
     cannot be read stays out of the periods but keeps its ID (P08.4).
     """
+    rows = _identified_rows(resource)
+    if rows is None:
+        return None
+    timezone, _source = _select_timezone(resources, fallback_timezone, timezones)
+    codec = _holiday_name_codec(resources)
+    periods: list[HolidayPeriod] = []
+    for identifier, row in rows:
+        period = _parse_period(row, timezone, codec, timezones)
+        if period is not None and holiday_period_id(period) == identifier:
+            periods.append(period)
+    return ConfirmedHolidayList(
+        tuple(periods), frozenset(identifier for identifier, _row in rows)
+    )
+
+
+def _identified_rows(
+    resource: Resource,
+) -> list[tuple[int, Mapping[str, JsonValue]]] | None:
+    """The rows of a complete list with their own numeric IDs, or None."""
     if resource.path != HOLIDAY_LIST_PATH:
         return None
     if resource.has_value and isinstance(resource.value, list):
@@ -351,9 +370,7 @@ def parse_confirmed_holiday_rows(
         return None
     if len(rows) > _MAX_CANDIDATES:
         return None
-    timezone, _source = _select_timezone(resources, fallback_timezone, timezones)
-    codec = _holiday_name_codec(resources)
-    periods: list[HolidayPeriod] = []
+    result: list[tuple[int, Mapping[str, JsonValue]]] = []
     seen: set[int] = set()
     for row in rows:
         if not isinstance(row, dict):
@@ -362,10 +379,8 @@ def parse_confirmed_holiday_rows(
         if identifier is None or identifier in seen:
             return None
         seen.add(identifier)
-        period = _parse_period(row, timezone, codec, timezones)
-        if period is not None and holiday_period_id(period) == identifier:
-            periods.append(period)
-    return ConfirmedHolidayList(tuple(periods), frozenset(seen))
+        result.append((identifier, row))
+    return result
 
 
 def parse_confirmed_holiday_list(
@@ -697,12 +712,18 @@ def holiday_capacity(
 ) -> HolidayCapacity | None:
     """The number of holidays the gateway can store, or None when unknown.
 
-    iCom (P08.1): every reported slot; a slot is taken unless it is unused or
-    its holiday ended before ``today``, the gateway's date. A slot with an
-    unreadable date counts as taken.
+    K30/K40 (P08.8): the holidays ``activeModes`` can name (``hmN``), and
+    every row of the list, also one that cannot be read. iCom (P08.1): every
+    reported slot; a slot is taken unless it is unused or its holiday ended
+    before ``today``, the gateway's date. A slot with an unreadable date
+    counts as taken.
     """
-    if HOLIDAY_LIST_PATH in resources:
-        return None
+    if (list_resource := resources.get(HOLIDAY_LIST_PATH)) is not None:
+        limit = holiday_limit(resources)
+        rows = _identified_rows(list_resource)
+        if limit is None or rows is None:
+            return None
+        return HolidayCapacity(limit=limit, used=len(rows))
     slots = icom_slots(resources)
     if not slots:
         return None
@@ -710,6 +731,30 @@ def holiday_capacity(
         not icom_free(resources.get(f"{slot}/startStop"), today) for slot in slots
     )
     return HolidayCapacity(limit=len(slots), used=used)
+
+
+def holiday_limit(resources: Mapping[str, Resource]) -> int | None:
+    """P08.8: how many holidays a K30/K40 stores: the holidays (``hmN``) its
+    ``activeModes`` can name, besides the empty entry. None when that is
+    not clearly reported."""
+    resource = resources.get(HOLIDAY_ACTIVE_MODES_PATH)
+    if resource is None:
+        return None
+    named = [
+        value
+        for value in resource.metadata.allowed_values
+        if not (isinstance(value, str) and not value.strip())
+    ]
+    if (
+        not named
+        or len(named) > _MAX_CANDIDATES
+        or not all(
+            isinstance(value, str) and _HOLIDAY_ID_ENTRY.fullmatch(value.strip())
+            for value in named
+        )
+    ):
+        return None
+    return len(named)
 
 
 def gateway_today(

@@ -40,6 +40,7 @@ from custom_components.bosch_buderus_heating.holidays import (
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     Resource,
+    ResourceMetadata,
     WriteNotConfirmed,
 )
 from tests.ha_test_helpers import MockConfigEntry
@@ -297,6 +298,40 @@ async def test_calendar_explains_unconfirmed_holiday_writes(
             await entity.async_update_event(_uid(entity), event)
     assert caught.value.translation_key == key
     writer.assert_awaited_once()
+
+
+def _active_modes(limit: int) -> Resource:
+    """The K40 shape: the empty entry and hm1 to hm<limit>."""
+    return Resource(
+        path=HOLIDAY_ACTIVE_MODES_PATH,
+        values=("",),
+        has_values=True,
+        metadata=ResourceMetadata(
+            resource_type="arrayData",
+            allowed_values=("", *(f"hm{number}" for number in range(1, limit + 1))),
+        ),
+    )
+
+
+async def test_the_calendar_says_when_every_place_is_taken(hass: HomeAssistant) -> None:
+    """P08.8: the fresh list holds as many holidays as activeModes can name:
+    no POST, a translated message with the number."""
+    periods, configuration = _writable_holiday_resources()
+    coordinator = _coordinator(hass, (periods, configuration, _active_modes(1)))
+    coordinator.client.get_resource.return_value = periods
+    entity = BoschBuderusHolidayCalendar(coordinator)
+    assert entity.supported_features & CalendarEntityFeature.CREATE_EVENT
+    with pytest.raises(HomeAssistantError) as raised:
+        await entity.async_create_event(
+            **{
+                EVENT_START: date(2030, 9, 1),
+                EVENT_END: date(2030, 9, 8),
+                EVENT_SUMMARY: "New trip",
+            }
+        )
+    assert raised.value.translation_key == "holiday_limit_reached"
+    assert raised.value.translation_placeholders == {"holiday_limit": "1"}
+    coordinator.client.create_holiday_period.assert_not_awaited()
 
 
 async def test_calendar_rejects_unsupported_fields(hass: HomeAssistant) -> None:

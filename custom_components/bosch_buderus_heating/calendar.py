@@ -31,6 +31,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .holiday_writes import (
     HolidayAlreadyExists,
+    HolidayLimitReached,
     HolidayTimeError,
     HolidayTimeRangeError,
     HolidayTimeStepError,
@@ -191,6 +192,12 @@ class BoschBuderusHolidayCalendar(
                 self._timezone,
             )
             await self.coordinator.async_create_holiday(values)
+        except HolidayLimitReached as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key=err.translation_key,
+                translation_placeholders={"holiday_limit": str(err.limit)},
+            ) from err
         except HolidayAlreadyExists as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
