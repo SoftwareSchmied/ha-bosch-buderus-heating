@@ -56,6 +56,7 @@ from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
 from tests.test_c7_signals import shown, signal
 from tests.test_cloud_low_flow import flow as cloud_flow
 from tests.test_local_only import by_path, coordinator_with, number, track
+from tests.test_translations import pending_translations
 
 COMPONENT = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 OTHER_LANGUAGES = [code for code in i18n.LANGUAGES if code not in ("en", "de")]
@@ -674,8 +675,14 @@ def test_the_outdoor_unit_sensor_has_a_translated_name() -> None:
 def test_every_name_part_exists_in_every_language() -> None:
     source = name_translations.NAMES["en"]
     assert len(source) >= 40
+    # A part still waiting for the translation round may be missing.
+    keys, _ = pending_translations()
+    pending = {
+        key.split(".")[2] for key in keys if key.startswith("entity.sensor.name_part_")
+    }
     for code in i18n.LANGUAGES:
-        assert set(name_translations.NAMES[code]) == set(source), code
+        names = set(name_translations.NAMES[code])
+        assert set(source) - pending <= names <= set(source), code
 
 
 def test_a_name_part_falls_back_to_english() -> None:
