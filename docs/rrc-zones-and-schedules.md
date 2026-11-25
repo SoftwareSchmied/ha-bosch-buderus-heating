@@ -102,9 +102,12 @@ The editor permits the reviewed five-minute time raster and 5 to 30 °C in 0.5
 °C steps. It changes one existing point and preserves the other points of that
 day. Since 0.9.2-beta.2 it also adds a point to a day (default 12:00 and 15 °C;
 five minutes later while the time is taken) and deletes one. A day holds at
-most six points: a fixed limit, not one the controller reports. The last point
-of a day is not deleted, because what an empty day means for the controller is
-not known. Each change shows the day before and after and then sends the whole
+most six points: a fixed limit, not one the controller reports. Several
+switch points of a room controller heating schedule can be deleted at once,
+down to an empty day, like the app; what the controller does on a day without
+switch points is not confirmed (expected, untested). The day is then sent as
+`{"value": []}`, and an empty day or a week without any switch point can be
+filled again. Each change shows the day before and after and then sends the whole
 day once. Programs are not created, renamed or deleted. Empty, unsorted,
 duplicate or extended formats remain unchanged. Supported readable formats can
 be viewed; unknown fields, a point key other than `d`,
@@ -136,7 +139,11 @@ and Eco+, like the app (expected, untested); the dialog then names the levels
 Off, Eco (`low`), Eco+ (`eco`) and Comfort (`high`). With a hybrid system, a
 boiler or an unknown heat source the levels stay as before. A
 level as read is kept as read (`Off` stays `Off`). Six points per day (fixed
-limit), five-minute times, and a day that has points keeps at least one.
+limit) and five-minute times. Since 0.9.3 a hot water day may be left
+without switch points as well, like the heating schedules: the whole week is
+sent once and read back, and the week view shows such a day with the level of
+the day before, as the app does (expected, untested). A week without any
+switch point is still not sent.
 Only program 1 is changed; unknown levels or fields keep the
 program read-only. The program applies while the hot water follows its own
 program; this mode is not changed here.

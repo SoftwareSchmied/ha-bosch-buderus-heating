@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Zobrazení časového programu topení",
-        "description": "**{program}**\n\n**Pondělí:** {mo}\n\n**Úterý:** {tu}\n\n**Středa:** {we}\n\n**Čtvrtek:** {th}\n\n**Pátek:** {fr}\n\n**Sobota:** {sa}\n\n**Neděle:** {su}\n\nTento program lze zde pouze zobrazit. Nemá žádné upravitelné spínací body nebo obsahuje nepodporovaná nastavení. ∅ znamená, že není uložen žádný spínací bod. Změny můžete provést v aplikaci výrobce.",
         "data": {
           "week_view": "Týdenní přehled"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Uložit spínací bod",
-        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny."
+        "title": "Uložit spínací bod"
       },
       "rrc_day": {
         "title": "Výběr spínacího bodu",
-        "description": "**{program}**\n\n{points}\n\nZvolte spínací bod, který chcete změnit nebo smazat, nebo přidejte nový. Den má nejvýše {per_day} spínacích bodů (pevná mez, regulátorem nehlášená); poslední spínací bod dne zůstává.",
         "data": {
           "point": "Spínací bod"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Zadejte teplotu od {minimum} do {maximum} °C v krocích po {step} °C.",
       "switch_program_day_emptied": "Den se spínacími body si ponechá alespoň jeden; co znamená prázdný den pro regulátor, není známo.",
       "rrc_point_limit": "Tento den již má nejvyšší povolený počet spínacích bodů ({per_day}).",
-      "rrc_point_last": "Poslední spínací bod dne nelze smazat; co znamená prázdný den pro regulátor, není známo.",
       "rrc_point_duplicate": "Tento den již má spínací bod v tento čas.",
       "wallbox_name_invalid": "Název smí obsahovat nejvýše 64 tisknutelných znaků.",
       "switch_program_aircon_setting": "Zvolte režim, který klimatizace nabízí, a k němu teplotu v jejím rozsahu a krocích a jednu z jejích rychlostí ventilátoru.",

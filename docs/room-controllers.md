@@ -235,9 +235,10 @@ circuit as well.
   zones and searched again if it is missing.
 - **Editing switch points** *(expected, untested)*. Under **Configure → RRC
   heating schedules** you can change the time and temperature of an existing
-  switch point of a week or day program. A change affects every zone that
-  uses the program. New programs and added or deleted switch points are not
-  supported. If the editor shows a program read-only, the diagnostics name
+  switch point of a week or day program, add switch points and delete one or
+  several of them at once, down to an empty day, like the app; what the
+  controller does on a day without switch points is not confirmed. A change
+  affects every zone that uses the program. If the editor shows a program read-only, the diagnostics name
   the reason per program (`rrc_programs.schedules` and
   `rrc_contract.schedule_issues`, see [diagnostics](diagnostics.md)).
 

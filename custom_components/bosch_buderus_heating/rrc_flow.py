@@ -1,10 +1,11 @@
 """Native options dialogs for viewing and editing RRC weekly programs.
 
-A heating program: change, add (TP-17) or delete a switch point of one day;
+A heating program: change, add (TP-17) or delete switch points of one day;
 each change is shown before and after and sent once for that day. A day
 holds at most six points (a fixed limit, not reported by the controller);
-its last point is not deleted. The hot water week of the controller (TP-19)
-is opened here and edited with the steps of the weekly programs
+several points can be deleted at once, down to an empty day (P07.2, like the
+app; what the controller does on such a day is not confirmed). The hot water
+week of the controller (TP-19) is opened here and edited with the steps of the weekly programs
 (``switch_program_flow``), with its own write.
 """
 
@@ -50,6 +51,7 @@ from .pointt import (
     RateLimited,
     Resource,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .rrc_dhw import PROGRAM_WEEK as DHW_PROGRAM_WEEK
@@ -76,7 +78,6 @@ from .writes import WriteBusy
 # The dialog error of a day change the rules refuse, by its token.
 _DAY_ERRORS = {
     "rrc_point_limit": "rrc_point_limit",
-    "rrc_point_last": "rrc_point_last",
     "rrc_point_duplicate": "rrc_point_duplicate",
 }
 # The default of a new point: 12:00, 15 °C.
@@ -119,8 +120,10 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     _rrc_offered: dict[str, ScheduleChoice] | None = None
     # The checked change (minute, temperature) shown before it is sent.
     _rrc_pending: tuple[int, float] | None = None
-    # TP-17: "edit" a point, "add" one (``_rrc_pending``) or "delete" it.
+    # TP-17: "edit" a point, "add" one (``_rrc_pending``) or "delete" the
+    # points of ``_rrc_delete`` (P07.2: one or several).
     _rrc_action: str = "edit"
+    _rrc_delete: frozenset[int] = frozenset()
     # TP-19: set here, kept by the weekly program steps (annotations only).
     _sp_choice: ProgramChoice | None
     _sp_draft: tuple[SwitchPoint_, ...]
@@ -292,7 +295,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         if choice is None:
             return await self.async_step_rrc_programs()
         if user_input is not None:
-            if not choice.schedule.editable or not choice.schedule.points:
+            if not choice.schedule.editable:
                 # Only shown: back to the main menu.
                 self._rrc_choice = None
                 return await self.async_return_to_menu("init")
@@ -303,7 +306,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 return self.async_abort(reason="no_rrc_schedules")
             self._rrc_day = day
             return await self.async_step_rrc_day()
-        can_edit = choice.schedule.editable and bool(choice.schedule.points)
+        # P07.2: an empty day or week can be filled again.
+        can_edit = choice.schedule.editable
         view = {vol.Optional("week_view"): await self._rrc_week_view(choice)}
         schema = (
             vol.Schema(
@@ -386,6 +390,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 else:
                     self._rrc_point = None
                     return await self.async_step_rrc_add()
+            elif index == "delete" and points:
+                # P07.2: several points at once.
+                return await self.async_step_rrc_delete()
             elif index not in points:
                 return self.async_abort(reason="no_rrc_schedules")
             else:
@@ -395,6 +402,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             SelectOptionDict(value=index, label=_point_label(point))
             for index, point in points.items()
         ]
+        if points:
+            options.append(SelectOptionDict(value="delete", label="-"))
         if len(points) < APP_MAX_POINTS_PER_DAY:
             options.append(SelectOptionDict(value="add", label="+"))
         return self.async_show_form(
@@ -425,6 +434,65 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             "per_day": str(APP_MAX_POINTS_PER_DAY),
         }
 
+    async def async_step_rrc_delete(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.2: choose one or several points of the day to delete, down to
+        an empty day; shown before and after before anything is sent."""
+        choice, day = self._rrc_choice, self._rrc_day
+        if choice is None or day is None:
+            return await self.async_step_rrc_programs()
+        points = {
+            str(index): point
+            for index, point in enumerate(choice.schedule.points)
+            if point.day == day
+        }
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            selected = user_input.get("points")
+            chosen = (
+                frozenset(int(key) for key in selected if key in points)
+                if isinstance(selected, list)
+                else frozenset()
+            )
+            if not chosen:
+                errors["points"] = "rrc_points_required"
+            else:
+                self._rrc_action = "delete"
+                self._rrc_delete = chosen
+                return await self._rrc_day_confirm_form(choice)
+        return self.async_show_form(
+            step_id="rrc_delete",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("points"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(value=key, label=_point_label(point))
+                                for key, point in points.items()
+                            ],
+                            multiple=True,
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
+            description_placeholders=self._rrc_day_placeholders(choice),
+            last_step=False,
+        )
+
+    async def _rrc_notes(self, tokens: list[str]) -> str:
+        """The notes of a change before it is sent (``selector.rrc_notes``),
+        one paragraph each; empty without any."""
+        if not tokens:
+            return ""
+        selectors = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        prefix = f"component.{DOMAIN}.selector.rrc_notes.options."
+        return "\n\n".join(selectors.get(prefix + token, token) for token in tokens)
+
     async def async_step_rrc_add(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -449,7 +517,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 if not errors:
                     self._rrc_action = "add"
                     self._rrc_pending = (minute, temperature)
-                    return self._rrc_day_confirm_form(choice)
+                    return await self._rrc_day_confirm_form(choice)
         taken = {point.minute for point in choice.schedule.day_points(day)}
         minute = _NEW_MINUTE
         while minute in taken and minute < 1435:
@@ -479,18 +547,20 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             last_step=False,
         )
 
-    def _rrc_day_confirm_form(
+    async def _rrc_day_confirm_form(
         self, choice: ScheduleChoice, errors: dict[str, str] | None = None
     ) -> ConfigFlowResult:
-        """Before and after of a day with a point added or deleted."""
+        """Before and after of a day with a point added or points deleted."""
         day = self._rrc_day or ""
         before = choice.schedule.day_points(day)
         if self._rrc_action == "delete":
-            new = day_change(choice.schedule, day, delete=self._rrc_point)
+            new = day_change(choice.schedule, day, delete=self._rrc_delete)
         else:
             assert self._rrc_pending is not None
             new = day_change(choice.schedule, day, add=self._rrc_pending)
         after = sorted(new)
+        # P07.2: a day left without points gets its own note.
+        note = await self._rrc_notes(["empty_day"] if not after else [])
         return self.async_show_form(
             step_id="rrc_confirm",
             data_schema=vol.Schema({}),
@@ -503,6 +573,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                     for minute, temperature in after
                 )
                 or "∅",
+                "note": note,
             },
             last_step=True,
         )
@@ -523,8 +594,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         original = choice.schedule.points[index]
         errors: dict[str, str] = {}
         if user_input is not None and user_input.get("delete") is True:
-            # TP-17: the last point of a day stays (meaning of an empty day
-            # on the controller not known).
+            # P07.2: also the last point of a day (an empty day, like the app).
             try:
                 day_body(
                     choice.schedule,
@@ -537,8 +607,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 errors["base"] = "rrc_point_invalid"
             if not errors:
                 self._rrc_action = "delete"
+                self._rrc_delete = frozenset((index,))
                 self._rrc_day = original.day
-                return self._rrc_day_confirm_form(choice)
+                return await self._rrc_day_confirm_form(choice)
         elif user_input is not None:
             minute, temperature = _entered(user_input, errors)
             if not errors:
@@ -551,7 +622,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 # nothing is sent before it is confirmed.
                 self._rrc_action = "edit"
                 self._rrc_pending = (minute, temperature)
-                return self._rrc_confirm_form(choice, original)
+                return await self._rrc_confirm_form(choice, original)
         return self._rrc_point_form(choice, original, errors, user_input)
 
     def _rrc_point_form(
@@ -561,7 +632,6 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         errors: dict[str, str],
         user_input: dict[str, Any] | None,
     ) -> ConfigFlowResult:
-        deletable = len(choice.schedule.day_points(original.day)) > 1
         schema = vol.Schema(
             {
                 vol.Required(
@@ -579,11 +649,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                         mode=NumberSelectorMode.BOX,
                     )
                 ),
-                **(
-                    {vol.Optional("delete", default=False): BooleanSelector()}
-                    if deletable
-                    else {}
-                ),
+                vol.Optional("delete", default=False): BooleanSelector(),
             }
         )
         return self.async_show_form(
@@ -594,7 +660,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             last_step=False,
         )
 
-    def _rrc_confirm_form(
+    async def _rrc_confirm_form(
         self, choice: ScheduleChoice, original: SwitchPoint
     ) -> ConfigFlowResult:
         assert self._rrc_pending is not None
@@ -607,6 +673,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 "program": markdown_literal(choice.label),
                 "before": _point_label(original),
                 "after": _point_label(after),
+                "note": "",
             },
             last_step=True,
         )
@@ -626,7 +693,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             return await self.async_step_rrc_programs()
         original = choice.schedule.points[index]
         if user_input is None:
-            return self._rrc_confirm_form(choice, original)
+            return await self._rrc_confirm_form(choice, original)
         minute, temperature = pending
         self._rrc_pending = None
         errors: dict[str, str] = {}
@@ -644,6 +711,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors["base"] = "rrc_not_confirmed"
         except WriteBusy:
             errors["base"] = "write_busy"
+        except WriteRefused:
+            errors["base"] = "switch_program_rejected"
         except PointTError:
             errors["base"] = "rrc_failed"
         else:
@@ -663,9 +732,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         if day is None or (self._rrc_action == "add" and self._rrc_pending is None):
             return await self.async_step_rrc_programs()
         if user_input is None:
-            return self._rrc_day_confirm_form(choice)
+            return await self._rrc_day_confirm_form(choice)
         if self._rrc_action == "delete":
-            points = day_change(choice.schedule, day, delete=self._rrc_point)
+            points = day_change(choice.schedule, day, delete=self._rrc_delete)
         else:
             assert self._rrc_pending is not None
             points = day_change(choice.schedule, day, add=self._rrc_pending)
@@ -686,13 +755,16 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors["base"] = "rrc_not_confirmed"
         except WriteBusy:
             errors["base"] = "write_busy"
+        except WriteRefused:
+            # P03.3: refused (HTTP 4xx); nothing changed, nothing sent again.
+            errors["base"] = "switch_program_rejected"
         except PointTError:
             errors["base"] = "rrc_failed"
         else:
             self._rrc_choice = None
             self._rrc_pending = None
             return await self.async_return_to_menu("init", "rrc_program_saved")
-        return self._rrc_day_confirm_form(choice, errors)
+        return await self._rrc_day_confirm_form(choice, errors)
 
 
 def _entered(user_input: dict[str, Any], errors: dict[str, str]) -> tuple[int, float]:

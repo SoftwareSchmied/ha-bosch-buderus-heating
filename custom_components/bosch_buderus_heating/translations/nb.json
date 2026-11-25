@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Vis tidsprogram for oppvarming",
-        "description": "**{program}**\n\n**Mandag:** {mo}\n\n**Tirsdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lørdag:** {sa}\n\n**Søndag:** {su}\n\nDette tidsprogrammet kan bare vises her. Det har ingen redigerbare koblingspunkter eller inneholder innstillinger som ikke støttes. ∅ betyr at det ikke er lagret noe koblingspunkt. Du kan gjøre endringer i produsentens app.",
         "data": {
           "week_view": "Ukevisning"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Lagre koblingspunkt",
-        "description": "**{program}**\n\n**Før:** {before}\n\n**Etter:** {after}\n\nEndringen sendes én gang og leses deretter tilbake. Den gjelder for alle tilordnede soner."
+        "title": "Lagre koblingspunkt"
       },
       "rrc_day": {
         "title": "Velg koblingspunkt",
-        "description": "**{program}**\n\n{points}\n\nVelg et koblingspunkt for å endre eller slette det, eller legg til et. En dag har høyst {per_day} koblingspunkter (en fast grense, ikke oppgitt av regulatoren); dagens siste koblingspunkt blir stående.",
         "data": {
           "point": "Koblingspunkt"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Skriv inn en temperatur fra {minimum} til {maximum} °C i trinn på {step} °C.",
       "switch_program_day_emptied": "En dag som har koblingspunkter beholder minst ett; hva en tom dag betyr for regulatoren, er ikke kjent.",
       "rrc_point_limit": "Denne dagen har allerede det høyeste tillatte antallet koblingspunkter ({per_day}).",
-      "rrc_point_last": "Dagens siste koblingspunkt kan ikke slettes; hva en tom dag betyr for regulatoren, er ikke kjent.",
       "rrc_point_duplicate": "Denne dagen har allerede et koblingspunkt på dette tidspunktet.",
       "wallbox_name_invalid": "Navnet kan inneholde opptil 64 utskrivbare tegn.",
       "switch_program_aircon_setting": "Velg en driftsmodus som klimaanlegget tilbyr, og for den en temperatur innenfor dets område og trinn og en av dets viftehastigheter.",

@@ -38,6 +38,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     InvalidBatchEnvelope,
 )
 from custom_components.bosch_buderus_heating.switch_program_edit import (
+    EditableProgram,
     allowed_levels,
     copy_day,
     edit_issue,
@@ -703,3 +704,24 @@ async def test_the_breaker_has_its_own_refusal(gateway):
         await coordinator.async_write_switch_program(HEATING, moved(program().points))
     assert caught.value.reason == "circuit_breaker"
     assert gateway.raw_puts == [] and gateway.gets == []
+
+
+def test_the_minimum_point_rules_of_other_programs_stay():
+    """P07.2: only the RRC hot water week drops its day lock; a program that
+    keeps days still refuses an emptied day, and every program refuses an
+    empty week."""
+    program = EditableProgram(
+        "/dhwCircuits/dhw1/switchPrograms/A",
+        (SwitchPoint(0, 360, "high"), SwitchPoint(1, 360, "high")),
+        42,
+        6,
+        15,
+        ("high", "off"),
+        kind="dhw",
+        keep_days=frozenset({0, 1}),
+    )
+    assert week_issue((SwitchPoint(1, 360, "high"),), program) == "day_emptied"
+    assert week_issue((), program) == "empty_week"
+    free = replace(program, keep_days=frozenset())
+    assert week_issue((SwitchPoint(1, 360, "high"),), free) is None
+    assert week_issue((), free) == "empty_week"

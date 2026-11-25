@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Prikaz vremenskog programa grijanja",
-        "description": "**{program}**\n\n**Ponedjeljak:** {mo}\n\n**Utorak:** {tu}\n\n**Srijeda:** {we}\n\n**Četvrtak:** {th}\n\n**Petak:** {fr}\n\n**Subota:** {sa}\n\n**Nedjelja:** {su}\n\nOvaj se vremenski program ovdje može samo pregledavati. Nema točaka uklapanja koje se mogu uređivati ili sadrži nepodržane postavke. ∅ znači da nije spremljena nijedna točka uklapanja. Promjene možete napraviti u aplikaciji proizvođača.",
         "data": {
           "week_view": "Tjedni prikaz"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Spremi točku uklapanja",
-        "description": "**{program}**\n\n**Prije:** {before}\n\n**Poslije:** {after}\n\nPromjena se šalje jednom, a zatim se ponovno očitava. Vrijedi za sve dodijeljene zone."
+        "title": "Spremi točku uklapanja"
       },
       "rrc_day": {
         "title": "Odabir točke uklapanja",
-        "description": "**{program}**\n\n{points}\n\nOdaberite točku uklapanja da je promijenite ili izbrišete, ili dodajte novu. Dan ima najviše {per_day} točaka uklapanja (fiksna granica, koju regulator ne prijavljuje); posljednja točka uklapanja u danu ostaje.",
         "data": {
           "point": "Točka uklapanja"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Unesite temperaturu od {minimum} do {maximum} °C u koracima od {step} °C.",
       "switch_program_day_emptied": "Dan koji ima točke uklapanja zadržava barem jednu; nije poznato što prazan dan znači za regulator.",
       "rrc_point_limit": "Ovaj dan već ima najveći dopušteni broj točaka uklapanja ({per_day}).",
-      "rrc_point_last": "Posljednja točka uklapanja u danu ne može se izbrisati; nije poznato što prazan dan znači za regulator.",
       "rrc_point_duplicate": "Ovaj dan već ima točku uklapanja u to vrijeme.",
       "wallbox_name_invalid": "Naziv smije sadržavati najviše 64 ispisiva znaka.",
       "switch_program_aircon_setting": "Odaberite način rada koji nudi klimatizacijski uređaj i za njega temperaturu unutar njegova raspona i koraka te jednu od njegovih brzina ventilatora.",

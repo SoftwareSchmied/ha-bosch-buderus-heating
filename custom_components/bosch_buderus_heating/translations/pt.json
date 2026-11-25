@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Ver programa horário de aquecimento",
-        "description": "**{program}**\n\n**Segunda-feira:** {mo}\n\n**Terça-feira:** {tu}\n\n**Quarta-feira:** {we}\n\n**Quinta-feira:** {th}\n\n**Sexta-feira:** {fr}\n\n**Sábado:** {sa}\n\n**Domingo:** {su}\n\nEste programa horário só pode ser visualizado aqui. Não tem pontos de comutação editáveis ou contém definições não suportadas. ∅ significa que não há nenhum ponto de comutação guardado. Pode fazer alterações na aplicação do fabricante.",
         "data": {
           "week_view": "Vista semanal"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Guardar ponto de comutação",
-        "description": "**{program}**\n\n**Antes:** {before}\n\n**Depois:** {after}\n\nA alteração é enviada uma vez e depois lida novamente. Aplica-se a todas as zonas atribuídas."
+        "title": "Guardar ponto de comutação"
       },
       "rrc_day": {
         "title": "Escolher ponto de comutação",
-        "description": "**{program}**\n\n{points}\n\nEscolha um ponto de comutação para o alterar ou eliminar, ou adicione um. Um dia tem no máximo {per_day} pontos de comutação (um limite fixo, não comunicado pelo regulador); o último ponto de comutação de um dia permanece.",
         "data": {
           "point": "Ponto de comutação"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Introduza uma temperatura de {minimum} a {maximum} °C em passos de {step} °C.",
       "switch_program_day_emptied": "Um dia que tem pontos de comutação mantém pelo menos um; não se sabe o que um dia vazio significa para o regulador.",
       "rrc_point_limit": "Este dia já tem o maior número permitido de pontos de comutação ({per_day}).",
-      "rrc_point_last": "O último ponto de comutação de um dia não pode ser eliminado; não se sabe o que um dia vazio significa para o regulador.",
       "rrc_point_duplicate": "Este dia já tem um ponto de comutação a esta hora.",
       "wallbox_name_invalid": "O nome pode conter até 64 caracteres imprimíveis.",
       "switch_program_aircon_setting": "Escolha um modo que o ar condicionado ofereça e, para ele, uma temperatura dentro do seu intervalo e passos e uma das suas velocidades de ventilador.",

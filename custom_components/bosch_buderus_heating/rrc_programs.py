@@ -20,15 +20,17 @@ import asyncio
 import json
 import math
 import re
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Iterable, Mapping
 from dataclasses import dataclass
 
 from . import rrc
 from .pointt import (
     PointTClient,
+    PointTError,
     ProtocolError,
     Resource,
     WriteValidationError,
+    refusal_from,
 )
 from .pointt.models import JsonValue
 from .rrc_write import RrcStructWrite
@@ -342,15 +344,14 @@ def day_body(
 ) -> list[JsonValue]:
     """TP-17: the new points of one day as ``{d, t, Th}``, sorted.
 
-    At least one and at most ``APP_MAX_POINTS_PER_DAY`` points, each on the
-    5-minute grid from 5 to 30 °C in steps of 0.5, no two at the same time.
-    A point as read keeps its temperature as read; ``name`` is never sent.
+    At most ``APP_MAX_POINTS_PER_DAY`` points, each on the 5-minute grid
+    from 5 to 30 °C in steps of 0.5, no two at the same time. P07.2: a day
+    may be left without points, like the app (``{"value": []}``); what the
+    controller does on such a day is not confirmed. A point as read keeps
+    its temperature as read; ``name`` is never sent.
     """
     if not schedule.editable or day not in DAYS:
         raise WriteValidationError("Unsupported RRC schedule change")
-    if not points:
-        # What an empty day means on the controller is not known.
-        raise ContractRejected("rrc_point_last")
     if len(points) > APP_MAX_POINTS_PER_DAY:
         raise ContractRejected("rrc_point_limit")
     if any(not _valid_point(minute, temperature) for minute, temperature in points):
@@ -380,19 +381,29 @@ def day_change(
     day: str,
     *,
     add: tuple[int, float] | None = None,
-    delete: int | None = None,
+    delete: int | Iterable[int] | None = None,
 ) -> list[tuple[int, float]]:
-    """TP-17: the points of ``day`` with one point added or one deleted
-    (``delete`` is the index in ``schedule.points``)."""
+    """TP-17: the points of ``day`` with one point added, or one or several
+    deleted (P07.2; ``delete`` holds indexes in ``schedule.points``)."""
+    deleted = (
+        frozenset()
+        if delete is None
+        else frozenset((delete,))
+        if isinstance(delete, int)
+        else frozenset(delete)
+    )
+    if any(
+        type(index) is not int
+        or not 0 <= index < len(schedule.points)
+        or schedule.points[index].day != day
+        for index in deleted
+    ):
+        raise WriteValidationError("Unsupported RRC schedule change")
     points = [
         (point.minute, point.temperature)
         for position, point in enumerate(schedule.points)
-        if point.day == day and position != delete
+        if point.day == day and position not in deleted
     ]
-    if delete is not None and (
-        not 0 <= delete < len(schedule.points) or schedule.points[delete].day != day
-    ):
-        raise WriteValidationError("Unsupported RRC schedule change")
     if add is not None:
         if len(points) >= APP_MAX_POINTS_PER_DAY:
             raise ContractRejected("rrc_point_limit")
@@ -663,6 +674,19 @@ class RrcProgramService:
                 return (confirmed,)
             return None
 
-        return await self._writer().async_write(
-            preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+        return await _refused(
+            self._writer().async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
         )
+
+
+async def _refused[R](write: Awaitable[R]) -> R:
+    """P03.3: a write the cloud refused (HTTP 4xx) as ``WriteRefused``;
+    nothing changed, nothing is read back or sent again."""
+    try:
+        return await write
+    except PointTError as err:
+        if (refused := refusal_from(err)) is not None:
+            raise refused from err
+        raise

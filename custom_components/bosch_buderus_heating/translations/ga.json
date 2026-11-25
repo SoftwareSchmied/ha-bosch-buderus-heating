@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Féach ar an sceideal téimh",
-        "description": "**{program}**\n\n**Dé Luain:** {mo}\n\n**Dé Máirt:** {tu}\n\n**Dé Céadaoin:** {we}\n\n**Déardaoin:** {th}\n\n**Dé hAoine:** {fr}\n\n**Dé Sathairn:** {sa}\n\n**Dé Domhnaigh:** {su}\n\nNí féidir an sceideal seo a fheiceáil anseo ach amháin. Níl aon phointí lasctha in-eagraithe aige nó tá socruithe gan tacaíocht ann. Ciallaíonn ∅ nach bhfuil aon phointe lasctha stóráilte. Is féidir leat athruithe a dhéanamh in aip an déantóra.",
         "data": {
           "week_view": "Amharc seachtainiúil"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Sábháil an pointe lasctha",
-        "description": "**{program}**\n\n**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an t-athrú uair amháin agus léitear ar ais é ansin. Baineann sé le gach crios sannta."
+        "title": "Sábháil an pointe lasctha"
       },
       "rrc_day": {
         "title": "Roghnaigh pointe lasctha",
-        "description": "**{program}**\n\n{points}\n\nRoghnaigh pointe lasctha chun é a athrú nó a scriosadh, nó cuir ceann leis. Tá {per_day} pointe lasctha ar a mhéad ag lá (teorainn sheasta, nach dtuairiscíonn an rialaitheoir); fanann an pointe lasctha deireanach de lá.",
         "data": {
           "point": "Pointe lasctha"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Cuir isteach teocht ó {minimum} go {maximum} °C i gcéimeanna {step} °C.",
       "switch_program_day_emptied": "Coinníonn lá a bhfuil pointí lasctha aige ceann amháin ar a laghad; ní fios cad is brí le lá folamh don rialaitheoir.",
       "rrc_point_limit": "Tá an líon is mó pointí lasctha a cheadaítear ag an lá seo cheana ({per_day}).",
-      "rrc_point_last": "Ní féidir an pointe lasctha deireanach de lá a scriosadh; ní fios cad is brí le lá folamh don rialaitheoir.",
       "rrc_point_duplicate": "Tá pointe lasctha ag an lá seo cheana ag an am seo.",
       "wallbox_name_invalid": "Féadfaidh suas le 64 carachtar inphriontáilte a bheith san ainm.",
       "switch_program_aircon_setting": "Roghnaigh modh a thairgeann an t-aerchóiritheoir agus, dó sin, teocht laistigh dá raon agus dá chéimeanna agus ceann dá luasanna lucht aeraithe.",

@@ -384,7 +384,7 @@
       },
       "rrc_readonly": {
         "title": "View heating schedule",
-        "description": "**{program}**\n\n**Monday:** {mo}\n\n**Tuesday:** {tu}\n\n**Wednesday:** {we}\n\n**Thursday:** {th}\n\n**Friday:** {fr}\n\n**Saturday:** {sa}\n\n**Sunday:** {su}\n\nThis schedule can only be viewed here. It has no editable switch points or contains unsupported settings. ∅ means no switch point is stored. You can make changes in the manufacturer app.",
+        "description": "**{program}**\n\n**Monday:** {mo}\n\n**Tuesday:** {tu}\n\n**Wednesday:** {we}\n\n**Thursday:** {th}\n\n**Friday:** {fr}\n\n**Saturday:** {sa}\n\n**Sunday:** {su}\n\nThis schedule can only be viewed here. The controller does not report it as changeable, or it contains unsupported settings. ∅ means no switch point is stored. You can make changes in the manufacturer app.",
         "data": {
           "week_view": "Weekly view"
         }
@@ -400,13 +400,20 @@
       },
       "rrc_confirm": {
         "title": "Save switch point",
-        "description": "**{program}**\n\n**Before:** {before}\n\n**After:** {after}\n\nThe change is sent once and then read back. It applies to all assigned zones."
+        "description": "**{program}**\n\n**Before:** {before}\n\n**After:** {after}\n\nThe change is sent once and then read back. It applies to all assigned zones.\n\n{note}"
       },
       "rrc_day": {
         "title": "Choose switch point",
-        "description": "**{program}**\n\n{points}\n\nChoose a switch point to change or delete it, or add one. A day holds at most {per_day} switch points (a fixed limit, not reported by the controller); the last switch point of a day stays.",
+        "description": "**{program}**\n\n{points}\n\nChoose a switch point to change or delete it, add one (+), or delete several at once (-). A day holds at most {per_day} switch points (a fixed limit, not reported by the controller). A day may also be left without switch points.",
         "data": {
           "point": "Switch point"
+        }
+      },
+      "rrc_delete": {
+        "title": "Delete switch points",
+        "description": "**{program}**\n\n{points}\n\nChoose the switch points to delete; all of them may be deleted. The day before and after is shown next; nothing is sent before that.",
+        "data": {
+          "points": "Switch points"
         }
       },
       "switch_programs": {
@@ -1217,8 +1224,8 @@
       "switch_program_value": "Enter a temperature from {minimum} to {maximum} °C in steps of {step} °C.",
       "switch_program_day_emptied": "A day that has switch points keeps at least one; what an empty day means for the controller is not known.",
       "rrc_point_limit": "This day already has the highest number of switch points allowed ({per_day}).",
-      "rrc_point_last": "The last switch point of a day cannot be deleted; what an empty day means for the controller is not known.",
       "rrc_point_duplicate": "This day already has a switch point at this time.",
+      "rrc_points_required": "Choose at least one switch point.",
       "wallbox_name_invalid": "The name may contain up to 64 printable characters.",
       "switch_program_aircon_setting": "Choose a mode the air conditioner offers and, for it, a temperature within its range and steps and one of its fan speeds.",
       "icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
@@ -2221,7 +2228,13 @@
     },
     "rrc_point_choice": {
       "options": {
-        "add": "Add a switch point"
+        "add": "Add a switch point",
+        "delete": "Delete several switch points"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "What the controller does on a day without switch points is not confirmed."
       }
     }
   },
