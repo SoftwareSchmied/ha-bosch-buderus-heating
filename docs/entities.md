@@ -594,10 +594,21 @@ are fixed English keys; their values are never translated.
 The roles are `heat_source`, `boiler`, `outdoor_unit`, `hybrid_manager` and
 `other`; `construction` is `monobloc`, `split` or `compact`. The product
 name and the hardware type are always reported as the gateway sends them.
+To find a table entry they are compared word by word (since
+0.9.3-beta.7): a name is split at every character that is not a letter or a
+digit, and case and word order do not matter, but every word must be there,
+the number of a size included. `Logatherm WLW MB-5 AR` is therefore the
+documented `WLW-5 MB AR`, while `WLW MB-7 AR` is another size and `WLW MB
+AR` alone matches nothing. A product line name such as `Logatherm` or
+`Compress` may stand in front of a name only where the table allows it.
 Role, family, construction, power and brand family come only from the model
 table `heat_generator_models.json` and stay `null` without a matching entry;
 nothing is derived from parts of a name or from the position of a module in
-the list. The role comes from the hardware type. Since 0.9.3-beta.6 a module
+the list. The role comes from the hardware type. Since 0.9.3-beta.7 the
+monobloc outdoor units WLW-5/7/10/12 MB AR also get the role
+`outdoor_unit` from their product name, because the manufacturer document
+names them as outdoor units; such a unit is recognised even when it reports
+no hardware type. Since 0.9.3-beta.6 a module
 that the model table gives no role, for example one without a hardware type,
 gets the role that the [component table](system-components.md) gives its
 type number at its place, only from an entry with the basis `rule`,
@@ -630,8 +641,8 @@ systems, not from a statement about the indoor unit itself. The
 power class belongs to the outdoor unit, not to the name of the indoor
 unit, and is set only where a document states it for that unit (for
 example 10 for WLW-10 MB AR and AW 10 OR-T); otherwise it stays `null`.
-Other spellings, sizes and lines stay without meaning until an entry
-covers them. A further model needs one table entry and a
+Other sizes and lines stay without meaning until an entry covers them; a
+listed name in another spelling is the same name. A further model needs one table entry and a
 test; the entity, its keys and the structure stay as they are. Modules
 without a table entry for their product are listed in the diagnostics under
 `heat_generator.unmapped_modules`; such a report lets the table grow.
@@ -1437,7 +1448,9 @@ software version** since 0.9.2. It reads the module lists the integration
 already reads (the cloud's system information, the local system
 information), takes only a module whose role is `outdoor_unit` (from the
 heat generator model table, or since 0.9.3-beta.6 from its type number at its
-place, see [heat generator models](#heat-generator-models)), and shows its
+place, see [heat generator models](#heat-generator-models); since
+0.9.3-beta.7 the product name of a WLW MB AR outdoor unit in any spelling
+counts as well, also without a hardware type), and shows its
 version with its product name and hardware type (`null` when the module
 reports none) as attributes; serial numbers are never read. It keeps its last
 version over a restart. On a real installation with a split air-to-water
