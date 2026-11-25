@@ -125,8 +125,10 @@ async def test_the_six_series_are_read_and_a_404_is_kept(hass: HomeAssistant) ->
     }
     assert set(asked) == {*HS2.values(), *CLOUD_PATHS, *boiler}
     assert {"hs2_total_heat", "hs2_total_compressor"} <= set(manager.available())
-    # No entities of their own.
-    assert not any(spec.measure.heat_source for spec in manager.specs())
+    # P15.10: entities of their own for the series that answered.
+    assert {
+        spec.measure.key for spec in manager.specs() if spec.measure.heat_source
+    } == {"hs2_total_heat", "hs2_total_compressor", "hs2_total_environmental"}
     report = manager.diagnostics()
     assert report["heat_pump_source"] == "hs2"
     assert report["heat_pump_source_basis"] == "plant_kind"

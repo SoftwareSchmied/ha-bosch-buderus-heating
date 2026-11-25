@@ -47,6 +47,8 @@ from .series import (
 
 RECORDING: Final = "recording"
 CALCULATED: Final = "calculated"
+# The heat pump's environmental energy: its heat minus its compressor.
+ENVIRONMENTAL: Final = "environmental"
 _COUNTER_PATH: Final = {
     "total": "totalConsumption",
     "ch": "chConsumption",
@@ -176,6 +178,9 @@ _ENABLED: Final = frozenset(
         "total_electricity",
         "monitoring_total_heat",
         "monitoring_total_electricity",
+        # A hybrid system's heat pump: its own heat and electricity.
+        "hs2_total_heat",
+        "hs2_total_compressor",
     }
 )
 # The electricity of a heat pump behind an iCom gateway: compressor and heater.
@@ -338,6 +343,33 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                 RECORDING,
             )
         )
+    # The heat pump's environmental energy: its heat minus its compressor.
+    for key in sorted(keys):
+        series = BY_KEY.get(key)
+        if (
+            series is None
+            or series.heat_source is None
+            or series.kind != "outputProduced"
+            or series.mode is None
+        ):
+            continue
+        source, mode = series.heat_source, series.mode
+        compressor = f"{source}_{mode}_compressor"
+        if compressor not in keys:
+            continue
+        found.append(
+            Measure(
+                f"{source}_{mode}_{ENVIRONMENTAL}",
+                mode,
+                ENVIRONMENTAL,
+                Quantity.ENERGY,
+                (key, compressor),
+                f"heatSources:{source}:emon:{mode}:environmentalEnergy",
+                None,
+                CALCULATED,
+                source,
+            )
+        )
     # The heat pump's own electricity: its compressor (it has no heater).
     for key in sorted(keys):
         series = BY_KEY.get(key)
@@ -383,13 +415,31 @@ def boiler_measure(measure: Measure) -> bool:
     return measure.kind == "burner" or direct_electricity(measure)
 
 
+# P15.10: the heat pump's own values of a hybrid system: its heat, its
+# compressor and the environmental energy (calculated), for these periods.
+HEAT_PUMP_KINDS: Final = ("heat", "compressor", ENVIRONMENTAL)
+HEAT_PUMP_PERIODS: Final = (
+    Period.CURRENT_MONTH,
+    Period.PREVIOUS_MONTH,
+    Period.CURRENT_YEAR,
+)
+
+
+def _periods(measure: Measure) -> tuple[Period, ...]:
+    if measure.heat_source is None:
+        return tuple(Period)
+    if measure.kind not in HEAT_PUMP_KINDS:
+        return ()  # its electricity is the compressor: no second entity
+    return HEAT_PUMP_PERIODS
+
+
 def entity_specs(items: Iterable[Measure]) -> tuple[EntitySpec, ...]:
-    """The period entities; the heat pump's own series have none."""
+    """The period entities; the heat pump's own series of a hybrid system
+    have them for its heat, compressor and environmental energy (P15.10)."""
     return tuple(
         EntitySpec(measure, period, method)
         for measure in items
-        if measure.heat_source is None
-        for period in Period
+        for period in _periods(measure)
         for method in measure.methods
     )
 
@@ -419,6 +469,8 @@ def _kind_name(language: str, measure: Measure) -> str:
         return localize(language, "Strom Verdichter", "Compressor electricity")
     if kind == "eheater":
         return localize(language, "Strom Heizstab", "Electric heater electricity")
+    if kind == ENVIRONMENTAL:
+        return localize(language, "Umweltenergie", "Environmental energy")
     if kind == "electricity" and direct_electricity(measure):
         return localize(
             language, "Kessel-Hilfsstrom", "Boiler auxiliary electricity"
