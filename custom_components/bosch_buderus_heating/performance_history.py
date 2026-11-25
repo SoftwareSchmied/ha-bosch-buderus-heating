@@ -78,6 +78,11 @@ HEAT: Final = "heat"
 ELECTRICITY: Final = "electricity"
 QUANTITIES: Final = (HEAT, ELECTRICITY)
 COUNTERS: Final = "counters"
+# P15.1: a hybrid system's heat pump without counters of its own: its
+# factors come from its own recordings only (``heat_pump_recordings``).
+HEAT_PUMP_RECORDINGS: Final = "heat_pump_recordings"
+# Today and since commissioning need counters such a heat pump does not have.
+HEAT_PUMP_RECORDINGS_ONLY: Final = "heat_pump_recordings_only"
 LOCAL_RECORDING: Final = "local_recording"
 CLOUD_RECORDING: Final = "cloud_recording"
 MIXED_RECORDING: Final = "local_and_cloud_recording"
@@ -210,6 +215,8 @@ class PerformanceHistory:
         self._store = derived_store(hass)
         self._recorded: dict[tuple[str, str], dict[date, Amount]] = {}
         self._recorded_months: dict[tuple[str, str], dict[date, Amount]] = {}
+        # Today's recorded hours of a heat pump's modes (``_today_recorded``).
+        self._recorded_today: dict[tuple[str, str], Amount] = {}
         self._counted: dict[tuple[str, str], dict[date, float]] = {}
         # First and last counted day per counter (``_counted_amount``).
         self._counted_span: dict[tuple[str, str], tuple[date, date]] = {}
@@ -383,17 +390,48 @@ class PerformanceHistory:
         self._last_at = self._saved_at = now
         self._save()
 
+    def _heat_pump_source(self) -> str | None:
+        """The heat source of a hybrid system's heat pump: the one with
+        counters of its own, else (no such counters) the heat source a hybrid
+        system's heat pump keeps its own recordings under (``hs2``)."""
+        root = heat_pump_root(self.coordinator, current=False) or heat_pump_root(
+            self.coordinator
+        )
+        if root is not None:
+            return root.rpartition("/")[2]
+        from .recordings.gating import heat_pump_source, heat_pump_source_basis
+
+        if heat_pump_source_basis(self.coordinator) != "plant_kind":
+            return None
+        return heat_pump_source(self.coordinator)
+
+    def heat_pump_recordings(self, mode: str) -> str | None:
+        """The heat source whose own recordings of the mode (heat and its
+        compressor) have answered, for a hybrid system's heat pump without
+        counters of its own (P15.1); None otherwise."""
+        view = self._view
+        if view is None or not view.loaded or not self._heat_pump_modes():
+            return None
+        from .recordings.gating import heat_pump_source, heat_pump_source_basis
+
+        if heat_pump_source_basis(self.coordinator) != "plant_kind":
+            return None
+        source = heat_pump_source(self.coordinator)
+        if source is None:
+            return None
+        keys = set(view.measure_keys())
+        if {f"{source}_{mode}_{quantity}" for quantity in QUANTITIES} <= keys:
+            return source
+        return None
+
     def _heat_pump_recording_keys(self) -> dict[tuple[str, str], str]:
         """The heat pump's own recordings per mode and quantity (``hs2_total_heat``,
         ``hs2_total_electricity`` …), while its modes are tracked."""
         if not self._heat_pump_modes():
             return {}
-        root = heat_pump_root(self.coordinator, current=False) or heat_pump_root(
-            self.coordinator
-        )
-        if root is None:
+        source = self._heat_pump_source()
+        if source is None:
             return {}
-        source = root.rpartition("/")[2]
         return {
             (HP_PREFIX + mode, quantity): f"{source}_{mode}_{quantity}"
             for mode in MODES
@@ -446,6 +484,15 @@ class PerformanceHistory:
                 self._async_statistics_baseline(today),
                 "bosch_buderus_heating_performance_baseline",
             )
+
+    def _today_recorded(self, mode: str) -> tuple[Amount, Amount] | None:
+        """Today's recorded heat and electricity of a heat pump's mode
+        (``hp:...``), only where its counters give no today."""
+        if not is_heat_pump_mode(mode):
+            return None
+        heat = self._recorded_today.get((mode, HEAT))
+        power = self._recorded_today.get((mode, ELECTRICITY))
+        return (heat, power) if heat is not None and power is not None else None
 
     def _today(self, mode: str, today: date) -> tuple[float, float] | None:
         base = self._baseline.get(mode)
@@ -590,10 +637,19 @@ class PerformanceHistory:
         keys = set(view.measure_keys())
         recorded: dict[tuple[str, str], dict[date, Amount]] = {}
         months: dict[tuple[str, str], dict[date, Amount]] = {}
-        wanted = {**RECORDING_KEYS, **self._heat_pump_recording_keys()}
+        current: dict[tuple[str, str], Amount] = {}
+        pump = self._heat_pump_recording_keys()
+        wanted = {**RECORDING_KEYS, **pump}
         for item, key in wanted.items():
             if key not in keys:
                 continue
+            if item in pump:
+                # Today's hours so far (read locally every hour): today of a
+                # heat pump without counters of its own (``value``).
+                for value in view.daily(key, today, today):
+                    amount = value.value
+                    if amount is not None and amount >= 0 and value.c > 0:
+                        current[item] = Amount(amount, _recording_source(value.source))
             days: dict[date, Amount] = {}
             for value in view.daily(key, start, yesterday):
                 amount = value.value
@@ -620,6 +676,7 @@ class PerformanceHistory:
                 month = add_months(month, 1)
             months[item] = found
         self._recorded, self._recorded_months = recorded, months
+        self._recorded_today = current
         self._first.clear()
 
     async def async_refresh(self, *, full: bool = False) -> None:
@@ -824,11 +881,20 @@ class PerformanceHistory:
                 month = after
         if end > today:
             current = self._today(mode, today)
+            recorded = self._today_recorded(mode)
             if current is not None:
                 heat += current[0]
                 power += current[1]
                 heat_sources.add(COUNTERS)
                 power_sources.add(COUNTERS)
+                days += 1
+            elif recorded is not None:
+                # No counters (a hybrid system's heat pump without its own):
+                # today's recorded hours so far.
+                heat += recorded[0].kwh
+                power += recorded[1].kwh
+                heat_sources.add(recorded[0].source)
+                power_sources.add(recorded[1].source)
                 days += 1
             else:
                 missing += 1
