@@ -269,6 +269,33 @@ def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
     return tuple(sorted(markers))
 
 
+# P10.2: the state entry a setpoint reports for "off" (exact key, as reported);
+# a value equal to it is a switched-off setpoint, not a temperature.
+OFF_STATE = "off"
+
+
+def _parse_off_states(value: object) -> tuple[int | float, ...]:
+    """The numeric values declared as "off" by the state list.
+
+    An entry of another type (text, bool, not finite) is left out; the rest
+    of the list still counts.
+    """
+    if not isinstance(value, list) or len(value) > 32:
+        return ()
+    markers: set[int | float] = set()
+    for item in value:
+        if not isinstance(item, Mapping):
+            return ()
+        marker = item.get(OFF_STATE)
+        if (
+            isinstance(marker, (int, float))
+            and not isinstance(marker, bool)
+            and math.isfinite(marker)
+        ):
+            markers.add(marker)
+    return tuple(sorted(markers))
+
+
 def _parse_availability_flag(
     data: Mapping[str, object], key: str
 ) -> tuple[bool | None, bool]:
@@ -486,6 +513,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             numeric_error_values=numeric_error_values,
             numeric_error_states_valid=numeric_error_states_valid,
             below_range_values=below_range_values,
+            off_values=_parse_off_states(data.get("state")),
             step_size=step_size,
             step_size_valid=step_size_valid,
             used=used,

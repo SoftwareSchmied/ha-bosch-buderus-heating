@@ -95,6 +95,9 @@ class ResourceMetadata:
     # A4/#73: values a flow reports below its sensor's measuring range
     # ("lowflow"); they are in ``numeric_error_values`` as well.
     below_range_values: tuple[int | float, ...] = ()
+    # P10.2: values the state list declares as "off" (a switched-off
+    # setpoint); they are not in ``numeric_error_values``.
+    off_values: tuple[int | float, ...] = ()
     step_size: float | None = None
     step_size_valid: bool = True
     used: bool | None = None

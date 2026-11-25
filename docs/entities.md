@@ -1172,6 +1172,11 @@ measured 0 stays 0. A volume flow read through the cloud access is treated
 the same way when its reading declares the low-flow state: "unknown"
 instead of 65535, with the same attributes.
 
+Since 0.9.3-beta.7 a setpoint that the controller reports as its declared
+"off" value (an entry `off` in its state list) shows "unknown" with the
+attribute `reported_state: off` instead of the value, for sensors and
+numbers alike; see [heating controls](heating-controls.md#a-setpoint-reported-as-off).
+
 Since 0.9.2 two diagnostic binary sensors show the same as on/off, so the
 time below the measuring range can be recorded: **Primary flow below
 measuring range** follows the heat source's flow

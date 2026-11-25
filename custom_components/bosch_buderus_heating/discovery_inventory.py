@@ -104,6 +104,7 @@ def resource_to_data(resource: Resource) -> dict[str, Any]:
             "numeric_error_values": list(metadata.numeric_error_values),
             "numeric_error_states_valid": metadata.numeric_error_states_valid,
             "below_range_values": list(metadata.below_range_values),
+            "off_values": list(metadata.off_values),
             "step_size": metadata.step_size,
             "step_size_valid": metadata.step_size_valid,
             "used": metadata.used,
@@ -193,9 +194,11 @@ def resource_from_data(data: object) -> Resource:
     errors = _scalars(metadata.get("numeric_error_values"))
     # A4: stored before alpha.3 without it.
     below = _scalars(metadata.get("below_range_values", []))
+    # P10.2: stored before beta.7 without it.
+    off = _scalars(metadata.get("off_values", []))
     if any(
         isinstance(item, bool) or not isinstance(item, int | float)
-        for item in (*errors, *below)
+        for item in (*errors, *below, *off)
     ):
         raise _Invalid
     references = data.get("references")
@@ -239,6 +242,7 @@ def resource_from_data(data: object) -> Resource:
                 metadata.get("numeric_error_states_valid")
             ),
             below_range_values=below,
+            off_values=off,
             step_size=_number(metadata.get("step_size")),
             step_size_valid=_flag(metadata.get("step_size_valid")),
             used=_optional(metadata.get("used"), bool),

@@ -53,6 +53,7 @@ from . import (
     rrc_contract_zone,
     rrc_contracts,
     rrc_platforms,
+    setpoint_off,
     switch_program_sensor,
 )
 from .aircon_program_sensor import track_aircon_program_sensors
@@ -1886,6 +1887,8 @@ class BoschBuderusSensor(
         description = self.entity_description
         if is_instant_zero(self.coordinator, resource.path, resource.value):
             return None
+        if self._reported_off(resource):
+            return None  # P10.2: the setpoint "off", not a temperature
         if description.value_kind == "switch_program":
             return self._switch_program_level()
         if rrc.scalar_field(resource.path):
@@ -2205,10 +2208,28 @@ class BoschBuderusSensor(
         attributes = self._base_attributes()
         if self._below_measuring_range():
             attributes = {**(attributes or {}), **below_range_attributes()}
+        snapshot = self._snapshot
+        if (
+            snapshot is not None
+            and snapshot.available
+            and self._reported_off(snapshot.resource)
+        ):
+            attributes = {**(attributes or {}), **setpoint_off.off_attributes()}
         source = shown_source(self.coordinator, self.entity_description, self._snapshot)
         if source is None:
             return attributes
         return {**(attributes or {}), "source": source}
+
+    def _reported_off(self, resource: Resource) -> bool:
+        """P10.2: the value equals the reported "off" of its state list, or
+        is 0 on a room setpoint of an iCom circuit without the mode "off"."""
+        if self.entity_description.value_key is not None:
+            return False
+        mode = None
+        if self._icom and (path := setpoint_off.mode_path(resource.path)):
+            snapshot = (self.coordinator.data or {}).get(path)
+            mode = snapshot.resource if snapshot is not None else None
+        return setpoint_off.reported_off(resource, icom=self._icom, mode=mode)
 
     def _below_measuring_range(self) -> bool:
         """A4/#73: the cloud reports the declared low-flow value; the reading

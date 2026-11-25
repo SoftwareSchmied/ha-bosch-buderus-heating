@@ -24,6 +24,7 @@ from . import (
     rrc,
     rrc_contracts,
     rrc_platforms,
+    setpoint_off,
 )
 from .aircon_entities import track_aircon_numbers
 from .bacon import purifier
@@ -48,6 +49,7 @@ from .device import device_info_for_resource
 from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
 from .hc_controls_extra import icon as extra_icon
 from .held_readings import cloud_usable, held_snapshot
+from .icom_profile import is_icom_gateway
 from .number_temperature import TemperatureNumber, temperature_device_class
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
@@ -301,12 +303,35 @@ class BoschBuderusNumber(
             or isinstance(snapshot.resource.value, bool)
         ):
             return None
+        if self._reported_off(snapshot):
+            return None  # P10.2: the setpoint "off", not a temperature
         value = snapshot.resource.value
         return (
             float(value)
             if isinstance(value, int | float) and math.isfinite(value)
             else None
         )
+
+    @property
+    def extra_state_attributes(self) -> Mapping[str, object] | None:
+        snapshot = self._snapshot
+        if snapshot is not None and self._reported_off(snapshot):
+            return setpoint_off.off_attributes()
+        return None
+
+    def _reported_off(self, snapshot: ResourceSnapshot) -> bool:
+        """P10.2: the value equals the reported "off" of its state list, or
+        is 0 on a room setpoint of an iCom circuit without the mode "off".
+        Writing stays as it is (the reported limits)."""
+        if not snapshot.available:
+            return False
+        resource = snapshot.resource
+        icom = is_icom_gateway(getattr(self.coordinator, "gateway", None))
+        mode = None
+        if icom and (path := setpoint_off.mode_path(resource.path)):
+            reading = (self.coordinator.data or {}).get(path)
+            mode = reading.resource if reading is not None else None
+        return setpoint_off.reported_off(resource, icom=icom, mode=mode)
 
     @property
     def native_step(self) -> float | None:
