@@ -8,7 +8,7 @@ import math
 import random
 from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
-from contextvars import ContextVar
+from contextvars import ContextVar, Token
 from dataclasses import dataclass
 from time import monotonic, time
 
@@ -126,15 +126,32 @@ def write_deadline(deadline: float) -> Iterator[None]:
         _WRITE_DEADLINE.reset(token)
 
 
+type BetweenAttemptsToken = Token[Callable[[], Awaitable[None]] | None]
+
+
+def set_between_attempts(hook: Callable[[], Awaitable[None]]) -> BetweenAttemptsToken:
+    """Await ``hook`` before each repeated attempt of a request in this
+    context (a read after a timeout or a temporary server error) until
+    ``reset_between_attempts``."""
+    return _BETWEEN_ATTEMPTS.set(hook)
+
+
+def reset_between_attempts(token: BetweenAttemptsToken) -> None:
+    """End ``set_between_attempts``; in another context only clear it here."""
+    try:
+        _BETWEEN_ATTEMPTS.reset(token)
+    except ValueError:
+        _BETWEEN_ATTEMPTS.set(None)
+
+
 @contextmanager
 def between_attempts(hook: Callable[[], Awaitable[None]]) -> Iterator[None]:
-    """Await ``hook`` before each repeated attempt of a request in this
-    context (a read after a timeout or a temporary server error)."""
-    token = _BETWEEN_ATTEMPTS.set(hook)
+    """``set_between_attempts`` for a block."""
+    token = set_between_attempts(hook)
     try:
         yield
     finally:
-        _BETWEEN_ATTEMPTS.reset(token)
+        reset_between_attempts(token)
 
 
 def is_read_request(method: str, path: str) -> bool:

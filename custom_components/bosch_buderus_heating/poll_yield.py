@@ -23,11 +23,15 @@ from collections.abc import (
     Iterator,
     Mapping,
 )
-from contextlib import AbstractContextManager, asynccontextmanager
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from typing import Any
 
-from .pointt.transport import between_attempts
+from .pointt.transport import (
+    BetweenAttemptsToken,
+    reset_between_attempts,
+    set_between_attempts,
+)
 
 
 @dataclass(slots=True)
@@ -70,7 +74,7 @@ class PollYield:
         self._task: asyncio.Task[Any] | None = None
         self._held = False
         self._open = False
-        self._attempts: AbstractContextManager[None] | None = None
+        self._attempts: BetweenAttemptsToken | None = None
 
     @asynccontextmanager
     async def cycle(self) -> AsyncIterator[None]:
@@ -102,9 +106,7 @@ class PollYield:
         writes; ``give_way`` also runs before each repeated attempt of a
         request. Closed by ``close_reading`` or at the end of the cycle."""
         self.close_reading()
-        attempts = between_attempts(give_way)
-        attempts.__enter__()
-        self._attempts = attempts
+        self._attempts = set_between_attempts(give_way)
         self._open = True
 
     def close_reading(self) -> None:
@@ -112,7 +114,7 @@ class PollYield:
         self._open = False
         attempts, self._attempts = self._attempts, None
         if attempts is not None:
-            attempts.__exit__(None, None, None)
+            reset_between_attempts(attempts)
 
     def may_give_way(self) -> bool:
         """Whether the running cycle can let a waiting write go first now."""
