@@ -15426,16 +15426,14 @@
       "family": "rrc",
       "path": "/gateway/ui/icons",
       "previous_path": "/gateway/ui/icons",
-      "disposition": "missing_contract",
-      "reason": "Structured response, semantic mapping or adapter support is not established by a path definition alone.",
-      "followup_packages": [
-        "P06"
-      ],
+      "disposition": "supported_read",
+      "reason": "A list of status icon texts; the room controller contract derives the heating, hot water and electric heater states from the known icons. Actual device verification remains required.",
+      "followup_packages": [],
       "contract": {
         "transport": "PointT",
         "path_template": "/gateway/ui/icons",
         "model_value_types": [],
-        "response_shape": "not_established",
+        "response_shape": "list",
         "unit_policy": "requires_live_metadata_review",
         "reviewed_units": [],
         "default_unit": null,
@@ -15452,7 +15450,7 @@
         "control_platform": null,
         "write_confirmation": "No scalar write policy",
         "time_basis": "current_response",
-        "poll_group": "slow",
+        "poll_group": "fast",
         "provenance": {
           "kind": "compatibility_mapping",
           "physical_device_verified": false,

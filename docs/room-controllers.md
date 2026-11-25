@@ -331,6 +331,13 @@ is expected, untested.*
   the hot water program right now, calculated from its switch points and the
   controller's clock. It shows the levels as the program names them; with a
   boiler, eco and eco+ may mean off.
+- **Hot water at the appliance:** if the controller reports with the hot
+  water mode that hot water is switched off or set to ECO at the appliance
+  (a short state text: off, eco, intelli or comfort; another text shows as
+  unknown), the water heater shows it in the attribute
+  `appliance_hot_water_state`, and a diagnostic sensor (disabled by default)
+  shows it as well. The sensor appears once the controller has reported such
+  a state. It locks no mode. *Expected, untested.*
 
 ## Heating circuit
 
@@ -345,6 +352,13 @@ is expected, untested.*
   a switch for the values `on` and `off`; a controller that reports `true` or
   `false` instead shows the value without a switch.
 - A sensor for the operating season (heating, cooling, idle).
+- **Power demand** (in %) and **Supply temperature setpoint** (in °C) of the
+  circuit, enabled by default, and the **Design outdoor temperature** (in
+  °C) as a diagnostic sensor, disabled by default. Before 0.9.3-beta.7 these
+  were disabled diagnostic sensors with technical names; they keep their
+  entity IDs, and on the update the first two are enabled unless you
+  disabled them yourself. A value in another unit is not shown (no
+  conversion). They are readings only.
 - **For specialists, disabled by default:** the heating curve (base and end
   point), the minimum and maximum supply temperature and the room influence.
   Enable them only if you know these settings. The base point and the
@@ -387,7 +401,32 @@ on a TC100.2; everything else is expected, untested.*
   and the MAC address stay excluded. *Expected, untested.*
 - Binary sensors **Locking fault** (the appliance is locked out until a
   manual reset), **Blocking fault** (clears on its own), **Maintenance due**
-  and **Refill needed**.
+  and **Refill needed**. Since 0.9.3-beta.7 the refill flag is read once per
+  discovery also when the controller does not list it; a controller without
+  it answers HTTP 500 and gets no sensor. *Expected, untested.*
+- **Heating operation**, **Hot water preparation** and **Electric heater**
+  (binary sensors, enabled by default), derived from the controller's
+  status icons (`/gateway/ui/icons`): heating and hot water are on or off
+  only when an icon says so, otherwise unknown; the electric heater is off
+  in every valid list without its icon. The heating sensor lists the known
+  icons in its attribute `icons`; an unknown icon is only counted in the
+  diagnostics. The icons are read with the live values. *Expected,
+  untested.*
+- **For diagnostics, disabled by default** (*expected, untested*):
+  - **Heat generator connection**: EMS, OpenTherm, IRTS, on/off or heat
+    interface unit, from the component list of the controller (only the
+    component type is read, no serial number or version). Without a
+    component list it shows EMS; while the list is not read, the sensor is
+    unavailable. The attribute `appliance` names the appliance: no
+    appliance, heat pump or EMS, or the connection.
+  - **Bus connection** (wired, wireless or none; another text as it is).
+  - On a system whose heat source type is exactly `Hybrid`: **Compressor
+    status (hybrid)** (another status shows as it is, never as OK),
+    **Maximum supply temperature (hybrid)** (only in °C) and **Smart grid
+    mode** (blocked, normal, preferred, forced; another number shows as
+    unknown). Other systems never read these values.
+  - **Heat generator connected**: a binary sensor only; it is never offered
+    as a switch.
 - **Fault texts:** radio device faults get their own texts (lost
   connection, low battery, valve adaptation pending, valve too stiff, valve
   travel too large or too small, valve in a wrong position), other radio
@@ -544,6 +583,12 @@ The integration keeps the load on the cloud bounded:
   answer below `/events` or `/energy` never ends the discovery. An event
   list the controller names is not taken as missing after a 5xx answer; it
   is searched again after the start.
+- **Service values:** the refill flag, whether the heat generator is
+  connected, the status icons and the bus connection are read once per
+  discovery even when the controller does not list them, and the hybrid
+  values once the heat source type reads `Hybrid`. A controller without
+  them answers HTTP 500, which counts as missing (the rule above); the
+  next discovery asks again.
 - **Never read:** the radio key and radio identifier of each device, user,
   installer, password, location and phone data, and the single event
   entries (`/events/evN`, `/events/activeEvent`): the event lists hold the
@@ -671,7 +716,12 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
 - **Warmwasser:** Betriebsart, Warmwassertemperatur (seit 0.9.0 so benannt,
   vorher „Komfort-Starttemperatur“), Extra-Warmwasser mit
   Dauer, thermische Desinfektion (Startzeit in 5-Minuten-Schritten),
-  aktuelle Programmstufe. Ohne angebotene Liste biete ich Aus, Komfort und
+  aktuelle Programmstufe; meldet der Regler mit der Betriebsart, dass
+  Warmwasser am Gerät ausgeschaltet oder auf ECO steht (aus, eco, intelli,
+  comfort, sonst unbekannt), zeigt das der Warmwasserbereiter im Attribut
+  `appliance_hot_water_state` und ein Diagnosesensor „Warmwasser am Gerät“
+  (standardmäßig deaktiviert; erwartet, ungetestet). Ohne angebotene Liste
+  biete ich Aus, Komfort und
   Eigenes Programm an, solange der Regler Eco oder Eco+ meldet auch diese
   beiden; meldet der Regler als Wärmeerzeuger eine Wärmepumpe oder ein
   Hybridsystem, immer alle fünf, sodass Eco nach Komfort wieder wählbar
@@ -681,7 +731,13 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Schwellen (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
   zwei angebotenen Betriebsarten und wenn die aktuelle darunter ist) und
   Sollwertoptimierung als alltägliche Einstellungen standardmäßig aktiviert,
-  Betriebssaison; Heizkurve, Vorlaufgrenzen und Raumeinfluss nur für
+  Betriebssaison; „Leistungsanforderung“ (%) und „Vorlauf-Sollwert“ (°C)
+  standardmäßig aktiviert, „Auslegungs-Außentemperatur“ (°C) als
+  deaktivierter Diagnosesensor; vor 0.9.3-beta.7 waren das deaktivierte
+  Diagnosesensoren mit technischem Namen, die Entitäts-IDs bleiben, beim
+  Update werden die ersten beiden aktiviert, außer Sie haben sie selbst
+  deaktiviert; ein Wert in anderer Einheit wird nicht angezeigt;
+  Heizkurve, Vorlaufgrenzen und Raumeinfluss nur für
   Fachkundige und standardmäßig deaktiviert. Fußpunkt und minimale
   Vorlauftemperatur bleiben nicht über Endpunkt und maximaler
   Vorlauftemperatur. Diese Einstellungen wirken nur bei witterungsgeführter
@@ -692,7 +748,16 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Diagnosesensor; bestehende Entitäten behalten ihre Einstellung.
 - **System:** Anzeige- und Ursachencode, Anlagendruck, Raumluftfeuchte,
   verriegelnde Störung (bis zum manuellen Reset), blockierende Störung,
-  Wartung fällig, Nachfüllen erforderlich; eigene Texte für
+  Wartung fällig, Nachfüllen erforderlich (seit 0.9.3-beta.7 je Discovery
+  einmal direkt gelesen, auch wenn der Regler den Wert nicht nennt;
+  erwartet, ungetestet); „Heizbetrieb“, „Warmwasserbereitung“ und
+  „Heizstab“ aus den Statussymbolen des Reglers (standardmäßig aktiv,
+  erwartet, ungetestet); als deaktivierte Diagnosesensoren die Anbindung
+  des Wärmeerzeugers (EMS, OpenTherm, IRTS, Ein/Aus, Wärmeübergabestation;
+  nur der Komponententyp wird gelesen), die Busverbindung, „Wärmeerzeuger
+  verbunden“ (nur lesend, nie ein Schalter) und bei Wärmeerzeugertyp genau
+  `Hybrid` Verdichterstatus, maximale Vorlauftemperatur und Smart-Grid-Modus
+  (erwartet, ungetestet); eigene Texte für
   Funkgerätestörungen; Klasse 18/20 als Wartung; Warnungen und Wartung
   optional in der Glocken-Benachrichtigung; eine Störungszeit ohne
   Zeitzone gilt als Ortszeit in der Zeitzone von Home Assistant; Meldungen

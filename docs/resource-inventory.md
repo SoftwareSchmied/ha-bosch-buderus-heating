@@ -20,10 +20,10 @@ The family fixtures contain separately chosen semantic examples.
 | directory | 28 |
 | excluded | 34 |
 | history | 11 |
-| missing_contract | 39 |
+| missing_contract | 38 |
 | separate_package | 2 |
 | supported_control | 6 |
-| supported_read | 230 |
+| supported_read | 231 |
 | supported_transaction | 11 |
 
 The [P03 report](resource-contracts.md) describes duration corrections,
@@ -290,7 +290,7 @@ No real device capture is claimed for these new examples.
 | R255 | rrc | `/dhwCircuits/dhw{circuitId}/hotWaterSystem` | missing_contract | P06 |
 | R256 | rrc | `/dhwCircuits/dhw{circuitId}/programs/pg{programId}/week` | missing_contract | P06 |
 | R257 | rrc | `/zones/zn{zoneId}/icon` | missing_contract | P06 |
-| R258 | rrc | `/gateway/ui/icons` | missing_contract | P06 |
+| R258 | rrc | `/gateway/ui/icons` | supported_read | device confirmation as applicable |
 | R259 | rrc | `/heatSources/info` | directory | device confirmation as applicable |
 | R260 | rrc | `/system/location/coordinates` | excluded | device confirmation as applicable |
 | R261 | rrc | `/zones/zn{zoneId}/name` | missing_contract | P06 |
@@ -422,7 +422,7 @@ holds these shapes with constructed values.
 | `/heatingCircuits/hc1/heatCurveMax`, `heatCurveMin` | float, °C, writable with limits | no entity |
 | `/heatingCircuits/hc1/roomInfluence` | float, unit `K`, writable with limits | no entity |
 | `/heatingCircuits/hc1/suWiThreshold` | float, °C, writable with limits | like R104 (connectkey) |
-| `/heatingCircuits/hc1/supplyTemperatureSetpoint` | float, °C, read-only | no entity |
+| `/heatingCircuits/hc1/supplyTemperatureSetpoint` | float, °C, read-only | **Supply temperature setpoint**, read-only |
 
 **In R199 to R243, but not answered by that gateway:**
 

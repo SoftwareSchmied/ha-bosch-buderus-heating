@@ -53,6 +53,7 @@ concrete path; use `rrc_contract_base.RRC_ID` for numeric IDs.
 | `optional_children` | Container pattern → leaves probed below it |
 | `diagnostics` | Value-free report of the contract's resources (S12) |
 | `texts` | Other (German, English) texts built from data, for the translation checks |
+| `units` | Path pattern → units in which the generic sensor shows a value; another unit shows none |
 
 Two contracts with an equal pattern in one table fail at import. Patterns
 that overlap without being equal give no control at all
