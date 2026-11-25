@@ -167,6 +167,7 @@ class RecordingPeriodSensor(SensorEntity):
         attributes: dict[str, Any] = {"method": self._spec.method}
         if (
             measure.kind == "heat"
+            and measure.heat_source is None
             and measure.mode in ("total", "ch", "dhw")
             and self._heat_pump_recorded()
         ):

@@ -56,7 +56,7 @@ import inspect
 import logging
 from collections import deque
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any, Final
 from weakref import WeakSet
@@ -90,6 +90,7 @@ from .gating import (
 from .ledger import CLOUD, LOCAL, DailyValue, Ledger
 from .measures import (
     CALCULATED,
+    ENVIRONMENTAL,
     RECORDING,
     EntitySpec,
     Measure,
@@ -1042,6 +1043,9 @@ class RecordingsManager:
                 spec.key in wanted
                 and not spec.period.past
                 and (spec.primary or spec.method == RECORDING)
+                # The heat pump's own values (P15.10) take the days read
+                # anyway: no reads of today for them.
+                and spec.measure.heat_source is None
             ):
                 keys.update(spec.measure.parts)
         return frozenset(keys)
@@ -1697,6 +1701,8 @@ class RecordingsManager:
             values[part] = (
                 period_value(ledger, period, today) if ledger is not None else None
             )
+        if measure.kind == ENVIRONMENTAL:
+            return _difference(values[measure.parts[0]], values[measure.parts[1]])
         heater = next(
             (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
         )
@@ -1992,6 +1998,23 @@ class RecordingsManager:
             ],
             "series": series,
         }
+
+
+def _difference(
+    heat: PeriodValue | None, electricity: PeriodValue | None
+) -> PeriodValue | None:
+    """Heat minus electricity of a period (the environmental energy): None
+    without both, a gap when either is a gap or the difference is negative
+    (no value rather than a wrong one)."""
+    if heat is None or electricity is None:
+        return None
+    combined = combine([heat, electricity])
+    if combined is None:
+        return None
+    value = heat.y - electricity.y
+    if heat.gap or electricity.gap or value < 0:
+        return replace(combined, y=0.0, c=0.0)
+    return replace(combined, y=value, c=1.0)
 
 
 def _rated_kw(coordinator: object) -> float | None:

@@ -153,8 +153,13 @@ def test_the_heat_pumps_own_series_and_measures() -> None:
     assert electricity.counter is None
     assert found["hs2_ch_heat"].kind == "heat"
     assert found["hs2_ch_heat"].counter is None
-    # No entities: the factors use them, the import names their statistics.
-    assert entity_specs(found.values()) == ()
+    # P15.10: entities for the heat, the compressor and the environmental
+    # energy (not for the electricity, which is the compressor).
+    assert {spec.measure.kind for spec in entity_specs(found.values())} == {
+        "heat",
+        "compressor",
+        "environmental",
+    }
     assert (
         statistic_name("en", BY_KEY["hs2_total_heat"])
         == "Heat pump \N{EN DASH} Total \N{EN DASH} Heat produced (system recording)"
@@ -279,8 +284,16 @@ async def test_a_hybrid_reads_the_heat_pumps_own_series_first(
     available = set(rec.available())
     assert {"hs2_total_heat", "hs2_total_compressor", "hs2_dhw_heat"} <= available
     assert "hs2_ch_heat" not in available
-    # No entities for them; the view has their measures.
-    assert not any(spec.measure.heat_source for spec in rec.specs())
+    # P15.10: entities for the heat pump's own heat, compressor and
+    # environmental energy of the answered series (its heating heat is
+    # missing: no heat and no environmental energy for heating); the view
+    # has all their measures.
+    own = {spec.measure.key for spec in rec.specs() if spec.measure.heat_source}
+    assert own == {
+        f"hs2_{mode}_{kind}"
+        for mode in ("total", "dhw")
+        for kind in ("heat", "compressor", "environmental")
+    } | {"hs2_ch_compressor"}
     view = recordings_view(hass, GW)
     assert view is not None
     assert "hs2_total_electricity" in view.measure_keys()
