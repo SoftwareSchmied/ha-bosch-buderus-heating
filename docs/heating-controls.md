@@ -588,6 +588,14 @@ both programs can be read and are valid. The options are `a` and `b`; the
 reported names are in the attributes `program_names` and `program_name`.
 With a single program, as on some heat pumps, there is no selection.
 
+If a gateway answers the program list of a heating circuit
+(`/heatingCircuits/{hc}/switchPrograms`) with "not found" (HTTP 404),
+program A (`.../switchPrograms/A`) is read directly, once per discovery.
+When it answers, its sensor and the changes of its switch points work as
+for a listed program; when it is not found either, nothing is created. The
+diagnostics name the reason `switch_program_list_404` among the direct
+reads. Expected, untested on a real installation.
+
 Changing hot water program A was confirmed on a Logatherm WLW186i-12 E with
 an MX400: a switch point changed in Home Assistant showed up in the
 manufacturer's app, and setting it back there showed up in Home Assistant
@@ -1300,6 +1308,14 @@ ist und beide Programme lesbar und gültig sind. Die Optionen sind `a` und
 `b`; die gemeldeten Namen stehen in den Attributen `program_names` und
 `program_name`. Mit nur einem Programm, wie an manchen Wärmepumpen, gibt es
 keine Auswahl.
+
+Antwortet ein Gateway auf die Programmliste eines Heizkreises
+(`/heatingCircuits/{hc}/switchPrograms`) mit „nicht gefunden“ (HTTP 404),
+lese ich Programm A (`.../switchPrograms/A`) direkt, einmal je Suche.
+Antwortet es, arbeiten Sensor und Schaltpunktänderung wie bei einem
+gelisteten Programm; fehlt es ebenfalls, entsteht nichts. Die Diagnose nennt
+den Grund `switch_program_list_404` bei den direkten Lesungen. Erwartet, an
+keiner echten Anlage getestet.
 
 Das Ändern des Warmwasserprogramms A ist an einer Logatherm WLW186i-12 E
 mit MX400 bestätigt: Ein in Home Assistant geänderter Schaltpunkt erschien in
