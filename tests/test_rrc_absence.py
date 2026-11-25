@@ -61,7 +61,8 @@ def test_the_contract_claims_its_paths_alone() -> None:
     rrc_contracts.registry().check_paths(absence_tree())
     assert rrc_contracts.contract_for("/events") == "absence"
     assert rrc_contracts.contract_for("/heatingCircuits/hc1/boostShortcut") == "absence"
-    assert rrc_contracts.extra_roots() == ("/events",)
+    # P14 (U1): the energy settings are an extra root of their own.
+    assert rrc_contracts.extra_roots() == ("/events", "/energy")
     assert rrc_contracts.optional_children("/events") == (
         "/events/list1",
         "/events/list2",

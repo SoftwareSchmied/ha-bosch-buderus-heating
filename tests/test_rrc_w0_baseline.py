@@ -56,6 +56,10 @@ circuit and its hot water circuit each get the holiday sensor on purpose (new
 unique IDs only, no request). The program selects of the CT200 and TC100.2
 trees offer the option 0 (no schedule) on purpose, as their selection reports
 a minimum of 0 (P07.7); unique IDs, names and requests stay the same.
+The CT200 and TC100.2 trees also probe the energy settings of the
+controller at the end of the setup discovery (P14, one bulk request more
+with ``/energy`` and its eleven settings); their trees answer none of them,
+so entities and the cycle stay the same and the K40 heat pump is unchanged.
 """
 
 from __future__ import annotations

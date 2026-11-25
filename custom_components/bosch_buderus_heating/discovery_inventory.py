@@ -33,6 +33,7 @@ from .rrc import (
     is_unread_event_entry,
     profile_evidence,
 )
+from .rrc_contract_energy import is_unread_energy_entry
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -623,6 +624,7 @@ def _not_kept(gateway: Gateway, resources: Mapping[str, Resource]) -> set[str]:
             and not in_device_scope(path, resources.get(DEVICE_LIST))
         )
         or (rrc and is_unread_event_entry(path))
+        or (rrc and is_unread_energy_entry(path))
     }
 
 

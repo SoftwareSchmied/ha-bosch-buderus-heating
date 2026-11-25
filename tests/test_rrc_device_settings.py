@@ -488,6 +488,12 @@ async def test_the_device_leaves_have_their_own_cap_beyond_the_budget() -> None:
     assert unbounded.stop_reason == "complete"
     leaves = [path for path in cloud.all_requested() if split(path) is not None]
     other = len(cloud.all_requested()) - len(leaves)
+    # P14 (U1): the energy settings are probed last, after the device leaves.
+    energy = [
+        path
+        for path in cloud.all_requested()
+        if path == "/energy" or path.startswith("/energy/")
+    ]
     cloud = RrcCloud(_budget_tree(8))
     found, report = await _discover(cloud, maximum_resources=other)
     assert report.stop_reason == "complete"
@@ -500,9 +506,10 @@ async def test_the_device_leaves_have_their_own_cap_beyond_the_budget() -> None:
     assert set(leaves) <= cloud.all_requested()
     assert "/devices/device8/etrv/status" in found
     assert "/zones/zn1/temperatureActual" in found
-    # One path fewer than the others need still stops the discovery.
+    # One path fewer than the others before the device leaves need still
+    # stops the discovery before them.
     cloud = RrcCloud(_budget_tree(8))
-    _found, short = await _discover(cloud, maximum_resources=other - 1)
+    _found, short = await _discover(cloud, maximum_resources=other - len(energy) - 1)
     assert short.stop_reason == "resource_limit"
     assert not [path for path in cloud.all_requested() if split(path) is not None]
 

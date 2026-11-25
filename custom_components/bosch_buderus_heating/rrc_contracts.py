@@ -27,6 +27,7 @@ from . import (
     rrc_contract_circuit,
     rrc_contract_devices,
     rrc_contract_dhw,
+    rrc_contract_energy,
     rrc_contract_extras,
     rrc_contract_hybrid,
     rrc_contract_system,
@@ -53,6 +54,8 @@ CONTRACTS: Final[tuple[RrcContract, ...]] = (
     rrc_contract_extras.CONTRACT,
     # P11.11: the hybrid low-noise mode.
     rrc_contract_hybrid.CONTRACT,
+    # P14: the settings of the energy view and the night tariff.
+    rrc_contract_energy.CONTRACT,
 )
 _LEAF = re.compile(r"[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)*")
 _ROOT = re.compile(r"/[A-Za-z0-9_]+")

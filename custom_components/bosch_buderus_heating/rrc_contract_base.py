@@ -61,6 +61,10 @@ class RrcContract:
     device_leaves: Mapping[str, tuple[str, ...]] = field(default_factory=_empty)
     # Roots read only on an RRC controller (W2 ``/events``, W5 ``/energy``).
     extra_roots: tuple[str, ...] = ()
+    # The extra roots and their fixed leaves (``optional_children`` of the
+    # root) are read once every other path is read (P14), so they never take
+    # the place of another read.
+    read_last: bool = False
     # Container path pattern -> leaf names probed below it on an RRC plant.
     optional_children: Mapping[str, tuple[str, ...]] = field(default_factory=_empty)
     # Value-free diagnostics of the contract's resources (S12).
