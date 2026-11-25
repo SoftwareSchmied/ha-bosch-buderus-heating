@@ -223,5 +223,60 @@ Writing keeps its own strict checks (type, valid limits, step and options).
   `na` (not available) as a marker, on both connections: such a value is
   no pressure and gives no pressure status. On other readings `na` stays an
   ordinary named state.
+- Unit spellings: `Celsius` is °C and `Fahrenheit` is °F, as are `C`,
+  `degC`, `°C`, `ºC` and `F`, `degF`, `°F`, `ºF`. A power in `w` or
+  `Watt` is in watts. A sensor with one of these spellings gets its unit,
+  device class and state class.
+- A temperature without a unit:
+  - The measured zone temperatures of a room controller
+    (`/zones/znN/temperatureActual`, `temperatureHeatingSetpoint` and
+    `nextSetpoint`) are read in °C. An explicit Fahrenheit unit on these
+    paths stays refused, as the zone values are shown in °C.
+  - On an iCom gateway the following temperatures are read in °C:
+    `/system/sensors/temperatures/outdoor_t1`, `supply_t1`,
+    `supply_t1_setpoint`, `return` and `chimney`;
+    `/heatingCircuits/hcN/roomtemperature`, `actualSupplyTemperature` and
+    `currentRoomSetpoint`; `/dhwCircuits/dhwN/actualTemp` and
+    `currentSetpoint`; `/heatSources/actualSupplyTemperature`,
+    `returnTemperature`, `additionalHeater/flowTemp` and
+    `hsN/supplyFlowCondenserTemp`. Settings that are written keep their unit
+    check.
+  - Every other temperature without a unit stays without one.
+
+Tested with constructed answers; not yet confirmed on a real gateway.
+
+## Placeholders and plausibility windows
+
+Some values stand for "no measurement" rather than a reading. They are shown
+as unknown (the entity stays available) and give no value to the long-term
+statistics. Entities, names and their default activation do not change. Older
+outliers in the statistics stay as they are.
+
+- On every gateway only unambiguous placeholders count, so that no real
+  measurement is lost:
+  - a temperature (any temperature unit) of -3276.8, -3276.7, 3276.7,
+    3276.8, -32768 or 32767, as a whole or a decimal number. -3276.6 or
+    -50 °C are readings;
+  - the air quality of a ventilation zone
+    (`/ventilation/zoneN/maxIndoorAirQuality`) below 0 or 65535;
+  - the humidity of a ventilation zone
+    (`/ventilation/zoneN/maxRelativeHumidity`) outside 0 to 100 %. 0 and
+    100 are readings there.
+  A counter or a power of 32767 is no temperature and keeps its value.
+- On an iCom gateway (KM200, KM100, KM50, MB LAN 2 and others whose reported
+  device type is `icom`) a reading is also unknown outside a plausible
+  range:
+  - a temperature outside -100 to 200 °C (a Fahrenheit value is converted
+    first). Flue gas, chimney and burner temperatures are exempt; they can be
+    higher;
+  - a percentage below 0;
+  - a pressure outside 0 to 20 bar (mbar, hPa, kPa and Pa are converted).
+  Other gateways keep these values.
+- A room controller zone that reports a zone or communication error
+  (`status` `zone error` or `comm error`) shows its room temperature as
+  unknown, in its climate and in its room temperature sensor, instead of a
+  possibly outdated value. The lock of its room control stays. Other values of
+  the zone (humidity, setpoints) stay shown. Without a status reading, or with
+  any other status, the temperature is shown as before.
 
 Tested with constructed answers; not yet confirmed on a real gateway.
