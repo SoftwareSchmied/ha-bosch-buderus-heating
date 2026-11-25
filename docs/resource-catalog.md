@@ -132,7 +132,7 @@ of `/holidayMode/list`; a timeout does not cause the mutation to be repeated.
 | `.../activeSwitchProgram` | Active schedule | R/W | Sensor; a select with the options A/B only when at least two of A and B are allowed, the current one among them, and every allowed program is readable and valid |
 | `.../controlType` | Control type | R/W | Diagnostic; safety-relevant configuration, read-only initially |
 | `.../currentRoomSetpoint` | Desired temperature | R | Temperature sensor |
-| `.../currentSuWiMode` | Current heating/cooling status | R | `off`, `forced`, `cooling` |
+| `.../currentSuWiMode` | Current heating/cooling status | R | `off`, `forced`, `cooling`; on iCom gateways also `idle` (summer mode) |
 | `.../suWiSwitchMode` | Heating/cooling switching | R/W | Read-only sensor initially: `off`, `automatic`, `forced`, `cooling` |
 | `.../heatCoolMode` | Heating/cooling support | R | `heat`, `cool`, `heatCool` |
 | `.../heatingType` | Circuit heating system | R | Diagnostic, for example underfloor heating or radiators |
