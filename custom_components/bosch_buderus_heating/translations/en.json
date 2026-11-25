@@ -1085,6 +1085,7 @@
     },
     "error": {
       "holiday_changed": "The selected holiday changed while this dialog was open. Close the dialog and try again.",
+      "holiday_limit_reached": "The heating system stores up to {holiday_limit} holidays, and none of them is free. Delete a holiday first.",
       "invalid_holiday_details": "Please check the name, dates and times you entered.",
       "delete_failed": "The holiday could not be deleted. Check the connection and open the holiday again before trying to delete it.",
       "delete_not_confirmed": "The deletion could not be confirmed. Check whether the holiday still exists before trying again.",

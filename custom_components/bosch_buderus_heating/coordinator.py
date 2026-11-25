@@ -17,7 +17,7 @@ from collections.abc import (
 )
 from contextlib import ExitStack, asynccontextmanager, contextmanager
 from dataclasses import dataclass, replace
-from datetime import UTC, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
 from time import monotonic
@@ -92,6 +92,8 @@ from .holidays import (
     HOLIDAY_LIST_PATH,
     HOLIDAY_TIMEZONE_PATH,
     HolidayWriteValues,
+    gateway_today,
+    holiday_timezone,
     is_holiday_resource_path,
     parse_holiday_write_configuration,
 )
@@ -540,6 +542,37 @@ class ResourceSnapshot:
 
 # P47: stored resources read successfully are confirmed at most daily.
 INVENTORY_CONFIRM_SECONDS = 86400
+
+
+def holiday_today(
+    snapshots: Mapping[str, ResourceSnapshot],
+    holiday_timezones: Mapping[str, tzinfo | None],
+    *,
+    now: datetime | None = None,
+) -> date:
+    """P08.1: today's date on the gateway, in the holiday time zone.
+
+    The time of Home Assistant plus the last deviation of the gateway clock
+    (``/gateway/DateTime``); without a valid one, the date of Home Assistant.
+    No request of its own.
+    """
+    from .gateway_clock import clock_path, deviation_seconds
+
+    deviation: int | None = None
+    if (path := clock_path(snapshots)) is not None:
+        snapshot = snapshots[path]
+        if snapshot.resource.path == path:
+            deviation = deviation_seconds(
+                snapshot.resource.value,
+                snapshot.last_success,
+                dt_util.get_default_time_zone(),
+            )
+    zone = holiday_timezone(
+        holiday_resources_from_snapshots(snapshots),
+        dt_util.get_default_time_zone(),
+        timezones=holiday_timezones,
+    )
+    return gateway_today(now or dt_util.utcnow(), deviation, zone)
 
 
 def _snapshot_is_fresh(snapshot: ResourceSnapshot | None) -> bool:
@@ -2351,6 +2384,7 @@ class BoschBuderusDataUpdateCoordinator(
                 source_path,
                 values,
                 expected,
+                today=self.holiday_today(),
             )
         except RateLimited as err:
             self._activate_rate_limit_backoff(err, monotonic())
@@ -3026,6 +3060,10 @@ class BoschBuderusDataUpdateCoordinator(
             freshness=Freshness.STALE,
             last_error_category=EXPIRED_CATEGORY,
         )
+
+    def holiday_today(self, now: datetime | None = None) -> date:
+        """P08.1: today's date on the gateway (``holiday_today``)."""
+        return holiday_today(self.data or {}, self.holiday_timezones, now=now)
 
     def displayed_holiday_resources(self) -> dict[str, Resource]:
         """The holiday readings as the display shows them.

@@ -17,6 +17,7 @@ from .legacy_holidays import (
     icom_components,
     icom_dates,
     icom_empty,
+    icom_free,
     icom_mode,
     icom_modes,
     icom_slots,
@@ -349,8 +350,14 @@ def parse_holiday_write_configuration(
     resources: Mapping[str, Resource],
     *,
     source_path: str | None = None,
+    today: date | None = None,
 ) -> HolidayWriteConfiguration | None:
-    """Return a strict write configuration for the dedicated holiday endpoint."""
+    """Return a strict write configuration for the dedicated holiday endpoint.
+
+    ``today`` is the gateway's date (``gateway_today``): on an iCom gateway a
+    new holiday takes the first slot that is unused or whose holiday has
+    ended before it (P08.1).
+    """
     if source_path is not None and source_path != HOLIDAY_CREATE_PATH:
         return icom_write_configuration(resources, source_path)
     if source_path is None and HOLIDAY_LIST_PATH not in resources:
@@ -358,7 +365,7 @@ def parse_holiday_write_configuration(
             (
                 configuration
                 for slot in icom_slots(resources)
-                if icom_empty(resources.get(f"{slot}/startStop"))
+                if icom_free(resources.get(f"{slot}/startStop"), today)
                 if (configuration := icom_write_configuration(resources, slot))
                 is not None
             ),
@@ -449,6 +456,51 @@ def parse_holiday_write_configuration(
         fix_temperature_min=fix_temperature_min,
         fix_temperature_max=fix_temperature_max,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class HolidayCapacity:
+    """How many holidays the gateway stores, and how many it holds now."""
+
+    limit: int
+    used: int
+
+    @property
+    def full(self) -> bool:
+        """Whether a new holiday has no place left."""
+        return self.used >= self.limit
+
+
+def holiday_capacity(
+    resources: Mapping[str, Resource], *, today: date | None = None
+) -> HolidayCapacity | None:
+    """The number of holidays the gateway can store, or None when unknown.
+
+    iCom (P08.1): every reported slot; a slot is taken unless it is unused or
+    its holiday ended before ``today``, the gateway's date. A slot with an
+    unreadable date counts as taken.
+    """
+    if HOLIDAY_LIST_PATH in resources:
+        return None
+    slots = icom_slots(resources)
+    if not slots:
+        return None
+    used = sum(
+        not icom_free(resources.get(f"{slot}/startStop"), today) for slot in slots
+    )
+    return HolidayCapacity(limit=len(slots), used=used)
+
+
+def gateway_today(
+    now: datetime, deviation_seconds: int | None, timezone: tzinfo
+) -> date:
+    """P08.1: today's date on the gateway, in the holiday time zone.
+
+    ``deviation_seconds`` is the gateway clock minus the clock of Home
+    Assistant; without one the date of Home Assistant applies.
+    """
+    shifted = now + timedelta(seconds=deviation_seconds or 0)
+    return shifted.astimezone(timezone).date()
 
 
 @lru_cache(maxsize=4096)
