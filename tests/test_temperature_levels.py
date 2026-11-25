@@ -392,7 +392,7 @@ async def test_unused_level_refuses_and_unavailable_has_no_entity(hass):
 @pytest.mark.parametrize(
     ("failure", "key"),
     [
-        (ResourceNotFound(AWAY, 404), "write_failed"),
+        (ResourceNotFound(AWAY, 404), "write_refused"),
         (ServiceUnavailable(503), "write_not_confirmed"),
         (RateLimited(60), "write_rate_limited"),
     ],

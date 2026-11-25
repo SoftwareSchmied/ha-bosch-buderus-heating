@@ -24,6 +24,9 @@ RRC_READ_BACK_DELAYS: Final[tuple[float, ...]] = (1.0, 2.0, 4.0, 8.0)
 # The schedule of every other gateway: 0.5, 1 and 2 seconds.
 DEFAULT_READ_BACK_DELAY: Final = 0.5
 DEFAULT_READ_BACK_ATTEMPTS: Final = 3
+# P03.4: a water softener confirms a command late: read back after 2, 4 and
+# 8 seconds (14 s in all), never write twice.
+SOFTENER_READ_BACK_DELAYS: Final[tuple[float, ...]] = (2.0, 4.0, 8.0)
 
 # A contract rule: the resource to write, the requested wire value and the
 # current readings the coordinator holds (fresh snapshots and the live reads
@@ -126,6 +129,8 @@ class EnumWritePolicy:
     equivalent_reads: Mapping[str, frozenset[str]] = field(
         default_factory=_no_equivalents, hash=False
     )
+    # P03.4: a read-back schedule of its own, before the one of the context.
+    read_back_delays: tuple[float, ...] | None = None
     value_check: ValueCheck | None = None
     read_back_check: ReadBackCheck | None = None
     # The flags of a contract setting (``writes._contract_availability_issue``):
@@ -221,6 +226,8 @@ class NumberWritePolicy:
     # The resource types the control accepts. A whole number the gateway
     # reports as ``integerValue`` needs it named (``system_controls_extra``).
     resource_types: frozenset[str] = frozenset({"floatValue"})
+    # As ``EnumWritePolicy.read_back_delays``.
+    read_back_delays: tuple[float, ...] | None = None
 
 
 type WritePolicy = EnumWritePolicy | NumberWritePolicy

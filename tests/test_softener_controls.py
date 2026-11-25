@@ -114,7 +114,8 @@ async def test_unconfirmed_start_never_retries_command():
             "softener", current, "on", SOFTENER_REGENERATION_POLICY
         )
     client.put_resource_value.assert_awaited_once()
-    assert client.get_resource.await_count == 2
+    # P03.4: the softener's own read-back plan (2, 4 and 8 s).
+    assert client.get_resource.await_count == 3
 
 
 @pytest.mark.parametrize("error", [AuthenticationError(), RateLimited(90)])
@@ -377,3 +378,122 @@ async def test_same_value_recheck_rejects_changed_softener_schema(
         "softener", (good.path,)
     )
     coordinator.client.put_resource_value.assert_not_awaited()
+
+
+# P03.4 (F-16): softener commands are read back after 2, 4 and 8 seconds.
+
+
+def _staggered(client):
+    sleep = AsyncMock()
+    return WriteService(client, sleep=sleep), sleep
+
+
+async def test_start_is_read_back_after_two_four_and_eight_seconds():
+    current = writable()
+    client = AsyncMock()
+    client.put_resource_value.return_value = None
+    # The softener confirms with the second reading, six seconds in.
+    client.get_resource.side_effect = [current, replace(current, value="on")]
+    service, sleep = _staggered(client)
+    result = await service.async_write_enum(
+        "softener-a", current, "on", SOFTENER_REGENERATION_POLICY
+    )
+    assert result.resource.value == "on"
+    assert [call.args[0] for call in sleep.await_args_list] == [2.0, 4.0]
+    client.put_resource_value.assert_awaited_once()
+
+
+async def test_a_start_not_confirmed_after_fourteen_seconds_is_reported():
+    current = writable()
+    client = AsyncMock()
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = current
+    service, sleep = _staggered(client)
+    with pytest.raises(WriteNotConfirmed):
+        await service.async_write_enum(
+            "softener-a", current, "on", SOFTENER_REGENERATION_POLICY
+        )
+    assert [call.args[0] for call in sleep.await_args_list] == [2.0, 4.0, 8.0]
+    assert client.get_resource.await_count == 3
+    client.put_resource_value.assert_awaited_once()
+
+
+async def test_a_planned_regeneration_is_read_back_staggered_and_reads_the_time(
+    hass,
+):
+    from unittest.mock import patch
+
+    from custom_components.bosch_buderus_heating import coordinator as module
+
+    planned = writable(
+        "regeneration/singleRegAppoint", 0, unit="d", options=(), maximum=30
+    )
+    until = reading("regeneration/timeUntilNext", 5, "h")
+    coordinator = coordinator_for(hass, {planned.path: planned, until.path: until})
+    client = coordinator.client
+    sleep = AsyncMock()
+    coordinator._write_service = WriteService(client, sleep=sleep)
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = replace(planned, value=7.0)
+    policy = number_policy_for_resource(planned)
+    assert policy is not None
+    # The deadline covers the longer plan: 14 s of waits plus the request.
+    assert coordinator._write_deadline(None, 1, policy.read_back_delays).seconds == 60
+    timers = []
+    windows = []
+    real_window = module.send_window
+
+    def window(seconds):
+        windows.append(seconds)
+        return real_window(seconds)
+
+    with (
+        patch.object(
+            module,
+            "async_call_later",
+            side_effect=lambda _hass, delay, action: timers.append((delay, action)),
+        ),
+        # With a larger margin per step the softener's plan sets the deadline.
+        patch.object(module, "WRITE_STEP_MARGIN_SECONDS", 50.0),
+        patch.object(module, "send_window", side_effect=window),
+    ):
+        await coordinator.async_write_control(planned.path, 7.0, policy)
+    assert windows == [64.0]
+    assert [call.args[0] for call in sleep.await_args_list] == [2.0]
+    client.put_resource_value.assert_awaited_once_with("softener", planned.path, 7.0)
+    # The time until the next regeneration is read once, about 5 s later.
+    ((delay, action),) = timers
+    assert delay == module.FOLLOW_UP_DELAY
+    with patch.object(coordinator, "_request_switch_read") as read_now:
+        action(datetime.now(UTC))
+    read_now.assert_called_once()
+    assert coordinator._urgent_reads == {until.path}
+    assert coordinator._second_pass is None
+
+
+def test_other_write_paths_keep_their_read_back():
+    from custom_components.bosch_buderus_heating.icom_profile import (
+        ICOM_READ_BACK_DELAYS,
+    )
+    from custom_components.bosch_buderus_heating.writes import (
+        HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+        RRC_CONTEXT,
+    )
+
+    service = WriteService(AsyncMock())
+    plain = HEATING_CIRCUIT_OPERATION_MODE_POLICY
+    assert service.read_back_delays(None, plain) == (0.5, 1.0, 2.0)
+    assert service.read_back_delays(RRC_CONTEXT, plain) == (1.0, 2.0, 4.0, 8.0)
+    icom = WriteService(AsyncMock(), read_back_schedule=ICOM_READ_BACK_DELAYS)
+    assert icom.read_back_delays(None, plain) == (1.0, 2.0, 3.0, 4.0)
+    # The softener's own plan comes first, also on such gateways.
+    for policy in (
+        SOFTENER_REGENERATION_POLICY,
+        number_policy_for_resource(
+            writable("regeneration/singleRegAppoint", 0, unit="d", options=())
+        ),
+    ):
+        assert policy is not None
+        assert service.read_back_delays(None, policy) == (2.0, 4.0, 8.0)
+        assert icom.read_back_delays(RRC_CONTEXT, policy) == (2.0, 4.0, 8.0)
+    assert SOFTENER_HOLIDAY_POLICY.read_back_delays is None

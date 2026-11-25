@@ -802,7 +802,7 @@ async def test_failure_paths_in_real_cycles(hass: HomeAssistant) -> None:
         extra = _entity_id(hass, "switch", _uid(EXTRA))
         with pytest.raises(HomeAssistantError) as refused:
             await _call(hass, "switch", "turn_on", extra)
-        assert refused.value.translation_key == "write_failed"
+        assert refused.value.translation_key == "write_refused"
         assert cloud.calls["PUT", EXTRA] == 1
         cloud.forbidden.discard(EXTRA)
         clock_.now += 1200

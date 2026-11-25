@@ -109,6 +109,19 @@ not support temperature commands there. The reported target remains
 available through the climate's `temperature` attribute and the existing
 current-target sensor.
 
+Since 0.9.3-beta.7, after a confirmed change of a circuit's mode (heating or
+cooling), manual or temporary room setpoint, the values that depend on it are
+read again about five seconds later instead of with their own interval: the
+active setpoint (`currentRoomSetpoint`), `heatCoolMode`, `currentSuWiMode`,
+`switchProgramMode`, `activeSwitchProgram`, the mode and both setpoints, and
+with a variable tariff its heating circuit status and optimization. Only
+values the circuit reports are read, in one batch. With a variable tariff in
+use (a tariff ID), a new mode other than manual heating (manual cooling
+counts) and a tariff status other than off, the same values are read exactly
+once more a second after the first reading came in. A change that was not
+confirmed or was refused reads nothing afterwards. The zones of a room
+controller keep their own list.
+
 ### Temporary setpoint in automatic mode
 
 Since 0.9.0, a heating circuit that reports a writable
