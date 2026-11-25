@@ -166,7 +166,7 @@
           "private_password": "Private password"
         },
         "data_description": {
-          "host": "The IP address or host name of the gateway in your home network. A fixed address (a reservation in the router) saves you from setting it up again.",
+          "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended.",
           "gateway_id": "The gateway ID from the sticker on the gateway (for example as shown under Login or ID). Spaces and dashes do not count.",
           "gateway_password": "The gateway password from the sticker on the device; dashes and spaces are ignored.",
           "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app."
@@ -233,7 +233,9 @@
       "p16_icom_invalid_gateway_password": "Enter the gateway password from the device sticker.",
       "p16_icom_invalid_private_password": "Enter the private password (4 to 16 characters).",
       "p16_icom_other_id": "The gateway at this address reports another gateway ID than the one entered. Check the gateway ID and the address. Nothing was saved.",
-      "p16_icom_invalid_id": "Enter the gateway ID from the sticker on the gateway (at least three letters or digits)."
+      "p16_icom_invalid_id": "Enter the gateway ID from the sticker on the gateway (at least three letters or digits).",
+      "p16_icom_not_found": "No gateway in the home network answered with these passwords. Check both passwords, or enter the gateway's address.",
+      "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want."
     },
     "abort": {
       "configuration_changed": "The connection settings changed while this dialog was open. Please close it and try again.",
@@ -1167,7 +1169,8 @@
         },
         "data_description": {
           "gateway_password": "The password on the device sticker; dashes and spaces are ignored.",
-          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app."
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app.",
+          "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended."
         }
       },
       "result_icom_connected": {
@@ -1374,6 +1377,8 @@
       "icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. Common cause: the private password differs from the one the gateway has. It is the personal password of the gateway (4 to 16 characters), set when pairing the gateway in the app or in the old device app. If you are not sure which one it is, or after a reset, set it again. The current app (HomeCom Easy, MyBuderus) asks for a new one while you pair the gateway, if none is stored. Alternatively, set it in the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then enter the same one here. A password on the heater display is not this password.",
       "icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one. The current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
       "icom_busy": "The gateway is busy. Try again in a few minutes.",
+      "p16_icom_not_found": "No gateway in the home network answered with these passwords. Check both passwords, or enter the gateway's address.",
+      "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want.",
       "icom_other_gateway": "This is not the gateway of the selected system. Check the address.",
       "invalid_icom_identity": "The gateway was recognised, but the ID it reports could not be stored in a usable form. Nothing was changed. Try again; if this message stays, please report it.",
       "icom_invalid_host": "Enter an IP address or hostname of your home network.",
@@ -1596,6 +1601,27 @@
           "local_address_expired": "This note is no longer current, for example after a restart. Nothing was changed. It appears again if the gateway answers at a new address again.",
           "local_address_recovered": "The local access reaches its gateway again. Nothing was changed.",
           "local_address_unproven": "The gateway at the new address could not be confirmed again. Nothing was changed."
+        }
+      }
+    },
+    "p16_icom_address_moved": {
+      "title": "iCom gateway found at a new address",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Use the new gateway address",
+            "description": "The local access cannot reach its iCom gateway. A gateway whose answers decrypt with the stored passwords now answers at {address}.\n\nConfirm below to save the new address; the gateway is checked there once more first. The passwords stay unchanged. To avoid this in future, reserve the gateway's address in the router (DHCP reservation).\n\nIf you do not want to use the address, close the dialog or select **Ignore**.",
+            "data": {
+              "confirm": "Use the new address"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Please confirm to continue."
+        },
+        "abort": {
+          "p16_icom_address_expired": "This note is no longer current, for example after a restart. Nothing was changed.",
+          "p16_icom_address_not_proved": "The gateway at the new address could not be confirmed again. Nothing was changed."
         }
       }
     },

@@ -251,6 +251,8 @@ class IcomSource:
         self._warned = False
         # P16.2: counts of the local writes (beta), never a value.
         self.write_stats = LocalWriteStats()
+        # P16.3: the search for the gateway at another address, while paused.
+        self._follow: asyncio.Task[None] | None = None
 
     # ------------------------------------------------------------ interface
 
@@ -316,6 +318,11 @@ class IcomSource:
         ):
             return None
         return self.client
+
+    @property
+    def access(self) -> IcomAccess | None:
+        """The stored access this source runs with (P16.3)."""
+        return self._access
 
     @property
     def private_password_reset(self) -> bool:
@@ -432,6 +439,8 @@ class IcomSource:
             },
             # P16.2: the local writes (beta): the chosen way and counts only.
             "local_writes": self.write_stats.as_dict(),
+            # P16.3: the searches for the gateway (counts, a masked name).
+            "address_search": _address_diagnostics(self.connection.factory.hass),
             "circuits": {key: len(ids) for key, ids in sorted(self._circuits.items())},
             "discovery_complete": len(self._circuits) == len(DIRECTORIES),
             "identity_check_age_seconds": None
@@ -694,6 +703,13 @@ class IcomSource:
                 "The local iCom gateway does not answer; trying again after pauses"
             )
         self._publish(condition, reason=verdict.reason)
+        if verdict.reason == "connection" and (
+            self._follow is None or self._follow.done()
+        ):
+            # P16.3: perhaps the gateway got another address.
+            from .icom_address import follow
+
+            self._follow = asyncio.create_task(follow(self))
         await asyncio.sleep(verdict.delay)
         self._pause_until = None
         # The gateway may have been restarted (or replaced): check it again.
@@ -923,6 +939,11 @@ class IcomSource:
         if not self._confirmed or self._condition is not LocalCondition.READY:
             self._confirmed = True
             self._publish(LocalCondition.READY)
+            # P16.3: the gateway answers at its address: nothing to offer.
+            from .icom_address import withdraw
+
+            factory = self.connection.factory
+            withdraw(factory.hass, factory.entry.entry_id, self.connection.identifier)
 
     def _after_identity_failure(self, error: IcomError) -> _Verdict:
         access = self._access
@@ -1095,6 +1116,8 @@ class IcomSource:
     async def close(self) -> None:
         self._closed = True
         self._wake.set()
+        if self._follow is not None and not self._follow.done():
+            self._follow.cancel()
         if self._expiry is not None:
             self._expiry.cancel()
             self._expiry = None
@@ -1111,6 +1134,12 @@ class IcomSource:
                     "A connection resource could not be closed",
                     error=error,
                 )
+
+
+def _address_diagnostics(hass: HomeAssistant) -> dict[str, object]:
+    from .icom_address import diagnostics
+
+    return diagnostics(hass)
 
 
 def _fault_observation(

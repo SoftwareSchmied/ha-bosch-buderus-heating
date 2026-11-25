@@ -389,9 +389,14 @@ async def test_the_dialog_names_an_invalid_address_and_shows_the_form_again(
     manager, result = await open_icom(hass, entry)
     bad = await manager.async_configure(
         result["flow_id"],
-        {"host": "", "gateway_password": GATEWAY_PASSWORD, "private_password": "x"},
+        {
+            "host": "bad host",
+            "gateway_password": GATEWAY_PASSWORD,
+            "private_password": "private-secret",
+        },
     )
     assert bad["type"] is FlowResultType.FORM
+    # An empty address searches the network instead (P16.3).
     assert bad["errors"] == {"base": "icom_invalid_host"}
     assert bad["data_schema"].schema  # the form is shown again
 

@@ -25,7 +25,12 @@ from .configuration import ConfigurationError
 from .configuration_management import ConfigurationManagement, ConnectionEdit
 from .gateway_identity import GatewayNamespace
 from .ha_schema import validation as vol
-from .icom_access import IcomAccessError, is_icom_connection, load_icom_access
+from .icom_access import (
+    ICOM_DEFAULT_PORT,
+    IcomAccessError,
+    is_icom_connection,
+    load_icom_access,
+)
 from .icom_setup import (
     cloud_gateway_ids,
     cloud_readings,
@@ -49,6 +54,8 @@ _FORM_ERRORS = frozenset(
         "invalid_icom_identity",
         "invalid_gateway_password",
         "invalid_private_password",
+        "p16_icom_not_found",
+        "p16_icom_several_found",
     }
 )
 # Failures of the save that end the dialog with an abort text of their own.
@@ -157,6 +164,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
         if target is None or setup_support(self.hass) is None:
             return self.async_abort(reason="configuration_changed")
         errors: dict[str, str] = {}
+        placeholders = {"found": ""}
         if user_input is not None:
             self._icom_host = str(user_input.get("host", "")).strip()
             try:
@@ -167,6 +175,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
                 if code in _ABORTS:
                     return self.async_abort(reason=code)
                 errors["base"] = code if code in _FORM_ERRORS else "icom_cannot_connect"
+                placeholders["found"] = str(getattr(error, "found", ""))
             else:
                 self._icom_attempt(None)
                 return result
@@ -174,7 +183,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             step_id="icom_access",
             data_schema=vol.Schema(
                 {
-                    vol.Required("host", default=self._icom_host): TextSelector(
+                    vol.Optional("host", default=self._icom_host): TextSelector(
                         TextSelectorConfig(type=TextSelectorType.TEXT)
                     ),
                     vol.Required("gateway_password"): TextSelector(
@@ -186,6 +195,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
                 }
             ),
             errors=errors,
+            description_placeholders=placeholders,
         )
 
     def _icom_attempt(self, error: str | None) -> None:
@@ -205,11 +215,25 @@ class IcomSetupFlow(NavigatingOptionsFlow):
         if gateway is None:
             raise ConfigurationError("configuration_changed")
         owner = getattr(self._entry, "runtime_data", None)
+        host, port = str(user_input.get("host") or "").strip(), ICOM_DEFAULT_PORT
+        if not host:
+            # P16.3: no address: the gateway is searched in the home network;
+            # only an answer that decrypts with the passwords counts.
+            from .icom_address import setup_search
+
+            found = await setup_search(
+                self.hass,
+                str(user_input.get("gateway_password", "")),
+                str(user_input.get("private_password", "")),
+            )
+            host, port = found.host, found.port
+            self._icom_host = host
         verification = await verify_icom_access(
             async_get_clientsession(self.hass),
             target_id=target_id,
             gateway_id=gateway,
-            host=str(user_input.get("host", "")),
+            port=port,
+            host=host,
             gateway_password=str(user_input.get("gateway_password", "")),
             private_password=str(user_input.get("private_password", "")),
             also_accepted=cloud_gateway_ids(owner, snapshot, target_id),
