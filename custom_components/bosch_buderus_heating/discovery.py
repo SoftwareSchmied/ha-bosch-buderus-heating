@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from enum import StrEnum
 from time import monotonic, time
 
-from . import rrc_contracts
+from . import hybrid_low_noise, rrc_contracts
 from .discovery_containers import (
     ContainerProbe,
     ContainerProbes,
@@ -1449,6 +1449,9 @@ async def _async_discover(
             if rrc_profile:
                 # L-25: the hybrid service values, only for the type Hybrid.
                 for child in hybrid_paths(resource):
+                    schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
+                # P11.11: the low-noise mode, on any hybrid.
+                for child in hybrid_low_noise.probe_paths(resource):
                     schedule(child, child.count("/") - 1, DiscoveryPathSource.OPTIONAL)
             if resource.path == ZONE_LIST or rrc_enabled:
                 for child in listed_paths(resource):
