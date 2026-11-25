@@ -377,9 +377,11 @@ def test_a_point_at_24_00_on_sunday_runs_into_monday() -> None:
     ("second", "token"),
     [("eco", "duplicate_switch_point"), ("comfort2", "duplicate_switch_point_same")],
 )
-def test_duplicate_switch_points_are_shown_once_and_not_changed(
+def test_duplicate_switch_points_keep_the_later_entry_and_stay_changeable(
     second: str, token: str
 ) -> None:
+    """P06.5: like the app, the later entry of a repeated point counts; the
+    program stays changeable and the token stays in the notes."""
     data = copy.deepcopy(HEATING)
     data["switchPoints"] = [
         {"dayOfWeek": "Mo", "time": 360, "setpoint": "comfort2"},
@@ -387,8 +389,9 @@ def test_duplicate_switch_points_are_shown_once_and_not_changed(
     ]
     assessment = assess_switch_program(_resource(data))
 
-    assert assessment.supported and assessment.read_only == token
-    assert assessment.schedule() == {"Mo": ["06:00 comfort2"]}
+    assert assessment.supported and assessment.read_only is None
+    assert token in assessment.notes
+    assert assessment.schedule() == {"Mo": [f"06:00 {second}"]}
 
 
 def test_unsorted_points_keep_their_meaning() -> None:

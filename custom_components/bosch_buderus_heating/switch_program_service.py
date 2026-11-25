@@ -78,6 +78,10 @@ def program_shows(
     return shows
 
 
+def _mode_value(resource: Resource | None) -> object:
+    return resource.value if resource is not None and resource.has_value else None
+
+
 class SwitchProgramService:
     """Fresh preflight, one PUT, bounded read-back; no guessed limits."""
 
@@ -127,7 +131,7 @@ class SwitchProgramService:
         shows = program_shows(path, desired)
         mode_path = program_mode_path(path)
         reads_mode = mode_path is not None and (
-            shown.value_type == "absolute"
+            shown.value_type in ("absolute", "mixed")
             or program_mode is not None
             or mode_path in resources
         )
@@ -149,6 +153,17 @@ class SwitchProgramService:
                 # written as a level program.
                 mode = await self.read_mode(gateway_id, mode_path)
                 issue = program_mode_issue(path, mode, shown.value_type)
+                if (
+                    issue is None
+                    and shown.mixed
+                    and (
+                        program_mode is None
+                        or _mode_value(mode) != _mode_value(program_mode)
+                    )
+                ):
+                    # P06.5: a mixed program is written only while its type
+                    # stays the one it was shown with.
+                    raise ContractRejected("program_mode_changed")
                 if issue is not None:
                     raise ContractRejected(
                         "program_mode_unknown"

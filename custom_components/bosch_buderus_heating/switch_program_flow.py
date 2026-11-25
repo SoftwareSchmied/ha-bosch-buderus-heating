@@ -84,6 +84,7 @@ from .switch_program_edit import (
     edit_issue,
     editable_program,
     kind_key,
+    normalize_week,
     replace_day,
     same_points,
     same_week,
@@ -97,6 +98,7 @@ from .switch_programs import (
     DAYS,
     SwitchPoint,
     assess_switch_program,
+    is_level_key,
     is_switch_program_path,
 )
 from .write_policies import ContractRejected
@@ -119,11 +121,16 @@ _ISSUE_ERRORS = {
     "day_emptied": "switch_program_day_emptied",
 }
 _ACTIONS = ("edit", "copy", "review")
+# P06.5: the choice that leads from the level to the temperature of a point
+# of a mixed program (never a level key).
+TEMPERATURE_CHOICE = "#temperature"
 # The dialog error of a refusal before sending, by its token.
 _REFUSAL_ERRORS = {
     "circuit_breaker": "switch_program_paused",
     "program_mode_unknown": "switch_program_mode",
     "program_mode_not_level": "switch_program_mode",
+    # P06.5/P06.6: the program type changed since it was shown.
+    "program_mode_changed": "switch_program_mode_changed",
     **{f"program_{issue}": error for issue, error in _ISSUE_ERRORS.items()},
 }
 
@@ -214,6 +221,8 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
     _sp_draft: tuple[SwitchPoint, ...] = ()
     _sp_day: int | None = None
     _sp_point: int | None = None
+    # P06.5: a mixed program's point is entered as a temperature.
+    _sp_number_entry: bool = False
 
     def _switch_program_choices(self) -> dict[str, ProgramChoice]:
         coordinators = pointt_coordinators(self._entry) or ()
@@ -386,7 +395,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 level: self._aircon_label(level, translations, decimal)
                 for level in shown
             }
-        elif program.numeric:
+        elif program.numeric or program.mixed:
             off = selectors.get(
                 f"{prefix}selector.switch_program_value.options.off", "off"
             )
@@ -395,7 +404,11 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 f"{prefix}selector.switch_program_value.options.decimal_sign", "."
             )
             levels = {
-                level: off if level in ("0.0", "off") else _number_label(level, decimal)
+                level: translations.get(f"{prefix}{choice.labels_key}.{level}", level)
+                if program.mixed and is_level_key(level)
+                else off
+                if level in ("0.0", "off")
+                else _number_label(level, decimal)
                 for level in shown
             }
         else:
@@ -692,18 +705,28 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             selected = user_input.get("point")
             if selected == "done":
                 return await self.async_step_switch_program_week()
+            # The limits count for the week as written (P06.5).
+            written, _merged = normalize_week(choice.program.path, self._sp_draft)
             if selected == "add":
-                if len(points) >= choice.program.max_switch_points_per_day:
+                if (
+                    len(day_points(written, day))
+                    >= choice.program.max_switch_points_per_day
+                ):
                     errors["base"] = "switch_program_too_many_per_day"
-                elif len(self._sp_draft) >= choice.program.max_switch_points:
+                elif len(written) >= choice.program.max_switch_points:
                     errors["base"] = "switch_program_too_many_in_all"
                 else:
                     self._sp_point = None
+                    self._sp_number_entry = False
                     return await self.async_step_switch_program_point()
             elif isinstance(selected, str) and selected.isdecimal():
                 index = int(selected)
                 if index < len(points):
                     self._sp_point = index
+                    # A mixed program's temperature is changed as one.
+                    self._sp_number_entry = choice.program.mixed and not is_level_key(
+                        points[index].level
+                    )
                     return await self.async_step_switch_program_point()
                 errors["base"] = "switch_program_changed"
             else:
@@ -753,7 +776,24 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="switch_program_changed")
         original = points[index] if index is not None else None
         program = choice.program
+        number_form = program.numeric or (program.mixed and self._sp_number_entry)
         errors: dict[str, str] = {}
+        suggested = user_input
+        if (
+            user_input is not None
+            and program.mixed
+            and not number_form
+            and user_input.get("delete") is not True
+            and user_input.get("level") == TEMPERATURE_CHOICE
+        ):
+            # P06.5: on to the temperature of this point, keeping the time.
+            time = user_input.get("time")
+            if isinstance(time, str) and _TIME.fullmatch(time):
+                self._sp_number_entry = number_form = True
+                suggested, user_input = {"time": time}, None
+            else:
+                errors["time"] = "switch_program_time"
+                user_input = None
         if user_input is not None:
             others = [
                 point for position, point in enumerate(points) if position != index
@@ -768,13 +808,13 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             else:
                 time = user_input.get("time")
                 match = _TIME.fullmatch(time) if isinstance(time, str) else None
-                level = self._sp_entered_level(program, user_input)
+                level = self._sp_entered_level(program, user_input, number=number_form)
                 if match is None:
                     errors["time"] = "switch_program_time"
                 elif level is None or value_issue(level, program) is not None:
                     if program.aircon is not None:
                         errors["base"] = "switch_program_aircon_setting"
-                    elif program.numeric:
+                    elif number_form:
                         errors["value"] = "switch_program_value"
                     else:
                         errors["level"] = "switch_program_level"
@@ -809,19 +849,29 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                     program.aircon, original, await self._sp_aircon_labels()
                 )
             )
-        elif program.numeric:
+        elif number_form:
             fields.update(self._sp_number_fields(program, original))
         else:
+            level_options = [
+                SelectOptionDict(value=level, label=levels.get(level, level))
+                for level in program.levels
+            ]
+            if program.mixed:
+                level_options.append(
+                    SelectOptionDict(
+                        value=TEMPERATURE_CHOICE,
+                        label=await self._sp_selector_text(
+                            "switch_program_value", "temperature"
+                        ),
+                    )
+                )
             level_selector = SelectSelector(
                 SelectSelectorConfig(
-                    options=[
-                        SelectOptionDict(value=level, label=levels.get(level, level))
-                        for level in program.levels
-                    ],
+                    options=level_options,
                     mode=SelectSelectorMode.DROPDOWN,
                 )
             )
-            if original is None:
+            if original is None or not is_level_key(original.level):
                 fields[vol.Required("level")] = level_selector
             else:
                 fields[vol.Required("level", default=original.level)] = level_selector
@@ -833,10 +883,10 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 "switch_program_point_aircon"
                 if program.aircon is not None
                 else "switch_program_point_value"
-                if program.numeric
+                if number_form
                 else "switch_program_point"
             ),
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=self.add_suggested_values_to_schema(schema, suggested),
             errors=errors,
             description_placeholders={
                 **self._sp_placeholders(choice),
@@ -973,9 +1023,19 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 fields[vol.Optional("fan")] = fan_selector
         return fields
 
+    async def _sp_selector_text(self, selector: str, option: str) -> str:
+        """One option text of a selector of this integration, in the
+        language of Home Assistant (the option key as fallback)."""
+        selectors = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        return selectors.get(
+            f"component.{DOMAIN}.selector.{selector}.options.{option}", option
+        )
+
     @staticmethod
     def _sp_range_placeholders(program: EditableProgram) -> dict[str, str]:
-        if not program.numeric:
+        if not program.numeric and not program.mixed:
             return {}
         return {
             "minimum": f"{program.minimum:g}",
@@ -1017,7 +1077,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
 
     @staticmethod
     def _sp_entered_level(
-        program: EditableProgram, user_input: dict[str, Any]
+        program: EditableProgram, user_input: dict[str, Any], *, number: bool = False
     ) -> str | None:
         """The setpoint text of the entered level or number, or ``None``.
 
@@ -1045,7 +1105,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             if isinstance(fan, str):
                 parts.append(fan)
             return canonical_setting(" ".join(parts))
-        if not program.numeric:
+        if not program.numeric and not number:
             level = user_input.get("level")
             return level if isinstance(level, str) else None
         if program.off_value is not None and user_input.get("off") is True:
@@ -1104,15 +1164,45 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         days, levels = await self._sp_labels()
         before: list[str] = []
         after: list[str] = []
+        # P06.5: "after" shows the week as it is written.
+        written, _merged = normalize_week(choice.program.path, self._sp_draft)
         for day in range(len(DAYS)):
             old = choice.program.day(day)
-            new = day_points(self._sp_draft, day)
+            new = day_points(written, day)
             if same_points(old, new):
                 continue
             label = days[_day_key(day)]
             before.append(f"**{label}:** {self._points_text(old, levels)}")
             after.append(f"**{label}:** {self._points_text(new, levels)}")
         return "\n\n".join(before), "\n\n".join(after)
+
+    async def _sp_save_notes(self, choice: ProgramChoice) -> str:
+        """P06.5: what saving changes beyond the draft, as text: points
+        merged, repeated points cleaned up, levels and temperatures mixed."""
+        _written, merged = normalize_week(choice.program.path, self._sp_draft)
+        notes = assess_switch_program(choice.resource).notes
+        tokens = [
+            *(["merged"] if merged else []),
+            *(
+                ["duplicates"]
+                if {"duplicate_switch_point", "duplicate_switch_point_same"}
+                & set(notes)
+                else []
+            ),
+            *(["mixed"] if choice.program.mixed else []),
+        ]
+        texts = [
+            (await self._sp_selector_text("switch_program_save_note", token)).replace(
+                "{count}", str(merged)
+            )
+            for token in tokens
+        ]
+        return "\n\n".join(f"- {text}" for text in texts)
+
+    async def async_step_switch_program_confirm_notes(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_switch_program_confirm(user_input)
 
     async def async_step_switch_program_confirm(
         self, user_input: dict[str, Any] | None = None
@@ -1157,14 +1247,19 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                         "before": before,
                     },
                 )
+        notes = await self._sp_save_notes(choice)
         return self.async_show_form(
-            step_id="switch_program_confirm",
+            # P06.5: with notes, the step that shows them before saving.
+            step_id="switch_program_confirm_notes"
+            if notes
+            else "switch_program_confirm",
             data_schema=vol.Schema({}),
             errors=errors,
             description_placeholders={
                 **self._sp_placeholders(choice),
                 "before": before,
                 "after": after,
+                **({"notes": notes} if notes else {}),
             },
             last_step=True,
         )

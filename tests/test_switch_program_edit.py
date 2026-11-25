@@ -133,7 +133,11 @@ def test_the_shown_program_carries_its_reported_limits_and_levels():
         (
             lambda week: (
                 *week,
-                *(SwitchPoint(0, minute, "eco") for minute in (0, 15, 30, 45, 60)),
+                # Alternating levels: the normalized week keeps them all.
+                *(
+                    SwitchPoint(0, minute, ("eco", "comfort2")[index % 2])
+                    for index, minute in enumerate((600, 615, 630, 645, 660, 675))
+                ),
             ),
             "too_many_per_day",
         ),
@@ -148,8 +152,11 @@ def test_each_rule_refuses_a_week(change, token):
 def test_the_limit_of_the_whole_week():
     shown = replace(program(), max_switch_points=14)
     assert week_issue(shown.points, shown) is None
-    more = (*shown.points, SwitchPoint(0, 600, "eco"))
+    more = (*shown.points, SwitchPoint(0, 600, "eco"), SwitchPoint(0, 705, "comfort2"))
     assert week_issue(more, shown) == "too_many_in_all"
+    # P06.5: a point with the value of the one before is merged, not counted.
+    redundant = (*shown.points, SwitchPoint(0, 600, "comfort2"))
+    assert week_issue(redundant, shown) is None
 
 
 @pytest.mark.parametrize("minute", [0, 1425])
@@ -166,11 +173,20 @@ def test_copying_a_day_replaces_the_targets_and_keeps_the_limit():
     assert [p.minute for p in week if p.day == 2] == [390, 1320]
     assert week_issue(week, shown) is None
     # Copying a fuller day over the week can break the total limit.
-    tight = replace(shown, max_switch_points=15)
+    tight = replace(shown, max_switch_points=16)
+    # Alternating levels: the normalized week keeps every point.
     fuller = replace_day(
         shown.points,
         0,
-        [SwitchPoint(0, minute, "eco") for minute in (0, 300, 600)],
+        [
+            SwitchPoint(0, minute, level)
+            for minute, level in (
+                (0, "comfort2"),
+                (300, "eco"),
+                (600, "comfort2"),
+                (900, "eco"),
+            )
+        ],
     )
     assert week_issue(fuller, tight) is None
     assert week_issue(copy_day(fuller, 0, [1]), tight) == "too_many_in_all"

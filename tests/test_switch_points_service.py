@@ -167,9 +167,14 @@ async def test_empty_list_is_refused(gateway):
             "levels",
         ),
         (
+            # Alternating levels: the normalized week keeps all eight.
             [
-                {"day": "mo", "time": f"{hour:02d}:00", "level": "eco"}
-                for hour in range(7)
+                {
+                    "day": "mo",
+                    "time": f"{hour:02d}:00",
+                    "level": ("comfort2", "eco")[hour % 2],
+                }
+                for hour in range(8)
             ],
             "switch_points_too_many_per_day",
             "per_day",
@@ -213,7 +218,11 @@ async def test_a_level_the_circuit_does_not_list_is_refused(gateway):
 async def test_too_many_in_all_is_refused(gateway):
     gateway.change(PROGRAM_A, maxNbOfSwitchPoints=14)
     gateway.refresh()
-    points = [*WEEK, {"day": "mo", "time": "12:00", "level": "eco"}]
+    points = [
+        *WEEK,
+        {"day": "mo", "time": "12:00", "level": "eco"},
+        {"day": "mo", "time": "14:00", "level": "comfort2"},
+    ]
     with pytest.raises(ServiceValidationError) as err:
         await run(gateway, switch_points=points)
     assert err.value.translation_key == "switch_points_too_many_in_all"

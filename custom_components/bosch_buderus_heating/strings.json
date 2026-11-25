@@ -468,6 +468,10 @@
         "title": "Save schedule",
         "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
       },
+      "switch_program_confirm_notes": {
+        "title": "Save schedule",
+        "description": "**{program}**\n\n**Before:**\n\n{before}\n\n**After:**\n\n{after}\n\n**When saving:**\n\n{notes}\n\nThe whole week is sent once and then read back. Note the previous switch points in case you want to set them back."
+      },
       "controls": {
         "title": "Select appliance",
         "data": {
@@ -1092,6 +1096,7 @@
       "switch_program_unused": "The heating system does not use this schedule at the moment. Nothing was sent.",
       "switch_program_paused": "Writing to the heating system is paused for a few minutes after repeated failed readings. Nothing was sent. Try again later.",
       "switch_program_mode": "The schedule is no longer a level program, or its program type could not be read. Nothing was sent. Reopen the schedule.",
+      "switch_program_mode_changed": "The program type of the heating circuit has changed in the meantime. Nothing was sent. Reopen the schedule.",
       "switch_program_failed": "The schedule could not be changed. Check the connection and reopen the schedule.",
       "controls_invalid": "An input is invalid or the displayed values have changed. Check your inputs or reload the values. Nothing was written.",
       "controls_changed": "A setting has changed or is no longer available. Previously confirmed changes remain applied. Reload the values before trying again.",
@@ -2022,6 +2027,13 @@
         "program_over_limit": "the program holds more switch points than a change keeps to"
       }
     },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Switch points with the same value as the one before are merged: {count}.",
+        "duplicates": "Switch points repeated at the same time are cleaned up; the later entry is kept.",
+        "mixed": "This schedule mixes temperature levels and temperatures."
+      }
+    },
     "local_method": {
       "options": {
         "label": "Device label (recommended)",
@@ -2073,7 +2085,8 @@
     "switch_program_value": {
       "options": {
         "off": "Off",
-        "decimal_sign": "."
+        "decimal_sign": ".",
+        "temperature": "Temperature …"
       }
     },
     "rrc_dhw_level": {
@@ -4315,7 +4328,7 @@
   "services": {
     "set_switch_points": {
       "name": "Set the switch points of a time program",
-      "description": "Sets the switch points of one or more weekly time programs of the heating system, read fresh and checked against the limits the system reports. Each program is sent once and read back; nothing is repeated automatically.",
+      "description": "Sets the switch points of one or more weekly time programs of the heating system, read fresh and checked against the limits the system reports. Each program is sent once and read back; nothing is repeated automatically. A heating or hot water week is written without repeated values: a switch point with the same value as the one before is merged, and the answer names the number of merged points (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Mode",

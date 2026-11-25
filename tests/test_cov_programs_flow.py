@@ -222,9 +222,10 @@ async def test_copying_a_day_beyond_the_total_limit_is_refused(hass, environment
     )
     await open_program(flow)
     await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
-    for minute in ("09:00", "10:00"):
+    # Alternating levels: the normalized week keeps every point (P06.5).
+    for minute, level in (("09:00", "eco"), ("10:00", "comfort2")):
         await flow.async_step_switch_program_day({"point": "add"})
-        await flow.async_step_switch_program_point({"time": minute, "level": "eco"})
+        await flow.async_step_switch_program_point({"time": minute, "level": level})
     await flow.async_step_switch_program_day({"point": "done"})
     before = flow._sp_draft
     await flow.async_step_switch_program_week({"action": "copy", "day": "mo"})

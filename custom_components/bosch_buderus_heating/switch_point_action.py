@@ -10,6 +10,10 @@ fresh reading of the program; the write reads it once more right before the
 single PUT and refuses when it changed in between. Nothing is retried; an
 automation that repeats a call does so on its own account.
 
+A heating or hot water week is written normalized, like the app (P06.5):
+the response lists the written week and, when points were merged, their
+number as ``merged_switch_points``.
+
 Several targets are handled one after the other. A target that fails does
 not undo another one that succeeded; the first failure is reported after all
 targets were handled.
@@ -50,6 +54,7 @@ from .switch_program_edit import (
     EditableProgram,
     edit_issue,
     editable_program,
+    normalize_week,
     replace_day,
     same_week,
     setpoint_text,
@@ -217,13 +222,15 @@ def _points(
     return sorted_points(result)
 
 
-def _value_error(program: EditableProgram) -> ServiceValidationError:
+def _value_error(
+    program: EditableProgram, issue: str | None = None
+) -> ServiceValidationError:
     if program.aircon is not None:
         return _error(
             "switch_points_aircon_setting_not_allowed",
             {"settings": describe(program.aircon)},
         )
-    if program.numeric:
+    if program.numeric or (program.mixed and issue != "level_not_allowed"):
         return _error(
             "switch_points_value_not_allowed",
             {
@@ -240,7 +247,7 @@ def _value_error(program: EditableProgram) -> ServiceValidationError:
 def _week_error(issue: str, program: EditableProgram) -> ServiceValidationError:
     key = _WEEK_ERRORS.get(issue, "switch_points_invalid")
     if key in ("switch_points_level_not_allowed", "switch_points_value_not_allowed"):
-        return _value_error(program)
+        return _value_error(program, issue)
     return _error(
         key,
         {
@@ -316,7 +323,10 @@ async def _async_set_one(entity: Any, data: Mapping[str, Any]) -> dict[str, Any]
         ) is not None:
             # The second: with the points the week gains when written.
             raise _week_error(reason, program)
-        outcome["switch_points"] = _week_response(week)
+        written, merged = normalize_week(program.path, week)
+        outcome["switch_points"] = _week_response(written)
+        if merged:
+            outcome["merged_switch_points"] = merged
         if validate_only:
             outcome["result"] = "validated"
             return None
@@ -362,6 +372,8 @@ async def _async_set_one(entity: Any, data: Mapping[str, Any]) -> dict[str, Any]
         "previous": outcome.get("previous", {}),
         "switch_points": outcome.get("switch_points", {}),
     }
+    if "merged_switch_points" in outcome:
+        response["merged_switch_points"] = outcome["merged_switch_points"]
     if confirmed is not None:
         response["switch_points"] = _week_response(
             sorted_points(assess_switch_program(confirmed).points)
