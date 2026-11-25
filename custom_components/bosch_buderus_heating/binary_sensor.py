@@ -327,10 +327,8 @@ class BoschBuderusCircuitHolidayBinarySensor(
         super().__init__(coordinator)
         self.circuit = circuit
         self._root = circuit_root(circuit)
-        self._attr_unique_id = (
-            f"{coordinator.gateway.gateway_id}:{self._root.strip('/').replace('/', ':')}"
-            ":holiday_active"
-        )
+        key = self._root.strip("/").replace("/", ":")
+        self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{key}:holiday_active"
         self._attr_name = grouped_entity_name(
             coordinator,
             self._root,
