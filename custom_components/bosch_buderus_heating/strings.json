@@ -2228,6 +2228,9 @@
       "rrc_temperature_offset": {
         "name": "Temperature offset"
       },
+      "rrc_controller_temperature_offset": {
+        "name": "Controller temperature offset"
+      },
       "rrc_extra_dhw_duration": {
         "name": "Extra hot water duration"
       },

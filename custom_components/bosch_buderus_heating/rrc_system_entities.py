@@ -28,6 +28,7 @@ from homeassistant.components.binary_sensor import (
     BinarySensorEntity,
     BinarySensorEntityDescription,
 )
+from homeassistant.components.number import NumberMode
 from homeassistant.components.sensor import (
     SensorDeviceClass,
     SensorEntity,
@@ -45,10 +46,12 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import rrc_energy_statistics, rrc_service_values
+from . import rrc_contracts, rrc_energy_statistics, rrc_service_values
 from .control import track_rrc_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
+from .number import BoschBuderusNumber, BoschBuderusNumberEntityDescription
+from .number_temperature import temperature_device_class
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_system import (
@@ -62,11 +65,16 @@ from .rrc_contract_system import (
     LOCKING_ERROR,
     MAINTENANCE_REQUEST,
     REFILL_NEEDED,
+    SYSTEM_OFFSET,
+    SYSTEM_OFFSET_POLICY,
     SYSTEM_PRESSURE,
     UPDATE_STATE,
 )
 from .rrc_platforms import Tracker
+from .sensor import _semantic_key
+from .unit_contracts import TEMPERATURE_UNITS
 from .write_policies import ControlContext
+from .writes import assess_control
 
 if TYPE_CHECKING:
     from homeassistant.components.binary_sensor.const import BinarySensorDeviceClass
@@ -663,6 +671,65 @@ def _track_problems(
     )
 
 
+def build_offset_numbers(
+    resources: Mapping[str, Resource], context: ControlContext
+) -> tuple[BoschBuderusNumberEntityDescription, ...]:
+    """P12.5: the controller's temperature offset, only while the controller
+    reports it writable with limits in °C or K (S3); disabled by default."""
+    resource = resources.get(SYSTEM_OFFSET)
+    if resource is None:
+        return ()
+    assessment = assess_control(resource, context)
+    minimum, maximum = resource.metadata.minimum, resource.metadata.maximum
+    if (
+        assessment.policy is not SYSTEM_OFFSET_POLICY
+        or not assessment.eligible
+        or minimum is None
+        or maximum is None
+    ):
+        return ()
+    unit = TEMPERATURE_UNITS.get(resource.metadata.unit or "")
+    return (
+        BoschBuderusNumberEntityDescription(
+            key=_semantic_key(SYSTEM_OFFSET, None),
+            name=rrc_contracts.name(SYSTEM_OFFSET, "de"),
+            resource_path=SYSTEM_OFFSET,
+            write_policy=SYSTEM_OFFSET_POLICY,
+            native_min_value=minimum,
+            native_max_value=maximum,
+            native_step=assessment.ui_step,
+            native_unit_of_measurement=unit,
+            # An offset is a temperature difference, never an absolute one.
+            device_class=temperature_device_class(unit, delta=True),
+            mode=NumberMode.BOX,
+            icon=rrc_contracts.icon(SYSTEM_OFFSET),
+            entity_category=EntityCategory.CONFIG,
+            translation_key=rrc_contracts.entity_key(
+                SYSTEM_OFFSET, Platform.NUMBER.value
+            ),
+            entity_registry_enabled_default=SYSTEM_OFFSET_POLICY.enabled_by_default,
+        ),
+    )
+
+
+def _track_numbers(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    track_rrc_entities(
+        entry,
+        coordinator,
+        async_add_entities,
+        build_offset_numbers,
+        BoschBuderusNumber,
+    )
+
+
 TRACKERS: Mapping[Platform, Tracker] = MappingProxyType(
-    {Platform.SENSOR: _track_sensors, Platform.BINARY_SENSOR: _track_problems}
+    {
+        Platform.SENSOR: _track_sensors,
+        Platform.BINARY_SENSOR: _track_problems,
+        Platform.NUMBER: _track_numbers,
+    }
 )

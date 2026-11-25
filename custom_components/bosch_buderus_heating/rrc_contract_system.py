@@ -3,8 +3,17 @@
 Owned by work package W5. Empty tables change nothing; see
 ``docs/dev/rrc-packages.md`` for what each table does.
 
-The system values are read only; nothing here is written (S9). The
-entities of these paths live in ``rrc_system_entities``; the generic sensor
+The system values are read only; nothing here is written (S9), with one
+exception: the controller's temperature offset
+(``/system/sensors/temperatures/offset``, P12.5) is a number, a configuration
+entity disabled by default, only while the controller reports it writable
+with limits in °C or K. Limits and step come from the metadata, a value off
+the step is refused unsent, and a write is read fresh first, sent once and
+read back. Its reading stays a disabled diagnostic sensor with the same ID.
+The offset of a radio device (``rrc_contract_devices``) is another path
+with another name; both may exist side by side.
+
+The entities of these paths live in ``rrc_system_entities``; the generic sensor
 of such a path stays a disabled diagnostic one (``read_only_mirrors``), so
 an existing entity keeps its ID and nothing shows twice. The energy history
 is no discovered resource at all: ``rrc_energy_statistics`` reads it with
@@ -34,6 +43,8 @@ from . import rrc_service_values
 from .pointt import Resource
 from .poll_group import PollGroup
 from .rrc_contract_base import RrcContract
+from .unit_contracts import TEMPERATURE_UNITS
+from .write_policies import NumberWritePolicy
 
 APPLIANCE: Final = "/system/appliance"
 DISPLAY_CODE: Final = f"{APPLIANCE}/displayCode"
@@ -50,6 +61,25 @@ INDOOR_BOARD: Final = "/system/sensors/temperatures/indoorPCB"
 UPDATE_STATE: Final = "/gateway/update/state"
 REFILL_NEEDED: Final = "/heatSources/refillNeeded"
 HEAT_SOURCE_ENABLED: Final = "/heatSources/enabled"
+SYSTEM_OFFSET: Final = "/system/sensors/temperatures/offset"
+SYSTEM_OFFSET_PATTERN: Final = rf"^{SYSTEM_OFFSET}$"
+
+# P12.5: a temperature difference, so °C and K count alike (the unit "K"
+# of the policy keeps the absolute plausibility check of °C away from it).
+# Limits and step from the metadata only (S3, S4); the number is built in
+# ``rrc_system_entities``.
+SYSTEM_OFFSET_POLICY: Final = NumberWritePolicy(
+    SYSTEM_OFFSET_PATTERN,
+    "K",
+    0.5,
+    enabled_by_default=False,
+    strict_grid=True,
+    create_entity=False,
+    accepted_units=frozenset(
+        unit for unit, native in TEMPERATURE_UNITS.items() if native in {"°C", "K"}
+    ),
+    plausible_range=(-30.0, 30.0),
+)
 
 # The paths that get an entity of their own in ``rrc_system_entities``.
 OWN_ENTITY_PATHS: Final = (
@@ -89,6 +119,7 @@ def _diagnostics(resources: Mapping[str, Resource]) -> Mapping[str, object]:
 
 CONTRACT = RrcContract(
     name="system",
+    number_policies=(SYSTEM_OFFSET_POLICY,),
     poll_groups=MappingProxyType(
         {
             # The pressure like every other measurement (at least 60 s), the
@@ -110,7 +141,26 @@ CONTRACT = RrcContract(
             r"|smartGridMode)": PollGroup.FAST,
         }
     ),
-    read_only_mirrors=OWN_ENTITY_PATHS,
+    read_only_mirrors=(*OWN_ENTITY_PATHS, SYSTEM_OFFSET_PATTERN),
+    names=MappingProxyType(
+        {
+            SYSTEM_OFFSET_PATTERN: (
+                "Temperatur-Offset des Reglers",
+                "Controller temperature offset",
+            )
+        }
+    ),
+    entity_keys=MappingProxyType(
+        {
+            SYSTEM_OFFSET_PATTERN: MappingProxyType(
+                {"number": "rrc_controller_temperature_offset"}
+            )
+        }
+    ),
+    categories=MappingProxyType({SYSTEM_OFFSET_PATTERN: "config"}),
+    # The reading stays disabled, with or without the number.
+    default_enabled=MappingProxyType({SYSTEM_OFFSET_PATTERN: False}),
+    icons=MappingProxyType({SYSTEM_OFFSET_PATTERN: "mdi:thermometer-plus"}),
     optional_children=MappingProxyType(
         {
             r"^/heatSources$": ("refillNeeded", "enabled"),

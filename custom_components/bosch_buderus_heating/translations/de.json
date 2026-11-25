@@ -2228,6 +2228,9 @@
       "rrc_temperature_offset": {
         "name": "Temperatur-Offset"
       },
+      "rrc_controller_temperature_offset": {
+        "name": "Temperatur-Offset des Reglers"
+      },
       "rrc_extra_dhw_duration": {
         "name": "Dauer Extra-Warmwasser"
       },
