@@ -44,6 +44,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ResourceForbidden,
     ServiceUnavailable,
     SourceStopped,
+    WriteRefused,
 )
 from custom_components.bosch_buderus_heating.writes import (
     ContractRejected,
@@ -313,8 +314,11 @@ async def test_unavailable_setting_gives_no_control(hass, flag):
 async def test_rejected_put_is_not_sent_again(hass):
     coordinator, unit, sleeps = await make_coordinator(hass)
     unit.put_error = ResourceForbidden("/airConditioning/fanSpeed", 403)
-    with pytest.raises(ResourceForbidden):
+    # P03.3: a client error refuses the change; the cause stays attached.
+    with pytest.raises(WriteRefused) as refused:
         await coordinator.async_write(FAN_SPEED, "high", FAN_SPEED_POLICY)
+    assert refused.value.status == 403
+    assert isinstance(refused.value.__cause__, ResourceForbidden)
     assert unit.puts == [(FAN_SPEED, "high")]
     assert sleeps.delays == []
     assert coordinator.value(FAN_SPEED) == "auto"
