@@ -197,6 +197,9 @@ class ProgramChoice:
     # P06.4: a program shown in a form that is not changed here (the reason
     # as a token); it is listed with the week and the reason only.
     read_only: str | None = None
+    # P07.4: resets the program to the device's default program (RRC hot
+    # water); True when it changed, False when it stayed as it was.
+    reset: Callable[[], Awaitable[bool]] | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -662,6 +665,9 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 ),
                 None,
             )
+            if action == "reset" and choice.reset is not None:
+                # P07.4: only after its own confirmation.
+                return await self.async_step_switch_program_reset_rrc_dhw()
             if action == "review":
                 if same_week(
                     choice.program.path, self._sp_draft, choice.program.points
@@ -716,7 +722,10 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                     vol.Optional("week_view"): view,
                     vol.Required("action"): SelectSelector(
                         SelectSelectorConfig(
-                            options=list(_ACTIONS),
+                            options=[
+                                *_ACTIONS,
+                                *(("reset",) if choice.reset is not None else ()),
+                            ],
                             translation_key="switch_program_action",
                             mode=SelectSelectorMode.LIST,
                         )
@@ -908,6 +917,55 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_switch_program_week(user_input)
+
+    async def async_step_switch_program_reset_rrc_dhw(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.4: reset the RRC hot water week to the controller's default
+        program after an explicit confirmation; a draft is discarded."""
+        choice = self._sp_current()
+        if choice is None or choice.reset is None:
+            return self.async_abort(reason="switch_program_changed")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("confirm") is not True:
+                errors["confirm"] = "switch_program_reset_confirm_required"
+            else:
+                try:
+                    changed = await choice.reset()
+                except RateLimited:
+                    errors["base"] = "write_rate_limited"
+                except AuthenticationError:
+                    errors["base"] = "write_authentication_failed"
+                except WriteValidationError as err:
+                    errors["base"] = _refusal_error(err)
+                except WriteNotConfirmed:
+                    errors["base"] = "rrc_not_confirmed"
+                except WriteBusy:
+                    errors["base"] = "write_busy"
+                except WriteRefused, UnexpectedHttpStatus:
+                    errors["base"] = "switch_program_rejected"
+                except PointTError:
+                    errors["base"] = "switch_program_failed"
+                else:
+                    self._sp_choice = None
+                    self._sp_draft = ()
+                    return await self.async_return_to_menu(
+                        "init",
+                        "rrc_dhw_program_reset"
+                        if changed
+                        else "rrc_dhw_program_unchanged",
+                        {"program": markdown_literal(choice.label)},
+                    )
+        return self.async_show_form(
+            step_id="switch_program_reset_rrc_dhw",
+            data_schema=vol.Schema(
+                {vol.Required("confirm", default=False): BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders={"program": markdown_literal(choice.label)},
+            last_step=True,
+        )
 
     async def async_step_switch_program_week_aircon_inactive(
         self, user_input: dict[str, Any] | None = None

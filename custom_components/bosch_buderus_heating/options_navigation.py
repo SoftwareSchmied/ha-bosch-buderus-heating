@@ -67,6 +67,8 @@ RESULT_REASONS: Final = frozenset(
         "rescan_planned",
         "rescan_running",
         "rescan_unavailable",
+        "rrc_dhw_program_reset",
+        "rrc_dhw_program_unchanged",
         "rrc_program_saved",
         "rrc_schedule_saved",
         "switch_program_saved",

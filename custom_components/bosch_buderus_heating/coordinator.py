@@ -175,7 +175,7 @@ from .rrc import (
 )
 from .rrc_contract_zone import FOLLOW_UP_DELAY, follow_up_paths
 from .rrc_contracts import contract_for
-from .rrc_dhw_program import RrcDhwProgramService, week_shows
+from .rrc_dhw_program import RrcDhwProgramService, reset_shows, week_shows
 from .rrc_events import LIST_PATHS as EVENT_LIST_PATHS
 from .rrc_programs import (
     WEEK,
@@ -2074,6 +2074,32 @@ class BoschBuderusDataUpdateCoordinator(
             ),
             late_check=week_shows(expected.path, points),
         )
+
+    async def async_reset_rrc_dhw_program(self, expected: Resource) -> bool:
+        """P07.4: reset the hot water week of an RRC controller to its default
+        program once; True when the week changed, False when it stayed as it
+        was (probably the default already). See ``RrcDhwProgramService.reset``.
+        """
+        service = RrcDhwProgramService(
+            self.client,
+            sleep=self._rrc_program_service.sleep,
+            delays=self._rrc_program_service.delays,
+        )
+        changed: list[bool] = []
+
+        async def operation() -> tuple[Resource, ...]:
+            readings, was_changed = await service.reset(
+                self.gateway.gateway_id,
+                expected,
+                on_sent=lambda: self.note_rrc_write_sent(expected.path),
+            )
+            changed.append(was_changed)
+            return readings
+
+        await self.async_run_rrc_operation(
+            expected.path, operation, late_check=reset_shows(expected)
+        )
+        return not changed or changed[0]
 
     async def async_write_program_name(self, expected: Resource, text: str) -> None:
         """TP-05: write the name of a weekly program (P06.8: or of a
