@@ -365,6 +365,7 @@ async def test_the_own_k40_keeps_state_and_previous_attributes(
         ],
         "components_source": "cloud",
         "components_table_version": table.table_version,
+        "heat_pump_type": "air_water",
     }
     check_contract(attributes)
     # The own K40 is no hybrid system (M17, M19).
@@ -1081,3 +1082,47 @@ async def test_a_k40_entry_starts_without_a_component_table(
     assert attributes["components"] == []
     assert attributes["components_table_version"] is None
     assert attributes["plant_kind"] == "heat_pump"
+
+
+# ------------------------------------------------- the reported heat pump type
+
+
+@pytest.mark.parametrize(
+    ("values", "expected"),
+    [
+        ({"/heatSources/hs1/heatPumpType": "exhaustAir_water"}, "exhaust_air_water"),
+        ({"/heatSources/hs1/heatPumpType": "air_water"}, "air_water"),
+        ({"/heatSources/hs1/heatPumpType": "liquid_water"}, "brine_water"),
+        ({"/heatSources/hs1/heatPumpType": "water_water"}, "water_water"),
+        # Two heat pumps that report different types: none.
+        (
+            {
+                "/heatSources/hs1/heatPumpType": "air_water",
+                "/heatSources/hs2/heatPumpType": "liquid_water",
+            },
+            None,
+        ),
+        ({"/heatSources/hs1/heatPumpType": "unknown_water"}, None),
+        ({}, None),
+    ],
+)
+async def test_the_reported_heat_pump_type(
+    hass: HomeAssistant, values: dict[str, str], expected: str | None
+) -> None:
+    """A-05: the heat pump type tells an exhaust air unit apart; the kind of
+    heat source stays air."""
+    case = _own_k40()
+    case["values"].pop("/heatSources/hs1/heatPumpType")
+    case["values"].update(values)
+    coordinator = _coordinator(hass, case)
+    await _start(hass, coordinator)
+    entity = await _sensor(hass, coordinator)
+    assert entity is not None
+    attributes = _attributes(_state(hass, entity))
+    assert attributes["heat_pump_type"] == expected
+    assert attributes["contract_version"] == 1
+    # The kind of heat source is unchanged code (this case has no evidence
+    # readings for it).
+    assert attributes["heat_source_type"] == classify(coordinator).kind
+    check_contract(attributes)
+    await coordinator.async_shutdown()

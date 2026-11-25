@@ -382,6 +382,10 @@ list, for example an iCom heat pump, gets the sensor too, with the name of
 the component at the heat generator's place as its state. The attributes are
 a versioned interface for cards, see
 [interface for cards (contract 1)](entities.md#interface-for-cards-contract-1).
+Since 0.9.3 the attribute `heat_pump_type` names the heat pump type the
+heat sources report (`air_water`, `exhaust_air_water`, `brine_water` or
+`water_water`), so an exhaust air heat pump is told apart from an outdoor
+air unit; `heat_source_type` stays `air` for both.
 
 ### Targeted reads
 
@@ -693,7 +697,11 @@ in ihrer Liste, zum Beispiel eine iCom-Wärmepumpe, erhält den Sensor ebenfalls
 mit dem Namen der Komponente am Platz des Wärmeerzeugers als Zustand. Die
 Attribute sind eine versionierte Schnittstelle für Karten, siehe
 [Interface for cards (contract 1)](entities.md#interface-for-cards-contract-1)
-(englisch).
+(englisch). Seit 0.9.3 nennt das Attribut `heat_pump_type` den gemeldeten
+Wärmepumpentyp (`air_water`, `exhaust_air_water`, `brine_water` oder
+`water_water`), sodass eine Abluft-Wärmepumpe von einer
+Außenluft-Wärmepumpe unterscheidbar ist; `heat_source_type` bleibt für beide
+`air`.
 
 ### Gezieltes Lesen
 

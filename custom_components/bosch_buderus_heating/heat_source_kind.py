@@ -18,6 +18,7 @@ reported type; no reading proves it so far.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from contextlib import suppress
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Final
@@ -46,6 +47,19 @@ _REPORTED: Final = {
     "brine_water": BRINE,
     "water_water": WATER,
 }
+# The heat pump type the heat generator sensor names (``heat_pump_type``),
+# by its letters without case: an exhaust air unit is told apart from an
+# outdoor air unit, a liquid source is shown as brine.
+_HEAT_PUMP_TYPES: Final = {
+    "airwater": "air_water",
+    "exhaustairwater": "exhaust_air_water",
+    "exhaustair": "exhaust_air_water",
+    "liquidwater": "brine_water",
+    "brinewater": "brine_water",
+    "waterwater": "water_water",
+}
+HEAT_PUMP_TYPES: Final = frozenset(_HEAT_PUMP_TYPES.values())
+_NOT_LETTER: Final = re.compile(r"[^a-z0-9]")
 DEFROST_SIGNAL: Final = "/signals/HYBMAN.CAN.DefrostActive"
 DEFROST_FLAG: Final = re.compile(r"/heatSources/hs\d+/defrostActive")
 AIR_INLET: Final = "/heatSources/sensors/evaporatorTemp_tl2"
@@ -120,6 +134,19 @@ def classify(coordinator: BoschBuderusDataUpdateCoordinator) -> SourceKind:
     if brine and not air:
         return SourceKind(BRINE, tuple(brine))
     return SourceKind(None, tuple((*air, *brine)))
+
+
+def heat_pump_type(reported: Iterable[object]) -> str | None:
+    """The one heat pump type the heat sources report: ``air_water``,
+    ``exhaust_air_water``, ``brine_water`` or ``water_water``; ``None`` for
+    none known here or for two types that differ."""
+    types = {
+        known
+        for value in reported
+        if isinstance(value, str)
+        and (known := _HEAT_PUMP_TYPES.get(_NOT_LETTER.sub("", value.casefold())))
+    }
+    return next(iter(types)) if len(types) == 1 else None
 
 
 def evidence_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:

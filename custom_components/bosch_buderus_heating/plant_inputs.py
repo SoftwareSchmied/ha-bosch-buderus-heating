@@ -1205,6 +1205,15 @@ def current_plant(coordinator: object) -> PlantResult | None:
     return tracker.safe_current()
 
 
+def current_inputs(coordinator: object) -> PlantInputs | None:
+    """The inputs of the current plant result (current or stored readings);
+    ``None`` while unknown."""
+    tracker = existing_tracker(coordinator)
+    if tracker is None or not tracker.loaded or tracker.safe_current() is None:
+        return None
+    return tracker._inputs
+
+
 def components(coordinator: object) -> ShownComponents | None:
     """The components shown for a gateway and their source."""
     tracker = existing_tracker(coordinator)

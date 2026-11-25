@@ -222,7 +222,10 @@ as "behave as before".
   (at most 32: place, place number, type number, type name, role, basis and
   product name, without the gateway's own rows, rows without a valid type,
   versions and serial numbers), `components_source` and
-  `components_table_version`.
+  `components_table_version`. Added within contract 1 (new keys need no
+  new version): `heat_pump_type`, the reported heat pump type
+  (`air_water`, `exhaust_air_water`, `brine_water`, `water_water` or
+  `null`), taken from the plant model's inputs.
 - `stored` stays in the diagnostics and is never part of
   `plant_kind_evidence`, so a restart does not change the attribute.
   `components` is not recorded in the history. The restore data keep the
