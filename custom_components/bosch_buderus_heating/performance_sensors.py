@@ -58,6 +58,8 @@ from .performance import (
 )
 from .performance_history import (
     COUNTERS,
+    HEAT_PUMP_RECORDINGS,
+    HEAT_PUMP_RECORDINGS_ONLY,
     PerformanceHistory,
     Period,
     PeriodResult,
@@ -65,6 +67,7 @@ from .performance_history import (
     source_text,
 )
 from .performance_note import little_heat_attributes
+from .recordings.gating import heat_pump_source_basis
 from .writes import context_of
 
 if TYPE_CHECKING:
@@ -369,8 +372,10 @@ class PerformanceFactorSensor(
         )
         self._attr_entity_registry_enabled_default = (period, mode) in ENABLED_FACTORS
         self._result: PeriodResult | None = None
-        # The path of the heat pump's own counters while they are the basis.
+        # The path of the heat pump's own counters (or its heat source, for
+        # its own recordings) while they are the basis, and which basis.
         self._heat_pump_path: str | None = None
+        self._basis: str | None = None
 
     @property
     def available(self) -> bool:
@@ -419,13 +424,20 @@ class PerformanceFactorSensor(
         """Heat of a burner is not covered by the heat pump's electricity."""
         return burner_share(self.coordinator, self.resource_path)
 
-    def _heat_pump_basis(self) -> str | None:
-        """The path of the heat pump's own counters when the gateway's heat
-        includes a boiler's and the heat pump reports counters of its own."""
+    def _heat_pump_basis(self) -> tuple[str, str] | None:
+        """The basis of the heat pump's own values when the gateway's heat
+        includes a boiler's: its own counters (their path), else (P15.1) its
+        own recordings of heat and compressor (its heat source's path), for a
+        hybrid system whose heat pump reports no counters."""
         if not self._burner_share():
             return None
         found = heat_pump_lifetime(self.coordinator, self._mode)
-        return found[1] if found is not None else None
+        if found is not None:
+            return found[1], HEAT_PUMP_COUNTERS
+        source = self._engine.heat_pump_recordings(self._mode)
+        if source is not None:
+            return f"/heatSources/{source}", HEAT_PUMP_RECORDINGS
+        return None
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
@@ -442,8 +454,12 @@ class PerformanceFactorSensor(
                 if self._period not in (Period.TODAY, Period.SINCE_COMMISSIONING) and (
                     not self._engine.history_read
                 ):
-                    return {"basis": HEAT_PUMP_COUNTERS, "reason": HISTORY_LOADING}
-                return {"basis": HEAT_PUMP_COUNTERS}
+                    return {"basis": self._basis, "reason": HISTORY_LOADING}
+                if self._basis == HEAT_PUMP_RECORDINGS:
+                    # No counters: no value since commissioning, today only
+                    # from the hours recorded so far.
+                    return {"basis": self._basis, "reason": HEAT_PUMP_RECORDINGS_ONLY}
+                return {"basis": self._basis}
             if self._burner_share():
                 return {"reason": BURNER_SHARE}
             if self._period not in (Period.TODAY, Period.SINCE_COMMISSIONING) and (
@@ -473,7 +489,7 @@ class PerformanceFactorSensor(
         attributes["derived_from"] = self._derived_from(result)
         partial = False
         if basis:
-            attributes["basis"] = HEAT_PUMP_COUNTERS
+            attributes["basis"] = self._basis
             coverage = self._coverage()
             if coverage is not None:
                 attributes["coverage_percent"] = coverage
@@ -531,7 +547,8 @@ class PerformanceFactorSensor(
 
     def _refresh(self) -> None:
         self._sync_once()
-        self._heat_pump_path = self._heat_pump_basis()
+        found = self._heat_pump_basis()
+        self._heat_pump_path, self._basis = found if found is not None else (None, None)
         self._result = self._engine.value(self._period, self._engine_mode)
 
     def _sync_once(self) -> None:
@@ -594,7 +611,22 @@ def _candidates(
             and burner_share(coordinator, COLLECTIONS[mode])
         )
     ]
-    if modes and (engine := engine_for(coordinator)) is not None:
+    engine = (
+        engine_for(coordinator)
+        if modes or heat_pump_source_basis(coordinator) == "plant_kind"
+        else None
+    )
+    if engine is not None:
+        # P15.1: a hybrid system's heat pump without counters of its own,
+        # once its own recordings of the mode have answered.
+        modes.extend(
+            mode
+            for mode in MODES
+            if mode not in modes
+            and burner_share(coordinator, COLLECTIONS[mode])
+            and engine.heat_pump_recordings(mode) is not None
+        )
+    if modes and engine is not None:
         found.extend(
             (
                 f"factor:{mode}:{period.value}",
