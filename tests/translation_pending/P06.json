@@ -1,7 +1,22 @@
 {
   "package": "P06",
   "keys": [
-    "entity.select.active_switch_program.state.hp_optimized"
+    "entity.select.active_switch_program.state.hp_optimized",
+    "options.step.switch_program_week_read_only.title",
+    "options.step.switch_program_week_read_only.description",
+    "options.step.switch_program_week_read_only.data.week_view",
+    "selector.switch_program_list.options.read_only",
+    "selector.switch_program_read_only_reason.options.program_limits_missing",
+    "selector.switch_program_read_only_reason.options.point_off_raster",
+    "selector.switch_program_read_only_reason.options.point_at_end_of_day",
+    "selector.switch_program_read_only_reason.options.unknown_fields",
+    "selector.switch_program_read_only_reason.options.point_extra_keys",
+    "selector.switch_program_read_only_reason.options.time_as_number",
+    "selector.switch_program_read_only_reason.options.setpoint_form_other",
+    "selector.switch_program_read_only_reason.options.mixed_setpoints",
+    "selector.switch_program_read_only_reason.options.unsupported_setpoint_property",
+    "selector.switch_program_read_only_reason.options.unsupported_schema",
+    "selector.switch_program_read_only_reason.options.program_over_limit"
   ],
   "texts": []
 }

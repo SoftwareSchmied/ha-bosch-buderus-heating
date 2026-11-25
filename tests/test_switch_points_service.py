@@ -510,3 +510,25 @@ def test_services_yaml_matches_the_schema_and_translations():
             "replace_week",
             "replace_days",
         }, path
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"drop": "maxNbOfSwitchPointsPerDay"},
+        {"time": 365},
+        {"time": 1440},
+    ],
+)
+async def test_a_program_shown_read_only_is_not_editable(gateway, change):
+    """P06.4: missing limits, a point off the raster or at 24:00."""
+    item = gateway.payloads[PROGRAM_A]
+    if "drop" in change:
+        del item[change["drop"]]
+    else:
+        item["switchPoints"][0]["time"] = change["time"]
+    gateway.refresh()
+    with pytest.raises(ServiceValidationError) as err:
+        await run(gateway, switch_points=WEEK)
+    assert err.value.translation_key == "switch_points_not_editable"
+    assert gateway.puts == 0

@@ -5,13 +5,15 @@ path, the kind of its setpoints, the shape of the body it is written with
 and whether the last point of a day carries over into the next one. A
 program is read tolerantly but changed only in its clean form: a point that
 cannot be read at all hides the program, while further fields or keys,
-another number or time form, repeated points or limits above the ones a
-change keeps to leave it shown and not changeable (``read_only``). Nothing
-about a program is guessed (no program IDs, no levels).
+another number or time form, missing limits (P06.4), a point off the time
+raster or at 24:00 or limits above the ones a change keeps to leave it
+shown and not changeable (``read_only``). Nothing about a program is
+guessed (no program IDs, no levels).
 
 The heating circuit programs ``A``/``B`` and the hot water programs keep the
-form reviewed since 0.9.0: the limits must be reported. A heating program
-whose points all carry numbers is an absolute program; without a reported
+form reviewed since 0.9.0: they are changed only with the limits reported.
+A heating program whose points all carry numbers is an absolute program;
+without a reported
 range or step it takes 5 to 30 °C in steps of 0.5
 (``HEATING_RANGE_DEFAULT``), and the read-back of a change confirms what the
 circuit keeps. The further kinds (cooling, zones, ventilation and the WDDW2
@@ -354,32 +356,47 @@ def _assess_legacy(resource: Resource, kind: ProgramKind) -> SwitchProgramAssess
     elif any(key in fields for key in RANGE_FIELDS):
         # A level program carries no range; such a form is only shown.
         read_only.append("unsupported_schema")
-    if (
-        device_points is None
-        or device_per_day is None
-        or raster is None
-        or MINUTES_PER_DAY % raster
-    ):
-        return SwitchProgramAssessment(False, "invalid_limits")
+    if raster is not None and MINUTES_PER_DAY % raster:
+        raster = None
+    limits_missing = None in (device_points, device_per_day, raster)
+    if limits_missing:
+        # P06.4: shown as read, never changed (like the app, which reads a
+        # program whatever its limits).
+        read_only.insert(0, "program_limits_missing")
     if not isinstance(raw_points, list):
         return SwitchProgramAssessment(False, "missing_switch_points")
-    if len(raw_points) > device_points:
+    if device_points is not None and len(raw_points) > device_points:
+        return SwitchProgramAssessment(False, "too_many_switch_points")
+    if device_points is None and len(raw_points) > MAX_SWITCH_POINTS * 3:
         return SwitchProgramAssessment(False, "too_many_switch_points")
     value_type: ValueType = "absolute" if absolute else "level"
-    parsed = _parse_points(raw_points, raster, value_type, legacy=True)
+    parsed = _parse_points(raw_points, raster or 1, value_type, legacy=True)
     if isinstance(parsed, str):
         return SwitchProgramAssessment(False, parsed)
     points, as_text, irregular = parsed
     read_only.extend(irregular)
-    if any(count > device_per_day for count in _per_day(points)):
+    if device_per_day is not None and any(
+        count > device_per_day for count in _per_day(points)
+    ):
         return SwitchProgramAssessment(False, "too_many_switch_points")
-    max_points = min(device_points, MAX_SWITCH_POINTS)
-    max_per_day = min(device_per_day, MAX_SWITCH_POINTS_PER_DAY)
-    if (max_points, max_per_day) != (device_points, device_per_day):
+    max_points = (
+        None if device_points is None else min(device_points, MAX_SWITCH_POINTS)
+    )
+    max_per_day = (
+        None
+        if device_per_day is None
+        else min(device_per_day, MAX_SWITCH_POINTS_PER_DAY)
+    )
+    if (
+        max_points is not None
+        and max_per_day is not None
+        and (max_points, max_per_day) != (device_points, device_per_day)
+    ):
         # Larger limits of the device: changes keep to these.
         notes.append("program_limits_capped")
-    if len(points) > max_points or any(
-        count > max_per_day for count in _per_day(points)
+    if (max_points is not None and len(points) > max_points) or (
+        max_per_day is not None
+        and any(count > max_per_day for count in _per_day(points))
     ):
         read_only.append("program_over_limit")
     if not points:
@@ -539,9 +556,10 @@ def _parse_points(
     shown (tokens); a reason token when a point cannot be read at all.
 
     Read tolerantly: further keys in a point, a time such as ``360.0``, a
-    number in another form (``"21"``, ``"21.50"``, a JSON number) and a
-    repeated point are read; such a program is only shown. A repeated point
-    with the same setpoint counts once; with another one the first is kept.
+    number in another form (``"21"``, ``"21.50"``, a JSON number), a time
+    off the raster and a point at 24:00 (``1440``, in effect from midnight
+    on) are read; such a program is only shown. A repeated point with the
+    same setpoint counts once; with another one the first is kept.
     """
     points: list[SwitchPoint] = []
     seen: dict[tuple[int, int], str] = {}
@@ -562,10 +580,16 @@ def _parse_points(
             not isinstance(day, str)
             or day not in DAYS
             or type(minute) is not int
-            or not 0 <= minute < MINUTES_PER_DAY
-            or minute % raster
+            or not 0 <= minute <= MINUTES_PER_DAY
         ):
             return "invalid_switch_point"
+        if minute == MINUTES_PER_DAY:
+            # P06.4: 24:00 of the day, in effect from the next midnight on;
+            # kept as read, never moved to the next day.
+            irregular.append("point_at_end_of_day")
+        elif minute % raster:
+            # P06.4: shown as read, not changed.
+            irregular.append("point_off_raster")
         level = _setpoint(setpoint, value_type, legacy=legacy)
         if level is None and value_type == "absolute":
             level = _tolerant_number(setpoint)

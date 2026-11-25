@@ -434,6 +434,13 @@
           "week_view": "Weekly view"
         }
       },
+      "switch_program_week_read_only": {
+        "title": "View schedule",
+        "description": "**{program}**\n\n{week}\n\nThis schedule is only shown here, not changed: {reason}. Continue to go back to the list.",
+        "data": {
+          "week_view": "Weekly view"
+        }
+      },
       "switch_program_day": {
         "title": "Choose switch point",
         "description": "**{program}**\n\n**{day}:** {points}\n\nChoose a switch point to change or delete it, add a new one, or go back to the week.",
@@ -1993,6 +2000,26 @@
       "options": {
         "add": "Add a switch point",
         "done": "Back to the week"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "read only"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "the gateway reports no limits for its switch points (per day, per week, time raster)",
+        "point_off_raster": "a switch point lies off the reported time raster",
+        "point_at_end_of_day": "a switch point lies at 24:00",
+        "unknown_fields": "the program has further fields that a change would lose",
+        "point_extra_keys": "switch points carry further entries",
+        "time_as_number": "a time is reported in another number form",
+        "setpoint_form_other": "a temperature is reported in another form",
+        "mixed_setpoints": "temperatures are reported both as text and as numbers",
+        "unsupported_setpoint_property": "the program does not refer to the temperature levels of its circuit",
+        "unsupported_schema": "the program reports a form that is not changed here",
+        "program_over_limit": "the program holds more switch points than a change keeps to"
       }
     },
     "local_method": {

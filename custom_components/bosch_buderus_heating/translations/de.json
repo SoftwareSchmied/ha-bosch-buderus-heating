@@ -434,6 +434,13 @@
           "week_view": "Wochenansicht"
         }
       },
+      "switch_program_week_read_only": {
+        "title": "Zeitprogramm ansehen",
+        "description": "**{program}**\n\n{week}\n\nDieses Zeitprogramm wird hier nur angezeigt, nicht geändert: {reason}. Weiter führt zurück zur Liste.",
+        "data": {
+          "week_view": "Wochenansicht"
+        }
+      },
       "switch_program_day": {
         "title": "Schaltpunkt auswählen",
         "description": "**{program}**\n\n**{day}:** {points}\n\nWähle einen Schaltpunkt, um ihn zu ändern oder zu löschen, füge einen neuen hinzu oder kehre zur Woche zurück.",
@@ -1993,6 +2000,26 @@
       "options": {
         "add": "Schaltpunkt hinzufügen",
         "done": "Zurück zur Woche"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "nur Anzeige"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "das Gateway meldet keine Grenzen für die Schaltpunkte (je Tag, je Woche, Zeitraster)",
+        "point_off_raster": "ein Schaltpunkt liegt neben dem gemeldeten Zeitraster",
+        "point_at_end_of_day": "ein Schaltpunkt liegt auf 24:00",
+        "unknown_fields": "das Programm enthält weitere Felder, die eine Änderung verlieren würde",
+        "point_extra_keys": "Schaltpunkte enthalten weitere Angaben",
+        "time_as_number": "eine Uhrzeit ist in anderer Zahlenform gemeldet",
+        "setpoint_form_other": "eine Temperatur ist in anderer Form gemeldet",
+        "mixed_setpoints": "Temperaturen sind teils als Text, teils als Zahl gemeldet",
+        "unsupported_setpoint_property": "das Programm verweist nicht auf die Temperaturstufen seines Kreises",
+        "unsupported_schema": "das Programm meldet eine Form, die hier nicht geändert wird",
+        "program_over_limit": "das Programm enthält mehr Schaltpunkte, als eine Änderung zulässt"
       }
     },
     "local_method": {

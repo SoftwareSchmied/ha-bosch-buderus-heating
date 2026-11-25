@@ -80,6 +80,8 @@ from .switch_program_edit import (
     circuit_path,
     copy_day,
     day_points,
+    display_program,
+    edit_issue,
     editable_program,
     kind_key,
     replace_day,
@@ -94,6 +96,7 @@ from .switch_program_sensor import sensor_kind
 from .switch_programs import (
     DAYS,
     SwitchPoint,
+    assess_switch_program,
     is_switch_program_path,
 )
 from .write_policies import ContractRejected
@@ -135,6 +138,18 @@ def _refusal_error(err: WriteValidationError) -> str:
     return "switch_program_changed"
 
 
+def _read_only_reason(
+    resource: Resource, readings: dict[str, Resource], program_mode: Resource | None
+) -> str | None:
+    """P06.4: why a program read in a form that is not changed here is only
+    shown, or ``None`` (a clean form, or one refused for another reason)."""
+    assessment = assess_switch_program(resource)
+    if not assessment.supported or assessment.read_only is None:
+        return None
+    issue = edit_issue(resource, readings, program_mode=program_mode)
+    return issue if issue == assessment.read_only else None
+
+
 def aircons_of(entry: ConfigEntry[Any]) -> tuple[AirconCoordinator, ...]:
     """The air conditioners the entry currently runs."""
     runtime = getattr(entry, "runtime_data", None)
@@ -168,6 +183,9 @@ class ProgramChoice:
     write: Callable[[tuple[SwitchPoint, ...]], Awaitable[object]] | None = None
     # A day without points has no level (RRC).
     mark_empty_days: bool = False
+    # P06.4: a program shown in a form that is not changed here (the reason
+    # as a token); it is listed with the week and the reason only.
+    read_only: str | None = None
 
 
 def _number_label(level: str, decimal: str) -> str:
@@ -219,6 +237,18 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                     readings,
                     program_mode=coordinator.switch_program_mode(path),
                 )
+                read_only = None
+                if program is None:
+                    read_only = _read_only_reason(
+                        snapshot.resource,
+                        readings,
+                        coordinator.switch_program_mode(path),
+                    )
+                    program = (
+                        display_program(snapshot.resource)
+                        if read_only is not None
+                        else None
+                    )
                 if program is None:
                     continue
                 letter = _program_letter(path)
@@ -243,7 +273,9 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                         number,
                     )
                     label = f"{system} / {label}"
-                if kind == "dhw":
+                if read_only is not None:
+                    hint = "read_only"
+                elif kind == "dhw":
                     hint = "dhw"
                 elif kind == "heating":
                     active = readings.get(f"{circuit}/activeSwitchProgram")
@@ -266,6 +298,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                         f"entity.sensor.{sensor_kind(snapshot.resource).translation_key}"
                         ".state"
                     ),
+                    read_only=read_only,
                 )
         result.update(self._aircon_program_choices())
         return result
@@ -448,6 +481,15 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             self._sp_draft = choice.program.points
             return await self.async_step_switch_program_week()
         self._sp_offered = choices
+        shown_only = ""
+        if any(choice.read_only is not None for choice in choices.values()):
+            selectors = await async_get_translations(
+                self.hass, self.hass.config.language, "selector", {DOMAIN}
+            )
+            shown_only = selectors.get(
+                f"component.{DOMAIN}.selector.switch_program_list.options.read_only",
+                "read only",
+            )
         return self.async_show_form(
             step_id="switch_programs",
             data_schema=vol.Schema(
@@ -457,7 +499,14 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                             options=[
                                 BACK_CHOICE,
                                 *(
-                                    SelectOptionDict(value=key, label=choice.label)
+                                    SelectOptionDict(
+                                        value=key,
+                                        label=(
+                                            f"{choice.label} ({shown_only})"
+                                            if choice.read_only is not None
+                                            else choice.label
+                                        ),
+                                    )
                                     for key, choice in choices.items()
                                 ),
                             ],
@@ -475,6 +524,8 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         choice = self._sp_current()
         if choice is None:
             return self.async_abort(reason="switch_program_changed")
+        if choice.read_only is not None:
+            return await self._sp_read_only_week(choice, user_input)
         errors: dict[str, str] = {}
         if user_input is not None:
             action = user_input.get("action")
@@ -557,6 +608,53 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
             description_placeholders={**self._sp_placeholders(choice), "week": week},
         )
 
+    async def _sp_read_only_week(
+        self, choice: ProgramChoice, user_input: dict[str, Any] | None
+    ) -> ConfigFlowResult:
+        """P06.4: the week of a program that is only shown, with the reason;
+        no change is offered, continuing leads back to the list."""
+        if user_input is not None:
+            self._sp_choice = None
+            return await self.async_step_switch_programs()
+        days, levels = await self._sp_labels()
+        selectors = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        token = choice.read_only or ""
+        reason = selectors.get(
+            f"component.{DOMAIN}.selector.switch_program_read_only_reason"
+            f".options.{token}",
+            token,
+        )
+        week = "\n\n".join(
+            f"**{days[_day_key(day)]}:** "
+            + self._points_text(day_points(choice.program.points, day), levels)
+            for day in range(len(DAYS))
+        )
+        view = ScheduleWeekSelector(
+            week_days(
+                choice.program.points,
+                labels=levels,
+                day_names=days,
+                carry_over=choice.program.carry_over,
+            )
+        )
+        return self.async_show_form(
+            step_id="switch_program_week_read_only",
+            data_schema=vol.Schema({vol.Optional("week_view"): view}),
+            description_placeholders={
+                "program": markdown_literal(choice.label),
+                "week": week,
+                # Own text (or a token), not a reading: no escaping.
+                "reason": reason,
+            },
+        )
+
+    async def async_step_switch_program_week_read_only(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_switch_program_week(user_input)
+
     async def async_step_switch_program_week_inactive(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -586,7 +684,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         choice, day = self._sp_current(), self._sp_day
-        if choice is None or day is None:
+        if choice is None or choice.read_only is not None or day is None:
             return self.async_abort(reason="switch_program_changed")
         points = day_points(self._sp_draft, day)
         errors: dict[str, str] = {}
@@ -647,7 +745,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         choice, day = self._sp_current(), self._sp_day
-        if choice is None or day is None:
+        if choice is None or choice.read_only is not None or day is None:
             return self.async_abort(reason="switch_program_changed")
         points = day_points(self._sp_draft, day)
         index = self._sp_point
@@ -958,7 +1056,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         choice, day = self._sp_current(), self._sp_day
-        if choice is None or day is None:
+        if choice is None or choice.read_only is not None or day is None:
             return self.async_abort(reason="switch_program_changed")
         errors: dict[str, str] = {}
         targets = [index for index in range(len(DAYS)) if index != day]
@@ -1020,7 +1118,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         choice = self._sp_current()
-        if choice is None:
+        if choice is None or choice.read_only is not None:
             return self.async_abort(reason="switch_program_changed")
         before, after = await self._sp_changes(choice)
         errors: dict[str, str] = {}

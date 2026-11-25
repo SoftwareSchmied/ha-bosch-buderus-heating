@@ -497,3 +497,73 @@ async def test_unused_programs_and_an_unknown_program_type_are_not_offered(
     coordinator = environment[0]
     coordinator.data[MODE] = replace(coordinator.data[MODE], freshness=Freshness.STALE)
     assert set(flow._switch_program_choices()) == {f"1:{DHW}"}
+
+
+@pytest.mark.parametrize(
+    ("change", "token"),
+    [
+        ({"drop": "maxNbOfSwitchPoints"}, "program_limits_missing"),
+        ({"time": 365}, "point_off_raster"),
+        ({"time": 1440}, "point_at_end_of_day"),
+    ],
+)
+async def test_a_program_shown_read_only_names_its_reason(
+    hass, environment, change, token
+):
+    """P06.4: listed with "read only", the week and the reason; no change."""
+    from tests.switch_program_helpers import payload
+
+    hass.config.language = "en"
+    item = payload(PROGRAM_B)
+    if "drop" in change:
+        del item[change["drop"]]
+    else:
+        item["switchPoints"][0]["time"] = change["time"]
+    flow, gateway = make_flow(hass, environment, **{PROGRAM_B: item})
+    first = await flow.async_step_switch_programs()
+    labels = {option["value"]: option["label"] for option in _options(first, "program")}
+    assert labels[f"1:{PROGRAM_B}"].endswith("(read only)")
+    assert not labels[f"1:{PROGRAM_A}"].endswith("(read only)")
+    week = await flow.async_step_switch_programs({"program": f"1:{PROGRAM_B}"})
+    assert week["step_id"] == "switch_program_week_read_only"
+    assert set(map(str, week["data_schema"].schema)) == {"week_view"}
+    selectors = await async_get_translations(hass, "en", "selector", {DOMAIN})
+    reason = selectors[
+        f"component.{DOMAIN}.selector.switch_program_read_only_reason.options.{token}"
+    ]
+    assert week["description_placeholders"]["reason"] == reason
+    assert week["description_placeholders"]["week"]
+    # No edit, copy or save: the edit steps refuse it.
+    flow._sp_day = 0
+    for step in (
+        flow.async_step_switch_program_day,
+        flow.async_step_switch_program_copy,
+        flow.async_step_switch_program_confirm,
+    ):
+        result = await step({})
+        assert result["reason"] == "switch_program_changed"
+    flow._sp_choice = None
+    await flow.async_step_switch_programs({"program": f"1:{PROGRAM_B}"})
+    back = await flow.async_step_switch_program_week_read_only({})
+    assert back["step_id"] == "switch_programs"
+    assert gateway.raw_puts == []
+
+
+@pytest.mark.parametrize("language", ["de", "en"])
+async def test_the_read_only_texts_exist(hass, enable_custom_integrations, language):
+    options = await async_get_translations(hass, language, "options", {DOMAIN})
+    prefix = f"component.{DOMAIN}.options.step.switch_program_week_read_only."
+    assert "{reason}" in options[prefix + "description"]
+    selectors = await async_get_translations(hass, language, "selector", {DOMAIN})
+    for token in (
+        "program_limits_missing",
+        "point_off_raster",
+        "point_at_end_of_day",
+        "unknown_fields",
+        "point_extra_keys",
+        "program_over_limit",
+    ):
+        assert selectors[
+            f"component.{DOMAIN}.selector.switch_program_read_only_reason"
+            f".options.{token}"
+        ]

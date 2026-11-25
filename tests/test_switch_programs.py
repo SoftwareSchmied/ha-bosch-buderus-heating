@@ -187,12 +187,6 @@ def test_dhw_paths_are_recognized() -> None:
             ),
             "unsupported_schema",
         ),
-        (_changed(HEATING, maxNbOfSwitchPoints=0), "invalid_limits"),
-        (_changed(HEATING, maxNbOfSwitchPoints=True), "invalid_limits"),
-        (_changed(HEATING, maxNbOfSwitchPoints=15.5), "invalid_limits"),
-        (_changed(HEATING, maxNbOfSwitchPointsPerDay=...), "invalid_limits"),
-        (_changed(HEATING, switchPointTimeRaster=7), "invalid_limits"),
-        (_changed(HEATING, switchPointTimeRaster=120), "invalid_limits"),
         (_changed(HEATING, switchPoints=...), "missing_switch_points"),
         (_changed(HEATING, switchPoints={"Mo": []}), "missing_switch_points"),
         (_changed(HEATING, maxNbOfSwitchPoints=13), "too_many_switch_points"),
@@ -286,8 +280,7 @@ def test_an_empty_program_is_shown_empty_and_changeable() -> None:
         {"dayOfWeek": "Monday", "time": 360, "setpoint": "eco"},
         {"dayOfWeek": 0, "time": 360, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": -15, "setpoint": "eco"},
-        {"dayOfWeek": "Mo", "time": 1440, "setpoint": "eco"},
-        {"dayOfWeek": "Mo", "time": 365, "setpoint": "eco"},
+        {"dayOfWeek": "Mo", "time": 1441, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": "06:00", "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": True, "setpoint": "eco"},
         {"dayOfWeek": "Mo", "time": 360, "setpoint": "Eco"},
@@ -300,6 +293,84 @@ def test_invalid_switch_points_are_rejected(point: object) -> None:
     assessment = assess_switch_program(_with_point(HEATING, point))
 
     assert assessment == SwitchProgramAssessment(False, "invalid_switch_point")
+
+
+@pytest.mark.parametrize(
+    "resource",
+    [
+        _changed(HEATING, maxNbOfSwitchPoints=0),
+        _changed(HEATING, maxNbOfSwitchPoints=True),
+        _changed(HEATING, maxNbOfSwitchPoints=15.5),
+        _changed(HEATING, maxNbOfSwitchPointsPerDay=...),
+        _changed(HEATING, switchPointTimeRaster=7),
+        _changed(HEATING, switchPointTimeRaster=120),
+        _changed(DHW, maxNbOfSwitchPoints=...),
+        _changed(DHW, switchPointTimeRaster=...),
+    ],
+)
+def test_missing_limits_leave_a_program_read_only(resource: Resource) -> None:
+    """P06.4: like the app, the program is shown; it is never changed."""
+    assessment = assess_switch_program(resource)
+
+    assert assessment.supported
+    assert assessment.read_only == "program_limits_missing"
+    assert "program_limits_missing" in assessment.notes
+    assert assessment.schedule()["Mo"]
+    assert edit_issue(resource, {}) == "program_limits_missing"
+
+
+def test_a_heating_program_without_its_daily_limit_has_a_state(
+    hass: HomeAssistant,
+) -> None:
+    sensor = _program_sensor(hass, _changed(HEATING, maxNbOfSwitchPointsPerDay=...))
+    attributes = sensor.extra_state_attributes
+    assert attributes is not None
+    assert attributes["max_switch_points_per_day"] is None
+    assert attributes["switch_points"]["Mo"] == ["06:00 comfort2", "21:30 eco"]
+    assert sensor.native_value in ("comfort2", "eco")
+    assert sensor.entity_description.entity_registry_enabled_default is True
+
+
+def test_a_point_off_the_raster_is_shown_read_only() -> None:
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"][0]["time"] = 365
+    assessment = assess_switch_program(_resource(data))
+
+    assert assessment.supported
+    assert assessment.read_only == "point_off_raster"
+    assert assessment.schedule()["Mo"][0] == "06:05 comfort2"
+    assert edit_issue(_resource(data), {}) == "point_off_raster"
+
+
+def test_a_point_at_24_00_is_read_as_the_end_of_its_day() -> None:
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"] = [
+        {"dayOfWeek": "Mo", "time": 360, "setpoint": "comfort2"},
+        {"dayOfWeek": "Mo", "time": 1440, "setpoint": "eco"},
+        {"dayOfWeek": "Tu", "time": 480, "setpoint": "comfort2"},
+    ]
+    assessment = assess_switch_program(_resource(data))
+
+    assert assessment.supported
+    assert assessment.read_only == "point_at_end_of_day"
+    assert assessment.schedule()["Mo"] == ["06:00 comfort2", "24:00 eco"]
+    # Monday until 24:00 keeps comfort2; from Tuesday 00:00 eco applies.
+    assert assessment.active_level(0, 1439) == "comfort2"
+    assert assessment.active_level(1, 0) == "eco"
+    assert assessment.active_level(1, 479) == "eco"
+    assert assessment.active_level(1, 480) == "comfort2"
+    assert edit_issue(_resource(data), {}) == "point_at_end_of_day"
+
+
+def test_a_point_at_24_00_on_sunday_runs_into_monday() -> None:
+    data = copy.deepcopy(HEATING)
+    data["switchPoints"] = [
+        {"dayOfWeek": "Mo", "time": 360, "setpoint": "comfort2"},
+        {"dayOfWeek": "Su", "time": 1440, "setpoint": "eco"},
+    ]
+    assessment = assess_switch_program(_resource(data))
+    assert assessment.active_level(0, 0) == "eco"
+    assert assessment.active_level(6, 1439) == "comfort2"
 
 
 @pytest.mark.parametrize(

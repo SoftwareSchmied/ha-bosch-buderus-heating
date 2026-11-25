@@ -184,3 +184,26 @@ def test_week_steps_label_the_view(step):
     ]:
         data = json.loads(path.read_text(encoding="utf-8"))
         assert data["options"]["step"][step]["data"]["week_view"], path
+
+
+def test_a_point_at_24_00_takes_effect_on_the_next_day():
+    """P06.4: a read-only program with a point at 24:00 (time 1440)."""
+    days = week_days(
+        [
+            SwitchPoint(0, 360, "comfort2"),
+            SwitchPoint(0, 1440, "eco"),
+            SwitchPoint(1, 480, "comfort2"),
+        ],
+        labels={},
+        day_names=DAY_NAMES,
+    )
+    monday, tuesday = days[0], days[1]
+    assert gapless(monday) and gapless(tuesday)
+    assert [(s["start"], s["end"], s["level"]) for s in monday["segments"]] == [
+        (0, 360, "comfort2"),
+        (360, 1440, "comfort2"),
+    ]
+    assert [(s["start"], s["end"], s["level"]) for s in tuesday["segments"]] == [
+        (0, 480, "eco"),
+        (480, 1440, "comfort2"),
+    ]

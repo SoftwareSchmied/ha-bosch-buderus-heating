@@ -586,6 +586,39 @@ def editable_program(
     )
 
 
+def display_program(resource: Resource) -> EditableProgram | None:
+    """P06.4: a program shown in a form that is not changed here, for the
+    read-only view of the dialog; ``None`` for a program not read at all.
+
+    The limits it does not report are 0; nothing is ever written with it.
+    """
+    assessment = assess_switch_program(resource)
+    kind = program_kind(resource.path)
+    if (
+        not assessment.supported
+        or kind is None
+        or assessment.value_type is None
+        or assessment.value_type == "aircon"
+    ):
+        return None
+    return EditableProgram(
+        resource.path,
+        sorted_points(assessment.points),
+        assessment.max_switch_points or 0,
+        assessment.max_switch_points_per_day or 0,
+        assessment.time_raster or 0,
+        assessment.levels,
+        kind=kind.key,
+        value_type=assessment.value_type,
+        minimum=assessment.minimum,
+        maximum=assessment.maximum,
+        step=assessment.step,
+        numbers_as_text=assessment.numbers_as_text,
+        body=kind.body,
+        carry_over=kind.carry_over,
+    )
+
+
 def week_issue(
     points: Sequence[SwitchPoint],
     program: EditableProgram,
