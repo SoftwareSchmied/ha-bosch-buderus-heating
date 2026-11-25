@@ -35,11 +35,12 @@ NO_TARIFF_ID: Final = 5
 
 
 def tariff_enabled(resource: Resource | None) -> bool | None:
-    """``on``/``off`` as a state; anything else is unknown."""
+    """``on``/``off`` in any upper or lower case as a state; anything else
+    (also a value with spaces) is unknown."""
     if resource is None or not resource.has_value:
         return None
     return {"on": True, "off": False}.get(
-        resource.value if isinstance(resource.value, str) else ""
+        resource.value.casefold() if isinstance(resource.value, str) else ""
     )
 
 
