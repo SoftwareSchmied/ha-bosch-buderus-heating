@@ -746,6 +746,21 @@ async def test_a_combination_boiler_writes_its_mode_as_before(hass):
     assert heater.extra_state_attributes == {"hot_water_type": "combi"}
 
 
+@pytest.mark.parametrize("mode", ["Off", "off"])
+async def test_a_combination_boiler_with_hot_water_off_has_no_control(hass, mode):
+    """W-102: hot water off offers no temperature, also on a combination
+    boiler, whose control otherwise always writes its comfort level."""
+    _entry, coordinator, heater, plant = setup(hass, mode=mode)
+    combi = resource(ROOT + "/dhwType", "COMBI")
+    coordinator.resources[combi.path] = combi
+    with_readings(coordinator, plant, bounded(LEVEL + "high", 55, 40, 60))
+    assert not has_control(heater)
+    with pytest.raises(ServiceValidationError) as failure:
+        await heater.async_set_temperature(temperature=57)
+    assert failure.value.translation_key == "pointt_dhw_temperature_read_only"
+    coordinator.client.put_resource_value.assert_not_awaited()
+
+
 async def test_a_combination_boiler_controls_its_comfort_level(hass):
     """P09.1 (W-010): a combination boiler writes its comfort level in every
     mode with hot water on, also in a program without a reported level."""
