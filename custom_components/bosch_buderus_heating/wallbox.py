@@ -15,7 +15,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from math import isfinite
-from re import compile as re_compile
 from time import monotonic
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -31,7 +30,14 @@ from .family_hold import CloudHoldCoordinator, explicit_refusal
 from .name_match import same_as_any
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
-from .wallbox_history import WallboxHistory, history_enabled
+from .wallbox_history import (
+    MAX_UNKNOWN_NAMES as MAX_UNKNOWN_NAMES,
+)
+from .wallbox_history import (
+    WallboxHistory,
+    history_enabled,
+    safe_field_names,
+)
 from .wallbox_leaves import (
     LEAVES,
     Firmware,
@@ -119,11 +125,6 @@ KNOWN_FIELDS: Final[dict[str, frozenset[str]]] = {
         }
     ),
 }
-# A field name is kept for the diagnostics only as a short plain token.
-_SAFE_NAME: Final = re_compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
-MAX_UNKNOWN_NAMES: Final = 64
-# A name with more digits than this looks like an identifier, not a field.
-_MAX_NAME_DIGITS: Final = 4
 _LOGGER = logging.getLogger(__name__)
 
 
@@ -223,23 +224,7 @@ def unknown_field_names(
     section: Section, raw: dict[object, object]
 ) -> tuple[tuple[str, ...], int]:
     """The sorted safe names of keys no parser reads, and the rest's count."""
-    known = KNOWN_FIELDS[section]
-    names: set[str] = set()
-    unnamed = 0
-    for key in raw:
-        if isinstance(key, str) and key in known:
-            continue
-        if (
-            isinstance(key, str)
-            and _SAFE_NAME.fullmatch(key)
-            and sum(char.isdigit() for char in key) <= _MAX_NAME_DIGITS
-        ):
-            names.add(key)
-        else:
-            unnamed += 1
-    ordered = sorted(names)
-    unnamed += max(0, len(ordered) - MAX_UNKNOWN_NAMES)
-    return tuple(ordered[:MAX_UNKNOWN_NAMES]), unnamed
+    return safe_field_names(raw, KNOWN_FIELDS[section])
 
 
 def parse_section(section: Section, payload: object) -> SectionSnapshot:

@@ -2163,6 +2163,18 @@
     "wallbox_charging_mode_limit_skipped": {
       "message": "Die Ladebetriebsart ist jetzt manuell, der Ladestrom wurde aber nicht neu gesetzt: Die Wallbox meldete keinen ganzen Strom von 6 bis 63 A. Bitte den Ladestrom prüfen."
     },
+    "wallbox_history_disabled": {
+      "message": "Die Ladeliste wird nur gelesen, solange die Wallbox-Option Ladeverlauf lesen eingeschaltet ist (Einstellungen → Wallbox). Es wurde nichts angefragt."
+    },
+    "wallbox_charge_log_range": {
+      "message": "Der Zeitraum darf nicht vor seinem Beginn enden und höchstens sechs Monate umfassen. Es wurde nichts angefragt."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Bitte das Gerät einer Wallbox dieser Integration wählen."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Die Ladeliste konnte nicht gelesen werden. Bitte später erneut versuchen."
+    },
     "wallbox_not_solar": {
       "message": "Diese Einstellung gilt nur für das Solarladen. Bitte zuerst die Ladebetriebsart auf Solar stellen. Diese Änderung wurde nicht gesendet."
     },
@@ -4303,6 +4315,9 @@
       "name_part_program_hot_water": {
         "name": "Zeitprogramm Warmwasser"
       },
+      "wallbox_last_session_cost": {
+        "name": "Kosten der letzten Ladung"
+      },
       "wallbox_external_meter": {
         "name": "Externer Zähler",
         "state": {
@@ -5021,6 +5036,20 @@
         "validate_only": {
           "name": "Nur prüfen",
           "description": "Die Uhr lesen und prüfen und mit der zu stellenden Zeit und der aktuellen Abweichung antworten, ohne zu senden."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Ladeliste der Wallbox abrufen",
+      "description": "Antwortet mit den Ladungen einer Wallbox in einem gewählten Zeitraum (höchstens sechs Monate; ohne Datum die letzten 30 Tage): Beginn, Ende, Ladezeit, Energie und die daraus berechnete mittlere Leistung jeder Ladung. Karten-, Nutzer- und Authentifizierungsdaten sind nie enthalten. Nur mit eingeschalteter Wallbox-Option Ladeverlauf lesen; eine Anfrage je Aufruf.",
+      "fields": {
+        "start": {
+          "name": "Startdatum",
+          "description": "Erster Tag des Zeitraums (Ortszeit). Ohne Angabe: 30 Tage vor dem Enddatum."
+        },
+        "end": {
+          "name": "Enddatum",
+          "description": "Letzter Tag des Zeitraums (Ortszeit). Ohne Angabe: heute."
         }
       }
     }

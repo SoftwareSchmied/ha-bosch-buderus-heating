@@ -128,6 +128,9 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     from .gateway_clock_action import async_setup_actions as async_setup_clock_action
     from .rrc_boost_action import async_setup_actions as async_setup_boost_action
     from .switch_point_action import async_setup_actions
+    from .wallbox_charge_log_action import (
+        async_setup_actions as async_setup_charge_log_action,
+    )
 
     # TP-06: the integration's action, registered once for all entries.
     async_setup_actions(hass)
@@ -135,6 +138,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     async_setup_boost_action(hass)
     # P13.1: set the gateway clock to the time of Home Assistant.
     async_setup_clock_action(hass)
+    # P19.3: the charge log of a wallbox for a chosen period.
+    async_setup_charge_log_action(hass)
     # P13.2: the sketches of the sign-in dialogs.
     await async_setup_sign_in_sketches(hass)
     from .local_identity import install_local_support

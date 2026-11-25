@@ -8,12 +8,21 @@ cloud-friendly profile), one request each.
 Privacy: only an allowlist is read from the answers. Of a session that are
 start, end, charging duration and energy; of the energy history the grid and
 solar energy of the month. Authentication names, card and user data, meter
-serial numbers, session identifiers and costs are never read, kept, logged or
-put into the diagnostics.
+serial numbers and session identifiers are never read, kept, logged or put
+into the diagnostics. Of the other fields of a charge log entry only their
+names are collected for the diagnostics (``chargelog_field_names``), never
+their values. The cost of a session is read only once the name of its field
+is known from such diagnostics (``CHARGELOG_COST_FIELD``; until then None,
+and no cost is read).
+
+P19.3: the action ``get_wallbox_charge_log`` (``wallbox_charge_log_action``)
+reads the sessions of a chosen period with the same allowlist
+(``charge_log_sessions``).
 """
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
 from math import isfinite
@@ -24,7 +33,7 @@ from .pointt import PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Iterable, Mapping
 
 type Kind = Literal["chargelog", "energyhistory"]
 KINDS: Final[tuple[Kind, ...]] = ("chargelog", "energyhistory")
@@ -38,6 +47,51 @@ _MAX_SECONDS: Final = 366 * 86400
 # A session may end this much after the local clock (clock differences).
 _FUTURE_TOLERANCE: Final = timedelta(minutes=10)
 _ENERGY_UNITS: Final = {"kwh": 1.0, "wh": 0.001}
+# The fields of a charge log entry that are read; of any other field only the
+# name is collected for the diagnostics.
+SESSION_FIELDS: Final = frozenset(
+    {"begin", "end", "chargingDuration", "energy", "unitOfMeasure"}
+)
+# R-12: the cost field of a charge log entry, once a diagnostics shows its
+# name (``chargelog_field_names``); a nested number as a dotted path
+# (``cost.total``). None: no cost is read or shown.
+CHARGELOG_COST_FIELD: str | None = None
+# A field name is kept for the diagnostics only as a short plain token.
+_SAFE_NAME: Final = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,47}")
+MAX_UNKNOWN_NAMES: Final = 64
+# A name with more digits than this looks like an identifier, not a field.
+_MAX_NAME_DIGITS: Final = 4
+
+
+def safe_field_names(
+    keys: Iterable[object], known: frozenset[str]
+) -> tuple[tuple[str, ...], int]:
+    """The sorted plain-token names of ``keys`` outside ``known`` (at most
+    ``MAX_UNKNOWN_NAMES``), and how many others were left out."""
+    names: set[str] = set()
+    unnamed = 0
+    for key in keys:
+        if isinstance(key, str) and key in known:
+            continue
+        if (
+            isinstance(key, str)
+            and _SAFE_NAME.fullmatch(key)
+            and sum(char.isdigit() for char in key) <= _MAX_NAME_DIGITS
+        ):
+            names.add(key)
+        else:
+            unnamed += 1
+    ordered = sorted(names)
+    unnamed += max(0, len(ordered) - MAX_UNKNOWN_NAMES)
+    return tuple(ordered[:MAX_UNKNOWN_NAMES]), unnamed
+
+
+def _known_session_fields() -> frozenset[str]:
+    if CHARGELOG_COST_FIELD is None:
+        return SESSION_FIELDS
+    return SESSION_FIELDS | {CHARGELOG_COST_FIELD.split(".", 1)[0]}
+
+
 _SIGNALS: Final = {"gridEnergy": "grid_kwh", "solarEnergy": "solar_kwh"}
 
 
@@ -49,6 +103,8 @@ class SessionSummary:
     end: datetime
     duration_seconds: int | None
     energy_kwh: float | None
+    # Only with a known cost field (``CHARGELOG_COST_FIELD``).
+    cost: float | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,14 +181,73 @@ def parse_chargelog(
             continue
         if best is not None and end <= best.end:
             continue
-        duration = item.get("chargingDuration")
-        seconds = (
-            duration
-            if type(duration) is int and 0 <= duration <= _MAX_SECONDS
-            else None
+        best = SessionSummary(
+            start, end, _seconds(item), _session_energy(item), _cost(item)
         )
-        best = SessionSummary(start, end, seconds, _session_energy(item))
     return best
+
+
+def _seconds(item: dict[object, object]) -> int | None:
+    duration = item.get("chargingDuration")
+    return duration if type(duration) is int and 0 <= duration <= _MAX_SECONDS else None
+
+
+def _cost(item: dict[object, object]) -> float | None:
+    if CHARGELOG_COST_FIELD is None:
+        return None
+    value: object = item
+    for name in CHARGELOG_COST_FIELD.split("."):
+        value = value.get(name) if isinstance(value, dict) else None
+    return _number(value)
+
+
+def chargelog_field_names(payload: object) -> tuple[tuple[str, ...], int]:
+    """The names (never values) of entry fields that are not read, over all
+    entries of a charge log answer, and the count of the others."""
+    if not isinstance(payload, dict) or not isinstance(payload.get("values"), list):
+        return (), 0
+    keys: set[object] = set()
+    for item in payload["values"][:MAX_SESSIONS]:
+        if isinstance(item, dict):
+            keys.update(item)
+    return safe_field_names(keys, _known_session_fields())
+
+
+def charge_log_sessions(payload: object, local: tzinfo) -> list[dict[str, object]]:
+    """P19.3: the sessions of a charge log answer for the action, oldest first.
+
+    Of each entry only start, end, charging duration, energy and the average
+    power calculated from them (energy / (duration / 3600)); the cost only
+    with a known cost field. A time without an offset is local time of
+    ``local``; an entry without a usable start is left out. Anything but an
+    object with a ``values`` list is a protocol error.
+    """
+    if not isinstance(payload, dict) or not isinstance(payload.get("values"), list):
+        raise ProtocolError("Invalid wallbox charge log")
+    sessions: list[tuple[datetime, dict[str, object]]] = []
+    for item in payload["values"][:MAX_SESSIONS]:
+        if not isinstance(item, dict):
+            continue
+        start = _timestamp(item.get("begin"), local)
+        if start is None:
+            continue
+        end = _timestamp(item.get("end"), local)
+        seconds = _seconds(item)
+        energy = _session_energy(item)
+        session: dict[str, object] = {
+            "start": start.isoformat(),
+            "end": end.isoformat() if end is not None and end >= start else None,
+            "duration_seconds": seconds,
+            "energy_kwh": energy,
+            "average_power_kw": round(energy / (seconds / 3600), 3)
+            if energy is not None and seconds
+            else None,
+        }
+        if CHARGELOG_COST_FIELD is not None:
+            session["cost"] = _cost(item)
+        sessions.append((start, session))
+    sessions.sort(key=lambda pair: pair[0])
+    return [session for _, session in sessions]
 
 
 def _total(recording: object) -> float | None:
@@ -185,6 +300,9 @@ class WallboxHistory:
     requests: int = 0
     active: bool = False
     next_due: float = 0
+    # Names of charge log fields that are not read (never values).
+    field_names: tuple[str, ...] = ()
+    unnamed_fields: int = 0
 
     def fresh(self, kind: Kind) -> bool:
         stamp = self.received.get(kind)
@@ -203,6 +321,17 @@ class WallboxHistory:
         self.sticky.clear()
         self.active = False
         self.next_due = 0
+        self.field_names = ()
+        self.unnamed_fields = 0
+
+    def note_field_names(self, payload: object) -> None:
+        """Add the names of the unread fields of a charge log answer."""
+        names, unnamed = chargelog_field_names(payload)
+        merged, dropped = safe_field_names(
+            {*self.field_names, *names}, _known_session_fields()
+        )
+        self.field_names = merged
+        self.unnamed_fields = max(self.unnamed_fields, unnamed + dropped)
 
     def new_software(self) -> None:
         """New firmware may bring an answer an older one refused."""
@@ -264,6 +393,7 @@ class WallboxHistory:
                 local_now,
             )
             self.session = parse_chargelog(payload, local_now)
+            self.note_field_names(payload)
         else:
             month = local_now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
             payload = await client.get_wallbox_history(
@@ -288,6 +418,9 @@ class WallboxHistory:
             "enabled": self.active,
             "requests": self.requests,
             "interval_seconds": self.interval,
+            # Names only (no values) of charge log fields that are not read.
+            "chargelog_field_names": list(self.field_names),
+            "chargelog_unnamed_field_count": self.unnamed_fields,
             "parts": {
                 kind: {
                     "fresh": self.fresh(kind),

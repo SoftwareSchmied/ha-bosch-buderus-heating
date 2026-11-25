@@ -128,7 +128,15 @@ def test_the_newest_finished_session_keeps_four_values_and_nothing_else():
     assert session.end == datetime(2026, 11, 12, 21, 30, tzinfo=UTC)
     assert session.duration_seconds == 12000
     assert session.energy_kwh == 11.25
-    assert set(session.__slots__) == {"start", "end", "duration_seconds", "energy_kwh"}
+    # P19.3: the cost only with a known cost field (none yet).
+    assert set(session.__slots__) == {
+        "start",
+        "end",
+        "duration_seconds",
+        "energy_kwh",
+        "cost",
+    }
+    assert session.cost is None
     assert not any(secret in repr(session) for secret in PRIVATE)
 
 
@@ -688,8 +696,26 @@ async def test_with_the_option_six_sensors_show_the_reported_values(
         "error": None,
         "has_data": True,
     }
-    # Counters and states only: no date, no value of a session or a total.
-    assert set(history) == {"enabled", "requests", "interval_seconds", "parts"}
+    # Counters and states only: no date, no value of a session or a total;
+    # of the charge log fields that are not read only their names (P19.3).
+    assert set(history) == {
+        "enabled",
+        "requests",
+        "interval_seconds",
+        "parts",
+        "chargelog_field_names",
+        "chargelog_unnamed_field_count",
+    }
+    assert history["chargelog_field_names"] == [
+        "authentication",
+        "cost",
+        "guid",
+        "meter",
+        "plugged",
+        "sessionDuration",
+        "unplugged",
+    ]
+    assert history["chargelog_unnamed_field_count"] == 0
     assert set(history["parts"]) == {"chargelog", "energyhistory"}
     assert not any(token in json.dumps(history) for token in ("2026", "11.25", "14.5"))
 
@@ -783,3 +809,67 @@ def test_the_option_is_only_on_for_true():
 def test_history_window_is_a_fixed_number_of_days():
     assert wallbox_history.SESSION_WINDOW_DAYS == 35
     assert timedelta(days=wallbox_history.SESSION_WINDOW_DAYS) < timedelta(days=62)
+
+
+# P19.3: names of the charge log fields that are not read ----------------------
+
+
+def test_the_charge_log_field_names_are_names_only():
+    names, unnamed = wallbox_history.chargelog_field_names(CHARGELOG)
+    assert names == (
+        "authentication",
+        "cost",
+        "guid",
+        "meter",
+        "plugged",
+        "sessionDuration",
+        "unplugged",
+    )
+    assert unnamed == 0
+    assert not any(secret in repr(names) for secret in PRIVATE)
+
+
+def test_charge_log_field_names_follow_the_plain_token_rule():
+    entry = {f"field{index:02d}": 1 for index in range(70)}
+    entry.update({"begin": "x", "2026-11-10": 1, "id123456": 1, "with space": 1})
+    names, unnamed = wallbox_history.chargelog_field_names({"values": [entry, 7]})
+    assert len(names) == MAX_UNKNOWN_NAMES
+    assert "begin" not in names
+    assert unnamed == 3 + 70 - MAX_UNKNOWN_NAMES
+    assert wallbox_history.chargelog_field_names({"values": None}) == ((), 0)
+
+
+async def test_the_field_names_add_up_and_are_forgotten_with_the_option(hass):
+    first = {"values": [{"begin": "2026-11-10T08:00:00+01:00", "rfid": "card-1"}]}
+    coordinator, _calls, served, config = coordinator_with(
+        hass, history=True, chargelog=first
+    )
+    await coordinator.async_refresh()
+    assert coordinator.history.field_names == ("rfid",)
+    served["chargelog"] = {"values": [{"sessionId": "s-1"}]}
+    coordinator.history.next_due = 0
+    await coordinator.async_refresh()
+    assert coordinator.history.field_names == ("rfid", "sessionId")
+    report = json.dumps(coordinator.diagnostics())
+    assert "card-1" not in report
+    assert "s-1" not in report
+    hass.config_entries.async_update_entry(
+        config, options={**config.options, OPTION_WALLBOX_HISTORY: False}
+    )
+    await coordinator.async_refresh()
+    assert coordinator.history.field_names == ()
+
+
+def test_the_cost_is_read_only_with_a_known_cost_field(monkeypatch):
+    assert wallbox_history.CHARGELOG_COST_FIELD is None
+    session = parse_chargelog(CHARGELOG)
+    assert session is not None
+    assert session.cost is None
+    monkeypatch.setattr(wallbox_history, "CHARGELOG_COST_FIELD", "cost.total")
+    newest = {**CHARGELOG["values"][0], "end": "2026-11-13T17:55:00+0100"}
+    session = parse_chargelog({"values": [newest]})
+    assert session is not None
+    assert session.cost == 11.4
+    # The cost field is then read, no longer only named.
+    names, _ = wallbox_history.chargelog_field_names(CHARGELOG)
+    assert "cost" not in names

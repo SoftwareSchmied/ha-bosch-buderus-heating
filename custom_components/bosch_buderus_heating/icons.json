@@ -638,6 +638,9 @@
     },
     "set_gateway_clock": {
       "service": "mdi:clock-edit-outline"
+    },
+    "get_wallbox_charge_log": {
+      "service": "mdi:ev-station"
     }
   }
 }
