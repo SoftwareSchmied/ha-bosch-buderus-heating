@@ -756,7 +756,7 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   des Wärmeerzeugers (EMS, OpenTherm, IRTS, Ein/Aus, Wärmeübergabestation;
   nur der Komponententyp wird gelesen), die Busverbindung, „Wärmeerzeuger
   verbunden“ (nur lesend, nie ein Schalter) und bei Wärmeerzeugertyp genau
-  `Hybrid` Verdichterstatus, maximale Vorlauftemperatur und Smart-Grid-Modus
+  `Hybrid` Kompressorstatus, maximale Vorlauftemperatur und Smart-Grid-Modus
   (erwartet, ungetestet); eigene Texte für
   Funkgerätestörungen; Klasse 18/20 als Wartung; Warnungen und Wartung
   optional in der Glocken-Benachrichtigung; eine Störungszeit ohne

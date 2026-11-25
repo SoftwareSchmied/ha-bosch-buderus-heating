@@ -3515,7 +3515,7 @@
         }
       },
       "rrc_hybrid_compressor_status": {
-        "name": "Verdichterstatus (Hybrid)",
+        "name": "Kompressorstatus (Hybrid)",
         "state": {
           "low_outd_temp": "Außentemperatur zu niedrig",
           "high_outd_temp": "Außentemperatur zu hoch",
