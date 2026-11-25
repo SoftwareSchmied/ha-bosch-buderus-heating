@@ -28,6 +28,15 @@ The **Holiday periods** calendar remains an additional way to create periods
 and change their names and dates or delete them. Its standard editor does not
 include installation-specific heating settings.
 
+When the gateway reports how many holidays it stores (on a K30/K40: the
+holidays its `activeModes` can name, `hm1` to `hmN`), the holiday list says
+so: "You can add up to N different periods." Every entry of the list takes a
+place, also one that cannot be read. When every place is taken, **New holiday**
+explains the limit instead of opening the form, and a new holiday from the
+dialog or the calendar is refused with a message before anything is sent.
+Without a clearly reported number nothing is refused, and the gateway decides
+as before.
+
 Holiday support appears only when the connected gateway provides the required
 PointT resources. The available settings may differ between installations;
 the integration displays only options advertised by the current system.
@@ -131,7 +140,8 @@ merely that it accepted the request.
 1. Open the integration's **Configure → Manage holiday periods** dialog.
 2. Select the holiday to open its details directly.
 3. Change the prefilled name, start, or end. Heating settings can be adjusted
-   on the same form.
+   on the same form. The name is optional: leave it empty, or clear it, to
+   store the heating system's default name (expected, untested).
 4. Choose the form’s submit button. If an input needs correction, the entered values remain
    in the form. Times use quarter-hour steps, with no automatic rounding.
 
@@ -201,12 +211,21 @@ Deletion is also confirmed by reading the holiday list back from PointT.
 
 - Recurring events are not supported. A real recurrence rule or the
   **This and future events** range is rejected without writing anything.
+- A single unreadable entry in the holiday list no longer blocks creating,
+  editing or deleting the other holidays. Such an entry is kept as it is: it
+  is not shown in the calendar and cannot be edited in Home Assistant. A
+  deletion is only confirmed once its entry is gone, also as an unreadable
+  one. An entry without an ID of its own, or an ID listed twice, still blocks
+  all changes.
 - Location and description are not stored by PointT.
 - If **Holiday periods** is read-only or **Manage holiday periods** is unavailable, the
-  gateway has not supplied a current, complete write configuration. Since
-  0.9.3 a configuration without a known date mode uses date and time on the
-  15-minute grid, and an unreadable option of a mode list leaves the other
-  options; a configuration without a circuit or with invalid temperature
+  gateway has not supplied a current, complete write configuration. When
+  the configuration offers exactly one of the date modes `date` and
+  `dateTime`, that mode applies. Otherwise the first holiday of the list
+  shows the format: a start with a date alone (`2030-08-01`) means whole
+  days, anything else date and time; without a holiday, date and time on the
+  15-minute grid apply (expected, untested). An unreadable option of a mode
+  list leaves the other options; a configuration without a circuit or with invalid temperature
   limits still keeps the calendar read-only. Reload
   the integration and try again; unsupported systems remain safely read-only.
 - During a short cloud outage the calendar keeps showing the last periods

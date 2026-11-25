@@ -344,6 +344,7 @@ least one of the documented PointT resources. It is deliberately separate from
 | Entity | HA type | PointT resource | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
 | Holiday mode active | Binary sensor | `/holidayMode/activeModes`, with validated-period fallback | No assumption | No | 5 min; 10 min with cloud-friendly profile |
+| Holiday mode active (per heating and hot water circuit) | Binary sensor | `/heatingCircuits/{hc}/holidayMode/activated`, `/dhwCircuits/{dhw}/holidayMode/activated`, `/holidayMode/activeModes`, holiday periods and their circuits | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Next holiday | Timestamp sensor | `/holidayMode/list`, `/holidayMode/configuration` | No assumption | No | 5 min; 10 min with cloud-friendly profile |
 | Holiday periods | Calendar | `/holidayMode/list`, `/holidayMode/configuration`; writes use `/holidayMode[/<id>]` | Capability-dependent | Create, edit, delete when safely advertised | 5 min; 10 min with cloud-friendly profile; immediate read-back after writes |
 
@@ -352,6 +353,24 @@ naive timestamps use the gateway time zone where available and otherwise the
 Home Assistant time zone. Invalid or incomplete periods are ignored
 individually, so one malformed entry cannot hide the valid entries. Date-only
 end dates are treated as inclusive.
+**Holiday mode active** counts only entries of the form `hmN` in
+`/holidayMode/activeModes` (holiday N) as active. An empty entry or a known
+off value means no holiday is active. Any other entry alone makes the state
+unknown instead of on; then the holidays running now decide.
+
+Each heating and hot water circuit a holiday can apply to (iCom: circuits
+with their own holiday state or offered by a slot; K30/K40: the circuits the
+holiday configuration offers; never ventilation) gets its own **Holiday mode
+active** binary sensor on its circuit, enabled by default. Its state follows
+the circuit's own holiday state where the gateway reports one (`hmN` on,
+empty or `off` off, anything else unknown), then the active holidays named
+by `activeModes` and the circuits assigned to them, then a holiday running
+now and assigned to the circuit. A complete list without such a holiday
+means off; otherwise the state is unknown. Its attributes `start` and `end`
+name the holiday that applies. The circuits of K30/K40 holidays are taken
+from their assignments. With an HMI800 HP Light only heating circuits get a
+sensor, and any running holiday applies to them (expected, untested).
+
 The **Next holiday** sensor shows the start of the current or next period on
 the device page. Its attributes contain the end, whether the period is
 currently active, and whether it is an all-day period.

@@ -428,6 +428,12 @@ Reports are welcome.
   control type `constants` no temperature level is changed. A setting the
   circuit reports as not available gets no control; one it reports as not
   used refuses changes.
+- **HMI800 HP Light:** on an iCom gateway whose component list names this
+  controller (`Id` 240), a heating circuit offers no program selection
+  (`activeSwitchProgram`), no controls for its heating and setback levels
+  (`comfort2`, `eco`) and no editing of its week programs, also not through
+  the action `set_switch_points`. Their readings stay. The hot water levels
+  and programs remain changeable. Expected, untested on a real installation.
 - **Room controllers:** the circuits of a TC100.2 or CT200 keep their own
   settings (see [room controllers](room-controllers.md)); none of these
   entities is created for them.
@@ -1335,6 +1341,13 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   Regelungsart `constants` wird keine Temperaturstufe geändert. Eine als
   nicht verfügbar gemeldete Einstellung erhält keine Steuerung, eine als
   nicht genutzt gemeldete lehnt Änderungen ab.
+- **HMI800 HP Light:** An einem iCom-Gateway, dessen Komponentenliste diesen
+  Regler nennt (`Id` 240), bietet ein Heizkreis keine Programmauswahl
+  (`activeSwitchProgram`), keine Steuerung seiner Heiz- und Absenkstufe
+  (`comfort2`, `eco`) und kein Bearbeiten seiner Wochenprogramme an, auch
+  nicht über die Aktion `set_switch_points`. Die Anzeigen bleiben.
+  Warmwasser-Stufen und -Programme bleiben änderbar. Erwartet, an keiner
+  echten Anlage getestet.
 - **Raumregler:** Die Kreise eines TC100.2 oder CT200 behalten ihre eigenen
   Einstellungen (siehe [Raumregler](room-controllers.md)); für sie entsteht
   keine dieser Entitäten.
