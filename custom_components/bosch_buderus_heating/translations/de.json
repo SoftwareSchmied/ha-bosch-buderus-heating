@@ -2737,7 +2737,8 @@
         "state": {
           "off": "Standby",
           "forced": "Heizen",
-          "cooling": "Kühlen"
+          "cooling": "Kühlen",
+          "idle": "Sommerbetrieb"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
