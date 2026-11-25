@@ -1073,8 +1073,10 @@ rest of the report stays complete.
   `gates`), `heat_source_types_combined` (a heat pump type and a boiler type
   in the same plant), `hybrid_resources` and `hybrid_manager_signals` (the
   resources of a hybrid control or the signals of a hybrid manager are
-  present), `stored` (the result rests on a value kept from an earlier
-  reading);
+  present), `ventilation_values` (since 0.9.3: a ventilation value read on
+  an EMS 2 bus without a heat appliance; `inputs.ventilation_values` shows
+  whether one was read), `stored` (the result rests on a value kept from an
+  earlier reading);
 - `conflicts`: what does not fit, as fixed codes:
   `system_type_vs_heat_source_type` (the plant kind stays `null`),
   `components_vs_outdoor_status`, `heat_pump_component_on_boiler_plant`,

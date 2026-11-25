@@ -28,7 +28,8 @@ Rules (in this order):
 4. Otherwise the heat source types decide (heat pump or boiler), then the
    system type; if they contradict each other the kind stays unknown.
 5. Heat sources that report no appliance give ``ventilation`` with a
-   Modbus bus or a component at the ventilation place, else ``none``.
+   Modbus bus, a component at the ventilation place or, on an EMS 2 bus, a
+   read ventilation value (``ventilation_values``), else ``none``.
 
 The system type ``eHybrid`` is a heat pump with an additional heater, not
 a hybrid system: it is no hybrid evidence, and the type of the first heat
@@ -75,6 +76,7 @@ EVIDENCE_CODES: Final = (
     "heat_source_types_combined",
     "hybrid_resources",
     "hybrid_manager_signals",
+    "ventilation_values",
     "stored",
 )
 CONFLICT_CODES: Final = (
@@ -224,6 +226,9 @@ class PlantInputs:
     # The hybrid evidence codes the integration used before.
     hybrid_evidence: tuple[str, ...] = ()
     platform: str | None = None
+    # A ventilation value (exhaust fan level or operation mode of zone 1)
+    # was read.
+    ventilation_values: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -481,11 +486,18 @@ def resolve(inputs: PlantInputs, table: ComponentTable | None) -> PlantResult:
         conflicts.add("system_type_vs_heat_source_type")
         kind = None
     elif by_heat_source == "no_appliance":
-        ventilation = bus == "modbus" or any(
-            row.tok == VENTILATION_PLACE for row in inputs.components
+        # An EMS 2 unit whose ventilation values are read is a ventilation
+        # system as well (an iCom gateway lists no ventilation place).
+        values = bus == "ems20" and inputs.ventilation_values
+        ventilation = (
+            bus == "modbus"
+            or any(row.tok == VENTILATION_PLACE for row in inputs.components)
+            or values
         )
         kind = "ventilation" if ventilation else "none"
         evidence.add("reported_heat_source_type")
+        if values:
+            evidence.add("ventilation_values")
     else:
         kind = by_heat_source or by_system
         if kind == "heat_pump" and "heatpump" in deciding:

@@ -1061,3 +1061,59 @@ def test_a_coordinator_without_a_store_is_worked_out_on_request() -> None:
     result = tracker.refresh()
     assert result is not None and result.plant_kind is None
     assert tracker.writes == 0
+
+
+# --------------------------------------------- ventilation values (EMS 2)
+
+
+async def test_read_ventilation_values_are_kept_in_the_row(
+    hass: HomeAssistant,
+) -> None:
+    """A-07: an iCom ventilation unit on an EMS 2 bus; the read value is
+    kept in the row, so a start without it keeps the plant kind."""
+    case = load_case("icom_ventilation_ems2")
+    first = _coordinator(hass, case)
+    tracker = await _start(hass, first)
+    result = current_plant(first)
+    assert result is not None and result.plant_kind == "ventilation"
+    assert result.evidence == ("reported_heat_source_type", "ventilation_values")
+    assert tracker._content()["inputs"]["ventilation_values"] is True
+    report = plant_diagnostics(first)
+    assert report is not None and report["inputs"]["ventilation_values"] is True
+    await first.async_shutdown()
+    await _restart(hass)
+
+    without = copy.deepcopy(case)
+    del without["values"]["/ventilation/zone1/exhaustFanLevel"]
+    again = _coordinator(hass, without)
+    await _start(hass, again)
+    result = current_plant(again)
+    assert result is not None and result.plant_kind == "ventilation"
+    assert "stored" in result.evidence
+    await again.async_shutdown()
+
+
+async def test_without_ventilation_values_the_row_stays_as_before(
+    hass: HomeAssistant,
+) -> None:
+    case = copy.deepcopy(load_case("icom_ventilation_ems2"))
+    del case["values"]["/ventilation/zone1/exhaustFanLevel"]
+    coordinator = _coordinator(hass, case)
+    tracker = await _start(hass, coordinator)
+    result = current_plant(coordinator)
+    assert result is not None and result.plant_kind == "none"
+    assert "ventilation_values" not in tracker._content()["inputs"]
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("stored", "kept"),
+    [
+        ({}, None),
+        ({"ventilation_values": True}, True),
+        ({"ventilation_values": "yes"}, None),
+    ],
+)
+def test_stored_ventilation_values(stored: dict[str, Any], kept: Any) -> None:
+    """An earlier row has no such field: no ventilation values."""
+    assert plant_inputs._stored_inputs(stored).get("ventilation_values") == kept

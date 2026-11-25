@@ -88,6 +88,11 @@ LOCAL_PATH: Final = "/system/basicInfo"
 SYSTEM_TYPE_PATH: Final = "/system/type"
 BUS_PATH: Final = "/system/bus"
 OUTDOOR_STATUS_PATH: Final = "/heatSources/hybrid/outdoorStatus"
+# A read value of these shows a ventilation unit (plant kind rule 5).
+VENTILATION_VALUE_PATHS: Final = (
+    "/ventilation/zone1/exhaustFanLevel",
+    "/ventilation/zone1/operationMode",
+)
 HEAT_SOURCES_TYPE_PATH: Final = "/heatSources/type"
 FIRMWARE_PATH: Final = "/gateway/versionFirmware"
 _HEAT_SOURCE_TYPE: Final = re.compile(r"/heatSources/(hs[0-9]{1,3})/type")
@@ -222,6 +227,8 @@ class _Gathered:
     gateway_class: str | None
     gateway_firmware: str | None
     platform: str | None
+    # True when a ventilation value was read, None when none was.
+    ventilation_values: bool | None = None
 
 
 def gateway_class(gateway: Any) -> str:
@@ -477,6 +484,12 @@ def _gather(coordinator: Any, readings: _Readings) -> _Gathered:
         klass,
         firmware_text,
         _platform(coordinator, klass),
+        True
+        if any(
+            _value(coordinator, local, path) is not None
+            for path in VENTILATION_VALUE_PATHS
+        )
+        else None,
     )
 
 
@@ -638,6 +651,8 @@ def _stored_inputs(value: object) -> dict[str, Any]:
         inputs["gateway_firmware"] = firmware
     for key in ("heat_source_types", "heat_pump_types"):
         inputs[key] = _token_map(value.get(key))
+    if value.get("ventilation_values") is True:
+        inputs["ventilation_values"] = True
     evidence = value.get("hybrid_evidence")
     if isinstance(evidence, list):
         inputs["hybrid_evidence"] = tuple(
@@ -929,6 +944,9 @@ class PlantTracker:
             components=shown.rows if shown is not None else (),
             hybrid_evidence=tuple(hybrid_evidence),
             platform=gathered.platform,
+            ventilation_values=bool(
+                pick("ventilation_values", gathered.ventilation_values)
+            ),
         )
         allowed = dict(kept.get("allowed_values") or {})
         allowed.update(dict(gathered.allowed_values))
@@ -1077,6 +1095,8 @@ class PlantTracker:
                 "gateway_class": inputs.gateway_class,
                 "gateway_firmware": inputs.gateway_firmware,
                 "platform": inputs.platform,
+                # Only when read: a row without it stays as it was.
+                **({"ventilation_values": True} if inputs.ventilation_values else {}),
             },
             "gates": {} if gate is None else {"hybrid_manager_place": gate.as_dict()},
             "kind": result.plant_kind,
@@ -1136,6 +1156,7 @@ _EVIDENCE_INPUTS: Final[Mapping[str, tuple[str, ...]]] = {
     ),
     "hybrid_resources": ("hybrid_evidence",),
     "hybrid_manager_signals": ("hybrid_evidence",),
+    "ventilation_values": ("ventilation_values", "bus"),
 }
 
 
@@ -1371,6 +1392,7 @@ def _report(tracker: PlantTracker) -> dict[str, Any]:
             "bus": inputs.bus,
             "outdoor_status": inputs.outdoor_status,
             "hybrid_evidence": list(inputs.hybrid_evidence),
+            "ventilation_values": inputs.ventilation_values,
             "allowed_values": {
                 path: list(values)
                 for path, values in sorted(tracker.allowed_values.items())

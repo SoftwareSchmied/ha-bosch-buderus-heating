@@ -127,7 +127,7 @@
     "plant_kind_evidence": {
       "description": "The evidence of plant_kind as fixed codes. The code stored (an input taken from the stored row) appears in the diagnostics only.",
       "type": "array",
-      "maxItems": 8,
+      "maxItems": 9,
       "items": {
         "enum": [
           "reported_system_type",
@@ -137,7 +137,8 @@
           "hybrid_manager_component",
           "heat_source_types_combined",
           "hybrid_resources",
-          "hybrid_manager_signals"
+          "hybrid_manager_signals",
+          "ventilation_values"
         ]
       }
     },
