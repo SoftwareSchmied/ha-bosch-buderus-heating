@@ -56,3 +56,40 @@ set_switch_points:
       default: false
       selector:
         boolean: {}
+start_room_boost:
+  target:
+    entity:
+      integration: bosch_buderus_heating
+      domain: switch
+  fields:
+    zones:
+      required: true
+      selector:
+        entity:
+          integration: bosch_buderus_heating
+          domain: climate
+          multiple: true
+    duration:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 48
+          step: 1
+          unit_of_measurement: h
+          mode: box
+    temperature:
+      required: false
+      selector:
+        number:
+          min: 0
+          max: 40
+          step: 0.5
+          unit_of_measurement: °C
+          mode: box
+    validate_only:
+      required: false
+      advanced: true
+      default: false
+      selector:
+        boolean: {}

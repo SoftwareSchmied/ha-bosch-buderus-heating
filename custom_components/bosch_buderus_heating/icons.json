@@ -620,6 +620,9 @@
   "services": {
     "set_switch_points": {
       "service": "mdi:calendar-edit"
+    },
+    "start_room_boost": {
+      "service": "mdi:rocket-launch-outline"
     }
   }
 }

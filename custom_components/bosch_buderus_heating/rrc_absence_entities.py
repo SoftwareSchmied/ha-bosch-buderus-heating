@@ -48,9 +48,13 @@ from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
 from .number_temperature import TemperatureNumber
 from .platform_scope import DiscoveryLifecycle
-from .pointt import Resource, WriteValidationError
-from .rrc_boost import BOOST_PATH, Boost, Preset, Setting
-from .rrc_event_calendar import RrcEventCalendar, async_run_rrc_write
+from .pointt import PointTError, Resource, WriteValidationError, refusal_from
+from .rrc_boost import BOOST_PATH, Boost, Preset, RoomBoostRefused, Setting
+from .rrc_event_calendar import (
+    RrcEventCalendar,
+    async_read_lists,
+    async_run_rrc_write,
+)
 from .rrc_platforms import Tracker
 from .write_policies import context_of
 from .writes import ContractRejected, ControlContext, ControlLocked
@@ -351,6 +355,133 @@ class RrcBoostSwitch(_BoostEntity, SwitchEntity):
 
         await async_run_rrc_write(coordinator, BOOST_PATH, operation, late_check=late)
         return bool(targets)
+
+    async def async_start_rooms(
+        self,
+        zones: Mapping[int, str],
+        *,
+        temperature: float | None,
+        duration: float | None,
+        validate_only: bool,
+    ) -> dict[str, object]:
+        """P12.6: start the boost for the given rooms (zone ID -> entity ID).
+
+        One bulk read of the boost, the zone list and the two limit leaves
+        (S5), the checks of ``rrc_boost.room_start``, then one PUT and the
+        read-back. HTTP 400 means that the controller does not let a room
+        boost (any more): the boost is read again with the next cycle.
+        """
+        coordinator = self.coordinator
+        gateway_id = coordinator.gateway.gateway_id
+        planned: list[Boost] = []
+        paths = (BOOST_PATH, rrc.ZONE_LIST, *_LIMIT_PATHS.values())
+
+        async def operation() -> tuple[Resource, ...]:
+            readings = await async_read_lists(coordinator, paths)
+            current = readings[BOOST_PATH]
+            issue = rrc_boost.write_issue(current)
+            if issue is not None:
+                raise _refusal(issue)
+            boost = rrc_boost.parse(current)
+            zone_list = readings[rrc.ZONE_LIST]
+            existing = rrc.listed_ids(zone_list) if zone_list is not None else None
+            if current is None or boost is None or existing is None:
+                raise WriteValidationError("The boost or the zone list is unreadable")
+            target = rrc_boost.room_start(
+                boost,
+                zones,
+                existing,
+                temperature=temperature,
+                duration=duration,
+                temperature_limits=rrc_boost.action_limits(
+                    readings[_LIMIT_PATHS["temperature"]], "temperature"
+                ),
+                duration_limits=rrc_boost.action_limits(
+                    readings[_LIMIT_PATHS["duration"]], "duration"
+                ),
+            )
+            planned.append(target)
+            if validate_only:
+                return (current,)
+
+            async def preflight() -> Boost:
+                return target
+
+            async def send(prepared: Boost) -> None:
+                try:
+                    await coordinator.client.put_resource_json(
+                        gateway_id, BOOST_PATH, prepared.body()
+                    )
+                except PointTError as err:
+                    refused = refusal_from(err)
+                    if refused is None:
+                        raise
+                    if refused.status == 400:
+                        # The controller lets one of the rooms boost no
+                        # more: read the boost again soon, send nothing.
+                        coordinator._read_soon_after_write(BOOST_PATH)
+                        raise RoomBoostRefused(
+                            rrc_boost.ZONE_NOT_ALLOWED, zones=prepared.zones
+                        ) from err
+                    raise refused from err
+
+            async def confirm(prepared: Boost) -> tuple[Resource, ...] | None:
+                read = await coordinator.client.get_resource(gateway_id, BOOST_PATH)
+                parsed = rrc_boost.parse(read)
+                return (
+                    (read,) if parsed is not None and parsed.shows(prepared) else None
+                )
+
+            return await coordinator.rrc_struct_writes.async_write(
+                preflight=preflight,
+                send=send,
+                confirm=confirm,
+                on_sent=lambda: coordinator.note_rrc_write_sent(BOOST_PATH),
+            )
+
+        def late(resource: Resource) -> bool:
+            parsed = rrc_boost.parse(resource)
+            return bool(planned) and parsed is not None and parsed.shows(planned[0])
+
+        try:
+            await async_run_rrc_write(
+                coordinator, BOOST_PATH, operation, late_check=late
+            )
+        except RoomBoostRefused as err:
+            raise _room_refusal(err, zones) from err
+        target = planned[0]
+        return {
+            "zones": [zones[zone] for zone in target.zones],
+            "duration": target.duration,
+            "temperature": target.temperature,
+            "confirmed": not validate_only,
+        }
+
+
+def _number_text(value: float) -> str:
+    return f"{value:g}"
+
+
+def _room_refusal(
+    err: RoomBoostRefused, zones: Mapping[int, str]
+) -> ServiceValidationError:
+    """The message of a refused room boost, with the rooms or limits."""
+    placeholders: dict[str, str] = {}
+    if err.zones:
+        placeholders["zones"] = ", ".join(
+            zones.get(zone, str(zone)) for zone in err.zones
+        )
+    if err.limits is not None:
+        placeholders.update(
+            minimum=_number_text(err.limits.minimum),
+            maximum=_number_text(err.limits.maximum),
+            step=_number_text(err.limits.step),
+        )
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key=err.key,
+        translation_placeholders=placeholders,
+    )
 
 
 @dataclass(frozen=True, slots=True)
