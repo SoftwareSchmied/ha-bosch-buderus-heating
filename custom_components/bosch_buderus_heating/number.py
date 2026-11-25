@@ -144,8 +144,12 @@ def build_number_descriptions(
             or not policy.create_entity
             # The cooling threshold only while the circuit offers cooling.
             or not offered(resource.path, resources)
-            # The oil price only without a gas price.
-            or not hybrid_controls.offered(resource.path, resources)
+            # Gas and oil: on a room controller after its heat source type.
+            or not hybrid_controls.offered(
+                resource.path,
+                resources,
+                rrc_plant=context is not None and context.rrc_plant,
+            )
         ):
             continue
         contract = rrc_contracts.owns(policy)
