@@ -307,4 +307,7 @@ POLL_PATHS: Final = (
     STANDARD_FUNCTIONS,
     ADVANCED_FUNCTIONS,
     PV_ENABLE,
+    # P01.7: the unit's notifications, read along (no request of their own).
+    "/notifications",
 )
+NOTIFICATIONS: Final = "/notifications"

@@ -33,6 +33,7 @@ from .aircon_policies import (
     ACTIVE_PROGRAM,
     ADVANCED_FUNCTION_PATHS,
     ADVANCED_FUNCTIONS,
+    NOTIFICATIONS,
     POLL_PATHS,
     PROGRAM_IDS,
     SCHEDULE_BASE,
@@ -45,8 +46,10 @@ from .cloud_hold import GRACE_MAX_SECONDS
 from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
 from .family_hold import CloudHoldCoordinator, explicit_refusal
+from .faults import FaultFamily, FaultTracker
 from .pointt import (
     AuthenticationError,
+    BatchItemResult,
     Gateway,
     PointTClient,
     PointTError,
@@ -233,6 +236,13 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         self.writes_sent = 0
         self.writes_refused = 0
         self.program_writes: dict[str, int] = {}
+        # P01.7: the unit's notifications. Their entities appear once the
+        # list answered (``notifications_read``); 403 or 404 adds nothing.
+        self.faults = FaultTracker(
+            hass, entry.entry_id, gateway.gateway_id, FaultFamily.AIR_CONDITIONER
+        )
+        self.notifications_read = False
+        self._faults_loaded = False
 
     # Readings
 
@@ -341,6 +351,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 missing[item.path] = (
                     f"http_{item.status}" if item.status else "invalid_payload"
                 )
+        await self._read_notifications(results)
         if not resources:
             # Offline or unreachable: every entity becomes unavailable (after
             # the hold over a short blip) and the unit is not detected again.
@@ -351,6 +362,26 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             raise UpdateFailed("The air conditioner answered no path")
         self.error = None
         return AirconSnapshot(resources, missing, monotonic())
+
+    async def _read_notifications(self, results: tuple[BatchItemResult, ...]) -> None:
+        """P01.7: the notifications of the bulk answer, as on a heating gateway."""
+        if not self._faults_loaded:
+            await self.faults.async_load()
+            self._faults_loaded = True
+        answers = tuple(item for item in results if item.path == NOTIFICATIONS)
+        self.faults.record_results(answers)
+        listed = {
+            item.path: item.resource
+            for item in answers
+            if item.ok and item.resource is not None
+        }
+        if listed:
+            self.notifications_read = True
+            self.faults.process_resources(listed, successful_paths=set(listed))
+
+    async def async_shutdown(self) -> None:
+        await super().async_shutdown()
+        await self.faults.async_close()
 
     def _program_paths(self) -> tuple[str, ...]:
         """The programs the unit offered in the last cycle (the allowed values

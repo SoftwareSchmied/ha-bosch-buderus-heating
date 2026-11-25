@@ -680,10 +680,17 @@ def _documented_summary(fault: ActiveFault) -> tuple[fault_texts.Texts, ...]:
     return ()
 
 
+# P01.7: an air conditioner names a refrigerant leak by its display code.
+_AIR_CONDITIONER_SUMMARIES: Mapping[str, fault_texts.Texts] = dict.fromkeys(
+    fault_texts.REFRIGERANT_LEAK_CODES, fault_texts.REFRIGERANT_LEAK
+)
+
+
 # P01.6: the summaries by display code of a water softener or water heater.
 _DISPLAY_CODE_SUMMARIES: dict[FaultFamily, Mapping[str, fault_texts.Texts]] = {
     FaultFamily.WATER_SOFTENER: fault_texts.WATER_SOFTENER,
     FaultFamily.WATER_HEATER: fault_texts.WATER_HEATER,
+    FaultFamily.AIR_CONDITIONER: _AIR_CONDITIONER_SUMMARIES,
 }
 
 
@@ -1936,8 +1943,12 @@ def _parse_fault_item(
     pointt_class, severity, class_unknown = _classify_notification(
         class_raw, display_level, family=family
     )
-    if code == fault_texts.SAFETY_CODE:
-        # P01.3: always critical, whatever its class or gateway says.
+    if code == fault_texts.SAFETY_CODE or (
+        family is FaultFamily.AIR_CONDITIONER
+        and fault_texts.display_code(subcode) in fault_texts.REFRIGERANT_LEAK_CODES
+    ):
+        # P01.3: always critical, whatever its class or gateway says; P01.7:
+        # so is a refrigerant leak an air conditioner reports.
         pointt_class, severity, class_unknown = "fatal", FaultSeverity.CRITICAL, False
     elif family in _HEATING_FAMILIES and fault_texts.single_room(code) is not None:
         # U-04: single-room control reports warnings, whatever their class.
@@ -2247,14 +2258,16 @@ def _classify_numeric(number: int, family: FaultFamily) -> tuple[str, FaultSever
     1-6 locking and 7-12 blocking (both faults), 13-16 a warning, 17-20 a
     maintenance message, 21 and above a fault. Water softeners use this
     table as well, although an older app layer ends maintenance at 18 there.
+    Air conditioners (P01.7): maintenance only for 17 and 18, a fault from 19.
     """
+    last_maintenance = 18 if family is FaultFamily.AIR_CONDITIONER else 20
     if number <= 6:
         return "locking", FaultSeverity.FAULT
     if number <= 12:
         return "blocking", FaultSeverity.FAULT
     if number <= 16:
         return "warning", FaultSeverity.WARNING
-    if number <= 20:
+    if number <= last_maintenance:
         return "maintenance", FaultSeverity.MAINTENANCE
     return "generic_error", FaultSeverity.FAULT
 
