@@ -626,8 +626,7 @@ def update_holiday_values(
     )
     name = current.name
     if change_name:
-        normalized_summary = _normalize_summary(summary)
-        name = _encode_name(normalized_summary, configuration, require_storage=True)
+        name = _encode_name(summary, configuration, require_storage=True)
     return replace(
         current,
         start_date=start_value,
@@ -829,6 +828,10 @@ def _encode_name(
     *,
     require_storage: bool = False,
 ) -> str | None:
+    """The name to send; an empty name is sent as null and the gateway uses
+    its default name (P08.3, expected, untested)."""
+    if not summary.split():
+        return None
     normalized = _normalize_summary(summary)
     codec = configuration.name_codec
     if codec is not None and len(normalized) > codec.maximum_length:

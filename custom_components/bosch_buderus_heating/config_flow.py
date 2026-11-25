@@ -1582,7 +1582,13 @@ class BoschBuderusOptionsFlow(
                             if value.second == value.microsecond == 0
                             else "auto"
                         )
-                summary = user_input.get("holiday_name", displayed.period.name or "")
+                # P08.3: the name is optional. A form showing it omits a
+                # cleared name, which then stores the default name.
+                summary = (
+                    user_input.get("holiday_name", "")
+                    if _holiday_name_shown(choice.configuration, creating)
+                    else displayed.period.name or ""
+                )
                 if creating:
                     values = create_holiday_values(
                         start,
@@ -1878,10 +1884,8 @@ class BoschBuderusOptionsFlow(
         fields: dict[vol.Marker, object] = {}
         suggestions: dict[str, Any] = {}
         creating = (self._selected_key or "").startswith("create:")
-        if (
-            creating and configuration.source_path == HOLIDAY_CREATE_PATH
-        ) or configuration.name_codec is not None:
-            fields[vol.Required("holiday_name")] = TextSelector()
+        if _holiday_name_shown(configuration, creating):
+            fields[vol.Optional("holiday_name")] = TextSelector()
             suggestions["holiday_name"] = "" if creating else choice.period.name or ""
         for field in ("holiday_start", "holiday_end"):
             fields[vol.Required(field)] = (
@@ -1977,6 +1981,15 @@ class BoschBuderusOptionsFlow(
             errors=errors,
             last_step=True,
         )
+
+
+def _holiday_name_shown(
+    configuration: HolidayWriteConfiguration, creating: bool
+) -> bool:
+    """Whether the holiday form has a name field."""
+    return (
+        creating and configuration.source_path == HOLIDAY_CREATE_PATH
+    ) or configuration.name_codec is not None
 
 
 def _creation_limit(
