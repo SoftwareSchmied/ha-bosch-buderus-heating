@@ -623,6 +623,9 @@
     },
     "start_room_boost": {
       "service": "mdi:rocket-launch-outline"
+    },
+    "set_gateway_clock": {
+      "service": "mdi:clock-edit-outline"
     }
   }
 }

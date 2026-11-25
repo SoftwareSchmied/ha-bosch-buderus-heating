@@ -2012,6 +2012,30 @@
     },
     "hybrid_low_noise_unsupported_shape": {
       "message": "Der Leisemodus dieser Hybridanlage hat eine Form, die hier nicht geändert werden kann. Es wurde nichts gesendet."
+    },
+    "gateway_clock_no_target": {
+      "message": "Wähle das Gerät eines Gateways dieser Integration."
+    },
+    "gateway_clock_not_supported": {
+      "message": "Die Uhr dieser Anlage kann hier nicht gestellt werden. Ein Raumregler führt seine eigene Uhr; stelle sie am Regler oder in der App. Es wurde nichts gesendet."
+    },
+    "gateway_clock_not_writable": {
+      "message": "Das Gateway meldet seine Uhr nicht als beschreibbar. Es wurde nichts gesendet; stelle die Uhr in der App oder am Regler."
+    },
+    "gateway_clock_not_readable": {
+      "message": "Die Uhr des Gateways kann gerade nicht gelesen werden. Es wurde nichts gesendet; versuche es nach der nächsten Aktualisierung erneut."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "Das Gateway meldet seine Zeit in einer anderen Form als Datum und Uhrzeit ohne Zeitzone. Es wurde nichts gesendet, damit sich kein Zeitprogramm verschiebt; stelle die Uhr in der App oder am Regler."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistant hat keine gültige Zeitzone. Lege sie zuerst in den allgemeinen Systemeinstellungen fest. Es wurde nichts gesendet."
+    },
+    "gateway_clock_convention": {
+      "message": "Die Gateway-Uhr weicht um fast genau ganze Stunden ab; das Gateway nutzt vermutlich eine andere Zeitkonvention. Es wurde nichts gesendet; stelle die Uhr in der App oder am Regler."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Schalte „Bestätigen“ ein, um die Uhr zu stellen. Es wurde nichts gesendet."
     }
   },
   "selector": {
@@ -4548,6 +4572,20 @@
         "validate_only": {
           "name": "Nur prüfen",
           "description": "Räume und Werte prüfen und antworten, ohne zu senden."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Gateway-Uhr stellen",
+      "description": "Stellt Datum und Uhrzeit des Gateways auf die aktuelle Zeit von Home Assistant; für ein Gateway, das seine Uhr als beschreibbar meldet. Die Uhr wird zuerst frisch gelesen. Die Änderung wird abgelehnt, wenn das Gateway seine Zeit in einer unklaren Form meldet oder um fast genau ganze Stunden abweicht (vermutlich eine andere Zeitkonvention), weil eine falsche Uhr alle Zeitprogramme verschiebt. Die Zeit wird einmal gesendet und zurückgelesen. Erwartet, an keiner echten Anlage getestet.",
+      "fields": {
+        "confirm": {
+          "name": "Bestätigen",
+          "description": "Muss eingeschaltet sein: Eine falsche Uhrzeit verschiebt alle Zeitprogramme der Heizung."
+        },
+        "validate_only": {
+          "name": "Nur prüfen",
+          "description": "Die Uhr lesen und prüfen und mit der zu stellenden Zeit und der aktuellen Abweichung antworten, ohne zu senden."
         }
       }
     }

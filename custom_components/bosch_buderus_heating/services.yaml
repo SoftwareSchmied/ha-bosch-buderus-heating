@@ -93,3 +93,19 @@ start_room_boost:
       default: false
       selector:
         boolean: {}
+set_gateway_clock:
+  target:
+    device:
+      integration: bosch_buderus_heating
+  fields:
+    confirm:
+      required: true
+      default: false
+      selector:
+        boolean: {}
+    validate_only:
+      required: false
+      advanced: true
+      default: false
+      selector:
+        boolean: {}

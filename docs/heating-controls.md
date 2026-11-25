@@ -548,7 +548,36 @@ deviation (calculated)**, shows in seconds how far the time of the gateway
 received; positive means the gateway runs ahead. A reading without a time zone
 is taken as local time of the installation. If the gateway used another
 convention, the value would show a multiple of whole hours. None of these
-sends a write; the clock of the gateway is never set.
+sends a write.
+
+Since 0.9.3 the action **Set gateway clock**
+(`bosch_buderus_heating.set_gateway_clock`) sets the date and time of the
+gateway to the current time of Home Assistant, only when you call it; nothing
+sets the clock automatically. Choose the device of the gateway as target and
+turn on **Confirm**. The action is expected to work, but it is untested on a
+real installation. It sends nothing in these cases:
+
+- the system is a room controller (its clock carries an offset and a weekday;
+  set it at the controller or in the app);
+- the gateway does not report its clock (`/gateway/DateTime` or
+  `/gateway/dateTime`) as writable;
+- a fresh reading right before the change is not exactly date and time
+  without a time zone, such as `2026-11-24T10:00:00` (an offset such as
+  `+01:00` or an added weekday is refused);
+- the clock deviates by nearly whole hours (at least 59 minutes and at most
+  2 minutes from a full hour): the gateway then probably keeps another time
+  convention, and a wrong one would shift every time program by hours;
+- **Confirm** is off.
+
+The value is the local time of Home Assistant in its time zone, in the same
+form. It is sent once and read back; the clock counts as set when it then
+deviates by at most 60 seconds. If the gateway refuses the request, nothing
+was changed and nothing is read back; after a request without an answer only
+the read-back decides. Nothing is sent again. With **Only check** the action
+reads and checks the clock and answers with the time it would set and the
+current deviation, without sending. The answer of a change holds the
+deviation before and after in seconds. A gateway that synchronises its clock
+on its own may set it back later.
 
 ### Variable electricity tariff
 
@@ -1463,7 +1492,37 @@ weit die Zeit des Gateways (`/gateway/DateTime`) beim Empfang des Wertes von
 der Zeit von Home Assistant abweicht; positiv heißt, das Gateway geht vor. Ein
 Wert ohne Zeitzone wird als Ortszeit der Anlage gelesen. Würde das Gateway
 eine andere Konvention verwenden, zeigte der Wert ein Vielfaches ganzer
-Stunden. Nichts davon schreibt; die Uhr des Gateways wird nie gestellt.
+Stunden. Nichts davon schreibt.
+
+Seit 0.9.3 stellt die Aktion **Gateway-Uhr stellen**
+(`bosch_buderus_heating.set_gateway_clock`) Datum und Uhrzeit des Gateways auf
+die aktuelle Zeit von Home Assistant, nur wenn du sie aufrufst; automatisch
+wird die Uhr nie gestellt. Ziel ist das Gerät des Gateways, **Bestätigen**
+muss eingeschaltet sein. Die Aktion ist erwartet, an keiner echten Anlage
+getestet. Sie sendet nichts, wenn
+
+- die Anlage ein Raumregler ist (seine Uhr trägt einen Versatz und einen
+  Wochentag; stelle sie am Regler oder in der App);
+- das Gateway seine Uhr (`/gateway/DateTime` oder `/gateway/dateTime`) nicht
+  als beschreibbar meldet;
+- eine frische Lesung direkt vor der Änderung nicht genau Datum und Uhrzeit
+  ohne Zeitzone ist, etwa `2026-11-24T10:00:00` (ein Versatz wie `+01:00`
+  oder ein angehängter Wochentag wird abgelehnt);
+- die Uhr um fast genau ganze Stunden abweicht (mindestens 59 Minuten und
+  höchstens 2 Minuten von einer vollen Stunde entfernt): Das Gateway nutzt dann
+  vermutlich eine andere Zeitkonvention, und eine falsche würde alle
+  Zeitprogramme um Stunden verschieben;
+- **Bestätigen** ausgeschaltet ist.
+
+Gesendet wird die Ortszeit von Home Assistant in seiner Zeitzone in derselben
+Form, genau einmal, danach wird zurückgelesen; die Uhr gilt als gestellt, wenn
+sie dann höchstens 60 Sekunden abweicht. Lehnt das Gateway die Anfrage ab,
+wurde nichts geändert und nichts zurückgelesen; nach einer Anfrage ohne
+Antwort entscheidet nur das Zurücklesen. Nichts wird erneut gesendet. Mit
+**Nur prüfen** liest und prüft die Aktion die Uhr und antwortet mit der Zeit,
+die sie stellen würde, und der aktuellen Abweichung, ohne zu senden. Die
+Antwort einer Änderung enthält die Abweichung vorher und nachher in Sekunden.
+Ein Gateway, das seine Uhr selbst abgleicht, kann sie später wieder ändern.
 
 ### Variabler Stromtarif
 
