@@ -66,7 +66,9 @@ VENTILATION_LEVELS = ("min", "red", "nom", "max", "dem", "off")
 # The program types whose setpoints are level keys.
 LEVEL_MODES = frozenset({"level", "levels"})
 ABSOLUTE_MODES = frozenset({"absolute"})
-# The setpoint "off" of an absolute program (only where the reading has it).
+# The setpoint "off" of an absolute program: always offered in a heating
+# circuit's program (P06.3, like the app), elsewhere only where the reading
+# has it.
 ABSOLUTE_OFF = "0.0"
 _LEVEL_LEAF = re.compile(
     r"^(?P<circuit>/[^/]+/[^/]+)/temperatureLevels/(?P<key>[^/]+)$"
@@ -420,8 +422,13 @@ def _numeric_rules(
         return "program_step_missing"
     if assessment.numbers_as_text is None:
         return "number_format_unknown"
-    # "0.0" switches off only where the reading already uses it.
-    off = ABSOLUTE_OFF if ABSOLUTE_OFF in assessment.levels else None
+    # P06.3: "0.0" switches a heating circuit's program off; a zone program
+    # uses it only where the reading already does.
+    off = (
+        ABSOLUTE_OFF
+        if kind_key(path) == "heating" or ABSOLUTE_OFF in assessment.levels
+        else None
+    )
     return NumericRules(
         assessment.minimum,
         assessment.maximum,

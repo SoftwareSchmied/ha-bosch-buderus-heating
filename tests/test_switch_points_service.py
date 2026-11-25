@@ -448,6 +448,21 @@ async def test_absolute_program_takes_numbers(environment):
     )
     ((_path, body),) = gateway.raw_puts
     assert body[0] == {"dayOfWeek": "Mo", "setpoint": "21.5", "time": 360}
+    # P06.3: off in a heating program that does not hold it yet.
+    await run(
+        gateway,
+        target,
+        switch_points=[
+            {"day": "mo", "time": "06:00", "level": "21.5"},
+            {"day": "mo", "time": "22:00", "level": "0.0"},
+        ],
+        mode="replace_days",
+    )
+    (_path, body) = gateway.raw_puts[-1]
+    assert body[:2] == [
+        {"dayOfWeek": "Mo", "setpoint": "21.5", "time": 360},
+        {"dayOfWeek": "Mo", "setpoint": "0.0", "time": 1320},
+    ]
     with pytest.raises(ServiceValidationError) as err:
         await run(
             gateway,

@@ -91,15 +91,33 @@ async def test_zone_program_without_step_is_not_offered(hass, environment):
     )
 
 
-async def test_absolute_program_offers_off_only_where_read(hass, environment):
+async def test_absolute_heating_program_always_offers_off(hass, environment):
+    """P06.3: off also in program B, which does not hold it yet."""
     flow, _gateway = make(hass, environment, "connectkey/switch-programs-absolute.json")
     await choose(flow, "/heatingCircuits/hc1/switchPrograms/A")
     await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
     point = await flow.async_step_switch_program_day({"point": "1"})
     fields = {str(key): key for key in point["data_schema"].schema}
     assert "off" in fields and fields["off"].default() is True
-    flow, _gateway = make(hass, environment, "connectkey/switch-programs-absolute.json")
+    flow, gateway = make(hass, environment, "connectkey/switch-programs-absolute.json")
     await choose(flow, "/heatingCircuits/hc1/switchPrograms/B")
+    await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
+    point = await flow.async_step_switch_program_day({"point": "0"})
+    fields = {str(key): key for key in point["data_schema"].schema}
+    assert "off" in fields and fields["off"].default() is False
+    await flow.async_step_switch_program_point(
+        {"time": "07:00", "value": 20.5, "off": True}
+    )
+    await flow.async_step_switch_program_day({"point": "done"})
+    await flow.async_step_switch_program_week({"action": "review"})
+    await flow.async_step_switch_program_confirm({})
+    ((_path, body),) = gateway.raw_puts
+    assert {"dayOfWeek": "Mo", "setpoint": "0.0", "time": 420} in body
+
+
+async def test_a_zone_program_offers_off_only_where_read(hass, environment):
+    flow, _gateway = make(hass, environment, "connectkey/zone-switch-programs.json")
+    await choose(flow, "/zones/zone1/switchPrograms/heating")
     await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
     point = await flow.async_step_switch_program_day({"point": "0"})
     assert "off" not in {str(key) for key in point["data_schema"].schema}
