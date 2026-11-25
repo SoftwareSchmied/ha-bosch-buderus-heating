@@ -7,8 +7,21 @@ often. The model table, the module lists and the device type checks use it.
 
 from __future__ import annotations
 
-import pytest
+from datetime import timedelta
 
+import pytest
+from homeassistant.core import HomeAssistant
+
+from custom_components.bosch_buderus_heating import heat_generator
+from custom_components.bosch_buderus_heating.heat_generator import (
+    ModuleRow,
+    diagnostics,
+    interpret,
+    interpret_row,
+    parse_table,
+    rows_from_cloud,
+    with_places,
+)
 from custom_components.bosch_buderus_heating.name_match import (
     keyed,
     lookup,
@@ -18,6 +31,9 @@ from custom_components.bosch_buderus_heating.name_match import (
     same_name,
     tokens,
 )
+from custom_components.bosch_buderus_heating.outdoor_unit_software import from_cloud
+from tests.test_cov_core_outdoor_unit import _added
+from tests.test_heat_generator import NOW, coordinator_for, set_cloud, shown
 
 # ------------------------------------------------------------------ helper
 
@@ -114,3 +130,210 @@ def test_a_module_key_keeps_names_without_letters_apart() -> None:
     assert module_key(alpha) != module_key(beta)
     assert module_key(None) is None
     assert name_key("b a") == ("a", "b")
+
+
+# ---------------------------------------------------------- the model table
+
+
+def _table(*entries: dict[str, object]) -> heat_generator.ModelTable:
+    return parse_table(
+        {
+            "schema": 1,
+            "table_version": 1,
+            "constructions": ["monobloc"],
+            "brand_families": ["bosch_group"],
+            "documented_sources": ["example.com"],
+            "entries": [
+                {"evidence": {"kind": "observed", "note": "test"}, **item}
+                for item in entries
+            ],
+        }
+    )
+
+
+def test_a_table_entry_names_one_or_several_products_and_an_optional_prefix() -> None:
+    table = _table(
+        {
+            "match": {
+                "product_name": ["Unit 4 S", "Unit 6 S"],
+                "optional_prefix": "Line",
+            },
+            "family": "unit",
+            "examples": [{"product_name": "Line Unit 4 S"}],
+        },
+        {
+            "match": {"hardware_type": "OUT_DOOR"},
+            "role": "outdoor_unit",
+            "examples": [{"product_name": "X", "hardware_type": "out-door"}],
+        },
+    )
+    assert interpret_row(ModuleRow("unit-6-s", None), table).family == "unit"
+    assert interpret_row(ModuleRow("LINE UNIT 4.S", None), table).known is True
+    assert interpret_row(ModuleRow("Unit 5 S", None), table).known is False
+    assert interpret_row(ModuleRow("X", "Out Door"), table).role == "outdoor_unit"
+    assert interpret_row(ModuleRow("X", "OUT_DOOR_2"), table).role == "other"
+
+
+@pytest.mark.parametrize(
+    "match",
+    [
+        {"optional_prefix": "Line"},
+        {"hardware_type": "HW", "optional_prefix": "Line"},
+        {"product_name": "Unit", "optional_prefix": ""},
+        {"product_name": "Unit", "optional_prefix": "--"},
+        {"product_name": "Unit", "optional_prefix": 5},
+        {"product_name": []},
+        {"product_name": ["Unit", 5]},
+        {"product_name": ["Unit", " padded "]},
+        {"product_name": "--"},
+        {"hardware_type": "__"},
+    ],
+)
+def test_a_faulty_match_rejects_the_table(match: dict[str, object]) -> None:
+    with pytest.raises(ValueError, match="invalid_match"):
+        _table(
+            {
+                "match": match,
+                "family": "unit",
+                "examples": [{"product_name": "Unit", "hardware_type": "HW"}],
+            }
+        )
+
+
+def test_the_shipped_table_holds_names_not_patterns() -> None:
+    for entry in heat_generator.TABLE.entries:
+        for name in entry.product_names or ():
+            assert not set(name) & set("?|[]{}*+^$"), name
+
+
+def test_the_own_installation_keeps_its_meaning() -> None:
+    indoor = interpret_row(ModuleRow("Logatherm WLW176i-12 TP70", "XCU_THH"))
+    outdoor = interpret_row(ModuleRow("WLW-10 MB AR", "XCU_SRH"))
+    assert (indoor.role, indoor.family, indoor.construction, indoor.power_kw) == (
+        "heat_source",
+        "wlw176i",
+        "monobloc",
+        None,
+    )
+    assert (outdoor.role, outdoor.family, outdoor.power_kw, outdoor.known) == (
+        "outdoor_unit",
+        "wlw_mb_ar",
+        10,
+        True,
+    )
+
+
+# -------------------------------------- an outdoor unit without hardware type
+
+# A hybrid system on a K30 gateway (anonymised: no serial numbers or other
+# identifiers): the outdoor unit reports its product name in another
+# spelling and no hardware type, at the place of the hybrid manager.
+HYBRID_K30 = (
+    {"Id": "195", "Tok": "8", "Ver": "05.06", "ModuleHwIdentStr": "ACU-MH"},
+    {"Id": "4", "Tok": "16", "Ver": "49.04", "ModuleHwIdentStr": "HMI800.3"},
+    {"Id": "252", "Tok": "72", "Ver": "16.00.01", "ModuleHwIdentStr": "MX300"},
+    {"Id": "248", "Tok": "83", "Ver": "06.06", "ModuleHwIdentStr": "HM200.2"},
+    {
+        "Id": "65281",
+        "Tok": "83",
+        "Ver": "9.15.0-0662c9b8",
+        "ProductName": "Logatherm WLW MB-5 AR",
+        "SwIdenStr": "com.example:outdoor",
+    },
+)
+
+
+def test_the_outdoor_unit_is_recognised_by_its_product_name() -> None:
+    generators = interpret(rows_from_cloud(HYBRID_K30), "cloud")
+    assert generators is not None
+    (unit,) = generators.generators
+    assert unit.attribute() == {
+        "role": "outdoor_unit",
+        "product_name": "Logatherm WLW MB-5 AR",
+        "hardware_type": None,
+        "family": "wlw_mb_ar",
+        "construction": "monobloc",
+        "power_kw": 5,
+    }
+    assert generators.outdoor_unit == "Logatherm WLW MB-5 AR"
+    report = diagnostics(generators, None)
+    assert report["known"] is True
+    assert report["unmapped_modules"] == []
+
+
+def test_the_outdoor_unit_reports_its_software_version() -> None:
+    units = from_cloud(HYBRID_K30)
+    assert units is not None
+    assert units.state == "9.15.0-0662c9b8"
+    assert units.attributes() == {
+        "product_name": "Logatherm WLW MB-5 AR",
+        "hardware_type": None,
+        "source": "cloud",
+    }
+
+
+async def test_the_outdoor_unit_software_sensor_is_created_and_follows_it(
+    hass: HomeAssistant,
+) -> None:
+    coordinator = coordinator_for(hass, HYBRID_K30, device_type="MX300")
+    entity = await _added(hass, coordinator)
+    assert shown(hass, entity).state == "9.15.0-0662c9b8"
+    newer = [*HYBRID_K30[:4], {**HYBRID_K30[4], "Ver": "9.16.0-1a2b3c4d"}]
+    set_cloud(coordinator, newer, NOW + timedelta(hours=1))
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    assert shown(hass, entity).state == "9.16.0-1a2b3c4d"
+    await coordinator.async_shutdown()
+
+
+def test_a_name_with_another_power_class_stays_unmapped() -> None:
+    rows = rows_from_cloud([{**HYBRID_K30[4], "ProductName": "Logatherm WLW MB-6 AR"}])
+    generators = interpret(rows, "cloud")
+    assert generators is not None
+    assert generators.primary.role == "other"
+    assert diagnostics(generators, None)["unmapped_modules"] == [
+        {
+            "role": "other",
+            "product_name": "Logatherm WLW MB-6 AR",
+            "hardware_type": None,
+        }
+    ]
+    assert from_cloud([{**HYBRID_K30[4], "ProductName": "WLW MB AR"}]) is None
+
+
+# ------------------------------------------------------ the module lists
+
+
+def test_two_sources_with_other_spellings_name_the_same_modules() -> None:
+    cloud = interpret(
+        (ModuleRow("WLW-10 MB AR", "XCU_SRH"), ModuleRow("Boiler 2", None)),
+        "cloud",
+        observed_at=NOW,
+    )
+    local = interpret(
+        (ModuleRow("boiler-2", None), ModuleRow("wlw 10 mb ar", "xcu-srh")),
+        "local",
+        observed_at=NOW + timedelta(seconds=1),
+    )
+    other = interpret((ModuleRow("WLW-12 MB AR", "XCU_SRH"),), "local")
+    assert cloud is not None and local is not None and other is not None
+    assert cloud.same_modules(local)
+    assert not cloud.same_modules(other)
+    assert heat_generator.choose(cloud, local, None) == (local, False)
+
+
+class _Component:
+    def __init__(self, type_id: int, tok: int, product_name: str) -> None:
+        self.type_id = type_id
+        self.tok = tok
+        self.product_name = product_name
+        self.hardware_type = None
+
+
+def test_a_kept_module_finds_its_place_in_another_spelling() -> None:
+    shown_list = interpret((ModuleRow("Logatherm WLW MB-5 AR", None),), "cloud")
+    placed = with_places(shown_list, [_Component(65281, 83, "logatherm wlw-mb-5-ar")])
+    assert placed is not None
+    assert (placed.rows[0].type_id, placed.rows[0].tok) == (65281, 83)
+    other = _Component(1, 8, "WLW MB AR")
+    assert with_places(shown_list, [other]) == shown_list

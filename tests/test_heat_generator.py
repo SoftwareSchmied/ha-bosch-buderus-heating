@@ -326,9 +326,13 @@ def test_the_entries_are_observed_or_documented_by_the_manufacturer() -> None:
         evidence = entry["evidence"]
         if evidence["kind"] == "documented":
             assert evidence["source"].startswith("https://www.")
-        # Roles come from hardware types only, never from a product name.
-        if "product_name" in entry["match"]:
-            assert "role" not in entry, entry["match"]
+        # A role from a product name only where a manufacturer document
+        # names the unit as an outdoor unit (P04b); otherwise roles come
+        # from hardware types.
+        if "product_name" in entry["match"] and "role" in entry:
+            assert entry["role"] == "outdoor_unit", entry["match"]
+            assert evidence["kind"] == "documented", entry["match"]
+            assert "outdoor unit" in evidence["note"], entry["match"]
         # A power class only where a document states it for that unit.
         if entry.get("power_kw") is not None:
             assert evidence["kind"] == "documented"
@@ -357,6 +361,15 @@ def test_the_entries_are_observed_or_documented_by_the_manufacturer() -> None:
         ("CS3800i AW 6 O-S", "cs3800i_aw", None, None),
         ("CS3800i AW 10 O-T", "cs3800i_aw", None, None),
         ("CS8800i AW 13 O-T (B)", "cs8800i_aw", None, None),
+        # P04b: other spellings of the same names.
+        ("Logatherm WLW MB-5 AR", "wlw_mb_ar", "monobloc", 5),
+        ("logatherm wlw 7 mb ar", "wlw_mb_ar", "monobloc", 7),
+        ("WLW.10.MB.AR", "wlw_mb_ar", "monobloc", 10),
+        ("WLW_12_MB_AR", "wlw_mb_ar", "monobloc", 12),
+        ("Logatherm  WLW176i 12 tp70", "wlw176i", "monobloc", None),
+        ("compress cs6800iaw 12 e", "cs6800i_aw", None, None),
+        ("AW 4 OR S", "aw_or", None, None),
+        ("CS8800i AW 13 O-T B", "cs8800i_aw", None, None),
     ],
 )
 def test_documented_models(name, family, construction, power_kw) -> None:
@@ -368,15 +381,15 @@ def test_documented_models(name, family, construction, power_kw) -> None:
     )
     assert generator.known is True
     assert generator.brand_family == "bosch_group"
-    # Without a hardware type the role stays open.
-    assert generator.role == "other"
+    # Without a hardware type the role comes from the product name only
+    # where a document names the outdoor unit (P04b), else it stays open.
+    expected = "outdoor_unit" if family == "wlw_mb_ar" else "other"
+    assert generator.role == expected
 
 
 @pytest.mark.parametrize(
     "name",
     [
-        # Not in any manufacturer document in this spelling.
-        "Logatherm WLW MB-5 AR",
         # Sizes or variants no document lists.
         "WLW-4 MB AR",
         "WLW-8 MB AR",
@@ -1213,16 +1226,16 @@ def test_the_role_comes_from_the_hardware_type_never_the_position() -> None:
     """The outdoor unit listed before the indoor unit."""
     outdoor_first = interpret(
         rows(
-            ("Logatherm WLW MB-5 AR", "XCU_SRH"),
+            ("Logatherm WLW-8 MB AR", "XCU_SRH"),
             ("Logatherm WLW186i-12 E", "XCU_THH"),
         ),
         "cloud",
     )
     assert outdoor_first is not None
     assert outdoor_first.state == "Logatherm WLW186i-12 E"
-    assert outdoor_first.outdoor_unit == "Logatherm WLW MB-5 AR"
-    # The indoor unit is documented; this spelling of the outdoor unit is
-    # not, so it stays without meaning (nothing derived from the name).
+    assert outdoor_first.outdoor_unit == "Logatherm WLW-8 MB AR"
+    # The indoor unit is documented; this size of the outdoor unit is not,
+    # so it stays without meaning (nothing derived from the name).
     assert outdoor_first.known is False
     assert outdoor_first.primary.family == "wlw186i"
     assert outdoor_first.attributes()["primary"]["power_kw"] is None
@@ -1230,7 +1243,7 @@ def test_the_role_comes_from_the_hardware_type_never_the_position() -> None:
     assert outdoor_first.generators[1].power_kw is None
     # Without hardware types every module is ``other``.
     unknown = interpret(
-        rows(("Logatherm WLW MB-5 AR", None), ("Logatherm WLW186i-12 E", None)),
+        rows(("Logatherm WLW-8 MB AR", None), ("Logatherm WLW186i-12 E", None)),
         "cloud",
     )
     assert unknown is not None

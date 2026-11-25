@@ -59,7 +59,11 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW176i-12 (E|TP70)"
+        "product_name": [
+          "WLW176i-12 E",
+          "WLW176i-12 TP70"
+        ],
+        "optional_prefix": "Logatherm"
       },
       "family": "wlw176i",
       "construction": "monobloc",
@@ -81,7 +85,11 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW186i-12 (E|TP70)"
+        "product_name": [
+          "WLW186i-12 E",
+          "WLW186i-12 TP70"
+        ],
+        "optional_prefix": "Logatherm"
       },
       "family": "wlw186i",
       "construction": "monobloc",
@@ -103,8 +111,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-5 MB AR"
+        "product_name": "WLW-5 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 5,
@@ -126,8 +136,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-7 MB AR"
+        "product_name": "WLW-7 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 7,
@@ -149,8 +161,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-10 MB AR"
+        "product_name": "WLW-10 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 10,
@@ -172,8 +186,10 @@
     },
     {
       "match": {
-        "product_name": "(Logatherm )?WLW-12 MB AR"
+        "product_name": "WLW-12 MB AR",
+        "optional_prefix": "Logatherm"
       },
+      "role": "outdoor_unit",
       "family": "wlw_mb_ar",
       "construction": "monobloc",
       "power_kw": 12,
@@ -195,7 +211,15 @@
     },
     {
       "match": {
-        "product_name": "(Compress )?CS5800i ?AW 12 (E|M|MB)"
+        "product_name": [
+          "CS5800iAW 12 E",
+          "CS5800iAW 12 M",
+          "CS5800iAW 12 MB",
+          "CS5800i AW 12 E",
+          "CS5800i AW 12 M",
+          "CS5800i AW 12 MB"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs5800i_aw",
       "brand_family": "bosch_group",
@@ -218,7 +242,15 @@
     },
     {
       "match": {
-        "product_name": "(Compress )?CS6800i ?AW 12 (E|M|MB)"
+        "product_name": [
+          "CS6800iAW 12 E",
+          "CS6800iAW 12 M",
+          "CS6800iAW 12 MB",
+          "CS6800i AW 12 E",
+          "CS6800i AW 12 M",
+          "CS6800i AW 12 MB"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs6800i_aw",
       "brand_family": "bosch_group",
@@ -242,7 +274,12 @@
     },
     {
       "match": {
-        "product_name": "AW (4|5|7) OR-S|AW 12 OR-T"
+        "product_name": [
+          "AW 4 OR-S",
+          "AW 5 OR-S",
+          "AW 7 OR-S",
+          "AW 12 OR-T"
+        ]
       },
       "family": "aw_or",
       "brand_family": "bosch_group",
@@ -284,7 +321,19 @@
     },
     {
       "match": {
-        "product_name": "(Compress )?CS3800i ?AW ((4|6|7) O-S|(10|13) O-T)"
+        "product_name": [
+          "CS3800iAW 4 O-S",
+          "CS3800iAW 6 O-S",
+          "CS3800iAW 7 O-S",
+          "CS3800iAW 10 O-T",
+          "CS3800iAW 13 O-T",
+          "CS3800i AW 4 O-S",
+          "CS3800i AW 6 O-S",
+          "CS3800i AW 7 O-S",
+          "CS3800i AW 10 O-T",
+          "CS3800i AW 13 O-T"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs3800i_aw",
       "brand_family": "bosch_group",
@@ -304,7 +353,21 @@
     },
     {
       "match": {
-        "product_name": "(Compress )?CS8800i ?AW (11|13|15) O-T( \\(B\\))?"
+        "product_name": [
+          "CS8800iAW 11 O-T",
+          "CS8800iAW 11 O-T (B)",
+          "CS8800iAW 13 O-T",
+          "CS8800iAW 13 O-T (B)",
+          "CS8800iAW 15 O-T",
+          "CS8800iAW 15 O-T (B)",
+          "CS8800i AW 11 O-T",
+          "CS8800i AW 11 O-T (B)",
+          "CS8800i AW 13 O-T",
+          "CS8800i AW 13 O-T (B)",
+          "CS8800i AW 15 O-T",
+          "CS8800i AW 15 O-T (B)"
+        ],
+        "optional_prefix": "Compress"
       },
       "family": "cs8800i_aw",
       "brand_family": "bosch_group",
