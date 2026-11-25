@@ -639,6 +639,7 @@
           "local_polling": "Local polling frequency and status",
           "local_values": "Use local values for existing entities",
           "icom_setup": "Change iCom access data",
+          "p16_icom_write": "Local writing (beta)",
           "back": "← Back"
         }
       },
@@ -809,6 +810,16 @@
         "description": "Confirmed resources: {known}, available now: {available}. The interval is the target for live values; slower values are read less often. The documentation describes the exact timing.",
         "data": {
           "interval": "Target interval for live values"
+        }
+      },
+      "p16_icom_write": {
+        "title": "Local writing (beta)",
+        "description": "Beta: expected to work, not yet tested on a real gateway. When it is on, a change is checked against a fresh reading of the gateway, sent once over your home network and only reported as done when the gateway shows the new value. Holiday periods, time programs and the gateway's own settings (passwords, firmware, network, clock) are never written this way; holiday periods and time programs still go through the cloud. The gateway is slow and may hang after many requests; switch it off again if it stops answering.",
+        "data": {
+          "mode": "Write through the local access"
+        },
+        "data_description": {
+          "mode": "Off: every change goes through the cloud. Only while the cloud cannot be used: the local access takes over while the cloud is paused, needs a new sign-in or does not answer. Always local: every change goes through the local access, also with a working cloud. A change never takes both ways."
         }
       },
       "local_values": {
@@ -1114,7 +1125,7 @@
       },
       "icom_access": {
         "title": "Local access to an iCom gateway",
-        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Writing stays with the cloud. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
+        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Writing stays with the cloud unless you switch on local writing (beta) in the menu of this access. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
         "data": {
           "host": "IP address or hostname",
           "gateway_password": "Gateway password (device sticker)",
@@ -1780,6 +1791,9 @@
     "write_refused": {
       "message": "The heating system refused the change. Nothing was changed; the current value stays shown."
     },
+    "p16_local_write_failed": {
+      "message": "The change was not sent: the local access of the gateway cannot write now (paused, not recognised yet or waiting for new passwords). Nothing was sent through the cloud either."
+    },
     "write_refused_precondition": {
       "message": "The heating system refused the change because a precondition is missing. For the hybrid control strategy this is usually missing energy prices; enter them in the app first. Nothing was changed; the current value stays shown."
     },
@@ -2161,6 +2175,13 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Cloud-friendly"
+      }
+    },
+    "p16_local_writes": {
+      "options": {
+        "off": "Off (cloud only)",
+        "cloud_outage": "Only while the cloud cannot be used",
+        "local_only": "Always local"
       }
     },
     "holiday_heating_mode": {

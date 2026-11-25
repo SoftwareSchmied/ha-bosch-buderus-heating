@@ -6,7 +6,16 @@
     "options.step.icom_access.description",
     "options.step.icom_access.data_description.private_password",
     "options.error.icom_invalid_auth",
-    "options.error.icom_no_private_password"
+    "options.error.icom_no_private_password",
+    "options.step.connection.menu_options.p16_icom_write",
+    "options.step.p16_icom_write.title",
+    "options.step.p16_icom_write.description",
+    "options.step.p16_icom_write.data.mode",
+    "options.step.p16_icom_write.data_description.mode",
+    "selector.p16_local_writes.options.off",
+    "selector.p16_local_writes.options.cloud_outage",
+    "selector.p16_local_writes.options.local_only",
+    "exceptions.p16_local_write_failed.message"
   ],
   "texts": []
 }

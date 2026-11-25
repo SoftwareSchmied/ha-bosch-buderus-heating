@@ -1,10 +1,14 @@
-"""Serial reads of a local iCom gateway (HTTP port 80, encrypted answers).
+"""Serial requests of a local iCom gateway (HTTP port 80, encrypted answers).
 
 One client belongs to one gateway. Its requests never overlap and keep a gap
 between them: these gateways are slow, and a gateway that hangs only recovers
-after a power interruption. The client reads only (GET); a failure is reported
-as one fixed category and never with the text of an answer, a path or a
-password. It decides nothing about pauses: the source does.
+after a power interruption. The client reads (GET) and, only when the owner
+switched local writing on (P16.2), writes one value: the encrypted document
+``{"value": ...}`` is sent once, with the method of the published protocol
+descriptions, and never repeated. A write goes before reads that are still
+waiting. A failure is reported as one fixed category and never with the text
+of an answer, a path, a value or a password. It decides nothing about pauses:
+the source does.
 """
 
 from __future__ import annotations
@@ -20,7 +24,7 @@ from typing import Any, Final
 import aiohttp
 from yarl import URL
 
-from .icom_crypto import IcomCryptoError, decrypt, derive_key, reset_key
+from .icom_crypto import IcomCryptoError, decrypt, derive_key, encrypt, reset_key
 
 ICOM_PORT: Final = 80
 # The client name some firmware versions expect.
@@ -31,6 +35,8 @@ CONNECT_TIMEOUT: Final = 5.0
 REQUEST_GAP: Final = 1.0
 MAX_BODY_BYTES: Final = 256 * 1024
 MAX_RETRY_AFTER: Final = 3600.0
+# P16.2: how a value is sent to the gateway (published protocol descriptions).
+WRITE_METHOD: Final = "POST"
 _CHUNK: Final = 16 * 1024
 
 
@@ -227,6 +233,10 @@ class IcomClient:
         self._timeout = REQUEST_TIMEOUT if timeout is None else timeout
         self._sleep, self._clock = sleep, clock
         self._lock = asyncio.Lock()
+        # P16.2: writes waiting for their turn; reads wait until none is left.
+        self._writers = 0
+        self._no_writer = asyncio.Event()
+        self._no_writer.set()
         self._earliest = 0.0
         self.metrics = IcomMetrics()
 
@@ -245,22 +255,91 @@ class IcomClient:
 
     async def get(self, path: str) -> IcomReply:
         """Read one resource. Raises IcomError; never retries."""
-        if not path.startswith("/") or "?" in path or "#" in path:
-            raise ValueError("invalid_icom_path")
-        async with self._lock:
-            wait = self._earliest - self._clock()
-            if wait > 0:
-                await self._sleep(wait)
-            started = self._clock()
-            self.metrics.requests += 1
-            try:
-                return await self._read(path)
-            except IcomError as error:
-                self.metrics.failed(error.problem)
-                raise
-            finally:
-                self._earliest = self._clock() + self._gap
-                self.metrics.last_duration_ms = round((self._clock() - started) * 1000)
+        _check_path(path)
+        await self._reader_turn()
+        try:
+            return await self._timed(lambda: self._read(path))
+        finally:
+            self._lock.release()
+
+    async def write(self, path: str, value: object) -> int:
+        """Send one value once (P16.2); returns the HTTP status of the answer.
+
+        Raises IcomError for a refusal (a status other than 2xx, with the
+        status), a timeout or a failed connection; it never sends again.
+        Whether the value was applied is only known from a later read.
+        """
+        _check_path(path)
+        body = encrypt(self._key, json.dumps({"value": value}).encode())
+        self._writers += 1
+        self._no_writer.clear()
+        try:
+            await self._lock.acquire()
+        finally:
+            self._writers -= 1
+            if not self._writers:
+                self._no_writer.set()
+        try:
+            return await self._timed(lambda: self._send(path, body))
+        finally:
+            self._lock.release()
+
+    async def _reader_turn(self) -> None:
+        """The lock for a read, after every write that is waiting."""
+        while True:
+            await self._no_writer.wait()
+            await self._lock.acquire()
+            if not self._writers:
+                return
+            self._lock.release()
+
+    async def _timed[T](self, request: Callable[[], Awaitable[T]]) -> T:
+        """One request under the lock: the gap before it, metrics after it."""
+        wait = self._earliest - self._clock()
+        if wait > 0:
+            await self._sleep(wait)
+        started = self._clock()
+        self.metrics.requests += 1
+        try:
+            return await request()
+        except IcomError as error:
+            self.metrics.failed(error.problem)
+            raise
+        finally:
+            self._earliest = self._clock() + self._gap
+            self.metrics.last_duration_ms = round((self._clock() - started) * 1000)
+
+    async def _send(self, path: str, body: bytes) -> int:
+        try:
+            url = self._url(path)
+        except ValueError:
+            raise IcomError(IcomProblem.CONNECT) from None
+        try:
+            async with self._session.request(
+                WRITE_METHOD,
+                url,
+                data=body,
+                headers={
+                    "Accept": "application/json",
+                    "Content-Type": "application/json",
+                    "User-Agent": USER_AGENT,
+                },
+                allow_redirects=False,
+                skip_auto_headers=("Accept-Encoding",),
+                timeout=aiohttp.ClientTimeout(
+                    total=self._timeout, sock_connect=CONNECT_TIMEOUT
+                ),
+            ) as response:
+                status = response.status
+                response.close()
+        except TimeoutError:
+            raise IcomError(IcomProblem.TIMEOUT) from None
+        except aiohttp.ClientError, OSError:
+            raise IcomError(IcomProblem.CONNECT) from None
+        if not 200 <= status < 300:
+            raise IcomError(_status_problem(status), status)
+        self.metrics.answered += 1
+        return status
 
     async def _read(self, path: str) -> IcomReply:
         try:
@@ -300,6 +379,11 @@ class IcomClient:
         reply = decode_answer(self._key, body)
         self.metrics.answered += 1
         return reply
+
+
+def _check_path(path: str) -> None:
+    if not path.startswith("/") or "?" in path or "#" in path:
+        raise ValueError("invalid_icom_path")
 
 
 def _status_problem(status: int) -> IcomProblem:

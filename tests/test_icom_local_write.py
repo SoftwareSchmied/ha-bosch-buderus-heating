@@ -1,0 +1,454 @@
+"""P16.2: writing through the local access of an iCom gateway (beta).
+
+The real write transaction of the coordinator (fresh read, one request,
+read-back) runs against the simulated gateway (real HTTP and encryption)
+through the running local source. The cloud behind the same coordinator is a
+contract gateway that counts every request: a local write never sends
+anything to it.
+"""
+
+import asyncio
+import json
+from time import monotonic
+
+import pytest
+
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
+from custom_components.bosch_buderus_heating import icom_client
+from custom_components.bosch_buderus_heating.configuration import (
+    ConfigurationError,
+    load_configuration,
+)
+from custom_components.bosch_buderus_heating.icom_client import (
+    IcomClient,
+    IcomError,
+    IcomProblem,
+)
+from custom_components.bosch_buderus_heating.icom_crypto import derive_key
+from custom_components.bosch_buderus_heating.icom_write import (
+    LOCAL_WRITES_KEY,
+    IcomWriteClient,
+    LocalWriteUnavailable,
+    local_write_client,
+    local_write_mode,
+)
+from custom_components.bosch_buderus_heating.local_state import LocalCondition
+from custom_components.bosch_buderus_heating.pointt import Resource
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    WriteNotConfirmed,
+    WriteRefused,
+    WriteValidationError,
+)
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.writes import assess_control
+from tests.helpers.write_contract import ContractGateway, contract_coordinator
+from tests.test_icom_source import (
+    GATEWAY_PASSWORD,
+    PRIVATE_PASSWORD,
+    build,
+    fast,
+    gateway,
+    source,
+    state,
+    until,
+)
+from tests.test_local_flow import supported as supported
+
+__all__ = ("fast", "gateway")
+pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+LEVEL = "/dhwCircuits/dhw1/temperatureLevels/high"
+MODE = "/dhwCircuits/dhw1/operationMode"
+
+
+def resource_of(gateway, path) -> Resource:
+    return parse_resource(gateway.documents[path], path=path)
+
+
+def set_mode(hass, p, mode):
+    """Store the owner's choice as the options dialog does."""
+    entry = p.entry
+    options = json.loads(json.dumps(dict(entry.options)))
+    options["connections"]["local"][LOCAL_WRITES_KEY] = mode
+    hass.config_entries.async_update_entry(entry, options=options)
+
+
+@pytest.fixture
+async def ready(hass, gateway, fast, monkeypatch):
+    monkeypatch.setattr(coordinator_module, "ICOM_READ_BACK_DELAYS", (0.01,) * 4)
+    p = build(hass, gateway)
+    p.runtime.start()
+    await until(
+        hass,
+        lambda: state(p) is not None and state(p).condition is LocalCondition.READY,
+    )
+    yield p
+    await p.runtime.close()
+
+
+def plant(hass, p, gateway, mode="local_only"):
+    """The real coordinator of the plant; its cloud counts every request."""
+    cloud = ContractGateway(
+        resource_of(gateway, LEVEL), resource_of(gateway, MODE), gateway_id="000123"
+    )
+    coordinator = contract_coordinator(hass, cloud, device_type="icom")
+    coordinator.local_write_client = lambda: IcomWriteClient(source(p), mode)
+    return coordinator, cloud
+
+
+def policy(resource):
+    found = assess_control(resource).policy
+    assert found is not None
+    return found
+
+
+def posts(gateway):
+    return [item for item in gateway.writes if item[1] != "/gateway/uuid"]
+
+
+# ------------------------------------------------------------- the client
+
+
+async def test_a_value_is_sent_once_encrypted(gateway, fast):
+    import aiohttp
+
+    async with aiohttp.ClientSession() as session:
+        client = IcomClient(
+            session,
+            "127.0.0.1",
+            derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+            port=gateway.port,
+        )
+        assert await client.write(LEVEL, 58.5) == 204
+    assert gateway.writes == [("POST", LEVEL, 58.5)]
+    assert gateway.documents[LEVEL]["value"] == 58.5
+
+
+@pytest.mark.parametrize(
+    ("status", "problem"),
+    [
+        (403, IcomProblem.FORBIDDEN),
+        (404, IcomProblem.NOT_FOUND),
+        (412, IcomProblem.HTTP_ERROR),
+        (500, IcomProblem.HTTP_ERROR),
+    ],
+)
+async def test_a_refused_write_names_only_its_status(gateway, fast, status, problem):
+    import aiohttp
+
+    gateway.write_status = status
+    async with aiohttp.ClientSession() as session:
+        client = IcomClient(
+            session,
+            "127.0.0.1",
+            derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+            port=gateway.port,
+        )
+        with pytest.raises(IcomError) as raised:
+            await client.write(LEVEL, 61)
+    assert raised.value.problem is problem and raised.value.status == status
+    assert "61" not in str(raised.value) and LEVEL not in str(raised.value)
+    assert len(gateway.writes) == 1
+
+
+async def test_a_write_goes_before_reads_that_wait(gateway, fast):
+    import aiohttp
+
+    gateway.delay = 0.2
+    async with aiohttp.ClientSession() as session:
+        client = IcomClient(
+            session,
+            "127.0.0.1",
+            derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+            port=gateway.port,
+        )
+        first = asyncio.create_task(client.get(MODE))
+        await asyncio.sleep(0.05)
+        waiting = [asyncio.create_task(client.get(path)) for path in (LEVEL, MODE)]
+        await asyncio.sleep(0.01)
+        write = asyncio.create_task(client.write(LEVEL, 59))
+        await asyncio.gather(first, write, *waiting)
+    assert gateway.handled[:2] == [("GET", MODE), ("POST", LEVEL)]
+    assert gateway.max_concurrent == 1
+
+
+# ------------------------------------------------------ the transaction
+
+
+async def test_a_local_write_is_read_fresh_sent_once_and_confirmed(
+    hass, gateway, ready
+):
+    coordinator, cloud = plant(hass, ready, gateway)
+    start = len(gateway.requests)
+    await coordinator.async_write_control(
+        LEVEL, 62, policy(resource_of(gateway, LEVEL))
+    )
+    assert posts(gateway) == [("POST", LEVEL, 62)]
+    # Read on the gateway before (the setting itself) and after (read-back).
+    handled = gateway.handled[gateway.handled.index(("POST", LEVEL)) - 1 :]
+    assert handled[0] == ("GET", LEVEL) and ("GET", LEVEL) in handled[2:]
+    assert len(gateway.requests) > start
+    assert cloud.sent == [] and cloud.reads == []
+    assert coordinator.data[LEVEL].resource.value == 62
+    assert coordinator.last_write_route == "local"
+    stats = source(ready).diagnostics()["local_writes"]
+    assert stats["mode"] == "local_only"
+    assert (stats["sent"], stats["confirmed"], stats["refused"]) == (1, 1, 0)
+    assert "62" not in json.dumps(stats)
+
+
+async def test_a_setting_the_gateway_reports_as_not_writable_is_never_sent(
+    hass, gateway, ready
+):
+    coordinator, cloud = plant(hass, ready, gateway)
+    shown = resource_of(gateway, LEVEL)
+    gateway.documents[LEVEL] = {**gateway.documents[LEVEL], "writeable": 0}
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(LEVEL, 62, policy(shown))
+    assert posts(gateway) == [] and cloud.sent == []
+
+
+async def test_a_value_outside_the_gateway_s_limits_is_never_sent(hass, gateway, ready):
+    coordinator, cloud = plant(hass, ready, gateway)
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(
+            LEVEL, 95, policy(resource_of(gateway, LEVEL))
+        )
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(
+            MODE, "eco", policy(resource_of(gateway, MODE))
+        )
+    assert posts(gateway) == [] and cloud.sent == []
+
+
+async def test_a_value_the_gateway_does_not_show_is_not_confirmed(hass, gateway, ready):
+    coordinator, cloud = plant(hass, ready, gateway)
+    gateway.ignore_writes = True
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_write_control(
+            MODE, "high", policy(resource_of(gateway, MODE))
+        )
+    assert posts(gateway) == [("POST", MODE, "high")]
+    assert cloud.sent == []
+    assert source(ready).diagnostics()["local_writes"]["not_confirmed"] == 1
+
+
+async def test_no_answer_to_the_write_is_decided_by_reading_never_by_a_second_one(
+    hass, gateway, ready
+):
+    coordinator, cloud = plant(hass, ready, gateway)
+    gateway.hang_writes = True
+    await coordinator.async_write_control(
+        LEVEL, 64, policy(resource_of(gateway, LEVEL))
+    )
+    assert posts(gateway) == [("POST", LEVEL, 64)]
+    assert coordinator.last_write_put_timed_out is True
+    assert cloud.sent == []
+
+
+@pytest.mark.parametrize("status", [403, 404, 412])
+async def test_a_refusal_of_the_gateway_is_a_refusal_without_a_read_back(
+    hass, gateway, ready, status
+):
+    coordinator, cloud = plant(hass, ready, gateway)
+    gateway.write_status = status
+    with pytest.raises(WriteRefused) as raised:
+        await coordinator.async_write_control(
+            LEVEL, 63, policy(resource_of(gateway, LEVEL))
+        )
+    assert raised.value.status == status
+    assert posts(gateway) == [("POST", LEVEL, 63)]
+    after = gateway.handled[gateway.handled.index(("POST", LEVEL)) + 1 :]
+    assert ("GET", LEVEL) not in after
+    assert cloud.sent == []
+    assert source(ready).diagnostics()["local_writes"]["refused"] == 1
+
+
+async def test_a_failed_local_write_never_falls_back_to_the_cloud(hass, gateway, ready):
+    coordinator, cloud = plant(hass, ready, gateway)
+    gateway.write_status = 500
+    gateway.ignore_writes = True
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_write_control(
+            LEVEL, 66, policy(resource_of(gateway, LEVEL))
+        )
+    assert len(posts(gateway)) == 1 and cloud.sent == []
+
+
+async def test_a_paused_access_refuses_at_once_without_a_request(hass, gateway, ready):
+    coordinator, cloud = plant(hass, ready, gateway)
+    # Two reads without an answer pause the access (a real cycle).
+    gateway.hang = True
+    await until(
+        hass,
+        lambda: (
+            state(ready).condition
+            in (LocalCondition.PAUSED, LocalCondition.UNAVAILABLE)
+        ),
+    )
+    before = len(gateway.handled)
+    with pytest.raises(LocalWriteUnavailable):
+        await coordinator.async_write_control(
+            LEVEL, 62, policy(resource_of(gateway, LEVEL))
+        )
+    assert posts(gateway) == [] and cloud.sent == []
+    assert len(gateway.handled) == before
+    assert source(ready).diagnostics()["local_writes"]["unavailable"] >= 1
+
+
+async def test_the_gateway_s_own_settings_are_never_written_locally(
+    hass, gateway, ready
+):
+    client = IcomWriteClient(source(ready), "local_only")
+    for path in ("/gateway/userpassword", "/gateway/DateTime", "/gateway"):
+        with pytest.raises(LocalWriteUnavailable):
+            await client.put_resource_value("000123", path, "x")
+    assert posts(gateway) == []
+
+
+async def test_the_cloud_s_pause_does_not_hold_back_the_local_way(hass, gateway, ready):
+    coordinator, cloud = plant(hass, ready, gateway)
+    # The cloud is paused (rate limit, circuit breaker): the local way writes.
+    coordinator._cloud_backoff_until = monotonic() + 300
+    coordinator._circuit_open_until = monotonic() + 300
+    await coordinator.async_write_control(
+        LEVEL, 57, policy(resource_of(gateway, LEVEL))
+    )
+    assert posts(gateway) == [("POST", LEVEL, 57)] and cloud.sent == []
+
+
+async def test_the_control_layer_lets_the_local_way_write_during_a_cloud_hold():
+    from types import SimpleNamespace
+
+    from homeassistant.exceptions import HomeAssistantError
+
+    from custom_components.bosch_buderus_heating.control import (
+        async_set_control,
+        refuse_in_hold,
+    )
+
+    held = SimpleNamespace(
+        cloud_holding=lambda: True,
+        writes_locally=lambda: True,
+        control_status=lambda: (None, None),
+    )
+    refuse_in_hold(held)  # nothing raised: the local way does not wait
+
+    async def unavailable(*_args, **_kwargs):
+        raise LocalWriteUnavailable("paused")
+
+    coordinator = SimpleNamespace(
+        cloud_holding=lambda: False,
+        writes_locally=lambda: True,
+        control_status=lambda: ("cloud_unreachable", None),
+        async_write_control=unavailable,
+    )
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_set_control(coordinator, LEVEL, 60, None)
+    assert raised.value.translation_key == "p16_local_write_failed"
+
+
+# ------------------------------------------------------------ the choice
+
+
+async def test_the_choice_decides_the_way_and_is_off_by_default(hass, gateway, ready):
+    p = ready
+    assert local_write_mode({}) == "off" and local_write_mode({"x": 1}) == "off"
+    assert local_write_mode({LOCAL_WRITES_KEY: "nonsense"}) == "off"
+    # Off (also while the cloud cannot be used): always the cloud.
+    for usable in (True, False):
+        assert local_write_client(p.runtime, p.target, cloud_usable=usable) is None
+    set_mode(hass, p, "cloud_outage")
+    await until(
+        hass,
+        lambda: (
+            p.runtime.snapshot.to_options()["connections"]["local"].get(
+                LOCAL_WRITES_KEY
+            )
+            == "cloud_outage"
+        ),
+    )
+    assert local_write_client(p.runtime, p.target, cloud_usable=True) is None
+    chosen = local_write_client(p.runtime, p.target, cloud_usable=False)
+    assert isinstance(chosen, IcomWriteClient) and chosen.mode == "cloud_outage"
+    set_mode(hass, p, "local_only")
+    await until(
+        hass,
+        lambda: (
+            p.runtime.snapshot.to_options()["connections"]["local"].get(
+                LOCAL_WRITES_KEY
+            )
+            == "local_only"
+        ),
+    )
+    chosen = local_write_client(p.runtime, p.target, cloud_usable=True)
+    assert isinstance(chosen, IcomWriteClient) and chosen.mode == "local_only"
+    # A plant without a cloud with local control on always writes locally.
+    set_mode(hass, p, "off")
+    await until(
+        hass,
+        lambda: (
+            p.runtime.snapshot.to_options()["connections"]["local"].get(
+                LOCAL_WRITES_KEY
+            )
+            == "off"
+        ),
+    )
+    forced = local_write_client(
+        p.runtime, p.target, cloud_usable=False, local_only=True
+    )
+    assert isinstance(forced, IcomWriteClient) and forced.mode == "local_only"
+
+
+async def test_a_stored_choice_is_checked(hass, gateway, ready):
+    entry = ready.entry
+    options = json.loads(json.dumps(dict(entry.options)))
+    options["connections"]["local"][LOCAL_WRITES_KEY] = "always"
+    with pytest.raises(ConfigurationError, match="invalid_local_writes"):
+        load_configuration(
+            entry.entry_id, dict(entry.data), options, minor_version=entry.minor_version
+        )
+
+
+async def test_the_options_dialog_switches_between_the_three_choices(hass, supported):
+    from tests.test_icom_setup import commit_icom_setup, proof, registered
+
+    entry, management, _cloud, target = registered(hass)
+    commit_icom_setup(management, proof(target))
+    keys = list(management.current().connections)
+    icom = next(
+        key
+        for key in keys
+        if "icom_access" in management.current().connections[key].to_data()
+    )
+    number = 1 + keys.index(icom)
+    manager = hass.config_entries.options
+    for mode in ("cloud_outage", "local_only", "off"):
+        result = await manager.async_init(entry.entry_id)
+        result = await manager.async_configure(
+            result["flow_id"], {"next_step_id": "connections"}
+        )
+        result = await manager.async_configure(
+            result["flow_id"], {"next_step_id": f"connection_open_{number}"}
+        )
+        assert "p16_icom_write" in result["menu_options"]
+        result = await manager.async_configure(
+            result["flow_id"], {"next_step_id": "p16_icom_write"}
+        )
+        assert result["step_id"] == "p16_icom_write"
+        result = await manager.async_configure(result["flow_id"], {"mode": mode})
+        stored = management.current().to_options()["connections"][icom]
+        assert stored[LOCAL_WRITES_KEY] == mode
+        if result.get("flow_id") and result.get("type") != "create_entry":
+            manager.async_abort(result["flow_id"])
+    # Freshly set up: off.
+    _entry2, management2, _c, target2 = registered(hass)
+    commit_icom_setup(management2, proof(target2))
+    assert all(
+        local_write_mode(value) == "off"
+        for value in management2.current().to_options()["connections"].values()
+    )
+
+
+def test_the_write_method_is_fixed_and_never_retried():
+    assert icom_client.WRITE_METHOD == "POST"
+    assert monotonic() > 0

@@ -73,6 +73,7 @@ from .icom_client import (
 )
 from .icom_identity import FALLBACK_PATHS, Verdict, compare, fingerprint
 from .icom_plan import DIRECTORIES, FAULT_PATH, circuit_ids, fault_list, readings
+from .icom_write import LocalWriteStats
 from .local_api.catalog import ReadRequest
 from .local_api.decoder import decode_resource
 from .local_api.errors import LocalResourceError
@@ -248,6 +249,8 @@ class IcomSource:
         self._wake = asyncio.Event()
         self._expiry: asyncio.TimerHandle | None = None
         self._warned = False
+        # P16.2: counts of the local writes (beta), never a value.
+        self.write_stats = LocalWriteStats()
 
     # ------------------------------------------------------------ interface
 
@@ -296,6 +299,23 @@ class IcomSource:
         if count:
             self._wake.set()
         return count
+
+    def write_ready(self) -> IcomClient | None:
+        """P16.2: the client for a local write, None when one must not be sent.
+
+        Only a running access that recognised its gateway and is neither
+        paused nor waiting for new passwords; a write never wakes a paused
+        gateway.
+        """
+        if (
+            not self.current()
+            or self.client is None
+            or not self._confirmed
+            or self._condition is not LocalCondition.READY
+            or self._pause_remaining_raw() > 0
+        ):
+            return None
+        return self.client
 
     @property
     def private_password_reset(self) -> bool:
@@ -410,6 +430,8 @@ class IcomSource:
                 "remaining_seconds": self.pause_remaining(),
                 "reason": self.pause_reason,
             },
+            # P16.2: the local writes (beta): the chosen way and counts only.
+            "local_writes": self.write_stats.as_dict(),
             "circuits": {key: len(ids) for key, ids in sorted(self._circuits.items())},
             "discovery_complete": len(self._circuits) == len(DIRECTORIES),
             "identity_check_age_seconds": None
