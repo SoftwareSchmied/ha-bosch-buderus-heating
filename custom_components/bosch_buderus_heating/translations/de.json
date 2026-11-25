@@ -384,7 +384,7 @@
       },
       "rrc_readonly": {
         "title": "Zeitprogramm ansehen",
-        "description": "**{program}**\n\n**Montag:** {mo}\n\n**Dienstag:** {tu}\n\n**Mittwoch:** {we}\n\n**Donnerstag:** {th}\n\n**Freitag:** {fr}\n\n**Samstag:** {sa}\n\n**Sonntag:** {su}\n\nDieses Programm kann hier nur angezeigt werden. Es enthält keine bearbeitbaren Schaltpunkte oder meldet nicht unterstützte Angaben. ∅ bedeutet, dass kein eigener Schaltpunkt gespeichert ist. Änderungen kannst du in der Hersteller-App vornehmen.",
+        "description": "**{program}**\n\n**Montag:** {mo}\n\n**Dienstag:** {tu}\n\n**Mittwoch:** {we}\n\n**Donnerstag:** {th}\n\n**Freitag:** {fr}\n\n**Samstag:** {sa}\n\n**Sonntag:** {su}\n\nDieses Programm kann hier nur angezeigt werden. Der Regler meldet es nicht als änderbar, oder es enthält nicht unterstützte Angaben. ∅ bedeutet, dass kein eigener Schaltpunkt gespeichert ist. Änderungen kannst du in der Hersteller-App vornehmen.",
         "data": {
           "week_view": "Wochenansicht"
         }
@@ -400,13 +400,20 @@
       },
       "rrc_confirm": {
         "title": "Schaltpunkt speichern",
-        "description": "**{program}**\n\n**Vorher:** {before}\n\n**Nachher:** {after}\n\nDie Änderung wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen."
+        "description": "**{program}**\n\n**Vorher:** {before}\n\n**Nachher:** {after}\n\nDie Änderung wird einmal gesendet und danach zurückgelesen. Sie gilt für alle zugeordneten Zonen.\n\n{note}"
       },
       "rrc_day": {
         "title": "Schaltpunkt auswählen",
-        "description": "**{program}**\n\n{points}\n\nWähle einen Schaltpunkt, um ihn zu ändern oder zu löschen, oder füge einen hinzu. Ein Tag hat höchstens {per_day} Schaltpunkte (eine feste Grenze, vom Regler nicht gemeldet); der letzte Schaltpunkt eines Tages bleibt.",
+        "description": "**{program}**\n\n{points}\n\nWähle einen Schaltpunkt, um ihn zu ändern oder zu löschen, füge einen hinzu (+) oder lösche mehrere auf einmal (-). Ein Tag hat höchstens {per_day} Schaltpunkte (eine feste Grenze, vom Regler nicht gemeldet). Ein Tag darf auch ohne Schaltpunkte bleiben.",
         "data": {
           "point": "Schaltpunkt"
+        }
+      },
+      "rrc_delete": {
+        "title": "Schaltpunkte löschen",
+        "description": "**{program}**\n\n{points}\n\nWähle die Schaltpunkte, die gelöscht werden sollen; es dürfen auch alle sein. Als Nächstes wird der Tag vorher und nachher gezeigt; vorher wird nichts gesendet.",
+        "data": {
+          "points": "Schaltpunkte"
         }
       },
       "switch_programs": {
@@ -1217,8 +1224,8 @@
       "switch_program_value": "Gib eine Temperatur von {minimum} bis {maximum} °C in Schritten von {step} °C ein.",
       "switch_program_day_emptied": "Ein Tag mit Schaltpunkten behält mindestens einen; was ein leerer Tag für den Regler bedeutet, ist nicht bekannt.",
       "rrc_point_limit": "Dieser Tag hat bereits die höchste zulässige Anzahl an Schaltpunkten ({per_day}).",
-      "rrc_point_last": "Der letzte Schaltpunkt eines Tages kann nicht gelöscht werden; was ein leerer Tag für den Regler bedeutet, ist nicht bekannt.",
       "rrc_point_duplicate": "Dieser Tag hat bereits einen Schaltpunkt zu dieser Uhrzeit.",
+      "rrc_points_required": "Wähle mindestens einen Schaltpunkt.",
       "wallbox_name_invalid": "Der Name darf bis zu 64 druckbare Zeichen enthalten.",
       "switch_program_aircon_setting": "Wähle eine Betriebsart, die das Klimagerät anbietet, und dazu eine Temperatur in ihrem Bereich und ihren Schritten sowie eine ihrer Lüfterstufen.",
       "icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
@@ -2221,7 +2228,13 @@
     },
     "rrc_point_choice": {
       "options": {
-        "add": "Schaltpunkt hinzufügen"
+        "add": "Schaltpunkt hinzufügen",
+        "delete": "Mehrere Schaltpunkte löschen"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Was der Regler an einem Tag ohne Schaltpunkte tut, ist nicht bestätigt."
       }
     }
   },

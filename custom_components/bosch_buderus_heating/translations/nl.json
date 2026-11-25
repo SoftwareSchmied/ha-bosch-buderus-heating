@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Verwarmingstijdprogramma bekijken",
-        "description": "**{program}**\n\n**Maandag:** {mo}\n\n**Dinsdag:** {tu}\n\n**Woensdag:** {we}\n\n**Donderdag:** {th}\n\n**Vrijdag:** {fr}\n\n**Zaterdag:** {sa}\n\n**Zondag:** {su}\n\nDit tijdprogramma kan hier alleen worden bekeken. Het heeft geen bewerkbare schakelpunten of bevat niet-ondersteunde instellingen. ∅ betekent dat er geen schakelpunt is opgeslagen. Je kunt wijzigingen aanbrengen in de app van de fabrikant.",
         "data": {
           "week_view": "Weekoverzicht"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Schakelpunt opslaan",
-        "description": "**{program}**\n\n**Voor:** {before}\n\n**Na:** {after}\n\nDe wijziging wordt één keer verzonden en daarna teruggelezen. Ze geldt voor alle toegewezen zones."
+        "title": "Schakelpunt opslaan"
       },
       "rrc_day": {
         "title": "Schakelpunt kiezen",
-        "description": "**{program}**\n\n{points}\n\nKies een schakelpunt om het te wijzigen of te verwijderen, of voeg er een toe. Een dag heeft hoogstens {per_day} schakelpunten (een vaste grens, niet gemeld door de regelaar); het laatste schakelpunt van een dag blijft staan.",
         "data": {
           "point": "Schakelpunt"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Voer een temperatuur in van {minimum} tot {maximum} °C in stappen van {step} °C.",
       "switch_program_day_emptied": "Een dag met schakelpunten behoudt er minstens één; wat een lege dag voor de regelaar betekent, is niet bekend.",
       "rrc_point_limit": "Deze dag heeft al het hoogste toegestane aantal schakelpunten ({per_day}).",
-      "rrc_point_last": "Het laatste schakelpunt van een dag kan niet worden verwijderd; wat een lege dag voor de regelaar betekent, is niet bekend.",
       "rrc_point_duplicate": "Deze dag heeft al een schakelpunt op dit tijdstip.",
       "wallbox_name_invalid": "De naam mag maximaal 64 afdrukbare tekens bevatten.",
       "switch_program_aircon_setting": "Kies een modus die de airconditioner biedt en daarvoor een temperatuur binnen het bereik en de stappen ervan en een van de ventilatorsnelheden.",

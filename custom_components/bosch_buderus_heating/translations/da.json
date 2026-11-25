@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Vis varmeprogram",
-        "description": "**{program}**\n\n**Mandag:** {mo}\n\n**Tirsdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lørdag:** {sa}\n\n**Søndag:** {su}\n\nDette program kan kun vises her. Det har ingen redigerbare koblingspunkter eller indeholder indstillinger, der ikke understøttes. ∅ betyder, at der ikke er gemt noget koblingspunkt. Du kan foretage ændringer i producentens app.",
         "data": {
           "week_view": "Ugevisning"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Gem skiftepunkt",
-        "description": "**{program}**\n\n**Før:** {before}\n\n**Efter:** {after}\n\nÆndringen sendes én gang og læses derefter tilbage. Den gælder for alle tilknyttede zoner."
+        "title": "Gem skiftepunkt"
       },
       "rrc_day": {
         "title": "Vælg koblingspunkt",
-        "description": "**{program}**\n\n{points}\n\nVælg et koblingspunkt for at ændre eller slette det, eller tilføj et. En dag har højst {per_day} koblingspunkter (en fast grænse, ikke oplyst af regulatoren); dagens sidste koblingspunkt bliver stående.",
         "data": {
           "point": "Koblingspunkt"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Indtast en temperatur fra {minimum} til {maximum} °C i trin på {step} °C.",
       "switch_program_day_emptied": "En dag med koblingspunkter beholder mindst ét; hvad en tom dag betyder for regulatoren, er ikke kendt.",
       "rrc_point_limit": "Denne dag har allerede det højeste tilladte antal koblingspunkter ({per_day}).",
-      "rrc_point_last": "Dagens sidste koblingspunkt kan ikke slettes; hvad en tom dag betyder for regulatoren, er ikke kendt.",
       "rrc_point_duplicate": "Denne dag har allerede et koblingspunkt på dette tidspunkt.",
       "wallbox_name_invalid": "Navnet må indeholde op til 64 tegn, der kan udskrives.",
       "switch_program_aircon_setting": "Vælg en tilstand, som klimaanlægget tilbyder, og dertil en temperatur inden for dets område og trin samt en af dets blæserhastigheder.",

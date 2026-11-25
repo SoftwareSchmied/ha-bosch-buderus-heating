@@ -1451,7 +1451,7 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 errors["base"] = "switch_program_not_confirmed"
             except WriteBusy:
                 errors["base"] = "write_busy"
-            except UnexpectedHttpStatus:
+            except WriteRefused, UnexpectedHttpStatus:
                 errors["base"] = "switch_program_rejected"
             except PointTError:
                 errors["base"] = "switch_program_failed"

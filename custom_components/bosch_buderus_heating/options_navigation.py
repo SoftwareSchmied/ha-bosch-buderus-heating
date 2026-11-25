@@ -88,6 +88,7 @@ NEXT_STEPS: Final = frozenset(
         "local_tokens",
         "rrc_add",
         "rrc_day",
+        "rrc_delete",
         "rrc_programs",
         "rrc_schedule",
         "switch_program_copy",

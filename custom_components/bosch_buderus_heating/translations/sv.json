@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Visa värmeprogram",
-        "description": "**{program}**\n\n**Måndag:** {mo}\n\n**Tisdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lördag:** {sa}\n\n**Söndag:** {su}\n\nDet här programmet kan bara visas här. Det har inga redigerbara växlingspunkter eller innehåller inställningar som inte stöds. ∅ betyder att ingen växlingspunkt är sparad. Du kan göra ändringar i tillverkarens app.",
         "data": {
           "week_view": "Veckovy"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Spara kopplingspunkt",
-        "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner."
+        "title": "Spara kopplingspunkt"
       },
       "rrc_day": {
         "title": "Välj växlingspunkt",
-        "description": "**{program}**\n\n{points}\n\nVälj en växlingspunkt för att ändra eller ta bort den, eller lägg till en. En dag har högst {per_day} växlingspunkter (en fast gräns, inte rapporterad av regulatorn); dagens sista växlingspunkt blir kvar.",
         "data": {
           "point": "Växlingspunkt"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Ange en temperatur från {minimum} till {maximum} °C i steg om {step} °C.",
       "switch_program_day_emptied": "En dag som har växlingspunkter behåller minst en; vad en tom dag betyder för regulatorn är inte känt.",
       "rrc_point_limit": "Den här dagen har redan det högsta tillåtna antalet växlingspunkter ({per_day}).",
-      "rrc_point_last": "Dagens sista växlingspunkt kan inte tas bort; vad en tom dag betyder för regulatorn är inte känt.",
       "rrc_point_duplicate": "Den här dagen har redan en växlingspunkt vid den här tiden.",
       "wallbox_name_invalid": "Namnet får innehålla högst 64 utskrivbara tecken.",
       "switch_program_aircon_setting": "Välj ett läge som luftkonditioneringen erbjuder och för det en temperatur inom dess intervall och steg samt en av dess fläkthastigheter.",

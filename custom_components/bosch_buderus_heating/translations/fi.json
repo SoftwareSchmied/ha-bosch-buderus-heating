@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Näytä lämmitysaikaohjelma",
-        "description": "**{program}**\n\n**Maanantai:** {mo}\n\n**Tiistai:** {tu}\n\n**Keskiviikko:** {we}\n\n**Torstai:** {th}\n\n**Perjantai:** {fr}\n\n**Lauantai:** {sa}\n\n**Sunnuntai:** {su}\n\nTätä aikaohjelmaa voi vain katsella täällä. Siinä ei ole muokattavia kytkentäpisteitä tai se sisältää tukemattomia asetuksia. ∅ tarkoittaa, ettei kytkentäpistettä ole tallennettu. Voit tehdä muutokset valmistajan sovelluksessa.",
         "data": {
           "week_view": "Viikkonäkymä"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Tallenna kytkentäpiste",
-        "description": "**{program}**\n\n**Ennen:** {before}\n\n**Jälkeen:** {after}\n\nMuutos lähetetään kerran ja luetaan sitten takaisin. Se koskee kaikkia määritettyjä vyöhykkeitä."
+        "title": "Tallenna kytkentäpiste"
       },
       "rrc_day": {
         "title": "Valitse kytkentäpiste",
-        "description": "**{program}**\n\n{points}\n\nValitse kytkentäpiste muuttaaksesi tai poistaaksesi sen, tai lisää uusi. Päivällä on enintään {per_day} kytkentäpistettä (kiinteä raja, jota säädin ei ilmoita); päivän viimeinen kytkentäpiste säilyy.",
         "data": {
           "point": "Kytkentäpiste"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Anna lämpötila {minimum}–{maximum} °C {step} °C:n portain.",
       "switch_program_day_emptied": "Päivä, jolla on kytkentäpisteitä, säilyttää vähintään yhden; ei tiedetä, mitä tyhjä päivä merkitsee säätimelle.",
       "rrc_point_limit": "Tällä päivällä on jo suurin sallittu määrä kytkentäpisteitä ({per_day}).",
-      "rrc_point_last": "Päivän viimeistä kytkentäpistettä ei voi poistaa; ei tiedetä, mitä tyhjä päivä merkitsee säätimelle.",
       "rrc_point_duplicate": "Tällä päivällä on jo kytkentäpiste tähän aikaan.",
       "wallbox_name_invalid": "Nimessä voi olla enintään 64 tulostettavaa merkkiä.",
       "switch_program_aircon_setting": "Valitse toimintatila, jonka ilmastointilaite tarjoaa, ja sille lämpötila sen alueella ja portain sekä yksi sen puhaltimen nopeuksista.",

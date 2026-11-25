@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Zobrazenie vykurovacieho časového programu",
-        "description": "**{program}**\n\n**Pondelok:** {mo}\n\n**Utorok:** {tu}\n\n**Streda:** {we}\n\n**Štvrtok:** {th}\n\n**Piatok:** {fr}\n\n**Sobota:** {sa}\n\n**Nedeľa:** {su}\n\nTento časový program je tu možné iba zobraziť. Nemá upraviteľné spínacie body alebo obsahuje nepodporované nastavenia. ∅ znamená, že nie je uložený žiadny spínací bod. Zmeny môžete vykonať v aplikácii výrobcu.",
         "data": {
           "week_view": "Týždenný prehľad"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Uložiť spínací bod",
-        "description": "**{program}**\n\n**Pred:** {before}\n\n**Po:** {after}\n\nZmena sa odošle raz a potom sa spätne načíta. Platí pre všetky priradené zóny."
+        "title": "Uložiť spínací bod"
       },
       "rrc_day": {
         "title": "Výber spínacieho bodu",
-        "description": "**{program}**\n\n{points}\n\nVyberte spínací bod, ktorý chcete zmeniť alebo vymazať, alebo pridajte nový. Deň má najviac {per_day} spínacích bodov (pevná hranica, regulátorom nehlásená); posledný spínací bod dňa zostáva.",
         "data": {
           "point": "Spínací bod"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Zadajte teplotu od {minimum} do {maximum} °C v krokoch po {step} °C.",
       "switch_program_day_emptied": "Deň so spínacími bodmi si ponechá aspoň jeden; čo znamená prázdny deň pre regulátor, nie je známe.",
       "rrc_point_limit": "Tento deň už má najvyšší povolený počet spínacích bodov ({per_day}).",
-      "rrc_point_last": "Posledný spínací bod dňa nemožno vymazať; čo znamená prázdny deň pre regulátor, nie je známe.",
       "rrc_point_duplicate": "Tento deň už má spínací bod v tomto čase.",
       "wallbox_name_invalid": "Názov môže obsahovať najviac 64 tlačiteľných znakov.",
       "switch_program_aircon_setting": "Vyberte režim, ktorý klimatizácia ponúka, a k nemu teplotu v jej rozsahu a krokoch a jednu z jej rýchlostí ventilátora.",

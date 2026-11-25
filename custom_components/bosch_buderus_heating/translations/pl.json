@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Wyświetl program czasowy grzania",
-        "description": "**{program}**\n\n**Poniedziałek:** {mo}\n\n**Wtorek:** {tu}\n\n**Środa:** {we}\n\n**Czwartek:** {th}\n\n**Piątek:** {fr}\n\n**Sobota:** {sa}\n\n**Niedziela:** {su}\n\nTen program czasowy można tu tylko wyświetlić. Nie ma edytowalnych punktów przełączenia lub zawiera nieobsługiwane ustawienia. ∅ oznacza, że nie zapisano punktu przełączenia. Zmian możesz dokonać w aplikacji producenta.",
         "data": {
           "week_view": "Widok tygodniowy"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Zapisz punkt przełączania",
-        "description": "**{program}**\n\n**Przed:** {before}\n\n**Po:** {after}\n\nZmiana jest wysyłana raz, a następnie odczytywana ponownie. Dotyczy wszystkich przypisanych stref."
+        "title": "Zapisz punkt przełączania"
       },
       "rrc_day": {
         "title": "Wybierz punkt przełączenia",
-        "description": "**{program}**\n\n{points}\n\nWybierz punkt przełączenia, aby go zmienić lub usunąć, albo dodaj nowy. Dzień ma najwyżej {per_day} punktów przełączenia (stała granica, niezgłaszana przez regulator); ostatni punkt przełączenia dnia pozostaje.",
         "data": {
           "point": "Punkt przełączenia"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Wpisz temperaturę od {minimum} do {maximum} °C w krokach co {step} °C.",
       "switch_program_day_emptied": "Dzień, który ma punkty przełączenia, zachowuje co najmniej jeden; nie wiadomo, co pusty dzień oznacza dla regulatora.",
       "rrc_point_limit": "Ten dzień ma już największą dopuszczalną liczbę punktów przełączenia ({per_day}).",
-      "rrc_point_last": "Ostatniego punktu przełączenia dnia nie można usunąć; nie wiadomo, co pusty dzień oznacza dla regulatora.",
       "rrc_point_duplicate": "Ten dzień ma już punkt przełączenia o tej godzinie.",
       "wallbox_name_invalid": "Nazwa może zawierać do 64 drukowalnych znaków.",
       "switch_program_aircon_setting": "Wybierz tryb oferowany przez klimatyzator, a dla niego temperaturę w jego zakresie i krokach oraz jedną z jego prędkości wentylatora.",

@@ -1,8 +1,9 @@
 """TP-17: add and delete switch points of an RRC heating program.
 
 One day is written at a time ({d, t, Th} for every point of the day), at
-most six points per day (a fixed limit), the last point of a day stays,
-read-back of the week. Every test counts the PUT requests.
+most six points per day (a fixed limit), read-back of the week. P07.2: one
+or several points are deleted at once, down to an empty day. Every test
+counts the PUT requests.
 """
 
 from __future__ import annotations
@@ -16,12 +17,14 @@ import pytest
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
 from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
-    UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.rrc_programs import (
     APP_MAX_POINTS_PER_DAY,
+    DAY_PATHS,
+    DAYS,
     RrcProgramService,
     day_body,
     day_change,
@@ -31,6 +34,13 @@ from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeD
 from custom_components.bosch_buderus_heating.write_policies import ContractRejected
 from tests import test_dynamic_controls
 from tests.helpers.options_menu import outcome
+from tests.helpers.write_contract import (
+    ALL_FAILURES,
+    RATE_LIMIT_STATUS,
+    REFUSED_STATUSES,
+    reads_back_after,
+    write_error,
+)
 from tests.program_kind_helpers import CountingGateway, payloads, resource
 
 WEEK = "/programs/pg3/week"
@@ -52,7 +62,8 @@ class RrcGateway(CountingGateway):
             and path != WEEK
             and not self.ignore_writes
         ):
-            day = value[0]["d"] if value else None
+            # The weekday of the path; an empty day has no point to tell it.
+            day = DAYS[DAY_PATHS.index(path.rsplit("/", 1)[1])]
             others = [item for item in self.payloads[WEEK]["value"] if item["d"] != day]
             self.payloads[WEEK]["value"] = others + copy.deepcopy(value)
 
@@ -134,15 +145,77 @@ async def test_deleting_a_point_writes_the_rest_of_the_day(gateway):
     ]
 
 
-async def test_last_point_of_a_day_stays(gateway):
+async def test_the_last_point_of_a_day_is_deleted_to_an_empty_day(gateway):
+    """P07.2: like the app, ``{"value": []}``; confirmed when the week shows
+    the day without points."""
     index = next(
         position
         for position, point in enumerate(schedule().points)
         if point.day == "We"
     )
-    with pytest.raises(ContractRejected, match="rrc_point_last"):
+    await gateway.coordinator.async_write_rrc_day(
+        gateway.read(WEEK), "We", day_change(schedule(), "We", delete=index)
+    )
+    assert gateway.value_puts == [("/programs/pg3/wednesday", [])]
+    week = parse_schedule(gateway.coordinator.data[WEEK].resource)
+    assert week.day_points("We") == ()
+
+
+async def test_two_of_three_points_are_deleted_with_one_put(gateway):
+    indexes = frozenset(
+        position
+        for position, point in enumerate(schedule().points)
+        if point.day == "Mo" and point.minute in (360, 1320)
+    )
+    assert len(indexes) == 2
+    points = day_change(schedule(), "Mo", delete=indexes)
+    await gateway.coordinator.async_write_rrc_day(gateway.read(WEEK), "Mo", points)
+    assert gateway.value_puts == [
+        ("/programs/pg3/monday", [{"d": "Mo", "t": 480, "Th": 17.0}])
+    ]
+
+
+async def test_every_point_of_a_day_is_deleted_with_one_empty_put(gateway):
+    indexes = [
+        position
+        for position, point in enumerate(schedule().points)
+        if point.day == "Tu"
+    ]
+    points = day_change(schedule(), "Tu", delete=indexes)
+    assert points == []
+    await gateway.coordinator.async_write_rrc_day(gateway.read(WEEK), "Tu", points)
+    assert gateway.value_puts == [("/programs/pg3/tuesday", [])]
+
+
+def test_points_of_another_day_are_not_deleted():
+    other = next(
+        position
+        for position, point in enumerate(schedule().points)
+        if point.day == "Tu"
+    )
+    with pytest.raises(WriteValidationError):
+        day_change(schedule(), "Mo", delete=frozenset({other}))
+    with pytest.raises(WriteValidationError):
+        day_change(schedule(), "Mo", delete=frozenset({999}))
+
+
+async def test_an_emptied_day_not_read_back_is_not_confirmed(gateway):
+    gateway.ignore_writes = True
+    indexes = [i for i, point in enumerate(schedule().points) if point.day == "Mo"]
+    with pytest.raises(WriteNotConfirmed):
         await gateway.coordinator.async_write_rrc_day(
-            gateway.read(WEEK), "We", day_change(schedule(), "We", delete=index)
+            gateway.read(WEEK), "Mo", day_change(schedule(), "Mo", delete=indexes)
+        )
+    assert len(gateway.value_puts) == 1
+
+
+async def test_a_day_changed_meanwhile_sends_no_empty_day(gateway):
+    shown = gateway.read(WEEK)
+    gateway.change(WEEK, value=[{"d": "Mo", "t": 365, "Th": 21.0}])
+    indexes = [i for i, point in enumerate(schedule().points) if point.day == "Mo"]
+    with pytest.raises(WriteValidationError):
+        await gateway.coordinator.async_write_rrc_day(
+            shown, "Mo", day_change(schedule(), "Mo", delete=indexes)
         )
     assert gateway.puts == 0
 
@@ -185,14 +258,40 @@ def test_not_editable_program_offers_no_change():
         day_body(parsed, "Mo", [(720, 15.0)])
 
 
-@pytest.mark.parametrize("status", [400, 403, 404])
+@pytest.mark.parametrize("status", [400, 403, 404, 409, 412])
 async def test_refused_day_is_not_sent_again(gateway, status):
-    gateway.client.put_resource_value.side_effect = UnexpectedHttpStatus(status)
-    with pytest.raises(UnexpectedHttpStatus):
+    gateway.client.put_resource_value.side_effect = write_error(status, "/")
+    # P03.3: a refusal; nothing changed, nothing read back or sent again.
+    with pytest.raises(WriteRefused):
         await gateway.coordinator.async_write_rrc_day(
             gateway.read(WEEK), "Mo", day_change(schedule(), "Mo", add=(720, 15.0))
         )
     assert gateway.client.put_resource_value.await_count == 1
+
+
+@pytest.mark.parametrize("failure", ALL_FAILURES)
+async def test_an_emptied_day_is_sent_once_whatever_the_answer(gateway, failure):
+    """P07.2 with the write contract: a refusal changes nothing and reads
+    nothing back, no answer or a server error leaves it unconfirmed, a rate
+    limit stays one; never a second PUT."""
+    gateway.client.put_resource_value.side_effect = write_error(failure, "/")
+    indexes = [i for i, point in enumerate(schedule().points) if point.day == "Mo"]
+    expected = (
+        WriteRefused
+        if isinstance(failure, int) and failure in REFUSED_STATUSES
+        else RateLimited
+        if failure == RATE_LIMIT_STATUS
+        else WriteNotConfirmed
+    )
+    reads = len(gateway.gets)
+    with pytest.raises(expected):
+        await gateway.coordinator.async_write_rrc_day(
+            gateway.read(WEEK), "Mo", day_change(schedule(), "Mo", delete=indexes)
+        )
+    assert gateway.client.put_resource_value.await_count == 1
+    # Preflight: the week and the day; a read-back only where the contract
+    # resolves the outcome by reading.
+    assert (len(gateway.gets) - reads > 2) is reads_back_after(failure)
 
 
 async def test_server_error_and_mismatch_are_not_confirmed(gateway):
@@ -274,7 +373,7 @@ async def test_dialog_offers_no_add_on_a_full_day(hass, gateway):
     assert gateway.puts == 0
 
 
-async def test_dialog_deletes_a_point_and_keeps_the_last(hass, gateway):
+async def test_dialog_deletes_a_point_and_also_the_last(hass, gateway):
     flow = make_flow(hass, gateway)
     await open_day(flow)
     point = await flow.async_step_rrc_day({"point": "1"})
@@ -283,11 +382,12 @@ async def test_dialog_deletes_a_point_and_keeps_the_last(hass, gateway):
         {"time": "08:00", "temperature": 17, "delete": True}
     )
     assert confirm["step_id"] == "rrc_confirm"
+    assert confirm["description_placeholders"]["note"] == ""
     result = await flow.async_step_rrc_confirm({})
     assert await outcome(hass, result) == "rrc_program_saved"
     ((_path, body),) = gateway.value_puts
     assert [item["t"] for item in body] == [360, 1320]
-    # A single point offers no delete field.
+    # P07.2: a single point offers the delete field too.
     flow = make_flow(hass, gateway)
     await open_day(flow, "we")
     index = next(
@@ -298,4 +398,74 @@ async def test_dialog_deletes_a_point_and_keeps_the_last(hass, gateway):
         if point.day == "We"
     )
     point = await flow.async_step_rrc_day({"point": index})
-    assert "delete" not in {str(key) for key in point["data_schema"].schema}
+    assert "delete" in {str(key) for key in point["data_schema"].schema}
+    confirm = await flow.async_step_rrc_point(
+        {"time": "06:30", "temperature": 21, "delete": True}
+    )
+    assert confirm["description_placeholders"]["after"] == "∅"
+    assert confirm["description_placeholders"]["note"] == (
+        "What the controller does on a day without switch points is not confirmed."
+    )
+    result = await flow.async_step_rrc_confirm({})
+    assert await outcome(hass, result) == "rrc_program_saved"
+    assert gateway.value_puts[-1] == ("/programs/pg3/wednesday", [])
+
+
+async def test_dialog_deletes_several_points_at_once(hass, gateway):
+    flow = make_flow(hass, gateway)
+    day = await open_day(flow)
+    options = [
+        item["value"] for item in day["data_schema"].schema["point"].config["options"]
+    ]
+    assert options[-2:] == ["delete", "add"]
+    choose = await flow.async_step_rrc_day({"point": "delete"})
+    assert choose["step_id"] == "rrc_delete"
+    field = choose["data_schema"].schema["points"]
+    assert field.config["multiple"] is True
+    keys = [item["value"] for item in field.config["options"]]
+    assert len(keys) == 3
+    refused = await flow.async_step_rrc_delete({"points": []})
+    assert refused["errors"] == {"points": "rrc_points_required"}
+    confirm = await flow.async_step_rrc_delete({"points": [keys[0], keys[2]]})
+    assert confirm["step_id"] == "rrc_confirm"
+    assert "08:00" in confirm["description_placeholders"]["after"]
+    assert "06:00" not in confirm["description_placeholders"]["after"]
+    assert gateway.puts == 0
+    result = await flow.async_step_rrc_confirm({})
+    assert await outcome(hass, result) == "rrc_program_saved"
+    assert gateway.value_puts == [
+        ("/programs/pg3/monday", [{"d": "Mo", "t": 480, "Th": 17.0}])
+    ]
+
+
+async def test_dialog_shows_a_refusal_and_sends_once(hass, gateway):
+    flow = make_flow(hass, gateway)
+    await open_day(flow)
+    gateway.client.put_resource_value.side_effect = write_error(400, "/")
+    await flow.async_step_rrc_day({"point": "delete"})
+    keys = [i for i, p in enumerate(schedule().points) if p.day == "Mo"]
+    await flow.async_step_rrc_delete({"points": [str(key) for key in keys]})
+    result = await flow.async_step_rrc_confirm({})
+    assert result["step_id"] == "rrc_confirm"
+    assert result["errors"] == {"base": "switch_program_rejected"}
+    assert gateway.client.put_resource_value.await_count == 1
+
+
+async def test_an_empty_day_and_an_empty_week_stay_editable(hass, gateway):
+    gateway.payloads[WEEK]["value"] = []
+    for day in ("monday", "tuesday", "wednesday", "friday"):
+        gateway.payloads[f"/programs/pg3/{day}"]["value"] = []
+    gateway.refresh()
+    flow = make_flow(hass, gateway)
+    day = await open_day(flow, "mo")
+    options = [
+        item["value"] for item in day["data_schema"].schema["point"].config["options"]
+    ]
+    assert options == ["add"]
+    await flow.async_step_rrc_day({"point": "add"})
+    await flow.async_step_rrc_add({"time": "06:00", "temperature": 21})
+    result = await flow.async_step_rrc_confirm({})
+    assert await outcome(hass, result) == "rrc_program_saved"
+    assert gateway.value_puts == [
+        ("/programs/pg3/monday", [{"d": "Mo", "t": 360, "Th": 21.0}])
+    ]

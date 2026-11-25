@@ -153,7 +153,9 @@ def _single_point_day(schedule):
     return None
 
 
-async def test_the_last_point_of_a_day_cannot_be_deleted(hass, environment) -> None:
+async def test_the_last_point_of_a_day_can_be_deleted(hass, environment) -> None:
+    """P07.2: like the app, a day may be left without switch points; the
+    confirmation says that the controller's reaction is not confirmed."""
     flow, coordinator = make_flow(hass, environment)
     coordinator.async_write_rrc_day = AsyncMock()
     await _open_day(flow)
@@ -165,9 +167,13 @@ async def test_the_last_point_of_a_day_cannot_be_deleted(hass, environment) -> N
     index = next(i for i, p in enumerate(schedule.points) if p.day == day)
     await flow.async_step_rrc_day({"point": str(index)})
     shown = await flow.async_step_rrc_point({"delete": True})
-    _is_form(shown, "rrc_point")
-    assert shown["errors"] == {"base": "rrc_point_last"}
+    _is_form(shown, "rrc_confirm")
+    assert shown["description_placeholders"]["after"] == "∅"
+    assert "not confirmed" in shown["description_placeholders"]["note"]
     coordinator.async_write_rrc_day.assert_not_awaited()
+    await flow.async_step_rrc_confirm({})
+    coordinator.async_write_rrc_day.assert_awaited_once()
+    assert coordinator.async_write_rrc_day.await_args.args[1:] == (day, [])
 
 
 async def _confirm_added_point(flow):

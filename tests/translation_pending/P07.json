@@ -4,7 +4,16 @@
     "selector.rrc_dhw_level_heat_pump.options.off",
     "selector.rrc_dhw_level_heat_pump.options.low",
     "selector.rrc_dhw_level_heat_pump.options.eco",
-    "selector.rrc_dhw_level_heat_pump.options.high"
+    "selector.rrc_dhw_level_heat_pump.options.high",
+    "options.step.rrc_day.description",
+    "options.step.rrc_delete.title",
+    "options.step.rrc_delete.description",
+    "options.step.rrc_delete.data.points",
+    "options.step.rrc_confirm.description",
+    "options.step.rrc_readonly.description",
+    "options.error.rrc_points_required",
+    "selector.rrc_point_choice.options.delete",
+    "selector.rrc_notes.options.empty_day"
   ],
   "texts": []
 }

@@ -373,7 +373,6 @@
       },
       "rrc_readonly": {
         "title": "Visualizza programma di riscaldamento",
-        "description": "**{program}**\n\n**Lunedì:** {mo}\n\n**Martedì:** {tu}\n\n**Mercoledì:** {we}\n\n**Giovedì:** {th}\n\n**Venerdì:** {fr}\n\n**Sabato:** {sa}\n\n**Domenica:** {su}\n\nQuesto programma può essere solo visualizzato qui. Non ha punti di commutazione modificabili o contiene impostazioni non supportate. ∅ significa che non è memorizzato nessun punto di commutazione. Puoi apportare modifiche nell'app del produttore.",
         "data": {
           "week_view": "Vista settimanale"
         }
@@ -388,12 +387,10 @@
         }
       },
       "rrc_confirm": {
-        "title": "Salva punto di commutazione",
-        "description": "**{program}**\n\n**Prima:** {before}\n\n**Dopo:** {after}\n\nLa modifica viene inviata una volta e poi riletta. Vale per tutte le zone assegnate."
+        "title": "Salva punto di commutazione"
       },
       "rrc_day": {
         "title": "Scegli il punto di commutazione",
-        "description": "**{program}**\n\n{points}\n\nScegli un punto di commutazione per modificarlo o eliminarlo, oppure aggiungine uno. Un giorno ha al massimo {per_day} punti di commutazione (limite fisso, non comunicato dal regolatore); l'ultimo punto di commutazione di un giorno rimane.",
         "data": {
           "point": "Punto di commutazione"
         }
@@ -1165,7 +1162,6 @@
       "switch_program_value": "Inserisci una temperatura da {minimum} a {maximum} °C a passi di {step} °C.",
       "switch_program_day_emptied": "Un giorno che ha punti di commutazione ne mantiene almeno uno; non è noto cosa significhi un giorno vuoto per il regolatore.",
       "rrc_point_limit": "Questo giorno ha già il numero massimo consentito di punti di commutazione ({per_day}).",
-      "rrc_point_last": "L'ultimo punto di commutazione di un giorno non può essere eliminato; non è noto cosa significhi un giorno vuoto per il regolatore.",
       "rrc_point_duplicate": "Questo giorno ha già un punto di commutazione a quest'ora.",
       "wallbox_name_invalid": "Il nome può contenere fino a 64 caratteri stampabili.",
       "switch_program_aircon_setting": "Scegli una modalità offerta dal climatizzatore e, per essa, una temperatura entro il suo intervallo e i suoi passi e una delle sue velocità della ventola.",

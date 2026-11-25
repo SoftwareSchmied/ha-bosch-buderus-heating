@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.rrc_dhw_program import (
@@ -159,16 +160,39 @@ def test_other_program_ids_are_not_changed():
     assert edit_issue(resource(item)) == "program_id_unexpected"
 
 
-def test_last_point_of_a_day_stays():
+def test_a_day_may_be_left_without_points():
+    """P07.2 (U-16): like the heating schedules; only an empty week stays
+    refused."""
     shown = program()
+    assert shown.keep_days == frozenset()
     week = tuple(point for point in shown.points if point.day != 3)
-    assert week_issue(week, shown) == "day_emptied"
+    assert week_issue(week, shown) is None
+    assert week_issue((), shown) == "empty_week"
+
+
+async def test_an_empty_day_writes_the_whole_week_once(gateway):
+    week = tuple(point for point in program().points if point.day != 3)
+    await gateway.coordinator.async_write_rrc_dhw_program(gateway.read(PATH), week)
+    ((path, body),) = gateway.value_puts
+    assert path == PATH
+    assert body and all(item["d"] != "Th" for item in body)
+    # Read back: confirmed by the week without Thursday's points.
+    assert gateway.coordinator.data[PATH].resource.value == body
+
+
+async def test_an_empty_day_not_read_back_is_not_confirmed(gateway):
+    gateway.ignore_writes = True
+    week = tuple(point for point in program().points if point.day != 3)
+    with pytest.raises(WriteNotConfirmed):
+        await gateway.coordinator.async_write_rrc_dhw_program(gateway.read(PATH), week)
+    assert len(gateway.value_puts) == 1
 
 
 @pytest.mark.parametrize("status", [400, 403, 404, 500])
 async def test_failed_put_is_not_repeated(gateway, status):
     gateway.client.put_resource_value.side_effect = UnexpectedHttpStatus(status)
-    with pytest.raises((UnexpectedHttpStatus, WriteNotConfirmed)):
+    # P03.3: a 4xx answer is a refusal, a 5xx answer stays unconfirmed.
+    with pytest.raises(WriteRefused if status < 500 else WriteNotConfirmed):
         await gateway.coordinator.async_write_rrc_dhw_program(
             gateway.read(PATH), with_point(program().points, 0, 600, "off")
         )

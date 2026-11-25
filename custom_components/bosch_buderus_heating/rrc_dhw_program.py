@@ -12,9 +12,11 @@ read is never re-coded.
 
 Limits: six points per day (a fixed limit, not reported by the
 controller), times on the five-minute grid, one point per time and day. A
-day that has points keeps at least one: what an empty day means on the
-controller is not known. The week is read fresh and compared with the one
-shown; one PUT, read-back of the week with the RRC schedule, no retry.
+day may be left without points (P07.2, like the heating schedules); the week
+view shows such a day with the level of the day before, like the app. What
+the controller does on such a day is not confirmed. The week is read fresh
+and compared with the one shown; one PUT, read-back of the week with the RRC
+schedule, no retry; a refusal (HTTP 4xx) changes nothing.
 """
 
 from __future__ import annotations
@@ -23,7 +25,14 @@ import asyncio
 from collections.abc import Awaitable, Callable, Sequence
 from typing import Final
 
-from .pointt import PointTClient, ProtocolError, Resource, WriteValidationError
+from .pointt import (
+    PointTClient,
+    PointTError,
+    ProtocolError,
+    Resource,
+    WriteValidationError,
+    refusal_from,
+)
 from .pointt.models import JsonValue
 from .rrc_dhw import PROGRAM_WEEK, DhwSwitchPoint, parse_program
 from .rrc_programs import APP_MAX_POINTS_PER_DAY
@@ -114,7 +123,6 @@ def editable(resource: Resource, *, heat_pump: bool = False) -> EditableProgram 
         kind="rrc_dhw",
         value_type="level",
         body="value",
-        keep_days=frozenset(point.day for point in points),
     )
 
 
@@ -223,9 +231,15 @@ class RrcDhwProgramService:
             return (reading,) if shows(reading) else None
 
         writer = RrcStructWrite(sleep=self.sleep, delays=self.delays)
-        return await writer.async_write(
-            preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
-        )
+        try:
+            return await writer.async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        except PointTError as err:
+            if (refused := refusal_from(err)) is not None:
+                # P03.3: refused, nothing changed and nothing is read back.
+                raise refused from err
+            raise
 
 
 __all__ = ["DhwSwitchPoint", "RrcDhwProgramService", "edit_issue", "editable"]
