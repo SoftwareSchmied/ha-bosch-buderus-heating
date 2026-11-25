@@ -43,6 +43,7 @@ from dataclasses import dataclass
 
 from . import aircon_program_rules
 from .aircon_program_rules import AirconRules
+from .legacy_holidays import SYSTEM_INFO_PATH, icom_components
 from .pointt.models import JsonValue, Resource
 from .start_counters import value_shape
 from .switch_programs import (
@@ -363,8 +364,17 @@ def profile_issue(resource: Resource, resources: Mapping[str, Resource]) -> str 
 
     Checked before every other rule of ``edit_issue``; the token is the
     reason shown. The rules of a controller or a gateway family go here and
-    read their evidence from ``resources``; none applies yet.
+    read their evidence from ``resources``.
     """
+    kind = program_kind(resource.path)
+    if (
+        kind is not None
+        and kind.key == "heating"
+        and icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light
+    ):
+        # P08.9 (U-19 q1, expected, untested): the heating circuit's week
+        # program is kept with an HMI800 HP Light; hot water stays.
+        return "hmi800_hp_light_profile"
     return None
 
 

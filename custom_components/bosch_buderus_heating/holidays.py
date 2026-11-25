@@ -172,6 +172,9 @@ class HolidayWriteConfiguration:
     source_path: str = HOLIDAY_CREATE_PATH
     can_delete: bool = True
     fix_temperature_step: float | None = None
+    # P08.9: only the dates are changed (HMI800 HP Light); every other field
+    # stays as the slot has it, readable or not.
+    dates_only: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -525,7 +528,10 @@ def _new_icom_holiday(
 ) -> HolidayWriteConfiguration:
     """P08.2: a new iCom holiday heats as on a Saturday and keeps the hot
     water off, where the slot offers these modes; otherwise the slot's own
-    modes stay. Both remain changeable (expected, untested)."""
+    modes stay. Both remain changeable (expected, untested). Not with an
+    HMI800 HP Light, where only the dates are written (P08.9)."""
+    if configuration.dates_only:
+        return configuration
     return replace(
         configuration,
         heating_mode=(
@@ -793,6 +799,26 @@ def icom_write_values(
     if icom_dates(resource) is None and not icom_empty(resource):
         return None
     assert resource is not None and isinstance(resource.value, str)
+    if icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light:
+        # P08.9: only the dates change there; the other fields are kept as
+        # read, an unreadable one stays empty (expected, untested).
+        start, end = resource.value.split("/")
+        return HolidayWriteValues(
+            start_date=start,
+            end_date=end,
+            heating_mode=icom_mode(resources.get(f"{source_path}/hcMode")),
+            dhw_mode=icom_mode(resources.get(f"{source_path}/dhwMode")),
+            ventilation_mode=None,
+            assigned_to=icom_assignments(resources.get(f"{source_path}/assignedTo"))
+            or (),
+            name=None,
+            thermal_disinfection=None,
+            fix_temperature=icom_temperature(
+                resources.get(f"{source_path}/fixTemperature")
+            )
+            or 0.0,
+            source_path=source_path,
+        )
     assignments = icom_assignments(resources.get(f"{source_path}/assignedTo"))
     if assignments is None:
         return None
@@ -832,6 +858,31 @@ def icom_write_configuration(
     if current is None:
         return None
     start = resources[f"{source_path}/startStop"]
+    components = icom_components(resources.get(SYSTEM_INFO_PATH))
+    if components.hmi800_hp_light:
+        # P08.9 (U-19 q2, expected, untested): only the dates are changed,
+        # so only a writable date is needed; circuits may even be empty.
+        if not start.metadata.writable:
+            return None
+        return HolidayWriteConfiguration(
+            date_time_mode="date",
+            assigned_to=current.assigned_to,
+            heating_mode=current.heating_mode,
+            dhw_mode=current.dhw_mode,
+            ventilation_mode=None,
+            thermal_disinfection=None,
+            fix_temperature=current.fix_temperature,
+            name_codec=None,
+            heating_modes=(),
+            dhw_modes=(),
+            ventilation_modes=(),
+            thermal_disinfection_modes=(),
+            fix_temperature_min=None,
+            fix_temperature_max=None,
+            source_path=source_path,
+            can_delete=_can_delete(resources.get(f"{source_path}/delete")),
+            dates_only=True,
+        )
     assigned = resources.get(f"{source_path}/assignedTo")
     allowed = icom_assignments(assigned, allowed=True)
     if (
@@ -855,19 +906,12 @@ def icom_write_configuration(
             return None
     # I2 (expected, untested on a real device): the rules for the
     # components of ``/system/info``. They only remove choices.
-    components = icom_components(resources.get(SYSTEM_INFO_PATH))
     if hidden := components.hidden_circuits:
         # Token 16: these circuits are not offered; one already assigned stays.
         allowed = tuple(
             item
             for item in allowed
             if item not in hidden or item in current.assigned_to
-        )
-    if components.hmi800_hp_light:
-        # HMI800 HP Light: circuits and heating mode stay as the slot has them.
-        allowed = tuple(item for item in allowed if item in current.assigned_to)
-        heating_modes = tuple(
-            mode for mode in heating_modes if mode == current.heating_mode
         )
     if not allowed:
         return None
@@ -908,18 +952,23 @@ def icom_write_configuration(
         fix_temperature_min=minimum,
         fix_temperature_max=maximum,
         source_path=source_path,
-        can_delete=bool(
-            delete is not None
-            and delete.metadata.writable
-            and delete.metadata.resource_type == "stringValue"
-            and delete.metadata.unit in (None, "")
-            and not delete.has_values
-            and (
-                not delete.metadata.allowed_values
-                or "TRUE" in delete.metadata.allowed_values
-            )
-        ),
+        can_delete=_can_delete(delete),
         fix_temperature_step=step,
+    )
+
+
+def _can_delete(delete: Resource | None) -> bool:
+    """Whether a slot's documented delete command can be sent."""
+    return bool(
+        delete is not None
+        and delete.metadata.writable
+        and delete.metadata.resource_type == "stringValue"
+        and delete.metadata.unit in (None, "")
+        and not delete.has_values
+        and (
+            not delete.metadata.allowed_values
+            or "TRUE" in delete.metadata.allowed_values
+        )
     )
 
 

@@ -173,7 +173,7 @@ def test_components_and_marked_variants() -> None:
     assert hmi.hmi800_hp_light
     token = icom_components(parse_resource(variants["circuit_token_16"]["system_info"]))
     assert token.hidden_circuits == {"hc1"}
-    assert icom_write_configuration(
+    hmi800 = icom_write_configuration(
         {
             **RESOURCES,
             SYSTEM_INFO_PATH: parse_resource(
@@ -181,7 +181,10 @@ def test_components_and_marked_variants() -> None:
             ),
         },
         SLOTS[0],
-    ).heating_modes == ("ECO",)
+    )
+    # P08.9: the dates of a holiday only; its mode stays as it is.
+    assert hmi800.dates_only and hmi800.heating_modes == ()
+    assert hmi800.heating_mode == "ECO"
 
 
 def _coordinator(

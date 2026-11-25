@@ -1634,7 +1634,12 @@ class BoschBuderusOptionsFlow(
                             )
 
                 validation_error = "write_validation_failed"
-                assigned_to = user_input[CONF_HOLIDAY_ASSIGNED_TO]
+                # P08.9: a controller that keeps the circuits shows no field.
+                assigned_to = (
+                    list(current.assigned_to)
+                    if choice.configuration.dates_only
+                    else user_input[CONF_HOLIDAY_ASSIGNED_TO]
+                )
                 if not isinstance(assigned_to, list) or not all(
                     isinstance(item, str) for item in assigned_to
                 ):
@@ -1928,21 +1933,26 @@ class BoschBuderusOptionsFlow(
             suggestions.update(holiday_start="", holiday_end="")
         else:
             suggestions.update(_holiday_date_suggestions(choice))
-        fields[
-            vol.Required(CONF_HOLIDAY_ASSIGNED_TO, default=list(current.assigned_to))
-        ] = SelectSelector(
-            SelectSelectorConfig(
-                options=[
-                    SelectOptionDict(
-                        value=value,
-                        label=_holiday_circuit_label(value, self.hass.config.language),
-                    )
-                    for value in configuration.assigned_to
-                ],
-                multiple=True,
-                mode=SelectSelectorMode.LIST,
+        if not configuration.dates_only:
+            fields[
+                vol.Required(
+                    CONF_HOLIDAY_ASSIGNED_TO, default=list(current.assigned_to)
+                )
+            ] = SelectSelector(
+                SelectSelectorConfig(
+                    options=[
+                        SelectOptionDict(
+                            value=value,
+                            label=_holiday_circuit_label(
+                                value, self.hass.config.language
+                            ),
+                        )
+                        for value in configuration.assigned_to
+                    ],
+                    multiple=True,
+                    mode=SelectSelectorMode.LIST,
+                )
             )
-        )
         _add_mode_field(
             fields,
             CONF_HOLIDAY_HEATING_MODE,

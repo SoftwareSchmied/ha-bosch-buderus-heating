@@ -576,7 +576,11 @@ def validate_holiday_values(
     """Check changes against this installation's advertised holiday contract."""
     if values.source_path != configuration.source_path:
         raise WriteValidationError("Holiday source changed")
-    if not values.assigned_to or not set(values.assigned_to).issubset(
+    if configuration.dates_only:
+        # P08.9: the circuits stay as they are, also none at all.
+        if set(values.assigned_to) != set(configuration.assigned_to):
+            raise WriteValidationError("This controller keeps the holiday settings")
+    elif not values.assigned_to or not set(values.assigned_to).issubset(
         configuration.assigned_to
     ):
         raise WriteValidationError("Holiday assignments are not supported")
@@ -668,7 +672,7 @@ def configure_holiday_values(
 
     assignments = tuple(dict.fromkeys(assigned_to))
     if (
-        not assignments
+        (not assignments and not configuration.dates_only)
         or len(assignments) != len(assigned_to)
         or not set(assignments).issubset(configuration.assigned_to)
     ):

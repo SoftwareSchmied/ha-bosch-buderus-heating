@@ -17,7 +17,7 @@ from .holiday_writes import (
 )
 from .holidays import HolidayWriteValues, icom_write_configuration, icom_write_values
 from .legacy_holidays import (
-    HMI800_FIXED_FIELDS,
+    HMI800_WRITABLE_FIELDS,
     ICOM_EMPTY_PERIODS,
     ICOM_FIELDS,
     SYSTEM_INFO_PATH,
@@ -101,13 +101,14 @@ class IcomHolidayWriteService:
         # of the coordinator applies its rules to this transaction.
         system_info = resources.get(SYSTEM_INFO_PATH)
         components = icom_components(system_info)
-        configuration = icom_write_configuration(
-            {**current, SYSTEM_INFO_PATH: system_info}
-            if system_info is not None
-            else current,
-            source_path,
-        )
-        baseline = icom_write_values(current, source_path)
+
+        def with_components(read: Mapping[str, Resource]) -> Mapping[str, Resource]:
+            if system_info is None:
+                return read
+            return {**read, SYSTEM_INFO_PATH: system_info}
+
+        configuration = icom_write_configuration(with_components(current), source_path)
+        baseline = icom_write_values(with_components(current), source_path)
         if configuration is None or baseline is None:
             raise WriteValidationError("Legacy holiday capabilities are incomplete")
         if expected is not None and baseline != expected:
@@ -174,6 +175,19 @@ class IcomHolidayWriteService:
             "assignedTo": list(values.assigned_to),
             "startStop": f"{values.start_date}/{values.end_date}",
         }
+        if configuration.dates_only:
+            # P08.9 (expected, untested): with an HMI800 HP Light only the
+            # dates are written; any other change is refused before a PUT.
+            if not _same_values(
+                replace(
+                    values,
+                    start_date=baseline.start_date,
+                    end_date=baseline.end_date,
+                ),
+                baseline,
+            ):
+                raise WriteValidationError("This controller keeps the holiday settings")
+            desired = {"startStop": desired["startStop"]}
         # I2: every field to change is checked before the first PUT, so a
         # field that may not be written never leaves half a holiday behind.
         steps = [
@@ -185,12 +199,10 @@ class IcomHolidayWriteService:
         if any(not current[path].metadata.writable for _field, path, _ in steps):
             raise WriteValidationError("Legacy holiday field is not writable")
         if components.hmi800_hp_light and any(
-            field in HMI800_FIXED_FIELDS for field, _path, _value in steps
+            field not in HMI800_WRITABLE_FIELDS for field, _path, _value in steps
         ):
-            # Expected, untested: these fields are not changeable there.
-            raise WriteValidationError(
-                "This controller keeps the holiday circuits and heating mode"
-            )
+            # P08.9, expected, untested: only the dates change there.
+            raise WriteValidationError("This controller keeps the holiday settings")
         for field, path, value in steps:
             if _field_matches(field, current[path], value):
                 continue
@@ -216,7 +228,7 @@ class IcomHolidayWriteService:
                 conflict=partial(_other_field_changed, path, before),
             )
         # A full final comparison also covers no-op submissions and slot identity.
-        actual_values = icom_write_values(current, source_path)
+        actual_values = icom_write_values(with_components(current), source_path)
         if actual_values is None or not _same_values(actual_values, values):
             raise HolidayWriteNotConfirmed(current.get(start_path))
         return current[start_path]

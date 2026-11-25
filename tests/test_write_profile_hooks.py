@@ -164,12 +164,74 @@ async def test_the_context_is_kept_while_nothing_changes(hass):
     ],
 )
 @pytest.mark.parametrize("make", [setpoint, dhw_mode])
-def test_no_profile_locks_a_control_yet(context, make):
+def test_other_controls_are_not_locked(context, make):
     item = make()
     assert profile_lock(item, context) is None
     assessment = assess_control(item, context)
     assert assessment.eligible
     assert assessment == assess_control(item, GENERIC_CONTEXT)
+
+
+def _level(path: str, value: float = 20.0) -> Resource:
+    return Resource(
+        path,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="floatValue", unit="C", minimum=5, maximum=60, writable=True
+        ),
+    )
+
+
+def _program_selection(path: str) -> Resource:
+    return Resource(
+        path,
+        value="A",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue", writable=True, allowed_values=("A", "B")
+        ),
+    )
+
+
+HMI800_CONTEXT = ControlContext(icom=True, hmi800_hp_light=True)
+
+
+@pytest.mark.parametrize(
+    "item,locked",
+    [
+        (_program_selection("/heatingCircuits/hc1/activeSwitchProgram"), True),
+        (_program_selection("/heatingCircuits/hc2/activeSwitchProgram"), True),
+        (_level("/heatingCircuits/hc1/temperatureLevels/comfort2"), True),
+        (_level("/heatingCircuits/hc1/temperatureLevels/eco"), True),
+        # Hot water keeps its levels and programs (U-19 q1).
+        (_program_selection("/dhwCircuits/dhw1/activeSwitchProgram"), False),
+        (_level("/dhwCircuits/dhw1/temperatureLevels/high", 55.0), False),
+        (_level("/dhwCircuits/dhw1/temperatureLevels/low", 45.0), False),
+        # Another level of the heating circuit is no level control here.
+        (_level("/heatingCircuits/hc1/temperatureLevels/comfort1"), False),
+        (_level("/heatingCircuits/hc1/manualRoomSetpoint"), False),
+    ],
+)
+@pytest.mark.parametrize(
+    "context", [HMI800_CONTEXT, ControlContext(icom=True), GENERIC_CONTEXT, None]
+)
+def test_the_hmi800_locks_program_selection_and_levels_of_the_heating_circuit(
+    item, locked, context
+):
+    """P08.9: refused before any policy, with the token as the reason; the
+    same control without the controller is assessed as before."""
+    hmi800 = context is not None and context.hmi800_hp_light
+    expected = TOKEN if locked and hmi800 else None
+    assert profile_lock(item, context) == expected
+    assessment = assess_control(item, context)
+    if expected is not None:
+        assert assessment == ControlAssessment(None, TOKEN)
+    else:
+        assert assessment.rejection_reason != TOKEN
+        assert assessment == assess_control(
+            item, replace(HMI800_CONTEXT, hmi800_hp_light=False)
+        )
 
 
 @pytest.mark.parametrize("make", [setpoint, dhw_mode])
@@ -223,11 +285,24 @@ def _programs() -> dict[str, Resource]:
     return {path: resource(item) for path, item in PAYLOADS.items()}
 
 
-@pytest.mark.parametrize("path", [PROGRAM_A, PROGRAM_B, DHW])
-def test_no_profile_locks_a_program_yet(path):
+@pytest.mark.parametrize(
+    "path,locked", [(PROGRAM_A, True), (PROGRAM_B, True), (DHW, False)]
+)
+@pytest.mark.parametrize("ids", [("189", "240"), ("189",), ()])
+def test_the_hmi800_keeps_the_heating_circuit_programs(path, locked, ids):
+    """P08.9 (U-19 q1): the week programs of a heating circuit are kept with
+    an HMI800 HP Light; hot water programs stay editable."""
     resources = _programs()
-    resources[SYSTEM_INFO] = system_info("240")
-    assert profile_issue(resources[path], resources) is None
+    if ids:
+        resources[SYSTEM_INFO] = system_info(*ids)
+    hmi800 = "240" in ids
+    expected = TOKEN if locked and hmi800 else None
+    assert profile_issue(resources[path], resources) == expected
+    if expected is not None:
+        assert edit_issue(resources[path], resources) == TOKEN
+        assert editable_program(resources[path], resources) is None
+    else:
+        assert edit_issue(resources[path], resources) != TOKEN
 
 
 @pytest.mark.parametrize("path", [PROGRAM_A, PROGRAM_B, DHW])
