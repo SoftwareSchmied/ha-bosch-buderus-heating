@@ -522,15 +522,15 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         "A boiler reports no heat pump type.",
     ),
     # P04.11: a room controller reads the versions of its Wi-Fi and
-    # HomematicIP modules once (optional reads). The CT200 fixture is
-    # recorded with them (and its HmIP application version sensor).
+    # HomematicIP modules once (optional reads). The CT200 and TC100
+    # fixtures are recorded with them (and the HmIP application version
+    # sensor of the CT200).
     GoldenException(
         "P04.11",
         frozenset(
             {
                 "rrc_device_settings",
                 "rrc_zones_programs",
-                "rrc_tc100",
                 "rrc_zone_climate",
             }
         ),
