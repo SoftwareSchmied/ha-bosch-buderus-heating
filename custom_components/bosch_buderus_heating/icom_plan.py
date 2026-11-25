@@ -8,6 +8,10 @@ not usable). Any other path would become a local-only entity, which an iCom
 access never creates. The circuits of the installation come from the
 directories of the gateway, so no number is assumed.
 
+The gateway's error list (``/notifications``, P16.4) is read as well. It
+becomes no entity: it feeds the fault tracking as a second source, in the
+same form as the cloud's list (every field as the gateway sends it).
+
 Pure logic: no Home Assistant import, no clock, no request.
 """
 
@@ -23,6 +27,13 @@ from .local_api.errors import LocalResourceError
 from .observations import PAIR_CATALOG
 
 UUID_PATH: Final = "/gateway/uuid"
+# P16.4: the gateway's error list, read as a second source of the faults.
+FAULT_PATH: Final = "/notifications"
+# The fields of an entry of the error list; all of them are passed on as the
+# gateway sends them (numbers as text, like the cloud's list).
+FAULT_FIELDS: Final = frozenset({"cat", "act", "dcd", "ccd", "orig", "t", "dlv", "fc"})
+# A defensive bound of the entries kept from one list, not a device limit.
+MAX_FAULT_ENTRIES: Final = 256
 # The directories that name the circuits, with the leaf name of their members.
 DIRECTORIES: Final[Mapping[str, tuple[str, str]]] = {
     "hc": ("/heatingCircuits", "hc"),
@@ -103,6 +114,7 @@ def readings(
                 ]
         for path in variants:
             paths.setdefault(path, None)
+    paths.setdefault(FAULT_PATH, None)
     requests: list[ReadRequest] = []
     for path in paths:
         try:
@@ -110,6 +122,43 @@ def readings(
         except LocalResourceError:
             continue
     return PathSet(tuple(requests))
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class IcomFaultList:
+    """The entries of the gateway's error list, in the cloud's form (P16.4).
+
+    An entry that is no object or has none of the known fields is kept as an
+    empty entry, so the fault tracking sees an incomplete list.
+    """
+
+    entries: tuple[Mapping[str, str | int | float], ...]
+
+
+def fault_list(document: object) -> IcomFaultList | None:
+    """The error list of a ``/notifications`` answer; None for another shape.
+
+    Unknown fields and values that are no text or number are left out; an
+    entry is never rejected as a whole for them.
+    """
+    if not isinstance(document, Mapping):
+        return None
+    values = document.get("values")
+    if not isinstance(values, list):
+        return None
+    entries: list[Mapping[str, str | int | float]] = []
+    for item in values[:MAX_FAULT_ENTRIES]:
+        entry: dict[str, str | int | float] = {}
+        if isinstance(item, Mapping):
+            entry = {
+                key: value
+                for key, value in item.items()
+                if key in FAULT_FIELDS
+                and isinstance(value, str | int | float)
+                and not isinstance(value, bool)
+            }
+        entries.append(entry)
+    return IcomFaultList(tuple(entries))
 
 
 def document_value(document: Mapping[str, Any]) -> object:

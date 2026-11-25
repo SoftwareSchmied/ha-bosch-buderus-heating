@@ -174,7 +174,14 @@ async def test_values_are_published_as_local_readings_of_the_pair_paths(
 async def test_only_the_identity_the_directories_and_pair_paths_are_read(
     hass, gateway, running
 ):
-    allowed = {UUID_PATH, "/heatingCircuits", "/dhwCircuits", "/heatSources"}
+    # P16.4: the error list is read too (a second fault source, no entity).
+    allowed = {
+        UUID_PATH,
+        "/heatingCircuits",
+        "/dhwCircuits",
+        "/heatSources",
+        "/notifications",
+    }
     for path in set(gateway.requests) - allowed:
         assert pair_for_path(path) is not None, path
     assert not any(
