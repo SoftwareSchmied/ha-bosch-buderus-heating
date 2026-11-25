@@ -526,9 +526,14 @@ class RecordingsManager:
                     and not missing_rechecked
                     and series_unit_factor(BY_PATH[path], None, icom=icom) is not None
                 )
-                if missing or (text is None and not rechecked) or (
-                    text is not None
-                    and series_unit_factor(BY_PATH[path], text, icom=icom) is not None
+                if (
+                    missing
+                    or (text is None and not rechecked)
+                    or (
+                        text is not None
+                        and series_unit_factor(BY_PATH[path], text, icom=icom)
+                        is not None
+                    )
                 ):
                     del known[path]
 
@@ -1116,9 +1121,10 @@ class RecordingsManager:
         shows in the diagnostics (``unit_changed``)."""
         if series.key not in (WDDW2_GAS, WDDW2_GAS_VOLUME):
             return series
-        if series_unit_factor(gas_series(unit), unit) is None:
+        text = unit if isinstance(unit, str) else None
+        chosen = gas_series(text)
+        if series_unit_factor(chosen, text) is None:
             return series  # an unknown unit: not taken (``unit``)
-        chosen = gas_series(unit)
         if chosen.key != series.key and series.key in self.ledgers:
             del self.ledgers[series.key]
             self.unit_changed.add(series.path)

@@ -173,7 +173,9 @@ async def test_a_cloud_heat_pump_with_cooling_and_a_room_sensor(
     assert entity_name("en", temperature) == (
         "Room temperature (mean) yesterday (system recording)"
     )
-    assert not specs["heatSources:emon:cooling:outputProduced:yesterday"].enabled_default
+    assert not specs[
+        "heatSources:emon:cooling:outputProduced:yesterday"
+    ].enabled_default
     yesterday = NOW.date() - timedelta(days=1)
     daily = manager.daily("hc1_room_temperature", yesterday, yesterday)
     assert daily and daily[0].y / daily[0].c == pytest.approx(21.0)
@@ -213,9 +215,9 @@ async def test_the_budget_of_a_run_leaves_the_temperatures_for_the_next(
     kinds = [BY_KEY[key].quantity for key in _keys(calls)]
     first_temperature = kinds.index(Quantity.TEMPERATURE)
     assert Quantity.ENERGY not in kinds[first_temperature:]
-    expected = {
-        BY_KEY[key].path for key in gating.extra_cloud_keys(coordinator)
-    } | set(CLOUD_PATHS)
+    expected = {BY_KEY[key].path for key in gating.extra_cloud_keys(coordinator)} | set(
+        CLOUD_PATHS
+    )
     assert len(expected) > CLOUD_BUDGET
     # The next run asks the rest (each once, to find the series).
     release = manager.acquire()

@@ -111,11 +111,15 @@ async def test_no_share_for_a_value_from_the_counters(hass: HomeAssistant) -> No
     """The recorded parts are gaps: the counters' value is shown."""
     day = NOW.date() - timedelta(days=1)
     counted = PeriodValue(
-        day.replace(day=1), NOW.date(), 7.5, 1.0, False, "hourly", frozenset({"counters"})
+        day.replace(day=1),
+        NOW.date(),
+        7.5,
+        1.0,
+        False,
+        "hourly",
+        frozenset({"counters"}),
     )
-    attributes = await _shown(
-        hass, {COMPRESSOR: gaps, HEATER: gaps}, counted=counted
-    )
+    attributes = await _shown(hass, {COMPRESSOR: gaps, HEATER: gaps}, counted=counted)
     assert attributes["_value"] == 7.5 and attributes["source"] == "counters"
     assert ATTRIBUTE not in attributes
 
@@ -123,7 +127,13 @@ async def test_no_share_for_a_value_from_the_counters(hass: HomeAssistant) -> No
 async def test_no_share_for_the_calculated_companion(hass: HomeAssistant) -> None:
     day = NOW.date() - timedelta(days=1)
     counted = PeriodValue(
-        day.replace(day=1), NOW.date(), 7.5, 1.0, False, "hourly", frozenset({"counters"})
+        day.replace(day=1),
+        NOW.date(),
+        7.5,
+        1.0,
+        False,
+        "hourly",
+        frozenset({"counters"}),
     )
     attributes = await _shown(
         hass,

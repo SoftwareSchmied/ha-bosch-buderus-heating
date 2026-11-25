@@ -472,9 +472,7 @@ def _kind_name(language: str, measure: Measure) -> str:
     if kind == ENVIRONMENTAL:
         return localize(language, "Umweltenergie", "Environmental energy")
     if kind == "electricity" and direct_electricity(measure):
-        return localize(
-            language, "Kessel-Hilfsstrom", "Boiler auxiliary electricity"
-        )
+        return localize(language, "Kessel-Hilfsstrom", "Boiler auxiliary electricity")
     if kind == "electricity":
         return localize(language, "Strom", "Electricity")
     if kind == "burner":

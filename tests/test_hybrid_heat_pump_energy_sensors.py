@@ -1,4 +1,4 @@
-"""P15.10: a hybrid system's heat pump gets energy sensors of its own from its recordings.
+"""P15.10: energy sensors of a hybrid system's heat pump from its own recordings.
 
 On a hybrid system whose heat pump's own recordings under hs2 answer (#138),
 the heat pump's heat, its compressor's electricity and its environmental
@@ -91,7 +91,10 @@ def test_the_entities_of_the_heat_pumps_own_values() -> None:
     )
     assert environmental.measure.parts == ("hs2_total_heat", "hs2_total_compressor")
     # The gateway's own entities are as before.
-    assert all(spec.measure.heat_source is None for spec in entity_specs(measures(("total_heat",))))
+    assert all(
+        spec.measure.heat_source is None
+        for spec in entity_specs(measures(("total_heat",)))
+    )
 
 
 async def _run(

@@ -15,10 +15,10 @@ what it belongs to, so that no other plant collects refusals for it:
   of the energy monitoring (``icom_heat_pump_too``) for an iCom gateway whose
   plant kind (``plant_inputs.current_plant``) is ``heat_pump``; without a
   plant kind the boiler series are read as before;
-- the solar yield of the first solar circuit for every iCom gateway. The series of the heat pump itself are
-  read as well for an iCom hybrid system whose heat pump is reported (a heat
-  pump type next to a boiler type, ``icom_heat_pump_present``); its boiler
-  series stay.
+- the solar yield of the first solar circuit for every iCom gateway. The
+  series of the heat pump itself are read as well for an iCom hybrid system
+  whose heat pump is reported (a heat pump type next to a boiler type,
+  ``icom_heat_pump_present``); its boiler series stay.
 
 The heat pump's own series of a hybrid system (``series.HEAT_SOURCE_SERIES``)
 are read, locally or from the cloud, for a plant with a burner share
@@ -367,9 +367,7 @@ def circuit_keys(
     if coordinator is None or _icom(coordinator):
         return frozenset()
     known = paths if paths is not None else frozenset(_known(coordinator))
-    return frozenset(
-        item.key for item in CIRCUIT_SERIES if reading_path(item) in known
-    )
+    return frozenset(item.key for item in CIRCUIT_SERIES if reading_path(item) in known)
 
 
 def softener_plant(coordinator: BoschBuderusDataUpdateCoordinator | None) -> bool:

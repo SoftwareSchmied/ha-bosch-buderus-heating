@@ -523,9 +523,13 @@ def series_unit_factor(
     if series.unit_required and unit_missing(unit):
         # Without a unit the scale (W or kW) or the kind is unknown.
         return None
-    if series.watt and icom and isinstance(unit, str):
-        if unit.strip().casefold() in _WATT:
-            return 0.001
+    if (
+        series.watt
+        and icom
+        and isinstance(unit, str)
+        and unit.strip().casefold() in _WATT
+    ):
+        return 0.001
     extra = _SERIES_UNITS.get(series.key)
     if extra is not None and isinstance(unit, str) and unit.strip() in extra:
         return extra[unit.strip()]
