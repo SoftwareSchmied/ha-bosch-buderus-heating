@@ -14,7 +14,8 @@
     "entity.select.rrc_control_strategy.name",
     "entity.select.rrc_control_strategy.state.weather",
     "entity.select.rrc_control_strategy.state.room",
-    "entity.switch.rrc_cooling_humidity_sync.name"
+    "entity.switch.rrc_cooling_humidity_sync.name",
+    "entity.number.rrc_controller_temperature_offset.name"
   ],
   "texts": [
     "Calibrate valve",
@@ -22,6 +23,7 @@
     "Repeater function",
     "Hydraulic balancing",
     "Control strategy",
-    "Cooling humidity synchronisation"
+    "Cooling humidity synchronisation",
+    "Controller temperature offset"
   ]
 }
