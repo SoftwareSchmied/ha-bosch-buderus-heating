@@ -723,7 +723,7 @@ async def test_clear_button_is_not_offered_in_manual_or_read_only(hass, plant):
 async def test_clear_button_descriptions_follow_the_clear_rule(plant):
     coordinator, _ = plant
     resources = {path: s.resource for path, s in coordinator.data.items()}
-    context = SimpleNamespace(rrc_plant=False, heat_pump=False)
+    context = SimpleNamespace(rrc_plant=False, heat_pump=False, hmi800_hp_light=False)
     descriptions = {
         d.key: d for d in zone_clear_button_descriptions(resources, context)
     }
@@ -738,7 +738,7 @@ async def test_clear_button_descriptions_follow_the_clear_rule(plant):
         {TEMPORARY: inside, MODE: resources[MODE]}, context
     )
     assert only.entity_registry_enabled_default
-    rrc = SimpleNamespace(rrc_plant=True, heat_pump=False)
+    rrc = SimpleNamespace(rrc_plant=True, heat_pump=False, hmi800_hp_light=False)
     assert zone_clear_button_descriptions(resources, rrc) == ()
 
 
