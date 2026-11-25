@@ -370,3 +370,119 @@ def test_target_requires_a_reading_after_a_confirmed_mode_write(hass):
         coordinator.data[TARGET], last_success=timestamp + timedelta(seconds=2)
     )
     assert heater.native_target_temperature == 52
+
+
+# The kind of hot water: fresh water station and combination boiler.
+
+
+def typed_setup(hass, root, *extra):
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"brand": "buderus", "gateway_ids": ["gateway"]}
+    )
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway"), entry
+    )
+    resources = (
+        resource(root + "/operationMode", "ownprogram", writable=True, options=MODES),
+        resource(root + "/actualTemp", 48.5),
+        resource(root + "/currentSetpoint", 52),
+        resource(root + "/temperatureLevels/low", 41, writable=True),
+        *extra,
+    )
+    plant = {item.path: item for item in resources}
+    coordinator.resources = dict(plant)
+    coordinator.data = {
+        path: ResourceSnapshot(item, True, datetime.now(UTC))
+        for path, item in plant.items()
+    }
+    coordinator.last_update_success = True
+    heater = PointTWaterHeater(coordinator, root)
+    heater.hass = hass
+    return coordinator, heater
+
+
+def system_info(*places):
+    return Resource(
+        "/system/info",
+        values=tuple({"Id": 100 + place, "Tok": place} for place in places),
+        has_values=True,
+        metadata=ResourceMetadata(resource_type="arrayData"),
+    )
+
+
+DHW1 = "/dhwCircuits/dhw1"
+
+
+def test_a_fresh_water_station_shows_its_outlet_temperature(hass):
+    _, heater = typed_setup(
+        hass, DHW1, system_info(8, 42), resource(DHW1 + "/outTemp", 46.0)
+    )
+    assert heater.extra_state_attributes == {"hot_water_type": "friwa"}
+    assert heater.native_current_temperature == 46.0
+    assert heater.native_target_temperature == 52
+
+
+@pytest.mark.parametrize("outlet", [None, -3276.8, "warm"])
+def test_a_fresh_water_station_without_an_outlet_reading_shows_the_usual_one(
+    hass, outlet
+):
+    extra = [system_info(42)]
+    if outlet is not None:
+        extra.append(resource(DHW1 + "/outTemp", outlet))
+    _, heater = typed_setup(hass, DHW1, *extra)
+    assert heater.extra_state_attributes == {"hot_water_type": "friwa"}
+    assert heater.native_current_temperature == 48.5
+
+
+def test_a_second_circuit_with_the_station_place_follows_its_type(hass):
+    root = "/dhwCircuits/dhw2"
+    _, heater = typed_setup(
+        hass, root, system_info(42), resource(root + "/outTemp", 46.0)
+    )
+    assert heater.extra_state_attributes == {"hot_water_type": "cylinder"}
+    assert heater.native_current_temperature == 48.5
+
+
+@pytest.mark.parametrize("dhw_type", ["COMBI", "combi"])
+def test_a_combination_boiler_targets_its_comfort_level(hass, dhw_type):
+    _, heater = typed_setup(
+        hass,
+        DHW1,
+        resource(DHW1 + "/dhwType", dhw_type),
+        resource(DHW1 + "/temperatureLevels/high", 58, writable=True),
+    )
+    assert heater.extra_state_attributes == {"hot_water_type": "combi"}
+    assert heater.native_target_temperature == 58
+    assert heater.native_current_temperature == 48.5
+
+
+def test_a_combination_boiler_without_a_comfort_level_shows_the_setpoint(hass):
+    _, heater = typed_setup(hass, DHW1, resource(DHW1 + "/dhwType", "COMBI"))
+    assert heater.native_target_temperature == 52
+
+
+@pytest.mark.parametrize("dhw_type", [None, "CYL", "SLS", "STORAGE_COMBI", "other"])
+def test_other_hot_water_types_keep_their_readings(hass, dhw_type):
+    extra = [
+        resource(DHW1 + "/outTemp", 46.0),
+        resource(DHW1 + "/temperatureLevels/high", 58, writable=True),
+    ]
+    if dhw_type is not None:
+        extra.append(resource(DHW1 + "/dhwType", dhw_type))
+    _, heater = typed_setup(hass, DHW1, *extra)
+    assert heater.extra_state_attributes == {"hot_water_type": "cylinder"}
+    assert heater.native_current_temperature == 48.5
+    assert heater.native_target_temperature == 52
+    assert heater.operation_list == ["off", "low", "high", "ownprogram", "eco"]
+
+
+async def test_a_combination_boiler_writes_its_mode_as_before(hass):
+    _entry, coordinator, heater, _plant = setup(hass, mode="high")
+    combi = resource(ROOT + "/dhwType", "COMBI")
+    coordinator.resources[combi.path] = combi
+    await heater.async_set_operation_mode("low")
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", MODE, "low"
+    )
+    assert heater.extra_state_attributes == {"hot_water_type": "combi"}
