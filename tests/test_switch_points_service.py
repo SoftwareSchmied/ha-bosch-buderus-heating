@@ -193,6 +193,23 @@ async def test_rules_refuse_with_their_own_key(gateway, points, key, placeholder
     assert gateway.puts == 0
 
 
+async def test_a_level_the_circuit_does_not_list_is_refused(gateway):
+    """P06.2: a circuit that lists only comfort2 offers no eco."""
+    del gateway.payloads["/heatingCircuits/hc1/temperatureLevels/eco"]
+    for point in gateway.payloads[PROGRAM_A]["switchPoints"]:
+        point["setpoint"] = "comfort2"
+    gateway.refresh()
+    with pytest.raises(ServiceValidationError) as err:
+        await run(
+            gateway,
+            mode="replace_days",
+            switch_points=[{"day": "mo", "time": "22:00", "level": "eco"}],
+        )
+    assert err.value.translation_key == "switch_points_level_not_allowed"
+    assert err.value.translation_placeholders["levels"] == "comfort2"
+    assert gateway.puts == 0
+
+
 async def test_too_many_in_all_is_refused(gateway):
     gateway.change(PROGRAM_A, maxNbOfSwitchPoints=14)
     gateway.refresh()

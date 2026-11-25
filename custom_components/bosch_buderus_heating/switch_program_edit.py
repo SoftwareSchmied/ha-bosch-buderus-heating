@@ -184,9 +184,11 @@ def allowed_levels(
 
     ``resources`` are the readings and discovered resources of the gateway;
     a level counts as listed when ``{circuit}/temperatureLevels/<key>`` is
-    among them. A heating circuit has ``eco`` and ``comfort2``; a hot water
-    circuit the listed keys of the known hot water levels. A level the
-    program uses already stays usable only when the circuit lists it. A
+    among them. A heating circuit has ``eco`` and ``comfort2``, cut to the
+    listed ones as soon as the circuit lists any level (P06.2, like the
+    app); a hot water circuit the listed keys of the known hot water levels.
+    A level the program uses already stays usable only when the circuit
+    lists it. A
     cooling program has ``off`` and, with a readable cooling level ``on``,
     ``on``; a ventilation program the known levels its unit lists. An
     absolute program has numbers instead of levels: none.
@@ -218,7 +220,10 @@ def allowed_levels(
         allowed = (
             (DHW_LEVELS & listed) | (used & listed)
             if is_dhw_switch_program_path(path)
-            else HEATING_LEVELS | (used & listed)
+            else (HEATING_LEVELS | used) & listed
+            if listed
+            # A circuit that lists no level keeps the usual two.
+            else HEATING_LEVELS
         )
     ordered = [level for level in assessment.levels if level in allowed]
     ordered += sorted(allowed - set(ordered))
