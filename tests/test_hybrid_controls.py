@@ -584,7 +584,9 @@ def test_the_hybrid_paths_have_their_own_tab():
     assert control_group("/heatSources/hybrid/bivalentSetpoint") == "system"
 
 
-async def test_the_dialog_offers_the_hybrid_group_only_with_controls(hass):
+async def test_the_dialog_offers_the_hybrid_group_only_with_controls(
+    hass, enable_custom_integrations
+):
     options, coordinator, _, _ = await flow(hass)
     assert not any(path in controls(coordinator) for path in hybrid.CONTROL_PATHS)
 
