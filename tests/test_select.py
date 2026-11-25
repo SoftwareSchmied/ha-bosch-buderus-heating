@@ -266,6 +266,28 @@ async def test_hot_water_off_uses_ha_safe_option_and_raw_pointt_write(
     writer.assert_awaited_once_with(path, "Off", entity.entity_description.write_policy)
 
 
+def test_hot_water_mode_read_as_off_is_the_current_option(
+    hass: HomeAssistant,
+) -> None:
+    """P09.8: on every gateway a mode read as "off" is Off, so the select has
+    a current option."""
+    path = "/dhwCircuits/dhw1/operationMode"
+    resource = Resource(
+        path=path,
+        value="off",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue",
+            allowed_values=("Off", "high", "ownprogram"),
+            writable=True,
+        ),
+    )
+    entity = _select(hass, resource)
+    assert entity.available
+    assert entity.current_option == "off"
+    assert entity.options == ["off", "high", "ownprogram"]
+
+
 def test_control_becomes_unavailable_for_stale_resource(hass: HomeAssistant) -> None:
     entity = _select(hass)
     snapshot = entity.coordinator.data[PATH]

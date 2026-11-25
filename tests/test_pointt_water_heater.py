@@ -166,11 +166,20 @@ async def test_subset_unknown_codes_and_readonly_mode(hass, writable):
         writable=writable,
     )
     assert heater.available
-    assert heater.operation_list == (["high", "ownprogram"] if writable else [])
-    for mode in ("eco", "newMode", "off", "pointt:off", "Off"):
+    # P09.8: "off" is Off on every gateway, written as listed.
+    assert heater.operation_list == (["off", "high", "ownprogram"] if writable else [])
+    for mode in ("eco", "newMode", "pointt:off", "Off"):
         with pytest.raises(ServiceValidationError):
             await heater.async_set_operation_mode(mode)
+    if not writable:
+        with pytest.raises(ServiceValidationError):
+            await heater.async_set_operation_mode("off")
     coordinator.client.put_resource_value.assert_not_awaited()
+    if writable:
+        await heater.async_set_operation_mode("off")
+        coordinator.client.put_resource_value.assert_awaited_once_with(
+            "gateway", MODE, "off"
+        )
 
 
 async def test_heating_program_mode_keeps_its_exact_wire_code(hass):
@@ -290,7 +299,9 @@ async def test_unconfirmed_mode_never_retries_put_and_recovers_by_polling(hass):
     await coordinator.async_shutdown()
 
 
-@pytest.mark.parametrize(("code", "shown"), [("newMode", None), ("off", "off")])
+@pytest.mark.parametrize(
+    ("code", "shown"), [("newMode", None), ("OWNPROGRAM", "ownprogram")]
+)
 async def test_an_unknown_mode_keeps_the_water_heater_and_offers_nothing(
     hass, code, shown
 ):
@@ -307,6 +318,25 @@ async def test_an_unknown_mode_keeps_the_water_heater_and_offers_nothing(
         await heater.async_set_operation_mode("high")
     coordinator.client.put_resource_value.assert_not_awaited()
     assert plant[MODE].value == code
+
+
+async def test_a_mode_read_as_off_is_off_on_every_gateway(hass):
+    """P09.8: "off" is a known code; the listed modes are offered, a change
+    is written once and Off is written as listed ("Off")."""
+    _, coordinator, heater, plant = setup(hass, mode="off")
+    assert heater.current_operation == "off"
+    assert heater.operation_list == ["off", "low", "high", "ownprogram", "eco"]
+    await heater.async_set_operation_mode("high")
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", MODE, "high"
+    )
+    await heater.async_set_operation_mode("off")
+    assert coordinator.client.put_resource_value.await_args.args == (
+        "gateway",
+        MODE,
+        "Off",
+    )
+    assert plant[MODE].value == "Off"
 
 
 async def test_discovery_adds_late_circuits_once_and_recovers_existing_identity(hass):
