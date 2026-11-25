@@ -1301,13 +1301,14 @@ It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
   later regular reading may still confirm;
 - `energy_history`: the state of the energy history import, for example
   `waiting`, `mode` (`date` or `entry` requests), `reason` (for example
-  `gas_unit_unconfirmed`, `history_change_outside_window`,
+  `history_change_outside_window`, `offset_invalid` (the correction factor
+  of the boiler values cannot be applied),
   `heat_source_type_unavailable`, while days with the older keys wait for
   the plant type, or `legacy_keys_ambiguous`, when the plant type could not
   be read for 24 hours and the older keys were left out; after a cycle
   without an error that still has nothing to import: `no_records`, when no
   answer held a valid daily record, `no_completed_days`, when the records
-  were only of the running day or outside the import window, or
+  were only of the running day, or
   `all_series_empty`, when every value of the imported days was zero),
   `records_seen` (the valid daily records in the answers, a record read
   again counts again; a count, no value),
@@ -1315,7 +1316,19 @@ It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
   answered with a server error, a duration, no date) and
   `heat_source_type_failed_cycles`, `cycles`,
   `last_cycle_requests`, `imported_days`, `days_behind`, the imported
-  `statistics`, `gas_unit_confirmed` and `next_cycle_in_seconds`;
+  `statistics`, `gas_unit_confirmed` (the gas unit reads kWh),
+  `gas_unit` (the selected gas unit as a token: `kwh`, `m3`, `l`,
+  `mbtu` or `other`, never the controller's text), `first_fill_complete`,
+  `oldest_day_age_days` (a number of days, no date), `reload` (the second
+  reading of the whole history: `done`, `running`, `reason` `history` or
+  `offset`, `days_read`, `completed`), `offset_applied_percent`,
+  `offset_invalid`, `costs` (the cost `statistics`, the `price_groups`
+  in use, `currency_source` `controller` or `home_assistant`, `reason`
+  `price_missing`; never a price), `hourly_days`,
+  `hourly_pages_last_cycle`, `hourly_mismatch_days`, `hourly_reason`
+  (`hourly_mismatch` while a day's hours do not add up to its daily value),
+  `hourly_refused` and
+  `next_cycle_in_seconds`;
 - `contracts`: one entry per function group, each with `writes`:
   `writes_sent`, `writes_confirmed`, `writes_unconfirmed`, `late_confirmed`,
   `writes_rejected`, `awaiting_late_confirmation` and `rejection_reasons`
