@@ -749,6 +749,60 @@ def test_a_date_only_mode_stays_date():
     assert configuration is not None and configuration.date_time_mode == "date"
 
 
+def _with_first_holiday(date, *starts: str):
+    resources = {
+        HOLIDAY_LIST_PATH: Resource(
+            path=HOLIDAY_LIST_PATH,
+            value=[
+                {"id": number, "startDate": start, "endDate": start}
+                for number, start in enumerate(starts, 1)
+            ],
+            has_value=True,
+        ),
+        HOLIDAY_CONFIGURATION_PATH: Resource(
+            path=HOLIDAY_CONFIGURATION_PATH,
+            value={"values": {"date": date, "assignedTo": {"allowedValues": ["hc1"]}}},
+            has_value=True,
+        ),
+    }
+    return parse_holiday_write_configuration(resources).date_time_mode
+
+
+@pytest.mark.parametrize(
+    "date",
+    [
+        {"allowedValues": ["date", "dateTime"]},
+        {"allowedValues": ["dateTime", "date"]},
+        None,
+        {"allowedValues": []},
+        {"allowedValues": ["DATE_TIME"]},
+    ],
+)
+@pytest.mark.parametrize(
+    "starts,mode",
+    [
+        (("2030-08-01",), "date"),
+        (("2030-8-1",), "date"),
+        (("2030-08-01T00:00:00",), "dateTime"),
+        # A date with more behind it is no date alone (full match).
+        (("2030-08-01 08:00",), "dateTime"),
+        # Only the first holiday in the order the gateway lists them.
+        (("2030-08-01T08:00:00", "2030-09-01"), "dateTime"),
+        (("2030-09-01", "2030-08-01T08:00:00"), "date"),
+        ((), "dateTime"),
+    ],
+)
+def test_without_one_known_mode_the_first_holiday_shows_the_format(date, starts, mode):
+    """P08.7 (U-20 a): only a date alone means dates only."""
+    assert _with_first_holiday(date, *starts) == mode
+
+
+@pytest.mark.parametrize("mode", ["date", "dateTime"])
+def test_one_known_mode_decides_whatever_the_holidays_look_like(mode):
+    assert _with_first_holiday({"allowedValues": [mode]}, "2030-08-01") == mode
+    assert _with_first_holiday({"allowedValues": [mode]}, "2030-08-01T08:00:00") == mode
+
+
 @pytest.mark.parametrize(
     "field,value",
     [

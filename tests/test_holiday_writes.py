@@ -1049,6 +1049,44 @@ def test_all_day_only_gateway_rejects_non_midnight_datetime() -> None:
         )
 
 
+def test_a_date_mode_taken_from_the_first_holiday_writes_dates_alone() -> None:
+    """P08.7: both modes offered and the first holiday a date alone."""
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_CONFIGURATION_PATH,
+        parse_holiday_write_configuration,
+    )
+
+    resources = {
+        HOLIDAY_LIST_PATH: Resource(
+            path=HOLIDAY_LIST_PATH,
+            value=[{"id": 1, "startDate": "2030-07-01", "endDate": "2030-07-03"}],
+            has_value=True,
+        ),
+        HOLIDAY_CONFIGURATION_PATH: Resource(
+            path=HOLIDAY_CONFIGURATION_PATH,
+            value={
+                "date": {"allowedValues": ["date", "dateTime"]},
+                "assignedTo": {"allowedValues": ["hc1"]},
+            },
+            has_value=True,
+        ),
+    }
+    configuration = parse_holiday_write_configuration(resources)
+    assert configuration.date_time_mode == "date"
+    with pytest.raises(WriteValidationError, match="all-day"):
+        create_holiday_values(
+            datetime(2030, 8, 1, 8, tzinfo=UTC),
+            datetime(2030, 8, 2, 8, tzinfo=UTC),
+            "Holiday",
+            configuration,
+            UTC,
+        )
+    values = create_holiday_values(
+        date(2030, 8, 1), date(2030, 8, 3), "", configuration, UTC
+    )
+    assert (values.start_date, values.end_date) == ("2030-08-01", "2030-08-02")
+
+
 @pytest.mark.parametrize(
     ("start", "end", "start_offset", "end_offset"),
     [

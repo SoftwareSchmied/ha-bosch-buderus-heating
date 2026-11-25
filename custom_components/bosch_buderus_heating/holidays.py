@@ -429,13 +429,14 @@ def parse_holiday_write_configuration(
     if values is None:
         return None
 
-    date_modes = _allowed_strings(values.get("date"))
-    if "date" in date_modes and "dateTime" not in date_modes:
-        date_time_mode = "date"
+    date_modes = _allowed_string_values(values.get("date"))
+    if len(date_modes) == 1 and date_modes[0] in ("date", "dateTime"):
+        date_time_mode = date_modes[0]
     else:
-        # Also without a known date mode: date and time on the 15-minute
-        # grid, which every period written here keeps to.
-        date_time_mode = "dateTime"
+        # P08.7: without exactly one known mode the first holiday shows the
+        # format (expected, untested); without one, date and time on the
+        # 15-minute grid, which every period written here keeps to.
+        date_time_mode = _date_mode_of_first_holiday(list_resource)
 
     assigned_to = tuple(
         value
@@ -877,6 +878,28 @@ def icom_write_configuration(
     )
 
 
+_DATE_ONLY_START = re.compile(r"\d{4}-\d{1,2}-\d{1,2}")
+
+
+def _date_mode_of_first_holiday(resource: Resource) -> str:
+    """``date`` when the first holiday of the list starts with a date alone,
+    otherwise ``dateTime``."""
+    rows: list[JsonValue] = (
+        list(resource.value)
+        if resource.has_value and isinstance(resource.value, list)
+        else list(resource.values)
+    )
+    first = rows[0] if rows else None
+    if not isinstance(first, Mapping):
+        return "dateTime"
+    start = {_normalize_key(key): value for key, value in first.items()}.get(
+        "startdate"
+    )
+    if isinstance(start, str) and _DATE_ONLY_START.fullmatch(start.strip()):
+        return "date"
+    return "dateTime"
+
+
 def _resource_payloads(resource: Resource) -> Iterable[JsonValue]:
     if resource.has_value:
         yield resource.value
@@ -1114,10 +1137,6 @@ def _holiday_configuration_values(
         ):
             return normalized
     return None
-
-
-def _allowed_strings(value: JsonValue | None) -> frozenset[str]:
-    return frozenset(_allowed_string_values(value))
 
 
 def _allowed_string_values(value: JsonValue | None) -> tuple[str, ...]:
