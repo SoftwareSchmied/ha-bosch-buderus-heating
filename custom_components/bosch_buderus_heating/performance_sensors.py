@@ -29,6 +29,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from .auxiliary_heater_note import auxiliary_heater_note
 from .burner_share import BURNER_SHARE, burner_share
 from .cop_plausibility import LowCopWatch
 from .cop_start import StartPhase
@@ -428,6 +429,12 @@ class PerformanceFactorSensor(
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
+        attributes = self._period_attributes()
+        # A cascade whose auxiliary heater is not in these values says so.
+        note = auxiliary_heater_note(self.coordinator)
+        return {**(attributes or {}), **note} if note else attributes
+
+    def _period_attributes(self) -> dict[str, object] | None:
         result = self._result
         basis = self._heat_pump_path is not None
         if result is None:
