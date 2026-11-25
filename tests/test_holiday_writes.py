@@ -606,6 +606,92 @@ async def test_rows_without_their_own_id_still_block_changes(
     client.delete_holiday_period.assert_not_awaited()
 
 
+def _limit(count: int) -> dict[str, Resource]:
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_ACTIVE_MODES_PATH,
+    )
+    from custom_components.bosch_buderus_heating.pointt import ResourceMetadata
+
+    return {
+        HOLIDAY_ACTIVE_MODES_PATH: Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH,
+            values=("",),
+            has_values=True,
+            metadata=ResourceMetadata(
+                resource_type="arrayData",
+                allowed_values=("", *(f"hm{n}" for n in range(1, count + 1))),
+            ),
+        )
+    }
+
+
+def _rows(count: int, *, unreadable: int = 0) -> Resource:
+    rows = [
+        {
+            "id": n,
+            **replace(
+                _values(),
+                start_date=f"2031-01-{n:02d}T08:00:00",
+                end_date=f"2031-02-{n:02d}T08:00:00",
+            ).as_payload(),
+        }
+        for n in range(1, count + 1)
+    ]
+    rows += [{"id": 100 + n, "startDate": "bad"} for n in range(unreadable)]
+    return Resource(path=HOLIDAY_LIST_PATH, value=rows, has_value=True)
+
+
+@pytest.mark.parametrize(
+    "stored,unreadable,limit,sent",
+    [
+        (8, 0, 8, False),  # K40: 8 places, 8 holidays
+        (7, 1, 8, False),  # an unreadable row takes a place too
+        (7, 0, 8, True),
+        (8, 0, None, True),  # unknown limit: the gateway decides
+    ],
+)
+async def test_a_full_holiday_list_is_refused_before_sending(
+    stored: int, unreadable: int, limit: int | None, sent: bool
+) -> None:
+    from custom_components.bosch_buderus_heating.holiday_writes import (
+        HolidayLimitReached,
+    )
+
+    values = replace(_values(), start_date="2030-08-01T08:00:00")
+    before = _rows(stored, unreadable=unreadable)
+    after = Resource(
+        path=HOLIDAY_LIST_PATH,
+        value=[*before.value, {"id": 50, **values.as_payload()}],
+        has_value=True,
+    )
+    client = AsyncMock()
+    client.get_resource.side_effect = [before, after]
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    resources = _limit(limit) if limit is not None else {}
+    if sent:
+        assert (
+            await service.async_create(
+                "gateway-one", resources, values, fallback_timezone=UTC
+            )
+            is after
+        )
+        client.create_holiday_period.assert_awaited_once()
+    else:
+        with pytest.raises(HolidayLimitReached) as refused:
+            await service.async_create(
+                "gateway-one", resources, values, fallback_timezone=UTC
+            )
+        assert refused.value.limit == limit
+        assert refused.value.translation_key == "holiday_limit_reached"
+        client.create_holiday_period.assert_not_awaited()
+        # Nothing pending: a later attempt with a free place is sent.
+        client.get_resource.side_effect = [_rows(stored - 1), after]
+        await service.async_create(
+            "gateway-one", resources, values, fallback_timezone=UTC
+        )
+        client.create_holiday_period.assert_awaited_once()
+
+
 async def test_confirmed_delete_checks_live_details_and_keeps_other_holidays() -> None:
     client = AsyncMock()
     current = _resource(7, _values())

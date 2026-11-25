@@ -273,6 +273,9 @@
         "description": "Lege eine neue Urlaubszeit an oder wähle einen vorhandenen Urlaub aus. Du kannst hier Name, Zeitraum und Heizungseinstellungen ändern oder den Urlaub löschen. Der Kalender Urlaubszeiten steht dir zusätzlich zur Verfügung.",
         "data": {
           "holiday_period": "Urlaub"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
@@ -1571,6 +1574,9 @@
     },
     "holiday_already_exists": {
       "message": "Eine Urlaubszeit mit diesem Beginn und dieser Kreisauswahl ist bereits vorhanden. Bearbeite diesen Eintrag unter Konfigurieren → Urlaubszeiten verwalten."
+    },
+    "holiday_limit_reached": {
+      "message": "Die Heizung speichert bis zu {holiday_limit} Urlaube, und keiner davon ist frei. Lösche zuerst einen Urlaub."
     },
     "holiday_create_unconfirmed": {
       "message": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App. In den nächsten 10 Minuten prüft ein weiterer Versuch den ungeklärten Auftrag, ohne eine zweite Urlaubszeit anzulegen."

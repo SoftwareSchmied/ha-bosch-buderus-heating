@@ -273,6 +273,9 @@
         "description": "Create a holiday or select an existing one to change its name, dates and heating settings, or delete it. The Holiday periods calendar remains available too.",
         "data": {
           "holiday_period": "Holiday"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
@@ -1571,6 +1574,9 @@
     },
     "holiday_already_exists": {
       "message": "A holiday with this start and circuit selection already exists. Edit that entry under Configure → Manage holiday periods."
+    },
+    "holiday_limit_reached": {
+      "message": "The heating system stores up to {holiday_limit} holidays, and none of them is free. Delete a holiday first."
     },
     "holiday_create_unconfirmed": {
       "message": "Creation could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app. For the next 10 minutes, another attempt checks the unresolved request without creating a second holiday."

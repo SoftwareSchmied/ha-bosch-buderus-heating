@@ -1069,6 +1069,87 @@ async def test_a_cleared_holiday_name_stores_the_default_name(
     assert written.name is None
 
 
+def _with_holiday_limit(coordinator, limit: int) -> None:
+    """P08.8: activeModes can name hm1 to hm<limit>, besides the empty entry."""
+    from custom_components.bosch_buderus_heating.holidays import (
+        HOLIDAY_ACTIVE_MODES_PATH,
+    )
+    from custom_components.bosch_buderus_heating.pointt import ResourceMetadata
+
+    coordinator.data[HOLIDAY_ACTIVE_MODES_PATH] = SimpleNamespace(
+        resource=Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH,
+            values=("",),
+            has_values=True,
+            metadata=ResourceMetadata(
+                resource_type="arrayData",
+                allowed_values=("", *(f"hm{n}" for n in range(1, limit + 1))),
+            ),
+        ),
+        available=True,
+        freshness=Freshness.FRESH,
+    )
+
+
+@pytest.mark.parametrize("limit", [None, 2])
+async def test_the_holiday_list_says_how_many_holidays_fit(
+    hass, enable_custom_integrations, limit
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    if limit is not None:
+        _with_holiday_limit(coordinator, limit)
+    result = await _start_holiday_options(hass, entry)
+    assert result["description_placeholders"]["holiday_limit_notice"] == (
+        "You can add up to 2 different periods." if limit else ""
+    )
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    assert "create" in [option["value"] for option in options]
+
+
+async def test_a_full_holiday_list_explains_the_limit_instead_of_sending(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.async_create_holiday = AsyncMock()
+    _with_holiday_limit(coordinator, 1)
+    result = await _start_holiday_options(hass, entry)
+    assert result["description_placeholders"]["holiday_limit_notice"] == (
+        "You can add up to 1 different periods."
+    )
+    result = await _configure_options(
+        hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
+    )
+    assert result["step_id"] == "holidays"
+    assert result["errors"] == {"base": "holiday_limit_reached"}
+    assert result["description_placeholders"]["holiday_limit"] == "1"
+    coordinator.async_create_holiday.assert_not_awaited()
+
+
+async def test_a_list_filled_meanwhile_is_explained_in_the_form(
+    hass, enable_custom_integrations
+):
+    from custom_components.bosch_buderus_heating.holiday_writes import (
+        HolidayLimitReached,
+    )
+
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    _with_holiday_limit(coordinator, 2)
+    coordinator.async_create_holiday = AsyncMock(side_effect=HolidayLimitReached(2))
+    result = await _start_holiday_options(hass, entry)
+    result = await _configure_options(
+        hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
+    )
+    values = {
+        **_holiday_form_input(result),
+        "holiday_start": "2030-09-01T08:00",
+        "holiday_end": "2030-09-03T18:00",
+    }
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert result["step_id"] == "new_holiday"
+    assert result["errors"] == {"base": "holiday_limit_reached"}
+    assert result["description_placeholders"] == {"holiday_limit": "2"}
+
+
 async def test_a_new_holiday_without_a_name_is_created(
     hass, enable_custom_integrations
 ):

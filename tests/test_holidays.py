@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating.holidays import (
     HolidayNameCodec,
     circuit_holiday_state,
     encode_holiday_name,
+    holiday_capacity,
     holiday_circuits,
     holiday_period_id,
     parse_holiday_state,
@@ -410,6 +411,54 @@ def test_a_complete_list_without_a_holiday_now_is_off() -> None:
     resources = _k40_holidays(_row(1, ["hc1"], "2026-09-01", "2026-09-05"))
     state = _circuit(resources, "hc1")
     assert state.active is False and state.period is None
+
+
+def _limited(allowed, rows: int) -> dict[str, Resource]:
+    resources = _k40_holidays(*(_row(n, ["hc1"]) for n in range(1, rows + 1)))
+    if allowed is not None:
+        resources[HOLIDAY_ACTIVE_MODES_PATH] = Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH,
+            values=("",),
+            has_values=True,
+            metadata=ResourceMetadata(
+                resource_type="arrayData", allowed_values=allowed
+            ),
+        )
+    return resources
+
+
+_EIGHT = ("", *(f"hm{n}" for n in range(1, 9)))
+
+
+@pytest.mark.parametrize(
+    "allowed,rows,expected",
+    [
+        (_EIGHT, 8, (8, 8, True)),
+        (_EIGHT, 7, (8, 7, False)),
+        (("hm1", "hm2"), 1, (2, 1, False)),
+        # Not clearly reported: no limit, no lock.
+        (None, 8, None),
+        ((), 8, None),
+        (("",), 8, None),
+        (("", "hm1", "eco"), 8, None),
+        (("", "hm1", 2), 8, None),
+    ],
+)
+def test_the_k40_stores_as_many_holidays_as_active_modes_can_name(
+    allowed, rows, expected
+) -> None:
+    capacity = holiday_capacity(_limited(allowed, rows))
+    assert (
+        None if capacity is None else (capacity.limit, capacity.used, capacity.full)
+    ) == expected
+
+
+def test_an_unusable_list_gives_no_capacity() -> None:
+    resources = _limited(_EIGHT, 1)
+    resources[HOLIDAY_LIST_PATH] = Resource(
+        path=HOLIDAY_LIST_PATH, value=[{"startDate": "bad"}], has_value=True
+    )
+    assert holiday_capacity(resources) is None
 
 
 def test_malformed_and_out_of_range_periods_are_bounded() -> None:
