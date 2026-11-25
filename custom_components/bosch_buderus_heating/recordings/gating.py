@@ -13,7 +13,10 @@ what it belongs to, so that no other plant collects refusals for it:
   the energy monitoring (``icom_heat_pump_too``) and, for the diagnostics
   only, the solar yield for an iCom gateway whose plant kind
   (``plant_inputs.current_plant``) is ``heat_pump``; without a plant kind the
-  boiler series are read as before.
+  boiler series are read as before. The series of the heat pump itself are
+  read as well for an iCom hybrid system whose heat pump is reported (a heat
+  pump type next to a boiler type, ``icom_heat_pump_present``); its boiler
+  series stay.
 
 The heat pump's own series of a hybrid system (``series.HEAT_SOURCE_SERIES``)
 are read, locally or from the cloud, for a plant with a burner share
@@ -70,11 +73,17 @@ def has_boiler_shape(paths: Iterable[str]) -> bool:
 
 
 def allowed(
-    series: Series, paths: Iterable[str], *, icom_heat_pump: bool = False
+    series: Series,
+    paths: Iterable[str],
+    *,
+    icom_heat_pump: bool = False,
+    icom_heat_pump_present: bool | None = None,
 ) -> bool:
     """Whether a plant with these resources is asked for the series (a
     boiler or a heat pump needs a reading a recording belongs to, as for any
-    read). ``icom_heat_pump``: a heat pump behind an iCom gateway."""
+    read). ``icom_heat_pump``: a heat pump behind an iCom gateway.
+    ``icom_heat_pump_present``: a heat pump there, also next to a boiler
+    (the heat pump's series); without it, ``icom_heat_pump``."""
     if series.requires is None:
         return True
     found = tuple(paths)
@@ -87,7 +96,10 @@ def allowed(
             return series.icom_heat_pump_too and anchored
         return has_boiler_shape(found) and anchored
     if series.requires == REQUIRES_ICOM_HEAT_PUMP:
-        return icom_heat_pump and anchored
+        present = (
+            icom_heat_pump if icom_heat_pump_present is None else icom_heat_pump_present
+        )
+        return present and anchored
     return False
 
 
@@ -117,6 +129,32 @@ def icom_heat_pump(coordinator: BoschBuderusDataUpdateCoordinator | None) -> boo
     return plant is not None and plant.plant_kind == "heat_pump"
 
 
+# The evidence of a hybrid system that shows its heat pump.
+_HEAT_PUMP_EVIDENCE: Final = frozenset(
+    {"heat_source_types_combined", "reported_heat_pump_type"}
+)
+
+
+def icom_heat_pump_present(
+    coordinator: BoschBuderusDataUpdateCoordinator | None,
+) -> bool:
+    """An iCom gateway with a heat pump: the plant kind ``heat_pump``, or a
+    hybrid system whose heat pump is reported (a heat pump type next to a
+    boiler type). A hybrid system known from names only is none."""
+    if coordinator is None or not _icom(coordinator):
+        return False
+    from ..plant_inputs import current_plant
+
+    plant = current_plant(coordinator)
+    if plant is None:
+        return False
+    if plant.plant_kind == "heat_pump":
+        return True
+    return plant.plant_kind == "hybrid" and bool(
+        _HEAT_PUMP_EVIDENCE.intersection(plant.evidence)
+    )
+
+
 def allowed_keys(
     coordinator: BoschBuderusDataUpdateCoordinator | None,
 ) -> frozenset[str]:
@@ -125,8 +163,11 @@ def allowed_keys(
         return frozenset()
     paths = tuple(_known(coordinator))
     pump = icom_heat_pump(coordinator)
+    present = icom_heat_pump_present(coordinator)
     return frozenset(
-        item.key for item in CLOUD_ONLY if allowed(item, paths, icom_heat_pump=pump)
+        item.key
+        for item in CLOUD_ONLY
+        if allowed(item, paths, icom_heat_pump=pump, icom_heat_pump_present=present)
     )
 
 
