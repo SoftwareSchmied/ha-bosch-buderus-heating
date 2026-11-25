@@ -298,6 +298,28 @@ async def test_hmi800_rule_also_holds_in_the_transaction_itself(environment) -> 
     client.put_resource_value.assert_not_awaited()
 
 
+async def test_hmi800_dates_only_rule_holds_without_the_value_rules(
+    environment,
+) -> None:
+    """P08.9: the transaction itself keeps every other field, even when the
+    general value checks let a change pass."""
+    state = _with_info(environment, HMI800)
+    coordinator, client, _ = environment
+    baseline = icom_write_values(state, SLOT)
+    with (
+        patch.object(
+            legacy_holiday_writes, "validate_holiday_values", lambda *_a, **_k: None
+        ),
+        pytest.raises(WriteValidationError, match="keeps the holiday"),
+    ):
+        await coordinator.async_update_holiday(
+            2,
+            replace(baseline, dhw_mode="LOW", end_date="2030-10-30"),
+            expected=baseline,
+        )
+    client.put_resource_value.assert_not_awaited()
+
+
 async def test_read_only_field_is_found_before_the_first_put(environment) -> None:
     """I2: no dhwMode is sent when a later field of the change is read-only."""
     state = wire(environment)
