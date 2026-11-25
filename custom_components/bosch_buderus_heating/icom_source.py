@@ -642,19 +642,25 @@ class IcomSource:
                 await self._pause(verdict)
 
     def _has_cloud_system(self) -> bool:
-        """Whether a cloud connection still supplies the system of this access.
+        """Whether a cloud connection still supplies the system of this access,
+        or the system is shown from its local readings alone (P16.1).
 
-        The readings only complete the cloud's; without it nothing uses them,
-        so the gateway is not asked (it is slow and easily overloaded).
+        Otherwise nothing uses the readings, so the gateway is not asked (it
+        is slow and easily overloaded).
         """
         context = self.context
         if context is None:
             return True
-        return any(
-            binding.target_id == self.binding.target_id
-            and binding.adapter != LOCAL_KIND
-            for binding in context.runtime.snapshot.bindings.values()
-        )
+        snapshot = context.runtime.snapshot
+        target_id = self.binding.target_id
+        if any(
+            binding.target_id == target_id and binding.adapter != LOCAL_KIND
+            for binding in snapshot.bindings.values()
+        ):
+            return True
+        targets = snapshot.to_options().get("targets", {})
+        target = targets.get(target_id) if isinstance(targets, dict) else None
+        return isinstance(target, dict) and target.get("local_plant") is True
 
     async def _wait_for_cloud_system(self) -> None:
         """Make no request until a cloud connection supplies the system again."""

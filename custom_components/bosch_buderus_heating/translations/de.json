@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest nur: keine Bedienung und keine Einstellungen. Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen.",
+        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest nur: keine Bedienung und keine Einstellungen. Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten (Beta).",
         "menu_options": {
           "cloud": "Cloud-Zugang",
           "cloud_local": "Cloud und lokaler Zugang (empfohlen)",
           "local_only": "Nur lokaler Zugang"
+        }
+      },
+      "local_only": {
+        "title": "Nur lokaler Zugang",
+        "description": "Welches Gateway ist in deinem Heimnetz?",
+        "menu_options": {
+          "local_only_k40": "K40 oder MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "iCom-Gateway (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul, Beta)"
         }
       },
       "cloud": {
@@ -147,6 +155,22 @@
       "local_retry": {
         "title": "Lokale Prüfung nicht abgeschlossen",
         "description": "Prüfe den Hinweis unten und versuche es anschließend erneut. Es wird kein Token automatisch erstellt oder ersetzt."
+      },
+      "p16_icom_local": {
+        "title": "iCom-Gateway ohne Cloud-Konto (Beta)",
+        "description": "Beta: erwartet, an keinem echten Gateway getestet. Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage wird aus ihren lokalen Lesungen angezeigt und lässt sich in dieser Version nicht aus Home Assistant steuern. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
+        "data": {
+          "host": "Adresse",
+          "gateway_id": "Gateway-ID",
+          "gateway_password": "Gateway-Passwort",
+          "private_password": "Privates Passwort"
+        },
+        "data_description": {
+          "host": "Die IP-Adresse oder der Hostname des Gateways im Heimnetz. Eine feste Adresse (Reservierung im Router) erspart dir eine erneute Einrichtung.",
+          "gateway_id": "Die Gateway-ID vom Aufkleber am Gateway (zum Beispiel als Login oder ID angegeben). Leerzeichen und Bindestriche zählen nicht.",
+          "gateway_password": "Das Gateway-Passwort vom Aufkleber auf dem Gerät; Bindestriche und Leerzeichen werden ignoriert.",
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
+        }
       }
     },
     "error": {
@@ -200,7 +224,16 @@
       "local_cloud_unavailable": "Die Cloud-Systeminformationen konnten nicht gelesen werden. Prüfe den Cloud-Zugang und wiederhole die Zuordnungsprüfung.",
       "local_auth_forbidden": "Der Anmeldedienst des Gateways hat die Anfrage abgelehnt. Prüfe, ob der lokale Zugriff am Gateway erlaubt ist, und versuche es dann erneut.",
       "local_creation_uncertain": "Es ist unklar, ob das Gateway einen Token erstellt hat, weil seine Antwort unvollständig war. Setze den offenen Versuch fort; ein neuer Token wird nicht automatisch erstellt.",
-      "local_plant_known": "Dieses Gateway gehört bereits zu einer eingerichteten Anlage. Wähle diese Anlage statt einer neuen."
+      "local_plant_known": "Dieses Gateway gehört bereits zu einer eingerichteten Anlage. Wähle diese Anlage statt einer neuen.",
+      "p16_icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
+      "p16_icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Das private Passwort ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt in der aktuellen App beim Koppeln des Gateways oder in der alten Geräte-App.",
+      "p16_icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
+      "p16_icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
+      "p16_icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",
+      "p16_icom_invalid_gateway_password": "Gib das Gateway-Passwort vom Aufkleber des Geräts ein.",
+      "p16_icom_invalid_private_password": "Gib das private Passwort ein (4 bis 16 Zeichen).",
+      "p16_icom_other_id": "Das Gateway unter dieser Adresse meldet eine andere Gateway-ID als die eingegebene. Prüfe Gateway-ID und Adresse. Es wurde nichts gespeichert.",
+      "p16_icom_invalid_id": "Gib die Gateway-ID vom Aufkleber am Gateway ein (mindestens drei Buchstaben oder Ziffern)."
     },
     "abort": {
       "configuration_changed": "Die Verbindungseinstellungen haben sich geändert, während dieser Dialog geöffnet war. Bitte schließe ihn und versuche es erneut.",
@@ -234,7 +267,8 @@
       "local_storage_failed": "Der private Einrichtungsstand konnte nicht gelesen oder gespeichert werden. Prüfe den Home-Assistant-Speicher, bevor du fortfährst.",
       "already_in_progress": "Die Einrichtung dieses lokalen Gateways läuft bereits.",
       "cloud_local_first_other_entry": "Diese Anlage ist bereits in einem anderen Eintrag dieser Integration über ihren lokalen Zugang eingerichtet. Füge den Cloud-Zugang stattdessen in jenem Eintrag hinzu.",
-      "local_entry_not_updated": "Ein vorhandener Eintrag dieser Integration konnte nicht auf die aktuelle Version aktualisiert werden. Repariere oder entferne diesen Eintrag zuerst; danach lässt sich dieses Gateway hinzufügen."
+      "local_entry_not_updated": "Ein vorhandener Eintrag dieser Integration konnte nicht auf die aktuelle Version aktualisiert werden. Repariere oder entferne diesen Eintrag zuerst; danach lässt sich dieses Gateway hinzufügen.",
+      "p16_icom_already_configured": "Dieses Gateway ist in Home Assistant bereits eingerichtet."
     },
     "progress": {
       "local_work": "Die lokale Verbindung wird geprüft. Bitte warte einen Moment."

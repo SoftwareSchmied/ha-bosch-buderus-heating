@@ -184,6 +184,18 @@ _LOGGER = logging.getLogger(__name__)
 
 # P49b step 7: the marker that opens an options flow at the local setup.
 LOCAL_FIRST_START = "local_first_start"
+# P16.1: the form errors of an iCom gateway set up without a cloud.
+_P16_ICOM_ERRORS = {
+    "icom_cannot_connect": "p16_icom_cannot_connect",
+    "icom_invalid_auth": "p16_icom_invalid_auth",
+    "icom_no_private_password": "p16_icom_no_private_password",
+    "icom_busy": "p16_icom_busy",
+    "icom_invalid_host": "p16_icom_invalid_host",
+    "invalid_gateway_password": "p16_icom_invalid_gateway_password",
+    "invalid_private_password": "p16_icom_invalid_private_password",
+    "p16_icom_other_id": "p16_icom_other_id",
+    "p16_icom_invalid_id": "p16_icom_invalid_id",
+}
 # The address of the discovered gateway that new entry was set up for.
 LOCAL_FOUND_ADDRESS = "local_found_address"
 # Setup forms that always lead to another form ("Next").
@@ -262,6 +274,92 @@ class BoschBuderusConfigFlow(
     async def async_step_local_only(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """P16.1: without a cloud, a K40/MX400 or an iCom gateway."""
+        return self.async_show_menu(
+            step_id="local_only", menu_options=["local_only_k40", "p16_icom_local"]
+        )
+
+    async def async_step_local_only_k40(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """An entry without a cloud; its K40/MX400 plant is set up next."""
+        return await self._create_local_only_entry()
+
+    async def async_step_p16_icom_local(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P16.1: an iCom gateway without a cloud account (beta).
+
+        The gateway is proved by its answers alone; nothing else is asked and
+        nothing is saved unless the check passes. The new entry shows the
+        plant from its local readings.
+        """
+        from homeassistant.helpers.aiohttp_client import async_get_clientsession
+
+        from . import icom_setup
+        from .icom_access import comparable_id
+        from .icom_setup import (
+            IcomSetupError,
+            local_only_configuration,
+            verify_icom_local_only,
+        )
+
+        errors: dict[str, str] = {}
+        values = dict(user_input or {})
+        if user_input is not None:
+            try:
+                verification = await verify_icom_local_only(
+                    async_get_clientsession(self.hass),
+                    gateway_id=values.get("gateway_id", ""),
+                    host=values.get("host", ""),
+                    gateway_password=values.get("gateway_password", ""),
+                    private_password=values.get("private_password", ""),
+                    port=icom_setup.SETUP_PORT,
+                )
+                wanted = comparable_id(verification.gateway_id)
+                if any(
+                    comparable_id(identity.get("value")) == wanted
+                    for entry in self.hass.config_entries.async_entries(DOMAIN)
+                    for target in (entry.data.get("targets") or {}).values()
+                    if isinstance(target, dict)
+                    for identity in target.get("identities") or ()
+                    if isinstance(identity, dict)
+                ):
+                    return self.async_abort(reason="p16_icom_already_configured")
+                proposed = local_only_configuration(self.flow_id, verification)
+            except IcomSetupError as error:
+                errors["base"] = _P16_ICOM_ERRORS.get(
+                    str(error), "p16_icom_cannot_connect"
+                )
+            except ConfigurationError:
+                return self.async_abort(reason="configuration_changed")
+            else:
+                await self.async_set_unique_id("installation_" + self.flow_id)
+                return self.async_create_entry(
+                    title=localize(
+                        self.hass.config.language,
+                        "Home Comfort (lokal)",
+                        "Home Comfort (local)",
+                    ),
+                    data=proposed.to_data(),
+                    options=proposed.to_options(),
+                )
+        return self.async_show_form(
+            step_id="p16_icom_local",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("host", default=values.get("host", "")): str,
+                    vol.Required(
+                        "gateway_id", default=values.get("gateway_id", "")
+                    ): str,
+                    vol.Required("gateway_password"): str,
+                    vol.Required("private_password"): str,
+                }
+            ),
+            errors=errors,
+        )
+
+    async def _create_local_only_entry(self) -> ConfigFlowResult:
         """An entry without a cloud; its plant is set up locally next.
 
         Not checked for local support here: the component is only set up once
@@ -299,7 +397,7 @@ class BoschBuderusConfigFlow(
     @override
     async def _local_new_entry(self) -> ConfigFlowResult:
         """A gateway found without any entry starts like "Local access only"."""
-        return await self.async_step_local_only()
+        return await self._create_local_only_entry()
 
     @override
     async def async_on_create_entry(self, result: ConfigFlowResult) -> ConfigFlowResult:

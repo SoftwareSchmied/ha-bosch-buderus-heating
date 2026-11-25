@@ -677,12 +677,8 @@ class ConfigurationManagement:
             if binding.adapter == "pointt":
                 target = section(options, "targets")[binding.target_id]
                 if binding_options[key]["enabled"] and any(
-                    other.target_id == binding.target_id
-                    and other.adapter == LOCAL_KIND
-                    # An iCom access supplies single readings, never a plant.
-                    and not is_icom_connection(
-                        before.connections[other.connection_id].to_data()
-                    )
+                    # P16.1: an iCom access keeps its plant as well.
+                    other.target_id == binding.target_id and other.adapter == LOCAL_KIND
                     for other in before.bindings.values()
                 ):
                     # R1 (P49b): the system keeps showing its local readings.

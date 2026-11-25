@@ -288,15 +288,16 @@ async def test_committing_saves_the_access_in_the_entry(hass, supported):
     assert "private" not in json.dumps(management.current().to_options())
 
 
-async def test_removing_the_cloud_never_turns_an_icom_system_into_a_local_plant(
+async def test_removing_the_cloud_keeps_an_icom_system_as_a_local_plant(
     hass, supported
 ):
+    # P16.1: like a K40 system, it is shown from its local readings.
     _entry, management, cloud, target = registered(hass)
     commit_icom_setup(management, proof(target))
     management.remove(management.edit(cloud))
     options = management.current().to_options()
-    assert "local_plant" not in options["targets"][target]
-    # The access stays configured, only without a system to supply.
+    assert options["targets"][target]["local_plant"] is True
+    # The access stays configured and supplies the system.
     assert any(
         binding.adapter == "k40_local"
         for binding in management.current().bindings.values()

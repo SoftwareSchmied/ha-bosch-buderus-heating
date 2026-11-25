@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Connect Home Comfort",
-        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It only reads: no controls and no settings. It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended.",
+        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It only reads: no controls and no settings. It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account (beta).",
         "menu_options": {
           "cloud": "Cloud access",
           "cloud_local": "Cloud and local access (recommended)",
           "local_only": "Local access only"
+        }
+      },
+      "local_only": {
+        "title": "Local access only",
+        "description": "Which gateway is in your home network?",
+        "menu_options": {
+          "local_only_k40": "K40 or MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module, beta)"
         }
       },
       "cloud": {
@@ -147,6 +155,22 @@
       "local_retry": {
         "title": "Local check could not finish",
         "description": "Check the message below and try again when ready. No token is automatically created or replaced."
+      },
+      "p16_icom_local": {
+        "title": "iCom gateway without a cloud account (beta)",
+        "description": "Beta: expected to work, not yet tested on a real gateway. Home Assistant reads the gateway over your home network only; no cloud account is used. The system is shown from its local readings and cannot be controlled from Home Assistant in this version. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
+        "data": {
+          "host": "Address",
+          "gateway_id": "Gateway ID",
+          "gateway_password": "Gateway password",
+          "private_password": "Private password"
+        },
+        "data_description": {
+          "host": "The IP address or host name of the gateway in your home network. A fixed address (a reservation in the router) saves you from setting it up again.",
+          "gateway_id": "The gateway ID from the sticker on the gateway (for example as shown under Login or ID). Spaces and dashes do not count.",
+          "gateway_password": "The gateway password from the sticker on the device; dashes and spaces are ignored.",
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app."
+        }
       }
     },
     "error": {
@@ -200,7 +224,16 @@
       "local_cloud_unavailable": "The cloud system information could not be read. Check the cloud access and retry the identity comparison.",
       "local_auth_forbidden": "The gateway's sign-in service refused the request. Check that local access is allowed on the gateway, then try again.",
       "local_creation_uncertain": "It is unclear whether the gateway created a token, because its answer was incomplete. Continue with the pending attempt; a new token is not created automatically.",
-      "local_plant_known": "This gateway already belongs to a configured system. Choose that system instead of a new one."
+      "local_plant_known": "This gateway already belongs to a configured system. Choose that system instead of a new one.",
+      "p16_icom_cannot_connect": "The gateway did not answer. Check the address and that the gateway can be reached on port 80.",
+      "p16_icom_invalid_auth": "The gateway's answer could not be decrypted. Check both passwords; upper and lower case count. The private password is the personal password of the gateway (4 to 16 characters), set in the current app while pairing the gateway or in the old device app.",
+      "p16_icom_no_private_password": "The gateway has no private password stored, for example after a reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for one while you pair the gateway; alternatively use the old device app (MyDevice, EasyRemote, IVT Anywhere) with the phone in the same Wi-Fi as the gateway. Then try again here with the same password.",
+      "p16_icom_busy": "The gateway is busy. Try again in a few minutes.",
+      "p16_icom_invalid_host": "Enter an IP address or host name of your home network.",
+      "p16_icom_invalid_gateway_password": "Enter the gateway password from the device sticker.",
+      "p16_icom_invalid_private_password": "Enter the private password (4 to 16 characters).",
+      "p16_icom_other_id": "The gateway at this address reports another gateway ID than the one entered. Check the gateway ID and the address. Nothing was saved.",
+      "p16_icom_invalid_id": "Enter the gateway ID from the sticker on the gateway (at least three letters or digits)."
     },
     "abort": {
       "configuration_changed": "The connection settings changed while this dialog was open. Please close it and try again.",
@@ -234,7 +267,8 @@
       "local_storage_failed": "The private setup record could not be read or saved. Check Home Assistant storage before continuing.",
       "already_in_progress": "Setup for this local gateway is already in progress.",
       "cloud_local_first_other_entry": "This system is already set up through its local access in another entry of this integration. Add the cloud access in that entry instead.",
-      "local_entry_not_updated": "An existing entry of this integration could not be updated to the current version. Repair or remove that entry first; then this gateway can be added."
+      "local_entry_not_updated": "An existing entry of this integration could not be updated to the current version. Repair or remove that entry first; then this gateway can be added.",
+      "p16_icom_already_configured": "This gateway is already set up in Home Assistant."
     },
     "progress": {
       "local_work": "Checking the local connection. Please wait."

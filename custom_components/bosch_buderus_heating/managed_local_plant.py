@@ -144,6 +144,7 @@ async def async_build_local_plant(
     *,
     model: str | None = None,
     brand: str | None = None,
+    device_type: str | None = None,
 ) -> LocalPlantCoordinator | None:
     """Build and load a local plant view of the host's target, not kept yet.
 
@@ -160,7 +161,11 @@ async def async_build_local_plant(
         return None
     stored = inventory.gateway(gateway_id)
     # The stored gateway at any age: its name and model, never a request.
-    gateway = stored.gateway if stored is not None else Gateway(gateway_id, model=model)
+    gateway = (
+        stored.gateway
+        if stored is not None
+        else Gateway(gateway_id, model=model, device_type=device_type)
+    )
     if is_wallbox(gateway) or is_aircon_gateway(gateway):
         return None
     # D1/1A: descriptions kept beyond the age limit, and the resources within

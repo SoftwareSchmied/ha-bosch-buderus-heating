@@ -38,6 +38,7 @@ from .gateway_identity import GatewayNamespace
 from .icom_access import (
     ICOM_CONTRACT,
     ICOM_DEFAULT_PORT,
+    IDENTITY_ENTERED,
     IDENTITY_UNVERIFIED,
     IDENTITY_UUID,
     IDENTITY_VALUES,
@@ -80,6 +81,12 @@ BUSY = "icom_busy"
 OTHER_GATEWAY = "icom_other_gateway"
 INVALID_HOST = "icom_invalid_host"
 NO_PRIVATE_PASSWORD = "icom_no_private_password"
+# P16.1: a gateway set up without a cloud reports another usable ID than
+# the one entered, or the entered one cannot be an ID.
+OTHER_ID = "p16_icom_other_id"
+# The port of a gateway set up without a cloud.
+SETUP_PORT = ICOM_DEFAULT_PORT
+INVALID_ID = "p16_icom_invalid_id"
 # A gateway that does not offer a path (404, 403) is handled where the path
 # is read: its own ID is then missing, and the values decide (P16.6).
 _PROBLEM_CODES = {
@@ -361,6 +368,157 @@ async def _verify_by_values(
         reads.variant,
         method,
         check,
+    )
+
+
+def entered_gateway_id(value: object) -> str:
+    """The gateway ID as the owner entered it, without spaces and dashes
+    (P16.1), so it is written like the cloud's gateway ID."""
+    text = "".join(value.split()).replace("-", "") if isinstance(value, str) else ""
+    if not _storable_id(text) or comparable_id(text) is None:
+        raise IcomSetupError(INVALID_ID)
+    return text
+
+
+async def verify_icom_local_only(
+    session: aiohttp.ClientSession,
+    *,
+    gateway_id: str,
+    host: str,
+    gateway_password: str,
+    private_password: str,
+    port: int = ICOM_DEFAULT_PORT,
+) -> IcomVerification:
+    """P16.1: prove a gateway without a cloud, by its answers alone.
+
+    The answers must decrypt with both passwords (a reset private password
+    saves nothing). A usable own ID must be the entered one; without one the
+    entered ID is kept (``entered``). Nothing but the gateway is asked.
+    """
+    gateway_id = entered_gateway_id(gateway_id)
+    try:
+        key = derive_key(gateway_password, private_password)
+    except IcomCryptoError as error:
+        raise IcomSetupError(str(error)) from None
+    address = normalize_icom_host(host)
+    reads = _CheckedReads(
+        IcomClient(session, address, key, port=port),
+        gateway_password,
+        private_password,
+    )
+    reported: object = None
+    offered = True
+    try:
+        reply = await reads.get(UUID_PATH)
+    except IcomError as error:
+        if error.problem not in PATH_PROBLEMS:
+            raise IcomSetupError(_code(error)) from None
+        offered = False
+    else:
+        reported = reply.document.get("value")
+    usable = isinstance(reported, str) and comparable_id(reported) is not None
+    check: dict[str, object] = {
+        "uuid": describe_reported_id(reported, read=offered),
+        "uuid_matches_cloud": None,
+        "cloud": False,
+    }
+    if usable and not gateway_ids_match(reported, gateway_id):
+        check["uuid_matches_entered"] = False
+        _log_check(check)
+        raise IcomSetupError(OTHER_ID)
+    method = IDENTITY_UUID if usable else IDENTITY_ENTERED
+    check["uuid_matches_entered"] = True if usable else None
+    check["method"] = method
+    _log_check(check)
+    return IcomVerification(
+        "",
+        gateway_id,
+        gateway_id,
+        address,
+        port,
+        gateway_password,
+        reads.private_password,
+        time(),
+        private_password_variant=reads.variant,
+        identity_method=method,
+        check=check,
+    )
+
+
+def local_only_configuration(
+    owner_id: str, verification: IcomVerification
+) -> ConfigurationSnapshot:
+    """P16.1: the configuration of a new entry with one iCom plant, no cloud.
+
+    The plant is a local installation whose identity is the gateway ID; it is
+    shown from its local readings (``local_plant``), like a K40 plant set up
+    locally. A cloud added later with the same gateway ID is the same plant.
+    """
+    target_id = "target_" + uuid4().hex
+    binding_id, connection_id = "binding_" + uuid4().hex, "connection_" + uuid4().hex
+    locator: JsonObject = {
+        "namespace": GatewayNamespace.K40_LOCAL.value,
+        "value": verification.gateway_id,
+    }
+    data: JsonObject = {
+        "revision": 1,
+        "connections": {
+            connection_id: {
+                "kind": LOCAL_KIND,
+                "auth_epoch": 0,
+                "config_revision": 1,
+                **cast(
+                    JsonObject,
+                    icom_connection_data(
+                        host=verification.host,
+                        port=verification.port,
+                        gateway_password=verification.gateway_password,
+                        private_password=verification.private_password,
+                        gateway_id=verification.gateway_id,
+                        local_id=verification.local_id,
+                        verified_at=verification.verified_at,
+                        private_password_variant=verification.private_password_variant,
+                        identity_method=verification.method,
+                        setup_check=verification.check,
+                    ),
+                ),
+            }
+        },
+        "targets": {
+            target_id: {
+                "kind": "local_installation",
+                "identities": [
+                    {
+                        **locator,
+                        "evidence": "verified_local_setup",
+                        "comparison_contract": ICOM_CONTRACT,
+                    }
+                ],
+                # The family of the gateway, never an identifier.
+                "local_details": {"device_type": "icom"},
+            }
+        },
+        "bindings": {
+            binding_id: {
+                "connection_id": connection_id,
+                "target_id": target_id,
+                "adapter": LOCAL_KIND,
+                "locator": locator,
+                "link_evidence": {
+                    "basis": "verified_local_setup",
+                    "contract": ICOM_CONTRACT,
+                },
+            }
+        },
+        "legacy_extra": {},
+    }
+    options: JsonObject = {
+        "connections": {connection_id: {"enabled": True}},
+        "targets": {target_id: {"read_order": [binding_id], "local_plant": True}},
+        "bindings": {binding_id: {"enabled": True}},
+    }
+    return load_configuration(
+        owner_id, data, options, minor_version=LOCAL_STORAGE_MINOR_VERSION
     )
 
 

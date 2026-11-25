@@ -92,6 +92,7 @@ class CloudDriverFactory:
         details = target.to_data().get("local_details") if target else None
         details = details if isinstance(details, dict) else {}
         model, brand = details.get("model"), details.get("brand")
+        device_type = details.get("device_type")
         return await async_build_local_plant(
             host,
             gateway_id,
@@ -99,6 +100,9 @@ class CloudDriverFactory:
             # Step 7: what the local setup read; never an identifier.
             model=model if isinstance(model, str) else None,
             brand=brand if isinstance(brand, str) else None,
+            # P16.1: an iCom plant set up without a cloud reads its faults
+            # by the iCom rules.
+            device_type=device_type if device_type == "icom" else None,
         )
 
     async def local_plant_view(

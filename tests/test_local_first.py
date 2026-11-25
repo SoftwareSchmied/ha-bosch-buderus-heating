@@ -208,6 +208,9 @@ async def test_local_only_creates_an_entry_and_continues_locally(
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "local_only"}
         )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "local_only_k40"}
+        )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
     assert entry.title == "Home Comfort (local)" and entry.version == 4
@@ -553,6 +556,9 @@ async def test_local_only_works_on_a_fresh_install(hass, gateway_only, journal) 
     result = await hass.config_entries.flow.async_configure(
         result["flow_id"], {"next_step_id": "local_only"}
     )
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "local_only_k40"}
+    )
     assert result["type"] is FlowResultType.CREATE_ENTRY
     entry = result["result"]
     _, flow_id = result["next_flow"]
@@ -666,6 +672,9 @@ async def local_only_entry(hass):
         )
         result = await hass.config_entries.flow.async_configure(
             result["flow_id"], {"next_step_id": "local_only"}
+        )
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"], {"next_step_id": "local_only_k40"}
         )
     return result["result"], result["next_flow"][1]
 

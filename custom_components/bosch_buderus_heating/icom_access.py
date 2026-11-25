@@ -38,7 +38,16 @@ IDENTITY_VALUES: Final = "values"
 # Neither the gateway's own ID nor its values proved it, but nothing
 # contradicted the cloud either: the access is used without an identity check.
 IDENTITY_UNVERIFIED: Final = "unverified"
-IDENTITY_METHODS: Final = (IDENTITY_UUID, IDENTITY_VALUES, IDENTITY_UNVERIFIED)
+# P16.1: a plant set up without a cloud whose gateway reports no usable ID of
+# its own: proved by decrypting its answers with both passwords, the gateway
+# ID as entered by the owner. Checked later like an ID of its own.
+IDENTITY_ENTERED: Final = "entered"
+IDENTITY_METHODS: Final = (
+    IDENTITY_UUID,
+    IDENTITY_VALUES,
+    IDENTITY_UNVERIFIED,
+    IDENTITY_ENTERED,
+)
 IDENTITY_UUID_PATH: Final = "/gateway/uuid"
 # Which form of the typed private password the setup proved: as typed, or
 # without spaces at its start and end. Only a code for the diagnostics.
