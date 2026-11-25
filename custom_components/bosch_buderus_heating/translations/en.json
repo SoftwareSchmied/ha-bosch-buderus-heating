@@ -2157,6 +2157,12 @@
     "wallbox_not_offered": {
       "message": "This function is not offered for this wallbox. This change was not sent."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "The charging mode change stopped part-way: the first step was confirmed, so the wallbox now charges in manual mode, but the next step failed. Nothing was undone; check the charging mode and the charging current."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "The charging mode is now manual, but the charging current was not set again: the wallbox reported no whole current of 6 to 63 A. Check the charging current."
+    },
     "wallbox_not_solar": {
       "message": "This setting applies to solar charging only. Switch the charging mode to solar first. This change was not sent."
     },
@@ -2865,6 +2871,14 @@
           "a": "Program A",
           "b": "Program B",
           "hp_optimized": "No time program"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Charging mode",
+        "state": {
+          "manual": "Manual",
+          "boost": "Boost",
+          "solar": "Solar (eco)"
         }
       },
       "wallbox_charging_strategy": {
