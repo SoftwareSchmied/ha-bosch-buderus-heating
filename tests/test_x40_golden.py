@@ -672,6 +672,29 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "An unknown active holiday entry is no longer taken as on.",
     ),
+    # P08.6 (U-18 a): a holiday sensor for each heating and hot water circuit
+    # a holiday can apply to (with the HMI800 HP Light heating circuits only).
+    GoldenException(
+        "P08.6",
+        frozenset(
+            {
+                "k40_own_cloud",
+                "k40_cloud",
+                "k40_cloud_local",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:(?:heatingCircuits|dhwCircuits):[^:]+:holiday_active",
+                platform="binary_sensor",
+            ),
+        ),
+        "Each circuit shows whether a holiday applies to it.",
+    ),
     # P09.2 (U-22 a): the K40 (60 to 2880 minutes) sets the extra hot water
     # duration in full hours; only the step changes, its limits stay.
     GoldenException(
@@ -2758,6 +2781,64 @@ def test_the_full_hours_rows_cover_the_duration_step_only() -> None:
         ]
         assert differences("k40_local_view", base, _step(60)) == [
             f"attribute changed: {_DURATION}: step"
+        ]
+
+
+def _with_entity(unique_id: str, platform: str = "binary_sensor") -> dict[str, Any]:
+    changed = _small()
+    changed["entities"].append(
+        {
+            "platform": platform,
+            "unique_id": unique_id,
+            "entity_id": f"{platform}.h",
+            "translation_key": "holiday_active",
+        }
+    )
+    changed["states"][f"{platform} {unique_id}"] = {"state": "off", "attributes": {}}
+    changed["writes"][f"{platform} {unique_id}"] = {"setup": 1}
+    return changed
+
+
+def test_the_circuit_holiday_row_covers_the_circuit_sensors_only() -> None:
+    """P08.6 (U-18 a): the K40 plants gain the holiday sensor of each circuit
+    and nothing else; the local view of the K40 stays unchanged."""
+    rows = [row for row in NAMED_EXCEPTIONS if row.entry == "P08.6"]
+    assert len(rows) == 1
+    (row,) = rows
+    assert {"k40_own_cloud", "k40_cloud", "k40_cloud_local"} <= row.plants
+    assert "k40_local_view" not in row.plants
+    assert row.allows == (
+        Allow(
+            "new_entity",
+            r"gateway-one:(?:heatingCircuits|dhwCircuits):[^:]+:holiday_active",
+            platform="binary_sensor",
+        ),
+    )
+    pattern = row.allows[0].pattern.replace("gateway-one", "gw")
+    small = replace(row, allows=(replace(row.allows[0], pattern=pattern),))
+    base = _small()
+    circuit = "gw:heatingCircuits:hc1:holiday_active"
+    with _named(small):
+        for plant in ("k40_own_cloud", "icom_gateway"):
+            assert differences(plant, base, _with_entity(circuit)) == []
+            assert (
+                differences(
+                    plant, base, _with_entity("gw:dhwCircuits:dhw1:holiday_active")
+                )
+                == []
+            )
+        # Any other new entity on a K40 stays a difference.
+        for unique_id, platform in (
+            ("gw:holiday_active", "binary_sensor"),
+            ("gw:heatingCircuits:hc1:holiday_mode", "binary_sensor"),
+            ("gw:ventilation:vent1:holiday_active", "binary_sensor"),
+            (circuit, "sensor"),
+        ):
+            assert differences(
+                "k40_own_cloud", base, _with_entity(unique_id, platform)
+            )[0] == (f"new entity: {platform} {unique_id}")
+        assert differences("k40_local_view", base, _with_entity(circuit)) == [
+            f"new entity: binary_sensor {circuit}"
         ]
 
 

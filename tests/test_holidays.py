@@ -13,7 +13,9 @@ from custom_components.bosch_buderus_heating.holidays import (
     HOLIDAY_CONFIGURATION_PATH,
     HOLIDAY_LIST_PATH,
     HolidayNameCodec,
+    circuit_holiday_state,
     encode_holiday_name,
+    holiday_circuits,
     holiday_period_id,
     parse_holiday_state,
     parse_holiday_write_configuration,
@@ -318,6 +320,96 @@ def test_other_holiday_flags_keep_their_reading() -> None:
     for path in (HOLIDAY_ACTIVATED_PATH, "/holidayMode/enabled"):
         resource = Resource(path=path, value="eco", has_value=True)
         assert parse_holiday_state({path: resource}).active is True
+
+
+def _k40_holidays(*rows: dict, active: tuple | None = None) -> dict[str, Resource]:
+    """A K40-shaped list, its configuration and optionally activeModes."""
+    resources = {
+        HOLIDAY_LIST_PATH: Resource(
+            path=HOLIDAY_LIST_PATH, value=list(rows), has_value=True
+        ),
+        HOLIDAY_CONFIGURATION_PATH: Resource(
+            path=HOLIDAY_CONFIGURATION_PATH,
+            value={"assignedTo": {"allowedValues": ["hc1", "dhw1", "vent1"]}},
+            has_value=True,
+        ),
+    }
+    if active is not None:
+        resources[HOLIDAY_ACTIVE_MODES_PATH] = Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH, values=active, has_values=True
+        )
+    return resources
+
+
+def _row(identifier: int, circuits: list[str], start="2026-08-20", end="2026-08-25"):
+    return {
+        "id": identifier,
+        "startDate": f"{start}T00:00:00",
+        "endDate": f"{end}T00:00:00",
+        "heatingMode": "OFF",
+        "dhwMode": "OFF",
+        "assignedTo": circuits,
+        "fixTemperature": 17.0,
+    }
+
+
+_NOW = datetime(2026, 8, 22, 12, tzinfo=UTC)
+
+
+def _circuit(resources, circuit: str):
+    return circuit_holiday_state(resources, circuit, fallback_timezone=UTC, now=_NOW)
+
+
+def test_the_k40_circuits_come_from_the_offered_assignments() -> None:
+    # P08.6: heating and hot water circuits only, never ventilation.
+    assert holiday_circuits(_k40_holidays()) == ("hc1", "dhw1")
+
+
+@pytest.mark.parametrize("active", [None, ("hm1",)])
+def test_a_holiday_for_the_hot_water_only_is_on_there_only(active) -> None:
+    resources = _k40_holidays(_row(1, ["dhw1"]), active=active)
+    hot_water = _circuit(resources, "dhw1")
+    assert hot_water.active is True
+    assert hot_water.period.start == datetime(2026, 8, 20, tzinfo=UTC)
+    assert _circuit(resources, "hc1").active is False
+    assert parse_holiday_state(resources, fallback_timezone=UTC, now=_NOW).active
+
+
+@pytest.mark.parametrize(
+    "active,rows,hc1",
+    [
+        # An active holiday named by activeModes decides, also before its dates.
+        (("hm2",), [_row(2, ["hc1"], "2026-09-01", "2026-09-05")], True),
+        (("hm2",), [_row(2, ["dhw1"])], False),
+        # Explicitly none active, even while a holiday's dates run.
+        (("",), [_row(1, ["hc1"])], False),
+        # A holiday named but not readable: the dates decide.
+        (("hm3",), [_row(1, ["hc1"])], True),
+        # Unknown entries: the dates decide.
+        (("eco",), [_row(1, ["dhw1"])], False),
+    ],
+)
+def test_the_active_holidays_name_the_circuits(active, rows, hc1) -> None:
+    assert _circuit(_k40_holidays(*rows, active=active), "hc1").active is hc1
+
+
+@pytest.mark.parametrize(
+    "rows",
+    [
+        # An unreadable row could be the holiday of the circuit.
+        [{"id": 4, "startDate": "bad", "endDate": "bad"}],
+        # A running holiday without assignments.
+        [{**_row(1, ["hc1"]), "assignedTo": "hc1"}],
+    ],
+)
+def test_without_a_complete_list_the_circuit_state_is_unknown(rows) -> None:
+    assert _circuit(_k40_holidays(*rows), "hc1").active is None
+
+
+def test_a_complete_list_without_a_holiday_now_is_off() -> None:
+    resources = _k40_holidays(_row(1, ["hc1"], "2026-09-01", "2026-09-05"))
+    state = _circuit(resources, "hc1")
+    assert state.active is False and state.period is None
 
 
 def test_malformed_and_out_of_range_periods_are_bounded() -> None:

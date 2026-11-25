@@ -5609,6 +5609,18 @@
     },
     {
      "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Hot water 1 \u2013 Holiday mode active",
+     "translation_key": "holiday_active",
+     "unique_id": "gateway-one:dhwCircuits:dhw1:holiday_active",
+     "unit": null
+    },
+    {
+     "capabilities": null,
      "device_class": "connectivity",
      "disabled_by": null,
      "domain": "binary_sensor",
@@ -5629,6 +5641,18 @@
      "original_name": "Heat pump \u2013 Defrost active (calculated)",
      "translation_key": "calculated_defrost_active",
      "unique_id": "gateway-one:heatSources:calculated_defrost_active",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "binary_sensor",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Heating circuit 1 \u2013 Holiday mode active",
+     "translation_key": "holiday_active",
+     "unique_id": "gateway-one:heatingCircuits:hc1:holiday_active",
      "unit": null
     },
     {

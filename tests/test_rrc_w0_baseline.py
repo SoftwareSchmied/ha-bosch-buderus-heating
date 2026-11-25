@@ -51,7 +51,9 @@ ID, no longer diagnostic). The K40
 heat pump reads the solar tank temperature of its solar circuit once at
 setup; its entities and the cycle stay the same. Its extra hot water
 duration is set in full hours on purpose (step 60 instead of 15, from a
-one-hour minimum); its unique ID, name and limits stay the same.
+one-hour minimum); its unique ID, name and limits stay the same. Its heating
+circuit and its hot water circuit each get the holiday sensor on purpose (new
+unique IDs only, no request).
 """
 
 from __future__ import annotations
