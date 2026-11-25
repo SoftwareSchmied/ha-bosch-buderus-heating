@@ -14,7 +14,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import rrc
 from .const import DOMAIN
-from .control import refuse_in_hold
+from .control import refuse_in_hold, refused_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
 from .held_readings import cloud_usable, held_snapshot
@@ -25,9 +25,10 @@ from .pointt import (
     RateLimited,
     Resource,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
-from .rrc_programs import program_names, selection_options
+from .rrc_programs import NO_PROGRAM, program_names, selection_options
 from .rrc_write import RrcWritePending
 from .write_policies import ContractRejected, RrcWriteNotConfirmed
 from .writes import WriteBusy
@@ -135,6 +136,11 @@ class RrcProgramSelect(
             ).items()
             if str(identifier) in options
         }
+        if str(NO_PROGRAM) in options:
+            # P07.7: the option that detaches the zone from every schedule.
+            named[str(NO_PROGRAM)] = localize(
+                self.coordinator.hass.config.language, "Kein Programm", "No schedule"
+            )
         current = self.current_option
         return {
             "program_names": named,
@@ -160,6 +166,9 @@ class RrcProgramSelect(
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="write_validation_failed"
             ) from err
+        except WriteRefused as err:
+            # P03.3: refused by the cloud with a client error; nothing changed.
+            raise refused_error(err) from err
         except PointTError as err:
             key = (
                 # S7: sent, the controller may still apply it.

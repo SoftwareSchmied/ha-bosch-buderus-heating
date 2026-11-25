@@ -29,7 +29,7 @@ when editing, rather than polling seven days in addition to each week.
 | `manualTemperatureHeating` | Stored manual heating target | Number |
 | `clockOverride/temperatureHeating` | Temporary heating target | Reading |
 | `userMode` | Manual or scheduled operation | Select |
-| `clockProgram` | Selected program ID | Select from the current program list |
+| `clockProgram` | Selected program ID | Select from the current program list; `0` detaches the zone from its schedule |
 
 I preserve temperature precision. I accept the reviewed Celsius unit
 spellings `C`, `°C` and `ºC`, without importing other families' conversion
@@ -68,6 +68,13 @@ target uses this resource's current bounds and advertised step. An absent
 step uses a 0.5 °C UI increment; it does not prove an additional API rule.
 Changing a manual target does not also change the operating mode.
 Changing the selected program does not switch the zone into scheduled mode.
+A zone can be detached from its heating schedule with the option 0 (no
+schedule), like the app; a zone that already reports 0 now shows this option
+instead of an unknown state (expected, untested). The option is offered when
+the controller reports the selection as writable with a `minValue` of 0, as a
+TC100.2 and a CT200 do, or when the zone reads 0; it is sent as `0.0` and
+read back. What the controller then does with the zone is not confirmed. A
+zone that runs manually (`used` false) keeps showing its program.
 On room controllers of the RRC 2.0 platform the zone climate also sets and
 clears a temporary setpoint until the next switch point; see
 [room controllers](room-controllers.md#zones) for these functions and what

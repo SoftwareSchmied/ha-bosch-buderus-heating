@@ -198,7 +198,9 @@ async def test_manual_zone_shows_selects_and_writes_its_program(environment):
     (description,) = descriptions(state)
     entity = RrcProgramSelect(coordinator, description)
     assert entity.available
-    assert entity.options == ["1", "2", "3", "4"] and entity.current_option == "4"
+    # P07.7: "0" detaches the zone; the controller reports minValue 0.
+    assert entity.options == ["1", "2", "3", "4", "0"]
+    assert entity.current_option == "4"
 
     await entity.async_select_option("2")
     client.put_resource_value.assert_awaited_once_with(
@@ -318,7 +320,7 @@ def test_program_list_flags_are_ignored_like_the_vendor_app(flags):
     programs = program_list(**flags)
     assert rrc.listed_ids(programs) == (1, 2, 3, 4)
     assert rrc.list_issue(programs) is None
-    assert selection_options(selection(), programs) == (1, 2, 3, 4)
+    assert selection_options(selection(), programs) == (1, 2, 3, 4, 0)
 
 
 @pytest.mark.parametrize("flags", [{"used": "false"}, {"available": False}])
@@ -446,9 +448,15 @@ async def test_select_keeps_ids_as_options_and_shows_names_as_attributes(environ
     state = wire_coordinator(environment, program_list(), selection(), name)
     (description,) = descriptions(state)
     entity = RrcProgramSelect(coordinator, description)
-    assert entity.options == ["1", "2", "3", "4"]
+    assert entity.options == ["1", "2", "3", "4", "0"]
     assert entity.extra_state_attributes == {
-        "program_names": {"1": "Wohnen", "2": "Arbeit", "3": "Bad", "4": "Gäste"},
+        "program_names": {
+            "1": "Wohnen",
+            "2": "Arbeit",
+            "3": "Bad",
+            "4": "Gäste",
+            "0": "No schedule",
+        },
         "program_name": "Arbeit",
     }
     assert "program_names" in entity._unrecorded_attributes
@@ -780,3 +788,84 @@ async def test_switch_point_edit_is_counted_and_confirmed_late(environment):
     assert not shows(state[WEEK])
     coordinator.rrc_write_stats.observe(replace(state[WEEK], value=shown), monotonic())
     assert coordinator.rrc_write_stats.snapshot("core")["late_confirmed"] == 1
+
+
+# ------------------------------------------------------------- P07.7
+
+
+async def test_a_zone_reading_0_shows_no_schedule(environment):
+    coordinator, _, _ = environment
+    state = wire_coordinator(environment, program_list(), selection(value=0.0))
+    (description,) = descriptions(state)
+    entity = RrcProgramSelect(coordinator, description)
+    assert entity.current_option == "0"
+    assert entity.extra_state_attributes["program_name"] == "No schedule"
+
+
+async def test_choosing_0_detaches_the_zone_with_one_put(environment):
+    coordinator, client, _ = environment
+    state = wire_coordinator(environment, program_list(), selection())
+    (description,) = descriptions(state)
+    entity = RrcProgramSelect(coordinator, description)
+    await entity.async_select_option("0")
+    client.put_resource_value.assert_awaited_once_with("synthetic-gateway", CLOCK, 0)
+    assert isinstance(client.put_resource_value.await_args.args[2], float)
+    # Read back: the zone reads 0.
+    assert entity.current_option == "0"
+
+
+async def test_choosing_0_again_sends_nothing(environment):
+    coordinator, client, _ = environment
+    state = wire_coordinator(environment, program_list(), selection(value=0.0))
+    (description,) = descriptions(state)
+    entity = RrcProgramSelect(coordinator, description)
+    await entity.async_select_option("0")
+    client.put_resource_value.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"minValue": 1.0},
+        {"minValue": None},
+        {"writeable": 0},
+    ],
+)
+def test_no_0_without_a_minimum_of_0_and_a_writable_selection(fields):
+    current = selection(
+        **{key: value for key, value in fields.items() if value is not None}
+    )
+    if fields.get("minValue", 0.0) is None:
+        current = replace(current, metadata=replace(current.metadata, minimum=None))
+    assert 0 not in selection_options(current, program_list())
+
+
+def test_0_needs_a_valid_program_list():
+    assert selection_options(selection(value=0.0), None) == ()
+    assert selection_options(selection(), DUPLICATE_IDS) == ()
+
+
+async def test_an_unused_zone_keeps_its_program(environment):
+    """RRC-03 stays: used false with program 4 shows 4, never "no schedule"."""
+    coordinator, _, _ = environment
+    state = wire_coordinator(environment, program_list(), manual_selection())
+    (description,) = descriptions(state)
+    entity = RrcProgramSelect(coordinator, description)
+    assert entity.current_option == "4"
+    assert entity.extra_state_attributes["program_name"] != "No schedule"
+
+
+async def test_a_refused_detach_is_a_refusal(environment):
+    from homeassistant.exceptions import HomeAssistantError
+
+    from tests.helpers.write_contract import write_error
+
+    coordinator, client, _ = environment
+    state = wire_coordinator(environment, program_list(), selection())
+    (description,) = descriptions(state)
+    entity = RrcProgramSelect(coordinator, description)
+    client.put_resource_value.side_effect = write_error(400, CLOCK)
+    with pytest.raises(HomeAssistantError) as refused:
+        await entity.async_select_option("0")
+    assert refused.value.translation_key == "write_refused"
+    assert client.put_resource_value.await_count == 1

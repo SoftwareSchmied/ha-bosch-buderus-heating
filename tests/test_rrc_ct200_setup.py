@@ -130,7 +130,8 @@ async def test_large_ct200_plant_reaches_every_platform_within_the_budget(
         ]
         assert len(programs) == 11
         state = hass.states.get(programs[0])
-        assert state.attributes["options"] == [str(n) for n in range(1, 25)]
+        # P07.7: and "0", which detaches a zone (minValue 0).
+        assert state.attributes["options"] == [str(n) for n in range(1, 25)] + ["0"]
 
         # E07: eleven radio devices below the controller (not the controller).
         devices = dr.async_get(hass)
