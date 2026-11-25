@@ -2737,7 +2737,8 @@
         "state": {
           "off": "Idle",
           "forced": "Heating",
-          "cooling": "Cooling"
+          "cooling": "Cooling",
+          "idle": "Summer mode"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {

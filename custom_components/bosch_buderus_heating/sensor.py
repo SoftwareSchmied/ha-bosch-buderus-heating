@@ -343,6 +343,9 @@ _SYSTEM_INFO_LABEL_FIELDS = (
 _SYSTEM_INFO_VERSION_FIELDS = ("Ver", "HwVersion", "SwIdenStr")
 _MAX_SENSOR_STATE_LENGTH = 255
 
+# P10.4: the summer state an iCom gateway reports for a circuit's season.
+_SUMMER_WINTER_MODE = "heating_circuit_summer_winter_mode"
+IDLE_SUMMER_STATE = "idle"
 _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
     "rrc_user_mode": ("manual", "clock"),
     "heat_demand": _HEAT_DEMAND_OPTIONS,
@@ -1813,7 +1816,16 @@ class BoschBuderusSensor(
     def options(self) -> list[str] | None:
         """Keep program enum options in sync with validated polling data."""
         if self.entity_description.value_kind != "switch_program":
-            return super().options
+            options = super().options
+            if (
+                options is not None
+                and self.entity_description.translation_key == _SUMMER_WINTER_MODE
+                and IDLE_SUMMER_STATE not in options
+                and self._icom
+            ):
+                # P10.4: an iCom gateway also knows the summer state "idle".
+                return [*options, IDLE_SUMMER_STATE]
+            return options
         snapshot = self._snapshot
         if (
             snapshot is None

@@ -537,6 +537,28 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", MODULE_VERSIONS),),
         "Room controllers read their module versions once.",
     ),
+    # P10.4: an iCom gateway also knows the summer state "idle".
+    GoldenException(
+        "P10.4",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_season_circuit",
+            }
+        ),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:currentSuWiMode",
+                name="options",
+                before=["off", "forced", "cooling"],
+                after=["off", "forced", "cooling", "idle"],
+            ),
+        ),
+        "The summer/winter mode of an iCom circuit has the state idle.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
