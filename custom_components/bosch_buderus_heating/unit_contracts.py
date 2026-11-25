@@ -16,9 +16,14 @@ def read_types(resource_types: frozenset[str]) -> frozenset[str]:
 
 
 TEMPERATURE_UNITS = {
-    **dict.fromkeys(("C", "degC", "°C", "ºC"), "°C"),
-    **dict.fromkeys(("F", "degF", "°F", "ºF"), "°F"),
+    **dict.fromkeys(("C", "degC", "°C", "ºC", "Celsius"), "°C"),
+    **dict.fromkeys(("F", "degF", "°F", "ºF", "Fahrenheit"), "°F"),
     "K": "K",
+}
+# Power in watts, in the spellings a gateway may report ("w", "Watt").
+POWER_UNITS = {
+    **dict.fromkeys(("W", "w", "Watt"), "W"),
+    "kW": "kW",
 }
 DURATION_UNITS = {
     **dict.fromkeys(("s", "sec", "secs", "seconds"), "s"),
@@ -39,6 +44,7 @@ ENERGY_UNITS = {
 _SPELLINGS = {
     **TEMPERATURE_UNITS,
     **DURATION_UNITS,
+    **POWER_UNITS,
     "KWh": "kWh",
     "wh": "Wh",
 }
@@ -60,10 +66,42 @@ _TARIFF_DELTA = re.compile(
 )
 
 
-def implied_unit(path: str, unit: str | None) -> str | None:
-    """The reported unit; a tariff price delta without one is in kelvin."""
-    if (unit is None or not unit.strip()) and _TARIFF_DELTA.fullmatch(path):
-        return "K"
+# The temperatures of an iCom gateway that are read as °C when the gateway
+# reports them without a unit: measured temperatures and the current
+# setpoints shown as readings, never a setting that is written.
+ICOM_TEMPERATURE_PATHS = re.compile(
+    r"/system/sensors/temperatures/(?:outdoor_t1|supply_t1|supply_t1_setpoint"
+    r"|return|chimney)"
+    r"|/heatingCircuits/hc[0-9]+/(?:roomtemperature|actualSupplyTemperature"
+    r"|currentRoomSetpoint)"
+    r"|/dhwCircuits/dhw[0-9]+/(?:actualTemp|currentSetpoint)"
+    r"|/heatSources/(?:actualSupplyTemperature|returnTemperature"
+    r"|additionalHeater/flowTemp|hs[0-9]+/supplyFlowCondenserTemp)"
+)
+
+
+# The measured temperatures of a room controller's zone and its next
+# setpoint: without a unit they are in °C. An explicit other unit (°F) stays
+# as reported. These zone paths exist only on room controllers.
+RRC_ZONE_TEMPERATURE_PATHS = re.compile(
+    r"/zones/zn[0-9]+/(?:temperatureActual|temperatureHeatingSetpoint|nextSetpoint)"
+)
+
+
+def implied_unit(path: str, unit: str | None, *, icom: bool = False) -> str | None:
+    """The reported unit; a tariff price delta without one is in kelvin.
+
+    A measured zone temperature of a room controller without a unit is in
+    °C. ``icom``: on an iCom gateway a temperature of
+    ``ICOM_TEMPERATURE_PATHS`` reported without a unit is in °C as well.
+    """
+    if unit is None or not unit.strip():
+        if _TARIFF_DELTA.fullmatch(path):
+            return "K"
+        if RRC_ZONE_TEMPERATURE_PATHS.fullmatch(path) or (
+            icom and ICOM_TEMPERATURE_PATHS.fullmatch(path)
+        ):
+            return "C"
     return unit
 
 

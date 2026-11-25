@@ -47,6 +47,7 @@ from . import (
     counter_monotonic,
     exchange_counters,
     hybrid_controls,
+    reading_placeholders,
     rrc,
     rrc_platforms,
     switch_program_sensor,
@@ -112,6 +113,7 @@ from .holidays import (
 )
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
+from .icom_profile import is_icom_gateway
 from .local_only import (
     MAX_STATES,
     below_range_attributes,
@@ -174,6 +176,7 @@ from .switch_programs import (
 from .unit_contracts import (
     DURATION_UNITS,
     ENERGY_UNITS,
+    POWER_UNITS,
     TEMPERATURE_UNITS,
     implied_unit,
 )
@@ -670,7 +673,9 @@ def _track_source_sensors(
         checked[:] = [paths]
         additions = []
         for description in build_sensor_descriptions(
-            coordinator.resources, **rrc_kwargs(context_of(coordinator).rrc_plant)
+            coordinator.resources,
+            **rrc_kwargs(context_of(coordinator).rrc_plant),
+            icom=is_icom_gateway(coordinator.gateway),
         ):
             if not source_entity_eligible(description):
                 continue
@@ -703,9 +708,12 @@ def _track_resource_sensors(
         if path not in resources:
             resources[path] = startup_placeholder(path)
     rrc_plant = context_of(coordinator).rrc_plant
+    icom = is_icom_gateway(coordinator.gateway)
     descriptions_by_key = {
         item.unique_key: item
-        for item in build_sensor_descriptions(resources, **rrc_kwargs(rrc_plant))
+        for item in build_sensor_descriptions(
+            resources, **rrc_kwargs(rrc_plant), icom=icom
+        )
     }
     for path in coordinator.registered_start_counter_paths:
         # Keep both registered identities after a schema change. The scalar
@@ -742,7 +750,7 @@ def _track_resource_sensors(
             return
         entities = []
         for description in build_sensor_descriptions(
-            recovered, **rrc_kwargs(context_of(coordinator).rrc_plant)
+            recovered, **rrc_kwargs(context_of(coordinator).rrc_plant), icom=icom
         ):
             if description.unique_key not in seen:
                 seen.add(description.unique_key)
@@ -1186,12 +1194,17 @@ def build_sensor_descriptions(
     resources: Mapping[str, Resource],
     *,
     rrc_plant: bool = False,
+    icom: bool = False,
 ) -> tuple[BoschBuderusSensorEntityDescription, ...]:
     """Build stable scalar descriptions from the discovered resource shapes.
 
     ``rrc_plant``: the gateway is an RRC controller; its contracts may
     promote, name, categorise or mirror generic sensors (S11).
+    ``icom``: the gateway is an iCom gateway; its temperatures reported
+    without a unit are read in °C (``implied_unit``).
     """
+    if icom:
+        resources = _with_icom_units(resources)
     descriptions: list[BoschBuderusSensorEntityDescription] = []
     unknown_descriptions: list[BoschBuderusSensorEntityDescription] = []
     for resource in resources.values():
@@ -1306,6 +1319,19 @@ def build_sensor_descriptions(
             for item in descriptions
         )
     return tuple(descriptions)
+
+
+def _with_icom_units(resources: Mapping[str, Resource]) -> dict[str, Resource]:
+    """S-10: the resources with the unit an iCom gateway implies."""
+    found: dict[str, Resource] = {}
+    for path, resource in resources.items():
+        unit = implied_unit(resource.path, resource.metadata.unit, icom=True)
+        found[path] = (
+            resource
+            if unit == resource.metadata.unit
+            else replace(resource, metadata=replace(resource.metadata, unit=unit))
+        )
+    return found
 
 
 def _rrc_presentation(
@@ -1893,6 +1919,9 @@ class BoschBuderusSensor(
                 or not isinstance(value, int | float)
                 or not isfinite(value)
                 or value in resource.metadata.numeric_error_values
+                or reading_placeholders.is_placeholder(
+                    resource.path, resource.metadata.unit, value
+                )
             ):
                 return None
             scale = description.value_scale
@@ -1944,6 +1973,16 @@ class BoschBuderusSensor(
         if (
             isinstance(scalar, int | float)
             and not isinstance(scalar, bool)
+            and reading_placeholders.is_placeholder(
+                resource.path,
+                implied_unit(resource.path, resource.metadata.unit, icom=self._icom),
+                scalar,
+            )
+        ):
+            return None  # a placeholder (-3276.8 °C, 65535 ...), not a reading
+        if (
+            isinstance(scalar, int | float)
+            and not isinstance(scalar, bool)
             and is_humidity_path(resource.path)
             and not plausible_humidity(scalar)
         ):
@@ -1955,13 +1994,17 @@ class BoschBuderusSensor(
             return configured_device_name(scalar)
         if isinstance(scalar, (int, float)):
             unit, device_class, _, scale = _measurement_attributes(
-                resource, description.value_key
+                resource, description.value_key, icom=self._icom
             )
             if description.native_unit_of_measurement is not None and (
                 unit is None
                 or _quantity(device_class) != _quantity(description.device_class)
             ):
                 return None
+            if self._icom and reading_placeholders.outside_icom_range(
+                resource.path, unit, scalar
+            ):
+                return None  # L-28: outside the plausible range of an iCom gateway
             return scalar * scale if scale != 1.0 else scalar
         return scalar
 
@@ -2013,7 +2056,7 @@ class BoschBuderusSensor(
         snapshot = self._snapshot
         if snapshot is not None:
             unit = _measurement_attributes(
-                snapshot.resource, self.entity_description.value_key
+                snapshot.resource, self.entity_description.value_key, icom=self._icom
             )[0]
             self._held_unit = unit
             return unit
@@ -2303,6 +2346,11 @@ class BoschBuderusSensor(
     def _snapshot(self) -> ResourceSnapshot | None:
         return self._reading(self.entity_description.resource_path)
 
+    @property
+    def _icom(self) -> bool:
+        """L-28, S-10: the reading comes from an iCom gateway."""
+        return is_icom_gateway(getattr(self.coordinator, "gateway", None))
+
     def _reading(self, path: str) -> ResourceSnapshot | None:
         """Combined sensors never mix in local readings.
 
@@ -2555,10 +2603,10 @@ def _quantity(device_class: SensorDeviceClass | None) -> SensorDeviceClass | Non
 
 
 def _measurement_attributes(
-    resource: Resource, value_key: str | None
+    resource: Resource, value_key: str | None, *, icom: bool = False
 ) -> tuple[str | None, SensorDeviceClass | None, SensorStateClass | None, float]:
     path = resource.path
-    unit = implied_unit(path, resource.metadata.unit)
+    unit = implied_unit(path, resource.metadata.unit, icom=icom)
     if (softener := softener_capability(path)) is not None:
         unit = softener_unit(resource)
         if softener.suffix == "sensor/availableWater":
@@ -2622,7 +2670,7 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
-    if unit == "W":
+    if POWER_UNITS.get(unit or "") == "W":
         return (
             UnitOfPower.WATT,
             SensorDeviceClass.POWER,

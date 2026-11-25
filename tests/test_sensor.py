@@ -2212,3 +2212,296 @@ def test_a_partial_energy_collection_shows_only_its_parts(
         "total_electricity": None,
         "environmental_energy": None,
     }
+
+
+# ------------------------------------------------------------- P02 (0.9.3)
+
+OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
+AIR_QUALITY = "/ventilation/zone1/maxIndoorAirQuality"
+VENTILATION_HUMIDITY = "/ventilation/zone1/maxRelativeHumidity"
+
+
+def _reading(path: str, value: object, unit: str | None = "C") -> Resource:
+    raw: dict[str, Any] = {"id": path, "type": "floatValue", "value": value}
+    if unit is not None:
+        raw["unitOfMeasure"] = unit
+    return parse_resource(raw)
+
+
+def _family_sensor(
+    hass: HomeAssistant, resource: Resource, device_type: str
+) -> BoschBuderusSensor:
+    """A sensor of a gateway of the given device type ("icom" or a K40)."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, AsyncMock(), Gateway("gateway-one", device_type=device_type), entry
+    )
+    coordinator.resources = {resource.path: resource}
+    coordinator.update_interval = None
+    coordinator.data = {
+        resource.path: ResourceSnapshot(resource, True, datetime.now(UTC))
+    }
+    coordinator.last_update_success = True
+    (description,) = (
+        item
+        for item in build_sensor_descriptions(
+            coordinator.resources, icom=device_type == "icom"
+        )
+        if item.resource_path == resource.path
+    )
+    return BoschBuderusSensor(coordinator, description)
+
+
+@pytest.mark.parametrize("device_type", ["MX400", "icom", "rrc2"])
+@pytest.mark.parametrize(
+    "path",
+    [OUTDOOR, "/heatingCircuits/hc1/roomtemperature", "/dhwCircuits/dhw1/actualTemp"],
+)
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        (-3276.8, None),
+        (3276.7, None),
+        (-32768, None),
+        (32767, None),
+        (-3276.6, -3276.6),
+        (-50, -50),
+        (85, 85),
+    ],
+)
+def test_temperature_placeholders_are_unknown(
+    hass: HomeAssistant, device_type: str, path: str, value: float, shown
+) -> None:
+    """F-02: on every gateway; the entity stays available, its state unknown."""
+    if device_type == "icom" and shown is not None and not -100 <= shown <= 200:
+        shown = None  # L-28: outside the plausible range of an iCom gateway
+    sensor = _family_sensor(hass, _reading(path, value), device_type)
+    assert sensor.available
+    assert sensor.native_value == shown
+    assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "shown"),
+    [
+        (AIR_QUALITY, -1, None),
+        (AIR_QUALITY, 65535, None),
+        (AIR_QUALITY, 0, 0),
+        (AIR_QUALITY, 1100, 1100),
+        (AIR_QUALITY, 65534, 65534),
+        (VENTILATION_HUMIDITY, 255, None),
+        (VENTILATION_HUMIDITY, -1, None),
+        (VENTILATION_HUMIDITY, 100.5, None),
+        (VENTILATION_HUMIDITY, 0, 0),
+        (VENTILATION_HUMIDITY, 100, 100),
+    ],
+)
+def test_ventilation_placeholders_are_unknown(
+    hass: HomeAssistant, path: str, value: float, shown
+) -> None:
+    """F-02: the air quality and the humidity of a ventilation zone; the
+    entity, its name and its default activation stay as before."""
+    unit = "ppm" if path == AIR_QUALITY else "%"
+    sensor = _family_sensor(hass, _reading(path, value, unit), "MX400")
+    plain = _family_sensor(hass, _reading(path, 50, unit), "MX400")
+    assert sensor.available
+    assert sensor.native_value == shown
+    assert sensor.entity_description == plain.entity_description
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"), [(32767, 32767), (-32768, -32768), (32767.0, None)]
+)
+def test_a_power_of_32767_is_no_temperature_placeholder(
+    hass: HomeAssistant, value: float, shown
+) -> None:
+    """F-02: a reading that is no temperature keeps its earlier rule (a
+    decimal 32767 was no reading before and stays so)."""
+    resource = _reading("/heatSources/hs1/actualPower", value, "W")
+    assert _family_sensor(hass, resource, "MX400").native_value == shown
+
+
+def test_an_unknown_temperature_placeholder_is_unknown(hass: HomeAssistant) -> None:
+    resource = _reading("/heatSources/hs1/newSensorTemperature", -3276.8)
+    sensor = _family_sensor(hass, resource, "MX400")
+    assert sensor.entity_description.value_kind == "unknown_number"
+    assert sensor.native_value is None
+    sensor.coordinator.data[resource.path] = ResourceSnapshot(
+        _reading(resource.path, 21.5), True, datetime.now(UTC)
+    )
+    assert sensor.native_value == 21.5
+
+
+def test_a_dew_point_from_a_placeholder_is_unknown(hass: HomeAssistant) -> None:
+    # The calculation takes room temperatures from -45 to 60 °C only.
+    assert _dew_point_sensor(hass, room_temperature=-3276.8).native_value is None
+    assert _dew_point_sensor(hass, room_temperature=25.0).native_value is not None
+
+
+@pytest.mark.parametrize("unit", ["Watt", "w", "W"])
+def test_power_unit_spellings(hass: HomeAssistant, unit: str) -> None:
+    """S-10: "w" and "Watt" are watts."""
+    path = "/heatSources/compressor/powerElecActual"
+    sensor = _family_sensor(hass, _reading(path, 1250, unit), "MX400")
+    watts = _family_sensor(hass, _reading(path, 1250, "W"), "MX400")
+    assert sensor.native_unit_of_measurement == UnitOfPower.WATT
+    assert sensor.device_class is SensorDeviceClass.POWER
+    assert sensor.entity_description == watts.entity_description
+    assert sensor.native_value == 1250
+    assert _measurement_attributes(_reading(path, 1, unit), None)[:3] == (
+        UnitOfPower.WATT,
+        SensorDeviceClass.POWER,
+        SensorStateClass.MEASUREMENT,
+    )
+
+
+@pytest.mark.parametrize(("unit", "native"), [("Celsius", "°C"), ("Fahrenheit", "°F")])
+def test_temperature_unit_spellings(hass: HomeAssistant, unit: str, native) -> None:
+    """S-10: "Celsius" and "Fahrenheit"."""
+    sensor = _family_sensor(hass, _reading(OUTDOOR, 12.5, unit), "MX400")
+    assert sensor.native_unit_of_measurement == native
+    assert sensor.device_class is SensorDeviceClass.TEMPERATURE
+    assert sensor.state_class is SensorStateClass.MEASUREMENT
+    assert sensor.native_value == 12.5
+
+
+@pytest.mark.parametrize(
+    ("path", "unit", "value", "icom", "other"),
+    [
+        (OUTDOOR, "C", 250, None, 250),
+        (OUTDOOR, "C", -101, None, -101),
+        (OUTDOOR, "C", 200, 200, 200),
+        (OUTDOOR, "C", -100, -100, -100),
+        (OUTDOOR, "F", 400, None, 400),
+        (OUTDOOR, "F", 390, 390, 390),
+        ("/dhwCircuits/dhw1/sensor/exhaustFlueGasTemperature", "C", 250, 250, 250),
+        ("/system/sensors/temperatures/chimney", "C", 250, 250, 250),
+        ("/heatSources/systemPressure", "bar", 25, None, 25),
+        ("/heatSources/systemPressure", "bar", -0.5, None, -0.5),
+        ("/heatSources/systemPressure", "bar", 2, 2, 2),
+        ("/heatSources/systemPressure", "mbar", 2000, 2000, 2000),
+        ("/heatSources/actualModulation", "%", -1, None, -1),
+        ("/heatSources/actualModulation", "%", 0, 0, 0),
+    ],
+)
+def test_the_plausible_range_applies_only_to_icom_gateways(
+    hass: HomeAssistant, path: str, unit: str, value: float, icom, other
+) -> None:
+    """L-28: an iCom gateway shows a reading outside its range as unknown;
+    a K40 (cloud) shows it as before."""
+    icom_sensor = _family_sensor(hass, _reading(path, value, unit), "icom")
+    k40_sensor = _family_sensor(hass, _reading(path, value, unit), "MX400")
+    assert icom_sensor.available and k40_sensor.available
+    assert icom_sensor.native_value == icom
+    assert k40_sensor.native_value == other
+    assert icom_sensor.entity_description == k40_sensor.entity_description
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        OUTDOOR,
+        "/heatingCircuits/hc1/roomtemperature",
+        "/heatingCircuits/hc1/actualSupplyTemperature",
+        "/system/sensors/temperatures/supply_t1",
+        "/dhwCircuits/dhw1/actualTemp",
+        "/heatSources/returnTemperature",
+    ],
+)
+def test_icom_temperatures_without_a_unit_are_celsius(
+    hass: HomeAssistant, path: str
+) -> None:
+    """S-10: an iCom gateway's temperature without a unit is °C, with the
+    device class and the state class of a temperature."""
+    sensor = _family_sensor(hass, _reading(path, 21.5, None), "icom")
+    description = sensor.entity_description
+    assert description.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert description.device_class is SensorDeviceClass.TEMPERATURE
+    assert description.state_class is SensorStateClass.MEASUREMENT
+    assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert sensor.native_value == 21.5
+    # The placeholder and the range use the implied unit as well.
+    for value in (-3276.8, 250):
+        sensor.coordinator.data[path] = ResourceSnapshot(
+            _reading(path, value, None), True, datetime.now(UTC)
+        )
+        assert sensor.native_value is None, value
+
+
+def test_an_icom_chimney_placeholder_without_a_unit_is_unknown(
+    hass: HomeAssistant,
+) -> None:
+    """F-02, S-10: the chimney is exempt from the range, not from the
+    placeholders, also without a unit."""
+    path = "/system/sensors/temperatures/chimney"
+    sensor = _family_sensor(hass, _reading(path, 250, None), "icom")
+    assert sensor.native_value == 250
+    sensor.coordinator.data[path] = ResourceSnapshot(
+        _reading(path, -3276.8, None), True, datetime.now(UTC)
+    )
+    assert sensor.native_value is None
+
+
+@pytest.mark.parametrize(
+    ("path", "device_type"),
+    [
+        ("/solarCircuits/sc1/collectorTemperature", "icom"),
+        (OUTDOOR, "MX400"),
+        ("/heatSources/actualSupplyTemperature", "MX400"),
+    ],
+)
+def test_other_temperatures_without_a_unit_keep_none(
+    hass: HomeAssistant, path: str, device_type: str
+) -> None:
+    """S-10: outside the iCom list, and on every other gateway, a missing unit
+    stays missing."""
+    resource = _reading(path, 21.5, None)
+    descriptions = build_sensor_descriptions(
+        {path: resource}, icom=device_type == "icom"
+    )
+    assert all(item.native_unit_of_measurement is None for item in descriptions)
+    assert all(
+        item.device_class is not SensorDeviceClass.TEMPERATURE for item in descriptions
+    )
+
+
+async def test_platform_reads_icom_temperatures_without_a_unit_in_celsius(
+    hass: HomeAssistant,
+) -> None:
+    """S-10: the platform passes the gateway's family on, at start and for a
+    reading recovered later."""
+    outdoor = _reading(OUTDOOR, 4.5, None)
+    sensor = _family_sensor(hass, outdoor, "icom")
+    coordinator = sensor.coordinator
+    entry = SimpleNamespace(
+        entry_id="entry-one",
+        async_on_unload=Mock(),
+        runtime_data=SimpleNamespace(
+            bacon=None,
+            client=SimpleNamespace(metrics=RequestMetrics()),
+            coordinators=(coordinator,),
+        ),
+    )
+    added: list[object] = []
+
+    await async_setup_entry(hass, entry, added.extend)
+
+    def unit_of(path: str) -> str | None:
+        (found,) = (
+            entity
+            for entity in added
+            if isinstance(entity, BoschBuderusSensor)
+            and entity.entity_description.resource_path == path
+        )
+        return found.entity_description.native_unit_of_measurement
+
+    assert unit_of(OUTDOOR) == UnitOfTemperature.CELSIUS
+    supply = _reading("/heatSources/actualSupplyTemperature", 35.0, None)
+    coordinator.data = {
+        **coordinator.data,
+        supply.path: ResourceSnapshot(supply, True, datetime.now(UTC)),
+    }
+    coordinator.async_update_listeners()
+    await hass.async_block_till_done()
+    assert unit_of(supply.path) == UnitOfTemperature.CELSIUS

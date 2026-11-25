@@ -6,6 +6,7 @@ from dataclasses import replace
 
 import pytest
 
+from custom_components.bosch_buderus_heating import reading_placeholders, unit_contracts
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
 from custom_components.bosch_buderus_heating.observations import (
     ERROR_MARKERS,
@@ -235,3 +236,194 @@ def test_new_pairs_with_unknown_named_states_need_a_review() -> None:
     for pair in PAIR_CATALOG:
         named = states.get(key(pair.template), set()) - ERROR_MARKERS
         assert named <= reviewed.get(pair.measurement, set()), pair.measurement
+
+
+# ------------------------------------------------------------- P02 (0.9.3)
+
+OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
+AIR_QUALITY = "/ventilation/zone1/maxIndoorAirQuality"
+VENTILATION_HUMIDITY = "/ventilation/zone1/maxRelativeHumidity"
+
+
+@pytest.mark.parametrize(
+    "value", [-3276.8, 3276.8, -3276.7, 3276.7, -32768, 32767, -32768.0, 32767.0]
+)
+@pytest.mark.parametrize("unit", ["C", "°C", "Celsius", "F", "Fahrenheit", "K"])
+def test_temperature_placeholders_are_no_reading(unit: str, value: float) -> None:
+    """F-02: only the exact placeholders, whole or decimal, in any reviewed
+    temperature spelling."""
+    assert reading_placeholders.is_placeholder(OUTDOOR, unit, value)
+
+
+@pytest.mark.parametrize("value", [-3276.6, -3276.9, -50, 0, 85, 3276.6, 32766])
+def test_real_temperatures_are_no_placeholders(value: float) -> None:
+    assert not reading_placeholders.is_placeholder(OUTDOOR, "C", value)
+
+
+@pytest.mark.parametrize(
+    ("path", "unit"),
+    [
+        ("/heatSources/hs1/actualPower", "W"),
+        ("/heatSources/numberOfStarts", None),
+        (OUTDOOR, None),
+        (OUTDOOR, "%"),
+        (AIR_QUALITY.replace("maxIndoorAirQuality", "exhaustFanLevel"), "%"),
+    ],
+)
+@pytest.mark.parametrize("value", [32767, -32768, 32767.0, -3276.8])
+def test_other_readings_keep_their_numbers(path: str, unit, value: float) -> None:
+    """F-02: a counter or a power of 32767 is no temperature placeholder."""
+    assert not reading_placeholders.is_placeholder(path, unit, value)
+
+
+@pytest.mark.parametrize(
+    ("path", "value", "placeholder"),
+    [
+        (AIR_QUALITY, -1, True),
+        (AIR_QUALITY, -0.5, True),
+        (AIR_QUALITY, 65535, True),
+        (AIR_QUALITY, 65535.0, True),
+        (AIR_QUALITY, 0, False),
+        (AIR_QUALITY, 1100, False),
+        (AIR_QUALITY, 65534, False),
+        (VENTILATION_HUMIDITY, 255, True),
+        (VENTILATION_HUMIDITY, -1, True),
+        (VENTILATION_HUMIDITY, 100.5, True),
+        (VENTILATION_HUMIDITY, 0, False),
+        (VENTILATION_HUMIDITY, 100, False),
+        (VENTILATION_HUMIDITY, 45.5, False),
+        ("/ventilation/zone1/sensors/internalHumidity", 255, False),
+        ("/zones/zone1/maxIndoorAirQuality", 65535, False),
+    ],
+)
+def test_ventilation_placeholders(path: str, value: float, placeholder: bool) -> None:
+    assert reading_placeholders.is_placeholder(path, "ppm", value) is placeholder
+
+
+@pytest.mark.parametrize("value", [True, False, None, "x", float("nan"), float("inf")])
+def test_no_number_is_no_placeholder(value: object) -> None:
+    assert not reading_placeholders.is_placeholder(OUTDOOR, "C", value)
+    assert not reading_placeholders.is_placeholder(AIR_QUALITY, "ppm", value)
+    assert not reading_placeholders.outside_icom_range(OUTDOOR, "°C", value)
+
+
+@pytest.mark.parametrize(
+    ("path", "unit", "value", "outside"),
+    [
+        (OUTDOOR, "°C", 250, True),
+        (OUTDOOR, "°C", -101, True),
+        (OUTDOOR, "°C", 200, False),
+        (OUTDOOR, "°C", -100, False),
+        (OUTDOOR, "°C", 200.1, True),
+        (OUTDOOR, "°F", 400, True),
+        (OUTDOOR, "°F", 392, False),
+        (OUTDOOR, "°F", -148, False),
+        (OUTDOOR, "°F", -149, True),
+        (OUTDOOR, "K", 250, False),
+        (OUTDOOR, None, 250, False),
+        ("/dhwCircuits/dhw1/sensor/exhaustFlueGasTemperature", "°C", 250, False),
+        ("/dhwCircuits/dhw1/sensor/heatExchangerFlueGasTemperature", "°C", 250, False),
+        ("/system/sensors/temperatures/chimney", "°C", 250, False),
+        ("/heatSources/hs1/burnerTemperature", "°C", 250, False),
+        ("/ventilation/zone1/sensors/exhaustTemp", "°C", 250, True),
+        ("/heatSources/actualModulation", "%", -1, True),
+        ("/heatSources/actualModulation", "%", 0, False),
+        ("/heatSources/actualModulation", "%", 150, False),
+        ("/heatSources/systemPressure", "bar", 25, True),
+        ("/heatSources/systemPressure", "bar", 20, False),
+        ("/heatSources/systemPressure", "bar", 0, False),
+        ("/heatSources/systemPressure", "bar", -0.1, True),
+        ("/heatSources/systemPressure", "mbar", 2000, False),
+        ("/heatSources/systemPressure", "mbar", 25000, True),
+        ("/heatSources/systemPressure", "hPa", 20000, False),
+        ("/heatSources/systemPressure", "kPa", 2100, True),
+        ("/heatSources/systemPressure", "Pa", 200000, False),
+        ("/heatSources/systemPressure", "Pa", 2000001, True),
+        ("/heatSources/hs1/actualPower", "W", 99999, False),
+    ],
+)
+def test_the_plausible_range_of_icom_gateways(
+    path: str, unit: str | None, value: float, outside: bool
+) -> None:
+    """L-28: -100 to 200 °C except flue gas, chimney and burner, no negative
+    percentage, 0 to 20 bar."""
+    assert reading_placeholders.outside_icom_range(path, unit, value) is outside
+
+
+@pytest.mark.parametrize(
+    ("spelling", "canonical"),
+    [
+        ("Celsius", "°C"),
+        ("Fahrenheit", "°F"),
+        ("W", "W"),
+        ("w", "W"),
+        ("Watt", "W"),
+        ("kW", "kW"),
+    ],
+)
+def test_app_unit_spellings(spelling: str, canonical: str) -> None:
+    """S-10: the spellings "Celsius", "Fahrenheit", "w" and "Watt"."""
+    assert unit_contracts.canonical_unit(spelling) == canonical
+
+
+def test_local_readings_take_the_temperature_spellings() -> None:
+    """S-10: the local tables use the same temperature spellings."""
+    assert canonical_unit("Celsius") == canonical_unit("C")
+    assert canonical_unit("Fahrenheit") == canonical_unit("°F")
+    assert canonical_unit("Celsius") != canonical_unit("Fahrenheit")
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        OUTDOOR,
+        "/system/sensors/temperatures/supply_t1",
+        "/system/sensors/temperatures/chimney",
+        "/heatingCircuits/hc1/roomtemperature",
+        "/heatingCircuits/hc12/actualSupplyTemperature",
+        "/heatingCircuits/hc2/currentRoomSetpoint",
+        "/dhwCircuits/dhw1/actualTemp",
+        "/dhwCircuits/dhw2/currentSetpoint",
+        "/heatSources/actualSupplyTemperature",
+        "/heatSources/returnTemperature",
+        "/heatSources/additionalHeater/flowTemp",
+        "/heatSources/hs1/supplyFlowCondenserTemp",
+    ],
+)
+@pytest.mark.parametrize("missing", [None, "", " "])
+def test_icom_temperatures_without_a_unit_are_celsius(path: str, missing) -> None:
+    """S-10: only on an iCom gateway and only for the listed paths."""
+    assert unit_contracts.implied_unit(path, missing, icom=True) == "C"
+    assert unit_contracts.implied_unit(path, missing) == missing
+    assert unit_contracts.implied_unit(path, "F", icom=True) == "F"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/heatingCircuits/hc1/maxFlowTemp",
+        "/heatingCircuits/hc1/manualRoomSetpoint",
+        "/heatingCircuits/hc1/temperatureLevels/eco",
+        "/dhwCircuits/dhw1/singleChargeSetpoint",
+        "/heatSources/actualModulation",
+        "/heatSources/systemPressure",
+        "/system/sensors/temperatures/outdoor_t1/extra",
+        "/zones/zn1/manualTemperatureHeating",
+        "/zones/zone1/averageCurrentTemperature",
+    ],
+)
+def test_other_icom_paths_without_a_unit_keep_none(path: str) -> None:
+    assert unit_contracts.implied_unit(path, None, icom=True) is None
+
+
+@pytest.mark.parametrize(
+    "leaf", ["temperatureActual", "temperatureHeatingSetpoint", "nextSetpoint"]
+)
+def test_measured_zone_temperatures_without_a_unit_are_celsius(leaf: str) -> None:
+    """S-10: a room controller's measured zone temperatures, on any gateway;
+    an explicit unit stays as reported."""
+    path = f"/zones/zn3/{leaf}"
+    assert unit_contracts.implied_unit(path, None) == "C"
+    assert unit_contracts.implied_unit(path, "") == "C"
+    assert unit_contracts.implied_unit(path, "°F") == "°F"
+    assert unit_contracts.implied_unit(path + "/x", None) is None

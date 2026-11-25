@@ -155,3 +155,26 @@ def test_the_diagnostics_name_the_kind_never_the_value():
             {"id": "/system/x", "type": "floatValue", "value": 1.0, "writeable": 0}
         )
     )
+
+
+VENTILATION = "/ventilation/zone1/maxRelativeHumidity"
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [(255, None), (-1, None), (100.5, None), (0, 0), (100, 100), (48.5, 48.5)],
+)
+def test_ventilation_humidity_keeps_zero_and_drops_placeholders(
+    hass, value, shown
+) -> None:
+    """F-02: a ventilation zone's humidity is valid from 0 to 100 % (0 is a
+    reading there); 255 and other values outside are unknown. The entity is
+    created as before: the indoor humidity rule above (0 is no reading, a
+    first placeholder creates it disabled) does not apply."""
+    resource = _humidity(VENTILATION, value)
+    assert not humidity_reading.is_humidity_path(VENTILATION)
+    assert not humidity_reading.is_placeholder(resource)
+    assert humidity_reading.humidity_state(resource) is None
+    sensor = _sensor(hass, resource)
+    assert sensor.native_value == shown
+    assert sensor.entity_description == _description(_humidity(VENTILATION, 48.5))
