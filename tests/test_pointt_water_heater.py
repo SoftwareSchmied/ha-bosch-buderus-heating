@@ -402,6 +402,31 @@ def test_target_requires_a_reading_after_a_confirmed_mode_write(hass):
     assert heater.native_target_temperature == 52
 
 
+@pytest.mark.parametrize(
+    ("value", "icom", "shown"),
+    [
+        (48.5, True, 48.5),
+        (250.0, True, None),
+        (-120.0, True, None),
+        (250.0, False, 250.0),
+        (3276.8, False, None),
+        (-3276.8, True, None),
+    ],
+)
+def test_the_current_temperature_follows_the_placeholder_rules(
+    hass, value, icom, shown
+):
+    """K8: a placeholder is no reading on any gateway; on an iCom gateway a
+    value outside -100 to 200 °C is none either."""
+    from custom_components.bosch_buderus_heating.writes import ControlContext
+
+    _, coordinator, heater, _ = setup(hass)
+    reading = resource(ACTUAL, value)
+    coordinator.data[ACTUAL] = ResourceSnapshot(reading, True, datetime.now(UTC))
+    coordinator.control_context = lambda: ControlContext(icom=icom)
+    assert heater.native_current_temperature == shown
+
+
 # The kind of hot water: fresh water station and combination boiler.
 
 

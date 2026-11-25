@@ -236,7 +236,10 @@ class PointTWaterHeater(
             outlet = fresh_resource(
                 self.coordinator, self.root + "/outTemp", displayed=True, held=True
             )
-            shown = temperature(outlet if outlet and not outlet.references else None)
+            shown = temperature(
+                outlet if outlet and not outlet.references else None,
+                icom=context_of(self.coordinator).icom,
+            )
             if shown is not None:
                 return shown
         # The same reading as the hot-water temperature sensor: local first
@@ -248,7 +251,10 @@ class PointTWaterHeater(
             self.coordinator, resource.path, resource.value
         ):
             return None
-        return temperature(resource if resource and not resource.references else None)
+        return temperature(
+            resource if resource and not resource.references else None,
+            icom=context_of(self.coordinator).icom,
+        )
 
     @property
     def native_target_temperature(self) -> float | None:
