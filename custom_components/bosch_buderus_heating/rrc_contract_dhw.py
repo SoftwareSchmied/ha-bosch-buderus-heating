@@ -23,7 +23,9 @@ a real one (CT-G03, CT-D06):
   duration first.
 - Thermal disinfection: a switch, a weekday and a start time (integer
   minutes after midnight in five-minute steps unless the controller
-  advertises a step, a time entity), disabled by default. Without a list
+  advertises a step, a time entity), enabled by default where the
+  controller reports them as writable (P09.6); switching it off shows a
+  notice about Legionella (``dhw_notices``). Without a list
   of days, "every day" ("Ed") is offered only on a heat pump alone or
   while the controller reads it (P09.5).
 - The hot water program is only read (``rrc_dhw``).
@@ -142,12 +144,15 @@ EXTRA_DHW_POLICY: Final = EnumWritePolicy(
     off_value="off",
     value_check=_extra_duration_set,
 )
+# P09.6 (U-23): the disinfection switch, its day and its start time are
+# enabled by default; like every control they exist only where the
+# controller reports them as writable. Switching it off shows a notice
+# (``dhw_notices``).
 DISINFECTION_POLICY: Final = EnumWritePolicy(
     DISINFECTION,
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
-    enabled_by_default=False,
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
@@ -159,7 +164,6 @@ DISINFECTION_DAY_POLICY: Final = EnumWritePolicy(
     frozenset({"stringValue"}),
     frozenset(WEEKDAYS),
     known_only=True,
-    enabled_by_default=False,
     fallback_options=rrc_dhw.DAYS,
     fallback_current_options=(EVERY_DAY,),
     heat_pump_options=(EVERY_DAY,),
@@ -180,7 +184,6 @@ DISINFECTION_TIME_POLICY: Final = NumberWritePolicy(
     DISINFECTION_TIME,
     "mins",
     5.0,
-    enabled_by_default=False,
     wire_integer=True,
     strict_grid=True,
     accepted_units=_MINUTES,

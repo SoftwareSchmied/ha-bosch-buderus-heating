@@ -328,7 +328,8 @@ def test_disinfection_time_needs_a_float_value_in_minutes() -> None:
     good = fixture(TIME)
     assessment = assess_control(good, RRC_CONTEXT)
     assert assessment.policy is rrc_contract_dhw.DISINFECTION_TIME_POLICY
-    assert assessment.eligible and not assessment.enabled_by_default
+    # P09.6 (U-23 q2): enabled by default where it is reported writable.
+    assert assessment.eligible and assessment.enabled_by_default
     float_type = fixture("/dhwCircuits/dhw2/thermalDisinfect/time")
     assert float_type.metadata.resource_type == "float"
     assert (
@@ -620,10 +621,13 @@ def _uid(path: str, role: str = "control") -> str:
 
 
 LEVEL_UID = _uid(f"{DHW1}/programs/pg1", "level")
-DISABLED = (
+# P09.6: the disinfection controls are enabled by default.
+DISINFECTION_CONTROLS = (
     ("switch", _uid(DISINFECTION)),
     ("select", _uid(DAY)),
     ("time", _uid(TIME)),
+)
+DISABLED = (
     ("sensor", _uid(RESULT, "result")),
     ("sensor", LEVEL_UID),
 )
@@ -644,8 +648,10 @@ async def test_entities_follow_the_controller_flags(hass: HomeAssistant) -> None
             (item.domain, item.unique_id): item
             for item in er.async_entries_for_config_entry(registry, entry.entry_id)
         }
-        # dhw1: all controls, the disinfection ones disabled by default.
+        # dhw1: all controls (P09.6: also the disinfection ones); the
+        # result and the program level are disabled by default.
         for domain, unique_id in (
+            *DISINFECTION_CONTROLS,
             ("switch", _uid(EXTRA)),
             ("number", _uid(DURATION)),
             ("number", _uid(HIGH)),
@@ -702,6 +708,26 @@ async def test_entities_follow_the_controller_flags(hass: HomeAssistant) -> None
         )
         assert dhw2.state == "off"
         assert not cloud.writes
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_disinfection_controls_only_where_reported_writable(
+    hass: HomeAssistant,
+) -> None:
+    """P09.6 (U-23 q2): enabled by default, but only where the controller
+    reports the paths as writable; one reported as not writable gets no
+    control at all (its readings stay)."""
+    resources = tree()
+    for path in (DISINFECTION, DAY, TIME):
+        resources[path] = replace(
+            resources[path], metadata=replace(resources[path].metadata, writable=False)
+        )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    try:
+        for domain, unique_id in DISINFECTION_CONTROLS:
+            assert _entity_id(hass, domain, unique_id) is None, unique_id
     finally:
         await _teardown(hass, entry, stack)
 
@@ -981,7 +1007,7 @@ async def test_malformed_metadata_leaves_no_control(hass: HomeAssistant) -> None
     resources[MODE] = replace(resources[MODE], value="eco")
     cloud, clock_ = RrcCloud(resources), Clock()
     entry, _coordinator, _sleeps, stack = await _setup(
-        hass, cloud, clock_, enable=DISABLED
+        hass, cloud, clock_, enable=(*DISABLED, *DISINFECTION_CONTROLS)
     )
     try:
         assert _entity_id(hass, "number", _uid(DURATION)) is None
