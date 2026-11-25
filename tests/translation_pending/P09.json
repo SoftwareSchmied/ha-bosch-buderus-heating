@@ -7,6 +7,8 @@
     "entity.button.dhw_setpoint_reset.name"
   ],
   "texts": [
-    "Reset hot water setpoint"
+    "Reset hot water setpoint",
+    "Hot water above 60 °C can cause scalding at the tap. The value {value} has been saved.",
+    "Risk of scalding"
   ]
 }
