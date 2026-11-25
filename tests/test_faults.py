@@ -9,13 +9,16 @@ from unittest.mock import AsyncMock
 import pytest
 from homeassistant.core import HomeAssistant
 
+from custom_components.bosch_buderus_heating import fault_texts
 from custom_components.bosch_buderus_heating.faults import (
+    FAULT_CODE_SEARCH_URL,
     FaultEventType,
     FaultFamily,
     FaultSeverity,
     FaultTracker,
     _serialize_fault,
     _source_key,
+    fault_code_search_url,
     fault_family,
     fault_resource_candidates,
     fault_severity_label,
@@ -1020,3 +1023,187 @@ async def test_history_flags_survive_a_restart(
     await older.async_load()
     assert len(older.active) == 2 and not older.history
     assert {item.display_level for item in older.active} == {"unknown"}
+
+
+# --------------------------------------- P01.3, P01.4, P01.6: own summaries
+
+
+def _one(item: dict, family: FaultFamily = FaultFamily.HOMECOM):
+    (fault,) = parse_fault_resource(
+        _notifications(item), observed_at=NOW, family=family
+    ).faults
+    return fault
+
+
+SAFETY_EN = (
+    "Critical safety fault of the heat pump: leave the installation room, do "
+    "not switch electrical devices there, keep vents clear and call a "
+    "qualified installer at once"
+)
+
+
+@pytest.mark.parametrize("family", list(FaultFamily))
+@pytest.mark.parametrize(
+    "fc", [{}, {"fc": "3"}, {"fc": 15}, {"fc": "19"}, {"fc": "25"}]
+)
+@pytest.mark.parametrize("dlv", [{"dlv": "8"}, {"dlv": 4}, {}])
+@pytest.mark.parametrize("ccd", ["5061", 5061, " 5061 "])
+def test_5061_is_always_critical(family, fc, dlv, ccd) -> None:
+    fault = _one({"ccd": ccd, **fc, **dlv}, family)
+    assert fault.severity is FaultSeverity.CRITICAL
+    assert fault.pointt_class == "fatal"
+    assert not fault.class_unknown
+    assert fault_summary(fault, "en") == SAFETY_EN
+    assert fault_summary(fault, "de").startswith("Kritische Sicherheitsstörung")
+    # U-06: the summary keeps the link to the code search.
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+
+
+@pytest.mark.parametrize("ccd", ["50610", "5062", "506"])
+def test_only_5061_is_the_safety_fault(ccd) -> None:
+    fault = _one({"ccd": ccd, "fc": "15"})
+    assert fault.severity is FaultSeverity.WARNING
+    assert fault_summary(fault, "en") != SAFETY_EN
+
+
+@pytest.mark.parametrize("family", [FaultFamily.HOMECOM, FaultFamily.ICOM])
+@pytest.mark.parametrize("code", sorted(fault_texts.ORIGIN_8))
+def test_heat_pump_codes_of_origin_8(family, code) -> None:
+    texts = fault_texts.ORIGIN_8[code]
+    fault = _one({"ccd": code, "orig": "8", "fc": "12"}, family)
+    assert fault_summary(fault, "en") == texts["en"]
+    assert fault_summary(fault, "de") == texts["de"]
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+    assert fault.severity is FaultSeverity.FAULT  # the class decides
+    # Another origin, or a room controller, water heater or softener: none.
+    for item, other in (
+        ({"orig": "9"}, family),
+        ({}, family),
+        ({"orig": "8"}, FaultFamily.ROOM_CONTROLLER),
+        ({"orig": "8"}, FaultFamily.WATER_HEATER),
+        ({"orig": "8"}, FaultFamily.WATER_SOFTENER),
+    ):
+        unrelated = _one({"ccd": code, "fc": "12", **item}, other)
+        assert fault_summary(unrelated, "en") != texts["en"]
+
+
+@pytest.mark.parametrize("code", sorted(fault_texts.ROOM_CONTROLLER))
+def test_room_controller_codes(code) -> None:
+    texts = fault_texts.ROOM_CONTROLLER[code]
+    fault = _one(
+        {"ccd": code, "dcd": "H01", "fc": "4", "dlv": "8"},
+        FaultFamily.ROOM_CONTROLLER,
+    )
+    hint = code != "5489"
+    assert fault_summary(fault, "en") == (
+        f"{texts['en']}; contact a qualified installer if needed"
+        if hint
+        else texts["en"]
+    )
+    assert fault_summary(fault, "de") == (
+        f"{texts['de']}; ggf. Fachbetrieb hinzuziehen" if hint else texts["de"]
+    )
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+    # The same code on a K40, or as a radio device code: none.
+    k40 = _one({"ccd": code, "fc": "4"})
+    assert texts["en"] not in fault_summary(k40, "en")
+    radio = _one(
+        {"ccd": code, "dcd": "A84", "fc": "4", "dlv": "8"},
+        FaultFamily.ROOM_CONTROLLER,
+    )
+    assert texts["en"] not in fault_summary(radio, "en")
+
+
+@pytest.mark.parametrize("family", [FaultFamily.HOMECOM, FaultFamily.ICOM])
+@pytest.mark.parametrize(
+    ("code", "start"),
+    [
+        (1300, "Single-room control: thermostat or repeater"),
+        (1304, "Single-room control: thermostat or repeater"),
+        (1311, "Single-room control: no thermostat"),
+        (1324, "Single-room control: heat pump stopped"),
+        (1331, "Single-room control: flow temperature"),
+        (1344, "Single-room control: set room temperature"),
+        (1351, "Single-room control: thermostat battery"),
+        (1354, "Single-room control: thermostat battery"),
+    ],
+)
+@pytest.mark.parametrize("fc", ["3", "15", "21", None])
+def test_single_room_groups_are_warnings_with_a_summary(
+    family, code, start, fc
+) -> None:
+    """U-04: a warning with a summary whatever the class."""
+    fault = _one({"ccd": code, **({"fc": fc} if fc else {})}, family)
+    assert fault.severity is FaultSeverity.WARNING
+    assert fault_summary(fault, "en").startswith(start)
+    assert fault_summary(fault, "de").startswith("Einzelraumregelung: ")
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+
+
+@pytest.mark.parametrize("code", [1299, 1305, 1310, 1315, 1325, 1345, 1355])
+def test_codes_between_the_single_room_groups_keep_their_class(code) -> None:
+    fault = _one({"ccd": code, "fc": "3"})
+    assert fault.severity is FaultSeverity.FAULT
+    assert fault_summary(fault, "en") == f"Unknown fault (code {code})"
+
+
+def test_single_room_groups_only_on_heating_gateways() -> None:
+    for family in (FaultFamily.ROOM_CONTROLLER, FaultFamily.WATER_HEATER):
+        fault = _one({"ccd": 1351, "fc": "3", "dlv": "8"}, family)
+        assert fault.severity is FaultSeverity.FAULT
+        assert "Single-room" not in fault_summary(fault, "en")
+
+
+@pytest.mark.parametrize("display", sorted(fault_texts.WATER_SOFTENER))
+def test_water_softener_codes(display) -> None:
+    texts = fault_texts.WATER_SOFTENER[display]
+    fault = _one(
+        {"ccd": "100", "dcd": display.lower(), "fc": "18"}, FaultFamily.WATER_SOFTENER
+    )
+    assert fault_summary(fault, "en") == texts["en"]
+    assert fault_summary(fault, "de") == texts["de"]
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+    # The same display code on a K40 or a water heater: not this text.
+    for family in (FaultFamily.HOMECOM, FaultFamily.WATER_HEATER):
+        other = _one({"ccd": "100", "dcd": display, "fc": "18"}, family)
+        assert fault_summary(other, "en") != texts["en"]
+
+
+def test_an_unknown_softener_code_keeps_the_generic_text() -> None:
+    fault = _one({"ccd": "100", "dcd": "W006", "fc": "3"}, FaultFamily.WATER_SOFTENER)
+    assert fault_summary(fault, "en") == "Unknown fault (code 100)"
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+
+
+@pytest.mark.parametrize("display", sorted(fault_texts.WATER_HEATER))
+def test_water_heater_codes(display) -> None:
+    texts = fault_texts.WATER_HEATER[display]
+    fault = _one(
+        {"ccd": "200", "dcd": f" {display} ", "fc": "3"}, FaultFamily.WATER_HEATER
+    )
+    assert fault_summary(fault, "en") == texts["en"]
+    assert fault_code_search_url(fault) == FAULT_CODE_SEARCH_URL
+    for family in (FaultFamily.HOMECOM, FaultFamily.WATER_SOFTENER):
+        other = _one({"ccd": "200", "dcd": display, "fc": "3"}, family)
+        assert fault_summary(other, "en") != texts["en"]
+
+
+@pytest.mark.parametrize("display", ["E1", "E2", "E3", "E4", "A1", "A7", "EC", "F7"])
+def test_water_heater_codes_of_several_meanings_have_none(display) -> None:
+    fault = _one({"ccd": "200", "dcd": display, "fc": "3"}, FaultFamily.WATER_HEATER)
+    assert fault_summary(fault, "en") == "Unknown fault (code 200)"
+
+
+def test_the_earlier_summaries_keep_no_link() -> None:
+    fault = _one({"ccd": "6249", "fc": "12", "orig": "8"})
+    assert fault_code_search_url(fault) is None
+
+
+async def test_the_origin_survives_a_restart(hass: HomeAssistant, hass_storage) -> None:
+    tracker = FaultTracker(hass, "entry", "gateway")
+    _cycle(tracker, {"ccd": "5059", "orig": "8", "fc": "3"})
+    await tracker.async_flush()
+    restarted = FaultTracker(hass, "entry", "gateway")
+    await restarted.async_load()
+    (fault,) = restarted.active
+    assert fault_summary(fault, "en") == fault_texts.ORIGIN_8["5059"]["en"]

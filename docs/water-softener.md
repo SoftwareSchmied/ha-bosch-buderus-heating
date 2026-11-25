@@ -55,6 +55,12 @@ zusätzliche Bedeutungszuordnung.
 Der separate Code E7 ist kein Beleg für die Bedeutung von W006 und ersetzt
 nicht die numerische Salzwarnung.
 
+Seit 0.9.3-beta.7 erhalten Meldungen eines Wasserenthärters mit den
+Anzeigecodes E1 bis E10 eine kurze, eigenständig formulierte Beschreibung,
+etwa „Salzstand niedrig, bald Salz nachfüllen“ für E7; der Link zur
+Fehlercode-Suche bleibt daneben erhalten. Erwartet, an keiner echten Anlage
+getestet. Andere Codes wie W006 bleiben ohne Beschreibung.
+
 ### Regenerationsphasen in P04
 
 Ich vereinheitliche die Groß-/Kleinschreibung der sieben bekannten Codes
@@ -165,6 +171,12 @@ Available water is a volume-storage measurement, not cumulative consumption.
 Unitless next/scheduled regeneration values are interpreted as days.
 Unitless remaining regeneration time uses seconds.
 The 20% alarm fallback is not assumed. W006 is not mapped to E7 or low salt.
+
+Since 0.9.3-beta.7 a water softener's notifications with the display codes
+E1 to E10 get a short, independently worded summary, for example "Salt level
+low, refill salt soon" for E7; the link to the code search stays next to it.
+Expected, untested on a real installation. Other codes such as W006 keep no
+summary.
 
 In P04, I accept lower-, upper- and mixed-case spellings of the seven known
 ASCII phase codes: `normal`, `refill`, `brine_preparation`, `brine_draw`,
