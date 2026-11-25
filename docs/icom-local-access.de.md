@@ -7,15 +7,15 @@ iCom-Gateways (KM200, KM100, KM50, IP inside, MB LAN 2 und MB LANi, das
 IVT/Bosch-IP-Modul) lassen sich neben der Cloud auch aus dem Heimnetz lesen.
 Der lokale Zugang liest über die verschlüsselte Weboberfläche des Gateways auf
 Port 80 und liefert Werte wie jeder andere lokale Zugang; er ersetzt die Cloud
-nicht. Geschrieben wird weiterhin über die Cloud, mit frischem Lesen und
-Rücklesen wie bisher. Englische Fassung: [icom-local-access.md](icom-local-access.md).
+nicht. Geschrieben wird über die Cloud, außer du schaltest lokales Schreiben ein
+(Beta, siehe unten). Ohne Cloud-Konto lässt sich ein iCom-Gateway auch allein
+einrichten (Beta). Englische Fassung: [icom-local-access.md](icom-local-access.md).
 
 ## Voraussetzungen
 
-- Das Gateway ist auch mit der Bosch- oder Buderus-App verbunden und in dieser
-  Integration über die Cloud-Verbindung eingerichtet. Der lokale Zugang gehört
-  immer zu einer solchen Anlage; eine Anlage, die nur lokal existiert, wird für
-  iCom-Gateways nicht angeboten.
+- Entweder ist das Gateway in dieser Integration über die Cloud-Verbindung
+  eingerichtet (der lokale Zugang gehört dann zu dieser Anlage), oder es wird
+  ohne Cloud-Konto eingerichtet (siehe [Ohne Cloud-Konto](#ohne-cloud-konto-beta)).
 - Das **Gateway-Passwort** vom Aufkleber auf dem Gerät (Bindestriche und
   Leerzeichen werden ignoriert) und das **private Passwort** (das persönliche
   Passwort des Gateways, 4 bis 16 Zeichen, Groß- und Kleinschreibung zählt):
@@ -39,8 +39,9 @@ Rücklesen wie bisher. Englische Fassung: [icom-local-access.md](icom-local-acce
   dieselbe Antwort auch ohne Leerzeichen am Anfang und Ende des Passworts (ohne
   weitere Anfrage); passt das, wird diese Form gespeichert. Die Diagnose zeigt,
   welche Form gepasst hat (`private_password.variant`: `exact` oder `trimmed`).
-- Die Adresse des Gateways im Heimnetz (IP-Adresse oder Hostname). Eine feste
-  Adresse (Reservierung im Router) erspart dir eine erneute Einrichtung.
+- Die Adresse des Gateways im Heimnetz (IP-Adresse oder Hostname) oder keine:
+  Dann wird das Gateway gesucht (siehe [Gateway finden](#gateway-finden)). Eine
+  feste Adresse (Reservierung im Router) erspart dir eine erneute Einrichtung.
 
 ## Einrichten
 
@@ -94,8 +95,9 @@ Flamme, Druck, Vor- und Rücklauftemperatur sowie Energie- und Betriebszähler
 bietet. Die Kreise (Heizkreise, Warmwasserkreise, Wärmeerzeuger) stammen aus den
 Verzeichnissen des Gateways. Ein Pfad, den das Gateway nicht anbietet, wird erst
 nach einer Woche wieder abgefragt. Der lokale Zugang legt keine eigene Entität an
-und liest in dieser Version keine Störungen, Zeitprogramme, Urlaubseinstellungen
-oder Aufzeichnungen.
+und liest in dieser Version keine Zeitprogramme, Urlaubseinstellungen oder
+Aufzeichnungen. Er liest auch die Störungsliste des Gateways (siehe
+[Störungen](#störungen)).
 
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
 dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt.
@@ -144,14 +146,84 @@ wird. Der lokale Zugang
   Zugang also nie an. Die letzte solche Prüfung steht
   in der Diagnose (`identity_check`); ein unbestätigter Zugang prüft gar keine
   Kennung;
-- stellt keine Anfragen, solange keine Cloud-Verbindung das System mehr versorgt
-  (zum Beispiel nach dem Entfernen der Cloud-Verbindung), und macht von selbst
-  weiter, sobald wieder eine besteht;
+- stellt keine Anfragen, solange weder eine Cloud-Verbindung das System
+  versorgt noch das System aus seinen lokalen Lesungen angezeigt wird, und macht
+  von selbst weiter, sobald eines davon wieder zutrifft;
 - prüft die Kennung des Gateways jede Stunde und nach jeder Pause erneut.
 
 Antwortet das Gateway gar nicht mehr, schalte den Zugang unter **Verbindungen**
 aus, unterbrich kurz die Stromversorgung des Gateways und schalte den Zugang
 wieder ein.
+
+## Ohne Cloud-Konto (Beta)
+
+Beta: erwartet, an keinem echten Gateway getestet. Wähle beim Hinzufügen der
+Integration **Nur lokaler Zugang**, dann **iCom-Gateway**, und gib die Adresse
+des Gateways (oder lass sie leer, um zu suchen, siehe unten), seine
+**Gateway-ID** vom Aufkleber und beide Passwörter ein. Es wird kein Cloud-Konto
+verwendet und nichts bei der Cloud abgefragt. Das Gateway wird allein an seinen
+Antworten erkannt: Sie müssen sich mit beiden Passwörtern entschlüsseln lassen.
+Meldet das Gateway eine brauchbare eigene Kennung, muss es die eingegebene sein,
+sonst wird nichts gespeichert; meldet es keine, wird die eingegebene ID
+übernommen (`identity_method: entered` in der Diagnose). Ein bereits
+eingerichtetes Gateway wird nicht ein zweites Mal hinzugefügt.
+
+Die Anlage wird dann aus ihren lokalen Lesungen angezeigt, wie eine lokal
+eingerichtete K40-Anlage: die Werte des Paarkatalogs unter denselben
+Entitäts-IDs, die auch die Cloud verwenden würde, und die Störungen aus der
+eigenen Liste des Gateways. In dieser Version lässt sie sich nicht aus Home
+Assistant steuern. Wird die Cloud-Verbindung einer Anlage mit iCom-Zugang
+entfernt, bleibt die Anlage auf dieselbe Weise erhalten.
+
+## Schreiben (Beta, standardmäßig aus)
+
+Beta: erwartet, an keinem echten Gateway getestet. Öffne unter
+**Verbindungen** den iCom-Zugang und wähle **Lokales Schreiben (Beta)**:
+
+- **Aus** (Standard): Jede Änderung geht wie bisher über die Cloud.
+- **Nur bei Cloud-Ausfall**: Der lokale Zugang übernimmt, solange die Cloud
+  pausiert, eine neue Anmeldung braucht oder nicht antwortet.
+- **Immer lokal**: Jede Änderung geht über den lokalen Zugang, auch bei
+  funktionierender Cloud.
+
+Eine lokale Änderung wird direkt vorher vom Gateway gelesen, gegen das geprüft,
+was das Gateway dafür meldet (beschreibbar, Optionen, Grenzen), einmal über das
+Heimnetz gesendet und erst als erledigt gemeldet, wenn eine spätere Lesung den
+neuen Wert zeigt. Eine Ablehnung des Gateways wird als Ablehnung gezeigt; eine
+ausbleibende Antwort wird durch Lesen entschieden, nie durch erneutes Senden.
+Solange der Zugang pausiert, noch nicht erkannt ist oder auf neue Passwörter
+wartet, wird eine Änderung sofort ohne Anfrage abgelehnt. Eine Änderung nimmt
+nie beide Wege: Scheitert der lokale Weg, wird nichts über die Cloud gesendet.
+Urlaubszeiten und Zeitprogramme gehen weiter über die Cloud; die eigenen
+Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie
+über den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen
+Schreibvorgänge (gesendet, bestätigt, nicht bestätigt, abgelehnt), nie einen
+Wert.
+
+## Gateway finden
+
+Beta: erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
+die Adresse leer, sucht die Integration das Gateway im Heimnetz: Jedes Gerät,
+das eine Weboberfläche ankündigt (mDNS), bekommt eine Anfrage ohne Daten, und
+nur ein Gerät, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt,
+zählt. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
+richtige Adresse eingeben kannst. Solange ein laufender Zugang pausiert, weil
+sein Gateway nicht antwortet, läuft dieselbe Suche (höchstens acht Prüfungen
+in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Antwortet das
+Gateway unter einer anderen Adresse, bietet ein Reparaturhinweis sie an;
+gespeichert wird sie erst, wenn du bestätigst und das Gateway dort noch einmal
+geprüft wurde. Der Hinweis verschwindet, wenn das Gateway wieder unter seiner
+Adresse antwortet. Eine feste Adresse (Reservierung im Router) bleibt
+empfehlenswert.
+
+## Störungen
+
+Beta: erwartet, an keinem echten Gateway getestet. Der lokale Zugang liest auch
+die Störungsliste des Gateways und speist sie in dieselbe Störungsverfolgung
+wie die Cloud: Dieselbe Störung aus beiden ist eine Störung, ein als Verlauf
+markierter Eintrag bleibt Verlauf, und solange die Cloud nicht verfügbar ist,
+folgen die Störungen der lokalen Liste. Eine leere lokale Liste allein beendet
+nie eine Störung, die die Cloud noch meldet.
 
 ## Datenschutz und Sicherheit
 
@@ -166,7 +238,8 @@ wieder ein.
 - Die Diagnose der Integration nennt Zähler, Alter und feste Codes. Sie enthält nie
   ein Passwort, einen Schlüssel, eine Adresse oder eine Gateway-Kennung oder
   Seriennummer.
-- Der Zugang liest nur. Er ändert nie etwas am Gateway.
+- Der Zugang schreibt nur, wenn du lokales Schreiben einschaltest, und nie die
+  eigenen Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr).
 
 ## Was Dialog und Status sagen
 
@@ -178,6 +251,9 @@ wieder ein.
 | Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet; später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |
+| Andere Gateway-ID als die eingegebene | Einrichtung ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die eingegebene ist. Prüfe Gateway-ID und Adresse. |
+| Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
+| Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
 
 ## Rückmeldung
 
@@ -194,6 +270,7 @@ erscheinen und wie lange das Gateway ohne Hänger läuft.
 
 ## Nicht enthalten
 
-Schreiben über den lokalen Zugang, Anlagen ohne Cloud-Verbindung, Störungen und
-Zeitprogramme aus dem lokalen Zugang, die Cloud-Verbindung des Gateways (XMPP)
-und Gateways ohne lokale Schnittstelle.
+Steuerung einer Anlage ohne Cloud-Konto, Zeitprogramme, Urlaubseinstellungen
+und Aufzeichnungen aus dem lokalen Zugang, das Setzen des privaten Passworts,
+die Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale
+Schnittstelle.

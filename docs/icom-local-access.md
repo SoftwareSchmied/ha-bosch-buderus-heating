@@ -7,15 +7,15 @@ iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2 and MB LANi, the
 IVT/Bosch IP module) can be read from your home network as well as through
 the cloud. The local access reads over the gateway's own encrypted web
 interface on port 80 and supplies readings like any other local access; it
-does not replace the cloud. Writing stays with the cloud, with a fresh read
-and a read-back as before. German version: [icom-local-access.de.md](icom-local-access.de.md).
+does not replace the cloud. Writing stays with the cloud unless you switch on
+local writing (beta, see below). Without a cloud account, an iCom gateway can
+also be set up on its own (beta). German version: [icom-local-access.de.md](icom-local-access.de.md).
 
 ## What it needs
 
-- The gateway is also connected to the Bosch or Buderus app and set up in
-  this integration through the cloud connection. The local access always
-  belongs to such a system; a system that only exists locally is not offered
-  for iCom gateways.
+- Either the gateway is set up in this integration through the cloud
+  connection (the local access then belongs to that system), or it is set up
+  without a cloud account (see [Without a cloud account](#without-a-cloud-account-beta)).
 - The **gateway password** from the sticker on the device (dashes and spaces
   are ignored) and the **private password** (the personal password of the
   gateway, 4 to 16 characters, upper and lower case count): the one you set for
@@ -39,8 +39,9 @@ and a read-back as before. German version: [icom-local-access.de.md](icom-local-
   form is saved. The diagnostics show which form fitted
   (`private_password.variant`: `exact` or `trimmed`).
 - The address of the gateway in your home network (an IP address or host
-  name). A fixed address (a reservation in the router) saves you from setting
-  it up again.
+  name), or none: then the gateway is searched (see
+  [Finding the gateway](#finding-the-gateway)). A fixed address (a reservation
+  in the router) saves you from setting it up again.
 
 ## Set up
 
@@ -90,7 +91,8 @@ modulation, flame, pressure, supply and return temperature, energy and operating
 counters. The circuits (heating circuits, hot water circuits, heat sources) come
 from the directories of the gateway. A path the gateway does not offer is
 asked again after a week. The local access creates no entity of its own, and
-it reads no faults, schedules, holiday settings or recordings in this version.
+it reads no schedules, holiday settings or recordings in this version. It also
+reads the gateway's fault list (see [Faults](#faults)).
 
 A value read locally replaces the cloud value only when its type and unit
 agree with the cloud's, and only for readings the pair catalog lists.
@@ -134,14 +136,77 @@ therefore:
   or unverified. A firmware update therefore never stops the access. The
   diagnostics show the last such check (`identity_check`); an unverified
   access checks no ID at all;
-- makes no request while no cloud connection supplies the system any more (for
-  example after the cloud connection was removed), and goes on by itself when
-  one does again;
+- makes no request while neither a cloud connection supplies the system nor
+  the system is shown from its local readings, and goes on by itself when one
+  does again;
 - checks the gateway ID again every hour and after every pause.
 
 If the gateway stops answering altogether, switch the access off under
 **Connections**, interrupt the gateway's power for a moment and switch the
 access on again.
+
+## Without a cloud account (beta)
+
+Beta: expected to work, not yet tested on a real gateway. When adding the
+integration, choose **Local access only**, then **iCom gateway**, and enter the
+gateway's address (or leave it empty to search, see below), its **gateway ID**
+from the sticker and both passwords. No cloud account is used, and nothing is
+asked of the cloud. The gateway is recognised by its answers alone: they must
+decrypt with both passwords. If the gateway reports a usable ID of its own, it
+must be the entered one, otherwise nothing is saved; if it reports none, the
+entered ID is kept (`identity_method: entered` in the diagnostics). A gateway
+that is set up already is not added a second time.
+
+The system is then shown from its local readings, like a K40 system set up
+locally: the readings of the pair catalog under the same entity IDs the cloud
+would use, and the faults from the gateway's own list. In this version it
+cannot be controlled from Home Assistant. If the cloud connection of a system
+with an iCom access is removed, the system stays in the same way.
+
+## Writing (beta, off by default)
+
+Beta: expected to work, not yet tested on a real gateway. Under
+**Connections**, open the iCom access and choose **Local writing (beta)**:
+
+- **Off** (default): every change goes through the cloud, as before.
+- **Only while the cloud cannot be used**: the local access takes over while
+  the cloud is paused, needs a new sign-in or does not answer.
+- **Always local**: every change goes through the local access, also with a
+  working cloud.
+
+A local change is read from the gateway right before, checked against what the
+gateway reports for it (writable, options, limits), sent once over the home
+network and only reported as done when a later reading shows the new value. A
+refusal of the gateway is shown as a refusal; an answer that does not arrive is
+decided by reading, never by sending again. While the access is paused, not
+recognised yet or waiting for new passwords, a change is refused at once
+without a request. One change never takes both ways: if the local way fails,
+nothing is sent through the cloud. Holiday periods and time programs still go
+through the cloud; the gateway's own settings (passwords, firmware, network,
+clock) are never written through the local access. The diagnostics count the
+local writes (sent, confirmed, not confirmed, refused), never a value.
+
+## Finding the gateway
+
+Beta: expected to work, not yet tested on a real gateway. If you leave the
+address empty in the setup, the integration looks for the gateway in the home
+network: every device that announces a web interface (mDNS) gets one request
+without any data, and only a device whose answer decrypts with both passwords
+counts. One match is used; several are listed so you can enter the right one.
+While a running access is paused because its gateway does not answer, the same
+search runs (at most eight checks in ten minutes, each address at most once in
+five minutes). If the gateway answers at another address, a repair note offers
+it; the address is saved only after you confirm it and the gateway is checked
+there once more. The note disappears when the gateway answers at its address
+again. A fixed address (a reservation in the router) is still recommended.
+
+## Faults
+
+Beta: expected to work, not yet tested on a real gateway. The local access also
+reads the gateway's fault list and feeds it into the same fault tracking as the
+cloud: the same fault from both is one fault, an entry marked as history stays
+history, and while the cloud is unavailable the faults follow the local list.
+An empty local list alone never ends a fault the cloud still reports.
 
 ## Privacy and security
 
@@ -155,7 +220,8 @@ access on again.
   vendor's, not mine.
 - The diagnostics of the integration name counts, ages and fixed codes. They
   never contain a password, a key, an address or a gateway ID or serial number.
-- The access is read-only. It never changes anything on the gateway.
+- The access writes only when you switch local writing on, and never the
+  gateway's own settings (passwords, firmware, network, clock).
 
 ## What the dialog and the status say
 
@@ -167,6 +233,9 @@ access on again.
 | The gateway is busy | It answered with an overload message; try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
+| Another gateway ID than the one entered | Setup without a cloud account: the gateway at this address reports a usable ID of its own that is not the entered one. Check the gateway ID and the address. |
+| No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
+| More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
 
 ## Reporting
 
@@ -182,6 +251,6 @@ long the gateway runs without a hang.
 
 ## Not included
 
-Writing through the local access, systems without a cloud connection, faults
-and schedules from the local access, the gateway's cloud (XMPP) connection and
-gateways without a local interface.
+Controls of a system without a cloud account, schedules, holiday settings and
+recordings from the local access, setting the private password, the gateway's
+cloud (XMPP) connection and gateways without a local interface.
