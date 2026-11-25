@@ -20,7 +20,6 @@
       },
       "auth": {
         "title": "Logga in med SingleKey ID",
-        "description": "SingleKey ID är samma inloggning som din Bosch- eller Buderus-app använder. Använd samma e-postadress eller mobilnummer och lösenord. Du behöver inget nytt konto, och du anger **inte** ditt lösenord i Home Assistant.\n\n1. Låt den här dialogrutan vara öppen och öppna [SingleKey ID]({authorization_url}) i en ny Chrome-flik. Använd alltid den här nyss skapade länken.\n2. Tryck på `F12` där och öppna **Console** i utvecklarverktygen.\n3. Logga in med de SingleKey ID-uppgifter som din värmeapp använder.\n4. Efter inloggningen kan ett nätverksfelmeddelande visas. Det betyder då normalt bara att Chrome inte kunde öppna appadressen `{redirect_scheme}://`. Om SingleKey ID visar en sida som aviserar en omdirigering och ingenting händer väljer du länken eller knappen på sidan.\n5. Hitta det röda meddelandet **Failed to launch** eller **Connecting to** i konsolen. Högerklicka på den blå adressen `{redirect_scheme}://` i meddelandet och välj **Copy link address**.\n6. Gå tillbaka till den här dialogrutan, klistra in hela adressen nedan och välj **OK**. Fältet kan visa punkter av säkerhetsskäl.\n\nAnvänd adressen från just det här inloggningsförsöket och kopiera inte bara parametern `code`. Den fullständiga adressen innehåller en kortlivad engångskod. Dela den aldrig i ett ärende, en chatt, en skärmbild eller en logg.",
         "data": {
           "redirect_url": "Fullständig omdirigeringsadress"
         }
@@ -154,7 +153,6 @@
       "auth_restart": "Det här inloggningsförsöket kan inte längre användas. Öppna den nya SingleKey ID-länken som visas ovan och logga in igen.",
       "cannot_connect": "Molnåtkomsten kan inte nås. Kontrollera internetanslutningen, vänta en stund och försök igen.",
       "invalid_auth": "SingleKey ID avvisade auktoriseringen eller lät den gå ut. Använd den nya SingleKey ID-länken som visas ovan och upprepa inloggningen.",
-      "invalid_redirect": "Home Assistant kunde inte använda den här adressen. Kopiera hela appadressen från meddelandet “Failed to launch” i Chromes konsol. Den måste börja med det schema som visas ovan och tillhöra det aktuella inloggningsförsöket.",
       "singlekey_page": "Det här är adressen till SingleKey ID-sidan, inte appadressen. Om sidan säger att du omdirigeras och ingenting händer väljer du sidans länk eller knapp. Kopiera sedan `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** i Chromes konsol.",
       "gateway_changed": "Gatewaylistan ändrades medan den här dialogrutan var öppen. Stäng dialogrutan och öppna Konfigurera om igen.",
       "select_gateway": "Välj minst en enhet i listan innan du fortsätter.",
@@ -632,7 +630,6 @@
       },
       "cloud_auth": {
         "title": "Logga in med SingleKey ID",
-        "description": "SingleKey ID är samma inloggning som din Bosch- eller Buderus-app använder. Använd samma e-postadress eller mobilnummer och lösenord. Du behöver inget nytt konto, och du anger **inte** ditt lösenord i Home Assistant.\n\n1. Låt den här dialogrutan vara öppen och öppna [SingleKey ID]({authorization_url}) i en ny Chrome-flik. Använd alltid den här nyss skapade länken.\n2. Tryck på `F12` där och öppna **Console** i utvecklarverktygen.\n3. Logga in med de SingleKey ID-uppgifter som din värmeapp använder.\n4. Efter inloggningen kan ett nätverksfelmeddelande visas. Det betyder då normalt bara att Chrome inte kunde öppna appadressen `{redirect_scheme}://`. Om SingleKey ID visar en sida som aviserar en omdirigering och ingenting händer väljer du länken eller knappen på sidan.\n5. Hitta det röda meddelandet **Failed to launch** eller **Connecting to** i konsolen. Högerklicka på den blå adressen `{redirect_scheme}://` i meddelandet och välj **Copy link address**.\n6. Gå tillbaka till den här dialogrutan, klistra in hela adressen nedan och välj **OK**. Fältet kan visa punkter av säkerhetsskäl.\n\nAnvänd adressen från just det här inloggningsförsöket och kopiera inte bara parametern `code`. Den fullständiga adressen innehåller en kortlivad engångskod. Dela den aldrig i ett ärende, en chatt, en skärmbild eller en logg.",
         "data": {
           "redirect_url": "Fullständig omdirigeringsadress"
         }
@@ -1108,7 +1105,6 @@
       "cloud_rate_limited": "Molnet har begärt en paus. Vänta innan du försöker igen.",
       "invalid_auth": "SingleKey ID avvisade auktoriseringen eller lät den gå ut. Använd den nya SingleKey ID-länken som visas ovan och upprepa inloggningen.",
       "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten: aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort molnåtkomsten och anslut den igen.",
-      "invalid_redirect": "Home Assistant kunde inte använda den här adressen. Kopiera hela appadressen från meddelandet ‘Failed to launch’ i Chromes konsol. Den måste börja med det schema som visas ovan och tillhöra det aktuella inloggningsförsöket.",
       "singlekey_page": "Det här är adressen till SingleKey ID-sidan, inte appadressen. Om sidan säger att du omdirigeras och ingenting händer väljer du sidans länk eller knapp. Kopiera sedan `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** i Chromes konsol.",
       "cannot_connect": "Molnåtkomsten kan inte nås. Kontrollera internetanslutningen, vänta en stund och försök igen.",
       "select_gateway": "Välj minst en enhet i listan innan du fortsätter.",

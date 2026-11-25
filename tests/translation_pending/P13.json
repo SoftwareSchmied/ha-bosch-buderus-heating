@@ -1,6 +1,10 @@
 {
   "package": "P13",
   "keys": [
+    "config.step.auth.description",
+    "config.error.invalid_redirect",
+    "options.step.cloud_auth.description",
+    "options.error.invalid_redirect",
     "exceptions.gateway_clock_no_target.message",
     "exceptions.gateway_clock_not_supported.message",
     "exceptions.gateway_clock_not_writable.message",

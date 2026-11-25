@@ -20,7 +20,6 @@
       },
       "auth": {
         "title": "Prijava putem SingleKey ID",
-        "description": "SingleKey ID je ista prijava koju koristi vaša aplikacija Bosch ili Buderus. Upotrijebite istu adresu e-pošte ili broj mobitela i istu lozinku. Ne trebate novi račun, a lozinku **ne** unosite u Home Assistant.\n\n1. Ostavite ovaj dijalog otvorenim i otvorite [SingleKey ID]({authorization_url}) u novoj kartici preglednika Chrome. Uvijek upotrijebite ovu novo generiranu poveznicu.\n2. Ondje pritisnite `F12` i u razvojnim alatima otvorite **Console**.\n3. Prijavite se podacima za SingleKey ID koje koristi vaša aplikacija za grijanje.\n4. Nakon prijave može se pojaviti poruka o problemu s mrežom. U tom slučaju obično samo znači da Chrome nije mogao otvoriti adresu aplikacije `{redirect_scheme}://`. Ako SingleKey ID prikaže stranicu koja najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite poveznicu ili gumb na toj stranici.\n5. U konzoli pronađite crvenu poruku **Failed to launch** ili **Connecting to**. Desnom tipkom miša kliknite plavu adresu `{redirect_scheme}://` u toj poruci i odaberite **Copy link address**.\n6. Vratite se u ovaj dijalog, zalijepite cijelu adresu u nastavku i odaberite **OK**. Polje iz sigurnosnih razloga može prikazivati točkice.\n\nUpotrijebite adresu iz ovog točnog pokušaja prijave i ne kopirajte samo parametar `code`. Cijela adresa sadrži kratkotrajni jednokratni kôd. Nikada ga ne dijelite u prijavi problema, razgovoru, snimci zaslona ili zapisniku.",
         "data": {
           "redirect_url": "Cijela adresa preusmjeravanja"
         }
@@ -154,7 +153,6 @@
       "auth_restart": "Ovaj pokušaj prijave više se ne može koristiti. Otvorite novu poveznicu SingleKey ID prikazanu iznad i prijavite se ponovno.",
       "cannot_connect": "Pristup putem oblaka nije dostupan. Provjerite internetsku vezu, pričekajte trenutak i pokušajte ponovno.",
       "invalid_auth": "SingleKey ID je odbio ili poništio ovlaštenje. Upotrijebite novu poveznicu SingleKey ID prikazanu iznad i ponovite prijavu.",
-      "invalid_redirect": "Home Assistant nije mogao koristiti ovu adresu. Kopirajte cijelu adresu aplikacije iz poruke ‘Failed to launch’ u konzoli preglednika Chrome. Mora započinjati shemom prikazanom iznad i pripadati trenutnom pokušaju prijave.",
       "singlekey_page": "Ovo je adresa stranice SingleKey ID, a ne adresa aplikacije. Ako ta stranica najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb. Zatim u konzoli preglednika Chrome kopirajte adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch**.",
       "gateway_changed": "Popis pristupnika promijenio se dok je ovaj dijalog bio otvoren. Zatvorite dijalog i ponovno otvorite Ponovnu konfiguraciju.",
       "select_gateway": "Prije nastavka odaberite barem jedan uređaj s popisa.",
@@ -632,7 +630,6 @@
       },
       "cloud_auth": {
         "title": "Prijava putem SingleKey ID",
-        "description": "SingleKey ID je ista prijava koju koristi vaša aplikacija Bosch ili Buderus. Upotrijebite istu adresu e-pošte ili broj mobitela i istu lozinku. Ne trebate novi račun, a lozinku **ne** unosite u Home Assistant.\n\n1. Ostavite ovaj dijalog otvorenim i otvorite [SingleKey ID]({authorization_url}) u novoj kartici preglednika Chrome. Uvijek upotrijebite ovu novo generiranu poveznicu.\n2. Ondje pritisnite `F12` i u razvojnim alatima otvorite **Console**.\n3. Prijavite se podacima za SingleKey ID koje koristi vaša aplikacija za grijanje.\n4. Nakon prijave može se pojaviti poruka o problemu s mrežom. U tom slučaju obično samo znači da Chrome nije mogao otvoriti adresu aplikacije `{redirect_scheme}://`. Ako SingleKey ID prikaže stranicu koja najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite poveznicu ili gumb na toj stranici.\n5. U konzoli pronađite crvenu poruku **Failed to launch** ili **Connecting to**. Desnom tipkom miša kliknite plavu adresu `{redirect_scheme}://` u toj poruci i odaberite **Copy link address**.\n6. Vratite se u ovaj dijalog, zalijepite cijelu adresu u nastavku i odaberite **OK**. Polje iz sigurnosnih razloga može prikazivati točkice.\n\nUpotrijebite adresu iz ovog točnog pokušaja prijave i ne kopirajte samo parametar `code`. Cijela adresa sadrži kratkotrajni jednokratni kôd. Nikada ga ne dijelite u prijavi problema, razgovoru, snimci zaslona ili zapisniku.",
         "data": {
           "redirect_url": "Cijela adresa preusmjeravanja"
         }
@@ -1108,7 +1105,6 @@
       "cloud_rate_limited": "Oblak je zatražio stanku. Pričekajte prije ponovnog pokušaja.",
       "invalid_auth": "SingleKey ID je odbio ili poništio ovlaštenje. Upotrijebite novu poveznicu SingleKey ID prikazanu iznad i ponovite prijavu.",
       "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka: uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije ostao, uklonite pristup putem oblaka i ponovno ga povežite.",
-      "invalid_redirect": "Home Assistant nije mogao koristiti ovu adresu. Kopirajte cijelu adresu aplikacije iz poruke ‘Failed to launch’ u konzoli preglednika Chrome. Mora započinjati shemom prikazanom iznad i pripadati trenutnom pokušaju prijave.",
       "singlekey_page": "Ovo je adresa stranice SingleKey ID, a ne adresa aplikacije. Ako ta stranica najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb. Zatim u konzoli preglednika Chrome kopirajte adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch**.",
       "cannot_connect": "Pristup putem oblaka nije dostupan. Provjerite internetsku vezu, pričekajte trenutak i pokušajte ponovno.",
       "select_gateway": "Prije nastavka odaberite barem jedan uređaj s popisa.",

@@ -20,7 +20,6 @@
       },
       "auth": {
         "title": "Zaloguj się za pomocą SingleKey ID",
-        "description": "SingleKey ID to to samo logowanie, którego używa Twoja aplikacja Bosch lub Buderus. Użyj tego samego adresu e-mail lub numeru telefonu i tego samego hasła. Nie potrzebujesz nowego konta i **nie** wpisujesz hasła w Home Assistant.\n\n1. Pozostaw to okno otwarte i otwórz [SingleKey ID]({authorization_url}) w nowej karcie Chrome. Zawsze używaj tego świeżo wygenerowanego linku.\n2. Naciśnij tam `F12` i otwórz **Console** w narzędziach deweloperskich.\n3. Zaloguj się danymi SingleKey ID używanymi w aplikacji grzewczej.\n4. Po zalogowaniu może pojawić się komunikat o problemie z siecią. W takim przypadku zwykle oznacza to tylko, że Chrome nie mógł otworzyć adresu aplikacji `{redirect_scheme}://`. Jeśli SingleKey ID pokaże stronę zapowiadającą przekierowanie i nic się nie dzieje, wybierz link lub przycisk na tej stronie.\n5. Znajdź w konsoli czerwony komunikat **Failed to launch** lub **Connecting to**. Kliknij prawym przyciskiem myszy niebieski adres `{redirect_scheme}://` w tym komunikacie i wybierz **Copy link address**.\n6. Wróć do tego okna, wklej poniżej cały adres i wybierz **OK**. Ze względów bezpieczeństwa pole może wyświetlać kropki.\n\nUżyj adresu z tej właśnie próby logowania i nie kopiuj samego parametru `code`. Pełny adres zawiera krótkotrwały kod jednorazowy. Nigdy nie udostępniaj go w zgłoszeniu, na czacie, w zrzucie ekranu ani w logu.",
         "data": {
           "redirect_url": "Pełny adres przekierowania"
         }
@@ -154,7 +153,6 @@
       "auth_restart": "Tej próby logowania nie można już użyć. Otwórz nowy link SingleKey ID wyświetlony powyżej i zaloguj się ponownie.",
       "cannot_connect": "Dostęp przez chmurę jest nieosiągalny. Sprawdź połączenie z internetem, zaczekaj chwilę i spróbuj ponownie.",
       "invalid_auth": "SingleKey ID odrzucił autoryzację lub jej ważność wygasła. Użyj nowego linku SingleKey ID wyświetlonego powyżej i powtórz logowanie.",
-      "invalid_redirect": "Home Assistant nie mógł użyć tego adresu. Skopiuj pełny adres aplikacji z komunikatu ‘Failed to launch’ w konsoli Chrome. Musi zaczynać się od schematu wyświetlonego powyżej i należeć do bieżącej próby logowania.",
       "singlekey_page": "To jest adres strony SingleKey ID, a nie adres aplikacji. Jeśli ta strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk. Następnie skopiuj w konsoli Chrome adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch**.",
       "gateway_changed": "Lista bramek zmieniła się, gdy to okno było otwarte. Zamknij okno i ponownie otwórz opcję Skonfiguruj ponownie.",
       "select_gateway": "Przed kontynuowaniem wybierz z listy co najmniej jedno urządzenie.",
@@ -632,7 +630,6 @@
       },
       "cloud_auth": {
         "title": "Zaloguj się za pomocą SingleKey ID",
-        "description": "SingleKey ID to to samo logowanie, którego używa Twoja aplikacja Bosch lub Buderus. Użyj tego samego adresu e-mail lub numeru telefonu i tego samego hasła. Nie potrzebujesz nowego konta i **nie** wpisujesz hasła w Home Assistant.\n\n1. Pozostaw to okno otwarte i otwórz [SingleKey ID]({authorization_url}) w nowej karcie Chrome. Zawsze używaj tego świeżo wygenerowanego linku.\n2. Naciśnij tam `F12` i otwórz **Console** w narzędziach deweloperskich.\n3. Zaloguj się danymi SingleKey ID używanymi w aplikacji grzewczej.\n4. Po zalogowaniu może pojawić się komunikat o problemie z siecią. W takim przypadku zwykle oznacza to tylko, że Chrome nie mógł otworzyć adresu aplikacji `{redirect_scheme}://`. Jeśli SingleKey ID pokaże stronę zapowiadającą przekierowanie i nic się nie dzieje, wybierz link lub przycisk na tej stronie.\n5. Znajdź w konsoli czerwony komunikat **Failed to launch** lub **Connecting to**. Kliknij prawym przyciskiem myszy niebieski adres `{redirect_scheme}://` w tym komunikacie i wybierz **Copy link address**.\n6. Wróć do tego okna, wklej poniżej cały adres i wybierz **OK**. Ze względów bezpieczeństwa pole może wyświetlać kropki.\n\nUżyj adresu z tej właśnie próby logowania i nie kopiuj samego parametru `code`. Pełny adres zawiera krótkotrwały kod jednorazowy. Nigdy nie udostępniaj go w zgłoszeniu, na czacie, w zrzucie ekranu ani w logu.",
         "data": {
           "redirect_url": "Pełny adres przekierowania"
         }
@@ -1108,7 +1105,6 @@
       "cloud_rate_limited": "Chmura zażądała przerwy. Zaczekaj przed ponowną próbą.",
       "invalid_auth": "SingleKey ID odrzucił autoryzację lub jej ważność wygasła. Użyj nowego linku SingleKey ID wyświetlonego powyżej i powtórz logowanie.",
       "reauth_targets_missing": "To logowanie nie znalazło żadnej z włączonych instalacji i żadnego z włączonych urządzeń. Poprzednie dane logowania zostają zachowane. Sprawdź, czy zalogowałeś się na to samo konto co wcześniej. Jeśli instalacje zostały usunięte z konta, otwórz Konfiguruj → Połączenia → dostęp przez chmurę: włącz w sekcji **Używaj dla instalacji i urządzeń** instalację, która nadal jest na koncie, albo wyłącz usunięte i usuń je opcją **Zapomnij odznaczone instalacje**. Jeśli żadna nie pozostała, usuń dostęp przez chmurę i połącz go ponownie.",
-      "invalid_redirect": "Home Assistant nie mógł użyć tego adresu. Skopiuj pełny adres aplikacji z komunikatu ‘Failed to launch’ w konsoli Chrome. Musi zaczynać się od schematu wyświetlonego powyżej i należeć do bieżącej próby logowania.",
       "singlekey_page": "To jest adres strony SingleKey ID, a nie adres aplikacji. Jeśli ta strona zapowiada przekierowanie i nic się nie dzieje, wybierz jej link lub przycisk. Następnie skopiuj w konsoli Chrome adres `{redirect_scheme}://` z czerwonego komunikatu **Failed to launch**.",
       "cannot_connect": "Dostęp przez chmurę jest nieosiągalny. Sprawdź połączenie z internetem, zaczekaj chwilę i spróbuj ponownie.",
       "select_gateway": "Przed kontynuowaniem wybierz z listy co najmniej jedno urządzenie.",

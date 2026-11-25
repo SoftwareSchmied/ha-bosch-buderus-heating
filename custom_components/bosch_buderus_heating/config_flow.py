@@ -43,7 +43,7 @@ from homeassistant.util import dt as dt_util
 from .auth_lifecycle import clear_answer_lost_issue, entry_auth
 from .bacon import flow as bacon_flow
 from .bacon.models import CONF_BACON_ACCOUNT, CONF_BACON_IDS, BaconError
-from .cloud_auth_flow import CloudAuthorizationFlow
+from .cloud_auth_flow import CloudAuthorizationFlow, async_setup_sign_in_sketches
 from .cloud_configuration import (
     CLAIM_ABORTS,
     CloudDiscovery,
@@ -346,6 +346,8 @@ class BoschBuderusConfigFlow(
             )
         if user_input is not None:
             self._brand = Brand(user_input[CONF_BRAND])
+            # P13.2: a first setup runs before the integration started.
+            await async_setup_sign_in_sketches(self.hass)
             return self._start_authorization()
         return self.async_show_form(step_id="cloud", data_schema=BRAND_SCHEMA)
 
