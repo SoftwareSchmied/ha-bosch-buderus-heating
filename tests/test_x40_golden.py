@@ -656,6 +656,22 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The water heater changes the active comfort level.",
     ),
+    # P08.5: only an entry hmN of activeModes names an active holiday; the
+    # synthetic text of this fixture is unknown, and its holiday list (no
+    # holiday) decides.
+    GoldenException(
+        "P08.5",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "changed_state",
+                r"gateway-one:holiday_active",
+                before="on",
+                after="off",
+            ),
+        ),
+        "An unknown active holiday entry is no longer taken as on.",
+    ),
     # P09.2 (U-22 a): the K40 (60 to 2880 minutes) sets the extra hot water
     # duration in full hours; only the step changes, its limits stay.
     GoldenException(

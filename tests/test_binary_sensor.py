@@ -222,7 +222,7 @@ async def test_platform_adds_read_only_holiday_status(hass: HomeAssistant) -> No
     )
     active = Resource(
         path=HOLIDAY_ACTIVE_MODES_PATH,
-        values=({"mode": "eco"},),
+        values=("hm1",),
     )
     coordinator = _binary_sensor(
         hass, Resource(path="/system/awayMode/enabled", value=False, has_value=True)

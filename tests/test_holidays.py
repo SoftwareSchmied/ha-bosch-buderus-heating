@@ -127,6 +127,27 @@ def test_active_modes_is_authoritative_and_schedule_is_fallback() -> None:
         fallback_timezone=UTC,
         now=now,
     )
+    named = parse_holiday_state(
+        {
+            HOLIDAY_ACTIVE_MODES_PATH: Resource(
+                path=HOLIDAY_ACTIVE_MODES_PATH,
+                values=("hm1",),
+            )
+        },
+        fallback_timezone=UTC,
+        now=now,
+    )
+    unknown_with_schedule = parse_holiday_state(
+        {
+            period.path: period,
+            HOLIDAY_ACTIVE_MODES_PATH: Resource(
+                path=HOLIDAY_ACTIVE_MODES_PATH,
+                values=({"mode": "eco"},),
+            ),
+        },
+        fallback_timezone=UTC,
+        now=now,
+    )
     activated_fallback = parse_holiday_state(
         {
             HOLIDAY_ACTIVATED_PATH: Resource(
@@ -141,7 +162,11 @@ def test_active_modes_is_authoritative_and_schedule_is_fallback() -> None:
 
     assert fallback.active is True
     assert inactive.active is False
-    assert active.active is True
+    # P08.5: an object without known keys is unknown, never on; the
+    # holidays decide where they are known.
+    assert active.active is None
+    assert unknown_with_schedule.active is True
+    assert named.active is True
     assert activated_fallback.active is True
 
 
@@ -222,14 +247,26 @@ def test_explicit_utc_offset_is_used_for_naive_period_values() -> None:
         (1.0, True),
         ("inactive", False),
         ("active", True),
-        ("eco", True),
+        # P08.5: only an entry hmN names an active holiday.
+        ("eco", None),
         ("not-supported", None),
         ([], False),
         ([False, True], True),
         ({"enabled": False}, False),
         ({"modes": []}, False),
-        ({"vendor": "value"}, True),
+        ({"vendor": "value"}, None),
         (None, None),
+        ("hm1", True),
+        (" HM12 ", True),
+        ("hm0", None),
+        ("hm1234", None),
+        ("", False),
+        ([""], False),
+        (["", "hm1"], True),
+        (["foo", "hm3"], True),
+        (["eco"], None),
+        (["off"], False),
+        ({"activeModes": ["hm2"]}, True),
     ],
 )
 def test_active_mode_payload_variants(payload, expected: bool | None) -> None:
@@ -242,6 +279,45 @@ def test_active_mode_payload_variants(payload, expected: bool | None) -> None:
     state = parse_holiday_state({resource.path: resource})
 
     assert state.active is expected
+
+
+@pytest.mark.parametrize(
+    ("entries", "running", "expected"),
+    [
+        (["hm2"], False, True),
+        ([""], True, False),
+        (["eco"], False, None),
+        (["eco"], True, True),
+    ],
+)
+def test_an_unknown_active_entry_falls_back_to_the_holidays(
+    entries, running: bool, expected: bool | None
+) -> None:
+    """P08.5: without an entry hmN, a holiday running now decides; an
+    explicit empty entry means none is active."""
+    now = datetime(2026, 8, 22, 12, tzinfo=UTC)
+    resources = {
+        HOLIDAY_ACTIVE_MODES_PATH: Resource(
+            path=HOLIDAY_ACTIVE_MODES_PATH,
+            values=tuple(entries),
+            has_values=True,
+        )
+    }
+    if running:
+        resources[HOLIDAY_LIST_PATH] = Resource(
+            path=HOLIDAY_LIST_PATH,
+            value=[{"id": 1, "startDate": "2026-08-20", "endDate": "2026-08-25"}],
+            has_value=True,
+        )
+    state = parse_holiday_state(resources, fallback_timezone=UTC, now=now)
+    assert state.active is expected
+
+
+def test_other_holiday_flags_keep_their_reading() -> None:
+    # Only activeModes lists holidays; activated and enabled stay as before.
+    for path in (HOLIDAY_ACTIVATED_PATH, "/holidayMode/enabled"):
+        resource = Resource(path=path, value="eco", has_value=True)
+        assert parse_holiday_state({path: resource}).active is True
 
 
 def test_malformed_and_out_of_range_periods_are_bounded() -> None:

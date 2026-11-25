@@ -107,6 +107,8 @@ _FALSE_TOKENS = frozenset(
 )
 _TRUE_TOKENS = frozenset({"1", "active", "enabled", "on", "running", "true"})
 _UNKNOWN_TOKENS = frozenset({"notavailable", "notsupported", "unknown"})
+# P08.5: an entry of /holidayMode/activeModes naming an active holiday.
+_HOLIDAY_ID_ENTRY = re.compile(r"hm[1-9][0-9]{0,2}", re.IGNORECASE)
 
 
 @dataclass(frozen=True, slots=True)
@@ -255,7 +257,12 @@ def parse_holiday_state(
                 HOLIDAY_ENABLED_PATH,
             )
             if (resource := resources.get(path)) is not None
-            if (active_value := _active_modes_value(resource)) is not None
+            if (
+                active_value := _active_modes_value(
+                    resource, holiday_ids=path == HOLIDAY_ACTIVE_MODES_PATH
+                )
+            )
+            is not None
         ),
         None,
     )
@@ -1096,46 +1103,62 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
     return parsed, date_only
 
 
-def _active_modes_value(resource: Resource) -> bool | None:
+def _active_modes_value(
+    resource: Resource, *, holiday_ids: bool = False
+) -> bool | None:
+    """Whether a holiday is active; ``holiday_ids`` for ``activeModes``.
+
+    P08.5: ``activeModes`` lists the active holidays as ``hmN`` (holiday N).
+    There an entry of that form is active, an empty text or list or a known
+    off value is not, and anything else alone is unknown, never on.
+    """
     payloads = tuple(_resource_payloads(resource))
     if not payloads:
         # A successfully returned activeModes resource without entries is an
         # explicit empty active-mode list.
         return False
-    results = tuple(_active_payload_value(payload) for payload in payloads)
+    results = tuple(
+        _active_payload_value(payload, holiday_ids=holiday_ids) for payload in payloads
+    )
     known = tuple(result for result in results if result is not None)
     return any(known) if known else None
 
 
-def _active_payload_value(value: JsonValue) -> bool | None:
+def _active_payload_value(
+    value: JsonValue, *, holiday_ids: bool = False
+) -> bool | None:
     if isinstance(value, bool):
         return value
     if isinstance(value, int | float) and not isinstance(value, bool):
         return value != 0
     if isinstance(value, str):
+        if holiday_ids and _HOLIDAY_ID_ENTRY.fullmatch(value.strip()):
+            return True
         token = re.sub(r"[\s_-]+", "", value.strip().casefold())
         if token in _FALSE_TOKENS or not token:
             return False
         if token in _TRUE_TOKENS:
             return True
-        if token in _UNKNOWN_TOKENS:
+        if token in _UNKNOWN_TOKENS or holiday_ids:
             return None
         return True
     if isinstance(value, list):
         if not value:
             return False
-        results = tuple(_active_payload_value(item) for item in value)
+        results = tuple(
+            _active_payload_value(item, holiday_ids=holiday_ids) for item in value
+        )
         known = tuple(result for result in results if result is not None)
-        return any(known) if known else True
+        return any(known) if known else (None if holiday_ids else True)
     if isinstance(value, dict):
         normalized = {_normalize_key(key): item for key, item in value.items()}
         for key in ("active", "enabled", "isactive"):
             if key in normalized:
-                return _active_payload_value(normalized[key])
+                return _active_payload_value(normalized[key], holiday_ids=holiday_ids)
         for key in ("activemodes", "items", "modes", "values"):
             if key in normalized:
-                return _active_payload_value(normalized[key])
-        return bool(value)
+                return _active_payload_value(normalized[key], holiday_ids=holiday_ids)
+        return None if holiday_ids else bool(value)
     return None
 
 
