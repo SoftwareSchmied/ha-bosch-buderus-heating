@@ -238,6 +238,13 @@ class NumberWritePolicy:
     resource_types: frozenset[str] = frozenset({"floatValue"})
     # As ``EnumWritePolicy.read_back_delays``.
     read_back_delays: tuple[float, ...] | None = None
+    # P10.3: an off command of the control of ``command_of`` (the policy the
+    # path assesses to): it writes only this value, past the limits, the
+    # grid and the floor, and only while its ``value_check`` allows it (an
+    # iCom heating circuit without the mode "off" is switched off with the
+    # setpoint 0). The control itself never writes it.
+    off_value: float | None = None
+    command_of: NumberWritePolicy | None = None
 
 
 type WritePolicy = EnumWritePolicy | NumberWritePolicy
