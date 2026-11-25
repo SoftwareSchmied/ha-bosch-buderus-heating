@@ -448,6 +448,24 @@ class ConfigurationManagement:
         section(options, "connections")[edit.connection_id]["local_interval"] = seconds
         return self._save(data, options)
 
+    def set_local_writes(
+        self, edit: ConnectionEdit, mode: str
+    ) -> ConfigurationSnapshot:
+        """P16.2: the way of the writes of an iCom access (beta, off by default)."""
+        from .icom_write import LOCAL_WRITE_MODES, LOCAL_WRITES_KEY
+
+        before = self._checked(edit)
+        connection = before.connections[edit.connection_id]
+        if connection.kind != LOCAL_KIND or not is_icom_connection(
+            connection.to_data()
+        ):
+            raise ConfigurationError("unsupported_connection")
+        if mode not in LOCAL_WRITE_MODES:
+            raise ConfigurationError("invalid_local_writes")
+        data, options = before.to_data(), before.to_options()
+        section(options, "connections")[edit.connection_id][LOCAL_WRITES_KEY] = mode
+        return self._save(data, options)
+
     @callback
     def set_local_address(
         self, edit: ConnectionEdit, host: str

@@ -639,6 +639,7 @@
           "local_polling": "Lokale Abfragehäufigkeit und Status",
           "local_values": "Lokale Werte für vorhandene Entitäten",
           "icom_setup": "iCom-Zugangsdaten ändern",
+          "p16_icom_write": "Lokales Schreiben (Beta)",
           "back": "← Zurück"
         }
       },
@@ -809,6 +810,16 @@
         "description": "Bestätigte Ressourcen: {known}, aktuell verfügbar: {available}. Das Intervall ist das Ziel für Livewerte; langsamere Werte werden seltener gelesen. Die genauen Abstände beschreibt die Dokumentation.",
         "data": {
           "interval": "Zielintervall für Livewerte"
+        }
+      },
+      "p16_icom_write": {
+        "title": "Lokales Schreiben (Beta)",
+        "description": "Beta: erwartet, an keinem echten Gateway getestet. Ist es eingeschaltet, wird eine Änderung gegen eine frische Lesung des Gateways geprüft, einmal über dein Heimnetz gesendet und erst als erledigt gemeldet, wenn das Gateway den neuen Wert zeigt. Urlaubszeiten, Zeitprogramme und die eigenen Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden so nie geschrieben; Urlaubszeiten und Zeitprogramme gehen weiter über die Cloud. Das Gateway ist langsam und kann nach vielen Anfragen hängen; schalte es wieder aus, wenn es nicht mehr antwortet.",
+        "data": {
+          "mode": "Über den lokalen Zugang schreiben"
+        },
+        "data_description": {
+          "mode": "Aus: Jede Änderung geht über die Cloud. Nur bei Cloud-Ausfall: Der lokale Zugang übernimmt, solange die Cloud pausiert, eine neue Anmeldung braucht oder nicht antwortet. Immer lokal: Jede Änderung geht über den lokalen Zugang, auch bei funktionierender Cloud. Eine Änderung nimmt nie beide Wege."
         }
       },
       "local_values": {
@@ -1114,7 +1125,7 @@
       },
       "icom_access": {
         "title": "Lokaler Zugang zu einem iCom-Gateway",
-        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Schreiben bleibt bei der Cloud. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Schreiben bleibt bei der Cloud, außer du schaltest im Menü dieses Zugangs lokales Schreiben (Beta) ein. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
         "data": {
           "host": "IP-Adresse oder Hostname",
           "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
@@ -1780,6 +1791,9 @@
     "write_refused": {
       "message": "Die Heizungsanlage hat die Änderung abgelehnt. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
     },
+    "p16_local_write_failed": {
+      "message": "Die Änderung wurde nicht gesendet: Der lokale Zugang des Gateways kann gerade nicht schreiben (pausiert, noch nicht erkannt oder wartet auf neue Passwörter). Auch über die Cloud wurde nichts gesendet."
+    },
     "write_refused_precondition": {
       "message": "Die Heizungsanlage hat die Änderung abgelehnt, weil eine Voraussetzung fehlt. Bei der Hybrid-Regelstrategie fehlen meist die Energiepreise; trage sie zuerst in der App ein. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
     },
@@ -2161,6 +2175,13 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Cloud-schonend"
+      }
+    },
+    "p16_local_writes": {
+      "options": {
+        "off": "Aus (nur Cloud)",
+        "cloud_outage": "Nur bei Cloud-Ausfall",
+        "local_only": "Immer lokal"
       }
     },
     "holiday_heating_mode": {

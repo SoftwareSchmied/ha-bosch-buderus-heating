@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
+from .icom_write import LocalWriteUnavailable
 from .platform_scope import DiscoveryLifecycle
 from .pointt import (
     AuthenticationError,
@@ -298,6 +299,9 @@ def refuse_in_hold(coordinator: object) -> None:
     and every control written through ``async_set_control`` call this.
     """
     holding = getattr(coordinator, "cloud_holding", None)
+    local = getattr(coordinator, "writes_locally", None)
+    if callable(local) and local():
+        return  # P16.2: the local way does not wait for the cloud
     if callable(holding) and holding():
         raise cloud_down_error(coordinator) or HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_failed"
@@ -352,6 +356,11 @@ async def async_set_control(
     except TariffOptimisationActive as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=TARIFF_ACTIVE_KEY
+        ) from err
+    except LocalWriteUnavailable as err:
+        # P16.2: the chosen local way cannot be used now; nothing was sent.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key=err.translation_key
         ) from err
     except WriteValidationError as err:
         if (down := cloud_down_error(coordinator)) is not None:

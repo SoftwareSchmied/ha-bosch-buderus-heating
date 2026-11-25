@@ -727,6 +727,8 @@ class BoschBuderusDataUpdateCoordinator(
     startup_age_seconds: int | None = None
     # P49b: a view from local readings alone: never writes, never requests.
     read_only_view: bool = False
+    # P16.2: the way of the last write ("cloud" or "local", diagnostics).
+    last_write_route: str = "cloud"
     # A first discovery may show its partial result (set by managed sources).
     progressive_discovery: bool = False
     # P49b step 7: the brand a local setup read, for a plant without a cloud.
@@ -1493,6 +1495,7 @@ class BoschBuderusDataUpdateCoordinator(
         self,
         expected: tuple[Resource, ...],
         optional: frozenset[str] = frozenset(),
+        local: Any = None,
     ) -> dict[str, Resource]:
         """C35: read every resource a write depends on in one bulk request.
 
@@ -1506,10 +1509,10 @@ class BoschBuderusDataUpdateCoordinator(
         paths = tuple(dict.fromkeys(before.path for before in expected))
         read: dict[str, Resource] = {}
         absent: set[str] = set()
+        results: Iterable[BatchItemResult] = ()
         try:
-            results: Iterable[BatchItemResult] = await self.client.get_resources_bulk(
-                gateway_id, paths
-            )
+            if local is None:
+                results = await self.client.get_resources_bulk(gateway_id, paths)
         except AuthenticationError, RateLimited, SourceStopped:
             raise
         except PointTError:
@@ -1535,7 +1538,8 @@ class BoschBuderusDataUpdateCoordinator(
             if path in read or path in absent:
                 continue
             try:
-                read[path] = await self.client.get_resource(gateway_id, path)
+                # P16.2: on the local way one read after the other.
+                read[path] = await (local or self.client).get_resource(gateway_id, path)
             except ResourceForbidden, ResourceNotFound:
                 if path not in optional:
                     raise
@@ -1629,6 +1633,9 @@ class BoschBuderusDataUpdateCoordinator(
     ) -> Resource:
         sent = False
         self.last_write_put_timed_out = False
+        # P16.2: the local way of an iCom gateway, when the owner chose it now.
+        local = self.local_write_client()
+        self.last_write_route = "local" if local is not None else "cloud"
 
         def on_sent() -> None:
             nonlocal sent
@@ -1645,13 +1652,23 @@ class BoschBuderusDataUpdateCoordinator(
         read_back = policy.read_back_delays or None
         async with self._write_transaction(read_back=read_back) as window:
             now_monotonic = monotonic()
-            if now_monotonic < self._cloud_backoff_until:
+            if local is None and now_monotonic < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now_monotonic)
-            if now_monotonic < self._circuit_open_until:
+            if local is None and now_monotonic < self._circuit_open_until:
                 raise WriteValidationError(
                     "Gateway circuit breaker is active; writing is paused"
                 )
             snapshot = (self.data or {}).get(path)
+            if local is not None:
+                # Without a usable cloud the setting is shown from its local
+                # reading; its limits are read live on the gateway below.
+                shown = self.display_snapshot(path)
+                if (
+                    shown is not None
+                    and shown.available
+                    and shown.freshness is not Freshness.STALE
+                ):
+                    snapshot = shown
             if (
                 snapshot is None
                 or not snapshot.available
@@ -1698,11 +1715,11 @@ class BoschBuderusDataUpdateCoordinator(
             live: dict[str, Resource] = {}
             if reads:
                 try:
-                    live = await self._async_read_write_guards(reads, optional)
+                    live = await self._async_read_write_guards(reads, optional, local)
                 except PointTError as err:
                     # C33: nothing was written. Like any failed read, this
                     # leaves the readings as they are until the next poll.
-                    for before in reads:
+                    for before in reads if local is None else ():
                         self._record_capability(
                             before.path, _pointt_result(err), SnapshotSource.BATCH
                         )
@@ -1755,9 +1772,14 @@ class BoschBuderusDataUpdateCoordinator(
                 extra["context"] = context
             if related:
                 extra["related"] = related
+            service = (
+                self._write_service
+                if local is None
+                else WriteService(local, read_back_schedule=ICOM_READ_BACK_DELAYS)
+            )
             try:
                 if isinstance(policy, EnumWritePolicy) and isinstance(value, str):
-                    result = await self._write_service.async_write_enum(
+                    result = await service.async_write_enum(
                         self.gateway.gateway_id,
                         snapshot.resource,
                         value,
@@ -1770,7 +1792,7 @@ class BoschBuderusDataUpdateCoordinator(
                     and isinstance(value, int | float)
                     and not isinstance(value, bool)
                 ):
-                    result = await self._write_service.async_write_number(
+                    result = await service.async_write_number(
                         self.gateway.gateway_id,
                         snapshot.resource,
                         float(value),
@@ -1793,6 +1815,8 @@ class BoschBuderusDataUpdateCoordinator(
                     # read at the deadline, or a shutdown): nothing changed
                     # on the gateway, so the reading stays as it is.
                     raise
+                if local is not None and isinstance(err, WriteNotConfirmed):
+                    local.not_confirmed()
                 category = self._write_failed(path, err)
                 if contract is not None and sent:
                     if isinstance(err, WriteNotConfirmed | asyncio.CancelledError):
@@ -1844,6 +1868,8 @@ class BoschBuderusDataUpdateCoordinator(
 
             confirmed_at = datetime.now(UTC)
             confirmed = result.resource
+            if local is not None:
+                local.confirmed()
             # P11.6: a change of several writes stops after a timed-out one.
             self.last_write_put_timed_out = bool(
                 getattr(result, "put_timed_out", False)
@@ -3104,6 +3130,18 @@ class BoschBuderusDataUpdateCoordinator(
     def _cloud_source_stopped(self) -> bool:
         """Managed sources report a stopped or replaced cloud source."""
         return False
+
+    def local_write_client(self) -> Any:
+        """P16.2: the local way of the next write, None for the cloud.
+
+        Only a managed source with an iCom access whose owner chose local
+        writing has one.
+        """
+        return None
+
+    def writes_locally(self) -> bool:
+        """P16.2: whether a write now takes the local way."""
+        return self.local_write_client() is not None
 
     def control_status(self) -> tuple[str | None, datetime | None]:
         """Why cloud operation is not possible now, and until when if known.

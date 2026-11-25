@@ -17,6 +17,7 @@ from typing import Any
 from aiohttp import web
 
 from custom_components.bosch_buderus_heating.icom_crypto import (
+    decrypt,
     derive_key,
     encrypt,
     reset_key,
@@ -74,6 +75,16 @@ class SimulatedIcomGateway:
         self.path_raw: dict[str, bytes] = {}
         self.fail_after: int | None = None
         self.headers_seen: list[dict[str, str]] = []
+        # P16.2: the writes the gateway received, in order (method, path,
+        # decoded value), and how it answers them.
+        self.writes: list[tuple[str, str, Any]] = []
+        self.write_status: int | None = None
+        # Answer a write with 204 but leave the value unchanged.
+        self.ignore_writes = False
+        # Apply a write, but never answer it (a timeout on the client).
+        self.hang_writes = False
+        # The order in which reads and writes were handled (method, path).
+        self.handled: list[tuple[str, str]] = []
         self._runner: web.AppRunner | None = None
         self._released = asyncio.Event()
         self.port = 0
@@ -88,9 +99,41 @@ class SimulatedIcomGateway:
     def count(self, path: str) -> int:
         return self.requests.count(path)
 
+    async def _write(self, request: web.Request) -> web.StreamResponse:
+        path = request.path
+        body = await request.read()
+        self.concurrent += 1
+        self.max_concurrent = max(self.max_concurrent, self.concurrent)
+        try:
+            if self.delay:
+                await asyncio.sleep(self.delay)
+            self.handled.append((request.method, path))
+            try:
+                text = decrypt(self.key, body).rstrip(b"\x00").decode()
+                value = json.loads(text)["value"]
+            except Exception:
+                self.writes.append((request.method, path, None))
+                return web.Response(status=400)
+            self.writes.append((request.method, path, value))
+            if self.write_status is not None:
+                return web.Response(status=self.write_status)
+            document = self.documents.get(path)
+            if document is None:
+                return web.Response(status=403 if path in self.protected else 404)
+            if document.get("writeable") not in (1, True):
+                return web.Response(status=403)
+            if not self.ignore_writes:
+                self.value(path, value)
+            if self.hang_writes:
+                await self._released.wait()
+            return web.Response(status=204)
+        finally:
+            self.concurrent -= 1
+
     async def _handle(self, request: web.Request) -> web.StreamResponse:
         path = request.path
         self.requests.append(path)
+        self.handled.append((request.method, path))
         self.headers_seen.append(dict(request.headers))
         self.concurrent += 1
         self.max_concurrent = max(self.max_concurrent, self.concurrent)
@@ -138,6 +181,8 @@ class SimulatedIcomGateway:
     async def start(self) -> int:
         app = web.Application()
         app.router.add_get("/{tail:.*}", self._handle)
+        app.router.add_post("/{tail:.*}", self._write)
+        app.router.add_put("/{tail:.*}", self._write)
         self._released.clear()
         self._runner = web.AppRunner(app, handler_cancellation=True)
         await self._runner.setup()

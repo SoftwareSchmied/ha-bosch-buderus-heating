@@ -400,6 +400,10 @@ def _options(
                     or interval % 60
                 ):
                     raise ConfigurationError("invalid_local_interval")
+                # P16.2: the way of the writes of an iCom access (beta).
+                writes = option.get("p16_local_writes", "off")
+                if writes not in ("off", "cloud_outage", "local_only"):
+                    raise ConfigurationError("invalid_local_writes")
             if key == "targets":
                 order = _strings(option.get("read_order"))
                 assigned = {

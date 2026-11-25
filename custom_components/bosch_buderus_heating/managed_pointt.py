@@ -35,6 +35,7 @@ from .counter_selection import CounterGuard, counter_source_store
 from .discovery import error_category
 from .discovery_inventory import DiscoveryInventory, discovery_inventory
 from .icom_profile import is_icom_gateway
+from .icom_write import IcomWriteClient, local_write_client
 from .local_selection import LocalSelection
 from .log_helpers import log_failure
 from .managed_aircon import ManagedAirconCoordinator
@@ -626,6 +627,9 @@ class ManagedPointTCoordinator(
     B04: the source stops it (``async_stop_source``), not the entry's unload.
     """
 
+    # P16.1: a plant without a cloud whose owner switched local control on.
+    local_control: bool = False
+
     def __init__(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
     ) -> None:
@@ -746,6 +750,24 @@ class ManagedPointTCoordinator(
             finally:
                 self.local_refreshing = False
                 self.local_changed_paths = None
+
+    def local_write_client(self) -> IcomWriteClient | None:
+        """P16.2: the local way of an iCom access, when its owner chose it.
+
+        ``cloud_outage`` takes it only while the cloud cannot be used; a plant
+        without a cloud whose local control is on (P16.1) always takes it.
+        """
+        source = self.source
+        runtime = getattr(getattr(source, "connection", None), "runtime", None)
+        target_id = getattr(getattr(source, "binding", None), "target_id", None)
+        if runtime is None or not isinstance(target_id, str):
+            return None
+        return local_write_client(
+            runtime,
+            target_id,
+            cloud_usable=self.cloud_down_reason() is None,
+            local_only=self.local_control,
+        )
 
     def _local_faults_updated(self, selection: LocalSelection) -> bool:
         """P42: the local error list feeds the same fault tracker.
