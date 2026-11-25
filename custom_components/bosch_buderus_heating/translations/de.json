@@ -1987,6 +1987,15 @@
     },
     "hybrid_gateway_update_required": {
       "message": "Das Gateway braucht ein Firmware-Update, bevor die Hybrid-Einstellungen geändert werden können. Es wurde nichts gesendet."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "Die nach der Änderung zurückgelesenen Sollwerte des variablen Tarifs passen nicht zur Eingabe (die Umrechnung passt nicht). Die Werte von vor der Änderung wurden zurückgeschrieben."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "Die nach der Änderung zurückgelesenen Sollwerte des variablen Tarifs passen nicht zur Eingabe, und das Zurückschreiben der Werte von vor der Änderung wurde nicht bestätigt. Es wurde nichts weiter gesendet; bitte die Sollwerte in der App prüfen."
+    },
+    "vtn_result_unknown": {
+      "message": "Die Sollwerte des variablen Tarifs konnten nach der Änderung nicht erneut gelesen werden. Es wurde nichts weiter gesendet; bitte die Sollwerte in der App prüfen."
     }
   },
   "selector": {
@@ -2361,6 +2370,15 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Pool-Solltemperatur"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Variabler Tarif: Sollwert mittlerer Preis"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Variabler Tarif: Sollwert niedriger Preis"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Variabler Tarif: Sollwert hoher Preis"
       }
     },
     "select": {
@@ -2580,6 +2598,9 @@
           "weather": "Witterungsgeführt",
           "room": "Raumgeführt"
         }
+    },
+      "vtn_tariff_id": {
+        "name": "Variabler Tarif: Tarif"
       }
     },
     "switch": {
@@ -2711,6 +2732,18 @@
       },
       "rrc_cooling_humidity_sync": {
         "name": "Feuchte-Synchronisation Kühlung"
+    },
+      "vtn_ch_optimization": {
+        "name": "Variabler Tarif: Heizungsoptimierung"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Variabler Tarif: Warmwasseroptimierung"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Variabler Tarif: Warmwasser bei hohem Preis"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Variabler Tarif: Warmwasser bei niedrigem Preis"
       }
     },
     "sensor": {

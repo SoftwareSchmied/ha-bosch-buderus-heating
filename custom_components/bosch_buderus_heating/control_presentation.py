@@ -12,6 +12,7 @@ from . import (
     hybrid_controls,
     rrc_contracts,
     system_controls_extra,
+    variable_tariff_controls,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import grouped_entity_name
@@ -145,6 +146,9 @@ def control_category(
     if contract and (category := rrc_contracts.category(path)) is not None:
         return EntityCategory(category)
     if path in hybrid_controls.CONTROL_PATHS:
+        return EntityCategory.CONFIG
+    if variable_tariff_controls.is_control_path(path):
+        # P11.6: the settings of the variable tariff of a K30/K40.
         return EntityCategory.CONFIG
     if not _heating_presentation(path):
         return (

@@ -744,6 +744,29 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/application/tbso/(?:enable|electricity/tariffID)"),),
         "The variable tariff of an iCom gateway is read every hour.",
     ),
+    # P11.6: the settings of the variable tariff of a K30/K40 that the fixture
+    # reports as writable become controls, all created disabled: the three
+    # heating setpoints and the four switches (the tariff has no list).
+    GoldenException(
+        "P11.6",
+        frozenset({"connectkey_variable_tariff"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:system:variableTariff:ch:"
+                r"(?:mid|low|high)PriceSetpoint:control",
+                platform="number",
+            ),
+            Allow(
+                "new_entity",
+                r"gateway-one:system:variableTariff:"
+                r"(?:ch:optimization|dhw:(?:optimization|highPriceEnable|lowPriceEnable))"
+                r":control",
+                platform="switch",
+            ),
+        ),
+        "The writable variable tariff settings become disabled controls.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

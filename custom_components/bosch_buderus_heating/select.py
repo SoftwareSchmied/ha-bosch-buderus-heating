@@ -19,6 +19,7 @@ from . import (
     rrc,
     rrc_contracts,
     rrc_platforms,
+    variable_tariff_controls,
 )
 from .aircon_entities import track_aircon_selects
 from .bacon.purifier_entities import (
@@ -195,6 +196,8 @@ def build_select_descriptions(
             translation_key = hybrid_controls.TRANSLATION_KEY
         elif (system_key := system_selection_key(policy)) is not None:
             translation_key = system_key
+        elif (tariff_key := variable_tariff_controls.selection_key(policy)) is not None:
+            translation_key = tariff_key
         else:
             translation_key = ""
         options = tuple(_option_map(resource, translation_key, policy, context))

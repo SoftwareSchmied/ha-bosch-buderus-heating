@@ -13,7 +13,13 @@ from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from . import BoschBuderusConfigEntry, rrc_contracts, rrc_platforms, zone_child_lock
+from . import (
+    BoschBuderusConfigEntry,
+    rrc_contracts,
+    rrc_platforms,
+    variable_tariff_controls,
+    zone_child_lock,
+)
 from .aircon_entities import track_aircon_switches
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
@@ -135,7 +141,11 @@ def build_switch_descriptions(
             continue
         if (
             policy is not None
-            and (key := switch_key(policy) or zone_child_lock.switch_key(policy))
+            and (
+                key := switch_key(policy)
+                or zone_child_lock.switch_key(policy)
+                or variable_tariff_controls.switch_key(policy)
+            )
             is not None
             and assess_control(resource, context).supports_switch
         ):

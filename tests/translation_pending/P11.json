@@ -1,8 +1,19 @@
 {
   "package": "P11",
   "keys": [
+    "entity.number.vtn_high_price_setpoint.name",
+    "entity.number.vtn_low_price_setpoint.name",
+    "entity.number.vtn_mid_price_setpoint.name",
+    "entity.select.vtn_tariff_id.name",
+    "entity.switch.vtn_ch_optimization.name",
+    "entity.switch.vtn_dhw_high_price_enable.name",
+    "entity.switch.vtn_dhw_low_price_enable.name",
+    "entity.switch.vtn_dhw_optimization.name",
     "exceptions.hybrid_gateway_update_required.message",
     "exceptions.tbso_active.message",
+    "exceptions.vtn_conversion_mismatch.message",
+    "exceptions.vtn_restore_not_confirmed.message",
+    "exceptions.vtn_result_unknown.message",
     "issues.hybrid_gateway_update_required.description",
     "issues.hybrid_gateway_update_required.title",
     "options.error.controls_tbso_active"
