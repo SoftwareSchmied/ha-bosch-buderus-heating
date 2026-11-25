@@ -9,7 +9,8 @@ Enabled by default: the current COP, the performance factor of today, of
 this year and since commissioning (in total) and the primary circuit
 spread. The other periods, the per-mode factors and the brine spread are
 disabled by default; the history behind them is kept all the same, so an
-enabled entity shows its value at once.
+enabled entity shows its value at once. K30/K40 boilers get their calculated
+efficiency per period as well (``boiler_efficiency``).
 """
 
 from __future__ import annotations
@@ -611,9 +612,13 @@ def _candidates(
             and burner_share(coordinator, COLLECTIONS[mode])
         )
     ]
+    # P14.4: a boiler's efficiency (``boiler_efficiency``).
+    from .boiler_efficiency import BoilerEfficiencySensor, efficiency_modes
+
+    boiler = efficiency_modes(coordinator)
     engine = (
         engine_for(coordinator)
-        if modes or heat_pump_source_basis(coordinator) == "plant_kind"
+        if modes or boiler or heat_pump_source_basis(coordinator) == "plant_kind"
         else None
     )
     if engine is not None:
@@ -633,6 +638,15 @@ def _candidates(
                 partial(PerformanceFactorSensor, coordinator, engine, period, mode),
             )
             for mode in modes
+            for period in Period
+        )
+    if boiler and engine is not None:
+        found.extend(
+            (
+                f"efficiency:{mode}:{period.value}",
+                partial(BoilerEfficiencySensor, coordinator, engine, period, mode),
+            )
+            for mode in boiler
             for period in Period
         )
     return found

@@ -58,7 +58,7 @@ import asyncio
 import inspect
 import logging
 from collections import deque
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any, Final
@@ -302,6 +302,9 @@ class RecordingsManager:
         self.counter_entities: dict[str, str] = {}
         self._requested: dict[str, int] = {}
         self._consumers = 0
+        # Further series a feature asked to be read every hour (``acquire``),
+        # with the number of features asking.
+        self._consumer_keys: dict[str, int] = {}
         self._listeners: list[Callable[[], None]] = []
         self._counted: dict[tuple[str, Period], PeriodValue] = {}
         # Where the counter statistics begin, per measure and period start
@@ -593,9 +596,14 @@ class RecordingsManager:
         return release
 
     @callback
-    def acquire(self) -> Callable[[], None]:
-        """Another feature (``RecordingsView``) needs the recordings read."""
+    def acquire(self, keys: Iterable[str] = ()) -> Callable[[], None]:
+        """Another feature (``RecordingsView``) needs the recordings read;
+        ``keys`` are further series it needs every hour (P14.4: the burner,
+        the boiler's own electricity and solar for the boiler efficiency)."""
+        wanted = tuple(dict.fromkeys(keys))
         self._consumers += 1
+        for key in wanted:
+            self._consumer_keys[key] = self._consumer_keys.get(key, 0) + 1
         released = False
 
         @callback
@@ -604,6 +612,12 @@ class RecordingsManager:
             if not released:
                 released = True
                 self._consumers -= 1
+                for key in wanted:
+                    left = self._consumer_keys.get(key, 0) - 1
+                    if left > 0:
+                        self._consumer_keys[key] = left
+                    else:
+                        self._consumer_keys.pop(key, None)
 
         return release
 
@@ -618,6 +632,9 @@ class RecordingsManager:
             keys.update(series.key for series in SERIES if series.cloud)
             # A hybrid system's heat pump (only read where ``gating`` allows).
             keys.update(series.key for series in HEAT_SOURCE_SERIES)
+            # Further series a feature asked for (only read where they are
+            # asked at all: the cloud only where ``gating`` allows).
+            keys.update(self._consumer_keys)
         wanted = set(self._requested)
         for spec in self.specs():
             if spec.key in wanted and (spec.primary or spec.method == RECORDING):

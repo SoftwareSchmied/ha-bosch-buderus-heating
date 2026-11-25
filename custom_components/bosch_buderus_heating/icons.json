@@ -342,6 +342,9 @@
       "calculated_performance_factor": {
         "default": "mdi:chart-line"
       },
+      "calculated_boiler_efficiency": {
+        "default": "mdi:gas-burner"
+      },
       "calculated_primary_spread": {
         "default": "mdi:thermometer-lines"
       },

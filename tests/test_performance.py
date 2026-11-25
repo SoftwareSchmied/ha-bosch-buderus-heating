@@ -11,7 +11,7 @@ power, integrated over 24 h, against the counters' increments.
 from __future__ import annotations
 
 import json
-from collections.abc import AsyncGenerator, Callable
+from collections.abc import AsyncGenerator, Callable, Iterable
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -359,6 +359,8 @@ class View:
         self.open_days = open_days
         self.listeners: list[Callable[[], None]] = []
         self.acquired = 0
+        # Further series asked for every hour (``acquire``).
+        self.keys: list[str] = []
 
     def measure_keys(self) -> tuple[str, ...]:
         return tuple({*self.days, *self.months})
@@ -388,8 +390,9 @@ class View:
         self.listeners.append(listener)
         return lambda: None
 
-    def acquire(self) -> Callable[[], None]:
+    def acquire(self, keys: Iterable[str] = ()) -> Callable[[], None]:
         self.acquired += 1
+        self.keys.extend(keys)
         return lambda: None
 
 
@@ -871,3 +874,62 @@ class SimpleEntry:
 
     def async_on_unload(self, callback: Callable[[], None]) -> None:
         self.unloads.append(callback)
+
+
+# ------------------------------------------------------------ boiler (P14.4)
+
+
+async def test_a_boilers_periods_from_its_burner_recordings(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, monkeypatch
+) -> None:
+    """With the boiler tracked, its burner recordings give the days and, for a
+    past month without all of its days, the plant's month value; the
+    performance factors read exactly what they read before."""
+    from tests.test_boiler_efficiency import counters as boiler_counters
+
+    plant = boiler_counters(Plant(hass, freezer))
+    _at(plant, local(2026, 11, 15, 12, 0))
+    first, yesterday = date(2026, 10, 1), date(2026, 11, 14)
+    days = {
+        "total_heat": _span(first, yesterday, 72.0),
+        "total_burner": _span(first, yesterday, 80.0),
+        "total_electricity": _span(first, yesterday, 0.8),
+    }
+    del days["total_burner"][date(2026, 10, 10)]
+    view = View(
+        days,
+        months={
+            "total_heat": {first: 2000.0},
+            "total_burner": {first: 2500.0},
+        },
+    )
+    monkeypatch.setattr(
+        "custom_components.bosch_buderus_heating.recordings.recordings_view",
+        lambda _hass, _gateway: view,
+    )
+    engine = await _engine(plant)
+    await engine.async_refresh(full=True)
+    before = engine.value(Period.PREVIOUS_MONTH, "total")
+    assert engine.boiler_value(Period.PREVIOUS_MONTH, "total") is None
+    assert view.acquired == 1 and not view.keys
+    engine.track_boiler()
+    await engine.async_refresh()
+    assert view.acquired == 2 and "total_burner" in view.keys
+    assert engine.value(Period.PREVIOUS_MONTH, "total") == before
+    october = engine.boiler_value(Period.PREVIOUS_MONTH, "total")
+    assert october is not None
+    # A day without the burner: the month values of heat and fuel.
+    assert october.amounts == {"boiler_heat": 2000.0, "fuel": 2500.0}
+    assert october.days == 31 and october.missing_days == 0
+    assert october.sources == {
+        "boiler_heat": {"local_recording"},
+        "fuel": {"local_recording"},
+    }
+    year = engine.boiler_value(Period.CURRENT_YEAR, "total")
+    assert year is not None
+    assert year.amounts["fuel"] == pytest.approx(2500.0 + 14 * 80.0)
+    assert year.amounts["auxiliary"] == pytest.approx(14 * 0.8)
+    assert year.days == 31 + 14 and year.missing_days == 1  # today
+    assert year.first_day == first
+    assert engine.boiler_first_day("total") == first
+    assert engine.diagnostics()["days_recorded"]["total_fuel"] == 44  # type: ignore[index]
