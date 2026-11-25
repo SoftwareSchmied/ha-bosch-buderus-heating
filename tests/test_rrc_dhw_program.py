@@ -33,6 +33,14 @@ from custom_components.bosch_buderus_heating.switch_programs import SwitchPoint
 from custom_components.bosch_buderus_heating.write_policies import ContractRejected
 from tests import test_dynamic_controls
 from tests.helpers.options_menu import outcome
+from tests.helpers.write_contract import (
+    ALL_FAILURES,
+    RATE_LIMIT_STATUS,
+    REFUSED_STATUSES,
+    TIMEOUT,
+    reads_back_after,
+    write_error,
+)
 from tests.program_kind_helpers import CountingGateway, payloads, resource
 
 PATH = "/dhwCircuits/dhw1/programs/pg1/week"
@@ -378,3 +386,139 @@ def test_heat_pump_level_names_follow_the_app():
         ]["rrc_dhw_level_heat_pump"]["options"]
         assert list(options) == ["off", "low", "eco", "high"], name
         assert options["low"] == "Eco" and options["eco"] == "Eco+", name
+
+
+# P07.4: reset to the controller's default program ------------------------------
+
+DEFAULT_WEEK = [
+    {"d": day, "t": minute, "dhw": level}
+    for day in ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+    for minute, level in ((300, "high"), (1320, "off"))
+]
+
+
+def resets_to_default(gateway, week=None):
+    """The controller replaces the week with its default program."""
+
+    async def delete(_gateway_id, path, **_kwargs):
+        gateway.deletes.append(path)
+        gateway.payloads[path]["value"] = copy.deepcopy(
+            DEFAULT_WEEK if week is None else week
+        )
+
+    gateway.deletes = []
+    gateway.client.delete_resource.side_effect = delete
+
+
+async def test_reset_sends_one_delete_and_reads_the_new_week(gateway):
+    resets_to_default(gateway)
+    changed = await gateway.coordinator.async_reset_rrc_dhw_program(gateway.read(PATH))
+    assert changed is True
+    assert gateway.deletes == [PATH]
+    assert gateway.puts == 0
+    assert gateway.coordinator.data[PATH].resource.value == DEFAULT_WEEK
+
+
+async def test_reset_of_a_week_changed_meanwhile_sends_nothing(gateway):
+    resets_to_default(gateway)
+    shown = gateway.read(PATH)
+    gateway.change(PATH, value=[{"d": "Mo", "t": 0, "dhw": "high"}])
+    with pytest.raises(ContractRejected, match="program_changed"):
+        await gateway.coordinator.async_reset_rrc_dhw_program(shown)
+    assert gateway.deletes == []
+
+
+async def test_reset_to_an_unchanged_week_is_confirmed_as_unchanged(gateway):
+    """U-17: answered and read back validly, but the same week: probably the
+    default program already; no error, no second request."""
+    resets_to_default(gateway, week=copy.deepcopy(ITEMS[PATH]["value"]))
+    before = len(gateway.gets)
+    changed = await gateway.coordinator.async_reset_rrc_dhw_program(gateway.read(PATH))
+    assert changed is False
+    assert gateway.deletes == [PATH]
+    # The fresh week, then every read-back of the RRC schedule.
+    assert len(gateway.gets) - before == 1 + 4
+
+
+async def test_reset_without_a_valid_week_afterwards_is_not_confirmed(gateway):
+    resets_to_default(gateway, week="no week")
+    with pytest.raises(WriteNotConfirmed):
+        await gateway.coordinator.async_reset_rrc_dhw_program(gateway.read(PATH))
+    assert gateway.deletes == [PATH]
+
+
+async def test_reset_with_an_unreadable_week_afterwards_is_not_confirmed(gateway):
+    resets_to_default(gateway)
+    reads = {"count": 0}
+    original = gateway.client.get_resource.side_effect
+
+    async def get(gateway_id, path, **kwargs):
+        reads["count"] += 1
+        if gateway.deletes:
+            raise write_error(TIMEOUT, path)
+        return await original(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = get
+    with pytest.raises(WriteNotConfirmed):
+        await gateway.coordinator.async_reset_rrc_dhw_program(gateway.read(PATH))
+    assert gateway.deletes == [PATH]
+
+
+@pytest.mark.parametrize("failure", ALL_FAILURES)
+async def test_reset_is_sent_once_whatever_the_answer(gateway, failure):
+    """A refusal changes nothing; without an answer an unchanged week is
+    never taken as "already the default"; never a second DELETE."""
+    gateway.client.delete_resource.side_effect = write_error(failure, PATH)
+    expected = (
+        WriteRefused
+        if isinstance(failure, int) and failure in REFUSED_STATUSES
+        else RateLimited
+        if failure == RATE_LIMIT_STATUS
+        else WriteNotConfirmed
+    )
+    before = len(gateway.gets)
+    with pytest.raises(expected):
+        await gateway.coordinator.async_reset_rrc_dhw_program(gateway.read(PATH))
+    assert gateway.client.delete_resource.await_count == 1
+    assert (len(gateway.gets) - before > 1) is reads_back_after(failure)
+
+
+async def open_dhw_week(hass, gateway):
+    flow, _levels = await open_dhw_point(hass, gateway)
+    return flow, await flow.async_step_switch_program_day({"point": "done"})
+
+
+async def test_dialog_resets_only_after_the_confirmation(hass, gateway):
+    resets_to_default(gateway)
+    flow, week = await open_dhw_week(hass, gateway)
+    actions = week["data_schema"].schema["action"].config["options"]
+    assert actions == ["edit", "copy", "review", "reset"]
+    # A draft is discarded by the reset.
+    flow._sp_draft = flow._sp_draft[1:]
+    ask = await flow.async_step_switch_program_week({"action": "reset"})
+    assert ask["step_id"] == "switch_program_reset_rrc_dhw"
+    refused = await flow.async_step_switch_program_reset_rrc_dhw({"confirm": False})
+    assert refused["errors"] == {"confirm": "switch_program_reset_confirm_required"}
+    assert gateway.deletes == []
+    result = await flow.async_step_switch_program_reset_rrc_dhw({"confirm": True})
+    assert await outcome(hass, result) == "rrc_dhw_program_reset"
+    assert gateway.deletes == [PATH]
+    assert gateway.puts == 0
+    assert flow._sp_draft == ()
+
+
+async def test_dialog_says_when_the_week_stayed_as_it_was(hass, gateway):
+    resets_to_default(gateway, week=copy.deepcopy(ITEMS[PATH]["value"]))
+    flow, _week = await open_dhw_week(hass, gateway)
+    await flow.async_step_switch_program_week({"action": "reset"})
+    result = await flow.async_step_switch_program_reset_rrc_dhw({"confirm": True})
+    assert await outcome(hass, result) == "rrc_dhw_program_unchanged"
+
+
+async def test_dialog_shows_a_refused_reset(hass, gateway):
+    gateway.client.delete_resource.side_effect = write_error(403, PATH)
+    flow, _week = await open_dhw_week(hass, gateway)
+    await flow.async_step_switch_program_week({"action": "reset"})
+    result = await flow.async_step_switch_program_reset_rrc_dhw({"confirm": True})
+    assert result["errors"] == {"base": "switch_program_rejected"}
+    assert gateway.client.delete_resource.await_count == 1

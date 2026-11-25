@@ -152,3 +152,14 @@ async def test_wddw2_program_uses_whole_degrees_and_off(hass, environment):
     await flow.async_step_switch_program_confirm({})
     ((_path, body),) = gateway.object_puts
     assert body["switchPoints"][0] == {"dayOfWeek": "Mo", "setpoint": "50", "time": 360}
+
+
+async def test_other_program_kinds_offer_no_reset(hass, environment):
+    """P07.4: only the hot water week of a room controller can be reset."""
+    flow, gateway = make(hass, environment, "connectkey/zone-switch-programs.json")
+    week = await choose(flow, "/zones/zone1/switchPrograms/heating")
+    actions = week["data_schema"].schema["action"].config["options"]
+    assert actions == ["edit", "copy", "review"]
+    refused = await flow.async_step_switch_program_week({"action": "reset"})
+    assert refused["errors"] == {"action": "switch_program_day_required"}
+    assert gateway.puts == 0

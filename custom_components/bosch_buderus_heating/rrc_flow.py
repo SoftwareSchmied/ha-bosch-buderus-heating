@@ -225,12 +225,20 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 ) -> None:
                     await coordinator.async_write_rrc_dhw_program(resource, points)
 
+                async def reset(
+                    coordinator: BoschBuderusDataUpdateCoordinator = coordinator,
+                    resource: Resource = resource,
+                ) -> bool:
+                    # P07.4: back to the controller's default program.
+                    return await coordinator.async_reset_rrc_dhw_program(resource)
+
                 result[f"dhw:{number}:{path}"] = ProgramChoice(
                     coordinator,
                     resource,
                     program,
                     label,
                     "rrc_dhw",
+                    reset=reset,
                     labels_key=(
                         "selector.rrc_dhw_level_heat_pump.options"
                         if heat_pump

@@ -976,6 +976,14 @@
         "title": "Result",
         "description": "The switch point was saved and confirmed by reading it back."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Result",
+        "description": "The hot water schedule {program} was reset to the controller's default program; the new schedule was read back."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Result",
+        "description": "The hot water schedule {program} is unchanged after the reset; it probably already was the default program."
+      },
       "result_rrc_schedule_saved": {
         "title": "Result",
         "description": "The schedule {program} was saved and confirmed by reading it back."
@@ -1023,6 +1031,13 @@
           "action": "Next step",
           "day": "Weekday",
           "week_view": "Weekly view"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Reset hot water schedule",
+        "description": "**{program}**\n\nThe hot water schedule is replaced by the default program of the room controller; the controller decides what it contains. Changes that are not saved yet are discarded. The request is sent once, then the schedule is read back.",
+        "data": {
+          "confirm": "Replace the schedule with the default program"
         }
       },
       "switch_program_point_value": {
@@ -1155,6 +1170,7 @@
       "switch_program_mode_changed": "The program type of the heating circuit has changed in the meantime. Nothing was sent. Reopen the schedule.",
       "switch_program_mode_not_confirmed": "The program type was sent but could not be confirmed by reading it back. It may still be applied; it is not sent again.",
       "switch_program_mode_confirm_required": "Confirm that the switch points are read with the new type to continue.",
+      "switch_program_reset_confirm_required": "Turn on the switch to confirm the reset. Nothing was sent.",
       "switch_program_failed": "The schedule could not be changed. Check the connection and reopen the schedule.",
       "controls_invalid": "An input is invalid or the displayed values have changed. Check your inputs or reload the values. Nothing was written.",
       "controls_changed": "A setting has changed or is no longer available. Previously confirmed changes remain applied. Reload the values before trying again.",
@@ -2134,7 +2150,8 @@
       "options": {
         "edit": "Edit a day",
         "copy": "Copy a day to other days",
-        "review": "Review and save the changes"
+        "review": "Review and save the changes",
+        "reset": "Reset to the controller's default program"
       }
     },
     "switch_program_point": {

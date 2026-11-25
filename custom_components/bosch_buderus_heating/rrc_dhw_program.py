@@ -16,13 +16,15 @@ day may be left without points (P07.2, like the heating schedules); the week
 view shows such a day with the level of the day before, like the app. What
 the controller does on such a day is not confirmed. The week is read fresh
 and compared with the one shown; one PUT, read-back of the week with the RRC
-schedule, no retry; a refusal (HTTP 4xx) changes nothing.
+schedule, no retry; a refusal (HTTP 4xx) changes nothing. P07.4: the week
+can be reset to the controller's default program (one DELETE, read back).
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable, Sequence
+from contextlib import suppress
 from typing import Final
 
 from .pointt import (
@@ -39,7 +41,11 @@ from .rrc_programs import APP_MAX_POINTS_PER_DAY
 from .rrc_write import RrcStructWrite
 from .switch_program_edit import EditableProgram, week_issue
 from .switch_programs import DAYS, SwitchPoint
-from .write_policies import RRC_READ_BACK_DELAYS, ContractRejected
+from .write_policies import (
+    RRC_READ_BACK_DELAYS,
+    ContractRejected,
+    RrcWriteNotConfirmed,
+)
 
 # The levels a new point may have, and those kept only where used.
 NEW_LEVELS: Final = ("high", "off")
@@ -171,6 +177,21 @@ def week_shows(path: str, points: Sequence[SwitchPoint]) -> Callable[[Resource],
     return shows
 
 
+def reset_shows(expected: Resource) -> Callable[[Resource], bool]:
+    """P07.4: whether a later reading shows a reset: a valid week that
+    differs from the one shown before."""
+    before = _normalized(expected)
+
+    def shows(resource: Resource) -> bool:
+        return (
+            resource.path == expected.path
+            and (current := _normalized(resource)) is not None
+            and current != before
+        )
+
+    return shows
+
+
 class RrcDhwProgramService:
     """Fresh preflight, one PUT of the week, read-back; never a second PUT."""
 
@@ -240,6 +261,71 @@ class RrcDhwProgramService:
                 # P03.3: refused, nothing changed and nothing is read back.
                 raise refused from err
             raise
+
+    async def reset(
+        self,
+        gateway_id: str,
+        expected: Resource,
+        *,
+        on_sent: Callable[[], None] | None = None,
+    ) -> tuple[tuple[Resource, ...], bool]:
+        """P07.4: reset the week to the controller's default program, like
+        the app (``DELETE`` of the week); the controller decides its content.
+
+        The week is read fresh and must still show what was shown. One
+        DELETE, never repeated; then the week is read with the RRC schedule.
+        Confirmed (U-17) is a valid week after the request was answered: a
+        changed week (``True``), or an unchanged one once the read-back is
+        over (``False``, probably already the default program). A week that
+        cannot be read validly leaves it unconfirmed.
+        """
+        if editable(expected) is None:
+            raise WriteValidationError("The hot water program cannot be reset")
+        path = expected.path
+        current = await self.client.get_resource(gateway_id, path)
+        if (
+            current.path != path
+            or editable(current) is None
+            or _normalized(current) != _normalized(expected)
+            or current.metadata.used is False
+            or current.metadata.available is False
+        ):
+            raise ContractRejected("program_changed")
+        shows = reset_shows(current)
+        answered: list[bool] = []
+        valid: list[Resource] = []
+
+        async def preflight() -> None:
+            return None
+
+        async def send(_state: None) -> None:
+            # Accepted (2xx) with an answer that cannot be read still counts.
+            with suppress(ProtocolError):
+                await self.client.delete_resource(gateway_id, path)
+            answered.append(True)
+
+        async def confirm(_state: None) -> tuple[Resource, ...] | None:
+            reading = await self.client.get_resource(gateway_id, path)
+            if reading.path != path or _normalized(reading) is None:
+                return None
+            valid[:] = [reading]
+            return (reading,) if shows(reading) else None
+
+        writer = RrcStructWrite(sleep=self.sleep, delays=self.delays)
+        try:
+            confirmed = await writer.async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
+        except RrcWriteNotConfirmed:
+            if answered and valid:
+                # Answered and read back validly, but unchanged.
+                return (valid[-1],), False
+            raise
+        except PointTError as err:
+            if (refused := refusal_from(err)) is not None:
+                raise refused from err
+            raise
+        return confirmed, True
 
 
 __all__ = ["DhwSwitchPoint", "RrcDhwProgramService", "edit_issue", "editable"]

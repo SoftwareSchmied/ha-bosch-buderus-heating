@@ -24,7 +24,16 @@
     "options.step.result_rrc_schedule_saved.title",
     "options.step.result_rrc_schedule_saved.description",
     "selector.rrc_schedule_action.options.edit",
-    "selector.rrc_schedule_action.options.copy"
+    "selector.rrc_schedule_action.options.copy",
+    "selector.switch_program_action.options.reset",
+    "options.step.switch_program_reset_rrc_dhw.title",
+    "options.step.switch_program_reset_rrc_dhw.description",
+    "options.step.switch_program_reset_rrc_dhw.data.confirm",
+    "options.error.switch_program_reset_confirm_required",
+    "options.step.result_rrc_dhw_program_reset.title",
+    "options.step.result_rrc_dhw_program_reset.description",
+    "options.step.result_rrc_dhw_program_unchanged.title",
+    "options.step.result_rrc_dhw_program_unchanged.description"
   ],
   "texts": []
 }

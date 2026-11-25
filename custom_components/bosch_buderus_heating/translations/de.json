@@ -976,6 +976,14 @@
         "title": "Ergebnis",
         "description": "Der Schaltpunkt wurde gespeichert und durch Zurücklesen bestätigt."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Ergebnis",
+        "description": "Das Warmwasserprogramm {program} wurde auf das Standardprogramm des Reglers zurückgesetzt; das neue Programm wurde zurückgelesen."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Ergebnis",
+        "description": "Das Warmwasserprogramm {program} ist nach dem Zurücksetzen unverändert; vermutlich war es schon das Standardprogramm."
+      },
       "result_rrc_schedule_saved": {
         "title": "Ergebnis",
         "description": "Das Zeitprogramm {program} wurde gespeichert und durch Zurücklesen bestätigt."
@@ -1023,6 +1031,13 @@
           "action": "Nächster Schritt",
           "day": "Wochentag",
           "week_view": "Wochenansicht"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Warmwasserprogramm zurücksetzen",
+        "description": "**{program}**\n\nDas Warmwasserprogramm wird durch das Standardprogramm des Raumreglers ersetzt; was es enthält, bestimmt der Regler. Noch nicht gespeicherte Änderungen werden verworfen. Die Anfrage wird einmal gesendet, danach wird das Programm zurückgelesen.",
+        "data": {
+          "confirm": "Programm durch das Standardprogramm ersetzen"
         }
       },
       "switch_program_point_value": {
@@ -1155,6 +1170,7 @@
       "switch_program_mode_changed": "Die Programmart des Heizkreises hat sich inzwischen geändert. Es wurde nichts gesendet. Öffne das Zeitprogramm erneut.",
       "switch_program_mode_not_confirmed": "Die Programmart wurde gesendet, ließ sich aber durch Zurücklesen nicht bestätigen. Sie wird eventuell noch übernommen; sie wird nicht erneut gesendet.",
       "switch_program_mode_confirm_required": "Bestätige, dass die Schaltpunkte mit der neuen Art gelesen werden, um fortzufahren.",
+      "switch_program_reset_confirm_required": "Schalte den Schalter ein, um das Zurücksetzen zu bestätigen. Es wurde nichts gesendet.",
       "switch_program_failed": "Das Zeitprogramm konnte nicht geändert werden. Prüfe die Verbindung und öffne das Zeitprogramm erneut.",
       "controls_invalid": "Eine Eingabe ist ungültig oder die angezeigten Werte haben sich geändert. Prüfe die Eingaben oder lade die Werte neu. Es wurde nichts geschrieben.",
       "controls_changed": "Eine Einstellung wurde inzwischen geändert oder ist nicht mehr verfügbar. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
@@ -2134,7 +2150,8 @@
       "options": {
         "edit": "Einen Tag bearbeiten",
         "copy": "Einen Tag auf andere Tage kopieren",
-        "review": "Änderungen prüfen und speichern"
+        "review": "Änderungen prüfen und speichern",
+        "reset": "Auf das Standardprogramm des Reglers zurücksetzen"
       }
     },
     "switch_program_point": {

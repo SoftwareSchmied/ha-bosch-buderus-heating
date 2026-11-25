@@ -148,6 +148,15 @@ without switch points as well, like the heating schedules: the whole week is
 sent once and read back, and the week view shows such a day with the level of
 the day before, as the app does (expected, untested). A week without any
 switch point is still not sent.
+
+The hot water program of a room controller can be reset to the controller's
+default program after a confirmation, like the app; the content of the
+default program is decided by the controller (expected, untested). The week
+is read fresh first, then one `DELETE` of
+`/dhwCircuits/dhw1/programs/pg1/week` is sent, never repeated, and the week is
+read back. A changed, validly readable week confirms the reset; when the week
+stays as it was, the dialog says that it probably already was the default
+program. Changes not saved yet are discarded.
 Only program 1 is changed; unknown levels or fields keep the
 program read-only. The program applies while the hot water follows its own
 program; this mode is not changed here.
