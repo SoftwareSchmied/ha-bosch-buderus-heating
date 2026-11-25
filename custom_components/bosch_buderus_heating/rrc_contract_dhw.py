@@ -22,7 +22,9 @@ a real one (CT-G03, CT-D06):
   duration first.
 - Thermal disinfection: a switch, a weekday and a start time (integer
   minutes after midnight in five-minute steps unless the controller
-  advertises a step, a time entity), disabled by default.
+  advertises a step, a time entity), disabled by default. Without a list
+  of days, "every day" ("Ed") is offered only on a heat pump alone or
+  while the controller reads it (P09.5).
 - The hot water program is only read (``rrc_dhw``).
 """
 
@@ -53,7 +55,8 @@ PROGRAM: Final = rrc_dhw.PROGRAM_WEEK.pattern
 # The minute spellings; another time unit would change the meaning.
 _MINUTES: Final = frozenset({"m", "min", "mins", "minutes"})
 # Mo to Su, and "Ed" for every day.
-WEEKDAYS: Final = (*rrc_dhw.DAYS, "Ed")
+EVERY_DAY: Final = "Ed"
+WEEKDAYS: Final = (*rrc_dhw.DAYS, EVERY_DAY)
 _WEEKDAY_KEYS: Final = MappingProxyType(
     {
         "Mo": "monday",
@@ -148,13 +151,17 @@ DISINFECTION_POLICY: Final = EnumWritePolicy(
     on_value="on",
     off_value="off",
 )
+# P09.5: without a list, "every day" only on a heat pump alone, or while
+# the controller reads it now.
 DISINFECTION_DAY_POLICY: Final = EnumWritePolicy(
     DISINFECTION_DAY,
     frozenset({"stringValue"}),
     frozenset(WEEKDAYS),
     known_only=True,
     enabled_by_default=False,
-    fallback_options=WEEKDAYS,
+    fallback_options=rrc_dhw.DAYS,
+    fallback_current_options=(EVERY_DAY,),
+    heat_pump_options=(EVERY_DAY,),
 )
 LEVEL_HIGH_POLICY: Final = NumberWritePolicy(LEVEL_HIGH, "C", 1.0, strict_grid=True)
 EXTRA_DURATION_POLICY: Final = NumberWritePolicy(

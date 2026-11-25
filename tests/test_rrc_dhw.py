@@ -344,9 +344,42 @@ def test_extra_hot_water_needs_a_duration(
     assert rrc_contract_dhw.duration_path(EXTRA) == DURATION
 
 
+@pytest.mark.parametrize(
+    ("context", "current", "every_day"),
+    [
+        (RRC_HEAT_PUMP_CONTEXT, "Su", True),
+        (RRC_HEAT_PUMP_CONTEXT, "Ed", True),
+        (RRC_CONTEXT, "Su", False),
+        (RRC_CONTEXT, "Mo", False),
+        # Read now: it stays offered, so the reading has its option.
+        (RRC_CONTEXT, "Ed", True),
+    ],
+)
+def test_every_day_only_on_a_heat_pump_or_while_read(
+    context, current: str, every_day: bool
+) -> None:
+    """P09.5: without a list of days, "every day" only on a heat pump alone
+    (its context) or while the controller reads it; a boiler or a hybrid
+    system gets Monday to Sunday."""
+    day = replace(fixture(DAY), value=current)
+    assessment = assess_control(day, context)
+    assert assessment.eligible
+    assert assessment.options == (
+        rrc_contract_dhw.WEEKDAYS if every_day else rrc_dhw.DAYS
+    )
+    if every_day:
+        validate_control_value(day, "Ed", context)
+    else:
+        with pytest.raises(WriteValidationError):
+            validate_control_value(day, "Ed", context)
+
+
 def test_weekday_offers_the_known_days_only() -> None:
     day = fixture(DAY)
-    assert assess_control(day, RRC_CONTEXT).options == rrc_contract_dhw.WEEKDAYS
+    assert assess_control(day, RRC_CONTEXT).options == rrc_dhw.DAYS
+    assert (
+        assess_control(day, RRC_HEAT_PUMP_CONTEXT).options == rrc_contract_dhw.WEEKDAYS
+    )
     advertised = replace(
         day,
         metadata=replace(
@@ -673,9 +706,14 @@ async def test_writes_send_the_exact_wire_values_once(hass: HomeAssistant) -> No
 
         day = _entity_id(hass, "select", _uid(DAY))
         assert hass.states.get(day).state == "sunday"
-        await _call(hass, "select", "select_option", day, option="daily")
-        assert cloud.written("PUT")[-1] == ("PUT", DAY, "Ed")
-        assert hass.states.get(day).state == "daily"
+        # P09.5: no heat source type here, so no "every day".
+        assert "daily" not in hass.states.get(day).attributes["options"]
+        with pytest.raises(ServiceValidationError):
+            await _call(hass, "select", "select_option", day, option="daily")
+        assert cloud.calls["PUT", DAY] == 0
+        await _call(hass, "select", "select_option", day, option="monday")
+        assert cloud.written("PUT")[-1] == ("PUT", DAY, "Mo")
+        assert hass.states.get(day).state == "monday"
 
         disinfection = _entity_id(hass, "switch", _uid(DISINFECTION))
         await _call(hass, "switch", "turn_off", disinfection)
@@ -690,6 +728,52 @@ async def test_writes_send_the_exact_wire_values_once(hass: HomeAssistant) -> No
         assert writes["writes_sent"] == writes["writes_confirmed"] == 6
         # Off the grid and a fraction: refused before sending.
         assert writes["writes_rejected"] == 3, writes
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("heat_source", "current", "offered"),
+    [("Heatpump", "Su", True), ("Hybrid", "Su", False), ("Hybrid", "Ed", True)],
+)
+async def test_every_day_on_a_heat_pump_in_real_cycles(
+    hass: HomeAssistant, heat_source: str, current: str, offered: bool
+) -> None:
+    """P09.5: on a heat pump alone "every day" is offered and written as
+    "Ed"; a hybrid system offers it only while the controller reads it."""
+    resources = tree()
+    resources[DAY] = replace(resources[DAY], value=current)
+    resources["/heatSources/type"] = item(
+        id="/heatSources/type", type="stringValue", writeable=0, value=heat_source
+    )
+    sources = resources["/heatSources"]
+    resources["/heatSources"] = replace(
+        sources,
+        references=(*sources.references, ResourceReference("/heatSources/type")),
+    )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(
+        hass, cloud, clock_, enable=(("select", _uid(DAY)),)
+    )
+    try:
+        assert coordinator.control_context().heat_pump is (heat_source == "Heatpump")
+        day = _entity_id(hass, "select", _uid(DAY))
+        assert ("daily" in hass.states.get(day).attributes["options"]) is offered
+        if not offered:
+            with pytest.raises(ServiceValidationError):
+                await _call(hass, "select", "select_option", day, option="daily")
+            assert not cloud.writes
+            return
+        if current == "Ed":
+            assert hass.states.get(day).state == "daily"
+            await _call(hass, "select", "select_option", day, option="monday")
+            assert cloud.written("PUT") == [("PUT", DAY, "Mo")]
+            # Read no more: "every day" is gone with it.
+            assert "daily" not in hass.states.get(day).attributes["options"]
+            return
+        await _call(hass, "select", "select_option", day, option="daily")
+        assert cloud.written("PUT") == [("PUT", DAY, "Ed")]
+        assert hass.states.get(day).state == "daily"
     finally:
         await _teardown(hass, entry, stack)
 
