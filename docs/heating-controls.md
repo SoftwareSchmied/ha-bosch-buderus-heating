@@ -169,7 +169,8 @@ circuit climate.
   before every climate write (mode, target, temporary setpoint and clear
   button); if it changed since it was shown, nothing is sent. With the
   control type `ISRC` the circuit takes no temporary target and offers no
-  clearing; the manual setpoint stays.
+  clearing; the manual setpoint stays while no listed zone belongs to the
+  circuit (see below).
 - **No entity of its own.** The temporary setpoint gets no number entity and
   no row in the controls dialog. The existing sensor of the temporary
   setpoint stays as it was.
@@ -192,22 +193,138 @@ control type and the setting itself again, nothing is changed on
 `constants`, and the limits come from that reading. This is expected,
 untested on a real device.
 
+Since 0.9.3-beta.7 two more kinds of circuits are only shown, because they
+are controlled elsewhere:
+
+- **Externally controlled circuits of a heat pump.** A circuit with the
+  control type `external` or `two_zone` (any letter case) on a plant whose
+  heat source reads as a heat pump is shown read-only, like a circuit on
+  constant values; the HomeCom Easy app offers no control for them either.
+  Its climate, its operating mode and its manual setpoint refuse every
+  change before any request with the message that the circuit is
+  controlled externally, and so do its temperature levels. On a boiler such
+  a circuit stays controllable. Whether the plant has a heat pump comes from
+  the values the integration already has; the control type is read again
+  before every change.
+- **Single room control with zones.** A circuit with the control type
+  `ISRC` whose zones are listed (`/zones/list`, with the zones assigned to
+  the circuit by its radio devices) is shown read-only, including its
+  operating mode and manual setpoint: it is controlled through its zones.
+  Without a listed zone of the circuit the rule above applies (no temporary
+  target, the manual setpoint stays). A zone list that cannot be read keeps
+  the last known answer.
+
+Both are locks only; no new request is sent. Whoever controls such a circuit
+from Home Assistant today loses that control.
+
 I show room temperature only from that circuit's valid `roomtemperature`
 resource. I do not substitute a flow temperature, infer active heating from
 a temperature difference or claim that a winter-mode flag proves heat output.
-No heating-action state is invented.
+No heating-action state is invented. On an iCom gateway a room temperature
+without a unit is in °C, and a value outside the plausible range or a known
+placeholder value is shown as no reading, as for the sensors.
 
-Cooling is outside this climate implementation. While the circuit reports
-cooling only, active cooling or a stale or unknown heating context, the
-climate stays shown with its mode, target and room temperature, but offers
-no change (`write_lock` `season`); a change is refused with a message
-naming the season. Since 0.9.3 this also holds for a new installation in
-summer. Existing individual controls remain available under their own
-contracts. The mode, target and known heating context are checked again on
-the appliance before a climate write. Scheduling and cooling setpoints are
-not changed by this climate; a temporary setpoint only as described above.
-This includes the central actual heating/cooling status when reported, even
-when the heating circuit has no individual status resource.
+### A setpoint reported as off
+
+Since 0.9.3-beta.7 a setpoint that the controller reports as its declared
+"off" value (an entry `off` in the state list of the value) is no longer
+shown as 0 °C: the sensor becomes unknown with the attribute
+`reported_state: off`, and the thermostat shows no target in automatic mode
+(attribute `temperature` empty, `target_state: off`; the mode stays
+automatic). The same applies to numbers with such a value, for example hot
+water temperature levels; writing them keeps the reported limits. There is
+no general rule that 0 or less means off. Long-term statistics show a gap
+instead of 0 during these periods, and an automation on "setpoint below
+15 °C" no longer triggers then.
+
+### Switching an iCom circuit off
+
+Since 0.9.3-beta.7 a heating circuit on an iCom gateway whose operating mode
+offers no "off" can be switched off from the thermostat: like the HomeCom
+Easy app, the integration writes the setpoint 0 to the setpoint of the
+current mode (`temporaryRoomSetpoint` in automatic mode,
+`manualRoomSetpoint` in manual mode) and confirms it by reading it back. The
+thermostat then offers the mode off, but only while the gateway reports that
+setpoint as writable. A setpoint of 0 on such a circuit is shown as off: the
+thermostat shows the mode off and no target (`target_state: off`), and the
+setpoint sensors show unknown with `reported_state: off`.
+
+- Switching on: automatic mode ends the temporary setpoint (-1, as the clear
+  button does); heating mode writes the last manual setpoint other than 0,
+  which the thermostat keeps over a restart of Home Assistant. Without such
+  a value, or with one outside the limits the circuit reports now, heating
+  mode is refused with a message to set a target temperature instead. A
+  target temperature switches the circuit on as well; another mode only
+  changes the mode.
+- The manual setpoint number never sends 0; only the thermostat's off does.
+- Each change reads the mode, the season and the control type again first;
+  if the mode now offers "off" or anything else changed, nothing is sent.
+
+This is expected, untested on a real system; reports are welcome.
+
+### Heating and cooling season
+
+Since 0.9.3-beta.7 the thermostat follows the circuit's season. It comes from
+the circuit's own pair `currentSuWiMode` and `heatCoolMode`:
+
+| `currentSuWiMode` | `heatCoolMode` | Season |
+| --- | --- | --- |
+| `cooling` | `cool`, `heatCool` or not reported | cooling |
+| `forced` | `cool` | cooling |
+| `forced` | `heat`, `heatCool` or not reported | heating |
+| `off` | any | idle (heating side) |
+| `idle` (iCom gateways only) | any | idle (heating side) |
+| not reported | `heat`, `heatCool` or not reported | heating |
+| anything else, for example `cooling` with `heat` | | unclear |
+
+The central season switching (`/system/seasonOptimizer/mode`,
+`/system/globalSeasonOptimizer/currentMode`) no longer decides the season of
+a circuit; a reading of it that is not valid or not known still makes the
+season unclear, and it is read again before every change. While the season
+is unclear, the thermostat stays shown with its mode, target and room
+temperature, but offers no change (`write_lock` `season`); a change is
+refused with a message naming the season. The thermostat never writes a
+season (`suWiSwitchMode`, `seasonOptimizer/mode`); these stay with their
+own entities.
+
+- **K30/K40 gateways, cooling.** On K30/K40 gateways the heating circuit
+  thermostat now follows the circuit's season like the HomeCom Easy app:
+  while the circuit is cooling and reports a cooling mode
+  (`cooling/operationMode`, writable with at least two known options), it
+  shows and controls the cooling side (attribute `circuit_side: cooling`):
+  off, cool (`manual`) and auto, as offered. In cool mode the target is the
+  cooling setpoint (`cooling/roomTempSetpoint`, with its reported limits;
+  the lowest target lies above its "off" value 0), unless the circuit cools
+  without room temperature control (`cooling/controlType` `constant`,
+  then no target). In auto mode the target is the cooling level
+  (`cooling/temperatureLevels/on`) while it is writable, else it is only
+  shown. There is no temporary cooling target. Heat mode is refused on the
+  cooling side, so an automation that sets `hvac_mode: heat` in summer gets
+  a refusal there. A cooling mode that is not writable or offers only one
+  option is shown without changes (`write_lock` `mode`). Every change reads
+  the season, the control types and the cooling mode again first, sends one
+  request and confirms it by reading it back; if the side changed since it
+  was shown, nothing is sent. Writing the cooling side is expected, untested
+  on a real system.
+- **K30/K40 gateways, cooling without a cooling mode.** The heating side
+  stays controllable (mode and manual setpoint), with the attribute
+  `season: cooling` as a hint; a temporary setpoint in automatic mode is not
+  offered while the circuit cools. Controllers that have no heating side
+  while cooling are not recognised separately yet, so the heating side can
+  stay offered there as well.
+- **iCom gateways, cooling.** On iCom gateways the thermostat stays read-only
+  while cooling, as in the MyDevice app: it shows the cooling side (mode and
+  cooling setpoint) when the circuit reports it, otherwise its heating
+  values, with `write_lock` `season`; every change is refused before any
+  request.
+- **iCom gateways, summer.** The heating/cooling status knows the summer
+  state `idle` (shown as "Summer mode"), and the thermostat stays
+  controllable in it. Whether iCom gateways report this value through the
+  cloud is not yet confirmed on a real system.
+
+The existing individual controls of the cooling side (cooling mode, cooling
+setpoint, cooling level) stay as they were and disabled by default. Since
+0.9.3 a new installation in summer gets the thermostat as well.
 
 Automated tests include a complete Home Assistant browser flow against a
 simulated gateway, covering repeated applies, retained invalid drafts,
@@ -244,11 +361,10 @@ the values, not from a reading of the appliance.
   integration.
 - **Target at night.** In automatic mode the target is the setpoint the
   controller currently applies (day, night or setback per its program).
-  A controller that reports 0 for a circuit that is switched off in that
-  period gives a target of 0. As far as I can tell, the bridge ignores a
-  target of 0 and keeps the last one it had, so HomeKit can keep showing the
-  day value at night. Home Assistant itself shows what the controller
-  reports.
+  Since 0.9.3-beta.7 a circuit that the controller reports as switched off in
+  that period (its declared "off" value, see above) has no target in Home
+  Assistant. As far as I can tell, the bridge keeps the last target it had,
+  so HomeKit can keep showing the day value at night.
 
 Observed in the diagnostics and screenshots of a user's boiler plant; not
 tested with a bridge on my side.
@@ -277,8 +393,8 @@ Reports are welcome.
   (Automatic), `forced` (Heating only), `cooling` (Cooling only) and `off`
   (Off); another code is left out. The central season
   switching of a K40 stays as it is (see [season switching](season-switching.md)).
-  After switching to cooling only, the circuit's climate is only shown
-  while the circuit cools. A current code that is not known keeps the
+  After switching to cooling only, the circuit's thermostat follows the
+  cooling season (see [heating and cooling season](#heating-and-cooling-season)). A current code that is not known keeps the
   selection, shown as unknown; only known advertised codes can be chosen.
 - **Heating limit and cooling threshold:** the outdoor temperatures where
   heating stops and cooling starts. They take effect only in the mode
