@@ -1549,6 +1549,10 @@
     "sign_in_answer_lost": {
       "title": "Sign in again: an answer of SingleKey ID was lost",
       "description": "While the integration renewed its sign-in, SingleKey ID did not answer in time, or the connection broke after the request had been sent. After that, SingleKey ID no longer accepted the saved sign-in: it had most likely already replaced it in the answer that never arrived. This is not caused by your settings or by the gateway, and the integration cannot restore the sign-in by itself. Please sign in again once: select **Reconfigure** for this integration under Settings → Devices & services. The devices and the gateway selection are kept. This notice disappears after the new sign-in."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Gateway update needed for the hybrid settings",
+      "description": "The hybrid manager (XCU) of this system needs gateway firmware {minimum} or newer; the gateway reports {firmware}. Until the gateway is updated, the hybrid control strategy and the energy prices cannot be changed from Home Assistant, like in the HomeCom Easy app. The readings stay available. Please update the gateway, for example in the HomeCom Easy or MyBuderus app."
     }
   },
   "exceptions": {
@@ -1980,6 +1984,9 @@
     },
     "tbso_active": {
       "message": "The SmartGrid tariff (TBSO) is active. Please switch it off under SmartGrid in the EasyRemote or IVT Anywhere app."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "The gateway needs a firmware update before the hybrid settings can be changed. Nothing was sent."
     }
   },
   "selector": {

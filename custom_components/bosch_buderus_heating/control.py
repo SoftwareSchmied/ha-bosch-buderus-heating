@@ -27,6 +27,7 @@ from .pointt import (
     WriteValidationError,
 )
 from .rrc_contract_base import RRC_ID
+from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
 from .rrc_write import RrcWritePending
 from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
 from .writes import (
@@ -343,6 +344,10 @@ async def async_set_control(
         # A contract's own refusal; its token is the translation key.
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=err.translation_key
+        ) from err
+    except HybridGatewayUpdateRequired as err:
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key=UPDATE_REQUIRED_KEY
         ) from err
     except TariffOptimisationActive as err:
         raise ServiceValidationError(

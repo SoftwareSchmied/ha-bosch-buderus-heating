@@ -784,6 +784,12 @@ class PlantTracker:
         return self._loaded
 
     @property
+    def last_inputs(self) -> PlantInputs | None:
+        """The inputs of the last worked out result, without working it out
+        again (a cheap read for checks asked often)."""
+        return self._inputs
+
+    @property
     def stored(self) -> bool:
         return self._stored is not None or self._row is not None
 

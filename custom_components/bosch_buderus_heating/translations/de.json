@@ -1549,6 +1549,10 @@
     "sign_in_answer_lost": {
       "title": "Neu anmelden: Eine Antwort von SingleKey ID ging verloren",
       "description": "Beim Erneuern der Anmeldung hat SingleKey ID nicht rechtzeitig geantwortet, oder die Verbindung brach ab, nachdem die Anfrage gesendet war. Danach hat SingleKey ID die gespeicherte Anmeldung nicht mehr akzeptiert: Sie wurde sehr wahrscheinlich schon in der Antwort ersetzt, die nie angekommen ist. Das liegt weder an deinen Einstellungen noch am Gateway, und die Integration kann die Anmeldung nicht selbst wiederherstellen. Bitte melde dich einmal neu an: Wähle unter Einstellungen → Geräte & Dienste bei dieser Integration **Neu konfigurieren**. Die Geräte und die Auswahl der Gateways bleiben erhalten. Dieser Hinweis verschwindet nach der neuen Anmeldung."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Gateway-Update für die Hybrid-Einstellungen nötig",
+      "description": "Der Hybridmanager (XCU) dieser Anlage braucht die Gateway-Firmware {minimum} oder neuer; das Gateway meldet {firmware}. Bis das Gateway aktualisiert ist, lassen sich die Hybrid-Regelstrategie und die Energiepreise wie in der App HomeCom Easy nicht aus Home Assistant ändern. Die Messwerte bleiben verfügbar. Bitte das Gateway aktualisieren, zum Beispiel in der App HomeCom Easy bzw. MyBuderus."
     }
   },
   "exceptions": {
@@ -1980,6 +1984,9 @@
     },
     "tbso_active": {
       "message": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "Das Gateway braucht ein Firmware-Update, bevor die Hybrid-Einstellungen geändert werden können. Es wurde nichts gesendet."
     }
   },
   "selector": {
