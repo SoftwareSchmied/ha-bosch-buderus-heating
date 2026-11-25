@@ -456,7 +456,6 @@
     "Radio connection to a device lost": "Radioyhteys laitteeseen katkesi",
     "Radio device": "Radiolaite",
     "Radio device fault (code {code})": "Radiolaitteen vika (koodi {code})",
-    "Radio device lost its connection to the controller": "Radiolaite menetti yhteyden säätimeen",
     "Radio receiver": "Radiovastaanotin",
     "Radio repeater": "Radiotoistin",
     "Radio signal": "Radiosignaali",

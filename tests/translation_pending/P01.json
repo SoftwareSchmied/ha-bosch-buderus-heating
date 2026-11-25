@@ -95,6 +95,7 @@
     "Single-room control: heat pump stopped because of a valve fault",
     "Single-room control: flow temperature unexpectedly high",
     "Single-room control: set room temperature not reached",
-    "Single-room control: thermostat battery very low"
+    "Single-room control: thermostat battery very low",
+    "Connection between controller and heat generator interrupted"
   ]
 }

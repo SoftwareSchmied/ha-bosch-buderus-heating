@@ -456,7 +456,6 @@
     "Radio connection to a device lost": "Radioverbinding met een apparaat verloren",
     "Radio device": "Draadloos apparaat",
     "Radio device fault (code {code})": "Storing radioapparaat (code {code})",
-    "Radio device lost its connection to the controller": "Radioapparaat heeft de verbinding met de regelaar verloren",
     "Radio receiver": "Draadloze ontvanger",
     "Radio repeater": "Draadloze repeater",
     "Radio signal": "Radiosignaal",

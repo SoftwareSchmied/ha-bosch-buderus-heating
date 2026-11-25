@@ -456,7 +456,6 @@
     "Radio connection to a device lost": "Collegamento radio con un dispositivo perso",
     "Radio device": "Dispositivo radio",
     "Radio device fault (code {code})": "Anomalia di un dispositivo radio (codice {code})",
-    "Radio device lost its connection to the controller": "Un dispositivo radio ha perso il collegamento con il regolatore",
     "Radio receiver": "Ricevitore radio",
     "Radio repeater": "Ripetitore radio",
     "Radio signal": "Segnale radio",

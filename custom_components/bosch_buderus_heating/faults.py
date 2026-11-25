@@ -132,9 +132,10 @@ _KNOWN_SUMMARIES: dict[tuple[str, str | None], dict[str, str]] = {
         "en": "Valve travel of a radiator thermostat too small",
         "de": "Stellbereich eines Heizkörperthermostats zu klein",
     },
+    # P01.5: the controller lost its connection to the heat generator.
     ("1876", "A84"): {
-        "en": "Radio device lost its connection to the controller",
-        "de": "Funkgerät hat die Verbindung zum Regler verloren",
+        "en": "Connection between controller and heat generator interrupted",
+        "de": "Verbindung zwischen Regler und Wärmeerzeuger unterbrochen",
     },
     ("1879", "A84"): {
         "en": "Valve of a radiator thermostat in a wrong position",
