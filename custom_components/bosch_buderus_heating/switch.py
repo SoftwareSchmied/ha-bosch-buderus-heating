@@ -31,6 +31,7 @@ from .coordinator import (
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .dhw_combi import COMBI_DURATION, combi_duration
 from .hc_controls_extra import switch_key
 from .held_readings import cloud_usable, held_snapshot
 from .platform_scope import PlatformScope, setup_platform
@@ -39,6 +40,7 @@ from .resource_catalog import resource_name
 from .sensor import _semantic_key
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
+    CHARGE_DURATION_POLICY,
     POOL_ENABLED_POLICY,
     SOFTENER_HOLIDAY_POLICY,
     STRING_SWITCH_POLICIES,
@@ -290,11 +292,19 @@ class BoschBuderusSwitch(
         await self._async_set(self.entity_description.off_value)
 
     async def _async_set(self, value: str) -> None:
+        path = self.entity_description.resource_path
+        if (duration := combi_duration(self.coordinator, path, value)) is not None:
+            # P09.3: a combination boiler gets one hour first; a refused or
+            # unconfirmed duration starts nothing.
+            await async_set_control(
+                self.coordinator,
+                duration.path,
+                COMBI_DURATION,
+                CHARGE_DURATION_POLICY,
+                fresh=(duration,),
+            )
         await async_set_control(
-            self.coordinator,
-            self.entity_description.resource_path,
-            value,
-            self.entity_description.write_policy,
+            self.coordinator, path, value, self.entity_description.write_policy
         )
 
     @property
