@@ -146,6 +146,33 @@ async def test_schema_refuses_unknown_fields_and_modes():
         call(switch_points=WEEK, something=1)
 
 
+@pytest.mark.parametrize(("path", "refused"), [(PROGRAM_A, True), (DHW, False)])
+async def test_the_hmi800_hp_light_keeps_the_heating_circuit_week(
+    gateway, path, refused
+):
+    """P08.9 (expected, untested): refused before any write; the hot water
+    week stays changeable."""
+    gateway.payloads["/system/info"] = {
+        "id": "/system/info",
+        "type": "systeminfo",
+        "values": [{"Id": "189", "Tok": "1"}, {"Id": "240", "Tok": "5"}],
+    }
+    gateway.refresh()
+    target = entity(gateway, path=path)
+    if refused:
+        with pytest.raises(ServiceValidationError) as err:
+            await run(gateway, target, switch_points=WEEK)
+        assert err.value.translation_key == "switch_points_not_editable"
+        assert gateway.puts == 0
+    else:
+        points = [
+            {"day": day, "time": "06:00", "level": "high"}
+            for day in ("mo", "tu", "we", "th", "fr", "sa", "su")
+        ]
+        await run(gateway, target, switch_points=points)
+        assert gateway.puts == 1
+
+
 async def test_empty_list_is_refused(gateway):
     with pytest.raises(ServiceValidationError) as err:
         await run(gateway, switch_points=[])

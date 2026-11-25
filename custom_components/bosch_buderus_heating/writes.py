@@ -1201,14 +1201,28 @@ def _enum_current_value_issue(
     return None
 
 
+# P08.9 (U-19 q1): with an HMI800 HP Light the heating circuit's program
+# selection and its temperature levels are not offered; hot water stays.
+_HMI800_LOCKED = re.compile(
+    r"/heatingCircuits/hc[1-9][0-9]*/"
+    r"(?:activeSwitchProgram|temperatureLevels/(?:comfort2|eco))"
+)
+
+
 def profile_lock(resource: Resource, context: ControlContext | None) -> str | None:
     """A device profile that does not allow changing this control, or None.
 
     Returns the refusal token (also the reason shown) before any policy is
     chosen. The rules of a gateway family or controller go here and use only
-    the ``context`` (for example ``hmi800_hp_light`` or ``icom``); none
-    applies yet, so every control is assessed as before.
+    the ``context`` (for example ``hmi800_hp_light`` or ``icom``).
     """
+    if (
+        context is not None
+        and context.hmi800_hp_light
+        and _HMI800_LOCKED.fullmatch(resource.path)
+    ):
+        # Expected, untested: no such controller has been observed.
+        return "hmi800_hp_light_profile"
     return None
 
 

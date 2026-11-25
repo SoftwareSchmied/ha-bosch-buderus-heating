@@ -28,9 +28,9 @@ _CELSIUS_UNITS = frozenset({"C", "°C"})
 # I2: the component list of the system. Only the component type (``Id``) and
 # the token (``Tok``) are read, never a serial number, name or version.
 SYSTEM_INFO_PATH = "/system/info"
-# With this controller (HMI800 HP Light), neither ``hcMode`` nor
-# ``assignedTo`` of a holiday is expected to be changeable through the cloud;
-# no such system has been observed (expected, untested).
+# With this controller (HMI800 HP Light) only the dates of a holiday are
+# expected to be changeable through the cloud; no such system has been
+# observed (expected, untested).
 HMI800_HP_LIGHT_ID = "240"
 # With token 16, the heating circuits of the tokens 24-27 are expected not
 # to be available for a holiday (expected, untested).
@@ -41,8 +41,9 @@ CIRCUIT_TOKENS: Mapping[str, str] = {
     "26": "hc3",
     "27": "hc4",
 }
-# Fields that are never written with a HMI800 HP Light.
-HMI800_FIXED_FIELDS = ("hcMode", "assignedTo")
+# P08.9: the only field written with a HMI800 HP Light; a field added later
+# stays fixed there too.
+HMI800_WRITABLE_FIELDS = ("startStop",)
 _COMPONENT_NUMBER = re.compile(r"[0-9]{1,6}")
 _MAX_COMPONENTS = 64
 

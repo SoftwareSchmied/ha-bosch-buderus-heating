@@ -695,6 +695,28 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Each circuit shows whether a holiday applies to it.",
     ),
+    # P08.9 (U-18 a, U-19): with the HMI800 HP Light the heating circuit
+    # offers no program selection and no comfort/eco level controls (the
+    # readings stay), and a holiday changes its dates only: a free slot
+    # without circuits now takes a new holiday too.
+    GoldenException(
+        "P08.9",
+        frozenset({REMOVABLE_PLANT}),
+        (
+            *(
+                Allow("removed_entity", pattern)
+                for pattern in sorted(REMOVABLE_ENTITIES)
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:holiday_periods",
+                name="supported_features",
+                before=4,
+                after=5,
+            ),
+        ),
+        "The HMI800 HP Light keeps program, levels and holiday settings.",
+    ),
     # P09.2 (U-22 a): the K40 (60 to 2880 minutes) sets the extra hot water
     # duration in full hours; only the step changes, its limits stay.
     GoldenException(
@@ -2840,6 +2862,24 @@ def test_the_circuit_holiday_row_covers_the_circuit_sensors_only() -> None:
         assert differences("k40_local_view", base, _with_entity(circuit)) == [
             f"new entity: binary_sensor {circuit}"
         ]
+
+
+def test_the_hmi800_row_is_kept_to_its_plant_and_controls() -> None:
+    """P08.9 (U-18 a): the controls go on the HMI800 fixture only; the rule
+    kind is refused on any other plant, in particular the K40."""
+    (row,) = [row for row in NAMED_EXCEPTIONS if row.entry == "P08.9"]
+    assert row.plants == frozenset({REMOVABLE_PLANT})
+    assert {
+        allow.pattern for allow in row.allows if allow.kind == "removed_entity"
+    } == REMOVABLE_ENTITIES
+    assert {allow.kind for allow in row.allows} == {
+        "removed_entity",
+        "changed_attribute",
+    }
+    _check_exception(row, set())
+    for plants in ({"k40_own_cloud"}, {REMOVABLE_PLANT, "k40_cloud"}, {"icom_gateway"}):
+        with pytest.raises(AssertionError):
+            _check_exception(replace(row, plants=frozenset(plants)), set())
 
 
 def test_only_the_hmi800_plant_loses_its_three_controls() -> None:

@@ -29,6 +29,7 @@ from custom_components.bosch_buderus_heating.holiday_writes import (
 from custom_components.bosch_buderus_heating.holidays import (
     icom_write_configuration,
     icom_write_values,
+    parse_holiday_write_configuration,
 )
 from custom_components.bosch_buderus_heating.icom_diagnostics import BUS_HINT
 from custom_components.bosch_buderus_heating.legacy_holidays import (
@@ -103,18 +104,46 @@ def test_token_16_hides_only_the_circuits_of_tokens_24_to_27() -> None:
     assert not icom_components(_info({"Tok": "24", "Id": "2"})).hidden_circuits
 
 
-def test_hmi800_keeps_circuits_and_heating_mode_of_the_slot() -> None:
+def test_hmi800_changes_the_dates_of_a_holiday_only() -> None:
+    """P08.9: no circuits, modes, hot water or fixed temperature to choose;
+    the slot keeps what it has, also no circuits at all (U-19 q2)."""
     plain = icom_write_configuration(RESOURCES, SLOT)
     resources = {**RESOURCES, SYSTEM_INFO_PATH: HMI800}
     rule = icom_write_configuration(resources, SLOT)
     assert plain is not None and rule is not None
     assert plain.heating_modes == ("OFF", "FIX_TEMPERATURE", "ECO")
-    assert rule.heating_modes == ("FIX_TEMPERATURE",)
+    assert not plain.dates_only and rule.dates_only
+    assert rule.heating_modes == rule.dhw_modes == ()
+    assert rule.fix_temperature_min is None and rule.fix_temperature_max is None
     assert rule.assigned_to == ("hc2", "dhw1")
-    assert rule.dhw_modes == plain.dhw_modes
-    # A free slot without circuits cannot keep any: no new holiday there.
-    assert icom_write_configuration(RESOURCES, FREE) is not None
-    assert icom_write_configuration(resources, FREE) is None
+    assert (rule.heating_mode, rule.dhw_mode) == ("FIX_TEMPERATURE", "OFF")
+    assert rule.can_delete
+    # A free slot without circuits takes a new holiday with its dates only,
+    # without the modes of a new holiday (P08.2).
+    free = parse_holiday_write_configuration(resources)
+    assert free is not None and free.source_path == FREE
+    assert free.assigned_to == () and free.dates_only
+    assert (free.heating_mode, free.dhw_mode) == ("FIX_TEMPERATURE", "OFF")
+
+
+def _unreadable(state: dict[str, Resource]) -> None:
+    """Modes and circuits of hm2 that cannot be read; the dates can."""
+    for field, value in (("hcMode", 7), ("dhwMode", ""), ("assignedTo", None)):
+        path = f"{SLOT}/{field}"
+        state[path] = replace(state[path], value=value, has_value=True, values=())
+
+
+@pytest.mark.parametrize("hmi800", [True, False])
+def test_unreadable_settings_lock_the_dates_only_without_the_hmi800(hmi800) -> None:
+    resources = dict(RESOURCES)
+    _unreadable(resources)
+    if hmi800:
+        resources[SYSTEM_INFO_PATH] = HMI800
+    configuration = icom_write_configuration(resources, SLOT)
+    assert (configuration is not None) is hmi800
+    if hmi800:
+        assert configuration.assigned_to == ()
+        assert configuration.heating_mode is None
 
 
 def test_token_16_removes_new_circuits_but_keeps_an_assigned_one() -> None:
@@ -146,29 +175,104 @@ def test_fix_temperature_accepts_degrees_celsius_with_the_sign(unit, accepted) -
     assert (icom_temperature(resource) == 17.5) is accepted
 
 
-async def test_hmi800_change_of_circuits_or_heating_mode_sends_nothing(
-    environment,
-) -> None:
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"heating_mode": "ECO"},
+        {"assigned_to": ("hc2",)},
+        {"dhw_mode": "LOW"},
+        {"fix_temperature": 18.0},
+        {"dhw_mode": "LOW", "end_date": "2030-10-30"},
+    ],
+)
+async def test_hmi800_change_of_any_setting_sends_nothing(environment, changes) -> None:
+    """P08.9: even a manipulated form never sends more than the dates."""
     state = _with_info(environment, HMI800)
     coordinator, client, _ = environment
     baseline = icom_write_values(state, SLOT)
-    for changes in ({"heating_mode": "ECO"}, {"assigned_to": ("hc2",)}):
-        with pytest.raises(WriteValidationError):
-            await coordinator.async_update_holiday(
-                2, replace(baseline, dhw_mode="LOW", **changes), expected=baseline
-            )
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_update_holiday(
+            2, replace(baseline, **changes), expected=baseline
+        )
     client.put_resource_value.assert_not_awaited()
     client.put_icom_holiday_assignments.assert_not_awaited()
-    # Dates and the hot water mode stay changeable.
+
+
+@pytest.mark.parametrize("readable", [True, False])
+async def test_hmi800_changes_the_dates_with_one_put(environment, readable) -> None:
+    """P08.9 (U-19 q2): exactly one PUT of startStop, confirmed by reading,
+    also when modes and circuits of the slot cannot be read."""
+    state = _with_info(environment, HMI800)
+    coordinator, client, _ = environment
+    if not readable:
+        _unreadable(state)
+        coordinator.data = snapshots(*state.values())
+    baseline = icom_write_values(state, SLOT)
     await coordinator.async_update_holiday(
-        2,
-        replace(baseline, dhw_mode="LOW", end_date="2030-10-30"),
-        expected=baseline,
+        2, replace(baseline, end_date="2030-10-30"), expected=baseline
     )
-    assert [call.args[1] for call in client.put_resource_value.await_args_list] == [
-        f"{SLOT}/dhwMode",
-        f"{SLOT}/startStop",
-    ]
+    client.put_resource_value.assert_awaited_once_with(
+        "synthetic-gateway", f"{SLOT}/startStop", "2030-10-26/2030-10-30"
+    )
+    client.put_icom_holiday_assignments.assert_not_awaited()
+    assert coordinator.data[f"{SLOT}/startStop"].resource.value == (
+        "2030-10-26/2030-10-30"
+    )
+
+
+async def test_hmi800_new_holiday_sends_its_dates_only(environment) -> None:
+    """P08.2/P08.9: no mode PUT for a new holiday, also from the calendar."""
+    from datetime import date
+
+    from custom_components.bosch_buderus_heating.calendar import (
+        BoschBuderusHolidayCalendar,
+    )
+
+    _with_info(environment, HMI800)
+    coordinator, client, _ = environment
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    await calendar.async_create_event(
+        dtstart=date(2030, 11, 1), dtend=date(2030, 11, 4), summary="Away"
+    )
+    client.put_resource_value.assert_awaited_once_with(
+        "synthetic-gateway", f"{FREE}/startStop", "2030-11-01/2030-11-03"
+    )
+    client.put_icom_holiday_assignments.assert_not_awaited()
+
+
+@pytest.mark.parametrize("circuits", [("hc2", "dhw1"), ()])
+async def test_hmi800_dialog_shows_the_dates_only(
+    hass: HomeAssistant, enable_custom_integrations, circuits
+) -> None:
+    from tests.test_config_flow import _holiday_form_input, _start_holiday_options
+    from tests.test_legacy_holidays import flow_entry
+
+    resources = {**RESOURCES, SYSTEM_INFO_PATH: HMI800}
+    path = f"{SLOT}/assignedTo"
+    resources[path] = replace(resources[path], values=circuits)
+    entry, coordinator = flow_entry(hass, resources)
+    coordinator.async_update_holiday = AsyncMock()
+    result = await _start_holiday_options(hass, entry)
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    existing = next(
+        option["value"]
+        for option in options
+        if option["value"] not in ("create", "back")
+        and not option["value"].startswith("mode:")
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": existing}
+    )
+    fields = {marker.schema for marker in result["data_schema"].schema}
+    assert fields == {"holiday_start", "holiday_end", "holiday_delete"}
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-10-26", holiday_end="2030-10-31")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    holiday_id, values = coordinator.async_update_holiday.await_args.args
+    expected = coordinator.async_update_holiday.await_args.kwargs["expected"]
+    assert holiday_id == 2 and values.end_date == "2030-10-30"
+    assert replace(values, end_date=expected.end_date) == expected
+    assert values.assigned_to == circuits
 
 
 async def test_hmi800_rule_also_holds_in_the_transaction_itself(environment) -> None:
@@ -181,13 +285,16 @@ async def test_hmi800_rule_also_holds_in_the_transaction_itself(environment) -> 
         plain = {k: v for k, v in resources.items() if k != SYSTEM_INFO_PATH}
         return icom_write_configuration(plain, source_path)
 
-    with (
-        patch.object(legacy_holiday_writes, "icom_write_configuration", unrestricted),
-        pytest.raises(WriteValidationError, match="keeps the holiday"),
-    ):
-        await coordinator.async_update_holiday(
-            2, replace(baseline, dhw_mode="LOW", heating_mode="ECO"), expected=baseline
-        )
+    for changes in ({"heating_mode": "ECO"}, {"dhw_mode": "LOW"}):
+        with (
+            patch.object(
+                legacy_holiday_writes, "icom_write_configuration", unrestricted
+            ),
+            pytest.raises(WriteValidationError, match="keeps the holiday"),
+        ):
+            await coordinator.async_update_holiday(
+                2, replace(baseline, **changes), expected=baseline
+            )
     client.put_resource_value.assert_not_awaited()
 
 
