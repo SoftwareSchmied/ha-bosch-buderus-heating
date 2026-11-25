@@ -123,7 +123,8 @@ def test_parsing_of_the_tariff_values():
     assert tariff_enabled(on[TARIFF_ENABLE_PATH]) is True
     assert tariff_enabled(off[TARIFF_ENABLE_PATH]) is False
     assert tariff_id(on[TARIFF_ID_PATH]) == 3
-    assert tariff_id(off[TARIFF_ID_PATH]) == 5
+    assert tariff_id(off[TARIFF_ID_PATH]) == 0
+    assert tariff_id(variant(ICOM, "tariff_5")[TARIFF_ID_PATH]) == 5
     for broken in (3.5, -1, float("nan"), True, "3"):
         item = parse_resource({"id": TARIFF_ID_PATH, "type": "floatValue", "value": 1})
         from dataclasses import replace
@@ -161,7 +162,8 @@ def test_the_tariff_state_ignores_upper_and_lower_case(value, expected):
     ("key", "state", "number", "chosen"),
     [
         ("on", True, 3, True),
-        ("off", False, 5, False),
+        ("off", False, 0, False),
+        ("tariff_5", True, 5, True),
     ],
 )
 async def test_entities_show_state_and_number(hass, key, state, number, chosen):
@@ -177,7 +179,7 @@ async def test_entities_show_state_and_number(hass, key, state, number, chosen):
     assert sensor.unique_id == "gateway:application:tbso:electricity:tariffID"
     assert binary.available and binary.is_on is state
     assert sensor.available and sensor.native_value == number
-    # 5 means "no tariff".
+    # 0 (the factory setting) means "no tariff"; 5 is an ordinary number.
     assert sensor.extra_state_attributes == {"tariff_selected": chosen}
 
 

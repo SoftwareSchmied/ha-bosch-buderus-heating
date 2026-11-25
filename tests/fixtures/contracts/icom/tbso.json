@@ -18,9 +18,16 @@
   "variants": {
     "on": {"note": "Tariff on, tariff number 3.", "set": [], "remove": []},
     "off": {
-      "note": "Tariff off, number 5 (the value for a tariff switched off).",
+      "note": "Tariff off, number 0 (the factory setting: no tariff chosen).",
       "set": [
         {"id": "/application/tbso/enable", "type": "stringValue", "value": "off", "writeable": 1, "allowedValues": ["on", "off"]},
+        {"id": "/application/tbso/electricity/tariffID", "type": "floatValue", "value": 0.0, "writeable": 1}
+      ],
+      "remove": []
+    },
+    "tariff_5": {
+      "note": "Tariff on, tariff number 5 (an ordinary tariff number).",
+      "set": [
         {"id": "/application/tbso/electricity/tariffID", "type": "floatValue", "value": 5.0, "writeable": 1}
       ],
       "remove": []
