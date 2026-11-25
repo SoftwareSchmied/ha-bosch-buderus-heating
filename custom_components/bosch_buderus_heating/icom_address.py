@@ -127,6 +127,9 @@ async def browse_http(
     hass: HomeAssistant, seconds: float = BROWSE_SECONDS
 ) -> list[Candidate]:
     """The web devices announced in the home network within a short time."""
+    if "zeroconf" not in hass.config.components:
+        # Only Home Assistant's own mDNS, never one started for this search.
+        return []
     from homeassistant.components import zeroconf
     from zeroconf import ServiceStateChange
     from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo

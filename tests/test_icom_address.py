@@ -221,6 +221,20 @@ def test_the_checks_of_a_running_access_are_bounded(hass):
     assert state.admit("other", 700.0)
 
 
+async def test_the_search_never_starts_an_mdns_of_its_own(hass, monkeypatch):
+    from homeassistant.components import zeroconf
+
+    from custom_components.bosch_buderus_heating.icom_address import browse_http
+
+    async def started(*_args):
+        raise AssertionError("no mDNS of its own")
+
+    monkeypatch.setattr(zeroconf, "async_get_async_instance", started)
+    assert "zeroconf" not in hass.config.components
+    assert await browse_http(hass) == []
+    assert "zeroconf" not in hass.config.components
+
+
 def test_web_devices_never_start_a_setup():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     assert "_http._tcp.local." not in json.dumps(manifest.get("zeroconf", []))
