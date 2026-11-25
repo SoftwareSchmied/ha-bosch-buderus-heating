@@ -1477,7 +1477,11 @@
     },
     "gateway_precondition": {
       "title": "The cloud withholds the data of this gateway",
-      "description": "The cloud answers the data requests of this gateway with \"precondition required\" (HTTP 428), so no readings arrive. The cloud pairing of the gateway seems to be incomplete. Open the gateway in the MyBuderus or HomeCom app, set or confirm its personal password and, if the app offers it, remove the gateway and add it again. The integration asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
+      "description": "The cloud answers the data requests of this gateway with \"precondition required\" (HTTP 428), so no readings arrive. Possible causes: the cloud pairing of the gateway is incomplete, terms of use in the app have not been confirmed yet, or a room controller was reset to its factory settings or its password was changed. Open the gateway in {app}, confirm any pending terms, set or confirm its personal password and, if the app offers it, remove the gateway and add it again. The integration asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
+    },
+    "gateway_password_changed": {
+      "title": "The device password of this gateway was changed",
+      "description": "The cloud answers the data requests of this gateway with \"locked\" (HTTP 423), so no readings arrive: the password of the device was changed. Connect the device again in {app}. The integration never sends a device password itself. It asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
     },
     "system_loading": {
       "title": "The heating system is still loading",

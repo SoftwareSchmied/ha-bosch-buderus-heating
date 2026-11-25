@@ -289,3 +289,12 @@ def refusal_from(error: BaseException) -> WriteRefused | None:
     if status is None or not 400 <= status < 500 or status in _NOT_A_REFUSAL:
         return None
     return WriteRefused(status)
+
+
+class ResourcePasswordChanged(ResourceError):
+    """The cloud refused the data of a path with HTTP 423 (locked).
+
+    The cloud answers this way when the password of the device was changed;
+    the device has to be connected again in the app. Like 428 it is no
+    property of one path.
+    """

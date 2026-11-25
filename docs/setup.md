@@ -853,11 +853,17 @@ The cloud answers the requests for the main data of the system (for example
 reaches the gateway. That points to an incomplete pairing of the gateway in the
 cloud, not to a fault of the integration or of the heating system.
 
-1. Open the gateway in the MyBuderus or HomeCom app and check that it is set
-   up completely there.
-2. Set or confirm its personal password.
-3. If the app offers it, remove the gateway there and add it again.
-4. Reload the integration (**Settings → Devices & services**, the three dots of
+1. Open the gateway in the app it is paired in and check that it is set up
+   completely there. The notice names that app: EasyControl (Bosch) or MyMode
+   (Buderus) for a room controller, HomeCom Easy (Bosch) or MyBuderus
+   (Buderus) for every other gateway, both names when the brand is not known.
+2. Confirm any terms of use the app asks for; terms not confirmed yet may be
+   a cause as well.
+3. Set or confirm its personal password.
+4. If the app offers it, remove the gateway there and add it again. A room
+   controller that was reset to its factory settings, or whose password was
+   changed, has to be paired again in the app.
+5. Reload the integration (**Settings → Devices & services**, the three dots of
    the integration, **Reload**) to ask again at once. Otherwise it asks again
    by itself.
 
@@ -869,6 +875,13 @@ integration also ends the wait. If it does not help, open an
 attach the diagnostics: `cloud_data_access` shows the refusals and, if the
 cloud sent one, a short error code, without passwords or identifiers (see
 [Cloud data access](diagnostics.md#cloud-data-access)).
+
+The cloud can also answer with HTTP 423 (locked): the password of the device
+was changed. Then **Repairs** shows "The device password of this gateway was
+changed", naming the app in the same way. Connect the device again in that
+app; the integration never sends a device password itself. The pauses, the
+end of the notice and the diagnostics are the same as for 428;
+`cloud_data_access` shows the status of the last refusal (`428` or `423`).
 
 #### Deutsch: Die Cloud liefert keine Daten für ein Gateway (HTTP 428)
 
@@ -882,11 +895,18 @@ Die Cloud beantwortet die Anfragen nach den Hauptdaten der Anlage (zum Beispiel
 Gateway erreicht. Das deutet auf eine unvollständige Kopplung des Gateways in
 der Cloud hin, nicht auf einen Fehler der Integration oder der Heizungsanlage.
 
-1. Öffne das Gateway in der MyBuderus- oder HomeCom-App und prüfe, ob es dort
-   vollständig eingerichtet ist.
-2. Setze sein persönliches Passwort oder bestätige es.
-3. Wenn die App es anbietet, entferne das Gateway dort und füge es erneut hinzu.
-4. Lade die Integration neu (**Einstellungen → Geräte & Dienste**, die drei
+1. Öffne das Gateway in der App, in der es gekoppelt ist, und prüfe, ob es dort
+   vollständig eingerichtet ist. Der Hinweis nennt diese App: EasyControl
+   (Bosch) oder MyMode (Buderus) bei einem Raumregler, HomeCom Easy (Bosch)
+   oder MyBuderus (Buderus) bei allen anderen Gateways, beide Namen, wenn die
+   Marke nicht bekannt ist.
+2. Bestätige Nutzungsbedingungen, nach denen die App fragt; noch nicht
+   bestätigte Bedingungen können ebenfalls eine Ursache sein.
+3. Setze sein persönliches Passwort oder bestätige es.
+4. Wenn die App es anbietet, entferne das Gateway dort und füge es erneut hinzu.
+   Ein Raumregler, der auf Werkseinstellungen zurückgesetzt oder dessen
+   Passwort geändert wurde, muss in der App neu gekoppelt werden.
+5. Lade die Integration neu (**Einstellungen → Geräte & Dienste**, die drei
    Punkte der Integration, **Neu laden**), um sofort erneut anzufragen. Sonst
    fragt sie von selbst wieder an.
 
@@ -898,6 +918,13 @@ der Integration beendet die Wartezeit. Hilft das nicht, öffne ein
 hänge die Diagnose an: `cloud_data_access` zeigt die Ablehnungen und, falls die
 Cloud einen geschickt hat, einen kurzen Fehlercode, ohne Passwörter oder
 Kennungen (siehe [Cloud-Datenzugriff](diagnostics.md#cloud-data-access)).
+
+Die Cloud kann auch mit HTTP 423 (Locked) antworten: Das Passwort des Geräts
+wurde geändert. Dann steht unter **Reparaturen** „Das Gerätepasswort dieses
+Gateways wurde geändert“, mit der App wie oben. Verbinde das Gerät in dieser
+App erneut; die Integration sendet selbst nie ein Gerätepasswort. Pausen,
+Ende des Hinweises und Diagnose sind dieselben wie bei 428;
+`cloud_data_access` zeigt den Status der letzten Ablehnung (`428` oder `423`).
 
 ### The heating system is still loading or was not detected
 

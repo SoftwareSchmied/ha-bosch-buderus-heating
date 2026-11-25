@@ -252,6 +252,38 @@ class DiscoveryDiagnostics:
         item.discovered = result.resource is not None
         self.item_errors.record((result,))
 
+    def access_refusal(self) -> int | None:
+        """428 or 423 when the cloud refused the data itself (#146, P01.8).
+
+        Like ``precondition_required``, for both refusals: no path was
+        discovered and the refused items are more than the other failures
+        that are no routine refusal (403, 404, 406).
+        """
+        from .access_precondition import REFUSAL_STATUSES, refusal_status
+
+        if any(item.discovered for item in self.paths.values()):
+            return None
+        statuses: list[int | None] = []
+        for item in self.paths.values():
+            refused = next(
+                (
+                    code
+                    for code in REFUSAL_STATUSES
+                    if item.bulk_result == f"http_{code}"
+                ),
+                None,
+            )
+            if refused is not None:
+                statuses.append(refused)
+            elif item.failed:
+                result = item.fallback_result or item.bulk_result
+                statuses.append(
+                    int(result[5:])
+                    if result in ("http_403", "http_404", "http_406")
+                    else None
+                )
+        return refusal_status(statuses)
+
     def precondition_required(self) -> bool:
         """Whether the cloud refused the data itself with 428 (#146).
 

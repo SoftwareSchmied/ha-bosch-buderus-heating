@@ -1613,11 +1613,13 @@ and diagnostics.
 
 `cloud_data_access` is a list at the top level of the report with one entry
 per gateway that has something to report: a refusal of its data with HTTP 428
-("precondition required"), failed bulk items, or password flags. Gateways of
+("precondition required") or 423 ("locked", the device password was
+changed), failed bulk items, or password flags. Gateways of
 other kinds and gateways without anything to report are left out. The entries
 are numbered (`gateway`) by their order in the report, without the gateway ID.
 
 - `precondition`: `active` (the last answered request ended in a refusal),
+  `status` (`428` or `423` while active, otherwise `null`; 0.9.3-beta.7),
   `refusals_in_a_row` and `next_request_in_seconds`. After a refusal the
   integration asks again after 5, 15 and 30 minutes and then once an hour;
   an answer with data ends it, as does reloading the integration. A

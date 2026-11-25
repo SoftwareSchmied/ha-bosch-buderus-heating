@@ -1477,7 +1477,11 @@
     },
     "gateway_precondition": {
       "title": "Die Cloud gibt die Daten dieses Gateways nicht frei",
-      "description": "Die Cloud beantwortet die Datenanfragen dieses Gateways mit „Precondition Required“ (HTTP 428), deshalb kommen keine Werte an. Die Cloud-Kopplung des Gateways scheint unvollständig zu sein. Öffne das Gateway in der MyBuderus- oder HomeCom-App, setze oder bestätige sein persönliches Passwort und entferne das Gateway, falls die App es anbietet, und füge es erneut hinzu. Die Integration fragt nach wachsenden Pausen erneut an (5, 15 und 30 Minuten, danach stündlich) und entfernt diesen Hinweis von selbst, sobald Daten ankommen. Für eine sofortige neue Anfrage lade die Integration neu."
+      "description": "Die Cloud beantwortet die Datenanfragen dieses Gateways mit „Precondition Required“ (HTTP 428), deshalb kommen keine Werte an. Mögliche Ursachen: Die Cloud-Kopplung des Gateways ist unvollständig, Nutzungsbedingungen in der App sind noch nicht bestätigt, oder ein Raumregler wurde auf Werkseinstellungen zurückgesetzt oder sein Passwort geändert. Öffne das Gateway in {app}, bestätige offene Nutzungsbedingungen, setze oder bestätige sein persönliches Passwort und entferne das Gateway, falls die App es anbietet, und füge es erneut hinzu. Die Integration fragt nach wachsenden Pausen erneut an (5, 15 und 30 Minuten, danach stündlich) und entfernt diesen Hinweis von selbst, sobald Daten ankommen. Für eine sofortige neue Anfrage lade die Integration neu."
+    },
+    "gateway_password_changed": {
+      "title": "Das Gerätepasswort dieses Gateways wurde geändert",
+      "description": "Die Cloud beantwortet die Datenanfragen dieses Gateways mit „Locked“ (HTTP 423), deshalb kommen keine Werte an: Das Passwort des Geräts wurde geändert. Verbinde das Gerät in {app} erneut. Die Integration sendet selbst nie ein Gerätepasswort. Sie fragt nach wachsenden Pausen erneut an (5, 15 und 30 Minuten, danach stündlich) und entfernt diesen Hinweis von selbst, sobald Daten ankommen. Für eine sofortige neue Anfrage lade die Integration neu."
     },
     "system_loading": {
       "title": "Die Heizungsanlage wird noch geladen",
