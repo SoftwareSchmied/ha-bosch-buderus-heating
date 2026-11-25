@@ -521,6 +521,163 @@ def _new_icom_holiday(
     )
 
 
+# P08.6: the circuits a holiday can apply to, and their own holiday state.
+_HOLIDAY_CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]{0,2}")
+_CIRCUIT_ACTIVATED = re.compile(
+    r"/(?:heatingCircuits|dhwCircuits)/((?:hc|dhw)[1-9][0-9]{0,2})/holidayMode/activated"
+)
+
+
+@dataclass(frozen=True, slots=True)
+class CircuitHoliday:
+    """Whether a holiday applies to one circuit now, and which one."""
+
+    active: bool | None
+    period: HolidayPeriod | None = None
+
+
+def circuit_root(circuit: str) -> str:
+    """The path of a heating (``hcN``) or hot water (``dhwN``) circuit."""
+    kind = "dhwCircuits" if circuit.startswith("dhw") else "heatingCircuits"
+    return f"/{kind}/{circuit}"
+
+
+def holiday_circuits(resources: Mapping[str, Resource]) -> tuple[str, ...]:
+    """P08.6: the heating and hot water circuits a holiday can apply to.
+
+    iCom: circuits with their own holiday state and those a slot offers;
+    K30/K40: those the holiday configuration offers. With an HMI800 HP Light
+    holidays apply to heating circuits only (expected, untested).
+    """
+    circuits: set[str] = set()
+    for path in resources:
+        if match := _CIRCUIT_ACTIVATED.fullmatch(path):
+            circuits.add(match.group(1))
+    for slot in icom_slots(resources):
+        circuits.update(
+            icom_assignments(resources.get(f"{slot}/assignedTo"), allowed=True) or ()
+        )
+    if (values := _holiday_configuration_values(resources)) is not None:
+        circuits.update(_allowed_string_values(values.get("assignedto")))
+    if icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light:
+        circuits = {circuit for circuit in circuits if circuit.startswith("hc")}
+    return tuple(
+        sorted(
+            (circuit for circuit in circuits if _HOLIDAY_CIRCUIT.fullmatch(circuit)),
+            key=lambda circuit: (
+                circuit.startswith("dhw"),
+                int(circuit.lstrip("chdw")),
+            ),
+        )
+    )
+
+
+def circuit_holiday_state(
+    resources: Mapping[str, Resource],
+    circuit: str,
+    *,
+    fallback_timezone: tzinfo | None = UTC,
+    timezones: Mapping[str, tzinfo | None] | None = None,
+    now: datetime | None = None,
+) -> CircuitHoliday:
+    """P08.6: whether a holiday applies to ``circuit`` now.
+
+    In this order: the circuit's own holiday state (``…/holidayMode/activated``:
+    ``hmN`` on, empty or off off, anything else unknown); the active holidays
+    of ``activeModes`` (``hmN`` is holiday N) assigned to the circuit; a
+    holiday running now and assigned to the circuit. With an HMI800 HP Light
+    only the last applies, to every heating circuit (expected, untested).
+    """
+    state = parse_holiday_state(
+        resources, fallback_timezone=fallback_timezone, timezones=timezones, now=now
+    )
+    hmi800 = icom_components(resources.get(SYSTEM_INFO_PATH)).hmi800_hp_light
+
+    def applies(period: HolidayPeriod) -> bool | None:
+        if hmi800 and period.source_path != HOLIDAY_CREATE_PATH:
+            return True
+        if period.write_values is None:
+            return None
+        return circuit in period.write_values.assigned_to
+
+    if not hmi800:
+        activated = resources.get(f"{circuit_root(circuit)}/holidayMode/activated")
+        if (
+            activated is not None
+            and activated.has_value
+            and not activated.has_values
+            and isinstance(activated.value, str)
+        ):
+            token = activated.value.strip()
+            if _HOLIDAY_ID_ENTRY.fullmatch(token):
+                slot = f"/system/holidayModes/{token.casefold()}"
+                return CircuitHoliday(
+                    True,
+                    next(
+                        (item for item in state.periods if item.source_path == slot),
+                        None,
+                    ),
+                )
+            return CircuitHoliday(False if token.casefold() in ("", "off") else None)
+        if (modes := resources.get(HOLIDAY_ACTIVE_MODES_PATH)) is not None and (
+            ids := _active_holiday_ids(modes)
+        ) is not None:
+            if not ids:
+                return CircuitHoliday(False)
+            listed = {
+                period.identifier: period
+                for period in state.periods
+                if period.source_path == HOLIDAY_CREATE_PATH
+            }
+            found = [listed.get(str(identifier)) for identifier in sorted(ids)]
+            if match := next(
+                (item for item in found if item is not None and applies(item)), None
+            ):
+                return CircuitHoliday(True, match)
+            if all(item is not None and applies(item) is False for item in found):
+                return CircuitHoliday(False)
+    current = now or datetime.now(UTC)
+    running = [item for item in state.periods if item.start <= current < item.end]
+    if match := next((item for item in running if applies(item)), None):
+        return CircuitHoliday(True, match)
+    complete = state.invalid_period_count == 0 and (
+        HOLIDAY_LIST_PATH in resources or bool(icom_slots(resources))
+    )
+    if complete and all(applies(item) is False for item in running):
+        return CircuitHoliday(False)
+    return CircuitHoliday(None)
+
+
+def _active_holiday_ids(resource: Resource) -> frozenset[int] | None:
+    """The holidays ``activeModes`` names (``hmN``); empty when it names none
+    explicitly, None when that is unknown."""
+    entries: list[str] = []
+
+    def collect(value: JsonValue, depth: int = 0) -> None:
+        if depth > _MAX_DEPTH or len(entries) > _MAX_CANDIDATES:
+            return
+        if isinstance(value, str):
+            entries.append(value.strip())
+        elif isinstance(value, list):
+            for item in value:
+                collect(item, depth + 1)
+        elif isinstance(value, dict):
+            for key, item in value.items():
+                if _normalize_key(key) in ("activemodes", "items", "modes", "values"):
+                    collect(item, depth + 1)
+
+    for payload in _resource_payloads(resource):
+        collect(payload)
+    ids = frozenset(
+        int(entry[2:]) for entry in entries if _HOLIDAY_ID_ENTRY.fullmatch(entry)
+    )
+    if ids:
+        return ids
+    if _active_modes_value(resource, holiday_ids=True) is False:
+        return frozenset()
+    return None
+
+
 @dataclass(frozen=True, slots=True)
 class HolidayCapacity:
     """How many holidays the gateway stores, and how many it holds now."""

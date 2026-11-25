@@ -24,8 +24,10 @@ from custom_components.bosch_buderus_heating.holiday_writes import (
     holiday_resources_from_snapshots,
 )
 from custom_components.bosch_buderus_heating.holidays import (
+    circuit_holiday_state,
     gateway_today,
     holiday_capacity,
+    holiday_circuits,
     icom_write_configuration,
     icom_write_values,
     parse_holiday_state,
@@ -598,6 +600,64 @@ async def test_the_dialog_preselects_the_new_modes_and_keeps_them_changeable(
     assert await outcome(hass, result) == "holiday_created"
     values = coordinator.async_create_holiday.await_args.args[0]
     assert (values.heating_mode, values.dhw_mode) == ("AUTO_SAT", "LOW")
+
+
+def _activated(circuit_path, value):
+    return replace(
+        RESOURCES[WDDW2_HOLIDAY_PATH],
+        path=f"{circuit_path}/holidayMode/activated",
+        value=value,
+    )
+
+
+@pytest.mark.parametrize(
+    "value,expected", [("hm2", True), ("", False), ("off", False), ("xyz", None)]
+)
+def test_the_icom_circuit_reports_its_own_holiday(value, expected):
+    # P08.6: hc2 is offered by the slots; its own state decides.
+    resources = {**RESOURCES, "x": _activated("/heatingCircuits/hc2", value)}
+    resources = {item.path: item for item in resources.values()}
+    assert holiday_circuits(resources) == ("hc2", "dhw1")
+    state = circuit_holiday_state(
+        resources, "hc2", now=datetime(2026, 1, 1, tzinfo=UTC)
+    )
+    assert state.active is expected
+    assert (state.period is not None) is (value == "hm2")
+    if value == "hm2":
+        assert state.period.source_path == SLOT
+
+
+def test_without_its_own_state_the_icom_circuit_follows_the_slot_dates():
+    inside = datetime(2030, 10, 27, 12, tzinfo=UTC)
+    outside = datetime(2030, 11, 5, tzinfo=UTC)
+    for circuit in ("hc2", "dhw1"):
+        assert circuit_holiday_state(RESOURCES, circuit, now=inside).active is True
+        assert circuit_holiday_state(RESOURCES, circuit, now=outside).active is False
+
+
+def test_the_hmi800_hp_light_has_heating_circuit_sensors_by_the_dates_only():
+    """U-19 q3: no hot water sensor; a running holiday applies to the heating
+    circuits, also without readable circuits; the circuit's own state is not
+    used there."""
+    resources = {
+        **RESOURCES,
+        "/system/info": parse_resource(
+            {"id": "/system/info", "type": "systeminfo", "values": [{"Id": 240}]}
+        ),
+        f"{SLOT}/assignedTo": replace(RESOURCES[f"{SLOT}/assignedTo"], values=()),
+    }
+    resources["/heatingCircuits/hc2/holidayMode/activated"] = _activated(
+        "/heatingCircuits/hc2", "off"
+    )
+    assert holiday_circuits(resources) == ("hc2",)
+    inside = datetime(2030, 10, 27, 12, tzinfo=UTC)
+    assert circuit_holiday_state(resources, "hc2", now=inside).active is True
+    assert (
+        circuit_holiday_state(
+            resources, "hc2", now=datetime(2030, 11, 5, tzinfo=UTC)
+        ).active
+        is False
+    )
 
 
 async def test_wddw2_switch_confirms_value_and_has_no_calendar(environment):

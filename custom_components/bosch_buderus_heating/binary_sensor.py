@@ -43,10 +43,15 @@ from .faults import (
 from .flow_range import track_flow_range_sensors
 from .gateway_reachable import GatewayReachableBinarySensor
 from .holidays import (
+    CircuitHoliday,
     HolidayState,
+    circuit_holiday_state,
+    circuit_root,
+    holiday_circuits,
     is_holiday_resource_path,
     parse_holiday_state,
 )
+from .i18n import localize
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import (
@@ -130,6 +135,7 @@ def _setup_entities(
             partial(_has_holiday_resources, coordinator),
             partial(BoschBuderusHolidayActiveBinarySensor, coordinator),
         )
+        _track_circuit_holidays(entry, coordinator, async_add_entities)
     async_add_entities(entities)
     if account is not None:
         track_status(entry, account, async_add_entities)
@@ -186,6 +192,39 @@ def _track_connectivity(
 
 def _has_holiday_resources(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     return any(is_holiday_resource_path(path) for path in coordinator.resources)
+
+
+def _track_circuit_holidays(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """P08.6: one holiday sensor per heating and hot water circuit, once its
+    circuit and the holiday readings naming it are known."""
+    seen: set[str] = set()
+
+    @callback
+    def discover() -> None:
+        resources = {
+            **coordinator.resources,
+            **coordinator.displayed_holiday_resources(),
+        }
+        additions = []
+        for circuit in holiday_circuits(resources):
+            root = circuit_root(circuit) + "/"
+            if circuit in seen or not any(
+                path.startswith(root) for path in coordinator.resources
+            ):
+                continue
+            seen.add(circuit)
+            additions.append(
+                BoschBuderusCircuitHolidayBinarySensor(coordinator, circuit)
+            )
+        if additions:
+            async_add_entities(additions)
+
+    discover()
+    entry.async_on_unload(coordinator.async_add_listener(discover))
 
 
 def _track_binary_sensors(
@@ -269,6 +308,68 @@ class BoschBuderusHolidayActiveBinarySensor(
     def _state(self) -> HolidayState:
         return parse_holiday_state(
             self._available_resources,
+            fallback_timezone=dt_util.get_default_time_zone(),
+            timezones=self.coordinator.holiday_timezones,
+        )
+
+
+class BoschBuderusCircuitHolidayBinarySensor(
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], BinarySensorEntity
+):
+    """P08.6: whether a holiday applies to one heating or hot water circuit."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "holiday_active"
+
+    def __init__(
+        self, coordinator: BoschBuderusDataUpdateCoordinator, circuit: str
+    ) -> None:
+        super().__init__(coordinator)
+        self.circuit = circuit
+        self._root = circuit_root(circuit)
+        self._attr_unique_id = (
+            f"{coordinator.gateway.gateway_id}:{self._root.strip('/').replace('/', ':')}"
+            ":holiday_active"
+        )
+        self._attr_name = grouped_entity_name(
+            coordinator,
+            self._root,
+            localize(
+                coordinator.hass.config.language,
+                "Urlaubsmodus aktiv",
+                "Holiday mode active",
+            ),
+        )
+
+    @property
+    def available(self) -> bool:
+        # Display only, like the holiday sensor of the gateway.
+        return any(is_holiday_resource_path(path) for path in self._resources)
+
+    @property
+    def is_on(self) -> bool | None:
+        return self._state.active
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        period = self._state.period
+        if period is None:
+            return {}
+        return {"start": period.start.isoformat(), "end": period.end.isoformat()}
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, self._root)
+
+    @property
+    def _resources(self) -> dict[str, Resource]:
+        return self.coordinator.displayed_holiday_resources()
+
+    @property
+    def _state(self) -> CircuitHoliday:
+        return circuit_holiday_state(
+            self._resources,
+            self.circuit,
             fallback_timezone=dt_util.get_default_time_zone(),
             timezones=self.coordinator.holiday_timezones,
         )

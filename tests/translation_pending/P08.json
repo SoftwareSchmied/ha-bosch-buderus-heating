@@ -5,5 +5,7 @@
     "options.step.holiday.data_description.holiday_name",
     "options.step.new_holiday.data_description.holiday_name"
   ],
-  "texts": []
+  "texts": [
+    "Holiday mode active"
+  ]
 }
