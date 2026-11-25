@@ -13,6 +13,13 @@ import pytest
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating import heat_generator
+from custom_components.bosch_buderus_heating.aircon import (
+    MIDEA_GATEWAY_CONNECTOR_MODEL,
+    is_aircon_gateway,
+    system_type,
+)
+from custom_components.bosch_buderus_heating.config_flow import _gateway_label
+from custom_components.bosch_buderus_heating.faults import FaultFamily, fault_family
 from custom_components.bosch_buderus_heating.heat_generator import (
     ModuleRow,
     diagnostics,
@@ -22,6 +29,7 @@ from custom_components.bosch_buderus_heating.heat_generator import (
     rows_from_cloud,
     with_places,
 )
+from custom_components.bosch_buderus_heating.icom_profile import is_icom_device_type
 from custom_components.bosch_buderus_heating.name_match import (
     keyed,
     lookup,
@@ -32,6 +40,14 @@ from custom_components.bosch_buderus_heating.name_match import (
     tokens,
 )
 from custom_components.bosch_buderus_heating.outdoor_unit_software import from_cloud
+from custom_components.bosch_buderus_heating.pointt import Gateway
+from custom_components.bosch_buderus_heating.program_names import k30_k40_gateway
+from custom_components.bosch_buderus_heating.rrc import (
+    is_product_type,
+    profile_evidence,
+)
+from custom_components.bosch_buderus_heating.wallbox import is_wallbox
+from custom_components.bosch_buderus_heating.water_softener import is_water_softener
 from tests.test_cov_core_outdoor_unit import _added
 from tests.test_heat_generator import NOW, coordinator_for, set_cloud, shown
 
@@ -337,3 +353,44 @@ def test_a_kept_module_finds_its_place_in_another_spelling() -> None:
     assert (placed.rows[0].type_id, placed.rows[0].tok) == (65281, 83)
     other = _Component(1, 8, "WLW MB AR")
     assert with_places(shown_list, [other]) == shown_list
+
+
+# ------------------------------------------------------------ device types
+
+
+def test_device_types_are_recognised_in_any_spelling() -> None:
+    assert is_icom_device_type(" ICOM ")
+    assert not is_icom_device_type("icom2")
+    assert profile_evidence("RRC2", {}) == ("device_type",)
+    assert profile_evidence("rrc", {}) == ()
+    assert is_product_type("rrc_2.0")
+    assert is_product_type("RRC 2 0")
+    assert not is_product_type("RRC 2.1")
+    assert fault_family(Gateway("g", device_type="RAC")) is FaultFamily.AIR_CONDITIONER
+    assert fault_family(Gateway("g", device_type="WDDW2")) is FaultFamily.WATER_HEATER
+    assert fault_family(Gateway("g", device_type="Rrc2")) is FaultFamily.ROOM_CONTROLLER
+    assert fault_family(Gateway("g", device_type="iCom")) is FaultFamily.ICOM
+    assert fault_family(Gateway("g", device_type=None)) is FaultFamily.HOMECOM
+    assert fault_family(None) is FaultFamily.HOMECOM
+    assert is_aircon_gateway(Gateway("g", device_type="Rac"))
+    assert not is_aircon_gateway(Gateway("g", device_type="rac2"))
+    assert is_wallbox(Gateway("g", device_type="ComModule2"))
+    assert not is_wallbox(Gateway("g", device_type=None))
+    assert is_water_softener(Gateway("g", device_type="WaterSoftener"), {})
+    assert not is_water_softener(Gateway("g", device_type="Water_Softener"), {})
+    assert k30_k40_gateway("K40RF")
+    assert k30_k40_gateway(" mx300 ")
+    assert not k30_k40_gateway("K50")
+    assert not k30_k40_gateway(None)
+    assert _gateway_label(Gateway("gw-0001", device_type="RRC2")) == (
+        "Room controller (\N{HORIZONTAL ELLIPSIS}0001)"
+    )
+
+
+def test_the_air_conditioner_connector_model_in_another_spelling() -> None:
+    assert MIDEA_GATEWAY_CONNECTOR_MODEL == "rac-midea-gatewayconnector"
+    assert system_type("Midea", "RAC_Midea_GatewayConnector") == (
+        "midea_gateway_connector"
+    )
+    assert system_type("Midea", "rac-midea") == "midea"
+    assert system_type("Midea", None) == "midea"

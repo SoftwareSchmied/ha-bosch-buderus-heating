@@ -12,6 +12,7 @@ from types import MappingProxyType
 from typing import Final, Literal
 
 from . import rrc_contract_absence, rrc_contract_zone, rrc_contracts
+from .name_match import same_name
 from .name_translations import name_part
 from .pointt import Resource
 from .pointt.models import JsonScalar
@@ -479,10 +480,8 @@ def listed_paths(resource: Resource) -> tuple[str, ...]:
 
 
 def is_product_type(value: object) -> bool:
-    """CT-A03: the product type of an RRC 2.0 controller, in any case."""
-    return isinstance(value, str) and value.strip().casefold() == (
-        PRODUCT_TYPE.casefold()
-    )
+    """CT-A03: the product type of an RRC 2.0 controller, in any spelling."""
+    return same_name(value, PRODUCT_TYPE)
 
 
 def profile_evidence(
@@ -494,9 +493,7 @@ def profile_evidence(
     the evidence selects probes and device names, it offers nothing.
     """
     evidence: list[str] = []
-    if isinstance(device_type, str) and (
-        device_type.strip().casefold() == GATEWAY_DEVICE_TYPE
-    ):
+    if same_name(device_type, GATEWAY_DEVICE_TYPE):
         evidence.append("device_type")
     product = resources.get(PRODUCT_TYPE_PATH)
     if product is not None and is_product_type(product.value):

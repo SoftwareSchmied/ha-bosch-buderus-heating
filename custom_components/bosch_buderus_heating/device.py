@@ -17,6 +17,7 @@ from .const import CONF_BRAND, DEFAULT_MANUFACTURER, DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .ha_compat import device_by_identifier, via_device
 from .i18n import localize
+from .name_match import same_name
 from .pointt import Resource
 from .program_names import coded_display_name, is_circuit_name_path, value_config
 from .resource_catalog import configured_device_name, logical_device_for_path
@@ -73,7 +74,7 @@ def device_info_for_resource(
         # E05: a room controller's model only from the cloud's own data.
         model = _rrc_model(coordinator) or (
             rrc.PRODUCT_TYPE
-            if model == "Heating system" or model.casefold() == rrc.GATEWAY_DEVICE_TYPE
+            if model == "Heating system" or same_name(model, rrc.GATEWAY_DEVICE_TYPE)
             else model
         )
     serial_number = _clean_serial(

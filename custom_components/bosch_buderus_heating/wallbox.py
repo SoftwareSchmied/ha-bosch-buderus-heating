@@ -28,6 +28,7 @@ from .configuration_access import EntryConfiguration
 from .const import DOMAIN, PollingProfile
 from .coordinator import POLL_DUE_TOLERANCE_SECONDS
 from .family_hold import CloudHoldCoordinator, explicit_refusal
+from .name_match import same_as_any
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
 from .wallbox_history import WallboxHistory, history_enabled
@@ -127,7 +128,7 @@ _LOGGER = logging.getLogger(__name__)
 
 def is_wallbox(gateway: Gateway) -> bool:
     """Use the reported transport family, never a retail-name substring."""
-    return (gateway.device_type or "").lower() in {"commodule", "commodule2"}
+    return same_as_any(gateway.device_type, ("commodule", "commodule2"))
 
 
 def _number(value: object) -> float | None:

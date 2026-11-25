@@ -23,6 +23,7 @@ from .const import DOMAIN
 from .i18n import localize
 from .icom_profile import is_icom_device_type
 from .log_helpers import log_failure
+from .name_match import same_name
 from .pointt import Gateway, Resource
 from .pointt.exceptions import ProtocolError, ResourceOmitted
 from .pointt.models import BatchItemResult, JsonValue
@@ -207,18 +208,14 @@ def fault_family(gateway: Gateway | None) -> FaultFamily:
     """
     from .water_softener import is_water_softener
 
-    device_type = (
-        gateway.device_type.strip().casefold()
-        if gateway is not None and isinstance(gateway.device_type, str)
-        else ""
-    )
-    if device_type == rrc.GATEWAY_DEVICE_TYPE:
+    device_type = gateway.device_type if gateway is not None else None
+    if same_name(device_type, rrc.GATEWAY_DEVICE_TYPE):
         return FaultFamily.ROOM_CONTROLLER
     if is_icom_device_type(device_type):
         return FaultFamily.ICOM
-    if device_type == "rac":
+    if same_name(device_type, "rac"):
         return FaultFamily.AIR_CONDITIONER
-    if device_type == "wddw2":
+    if same_name(device_type, "wddw2"):
         return FaultFamily.WATER_HEATER
     if is_water_softener(gateway, {}):
         return FaultFamily.WATER_SOFTENER
