@@ -1702,7 +1702,7 @@
       "message": "Diese Zone hat gerade keinen vorübergehenden Sollwert, der sich aufheben ließe."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Der aktuelle Warmwasser-Sollwert wird von der Anlage vorgegeben. Die Starttemperaturen für die einzelnen Betriebsarten kannst du unter Anlage bedienen einstellen."
+      "message": "Die aktuelle Warmwasser-Betriebsart oder Programmstufe hat keine einstellbare Temperatur (zum Beispiel Aus). Es wurde nichts gesendet."
     },
     "gateway_exchange_incomplete": {
       "message": "Ein unterbrochener Gateway-Austausch ließ sich nicht abschließen, deshalb startet die Integration nicht. Details stehen im Protokoll; entferne, was den Austausch blockiert (zum Beispiel Entitäten des neuen Gateways), und starte Home Assistant neu."
@@ -4112,6 +4112,9 @@
       },
       "heating_temporary_setpoint_clear": {
         "name": "Vorübergehenden Sollwert aufheben"
+      },
+      "dhw_setpoint_reset": {
+        "name": "Warmwasser-Sollwert zurücksetzen"
       },
       "rrc_override_advance": {
         "name": "Nächsten Schaltpunkt vorziehen"

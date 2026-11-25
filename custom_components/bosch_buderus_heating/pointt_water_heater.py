@@ -2,12 +2,16 @@
 
 from __future__ import annotations
 
+import math
 import re
-from datetime import datetime
+from collections.abc import Mapping
+from dataclasses import dataclass
+from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.components.button import ButtonEntity, ButtonEntityDescription
 from homeassistant.components.water_heater import WaterHeaterEntity
-from homeassistant.const import UnitOfTemperature
+from homeassistant.const import ATTR_TEMPERATURE, EntityCategory, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -16,7 +20,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import rrc
 from .const import DOMAIN
-from .control import HeldCapabilities, async_set_control
+from .control import HeldCapabilities, async_set_control, track_control_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, SnapshotSource
 from .device import device_info_for_resource, grouped_entity_name
 from .dhw_instant import is_instant_zero
@@ -29,13 +33,20 @@ from .hot_water_type import (
     component_rows,
     hot_water_type,
 )
+from .i18n import localize
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
 from .rrc_service_values import appliance_hot_water_state
+from .unit_contracts import TEMPERATURE_UNITS
 from .writes import (
+    DHW_CURRENT_SETPOINT_POLICY,
+    DHW_LEVEL_POLICY,
     DHW_OPERATION_MODE_POLICY,
+    DHW_SETPOINT_RESET_VALUE,
+    ControlContext,
     EnumWritePolicy,
+    NumberWritePolicy,
     assess_control,
     context_of,
 )
@@ -59,6 +70,29 @@ _OPERATIONS = {
     "HCprogram": "follow_heating_program",
 }
 _POLICIES = (DHW_OPERATION_MODE_POLICY, RRC_OPERATION_MODE_POLICY)
+_SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
+# P09.1: the levels a temperature control may change, by their wire code.
+_LEVELS = ("high", "low", "eco")
+# Modes that follow a schedule: the level of the current switch point.
+_PROGRAM_MODES = ("ownprogram", "HCprogram")
+# The step of the temperature control (whole degrees).
+TARGET_STEP = 1.0
+
+
+@dataclass(frozen=True, slots=True)
+class TargetControl:
+    """P09.1: what the temperature control of the water heater writes.
+
+    ``resource``: the current setpoint where the gateway reports it as
+    writable, else the level that is active now; ``guards``: the readings
+    that chose it (the mode, the level of the schedule), read again with
+    the write."""
+
+    resource: Resource
+    policy: NumberWritePolicy
+    minimum: float
+    maximum: float
+    guards: tuple[Resource, ...]
 
 
 def track_pointt_water_heaters(
@@ -100,7 +134,14 @@ class PointTWaterHeater(
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     WaterHeaterEntity,
 ):
-    """Show the circuit's own readings without treating start levels as targets."""
+    """The circuit's own readings, its mode and, where the gateway allows,
+    a temperature control (P09.1).
+
+    The control changes the current setpoint where the gateway reports it as
+    writable, else the level that is active now: comfort, eco or eco+, the
+    level of the current schedule point, or comfort on a combination boiler.
+    It offers none while hot water is off. The temperature shown stays the
+    reported setpoint."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "pointt_dhw"
@@ -128,9 +169,10 @@ class PointTWaterHeater(
     @callback
     def _handle_coordinator_update(self) -> None:
         # Mode and temperature polling use separate groups. Keep the write's
-        # freshness boundary even when the mode alone has been polled again.
+        # freshness boundary even when the mode alone has been polled again;
+        # a later level write (P09.1) keeps its own.
         if (written_at := self._mode_write_time()) is not None:
-            self._target_not_before = written_at
+            self._target_not_before = _latest(self._target_not_before, written_at)
         super()._handle_coordinator_update()
 
     def _resource(self, suffix: str) -> Resource | None:
@@ -264,20 +306,79 @@ class PointTWaterHeater(
             comfort = temperature(self._resource("temperatureLevels/high"))
             if comfort is not None:
                 return comfort
-        # This is the reported active setpoint. The writable temperatureLevels
-        # are separate start thresholds, including during automatic operation.
+        # This is the reported active setpoint. The temperature control
+        # changes the active level (P09.1); the setpoint follows with the
+        # next reading.
         snapshots = self.coordinator.data or {}
         target = snapshots.get(self.root + "/currentSetpoint")
-        written_at = self._mode_write_time() or self._target_not_before
+        written_at = _latest(self._mode_write_time(), self._target_not_before)
         if (
             written_at is not None
             and target is not None
             and (target.last_success is None or target.last_success < written_at)
         ):
-            # Confirmation of a mode write does not confirm its new setpoint.
-            # Wait for the next regular reading instead of showing the old one.
+            # Confirmation of a mode or level write does not confirm its new
+            # setpoint. Wait for the next regular reading instead of showing
+            # the old one.
             return None
         return temperature(self._resource("currentSetpoint"))
+
+    def _active_level(self, read: Any) -> tuple[str, tuple[Resource, ...]] | None:
+        """The level that is active now and the readings that say so: the
+        level of the mode (comfort, eco, eco+), of the current schedule point
+        in a program, or comfort on a combination boiler. None while hot
+        water is off or the level is off or not known."""
+        mode = self._mode
+        if mode is None or not isinstance(mode.value, str):
+            return None
+        code = mode.value
+        if self._operations.get(code) == "off":
+            return None
+        if self._hot_water_type == COMBINATION_BOILER:
+            return "high", (mode,)
+        if code in _LEVELS:
+            return code, (mode,)
+        if code in _PROGRAM_MODES:
+            current = read("currentTemperatureLevel")
+            if (
+                current is not None
+                and current.metadata.resource_type == "stringValue"
+                and current.value in _LEVELS
+            ):
+                return str(current.value), (mode, current)
+        return None
+
+    def _target_control(self, *, strict: bool = False) -> TargetControl | None:
+        """P09.1: the setting the temperature control writes, if any.
+
+        Never on a room controller (its hot water temperature is a number of
+        its own). ``strict`` for a change: readings of a successful cloud
+        cycle, as every write needs; the display keeps the held ones."""
+        context = context_of(self.coordinator)
+        if context.rrc_plant:
+            return None
+
+        def read(suffix: str) -> Resource | None:
+            if not strict:
+                return self._resource(suffix)
+            resource = fresh_resource(self.coordinator, f"{self.root}/{suffix}")
+            return (
+                resource if resource is not None and not resource.references else None
+            )
+
+        level = self._active_level(read)
+        if level is None:
+            return None
+        setpoint = read("currentSetpoint")
+        if (
+            control := _settable(
+                setpoint, DHW_CURRENT_SETPOINT_POLICY, context, level[1]
+            )
+        ) is not None:
+            return control
+        return _settable(
+            read(f"temperatureLevels/{level[0]}"), DHW_LEVEL_POLICY, context, level[1]
+        )
 
     def _writable(self) -> tuple[EnumWritePolicy, dict[str, str]] | None:
         """The mode's write policy and each offered operation's wire code.
@@ -315,15 +416,34 @@ class PointTWaterHeater(
 
     @property
     def supported_features(self) -> WaterHeaterEntityFeature:
-        return (
-            WaterHeaterEntityFeature.OPERATION_MODE
-            if self.operation_list
-            else WaterHeaterEntityFeature(0)
-        )
+        features = WaterHeaterEntityFeature(0)
+        if self.operation_list:
+            features |= WaterHeaterEntityFeature.OPERATION_MODE
+        if self._target_control() is not None:
+            features |= WaterHeaterEntityFeature.TARGET_TEMPERATURE
+        return features
 
-    def _live_capabilities(self) -> dict[str, Any]:
-        # HA's base defaults would invent temperature-control bounds. This
-        # entity has no direct target-temperature command or temperature step.
+    @property
+    def min_temp(self) -> float:
+        """The lower limit of the temperature control, in °C."""
+        control = self._target_control()
+        return control.minimum if control is not None else super().min_temp
+
+    @property
+    def max_temp(self) -> float:
+        """The upper limit of the temperature control, in °C."""
+        control = self._target_control()
+        return control.maximum if control is not None else super().max_temp
+
+    @property
+    def target_temperature_step(self) -> float | None:
+        return TARGET_STEP if self._target_control() is not None else None
+
+    def _live_capabilities(self) -> Mapping[str, Any] | None:
+        # HA's base defaults would invent temperature-control bounds: only a
+        # temperature control (P09.1) has limits and a step.
+        if self._target_control() is not None:
+            return super()._live_capabilities()
         return {"operation_list": self.operation_list} if self.operation_list else {}
 
     @property
@@ -347,7 +467,183 @@ class PointTWaterHeater(
         )
 
     async def async_set_temperature(self, **kwargs: Any) -> None:
-        raise ServiceValidationError(
-            translation_domain=DOMAIN,
-            translation_key="pointt_dhw_temperature_read_only",
+        """P09.1: write the setting of the temperature control once and
+        confirm it; nothing is sent without one (hot water off, the level
+        off or not writable)."""
+        value = kwargs.get(ATTR_TEMPERATURE)
+        operation = kwargs.get("operation_mode")
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, int | float)
+            or not math.isfinite(value)
+            or (operation is not None and operation != self.current_operation)
+        ):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_validation_failed"
+            )
+        control = self._target_control(strict=True)
+        if control is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="pointt_dhw_temperature_read_only",
+            )
+        await async_set_control(
+            self.coordinator,
+            control.resource.path,
+            float(value),
+            control.policy,
+            expected=control.guards,
+            fresh=(control.resource,),
         )
+        if control.policy is DHW_LEVEL_POLICY:
+            # The setpoint of the new level comes with the next reading.
+            self._target_not_before = datetime.now(UTC)
+            if self.entity_id is not None:
+                self.async_write_ha_state()
+
+
+def _latest(*times: datetime | None) -> datetime | None:
+    """The latest of the given times, None without any."""
+    known = [moment for moment in times if moment is not None]
+    return max(known) if known else None
+
+
+def _settable(
+    resource: Resource | None,
+    policy: NumberWritePolicy,
+    context: ControlContext,
+    guards: tuple[Resource, ...],
+) -> TargetControl | None:
+    """The control over ``resource`` if its write policy is ``policy`` and
+    it can be written now: reported writable, a floating point value in
+    degrees Celsius and both limits (``assess_control``)."""
+    if resource is None:
+        return None
+    assessment = assess_control(resource, context)
+    if (
+        not assessment.eligible
+        or assessment.policy is not policy
+        or TEMPERATURE_UNITS.get(resource.metadata.unit or "") != "°C"
+        or assessment.minimum is None
+        or assessment.maximum is None
+    ):
+        return None
+    return TargetControl(
+        resource, policy, assessment.minimum, assessment.maximum, guards
+    )
+
+
+# ------------------------------------------------------ setpoint reset
+
+
+def setpoint_reset_descriptions(
+    resources: Mapping[str, Resource], context: ControlContext
+) -> tuple[ButtonEntityDescription, ...]:
+    """P09.1: a circuit whose current setpoint the gateway reports as writable
+    gets a reset button (writes -1), created disabled; never on a room
+    controller. Expected, untested on a real device."""
+    if context.rrc_plant:
+        return ()
+    descriptions = []
+    for path, resource in resources.items():
+        match = _SETPOINT_PATH.fullmatch(path)
+        if match is None or f"{match[1]}/operationMode" not in resources:
+            continue
+        assessment = assess_control(resource, context)
+        if assessment.eligible and assessment.policy is DHW_CURRENT_SETPOINT_POLICY:
+            descriptions.append(
+                ButtonEntityDescription(
+                    key=match[1],
+                    translation_key="dhw_setpoint_reset",
+                    entity_category=EntityCategory.CONFIG,
+                    entity_registry_enabled_default=False,
+                )
+            )
+    return tuple(descriptions)
+
+
+def track_setpoint_reset_buttons(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    track_control_entities(
+        entry,
+        coordinator,
+        add_entities,
+        setpoint_reset_descriptions,
+        lambda owner, description: HotWaterSetpointResetButton(
+            owner, description.key, description
+        ),
+    )
+
+
+class HotWaterSetpointResetButton(
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], ButtonEntity
+):
+    """Reset the current hot water setpoint to the one of the active level
+    (write -1 once). Confirmed by a valid reading other than -1 within the
+    limits; otherwise the change counts as not confirmed and nothing is
+    sent again (U-24). Expected, untested on a real device."""
+
+    _attr_has_entity_name = True
+
+    def __init__(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        root: str,
+        description: ButtonEntityDescription,
+    ) -> None:
+        super().__init__(coordinator)
+        self.entity_description = description
+        self.root = root
+        self.resource_path = f"{root}/currentSetpoint"
+        key = self.resource_path.strip("/").replace("/", ":")
+        self._attr_unique_id = f"{coordinator.gateway.gateway_id}:{key}:clear"
+        self._attr_name = grouped_entity_name(
+            coordinator,
+            self.resource_path,
+            localize(
+                coordinator.hass.config.language,
+                "Warmwasser-Sollwert zurücksetzen",
+                "Reset hot water setpoint",
+            ),
+        )
+
+    def _setpoint(self, *, strict: bool) -> Resource | None:
+        """The current setpoint while it can be written."""
+        context = context_of(self.coordinator)
+        if context.rrc_plant:
+            return None
+        resource = fresh_resource(self.coordinator, self.resource_path, held=not strict)
+        if resource is None or resource.references:
+            return None
+        assessment = assess_control(resource, context)
+        if (
+            not assessment.eligible
+            or assessment.policy is not DHW_CURRENT_SETPOINT_POLICY
+        ):
+            return None
+        return resource
+
+    @property
+    def available(self) -> bool:
+        return self._setpoint(strict=False) is not None
+
+    async def async_press(self) -> None:
+        resource = self._setpoint(strict=True)
+        if resource is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_validation_failed"
+            )
+        await async_set_control(
+            self.coordinator,
+            self.resource_path,
+            DHW_SETPOINT_RESET_VALUE,
+            DHW_CURRENT_SETPOINT_POLICY,
+            fresh=(resource,),
+        )
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, self.resource_path)

@@ -1702,7 +1702,7 @@
       "message": "This zone has no temporary setpoint to clear at the moment."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "The appliance determines the current hot water setpoint. You can adjust the separate mode start temperatures under Operate appliance."
+      "message": "The current hot water mode or schedule level has no adjustable temperature (for example Off). Nothing was sent."
     },
     "gateway_exchange_incomplete": {
       "message": "An interrupted gateway exchange could not be finished, so the integration does not start. Details are in the log; remove what blocks the exchange (for example entities of the new gateway) and restart Home Assistant."
@@ -4112,6 +4112,9 @@
       },
       "heating_temporary_setpoint_clear": {
         "name": "Clear temporary setpoint"
+      },
+      "dhw_setpoint_reset": {
+        "name": "Reset hot water setpoint"
       },
       "rrc_override_advance": {
         "name": "Advance next switch point"

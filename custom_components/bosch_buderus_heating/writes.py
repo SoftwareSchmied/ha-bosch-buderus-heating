@@ -216,6 +216,50 @@ POOL_SETPOINT_POLICY = NumberWritePolicy(
 )
 # The value that ends a temporary setpoint of a heating circuit.
 TEMPORARY_SETPOINT_CLEAR_VALUE = -1.0
+# P09.1: the value that resets the current hot water setpoint to the one
+# of the active level.
+DHW_SETPOINT_RESET_VALUE = -1.0
+
+
+def _dhw_setpoint_reset_confirmed(reading: Resource) -> bool:
+    """U-24: after writing -1, a valid reading other than -1 within the
+    limits the reading reports confirms the reset; -1 itself, a value
+    outside the limits or no number leaves it unconfirmed."""
+    value = reading.value
+    minimum, maximum = reading.metadata.minimum, reading.metadata.maximum
+    return (
+        reading.has_value
+        and not isinstance(value, bool)
+        and isinstance(value, int | float)
+        and math.isfinite(value)
+        and not _values_equal(value, DHW_SETPOINT_RESET_VALUE)
+        and minimum is not None
+        and maximum is not None
+        and minimum <= value <= maximum
+    )
+
+
+# P09.1: the current hot water setpoint, only where the gateway reports it
+# as writable. Only the water heater and its reset button write it (no
+# number of its own, no row in the controls dialog); -1 resets it.
+# Expected, untested on a real device.
+DHW_CURRENT_SETPOINT_POLICY = NumberWritePolicy(
+    r"^/dhwCircuits/[^/]+/currentSetpoint$",
+    "C",
+    1.0,
+    write_grid=True,
+    create_entity=False,
+    sentinel_value=DHW_SETPOINT_RESET_VALUE,
+    sentinel_confirms=_dhw_setpoint_reset_confirmed,
+)
+# The hot water levels and the extra hot water temperature, in whole
+# degrees; the water heater writes the level that is active now (P09.1).
+DHW_LEVEL_POLICY = NumberWritePolicy(
+    r"^/dhwCircuits/[^/]+/(?:singleChargeSetpoint|temperatureLevels/(?:eco|high|low))$",
+    "C",
+    1.0,
+    write_grid=True,
+)
 # The extra hot water duration: 15-minute steps, full hours where the
 # shortest duration is an hour or more or with a HMI800 HP Light (P09.2,
 # ``charge_duration``).
@@ -342,12 +386,8 @@ NUMBER_WRITE_POLICIES = (
     # The heating and setback levels, with the level rules of the circuit.
     circuit_controls.HEATING_LEVEL_POLICY,
     CHARGE_DURATION_POLICY,
-    NumberWritePolicy(
-        r"^/dhwCircuits/[^/]+/(?:singleChargeSetpoint|temperatureLevels/(?:eco|high|low))$",
-        "C",
-        1.0,
-        write_grid=True,
-    ),
+    DHW_LEVEL_POLICY,
+    DHW_CURRENT_SETPOINT_POLICY,
     POOL_SETPOINT_POLICY,
     FILTER_RUN_TIME_POLICY,
     # Hybrid plants: the energy prices.
@@ -555,7 +595,9 @@ class WriteService:
         elif _reads_fresh(resource.path, policy, context):
             resource = await self._client.get_resource(gateway_id, resource.path)
         _validate_number(resource, request, policy, context, related)
-        if _confirms(policy, resource.value, wire):
+        if not _confirmed_by_reading(policy, wire) and _confirms(
+            policy, resource.value, wire
+        ):
             if not live:
                 resource = await self._client.get_resource(gateway_id, resource.path)
                 _validate_number(resource, request, policy, context, related)
@@ -633,7 +675,7 @@ class WriteService:
                     or rrc.control_issue(confirmed) is None
                 )
             )
-            if valid and _confirms(policy, confirmed.value, value):
+            if valid and _read_back_confirms(policy, confirmed, value):
                 return WriteResult(request, confirmed, put_timed_out=put_timed_out)
             if valid and policy.read_back_check is not None:
                 reason = policy.read_back_check(confirmed, value)
@@ -1353,7 +1395,14 @@ def _validate_write_response(
     if (
         response.path != path
         or not response.has_value
-        or not _confirms(policy, response.value, value)
+        or not (
+            _confirms(policy, response.value, value)
+            or (
+                isinstance(policy, NumberWritePolicy)
+                and _confirmed_by_reading(policy, value)
+                and _read_back_confirms(policy, response, value)
+            )
+        )
     ):
         raise WriteRejected("PointT write response did not match the request")
 
@@ -1376,6 +1425,33 @@ def confirms_value(
 
 
 _confirms = confirms_value
+
+
+def _confirmed_by_reading(
+    policy: EnumWritePolicy | NumberWritePolicy | None, requested: object
+) -> bool:
+    """Whether the policy's command value is confirmed by its own reading
+    rule (``sentinel_confirms``) only."""
+    return (
+        isinstance(policy, NumberWritePolicy)
+        and policy.sentinel_confirms is not None
+        and policy.sentinel_value is not None
+        and _values_equal(requested, policy.sentinel_value)
+    )
+
+
+def _read_back_confirms(
+    policy: EnumWritePolicy | NumberWritePolicy,
+    reading: Resource,
+    requested: JsonScalar,
+) -> bool:
+    """Whether a read-back confirms the write (``confirms_value``, or for a
+    command value with a reading rule that rule alone)."""
+    if _confirmed_by_reading(policy, requested):
+        assert isinstance(policy, NumberWritePolicy)
+        assert policy.sentinel_confirms is not None
+        return policy.sentinel_confirms(reading)
+    return _confirms(policy, reading.value, requested)
 
 
 def _values_equal(left: object, right: object) -> bool:
