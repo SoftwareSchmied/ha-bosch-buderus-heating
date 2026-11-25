@@ -565,10 +565,16 @@ class _Lifecycle:
 @pytest.mark.parametrize("registered", [True, False])
 async def test_climate_is_added_and_locked_in_cooling(hass, registered):
     """S03: also a new installation in summer gets the climate, shown with
-    its readings and without any change."""
+    its readings and without any change while its season is unclear (P10.1:
+    cooling with the heating mode ``heat``)."""
     entry, coordinator, _entity = setup(hass)
-    cooling = scalar(ROOT + "/currentSuWiMode", "cooling", writable=False)
-    coordinator.data[cooling.path] = ResourceSnapshot(cooling, True, datetime.now(UTC))
+    for cooling in (
+        scalar(ROOT + "/currentSuWiMode", "cooling", writable=False),
+        scalar(ROOT + "/heatCoolMode", "heat", writable=False),
+    ):
+        coordinator.data[cooling.path] = ResourceSnapshot(
+            cooling, True, datetime.now(UTC)
+        )
     if registered:
         er.async_get(hass).async_get_or_create(
             "climate",

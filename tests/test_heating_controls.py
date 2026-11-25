@@ -83,14 +83,14 @@ def scalar(path, value, *, writable=True, unit="C", options=(), minimum=5, maxim
     )
 
 
-def setup(hass, *, mode="manual", options=("off", "manual", "auto")):
+def setup(hass, *, mode="manual", options=("off", "manual", "auto"), device_type=None):
     entry = MockConfigEntry(
         domain=DOMAIN, data={"brand": "buderus", "gateway_ids": ["gateway"]}
     )
     entry.add_to_hass(hass)
     client = AsyncMock()
     coordinator = BoschBuderusDataUpdateCoordinator(
-        hass, client, Gateway("gateway"), entry
+        hass, client, Gateway("gateway", device_type=device_type), entry
     )
     resources = [
         scalar(MODE, mode, options=options),
@@ -253,20 +253,24 @@ async def test_a_mode_that_is_not_writable_is_shown_and_locked(hass):
 
 
 @pytest.mark.parametrize(
-    "path,value",
+    "path,value,device_type",
     [
-        (ROOT + "/heatCoolMode", "cool"),
-        (ROOT + "/currentSuWiMode", "cooling"),
-        ("/system/seasonOptimizer/mode", "forcedCool"),
-        ("/system/globalSeasonOptimizer/currentMode", "cooling"),
-        ("/system/globalSeasonOptimizer/currentMode", "forcedCool"),
-        (ROOT + "/currentSuWiMode", "unknown"),
+        # P10.1: cool without currentSuWiMode, or an unknown value: unclear.
+        (ROOT + "/heatCoolMode", "cool", None),
+        (ROOT + "/currentSuWiMode", "unknown", None),
+        # P10.4: idle is a summer state on an iCom gateway only.
+        (ROOT + "/currentSuWiMode", "idle", None),
+        # U-25: an iCom circuit cooling without cooling values.
+        (ROOT + "/currentSuWiMode", "cooling", "icom"),
     ],
 )
-async def test_cooling_context_never_controls_heating_target(hass, path, value):
-    """S03: in a cooling or unclear season the climate stays shown, with its
-    mode, target and room temperature, and every change is refused."""
-    _, coordinator, entity = setup(hass)
+async def test_cooling_context_never_controls_heating_target(
+    hass, path, value, device_type
+):
+    """S03: in an unclear season, and while an iCom circuit cools, the
+    climate stays shown, with its mode, target and room temperature, and
+    every change is refused."""
+    _, coordinator, entity = setup(hass, device_type=device_type)
     coordinator.data[path] = ResourceSnapshot(
         scalar(path, value), True, datetime.now(UTC)
     )
@@ -290,6 +294,35 @@ async def test_cooling_context_never_controls_heating_target(hass, path, value):
     del coordinator.data[path]
     assert entity.hvac_modes == [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
     assert "write_lock" not in entity.extra_state_attributes
+
+
+@pytest.mark.parametrize(
+    "path,value,season",
+    [
+        (ROOT + "/currentSuWiMode", "cooling", "cooling"),
+        ("/system/seasonOptimizer/mode", "forcedCool", None),
+        ("/system/globalSeasonOptimizer/currentMode", "cooling", None),
+        ("/system/globalSeasonOptimizer/currentMode", "forcedCool", None),
+    ],
+)
+async def test_cooling_keeps_the_heating_side_of_a_k40_controllable(
+    hass, path, value, season
+):
+    """P10.1: on a K30/K40 without a cooling side the heating side stays
+    controllable while the circuit cools (``season: cooling``); the central
+    season switching alone changes nothing (the circuit's pair decides)."""
+    _, coordinator, entity = setup(hass)
+    coordinator.data[path] = ResourceSnapshot(
+        scalar(path, value), True, datetime.now(UTC)
+    )
+    assert entity.hvac_modes == [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
+    assert entity.native_target_temperature == 19
+    attributes = entity.extra_state_attributes
+    assert "write_lock" not in attributes
+    assert attributes.get("season") == season
+    await entity.async_set_temperature(temperature=21)
+    coordinator._write_service.async_write_number.assert_awaited_once()
+    assert coordinator.data[TARGET].resource.value == 21
 
 
 async def test_changed_mode_on_gateway_blocks_temperature(hass):
@@ -690,3 +723,32 @@ async def test_already_applied_draft_causes_no_write(hass, enable_custom_integra
     result = await options.async_step_operate({"controls": {"changes": {TARGET: 19}}})
     assert not result["errors"]
     coordinator.client.get_resource.assert_not_awaited()
+
+
+@pytest.mark.parametrize(
+    "device_type,unit,value,shown",
+    [
+        # K8: on an iCom gateway a room temperature without a unit is in °C,
+        # and one outside the plausible range is no reading.
+        ("icom", None, 20.5, 20.5),
+        ("icom", "C", 250.0, None),
+        ("icom", "C", -3276.8, None),
+        ("icom", None, -3276.8, None),
+        # Another gateway: a reading without a unit stays none, a high one
+        # is shown as reported, a placeholder is none.
+        (None, None, 20.5, None),
+        (None, "C", 250.0, 250.0),
+        (None, "C", -3276.8, None),
+    ],
+)
+def test_the_room_temperature_follows_the_placeholder_rules(
+    hass, device_type, unit, value, shown
+):
+    _, coordinator, entity = setup(hass, device_type=device_type)
+    path = ROOT + "/roomtemperature"
+    coordinator.data[path] = ResourceSnapshot(
+        scalar(path, value, writable=False, unit=unit, minimum=None, maximum=None),
+        True,
+        datetime.now(UTC),
+    )
+    assert entity.native_current_temperature == shown

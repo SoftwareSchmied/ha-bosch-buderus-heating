@@ -537,6 +537,35 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", MODULE_VERSIONS),),
         "Room controllers read their module versions once.",
     ),
+    # P10.3: an iCom circuit whose modes offer no "off" is switched off with
+    # the setpoint 0 of its current mode; its climate offers the mode off.
+    GoldenException(
+        "P10.3",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="hvac_modes",
+                before=["heat", "auto"],
+                after=["off", "heat", "auto"],
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="supported_features",
+                before=1,
+                after=129,
+            ),
+        ),
+        "The climate of an iCom circuit without the mode off can switch it off.",
+    ),
     # P10.4: an iCom gateway also knows the summer state "idle".
     GoldenException(
         "P10.4",
@@ -558,6 +587,22 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The summer/winter mode of an iCom circuit has the state idle.",
+    ),
+    # P10.6: circuit 1 runs on single room control and its zones are listed:
+    # its climate is only shown and offers its current mode only.
+    GoldenException(
+        "P10.6",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="hvac_modes",
+                before=["heat", "auto"],
+                after=["auto"],
+            ),
+        ),
+        "A circuit on single room control with listed zones is only shown.",
     ),
 )
 
