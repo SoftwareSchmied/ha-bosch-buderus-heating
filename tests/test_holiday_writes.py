@@ -1241,9 +1241,127 @@ def test_update_rejects_incomplete_period_and_unsupported_rename() -> None:
             ascii_configuration,
             UTC,
         )
+    # P08.3: clearing the name needs no storage; it asks for the default.
+    for configuration in (
+        ascii_configuration,
+        replace(_configuration(), name_codec=None),
+    ):
+        cleared = update_holiday_values(
+            period, period.start, period.end, "  ", configuration, UTC
+        )
+        assert cleared.name is None
 
 
-@pytest.mark.parametrize("summary", ["", "x" * 81, "bad\x00name"])
+@pytest.mark.parametrize("summary", ["", " ", "\t "])
+def test_an_empty_holiday_name_asks_for_the_default_name(summary: str) -> None:
+    created = create_holiday_values(
+        date(2030, 8, 1), date(2030, 8, 2), summary, _configuration(), UTC
+    )
+    assert created.name is None and created.as_payload()["name"] is None
+    period = HolidayPeriod(
+        start=datetime(2030, 8, 1, 8, tzinfo=UTC),
+        end=datetime(2030, 8, 8, 18, tzinfo=UTC),
+        identifier="7",
+        name="Test",
+        write_values=_values(),
+    )
+    updated = update_holiday_values(
+        period, period.start, period.end, summary, _configuration(), UTC
+    )
+    assert updated.name is None and updated.as_payload()["name"] is None
+    # A name that is only kept is never sent as null.
+    kept = update_holiday_values(
+        period,
+        period.start,
+        period.end,
+        summary,
+        _configuration(),
+        UTC,
+        change_name=False,
+    )
+    assert kept.name == "VGVzdA=="
+
+
+@pytest.mark.parametrize("stored", [None, "", "missing"])
+@pytest.mark.parametrize("operation", ["create", "update"])
+async def test_a_default_name_is_confirmed_when_read_back_empty(
+    stored: str | None, operation: str
+) -> None:
+    """P08.3: null, an empty text or no name at all confirm the default
+    name; one POST or PUT, never repeated."""
+    values = replace(_values(), name=None)
+    readback = {"id": 8 if operation == "create" else 7, **values.as_payload()}
+    if stored == "missing":
+        del readback["name"]
+    else:
+        readback["name"] = stored
+    final = Resource(path=HOLIDAY_LIST_PATH, value=[readback], has_value=True)
+    client = AsyncMock()
+    previous = _resource(7, _values())
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    if operation == "create":
+        client.get_resource.side_effect = [
+            Resource(path=HOLIDAY_LIST_PATH, has_values=True),
+            final,
+        ]
+        result = await service.async_create(
+            "gateway-one", {}, values, fallback_timezone=UTC
+        )
+        assert client.create_holiday_period.await_args.args[1]["name"] is None
+        client.create_holiday_period.assert_awaited_once()
+    else:
+        client.get_resource.side_effect = [previous, final]
+        result = await service.async_update(
+            "gateway-one",
+            {HOLIDAY_LIST_PATH: previous},
+            7,
+            values,
+            fallback_timezone=UTC,
+        )
+        assert client.update_holiday_period.await_args.args[2]["name"] is None
+        client.update_holiday_period.assert_awaited_once()
+    assert result is final
+
+
+@pytest.mark.parametrize("operation", ["create", "update"])
+async def test_a_default_text_read_back_is_not_taken_as_confirmed(
+    operation: str,
+) -> None:
+    """P08.3: should the gateway store a text of its own instead, the change
+    is reported as not confirmed and is not sent again."""
+    values = replace(_values(), name=None)
+    other = _resource(
+        8 if operation == "create" else 7, replace(values, name="SG9saWRheQ==")
+    )
+    client = AsyncMock()
+    previous = _resource(7, _values())
+    service = HolidayWriteService(client, sleep=AsyncMock())
+    with pytest.raises(HolidayWriteNotConfirmed):
+        if operation == "create":
+            client.get_resource.side_effect = [
+                Resource(path=HOLIDAY_LIST_PATH, has_values=True),
+                other,
+                other,
+                other,
+            ]
+            await service.async_create("gateway-one", {}, values, fallback_timezone=UTC)
+        else:
+            client.get_resource.side_effect = [previous, other, other, other]
+            await service.async_update(
+                "gateway-one",
+                {HOLIDAY_LIST_PATH: previous},
+                7,
+                values,
+                fallback_timezone=UTC,
+            )
+    assert (
+        client.create_holiday_period.await_count
+        + client.update_holiday_period.await_count
+        == 1
+    )
+
+
+@pytest.mark.parametrize("summary", ["x" * 81, "bad\x00name"])
 def test_invalid_holiday_names_are_rejected(summary: str) -> None:
     with pytest.raises(WriteValidationError, match="Holiday name"):
         create_holiday_values(

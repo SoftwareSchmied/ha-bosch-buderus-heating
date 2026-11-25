@@ -296,6 +296,9 @@
           "holiday_thermal_disinfection": "Thermische Desinfektion",
           "holiday_fix_temperature": "Konstante Temperatur",
           "holiday_delete": "Urlaubszeit vollständig löschen"
+        },
+        "data_description": {
+          "holiday_name": "Leer lassen, um den Standardnamen zu verwenden."
         }
       },
       "holiday_gateway": {
@@ -318,6 +321,9 @@
           "holiday_ventilation_mode": "Lüftung",
           "holiday_thermal_disinfection": "Thermische Desinfektion",
           "holiday_fix_temperature": "Konstante Temperatur"
+        },
+        "data_description": {
+          "holiday_name": "Leer lassen, um den Standardnamen zu verwenden."
         }
       },
       "legacy_holiday": {

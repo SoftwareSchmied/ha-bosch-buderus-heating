@@ -296,6 +296,9 @@
           "holiday_thermal_disinfection": "Thermal disinfection",
           "holiday_fix_temperature": "Constant temperature",
           "holiday_delete": "Delete holiday period completely"
+        },
+        "data_description": {
+          "holiday_name": "Leave empty to use the default name."
         }
       },
       "holiday_gateway": {
@@ -318,6 +321,9 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Thermal disinfection",
           "holiday_fix_temperature": "Constant temperature"
+        },
+        "data_description": {
+          "holiday_name": "Leave empty to use the default name."
         }
       },
       "legacy_holiday": {

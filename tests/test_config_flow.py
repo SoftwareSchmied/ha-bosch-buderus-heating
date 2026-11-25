@@ -1048,6 +1048,48 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
     assert written.end_date == ("2030-08-09" if date_only else "2030-08-10T00:00:00")
 
 
+@pytest.mark.parametrize("cleared", [None, "", "   "])
+async def test_a_cleared_holiday_name_stores_the_default_name(
+    hass, enable_custom_integrations, cleared
+):
+    """P08.3: the name is optional; a form without it (Home Assistant leaves
+    an emptied optional field out) clears the name instead of keeping it."""
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    result = await _open_existing_holiday(hass, entry)
+    name = next(m for m in result["data_schema"].schema if m.schema == "holiday_name")
+    assert isinstance(name, vol.Optional)
+    values = _holiday_form_input(result)
+    if cleared is None:
+        del values["holiday_name"]
+    else:
+        values["holiday_name"] = cleared
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert await flow_outcome(hass, result) == "holiday_updated"
+    _holiday_id, written = coordinator.async_update_holiday.await_args.args
+    assert written.name is None
+
+
+async def test_a_new_holiday_without_a_name_is_created(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.async_create_holiday = AsyncMock()
+    result = await _start_holiday_options(hass, entry)
+    result = await _configure_options(
+        hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
+    )
+    assert result["step_id"] == "new_holiday"
+    values = {
+        **_holiday_form_input(result),
+        "holiday_start": "2030-09-01T08:00",
+        "holiday_end": "2030-09-03T18:00",
+    }
+    values.pop("holiday_name", None)
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert await flow_outcome(hass, result) == "holiday_created"
+    assert coordinator.async_create_holiday.await_args.args[0].name is None
+
+
 @pytest.mark.parametrize(
     ("changes", "errors"),
     [
@@ -1064,7 +1106,6 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
             {"holiday_end": "holiday_end_not_after_start"},
         ),
         ({"holiday_name": "x" * 33}, {"base": "invalid_holiday_details"}),
-        ({"holiday_name": "   "}, {"base": "invalid_holiday_details"}),
         (
             {"holiday_start": "2030-03-31T02:30"},
             {"base": "holiday_time_nonexistent"},
