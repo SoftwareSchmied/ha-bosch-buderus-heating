@@ -959,6 +959,27 @@ def local_snapshot(
     """Translate a compatible local reading into the entity's snapshot shape."""
     from .coordinator import Freshness, SnapshotSource
 
+    off = _local_off(cloud, observation)
+    if off is not None:
+        # P10.2: the local "off" of a setpoint, shown like the cloud's.
+        metadata = cloud.resource.metadata
+        return replace(
+            cloud,
+            resource=replace(
+                cloud.resource,
+                value=off,
+                has_value=True,
+                metadata=replace(
+                    metadata, off_values=tuple(sorted({*metadata.off_values, off}))
+                ),
+            ),
+            available=True,
+            last_success=observation.observed_at,
+            source=SnapshotSource.LOCAL,
+            freshness=Freshness.FRESH,
+            last_error_category=None,
+            consecutive_failures=0,
+        )
     value, reason = _local_value(cloud, observation, target_id)
     if reason is not None:
         return None
@@ -991,6 +1012,33 @@ def local_snapshot(
         last_error_category=None,
         consecutive_failures=0,
     )
+
+
+def _local_off(
+    cloud: ResourceSnapshot, observation: LocalObservation
+) -> float | int | None:
+    """P10.2: a local number equal to its declared state "off", for a cloud
+    number of the same type and unit; else None. The local access reports it
+    as a state, not as a measurement."""
+    data = observation.data
+    value = getattr(data, "value", None)
+    states = getattr(data, "states", ())
+    metadata = cloud.resource.metadata
+    if (
+        "off" not in getattr(data, "matched_states", ())
+        or isinstance(value, bool)
+        or not isinstance(value, int | Decimal)
+        or metadata.resource_type not in ("floatValue", "integerValue")
+        or canonical_unit(getattr(data, "unit", None)) != canonical_unit(metadata.unit)
+        or not any(
+            getattr(state, "name", None) == "off"
+            and getattr(state, "value", None) == value
+            for state in states
+        )
+    ):
+        return None
+    native = _native(value, metadata.resource_type)
+    return native if isinstance(native, int | float) else None
 
 
 def _local_value(
