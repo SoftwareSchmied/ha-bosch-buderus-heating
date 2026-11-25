@@ -68,8 +68,11 @@ CASE_138: dict[str, Any] = {
         (ModuleRow("Unit", None, 158, 16), "other"),
         (ModuleRow("Unit", None, 17, 72), "other"),
         (ModuleRow("Unit", None), "other"),
-        # A name never gives a role.
-        (ModuleRow("WLW-10 MB AR", None, 165, 8), "other"),
+        # A name gives a role only where a manufacturer document names the
+        # unit as an outdoor unit (P04b), in any spelling.
+        (ModuleRow("WLW-10 MB AR", None, 165, 8), "outdoor_unit"),
+        (ModuleRow("Logatherm WLW MB-10 AR", None, 165, 8), "outdoor_unit"),
+        (ModuleRow("WLW-8 MB AR", None, 165, 8), "other"),
         (ModuleRow("Logatherm WLW186i-12 E", None, 189, 8), "other"),
         # The hardware type comes first.
         (ModuleRow("Unit", "XCU_THH", 65281, 8), "heat_source"),
