@@ -2157,6 +2157,12 @@
     "wallbox_not_offered": {
       "message": "Diese Funktion wird für diese Wallbox nicht angeboten. Diese Änderung wurde nicht gesendet."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "Der Wechsel der Ladebetriebsart wurde unterwegs abgebrochen: Der erste Schritt ist bestätigt, die Wallbox lädt jetzt manuell, der nächste Schritt ist aber fehlgeschlagen. Nichts wurde rückgängig gemacht; bitte Ladebetriebsart und Ladestrom prüfen."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "Die Ladebetriebsart ist jetzt manuell, der Ladestrom wurde aber nicht neu gesetzt: Die Wallbox meldete keinen ganzen Strom von 6 bis 63 A. Bitte den Ladestrom prüfen."
+    },
     "wallbox_not_solar": {
       "message": "Diese Einstellung gilt nur für das Solarladen. Bitte zuerst die Ladebetriebsart auf Solar stellen. Diese Änderung wurde nicht gesendet."
     },
@@ -2865,6 +2871,14 @@
           "a": "Programm A",
           "b": "Programm B",
           "hp_optimized": "Kein Zeitprogramm"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Ladebetriebsart",
+        "state": {
+          "manual": "Manuell",
+          "boost": "Boost",
+          "solar": "Solar (Eco)"
         }
       },
       "wallbox_charging_strategy": {

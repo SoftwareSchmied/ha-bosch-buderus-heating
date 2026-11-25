@@ -61,11 +61,14 @@ from .wallbox_control import (
     STATIC_LEAVES,
     STRATEGY_PATH,
     WallboxCloudDown,
+    WallboxLimitSkipped,
+    WallboxModeIncomplete,
     WallboxRejected,
     WallboxView,
     async_pause,
     async_set_boost,
     async_set_current_limit,
+    async_set_legacy_mode,
     async_set_phase_limit,
     async_set_setting,
     async_set_strategy,
@@ -73,7 +76,11 @@ from .wallbox_control import (
     boost_issue,
     brand_excluded,
     hardware_limit,
+    legacy_firmware,
+    legacy_mode,
+    legacy_options,
     limit_issue,
+    mode_issue,
     number_bounds,
     pause_issue,
     setting_issue,
@@ -128,6 +135,16 @@ async def async_wallbox_call(
     """Run a wallbox action and expose only translated, value-free errors."""
     try:
         await action
+    except WallboxModeIncomplete as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wallbox_charging_mode_incomplete",
+        ) from err
+    except WallboxLimitSkipped as err:
+        raise HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="wallbox_charging_mode_limit_skipped",
+        ) from err
     except WallboxRejected as err:
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key=err.translation_key
@@ -281,6 +298,15 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
             and _standalone(view)
         ),
         shows=(STRATEGY_PATH, METER_PATH),
+    ),
+    # P19.2: below 4.0.0 boost is a charging mode beside manual and solar.
+    WallboxEntitySpec(
+        key="charging_mode",
+        platform=Platform.SELECT,
+        creatable=lambda view: (
+            legacy_firmware(view) and view.leaves.get(FORCE_PATH) is not None
+        ),
+        shows=(FORCE_PATH, STRATEGY_PATH, METER_PATH),
     ),
     WallboxEntitySpec(
         key="solar_supplement",
@@ -668,7 +694,7 @@ class WallboxSwitch(WallboxEntity, SwitchEntity):
 
 
 class WallboxSelect(WallboxEntity, SelectEntity):
-    """Normal or solar charging."""
+    """Normal or solar charging; below 4.0.0 also boost (P19.2)."""
 
     def __init__(
         self, coordinator: WallboxCoordinator, spec: WallboxEntitySpec
@@ -677,17 +703,34 @@ class WallboxSelect(WallboxEntity, SelectEntity):
         self._attr_options = ["manual", "solar"]
 
     @property
+    def _legacy(self) -> bool:
+        return self.spec.key == "charging_mode"
+
+    @property
+    def options(self) -> list[str]:
+        if self._legacy:
+            return legacy_options(self.view)
+        return self._attr_options
+
+    @property
     def current_option(self) -> str | None:
+        if self._legacy:
+            return legacy_mode(self.view)
         strategy = self.view.conf.get("charging_strategy")
         return {"default": "manual", "solar-eco": "solar"}.get(
             strategy if isinstance(strategy, str) else ""
         )
 
     def _usable(self, view: WallboxView) -> bool:
+        if self._legacy:
+            return mode_issue(view) is None
         return strategy_issue(view) is None
 
     async def async_select_option(self, option: str) -> None:
-        await self._run(async_set_strategy(self.coordinator, option))
+        if self._legacy:
+            await self._run(async_set_legacy_mode(self.coordinator, option))
+        else:
+            await self._run(async_set_strategy(self.coordinator, option))
 
 
 class WallboxText(WallboxEntity, TextEntity):

@@ -46,11 +46,13 @@ LEAVES: Final[dict[str, LeafSpec]] = {
     spec.path: spec
     for spec in (
         LeafSpec("telemetry/extmeterState", "meter_state"),
-        LeafSpec("telemetry/forceActive", "on_off", FW_BOOST),
+        # P19.2: also below 4.0.0, where boost is a charging mode of its own;
+        # the controls from 4.0.0 keep their own thresholds.
+        LeafSpec("telemetry/forceActive", "on_off"),
         LeafSpec("telemetry/extInputState", "on_off", FW_GRID_FRIENDLY),
         LeafSpec("info/extmeterCurrentMaximum", "number", FW_OVERLOAD),
         LeafSpec("info/brand", "text", FW_OVERLOAD),
-        LeafSpec("conf/chargingStrategy", "strategy", FW_SOLAR),
+        LeafSpec("conf/chargingStrategy", "strategy"),
         LeafSpec("conf/locked", "on_off"),
         LeafSpec("conf/label", "text"),
         LeafSpec("conf/currency", "text"),

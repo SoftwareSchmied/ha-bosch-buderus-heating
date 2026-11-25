@@ -725,7 +725,8 @@ async def test_boost_needs_firmware_four(hass):
     data = fixture()
     data["info"]["values"]["softwareVersion"] = "3.9.9"
     coordinator, fake = await wallbox(hass, data)
-    assert "telemetry/forceActive" not in coordinator.leaves
+    # Read also below 4.0.0 (P19.2: boost is a charging mode there).
+    assert coordinator.leaves["telemetry/forceActive"].value == "off"
     assert not _spec("boost").creatable(cached_view(coordinator))
     with pytest.raises(WallboxRejected) as caught:
         await async_set_boost(coordinator, True, sleep=sleeper())

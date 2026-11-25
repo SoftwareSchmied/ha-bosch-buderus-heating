@@ -111,6 +111,7 @@ default**; enable only what you need.
 | Pause charging | button | `cmd/pause` | as above |
 | Charging current limit | number (A) | `cmd/limit`, 6 A up to the hardware current limit, whole amperes | the hardware current limit is 6 to 63 A |
 | Boost | switch | `cmd/force/limit` with the hardware current limit, off with `cmd/force/limitReset` | software 4.0.0 or newer and `telemetry/forceActive` answers |
+| Charging mode (software older than 4.0.0) | select | manual, boost, solar; see below | software older than 4.0.0 and `telemetry/forceActive` answers |
 | Charging mode | select | `conf/chargingStrategy`: normal (`default`) or solar (`solar-eco`) | software 4.0.0, writable, an external meter is reported |
 | Grid supplement for solar charging, Maximum grid supplement, Minimum solar surplus | switch, number (W) | `conf/solarSurplus/*`; 0 to 11 000 W and 0 to 5 000 W in steps of 100 W | software 5.1.0, writable, external meter |
 | Prefer home battery | switch | `conf/strategy/powerOffset`: on = -100, off = 0; another value shows as unknown | software 5.0.0, writable, external meter |
@@ -177,6 +178,33 @@ accepted, anything else stays unknown (expected, untested on a real wallbox).
 to about 11 kW or more). Without overload protection, this may exceed the
 reserve of the house connection. Enable the boost switch only if the
 installation is designed for it.
+
+**Software older than 4.0.0:** there boost is a charging mode of its own.
+Such a wallbox gets the selection **Charging mode** (disabled by default)
+with manual, boost and, with a connected external meter and a writable
+`conf/chargingStrategy`, solar charging; the boost switch and the mode
+selection described above stay away. The shown mode is boost while
+`telemetry/forceActive` is on, otherwise solar with a connected meter and the
+strategy `solar-eco`, otherwise manual. A change sends these requests, one
+after the other, each confirmed by reading before the next one and at least
+five seconds apart:
+
+| Change | Requests |
+| --- | --- |
+| Manual → boost | `info` read again, `cmd/force/limit` with the hardware current limit |
+| Boost → manual | `cmd/force/limitReset`, then `cmd/limit` with the current the telemetry reports |
+| Manual → solar | `conf/chargingStrategy` = `solar-eco` |
+| Solar → manual | `conf/chargingStrategy` = `default`, then `cmd/limit` as above |
+| Boost → solar | `cmd/force/limitReset`, then `conf/chargingStrategy` = `solar-eco` |
+| Solar → boost | `conf/chargingStrategy` = `default`, then `cmd/force/limit` as above |
+
+Without a usable hardware current limit, boost is refused before anything is
+sent. When the telemetry reports no whole current of 6 to 63 A, the last
+`cmd/limit` is left out and a message says so. When a later step fails, the
+message says that the first step was confirmed and the wallbox now charges in
+manual mode; nothing is undone automatically. While an energy manager
+controls the wallbox, the mode cannot be changed. The boost warning above
+applies here as well. Expected, untested on a real wallbox.
 
 **Authentication:** a wallbox that requires authentication (`conf.auth`
 on) starts only after an `authenticate` command. The integration sends it
@@ -331,6 +359,7 @@ sind **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wird.
 | Ladevorgang pausieren | Taste | `cmd/pause` | wie oben |
 | Ladestrom-Grenze | Zahl (A) | `cmd/limit`, 6 A bis zur Hardware-Stromgrenze, ganze Ampere | die Hardware-Stromgrenze 6 bis 63 A beträgt |
 | Boost | Schalter | `cmd/force/limit` mit der Hardware-Stromgrenze, aus mit `cmd/force/limitReset` | Software 4.0.0 oder neuer und `telemetry/forceActive` antwortet |
+| Ladebetriebsart (Software älter als 4.0.0) | Auswahl | Manuell, Boost, Solar; siehe unten | Software älter als 4.0.0 und `telemetry/forceActive` antwortet |
 | Ladebetriebsart | Auswahl | `conf/chargingStrategy`: normal (`default`) oder Solar (`solar-eco`) | Software 4.0.0, schreibbar, ein externer Zähler wird gemeldet |
 | Netzzuschuss beim Solarladen, Höchstleistung Netzzuschuss, Mindest-Solarüberschuss | Schalter, Zahl (W) | `conf/solarSurplus/*`; 0 bis 11 000 W und 0 bis 5 000 W in Schritten von 100 W | Software 5.1.0, schreibbar, externer Zähler |
 | Heimspeicher bevorzugen | Schalter | `conf/strategy/powerOffset`: an = -100, aus = 0; andere Werte erscheinen als unbekannt | Software 5.0.0, schreibbar, externer Zähler |
@@ -401,6 +430,34 @@ andere bleibt unbekannt (erwartet, an keiner echten Wallbox getestet).
 etwa 11 kW oder mehr). Ohne Überlastschutz kann das die Reserve des
 Hausanschlusses übersteigen. Den Boost-Schalter bitte nur aktivieren, wenn
 die Installation dafür ausgelegt ist.
+
+**Software älter als 4.0.0:** Dort ist Boost eine eigene Ladebetriebsart.
+Eine solche Wallbox bekommt die Auswahl **Ladebetriebsart** (standardmäßig
+deaktiviert) mit Manuell, Boost und, bei verbundenem externem Zähler und
+schreibbarer `conf/chargingStrategy`, Solar; Boost-Schalter und die oben
+beschriebene Auswahl entfallen. Angezeigt wird Boost, solange
+`telemetry/forceActive` an ist, sonst Solar bei verbundenem Zähler und der
+Strategie `solar-eco`, sonst Manuell. Ein Wechsel sendet diese Anfragen,
+nacheinander, jede vor der nächsten durch Nachlesen bestätigt und mindestens
+fünf Sekunden auseinander:
+
+| Wechsel | Anfragen |
+| --- | --- |
+| Manuell → Boost | `info` neu lesen, `cmd/force/limit` mit der Hardware-Stromgrenze |
+| Boost → Manuell | `cmd/force/limitReset`, danach `cmd/limit` mit dem Strom, den die Telemetrie meldet |
+| Manuell → Solar | `conf/chargingStrategy` = `solar-eco` |
+| Solar → Manuell | `conf/chargingStrategy` = `default`, danach `cmd/limit` wie oben |
+| Boost → Solar | `cmd/force/limitReset`, danach `conf/chargingStrategy` = `solar-eco` |
+| Solar → Boost | `conf/chargingStrategy` = `default`, danach `cmd/force/limit` wie oben |
+
+Ohne verwendbare Hardware-Stromgrenze wird Boost abgelehnt, bevor etwas
+gesendet wird. Meldet die Telemetrie keinen ganzen Strom von 6 bis 63 A,
+entfällt das letzte `cmd/limit`, und eine Meldung weist darauf hin. Schlägt
+ein späterer Schritt fehl, sagt die Meldung, dass der erste Schritt bestätigt
+ist und die Wallbox jetzt manuell lädt; nichts wird selbsttätig rückgängig
+gemacht. Steuert ein Energiemanager die Wallbox, lässt sich die Betriebsart
+nicht ändern. Der Boost-Warnhinweis oben gilt auch hier. Erwartet, an keiner
+echten Wallbox getestet.
 
 **Authentifizierung:** Eine Wallbox, die eine Authentifizierung verlangt
 (`conf.auth` an), startet erst nach einem `authenticate`-Befehl. Die
