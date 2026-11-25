@@ -56,9 +56,9 @@ class ControlContext:
     """
 
     rrc_plant: bool = False
-    # VER-03: on an RRC plant, the heat source type reads as a heat pump or
-    # a hybrid plant (``/heatSources/type``); a policy with
-    # ``heat_pump_options`` then always offers them.
+    # VER-03, P09.4: on an RRC plant, the heat source type reads as a heat
+    # pump alone (``/heatSources/type``; a hybrid plant does not count); a
+    # policy with ``heat_pump_options`` then always offers them.
     heat_pump: bool = False
     # False until a finished discovery got a definite answer for the room
     # controller evidence (``circuit_controls.room_controller_check_complete``):

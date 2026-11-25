@@ -54,6 +54,7 @@ from custom_components.bosch_buderus_heating.writes import (
 )
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches, load_tree
 from tests.helpers.rrc_w0_state import w0_state
+from tests.helpers.write_contract import ContractGateway, contract_coordinator
 from tests.test_entry import _entry
 
 PACKAGE = "custom_components.bosch_buderus_heating"
@@ -1040,7 +1041,7 @@ async def test_eco_levels_keep_their_control_in_real_cycles(
 async def test_a_heat_pump_always_offers_the_eco_levels(
     hass: HomeAssistant,
 ) -> None:
-    """VER-03: on a heat pump or hybrid plant (``/heatSources/type``) Eco
+    """VER-03: on a heat pump alone (``/heatSources/type``) Eco
     and Eco+ stay offered after Comfort, so Eco can be chosen again; the
     mode is then written once as usual. Expected, untested on hardware."""
     resources = tree()
@@ -1077,26 +1078,83 @@ async def test_a_heat_pump_always_offers_the_eco_levels(
         await _teardown(hass, entry, stack)
 
 
+async def test_a_hybrid_system_offers_the_eco_levels_only_while_read(
+    hass: HomeAssistant,
+) -> None:
+    """P09.4: a hybrid system without a list of modes offers off, comfort and
+    own program; Eco and Eco+ join only while the controller reads one of
+    them, as on a boiler. Expected, untested on hardware."""
+    resources = tree()
+    resources["/heatSources/type"] = item(
+        id="/heatSources/type", type="stringValue", writeable=0, value="Hybrid"
+    )
+    sources = resources["/heatSources"]
+    resources["/heatSources"] = replace(
+        sources,
+        references=(*sources.references, ResourceReference("/heatSources/type")),
+    )
+    cloud, clock_ = RrcCloud(resources), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    three = ["off", "high", "ownprogram"]
+    five = ["off", "low", "high", "ownprogram", "eco"]
+    try:
+        assert coordinator.control_context() == RRC_CONTEXT
+        heater = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+        select = _entity_id(hass, "select", _uid(MODE))
+        assert hass.states.get(heater).attributes["operation_list"] == three
+        assert hass.states.get(select).attributes["options"] == three
+        with pytest.raises(ServiceValidationError):
+            await _call(
+                hass, "water_heater", "set_operation_mode", heater, operation_mode="eco"
+            )
+        assert not cloud.writes
+        # The controller reads an eco level: all five while it does.
+        cloud._apply(MODE, "low")
+        clock_.now += 600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(heater).attributes["operation_list"] == five
+        assert hass.states.get(select).attributes["options"] == five
+        await _call(hass, "select", "select_option", select, option="high")
+        assert cloud.written("PUT") == [("PUT", MODE, "high")]
+        assert hass.states.get(heater).attributes["operation_list"] == three
+        assert hass.states.get(select).attributes["options"] == three
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 @pytest.mark.parametrize(
-    ("value", "heat_pump"),
+    ("value", "heat_pump", "meaning"),
     [
-        ("Heatpump", True),
-        ("Hybrid", True),
-        ("Hybrid_Gas", True),
-        ("Hybrid_Oil", True),
-        ("Boiler", False),
-        ("NoAppliance", False),
-        (None, False),
+        ("Heatpump", True, "electricity"),
+        # P09.4: a hybrid system is no heat pump for the hot water modes; its
+        # energy values still count as the heat pump's electricity.
+        ("Hybrid", False, "electricity"),
+        ("Hybrid_Gas", False, "electricity"),
+        ("Hybrid_Oil", False, "electricity"),
+        ("Boiler", False, "gas"),
+        ("No_Applicance", False, "gas"),
+        ("NoAppliance", False, "gas"),
+        (None, False, "gas"),
     ],
 )
-def test_the_eco_levels_follow_the_heat_source_type(
-    value: str | None, heat_pump: bool
+async def test_the_eco_levels_follow_the_heat_source_type(
+    hass: HomeAssistant, value: str | None, heat_pump: bool, meaning: str
 ) -> None:
-    """VER-03: only a heat pump context adds the eco levels; a boiler or an
-    unknown type keeps the rule of CIRCUIT-02."""
+    """VER-03, P09.4: only a heat pump alone adds the eco levels; a hybrid
+    system, a boiler or an unknown type keeps the rule of CIRCUIT-02."""
     mode = fixture(MODE)
-    context = RRC_HEAT_PUMP_CONTEXT if heat_pump else RRC_CONTEXT
-    assert legacy_meaning(value) == ("electricity" if heat_pump else "gas")
+    resources = {MODE: mode}
+    if value is not None:
+        resources["/heatSources/type"] = item(
+            id="/heatSources/type", type="stringValue", writeable=0, value=value
+        )
+    room = contract_coordinator(
+        hass, ContractGateway(*resources.values()), device_type="rrc2"
+    )
+    context = room.control_context()
+    assert context == (RRC_HEAT_PUMP_CONTEXT if heat_pump else RRC_CONTEXT)
+    assert legacy_meaning(value) == meaning
     assessment = assess_control(mode, context)
     assert assessment.eligible
     assert assessment.options == (

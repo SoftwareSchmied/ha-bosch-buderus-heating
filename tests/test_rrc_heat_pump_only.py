@@ -1,9 +1,10 @@
 """A room controller's heat source type: a heat pump alone or a hybrid plant.
 
 ``is_heat_pump_only`` and the coordinator's ``rrc_heat_source_is_heat_pump``
-are true only for a heat pump alone; the energy meaning of the older history
-keys (``legacy_meaning``) and the write context still count a hybrid plant
-as a heat pump. Every value is synthetic.
+are true only for a heat pump alone, and so is the write context of a room
+controller (P09.4); the energy meaning of the older history keys
+(``legacy_meaning``) still counts a hybrid plant as a heat pump. Every value
+is synthetic.
 """
 
 from __future__ import annotations
@@ -97,8 +98,8 @@ def test_the_energy_meaning_stays_as_it_was(value, meaning):
 async def test_the_coordinator_reads_the_heat_source_type(hass, value, alone):
     room = coordinator(hass, heat_source(value), device_type="rrc2")
     assert room.rrc_heat_source_is_heat_pump() is alone
-    # The write context still counts a hybrid plant as a heat pump.
-    assert room.control_context().heat_pump is (value != "boiler")
+    # P09.4: the write context counts a heat pump alone, never a hybrid plant.
+    assert room.control_context().heat_pump is alone
 
 
 async def test_without_a_heat_source_type_there_is_no_heat_pump_alone(hass):
