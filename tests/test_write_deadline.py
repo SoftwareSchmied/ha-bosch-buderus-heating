@@ -807,3 +807,22 @@ async def test_requests_of_a_write_get_the_write_timeout() -> None:
     with write_window.send_window(12.0):
         assert transport.request_timeout("POST", "bulk").total <= 12.0
     assert transport.request_timeout("POST", "bulk").total == 60.0
+
+
+async def test_a_reading_closed_in_another_task_is_harmless() -> None:
+    """U-07: the hook of a cycle that ended elsewhere is only cleared."""
+    from custom_components.bosch_buderus_heating.pointt import transport
+    from custom_components.bosch_buderus_heating.poll_yield import PollYield
+
+    yielder = PollYield(asyncio.Lock())
+
+    async def hook() -> None:
+        return None
+
+    async def cycle() -> None:
+        yielder.open_reading(hook)
+
+    await asyncio.create_task(cycle())
+    yielder.close_reading()
+    assert not yielder.may_give_way()
+    assert transport._BETWEEN_ATTEMPTS.get() is None
