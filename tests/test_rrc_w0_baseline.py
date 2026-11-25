@@ -39,6 +39,17 @@ its measured room temperature also when the reading reports ``used`` false:
 the CT200 tree gets the room temperature sensors of its zones 3, 6 and 9 on
 purpose (new unique IDs only); requests, the TC100.2 tree and the K40 heat
 pump stay the same.
+0.9.3-beta.7 changes these plants on purpose. The discovery reads the Wi-Fi
+and HmIP module versions of a room controller once at setup (CT200 and
+TC100.2 trees); the CT200 tree gets the disabled HmIP application version
+sensor. Both room controller trees get the disabled heat generator
+connection sensor. The CT200 tree also reads the refill flag, the heat source
+state, the status icons and the bus connection at setup (one bulk request
+more), and its circuit supply temperature setpoint gets a translated name
+and a measurement state class and is enabled by a fresh setup (same unique
+ID, no longer diagnostic). The K40
+heat pump reads the solar tank temperature of its solar circuit once at
+setup; its entities and the cycle stay the same.
 """
 
 from __future__ import annotations

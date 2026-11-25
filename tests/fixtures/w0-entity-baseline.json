@@ -3180,6 +3180,18 @@
      "unit": null
     },
     {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": null,
+     "original_name": "Gateway \u2013 HmIP application version",
+     "translation_key": null,
+     "unique_id": "gateway-one:gateway:hmip:versionApplication",
+     "unit": null
+    },
+    {
      "capabilities": {
       "state_class": "measurement"
      },
@@ -3244,14 +3256,16 @@
      "unit": null
     },
     {
-     "capabilities": null,
+     "capabilities": {
+      "state_class": "measurement"
+     },
      "device_class": "temperature",
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "sensor",
-     "entity_category": "diagnostic",
+     "entity_category": null,
      "original_icon": null,
-     "original_name": "Heating circuit 1 \u2013 Supply Temperature Setpoint",
-     "translation_key": null,
+     "original_name": "Heating circuit 1 \u2013 Supply temperature setpoint",
+     "translation_key": "rrc_supply_temperature_setpoint",
      "unique_id": "gateway-one:heatingCircuits:hc1:supplyTemperatureSetpoint",
      "unit": "\u00b0C"
     },
@@ -3317,6 +3331,26 @@
      "translation_key": null,
      "unique_id": "gateway-one:system:awayMode:temperature",
      "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "options": [
+       "ems",
+       "opentherm",
+       "irts",
+       "on_off",
+       "hiu"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:connection",
+     "original_name": "Heat generator connection",
+     "translation_key": "rrc_appliance_connection",
+     "unique_id": "gateway-one:system:info:appliance_connection",
+     "unit": null
     },
     {
      "capabilities": {
@@ -4931,7 +4965,7 @@
     }
    ],
    "setup_calls": {
-    "bulk": 21,
+    "bulk": 22,
     "single": 8
    },
    "setup_requests": [
@@ -5055,13 +5089,17 @@
     "/gateway/dataProcessing/status",
     "/gateway/hmip",
     "/gateway/hmip/versionApplication",
+    "/gateway/hmip/versionOS",
     "/gateway/leds/inactivityTimeout",
     "/gateway/productType",
+    "/gateway/ui/icons",
     "/gateway/update",
     "/gateway/update/state",
     "/gateway/versionFirmware",
     "/gateway/versionFirmwareBuild",
     "/gateway/versionHardware",
+    "/gateway/wifi/versionFirmware",
+    "/gateway/wifi/versionFirmwareBuild",
     "/heatSources",
     "/heatSources/Source/eHeater/status",
     "/heatSources/actualModulation",
@@ -5072,6 +5110,7 @@
     "/heatSources/compressor/status",
     "/heatSources/currentEmergencyMode",
     "/heatSources/electricityTotalConsumption",
+    "/heatSources/enabled",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hybrid/activeHeatSource",
     "/heatSources/hybrid/bivalentSetpoint",
@@ -5087,6 +5126,7 @@
     "/heatSources/poolStatus",
     "/heatSources/poolTemperature",
     "/heatSources/pvContactState",
+    "/heatSources/refillNeeded",
     "/heatSources/smartFunction/active",
     "/heatSources/smartFunction/enabled",
     "/heatSources/standbyMode",
@@ -5229,6 +5269,7 @@
     "/system/iSRC/installationStatus",
     "/system/iSRC/supportStatus",
     "/system/info",
+    "/system/interfaces/ems/connectionType",
     "/system/lowNoise/duration",
     "/system/lowNoise/mode",
     "/system/powerGuard/active",
@@ -8518,6 +8559,7 @@
     "/solarCircuits/sc1",
     "/solarCircuits/sc1/collectorTemperature",
     "/solarCircuits/sc1/dhwTankBottomTemperature",
+    "/solarCircuits/sc1/dhwTankTemperature",
     "/solarCircuits/sc1/maxCylinderTemperature",
     "/solarCircuits/sc1/maxTemperatureReached",
     "/solarCircuits/sc1/pumpModulation",
@@ -8873,6 +8915,26 @@
     },
     {
      "capabilities": {
+      "options": [
+       "ems",
+       "opentherm",
+       "irts",
+       "on_off",
+       "hiu"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:connection",
+     "original_name": "Heat generator connection",
+     "translation_key": "rrc_appliance_connection",
+     "unique_id": "gateway-one:system:info:appliance_connection",
+     "unit": null
+    },
+    {
+     "capabilities": {
       "state_class": "measurement"
      },
      "device_class": null,
@@ -9003,6 +9065,10 @@
     "/events/list2",
     "/events/list3",
     "/gateway",
+    "/gateway/hmip/versionApplication",
+    "/gateway/hmip/versionOS",
+    "/gateway/wifi/versionFirmware",
+    "/gateway/wifi/versionFirmwareBuild",
     "/heatSources",
     "/heatingCircuits",
     "/holidayMode/activated",
