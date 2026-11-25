@@ -1071,6 +1071,133 @@ async def test_no_control_strategy_selection_for_none(hass: HomeAssistant) -> No
         await _teardown(hass, entry, stack)
 
 
+# --------------------------------------- humidity synchronisation (P12.8)
+
+HUMIDITY_SYNC = f"{HC1}/cooling/humiditySync"
+
+
+def _with_cooling(value: object = "false", **fields: object) -> dict[str, Resource]:
+    """The whole controller with a listed cooling folder below hc1."""
+    tree = plant()
+    tree[HC1] = parse_resource(
+        {
+            "id": HC1,
+            "type": "refEnum",
+            "references": [
+                *({"id": ref.path} for ref in tree[HC1].references),
+                {"id": f"{HC1}/cooling"},
+            ],
+        }
+    )
+    tree[f"{HC1}/cooling"] = parse_resource(
+        {
+            "id": f"{HC1}/cooling",
+            "type": "refEnum",
+            "references": [{"id": HUMIDITY_SYNC}],
+        }
+    )
+    item: dict[str, object] = {
+        "id": HUMIDITY_SYNC,
+        "type": "stringValue",
+        "writeable": 1,
+        "recordable": 0,
+        "value": value,
+        **fields,
+    }
+    tree[HUMIDITY_SYNC] = parse_resource(item)
+    return tree
+
+
+def test_the_humidity_synchronisation_is_a_disabled_configuration_switch() -> None:
+    resource = _with_cooling()[HUMIDITY_SYNC]
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert assessment.eligible, assessment.rejection_reason
+    assert assessment.policy is rrc_contract_circuit.HUMIDITY_SYNC_POLICY
+    assert assessment.platform == "switch"
+    assert assessment.enabled_by_default is False
+    assert rrc_contracts.category(HUMIDITY_SYNC) == "config"
+    assert (
+        rrc_contracts.entity_key(HUMIDITY_SYNC, "switch") == "rrc_cooling_humidity_sync"
+    )
+    assert rrc_contracts.is_mirror(HUMIDITY_SYNC)
+    assert assess_control(resource, GENERIC_CONTEXT).policy is None
+
+
+@pytest.mark.parametrize(
+    ("value", "fields"),
+    [
+        ("on", {}),
+        ("TRUE", {}),
+        (True, {"type": "booleanValue"}),
+        ("true", {"writeable": 0}),
+        ("true", {"allowedValues": ["true", "false", "auto"]}),
+    ],
+)
+def test_no_humidity_synchronisation_switch_in_another_shape(
+    value: object, fields: dict[str, object]
+) -> None:
+    resource = _with_cooling(value, **fields)[HUMIDITY_SYNC]
+    assert not assess_control(resource, RRC_CONTEXT).eligible
+
+
+async def test_the_humidity_synchronisation_switches_with_a_read_back(
+    hass: HomeAssistant,
+) -> None:
+    """P12.8 in real cycles: off reads "false"; on sends exactly "true" once
+    and reads it back; a read-back with the old value is not confirmed."""
+    cloud = CircuitCloud(_with_cooling())
+    entry, coordinator, sleeps, stack, _clock = await _setup(
+        hass, cloud, enabled=(("switch", uid(HUMIDITY_SYNC)),)
+    )
+    switch_id = _entity_id(hass, "switch", uid(HUMIDITY_SYNC))
+    try:
+        entity = er.async_get(hass).async_get(switch_id)
+        assert entity.entity_category is EntityCategory.CONFIG
+        assert entity.translation_key == "rrc_cooling_humidity_sync"
+        assert hass.states.get(switch_id).state == "off"
+        before = cloud.calls.copy()
+        await hass.services.async_call(
+            "switch", "turn_on", {"entity_id": switch_id}, blocking=True
+        )
+        assert cloud.calls["BULK", HUMIDITY_SYNC] > before["BULK", HUMIDITY_SYNC]
+        assert cloud.written() == [("PUT", HUMIDITY_SYNC, "true")]
+        assert sleeps == [1.0]
+        assert hass.states.get(switch_id).state == "on"
+
+        cloud.ignore_writes.add(HUMIDITY_SYNC)
+        with pytest.raises(HomeAssistantError) as ignored:
+            await hass.services.async_call(
+                "switch", "turn_off", {"entity_id": switch_id}, blocking=True
+            )
+        assert ignored.value.translation_key == "rrc_write_pending_confirmation"
+        assert cloud.written("PUT")[-1] == ("PUT", HUMIDITY_SYNC, "false")
+        assert len(cloud.written()) == 2
+        resources = {
+            path: snapshot.resource for path, snapshot in coordinator.data.items()
+        }
+        report = rrc_contracts.diagnostics(resources)["circuit"]["settings"]
+        assert report["cooling/humiditySync"]["writable"] == 1
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_no_cooling_listed_reads_nothing_of_it(hass: HomeAssistant) -> None:
+    """P12.8: a controller that does not list the leaf gets no request for
+    it and no switch."""
+    cloud = CircuitCloud(plant())
+    entry, _coordinator, _sleeps, stack, _clock = await _setup(hass, cloud)
+    try:
+        # The usual optional probes of a circuit's cooling stay; the
+        # synchronisation is never probed.
+        assert HUMIDITY_SYNC not in cloud.all_requested()
+        registry = er.async_get(hass)
+        assert (
+            registry.async_get_entity_id("switch", DOMAIN, uid(HUMIDITY_SYNC)) is None
+        )
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_other_limit_without_a_current_reading_blocks_the_write(
     hass: HomeAssistant,
 ) -> None:
