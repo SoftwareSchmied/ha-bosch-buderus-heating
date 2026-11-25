@@ -2446,7 +2446,12 @@
         }
       },
       "low_noise_mode": {
-        "name": "Leiser Betrieb: Betriebsart"
+        "name": "Leiser Betrieb: Betriebsart",
+        "state": {
+          "inactive": "Inaktiv",
+          "active_off": "Aktiv (aus)",
+          "active_low": "Aktiv (reduziert)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Pool-Betriebsart"
@@ -3713,6 +3718,26 @@
       },
       "gateway_clock_deviation": {
         "name": "Uhrabweichung des Gateways (berechnet)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Aktiver Wärmeerzeuger",
+        "state": {
+          "heatpump_only": "Wärmepumpe",
+          "appliance_only": "Kessel",
+          "both": "Wärmepumpe und Kessel",
+          "none": "Keiner",
+          "unknown": "Unbekannt",
+          "additional_heater_only": "Zuheizer",
+          "heatpump_and_additional_heater": "Wärmepumpe und Zuheizer"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Leiser Betrieb: Betriebsart",
+        "state": {
+          "inactive": "Inaktiv",
+          "active_off": "Aktiv (aus)",
+          "active_low": "Aktiv (reduziert)"
+        }
       }
     },
     "binary_sensor": {

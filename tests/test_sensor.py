@@ -2575,3 +2575,105 @@ def test_solar_tank_temperature_is_a_temperature_sensor(
     assert sensor.unique_id == "gateway-one:solarCircuits:sc1:dhwTankTemperature"
     assert sensor.available
     assert sensor.native_value == shown
+
+
+def _text(path: str, value: object, allowed: tuple[str, ...] = ()) -> Resource:
+    raw: dict[str, Any] = {"id": path, "type": "stringValue", "value": value}
+    if allowed:
+        raw["allowedValues"] = list(allowed)
+    return parse_resource(raw)
+
+
+ACTIVE_HEAT_SOURCE = "/heatSources/hybrid/activeHeatSource"
+_TRANSLATED_ENUMS = (
+    "hybrid_active_heat_source",
+    "ventilation_fan_level",
+    "low_noise_mode",
+)
+
+
+@pytest.mark.parametrize(
+    ("value", "state"),
+    [
+        ("heatpump_only", "heatpump_only"),
+        ("appliance_only", "appliance_only"),
+        ("both", "both"),
+        ("none", "none"),
+        ("unknown", "unknown"),
+        # Home Assistant state keys are lower case: these two are renamed.
+        ("additionalHeater_only", "additional_heater_only"),
+        ("heatpump_and_additionalHeater", "heatpump_and_additional_heater"),
+        # A value without a translation stays as reported.
+        ("foo", "foo"),
+    ],
+)
+def test_active_heat_source_has_translated_states(
+    hass: HomeAssistant, value: str, state: str
+) -> None:
+    sensor = _family_sensor(hass, _text(ACTIVE_HEAT_SOURCE, value), "MX400")
+    description = sensor.entity_description
+    assert description.translation_key == "hybrid_active_heat_source"
+    assert description.device_class is SensorDeviceClass.ENUM
+    assert description.entity_registry_enabled_default
+    assert sensor.native_value == state
+    assert state in sensor.options
+
+
+@pytest.mark.parametrize("value", [1, 2.5, ["heatpump_only"]])
+def test_active_heat_source_that_is_no_text_has_no_states(
+    hass: HomeAssistant, value: object
+) -> None:
+    raw: dict[str, Any] = {"id": ACTIVE_HEAT_SOURCE, "type": "floatValue"}
+    if isinstance(value, list):
+        raw = {"id": ACTIVE_HEAT_SOURCE, "type": "arrayData", "values": value}
+    else:
+        raw["value"] = value
+    resource = parse_resource(raw)
+    descriptions = [
+        item
+        for item in build_sensor_descriptions({resource.path: resource})
+        if item.resource_path == ACTIVE_HEAT_SOURCE
+    ]
+    assert all(item.translation_key is None for item in descriptions)
+
+
+@pytest.mark.parametrize("zone", ["zone1", "zone2"])
+@pytest.mark.parametrize("value", ["off", "min", "red", "nom", "max", "dem"])
+def test_cloud_fan_level_has_the_states_of_the_local_fan_level(
+    hass: HomeAssistant, zone: str, value: str
+) -> None:
+    path = f"/ventilation/{zone}/exhaustFanLevel"
+    sensor = _family_sensor(hass, _text(path, value), "MX400")
+    assert sensor.entity_description.translation_key == "ventilation_fan_level"
+    assert sensor.entity_description.device_class is SensorDeviceClass.ENUM
+    assert sensor.native_value == value
+    assert sensor.options == ["off", "min", "red", "nom", "max", "dem"]
+
+
+@pytest.mark.parametrize("value", ["inactive", "active_off", "active_low"])
+def test_low_noise_mode_sensor_has_translated_states(
+    hass: HomeAssistant, value: str
+) -> None:
+    resource = _text(
+        "/system/lowNoise/mode", value, ("inactive", "active_off", "active_low")
+    )
+    sensor = _family_sensor(hass, resource, "MX400")
+    assert sensor.entity_description.translation_key == "low_noise_mode"
+    assert sensor.native_value == value
+    assert sensor.options == ["inactive", "active_off", "active_low"]
+
+
+def test_translated_enum_states_have_texts() -> None:
+    from custom_components.bosch_buderus_heating import sensor as sensor_module
+
+    root = Path(sensor_module.__file__).parent
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        texts = json.loads((root / name).read_text(encoding="utf-8"))
+        for key in _TRANSLATED_ENUMS:
+            states = texts["entity"]["sensor"][key]["state"]
+            for option in sensor_module._ENUM_OPTIONS[key]:
+                assert states[option], (name, key, option)
+    english = json.loads((root / "strings.json").read_text(encoding="utf-8"))
+    assert english["entity"]["sensor"]["ventilation_fan_level"]["state"]["nom"] == (
+        "Fan level 3"
+    )
