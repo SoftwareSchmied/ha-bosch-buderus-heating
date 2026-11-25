@@ -27,9 +27,10 @@ it are read in addition, by fixed rules:
   is then read like a circuit whose directory is refused (its known
   children).
 - R6 cascade: the system type ``heatpump_cascade`` with N refrigerant
-  circuits (2 to 6): for each heat source ``hs1`` to ``hsN`` the gateway
-  does not list, its refrigerant status, compressor speed, starts and
-  working time. The number of circuits is read once after the discovery;
+  circuits (2 or more): for each heat source ``hs1`` to ``hsN`` the gateway
+  does not list, at most up to ``hs6``, its refrigerant status, compressor
+  speed, starts and working time (with more than six the evidence adds
+  ``capped_at:6``). The number of circuits is read once after the discovery;
   the rule uses the value read last (or the one the inventory keeps), so on
   a new plant it applies from its next discovery on.
 
@@ -347,16 +348,21 @@ class ModuleProbes:
         if (
             normalize(self._values.get(SYSTEM_TYPE_PATH)) == "heatpumpcascade"
             and circuits is not None
-            and 2 <= circuits <= MAX_CASCADE
+            and circuits >= 2
         ):
             sources = self._listed.get("/heatSources", frozenset())
+            # A larger cascade: its first six heat pumps (those the gateway
+            # lists are read anyway, without a bound).
             paths_6 = tuple(
                 f"/heatSources/hs{index}/{leaf}"
-                for index in range(1, circuits + 1)
+                for index in range(1, min(circuits, MAX_CASCADE) + 1)
                 if f"hs{index}" not in sources
                 for leaf in CASCADE_LEAVES
             )
-            fired.append(("R6", (f"system_type_cascade:{circuits}",), paths_6))
+            cascade: tuple[str, ...] = (f"system_type_cascade:{circuits}",)
+            if circuits > MAX_CASCADE:
+                cascade = (*cascade, f"capped_at:{MAX_CASCADE}")
+            fired.append(("R6", cascade, paths_6))
         return fired
 
     def plan(self, known: Callable[[str], bool]) -> list[Planned]:

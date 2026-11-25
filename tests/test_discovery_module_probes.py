@@ -252,6 +252,38 @@ async def test_a_cascade_of_three_reads_the_unlisted_heat_pumps() -> None:
     ]
 
 
+async def test_a_cascade_of_eight_reads_its_first_six_heat_pumps() -> None:
+    """S-16: more than six heat pumps the gateway does not list: hs2 to hs6
+    (hs1 is listed), never hs7 or hs8."""
+    leaves = heating(
+        kind=_leaf("/system/type", "heatpump_cascade"),
+        count=_leaf("/heatSources/numberOfRefrigerantCircuitsInstalled", 8),
+        hs6=_leaf("/heatSources/hs6/numberOfStarts", 7),
+        hs7=_leaf("/heatSources/hs7/numberOfStarts", 9),
+    )
+    cloud = RrcCloud(
+        plant(leaves, hidden=("/heatSources/hs6", "/heatSources/hs7")),
+        missing_as_500=False,
+    )
+    found, report = await discover(cloud)
+    wanted = {
+        f"/heatSources/hs{index}/{leaf}"
+        for index in range(2, 7)
+        for leaf in CASCADE_LEAVES
+    }
+    assert {path for path in wanted if cloud.requested(path) == 1} == wanted
+    assert "/heatSources/hs6/numberOfStarts" in found
+    assert not any(
+        cloud.requested(f"/heatSources/hs{index}/{leaf}")
+        for index in (7, 8)
+        for leaf in CASCADE_LEAVES
+    )
+    assert report.module_probes["rules"]["R6"]["evidence"] == [  # type: ignore[index]
+        "system_type_cascade:8",
+        "capped_at:6",
+    ]
+
+
 async def test_a_refused_pool_is_read_through_its_place() -> None:
     leaves = heating(
         info=_info((8, 8, "1.0"), (231, 17, "1.0")),
