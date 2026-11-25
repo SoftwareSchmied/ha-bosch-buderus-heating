@@ -2032,18 +2032,21 @@ class BoschBuderusDataUpdateCoordinator(
     async def async_write_rrc_dhw_program(
         self, expected: Resource, points: tuple[SwitchPoint, ...]
     ) -> None:
-        """TP-19: write the hot water week of an RRC controller once."""
+        """TP-19: write the hot water week of an RRC controller once; with a
+        heat pump alone, Eco and Eco+ count as offered levels (P07.1)."""
         service = RrcDhwProgramService(
             self.client,
             sleep=self._rrc_program_service.sleep,
             delays=self._rrc_program_service.delays,
         )
+        heat_pump = self.rrc_heat_source_is_heat_pump()
         await self.async_run_rrc_operation(
             expected.path,
             lambda: service.write(
                 self.gateway.gateway_id,
                 expected,
                 points,
+                heat_pump=heat_pump,
                 on_sent=lambda: self.note_rrc_write_sent(expected.path),
             ),
             late_check=week_shows(expected.path, points),

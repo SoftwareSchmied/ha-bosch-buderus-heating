@@ -5,8 +5,10 @@ whole week is written at once as
 ``{"value": [{d, t, dhw}, ...]}``, sorted by day and time, always program 1.
 The levels are program levels, not temperatures: ``high`` and ``off`` are
 offered for new points; ``low`` and ``eco`` are kept where the program
-already uses them (their meaning depends on the heat source) and never
-offered otherwise. A level as read is never re-coded.
+already uses them (their meaning depends on the heat source). With a heat
+pump alone as the heat source (not a hybrid system, P07.1) all four levels
+are offered, as Eco (``low``) and Eco+ (``eco``), like the app. A level as
+read is never re-coded.
 
 Limits: six points per day (a fixed limit, not reported by the
 controller), times on the five-minute grid, one point per time and day. A
@@ -33,6 +35,9 @@ from .write_policies import RRC_READ_BACK_DELAYS, ContractRejected
 # The levels a new point may have, and those kept only where used.
 NEW_LEVELS: Final = ("high", "off")
 KEPT_LEVELS: Final = ("low", "eco")
+# P07.1: a heat pump alone offers every level for new points, in the order
+# Off, Eco, Eco+, Comfort.
+HEAT_PUMP_LEVELS: Final = ("off", "low", "eco", "high")
 # Levels as read, by the key the dialog uses ("Off" is read as "off").
 _READS: Final = {"off": "off", "Off": "off", "low": "low", "high": "high", "eco": "eco"}
 RASTER: Final = 5
@@ -84,13 +89,21 @@ def points_of(resource: Resource) -> tuple[SwitchPoint, ...]:
     )
 
 
-def editable(resource: Resource) -> EditableProgram | None:
-    """The program for the dialog, or ``None`` where it cannot be changed."""
+def editable(resource: Resource, *, heat_pump: bool = False) -> EditableProgram | None:
+    """The program for the dialog, or ``None`` where it cannot be changed.
+
+    ``heat_pump``: the heat source is a heat pump alone (P07.1); then Eco and
+    Eco+ are offered for new points as well.
+    """
     if edit_issue(resource) is not None:
         return None
     points = points_of(resource)
     used = {point.level for point in points}
-    levels = (*NEW_LEVELS, *(level for level in KEPT_LEVELS if level in used))
+    levels = (
+        HEAT_PUMP_LEVELS
+        if heat_pump
+        else (*NEW_LEVELS, *(level for level in KEPT_LEVELS if level in used))
+    )
     return EditableProgram(
         resource.path,
         tuple(sorted(points, key=lambda point: (point.day, point.minute))),
@@ -170,16 +183,17 @@ class RrcDhwProgramService:
         expected: Resource,
         points: Sequence[SwitchPoint],
         *,
+        heat_pump: bool = False,
         on_sent: Callable[[], None] | None = None,
     ) -> tuple[Resource, ...]:
-        shown = editable(expected)
+        shown = editable(expected, heat_pump=heat_pump)
         if shown is None:
             raise WriteValidationError("The hot water program cannot be changed")
         if (issue := week_issue(points, shown)) is not None:
             raise ContractRejected(f"program_{issue}")
         path = expected.path
         current = await self.client.get_resource(gateway_id, path)
-        live = editable(current)
+        live = editable(current, heat_pump=heat_pump)
         if (
             current.path != path
             or live is None

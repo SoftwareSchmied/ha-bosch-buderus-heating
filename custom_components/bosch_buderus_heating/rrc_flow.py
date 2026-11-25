@@ -190,7 +190,10 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                     or snapshot.freshness is not Freshness.FRESH
                 ):
                     continue
-                program = editable_dhw_program(snapshot.resource)
+                # P07.1: a heat pump alone offers Eco and Eco+ as well, with
+                # the level names of the app.
+                heat_pump = coordinator.rrc_heat_source_is_heat_pump()
+                program = editable_dhw_program(snapshot.resource, heat_pump=heat_pump)
                 if program is None:
                     continue
                 label = name_part(language, "name_part_program_hot_water")
@@ -217,7 +220,11 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                     program,
                     label,
                     "rrc_dhw",
-                    labels_key="selector.rrc_dhw_level.options",
+                    labels_key=(
+                        "selector.rrc_dhw_level_heat_pump.options"
+                        if heat_pump
+                        else "selector.rrc_dhw_level.options"
+                    ),
                     write=write,
                 )
         return result

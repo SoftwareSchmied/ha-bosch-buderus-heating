@@ -2211,6 +2211,14 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "Off",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Comfort"
+      }
+    },
     "rrc_point_choice": {
       "options": {
         "add": "Add a switch point"

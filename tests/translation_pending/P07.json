@@ -1,0 +1,10 @@
+{
+  "package": "P07",
+  "keys": [
+    "selector.rrc_dhw_level_heat_pump.options.off",
+    "selector.rrc_dhw_level_heat_pump.options.low",
+    "selector.rrc_dhw_level_heat_pump.options.eco",
+    "selector.rrc_dhw_level_heat_pump.options.high"
+  ],
+  "texts": []
+}

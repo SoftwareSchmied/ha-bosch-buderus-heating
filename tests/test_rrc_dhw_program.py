@@ -239,3 +239,118 @@ async def test_dialog_edits_the_week_and_sends_once(hass, gateway):
     ((_path, body),) = gateway.value_puts
     assert body[0] == {"d": "Mo", "t": 330, "dhw": "off"}
     del day
+
+
+# P07.1: Eco and Eco+ for new points with a heat pump alone -------------------
+
+HEAT_SOURCE = "/heatSources/type"
+HEAT_PUMP_ALONE = ["heatPump", "heatpump", "HEAT_PUMP"]
+NO_HEAT_PUMP_ALONE = ["hybrid", "hybridGas", "hybridOil", "boiler", None]
+
+
+def with_heat_source(gateway, value):
+    """The heat source type the controller reports (``None``: none)."""
+    if value is not None:
+        gateway.payloads[HEAT_SOURCE] = {
+            "id": HEAT_SOURCE,
+            "type": "stringValue",
+            "value": value,
+        }
+        gateway.refresh()
+    return gateway.coordinator.rrc_heat_source_is_heat_pump()
+
+
+@pytest.mark.parametrize("value", HEAT_PUMP_ALONE)
+async def test_a_heat_pump_alone_offers_every_level(gateway, value):
+    assert with_heat_source(gateway, value) is True
+    shown = editable(gateway.read(PATH), heat_pump=True)
+    assert shown.levels == ("off", "low", "eco", "high")
+    assert week_issue(with_point(shown.points, 0, 600, "eco"), shown) is None
+
+
+@pytest.mark.parametrize("value", NO_HEAT_PUMP_ALONE)
+async def test_hybrid_boiler_or_unknown_keep_high_and_off(gateway, value):
+    assert with_heat_source(gateway, value) is False
+    shown = editable(gateway.read(PATH), heat_pump=False)
+    # ``low`` only because the program uses it already.
+    assert shown.levels == ("high", "off", "low")
+    assert week_issue(with_point(shown.points, 0, 600, "eco"), shown) == (
+        "level_not_allowed"
+    )
+
+
+async def test_eco_and_eco_plus_are_written_as_read_once(gateway):
+    with_heat_source(gateway, "heatPump")
+    shown = editable(gateway.read(PATH), heat_pump=True)
+    week = with_point(with_point(shown.points, 0, 600, "eco"), 1, 600, "low")
+    await gateway.coordinator.async_write_rrc_dhw_program(gateway.read(PATH), week)
+    ((path, body),) = gateway.value_puts
+    assert path == PATH
+    assert {"d": "Mo", "t": 600, "dhw": "eco"} in body
+    assert {"d": "Tu", "t": 600, "dhw": "low"} in body
+    # Read back unchanged: the reading shows the week as written.
+    assert gateway.coordinator.data[PATH].resource.value == body
+
+
+@pytest.mark.parametrize("value", NO_HEAT_PUMP_ALONE)
+async def test_a_new_eco_point_is_refused_without_a_heat_pump_alone(gateway, value):
+    with_heat_source(gateway, value)
+    week = with_point(program().points, 0, 600, "eco")
+    with pytest.raises(ContractRejected, match="program_level_not_allowed"):
+        await gateway.coordinator.async_write_rrc_dhw_program(gateway.read(PATH), week)
+    assert gateway.puts == 0
+
+
+async def open_dhw_point(hass, gateway):
+    coordinator = gateway.coordinator
+    entry = coordinator.config_entry
+    entry.runtime_data = BoschBuderusRuntimeData(
+        client=gateway.client,
+        token_manager=AsyncMock(),
+        gateways=(coordinator.gateway,),
+        coordinators=(coordinator,),
+    )
+    flow = BoschBuderusOptionsFlow(entry)
+    flow.hass = hass
+    await flow.async_step_init()
+    first = await flow.async_step_rrc_programs()
+    options = next(iter(first["data_schema"].schema.values())).config["options"]
+    dhw = next(item["value"] for item in options if item["value"].startswith("dhw:"))
+    await flow.async_step_rrc_programs({"program": dhw})
+    await flow.async_step_switch_program_week({"action": "edit", "day": "mo"})
+    point = await flow.async_step_switch_program_day({"point": "add"})
+    return flow, {
+        item["value"]: item["label"]
+        for item in point["data_schema"].schema["level"].config["options"]
+    }
+
+
+async def test_dialog_offers_the_app_level_names_with_a_heat_pump(hass, gateway):
+    with_heat_source(gateway, "heatPump")
+    flow, levels = await open_dhw_point(hass, gateway)
+    assert levels == {"off": "Off", "low": "Eco", "eco": "Eco+", "high": "Comfort"}
+    assert flow._sp_choice.labels_key == "selector.rrc_dhw_level_heat_pump.options"
+    await flow.async_step_switch_program_point({"time": "10:00", "level": "eco"})
+    await flow.async_step_switch_program_day({"point": "done"})
+    await flow.async_step_switch_program_week({"action": "review"})
+    result = await flow.async_step_switch_program_confirm({})
+    assert await outcome(hass, result) == "switch_program_saved"
+    ((_path, body),) = gateway.value_puts
+    assert {"d": "Mo", "t": 600, "dhw": "eco"} in body
+
+
+@pytest.mark.parametrize("value", ["hybridGas", None])
+async def test_dialog_keeps_the_levels_without_a_heat_pump_alone(hass, gateway, value):
+    with_heat_source(gateway, value)
+    flow, levels = await open_dhw_point(hass, gateway)
+    assert levels == {"high": "High", "off": "Off", "low": "Low"}
+    assert flow._sp_choice.labels_key == "selector.rrc_dhw_level.options"
+
+
+def test_heat_pump_level_names_follow_the_app():
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        options = json.loads((COMPONENT / name).read_text(encoding="utf-8"))[
+            "selector"
+        ]["rrc_dhw_level_heat_pump"]["options"]
+        assert list(options) == ["off", "low", "eco", "high"], name
+        assert options["low"] == "Eco" and options["eco"] == "Eco+", name
