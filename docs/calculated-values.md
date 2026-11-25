@@ -333,8 +333,9 @@ defrosts, so the heat taken back from the water is netted.
   unit as not connected (`NOT_CONNECTED`) is never a hybrid system,
   whatever else is present. Such a hybrid system without a
   burner counter gets the factors of its heat pump when the heat pump reports
-  counters of its own (see below); the recordings of `hs2` are read for a
-  hybrid system without them as well (see
+  counters of its own (see below), or else from the heat pump's own
+  recordings; the recordings of `hs2` are read for a hybrid system without
+  counters as well (see
   [plant recordings](recordings.md#the-heat-pump-of-a-hybrid-system)).
   Hybrid system through a hybrid manager component: tested with synthetic
   component lists; not yet confirmed on a real hybrid system with a hybrid
@@ -372,7 +373,17 @@ defrosts, so the heat taken back from the water is netted.
   (heat minus electricity; left out when negative and while the value is a
   partial period). Without such counters (no
   separate heat counter, no electricity, or a value that is not current) the
-  value stays unknown with `reason: burner_share`. The boiler's efficiency
+  value stays unknown with `reason: burner_share`, unless the heat pump's
+  own recordings answer: on a hybrid system whose heat pump reports no
+  counters of its own, the factors of yesterday, the months and the years
+  come from its recordings of heat and compressor under `hs2` alone
+  (`basis: heat_pump_recordings`; `derived_from` names those recordings and
+  `environmental_energy_kwh` gives heat minus electricity, left out when
+  negative). Today takes the hours recorded so far where they were read (no
+  extra cloud reads for it); since commissioning stays unknown with
+  `reason: heat_pump_recordings_only`. Both recordings of the mode must have
+  answered; the limits of the factors apply as usual. Expected, untested on
+  a real installation. The boiler's efficiency
   is not calculated. Through the cloud the integration reads only the heat
   pump's total counters (`/heatSources/hsN/emon/totalConsumption`), not its
   heating and hot water counters, so a hybrid system connected only through
@@ -468,8 +479,9 @@ Hybridsteuerung die Außeneinheit als nicht verbunden meldet
 (`NOT_CONNECTED`), ist nie eine Hybridanlage, was sonst auch vorhanden ist.
 Eine solche
 Hybridanlage ohne Brennerzähler erhält die Arbeitszahlen ihrer Wärmepumpe,
-wenn die Wärmepumpe eigene Zähler meldet (siehe unten); die Aufzeichnungen
-von `hs2` werden für eine Hybridanlage auch ohne sie gelesen (siehe
+wenn die Wärmepumpe eigene Zähler meldet (siehe unten), sonst aus den eigenen
+Aufzeichnungen der Wärmepumpe; die Aufzeichnungen von `hs2` werden für eine
+Hybridanlage auch ohne Zähler gelesen (siehe
 [Anlagenaufzeichnungen](recordings.md#the-heat-pump-of-a-hybrid-system)).
 Hybridanlage über eine Hybrid-Manager-Komponente: Getestet mit synthetischen
 Komponentenlisten; an einer echten Hybridanlage mit Hybrid-Manager noch nicht
@@ -502,7 +514,17 @@ Attribut `environmental_energy_kwh` nennt die Umweltenergie des Zeitraums
 (Wärme minus Strom; entfällt, wenn negativ, und solange der Zeitraum nur
 teilweise abgedeckt ist). Fehlen solche Zähler (keine eigene Wärmemenge, kein
 Strom oder kein aktueller Wert), bleibt der Wert unbekannt (`reason:
-burner_share`). Der Wirkungsgrad des Kessels wird nicht berechnet. Über die
+burner_share`), außer die eigenen Aufzeichnungen der Wärmepumpe antworten: Bei
+einer Hybridanlage, deren Wärmepumpe keine eigenen Zähler meldet, kommen die
+Arbeitszahlen von gestern, der Monate und der Jahre allein aus ihren
+Aufzeichnungen von Wärme und Verdichter unter `hs2` (`basis:
+heat_pump_recordings`; `derived_from` nennt diese Aufzeichnungen,
+`environmental_energy_kwh` die Wärme minus Strom, entfällt wenn negativ). Heute
+nimmt die bisher aufgezeichneten Stunden, soweit sie gelesen wurden (ohne
+zusätzliche Cloud-Abrufe); seit Inbetriebnahme bleibt unbekannt (`reason:
+heat_pump_recordings_only`). Beide Aufzeichnungen des Modus müssen geantwortet
+haben; die Grenzen der Arbeitszahlen gelten wie sonst. Erwartet, an keiner
+echten Anlage getestet. Der Wirkungsgrad des Kessels wird nicht berechnet. Über die
 Cloud liest die Integration nur die Gesamtzähler der Wärmepumpe
 (`/heatSources/hsN/emon/totalConsumption`), nicht ihre Zähler für Heizung und
 Warmwasser. Ein Hybridsystem, das nur über die Cloud angebunden ist, erhält

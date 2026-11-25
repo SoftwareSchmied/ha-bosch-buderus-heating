@@ -60,6 +60,22 @@ ventilation systems.
      a dozen in the first hourly runs and a few per hour afterwards, well
      below the regular reads of the integration.
 
+   Without a working local access the cloud is asked as well for further
+   recordings of the local data port's list where the plant shows what they
+   belong to: the burner and the boiler's own electricity (total, heating
+   and hot water) on a plant with the energy monitoring and a boiler (a
+   burner part in the counters, a hybrid system, or the plant kind
+   `boiler` or `hybrid`), the cooling, pool, solar and ventilation
+   recordings and the outdoor and supply temperature where the plant shows
+   the matching reading, and the room temperature of each heating circuit
+   and the temperature of each hot water circuit the plant shows (these
+   two are read through the local data port as well). Never for an iCom
+   gateway. Energy is read before temperatures within the reads of a run;
+   one of these recordings that answers 404 is looked for again once a day.
+   Their period entities are created disabled (the boiler's total
+   electricity follows the rule of the total electricity). Expected,
+   untested on a real installation.
+
    The cloud's pauses and rate limits apply as for every other read; a
    pause or a rate limit during a run ends it. Reading the recordings of a
    whole period at once (`query=all&sampleRate=all`) was refused (403) for
@@ -77,7 +93,13 @@ period entities (`waiting` is `no_heat_source_anchor` in the diagnostics).
 
 A recording that answers 404 is tried again once a day; one that answers 403
 is not tried again before the next start. A recording in an unknown unit is
-not used. A recording whose reads fail (another error, an answer that is no
+not used. An energy recording that names no unit at all (none, empty or
+blanks only) is taken as kWh and shows `unit_assumed: kWh` in the
+diagnostics; a recording an earlier version left out for a missing unit is
+asked again once. The [plausibility bound](#plausibility-bound) still
+discards a recording in Wh sent without a unit. The gas of a WDDW2 water
+heater and the solar yield of an iCom gateway are never taken without a
+unit. A recording whose reads fail (another error, an answer that is no
 recording, a server error of the local data port) is tried again once a day
 (locally after two failures in a row when it answered before; what was read
 stays) and never holds up the others; a cloud recording that fails while
@@ -119,6 +141,14 @@ Attributes:
 | `derived_from` | The recordings, or the counter entity, the value comes from |
 | `method` | `recording` or `calculated`, as in the name |
 | `counter_history_start` | Only on a *(calculated)* value of a month or year that starts before the counter's statistics in Home Assistant: the first day of those statistics |
+| `heat_generator` | `boiler` on the burner, on the boiler's own electricity and, on a hybrid system, on the gateway's heat (see [the heat pump of a hybrid system](#the-heat-pump-of-a-hybrid-system)) |
+| `calculated_electric_heater_share_percent` | Only on an electricity from the recordings that is the sum of compressor and electric heater, when both have data in the period and their sum is above 0: the heater's share, heater / (compressor + heater) × 100, one decimal. Not for a value from the counters, the *(calculated)* companion, a heater counted as 0 for want of data (`parts_missing`) or the boiler's own electricity. Not kept in the recorder |
+
+The plant's own electricity recording (`emon/<mode>/electricity`, a heat
+pump answers 404 there) is the boiler's auxiliary electricity: its period
+entities are named for example *Total – Boiler auxiliary electricity
+yesterday (system recording)* (in German *Kessel-Hilfsstrom*). The burner's
+entities keep the name *Burner energy*.
 
 A *(calculated)* energy of a month or year sums what the counter entity's
 statistics in Home Assistant hold, so it covers the period only from
@@ -174,6 +204,17 @@ the exception (see [the next section](#the-heat-pump-behind-an-icom-gateway)).
 | `/recordings/heatSources/actualCHPower` | a heat source with a reading a recording belongs to, without the energy monitoring (`/heatSources/emon`) a heat pump has | kWh (in any case), Wh, MWh, kBtu; kW behind an iCom gateway only | *Heating – Boiler energy* |
 | `/recordings/heatSources/actualDHWPower` | as above | as above | *Hot water – Boiler energy* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | as above, and a heat pump behind an iCom gateway | as above; kW behind an iCom gateway only | *Total – Energy consumed* |
+| `/recordings/heatSources/actualPower` | as the boiler's heating energy | as above | *Total – Boiler energy* (heating and hot water together: do not add it to the two in the energy dashboard) |
+| `/recordings/solarCircuits/sc1/solarYield` | every iCom gateway | kWh, Wh, MWh, kBtu, kW and W (a thousandth of kW); no answer without a unit | *Solar yield*, on the solar circuit's device |
+| `/recordings/heatSources/hs1/sensor/electricity` | a WDDW2 water heater (it shows `/heatSources/hs1/sensor/electricity` or `/heatSources/hs1/sensor/gas`) | kWh, Wh, MWh, kBtu | *Electricity consumption* |
+| `/recordings/heatSources/hs1/sensor/gas` | as above | as energy kWh, Wh, MWh, kBtu (shown in kWh), or by volume m³, ft³ (shown in m³); no answer without a unit | *Gas consumption* |
+| `/recordings/dhwCircuits/dhw1/sensor/water` | as above | L, m³, US gallons (shown in L) | *Water consumption* |
+
+The gas of a WDDW2 is kept as energy or by volume, as its answers name it.
+When it changes between the two, its series is built anew under a key of its
+own (separate entities and statistics, nothing mixed), and the diagnostics
+show `unit_changed` for it. Another unit of the same kind (for example after
+the device's units were switched) is converted as usual.
 
 A plant with a softener circuit and no heat source reads only the water
 recording. On a plant with local access the water or boiler paths are asked
@@ -241,10 +282,14 @@ whether it holds the heater as well is not known yet, so the two are kept
 apart and nothing is counted twice. Use either *Total – Electricity* or
 *Total – Energy consumed* in the energy dashboard, not both.
 
-On such a plant the solar yield of the first solar circuit
-(`/recordings/solarCircuits/sc1/solarYield`) is read as well, for the
-diagnostics only: its state and unit, no entity, no statistic. It is read
-once (one day) until it answers; a 404 is asked again once a day.
+Every iCom gateway (heat pump or boiler) is asked for the solar yield of the
+first solar circuit (`/recordings/solarCircuits/sc1/solarYield`), read as
+samples of the mean power like the energy monitoring; W is taken there as
+well. Where it answers it becomes the five period entities *Solar yield* on
+the solar circuit's device (disabled) and a statistic; a 404 is asked again
+once a day. A solar yield an earlier version read for the diagnostics only is
+read again. Values above the plausibility bound are discarded, which also
+catches W and kW mixed up. Expected, untested on a real installation.
 
 Tested with synthetic answers in the shape of the other cloud recordings;
 not yet confirmed on a real iCom heat pump: whether the heat, compressor and
@@ -316,11 +361,25 @@ a local access the cloud reads them like the nine energy recordings, with
 the same limits, and before them, so that their history (back-fill) comes
 first. A path that answers 404 is remembered and asked again once a day.
 
-They have no period entities of their own (no entity is added). The
-performance factors and the environmental energy of the heat pump use them
-for yesterday, the months and the years, and the import into the statistics
-takes them like the others (named for example *Heat pump – Total – Heat
-produced (system recording)*). On such a plant the period entities of the
+Their period entities exist for the current month, the previous month and
+the current year, for total, heating and hot water: the heat pump's heat
+(*Heat pump – Total – Heat produced this month (system recording)*), its
+compressor's electricity and its environmental energy (*Heat pump – Total –
+Environmental energy this month (calculated)*: heat minus electricity,
+unknown when negative or when either has no data in the period). The total
+heat and electricity are enabled by default, the rest disabled. They use the
+days read anyway (no reads of today for them). An entity appears only for a
+recording that has answered (the environmental energy only with the heat and
+the compressor of its mode); a plant with a heat pump only never gets them.
+The import into the statistics takes the recordings like the others (named
+for example *Heat pump – Total – Heat produced (system recording)*).
+
+The performance factors and the environmental energy of the heat pump use
+them for yesterday, the months and the years. A hybrid system whose heat
+pump reports no counters of its own gets its factors of yesterday, the months
+and the years from these recordings alone, once the heat and the compressor
+of the mode have answered (`basis: heat_pump_recordings`, see
+[calculated values](calculated-values.md)). On such a plant the period entities of the
 gateway's heat (total, heating, hot water) carry the attribute
 `heat_generator: boiler` when the heat pump reports counters of its own or
 at least one recording under its heat source has answered. A hybrid system
@@ -416,6 +475,12 @@ was off for some hours) is taken as it is; only a count above the hours of
 the day is discarded. Please report a plant that shows
 `answer_count_form` on GitHub with its diagnostics.
 
+A slot without a count (`c = 0`) that still names a value (for example
+`y = 5`) stays a gap as well. It is counted in the diagnostics as
+`answer_gap_with_value` (one event per answer read, so the number grows with
+every read of the same answer); the usual placeholders (`y` 0 or 1), a
+negative `y` and slots still to come are not counted.
+
 A local recording is read slot by slot, like a cloud recording: a slot that
 is no pair of numbers or has a negative count is left out
 (`answer_invalid_value`), and a group whose end lies before its start is left
@@ -463,6 +528,10 @@ as written and cut to 16 characters, left out when it holds a character that
 cannot be printed (the unit only, never a value);
 a recording left out for its unit is asked again as soon as a version takes
 that unit, and once when an earlier version kept no unit for it;
+`unit_assumed: kWh` for an energy recording whose last answer named no unit
+(with the event `answer_unit_assumed_kwh`), `unit_changed` for the gas of a
+WDDW2 whose kind of unit changed, and the event `answer_gap_with_value` (see
+[counts that do not fit](#counts-that-do-not-fit));
 a run reports
 `cloud_paths_left_out`, `cloud_backfill_left` and
 `import_rows_not_on_the_hour` where they apply.

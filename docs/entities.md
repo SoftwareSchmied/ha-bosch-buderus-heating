@@ -1652,6 +1652,18 @@ electricity (also for the statistics of the performance factors), and an
 electricity entity created before the first reading shows the compressor
 (`calculation: compressor`).
 
+On a boiler or a hybrid system (the collection reports a `burner` part, a
+hybrid system is detected, or the plant kind is `boiler` or `hybrid`), a
+total electricity taken directly from the collection's `electricity` part is
+the boiler's own auxiliary electricity: it is named, for example, **Total –
+Boiler auxiliary electricity** (in German *Kessel-Hilfsstrom*) and carries
+the attribute `heat_generator: boiler`. The burner part is named **Burner**
+(in German *Brenner*) and carries the same attribute. A heat pump's
+electricity, also one summed from `compressor` and `eheater`, keeps its
+name. The name follows the detection when the entity is set up (after a
+reload); entity IDs and statistics stay the same, and a name of your own
+stays.
+
 ### Energy estimated from current power
 
 Some appliances report a heat source's current power
