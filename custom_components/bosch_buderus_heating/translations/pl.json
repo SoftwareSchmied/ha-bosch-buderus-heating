@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Wydarzenie ma wspólny dzień z innym wydarzeniem regulatora pokojowego. Wydarzenia nie mogą się nakładać, nawet w pierwszym lub ostatnim dniu."
     },
-    "rrc_event_type_read_only": {
-      "message": "Dzień regulowany jak inny dzień tygodnia można tutaj tylko usunąć, nie zmienić."
-    },
     "rrc_event_rejected": {
       "message": "Regulator pokojowy odrzucił wydarzenie, na przykład dlatego, że jego kalendarz jest pełny. Nic nie zostało zmienione."
     },

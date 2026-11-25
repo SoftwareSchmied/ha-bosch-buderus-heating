@@ -274,6 +274,8 @@ def test_variants_of_intermediate_forms_say_next() -> None:
     }
     # The confirmation that copies a room controller day ends the dialog.
     others.add("rrc_copy_confirm")
+    # The confirmation of a room controller special day ends the dialog.
+    others.add("rrc_special_day_confirm")
     variants = {
         step
         for step in strings["options"]["step"]

@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Begivenheden deler en dag med en anden begivenhed i rumregulatoren. Begivenheder må ikke overlappe, heller ikke på første eller sidste dag."
     },
-    "rrc_event_type_read_only": {
-      "message": "En dag, der styres som en anden ugedag, kan kun slettes her, ikke ændres."
-    },
     "rrc_event_rejected": {
       "message": "Rumregulatoren afviste begivenheden, for eksempel fordi dens kalender er fuld. Der blev ikke ændret noget."
     },

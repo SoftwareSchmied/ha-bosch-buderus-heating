@@ -71,6 +71,7 @@ RESULT_REASONS: Final = frozenset(
         "rrc_dhw_program_unchanged",
         "rrc_program_saved",
         "rrc_schedule_saved",
+        "rrc_special_day_saved",
         "switch_program_saved",
         "wallbox_saved",
     }
@@ -95,6 +96,8 @@ NEXT_STEPS: Final = frozenset(
         "rrc_delete",
         "rrc_programs",
         "rrc_schedule",
+        "rrc_special_day",
+        "rrc_special_days",
         "switch_program_copy",
         "switch_program_day",
         "switch_program_point",

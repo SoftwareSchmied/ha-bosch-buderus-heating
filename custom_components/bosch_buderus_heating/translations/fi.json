@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Tapahtuma jakaa päivän huonesäätimen toisen tapahtuman kanssa. Tapahtumat eivät saa mennä päällekkäin, ei edes ensimmäisenä tai viimeisenä päivänä."
     },
-    "rrc_event_type_read_only": {
-      "message": "Päivä, jota ohjataan kuten toista viikonpäivää, voidaan täällä vain poistaa, ei muuttaa."
-    },
     "rrc_event_rejected": {
       "message": "Huonesäädin hylkäsi tapahtuman, esimerkiksi koska sen kalenteri on täynnä. Mitään ei muutettu."
     },

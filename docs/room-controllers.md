@@ -250,8 +250,14 @@ circuit as well.
 - **Absences and special days** *(creating and deleting a one-day absence
   confirmed on a TC100.2; everything else expected, untested)* appear as a
   calendar of whole days, in the controller's time zone. You can create,
-  change and delete absences there. A day that runs like another weekday
-  ("Like Monday") can only be deleted. A name has at most 32 bytes (fewer
+  change and delete absences there. Special days that run like another
+  weekday (for example a holiday run like Sunday) can be created and changed
+  for room controllers, like the app, not only deleted (expected, untested):
+  in the calendar such a day keeps its type when it is moved or renamed, and
+  under **Configure → Room controller schedules → Special days** a special
+  day is created or changed with its type (absence or "Like Monday" to "Like
+  Sunday"; a new one starts as an absence, as in the app), shown before and
+  after and sent once. A name has at most 32 bytes (fewer
   characters with umlauts or emoji), events may not overlap, not even on
   their first or last day, and the end may not be in the past. Events lie
   between 2016 and 2099. Recurring events, descriptions and locations are

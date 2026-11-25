@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "De gebeurtenis deelt een dag met een andere gebeurtenis van de kamerregelaar. Gebeurtenissen mogen elkaar niet overlappen, ook niet op hun eerste of laatste dag."
     },
-    "rrc_event_type_read_only": {
-      "message": "Een dag die als een andere weekdag wordt geregeld, kan hier alleen worden verwijderd, niet worden gewijzigd."
-    },
     "rrc_event_rejected": {
       "message": "De kamerregelaar heeft de gebeurtenis geweigerd, bijvoorbeeld omdat de agenda vol is. Er is niets gewijzigd."
     },

@@ -1128,6 +1128,31 @@
       "result_icom_connected": {
         "title": "Result",
         "description": "The local access was saved. It reads at a gentle pace, about every two minutes. To show its values in your existing entities, switch on local values for this system under the connection. Expected to work, but not yet tested on a real gateway."
+      },
+      "rrc_special_days": {
+        "title": "Special days",
+        "description": "Choose a special day of the room controller to change it, or create a new one. A special day is an absence or a day run like another weekday (for example a holiday run like Sunday). To delete one, use the calendar of the room controller.",
+        "data": {
+          "event": "Special day"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Special day",
+        "description": "Choose how the day runs, a name with at most 32 bytes (fewer characters with umlauts or emoji) and the first and last day. Special days may not overlap, not even on their first or last day, and the last day may not be in the past.",
+        "data": {
+          "type": "Runs like",
+          "name": "Name",
+          "start": "First day",
+          "end": "Last day"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Save special day",
+        "description": "**Before:** {before}\n\n**After:** {after}\n\nThe special day is sent once and then read back from the event lists of the room controller."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Result",
+        "description": "The special day was saved and confirmed by reading it back."
       }
     },
     "error": {
@@ -1270,7 +1295,14 @@
       "icom_invalid_host": "Enter an IP address or hostname of your home network.",
       "invalid_gateway_password": "Enter the gateway password from the device sticker.",
       "invalid_private_password": "Enter the private password from the device app.",
-      "controls_tbso_active": "The SmartGrid tariff (TBSO) is active. Please switch it off under SmartGrid in the EasyRemote or IVT Anywhere app. This change was not sent. Previously confirmed changes remain applied."
+      "controls_tbso_active": "The SmartGrid tariff (TBSO) is active. Please switch it off under SmartGrid in the EasyRemote or IVT Anywhere app. This change was not sent. Previously confirmed changes remain applied.",
+      "rrc_event_invalid_name": "Enter a name with 1 to 32 bytes of printable text (fewer characters with umlauts or emoji).",
+      "rrc_event_invalid_dates": "The event needs whole days from 2016 to 2099: a start on or before the end, and an end not in the past.",
+      "rrc_event_overlap": "The event shares a day with another event of the room controller. Events may not overlap, not even on their first or last day.",
+      "rrc_event_rejected": "The room controller refused the event, for example because its calendar is full. Nothing was changed.",
+      "rrc_event_pending": "An earlier change of the events is not confirmed yet. Nothing was sent; wait until it shows in the calendar or try again in ten minutes.",
+      "rrc_event_lists_unreadable": "Not every event list of the room controller can be read right now, so the events cannot be checked completely. Nothing was sent; try again later.",
+      "rrc_event_type_invalid": "Choose one of the offered types."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",
@@ -1851,9 +1883,6 @@
     "rrc_event_overlap": {
       "message": "The event shares a day with another event of the room controller. Events may not overlap, not even on their first or last day."
     },
-    "rrc_event_type_read_only": {
-      "message": "A day run like another weekday can only be deleted here, not changed."
-    },
     "rrc_event_rejected": {
       "message": "The room controller refused the event, for example because its calendar is full. Nothing was changed."
     },
@@ -2269,6 +2298,25 @@
       "options": {
         "edit": "Edit the day",
         "copy": "Copy the day to other days"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Away",
+        "mo": "Like Monday",
+        "tu": "Like Tuesday",
+        "we": "Like Wednesday",
+        "th": "Like Thursday",
+        "fr": "Like Friday",
+        "sa": "Like Saturday",
+        "su": "Like Sunday"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Back",
+        "new": "New special day",
+        "list": "Special days"
       }
     },
     "rrc_notes": {
@@ -2709,7 +2757,7 @@
           "weather": "Weather-compensated",
           "room": "Room-controlled"
         }
-    },
+      },
       "vtn_tariff_id": {
         "name": "Variable tariff: tariff"
       }
@@ -2843,7 +2891,7 @@
       },
       "rrc_cooling_humidity_sync": {
         "name": "Cooling humidity synchronisation"
-    },
+      },
       "vtn_ch_optimization": {
         "name": "Variable tariff: heating optimisation"
       },

@@ -1128,6 +1128,31 @@
       "result_icom_connected": {
         "title": "Ergebnis",
         "description": "Der lokale Zugang wurde gespeichert. Er liest in ruhigem Takt, etwa alle zwei Minuten. Damit seine Werte in den vorhandenen Entitäten erscheinen, schalte unter der Verbindung die lokalen Werte für diese Anlage ein. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
+      },
+      "rrc_special_days": {
+        "title": "Sondertage",
+        "description": "Wähle einen Sondertag des Raumreglers, um ihn zu ändern, oder lege einen neuen an. Ein Sondertag ist eine Abwesenheit oder ein Tag, der wie ein anderer Wochentag geregelt wird (zum Beispiel ein Feiertag wie Sonntag). Löschen kannst du ihn im Kalender des Raumreglers.",
+        "data": {
+          "event": "Sondertag"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Sondertag",
+        "description": "Wähle, wie der Tag geregelt wird, einen Namen mit höchstens 32 Byte (weniger Zeichen mit Umlauten oder Emoji) und den ersten und letzten Tag. Sondertage dürfen sich nicht überschneiden, auch nicht am ersten oder letzten Tag, und der letzte Tag darf nicht in der Vergangenheit liegen.",
+        "data": {
+          "type": "Geregelt wie",
+          "name": "Name",
+          "start": "Erster Tag",
+          "end": "Letzter Tag"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Sondertag speichern",
+        "description": "**Vorher:** {before}\n\n**Nachher:** {after}\n\nDer Sondertag wird einmal gesendet und danach aus den Ereignislisten des Raumreglers zurückgelesen."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Ergebnis",
+        "description": "Der Sondertag wurde gespeichert und durch Zurücklesen bestätigt."
       }
     },
     "error": {
@@ -1270,7 +1295,14 @@
       "icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",
       "invalid_gateway_password": "Gib das Gateway-Passwort vom Geräteaufkleber ein.",
       "invalid_private_password": "Gib das private Passwort aus der Geräte-App ein.",
-      "controls_tbso_active": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben übernommen."
+      "controls_tbso_active": "SmartGrid-Tarif (TBSO) ist aktiv. Bitte in der App EasyRemote bzw. IVT Anywhere unter SmartGrid ausschalten. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben übernommen.",
+      "rrc_event_invalid_name": "Gib einen Namen mit 1 bis 32 Byte druckbarem Text ein (mit Umlauten oder Emojis entsprechend weniger Zeichen).",
+      "rrc_event_invalid_dates": "Der Termin braucht ganze Tage von 2016 bis 2099: einen Beginn am oder vor dem Ende und ein Ende, das nicht in der Vergangenheit liegt.",
+      "rrc_event_overlap": "Der Termin teilt einen Tag mit einem anderen Termin des Raumreglers. Termine dürfen sich nicht überschneiden, auch nicht am ersten oder letzten Tag.",
+      "rrc_event_rejected": "Der Raumregler hat den Termin abgelehnt, zum Beispiel weil sein Kalender voll ist. Es wurde nichts geändert.",
+      "rrc_event_pending": "Eine frühere Änderung der Termine ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis sie im Kalender erscheint, oder versuche es in zehn Minuten erneut.",
+      "rrc_event_lists_unreadable": "Nicht jede Terminliste des Raumreglers lässt sich gerade lesen, deshalb können die Termine nicht vollständig geprüft werden. Es wurde nichts gesendet; versuche es später erneut.",
+      "rrc_event_type_invalid": "Wähle eine der angebotenen Arten."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -1851,9 +1883,6 @@
     "rrc_event_overlap": {
       "message": "Der Termin teilt einen Tag mit einem anderen Termin des Raumreglers. Termine dürfen sich nicht überschneiden, auch nicht am ersten oder letzten Tag."
     },
-    "rrc_event_type_read_only": {
-      "message": "Ein Tag, der wie ein anderer Wochentag geregelt wird, kann hier nur gelöscht, nicht geändert werden."
-    },
     "rrc_event_rejected": {
       "message": "Der Raumregler hat den Termin abgelehnt, zum Beispiel weil sein Kalender voll ist. Es wurde nichts geändert."
     },
@@ -2269,6 +2298,25 @@
       "options": {
         "edit": "Tag bearbeiten",
         "copy": "Tag auf andere Tage kopieren"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Abwesend",
+        "mo": "Wie Montag",
+        "tu": "Wie Dienstag",
+        "we": "Wie Mittwoch",
+        "th": "Wie Donnerstag",
+        "fr": "Wie Freitag",
+        "sa": "Wie Samstag",
+        "su": "Wie Sonntag"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Zurück",
+        "new": "Neuer Sondertag",
+        "list": "Sondertage"
       }
     },
     "rrc_notes": {
@@ -2709,7 +2757,7 @@
           "weather": "Witterungsgeführt",
           "room": "Raumgeführt"
         }
-    },
+      },
       "vtn_tariff_id": {
         "name": "Variabler Tarif: Tarif"
       }
@@ -2843,7 +2891,7 @@
       },
       "rrc_cooling_humidity_sync": {
         "name": "Feuchte-Synchronisation Kühlung"
-    },
+      },
       "vtn_ch_optimization": {
         "name": "Variabler Tarif: Heizungsoptimierung"
       },

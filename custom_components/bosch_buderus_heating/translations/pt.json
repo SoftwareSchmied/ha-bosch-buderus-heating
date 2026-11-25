@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "O evento partilha um dia com outro evento do regulador de ambiente. Os eventos não podem sobrepor-se, nem sequer no primeiro ou no último dia."
     },
-    "rrc_event_type_read_only": {
-      "message": "Um dia regulado como outro dia da semana só pode ser eliminado aqui, não alterado."
-    },
     "rrc_event_rejected": {
       "message": "O regulador de ambiente recusou o evento, por exemplo porque o seu calendário está cheio. Nada foi alterado."
     },

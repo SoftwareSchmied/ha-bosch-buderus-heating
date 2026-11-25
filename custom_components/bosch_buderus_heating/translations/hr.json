@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Događaj dijeli dan s drugim događajem sobnog regulatora. Događaji se ne smiju preklapati, čak ni prvog ili posljednjeg dana."
     },
-    "rrc_event_type_read_only": {
-      "message": "Dan koji se regulira kao drugi dan u tjednu ovdje se može samo izbrisati, ne i promijeniti."
-    },
     "rrc_event_rejected": {
       "message": "Sobni regulator odbio je događaj, na primjer jer mu je kalendar pun. Ništa nije promijenjeno."
     },
