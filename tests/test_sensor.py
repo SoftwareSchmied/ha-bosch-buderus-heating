@@ -28,6 +28,7 @@ from homeassistant.core import HomeAssistant
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+    Freshness,
     ResourceSnapshot,
 )
 from custom_components.bosch_buderus_heating.pointt import (
@@ -2677,3 +2678,43 @@ def test_translated_enum_states_have_texts() -> None:
     assert english["entity"]["sensor"]["ventilation_fan_level"]["state"]["nom"] == (
         "Fan level 3"
     )
+
+
+# P11.10: the energy price reminder date only while the reminder is on --------
+
+REMINDER_DATE = "/heatSources/hybrid/reminderDate"
+REMINDER_ENABLE = "/heatSources/hybrid/reminderEnable"
+
+
+@pytest.mark.parametrize(
+    ("enable", "date", "shown"),
+    [
+        ("on", "2026-12-01", "2026-12-01"),
+        ("ON", "2026-12-01", "2026-12-01"),
+        ("true", "11-4-2025", "11-4-2025"),
+        ("True", "2026-12-01", "2026-12-01"),
+        ("off", "2026-12-01", None),
+        ("false", "2026-12-01", None),
+        (" on", "2026-12-01", None),
+        ("on", "0000-00-00", None),
+        ("on", "", None),
+        (None, "2026-12-01", None),
+        ("stale", "2026-12-01", None),
+    ],
+)
+def test_the_reminder_date_counts_only_while_the_reminder_is_on(
+    hass: HomeAssistant, enable: str | None, date: str, shown: str | None
+) -> None:
+    sensor = _sensor(hass, _text(REMINDER_DATE, date))
+    coordinator = sensor.coordinator
+    assert not sensor.entity_description.entity_registry_enabled_default
+    if enable is not None:
+        reading = _text(REMINDER_ENABLE, "on" if enable == "stale" else enable)
+        coordinator.resources[REMINDER_ENABLE] = reading
+        coordinator.data[REMINDER_ENABLE] = ResourceSnapshot(
+            reading,
+            True,
+            datetime.now(UTC),
+            freshness=Freshness.STALE if enable == "stale" else Freshness.FRESH,
+        )
+    assert sensor.native_value == shown

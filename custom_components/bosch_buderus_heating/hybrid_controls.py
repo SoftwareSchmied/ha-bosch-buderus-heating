@@ -110,6 +110,28 @@ def is_price_path(path: str) -> bool:
     return path in PRICE_PATHS
 
 
+# P11.10: the date of the energy price reminder counts only while the
+# reminder is on ("on" or "true" in any case) and a date is set.
+REMINDER_DATE_PATH: Final = "/heatSources/hybrid/reminderDate"
+REMINDER_ENABLE_PATH: Final = "/heatSources/hybrid/reminderEnable"
+_REMINDER_ON: Final = frozenset({"on", "true"})
+_NO_DATE: Final = frozenset({"", "0000-00-00"})
+
+
+def reminder_date_shown(date: object, enable: Resource | None) -> bool:
+    """Whether the reminder date is shown: ``enable`` is a current reading
+    of the reminder that is on, and the date is set (not empty, not the
+    placeholder 0000-00-00). The date itself is never reformatted."""
+    if not isinstance(date, str) or date.strip() in _NO_DATE:
+        return False
+    if enable is None or not enable.has_value:
+        return False
+    value = enable.value
+    if isinstance(value, bool):
+        return value
+    return isinstance(value, str) and value.casefold() in _REMINDER_ON
+
+
 # P11.7: the fuel a heat source type of a room controller names.
 _FUELS: Final[Mapping[str, str]] = {"hybridoil": "oil", "hybridgas": "gas"}
 
