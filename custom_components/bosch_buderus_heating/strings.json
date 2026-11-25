@@ -2446,7 +2446,12 @@
         }
       },
       "low_noise_mode": {
-        "name": "Low-noise operation mode"
+        "name": "Low-noise operation mode",
+        "state": {
+          "inactive": "Inactive",
+          "active_off": "Active (off)",
+          "active_low": "Active (reduced)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Pool mode"
@@ -3713,6 +3718,26 @@
       },
       "gateway_clock_deviation": {
         "name": "Gateway clock deviation (calculated)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Active heat source",
+        "state": {
+          "heatpump_only": "Heat pump",
+          "appliance_only": "Boiler",
+          "both": "Heat pump and boiler",
+          "none": "None",
+          "unknown": "Unknown",
+          "additional_heater_only": "Auxiliary heater",
+          "heatpump_and_additional_heater": "Heat pump and auxiliary heater"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Low-noise operation mode",
+        "state": {
+          "inactive": "Inactive",
+          "active_off": "Active (off)",
+          "active_low": "Active (reduced)"
+        }
       }
     },
     "binary_sensor": {

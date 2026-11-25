@@ -477,6 +477,20 @@ unknown value stays as reported. Since 0.9.0-alpha.2 the state values of these
 entities are therefore different: automations and templates that check the
 raw values need the new ones.
 
+Since 0.9.3 three more readings show translated states: the active heat
+source of a hybrid system (`/heatSources/hybrid/activeHeatSource`: heat
+pump, boiler, both, none, unknown, auxiliary heater, heat pump and auxiliary
+heater), the exhaust fan level of a ventilation zone read through the cloud
+(the same states as the local fan level: off, fan level 1 to 4, demand) and
+the low-noise mode (`/system/lowNoise/mode`, as a sensor and in its
+selection: inactive, active (off), active (reduced)). The selection still
+sends exactly the code the gateway reports. Two values of the active heat
+source change their state: `additionalHeater_only` becomes
+`additional_heater_only` and `heatpump_and_additionalHeater` becomes
+`heatpump_and_additional_heater`; automations that check these two raw
+values need the new ones. The other states stay as reported, and a value
+without a translation is shown as reported.
+
 The **system supply temperature** (`/heatSources/actualSupplyTemperature`,
 "system supply flow temperature" in the API documentation) is the supply
 temperature of the heating system, not necessarily the heat pump's own

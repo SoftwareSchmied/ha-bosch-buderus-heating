@@ -1,6 +1,22 @@
 {
   "package": "P04",
-  "keys": [],
+  "keys": [
+    "entity.sensor.hybrid_active_heat_source.name",
+    "entity.sensor.hybrid_active_heat_source.state.heatpump_only",
+    "entity.sensor.hybrid_active_heat_source.state.appliance_only",
+    "entity.sensor.hybrid_active_heat_source.state.both",
+    "entity.sensor.hybrid_active_heat_source.state.none",
+    "entity.sensor.hybrid_active_heat_source.state.unknown",
+    "entity.sensor.hybrid_active_heat_source.state.additional_heater_only",
+    "entity.sensor.hybrid_active_heat_source.state.heatpump_and_additional_heater",
+    "entity.sensor.low_noise_mode.name",
+    "entity.sensor.low_noise_mode.state.inactive",
+    "entity.sensor.low_noise_mode.state.active_off",
+    "entity.sensor.low_noise_mode.state.active_low",
+    "entity.select.low_noise_mode.state.inactive",
+    "entity.select.low_noise_mode.state.active_off",
+    "entity.select.low_noise_mode.state.active_low"
+  ],
   "texts": [
     "Solar tank temperature"
   ]

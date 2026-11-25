@@ -87,6 +87,11 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "forcedCool": "forced_cool",
     },
     "pv_contact_state": {"off": "inactive", "on": "active"},
+    # Home Assistant state keys are lower case.
+    "hybrid_active_heat_source": {
+        "additionalHeater_only": "additional_heater_only",
+        "heatpump_and_additionalHeater": "heatpump_and_additional_heater",
+    },
     "system_type": {
         "boiler": "boiler_single",
         "eHybrid": "hybrid",

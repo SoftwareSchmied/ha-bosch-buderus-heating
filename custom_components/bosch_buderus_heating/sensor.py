@@ -484,6 +484,19 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
     "support_status": ("not_supported", "supported", "active"),
     "update_status": ("idle", "running", "success", "failed"),
     "pressure_status": _PRESSURE_STATUS_OPTIONS,
+    "hybrid_active_heat_source": (
+        "heatpump_only",
+        "appliance_only",
+        "both",
+        "none",
+        "unknown",
+        "additional_heater_only",
+        "heatpump_and_additional_heater",
+    ),
+    # The fan level of a ventilation zone read through the cloud, with the
+    # states of the local fan level.
+    "ventilation_fan_level": ("off", "min", "red", "nom", "max", "dem"),
+    "low_noise_mode": ("inactive", "active_off", "active_low"),
 }
 
 
@@ -2826,6 +2839,8 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
         return "heat_source_type"
     if re.fullmatch(r"/heatSources/hs[^/]+/defrostActive", path):
         return "on_off_state"
+    if re.fullmatch(r"/ventilation/zone[^/]+/exhaustFanLevel", path):
+        return "ventilation_fan_level"
     if re.fullmatch(
         r"(?:/heatingCircuits/[^/]+/(?:boostMode|openWindowDetection/(?:enabled|status)|setpointOptimization)|/dhwCircuits/[^/]+/recirculation/enabled|/heatSources/hybrid/(?:reminderEnable|reminderLapsed)|/system/(?:appliance/enabled|powerGuard/active|powerLimitation/active|silentMode/enabled|variableTariff/(?:ch|dhw)/(?:highPriceEnable|lowPriceEnable|optimization))|/solarCircuits/[^/]+/maxTemperatureReached|/pool/enabled|/zones/zone[^/]+/childLock|/pv/(?:enable|surplusAvailable))",
         path,
@@ -2861,6 +2876,8 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
             "outdoor_temperature_source"
         ),
         "/system/variableTariff/supportStatus": "support_status",
+        "/heatSources/hybrid/activeHeatSource": "hybrid_active_heat_source",
+        "/system/lowNoise/mode": "low_noise_mode",
     }.get(path)
 
 

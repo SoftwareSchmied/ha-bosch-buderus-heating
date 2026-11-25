@@ -396,6 +396,24 @@ async def test_low_noise_mode_writes_once(hass):
     assert len(cloud.puts) == 1
 
 
+async def test_low_noise_mode_states_are_translated_and_written_as_reported(hass):
+    import json
+    from pathlib import Path
+
+    codes = ["inactive", "active_off", "active_low"]
+    coordinator = coordinator_for(hass, _plant(_mode(NOISE_MODE, codes, "inactive")))
+    cloud = Cloud(coordinator)
+    entity = select_entity(hass, coordinator, NOISE_MODE)
+    assert entity.options == codes
+    root = Path(extra.__file__).parent
+    for name in ("strings.json", "translations/en.json", "translations/de.json"):
+        texts = json.loads((root / name).read_text(encoding="utf-8"))
+        states = texts["entity"]["select"]["low_noise_mode"]["state"]
+        assert set(states) == set(codes), name
+    await entity.async_select_option("active_low")
+    assert cloud.puts == [(NOISE_MODE, "active_low")]
+
+
 async def test_low_noise_mode_refuses_a_list_that_changed_live(hass):
     coordinator = coordinator_for(
         hass, _plant(_mode(NOISE_MODE, ["off", "levelOne", "levelTwo"]))
