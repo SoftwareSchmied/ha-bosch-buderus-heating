@@ -562,17 +562,68 @@ The controller's daily energy history is imported into the Home Assistant
 statistics, not as entities. The names end with "(kWh expected)" to show
 that the unit is not confirmed. They cover the electricity and heat of the
 heat pump, the boiler and the electric heater for heating and hot water, the
-cooling of the heat pump, the solar electricity produced and the daily mean
-outdoor temperature. Gas
-values are imported only when the controller confirms the unit kWh.
+cooling of the heat pump, the solar electricity produced, gas for heating
+and hot water and the daily mean outdoor temperature.
 
+- **Gas is always imported in kWh** ("Gas heating (kWh expected)"),
+  whatever gas unit is selected on the controller (kWh, m³, litres or
+  MBtu). The history itself carries no unit; the controller only converts
+  the values for its own display. This is a deliberate exception to the
+  rule of never guessing a unit elsewhere in the integration. The
+  diagnostics show the selected gas unit as `gas_unit`. If your gas values
+  look wrong, please report them on GitHub with the diagnostics and the
+  value your controller or app shows for the same day.
 - Choose the statistics yourself in the **Energy** dashboard; nothing is
   added there automatically.
-- Home Assistant offers a fixed price in the **Energy** dashboard only for
-  counters that are entities. An external statistic like these has no such
-  choice, so no cost can be assigned to it there.
-- Only completed days are imported. A first filling reaches back at most
-  400 days; changed days are recalculated up to 31 days back.
+- Only completed days are imported. A first import reads every day the
+  controller keeps, page by page from its oldest day, with the same limit
+  of eight requests per run; a long history can take more than a day.
+  Changed days are recalculated up to 31 days back.
+- **Reading the whole history again once:** after the update to
+  0.9.3-beta.7 an existing import reads the whole history once more, next to
+  the import of new days and within the same request limit. When it has
+  reached the running day, all sums of the statistics are written anew in
+  one go: this adds days older than the previous 400-day limit and the gas
+  values that were left out before. The statistic IDs stay the same; each
+  sum continues from the recorded row before the controller's oldest day,
+  so it never runs backwards. Until then the recorded statistics stay as
+  they are.
+- **Correction factor for boiler values:** where the controller reports a
+  correction factor (`/energy/offset`, in percent), the boiler heat and the
+  gas for heating and hot water are multiplied by it; heat pump, solar and
+  boiler electricity values stay unchanged. No value or 0 counts as 100 %;
+  a negative factor or one outside the reported limits is not applied
+  (`offset_invalid` in the diagnostics). When the applied factor changes,
+  the whole history is read again and all sums are written anew with the
+  new factor, also for the days before the change. The values may then
+  differ from the controller's own export, which stays uncorrected.
+- **Hourly values:** controllers from firmware 5.3.0 that keep hourly values
+  for the last days get completed days written hour by hour into the same
+  statistics. A day is only taken hour by hour when its hours add up to its
+  daily value (within 0.05 kWh); otherwise it stays one daily row. Daily
+  and monthly totals stay the same. If the controller refuses the hourly
+  values (HTTP 400 or 404), they are not asked again until its firmware
+  changes.
+- **Costs (calculated):** for the electricity and gas values a cost
+  statistic is imported next to each value, named "… cost (calculated)",
+  using the prices stored in the controller: on a hybrid system the energy
+  tariffs (oil or gas by the heat source type), otherwise the electricity
+  and gas prices of the energy view. The currency is the one set on the
+  controller, otherwise the one of Home Assistant. A day is priced when it
+  is imported, so a price change applies from the next new day on; a first
+  import prices all days with the current price. Gas prices are per unit
+  of the selected gas unit, so the kWh are converted first (natural gas
+  or LPG per m³, MBtu, litres). For litres the kWh are converted to litres
+  before the price is applied; the controller's own view multiplies the
+  kWh directly by the litre price, which comes out about ten times higher.
+  An oil hybrid is always priced per litre. Without a valid price there is
+  no cost statistic. Whether the **Energy** dashboard lets you choose such
+  an external cost statistic depends on Home Assistant.
+- **Environmental energy (calculated):** the heat of the heat pump less its
+  electricity, for heating, hot water, cooling and in total
+  ("Environmental energy … (calculated, kWh expected)"). Cooling is
+  included, and a day on which the electricity exceeds the heat counts
+  negative, so these sums can go down.
 - Every run reads again from the last day already read, so a day that was
   still running when it was read is completed later. Controllers from
   firmware 5.3.0 are asked by date (the first time without a date), older
@@ -581,22 +632,22 @@ values are imported only when the controller confirms the unit kWh.
 - Older firmware reports two values under other keys (`eCH`, `eHW`). On a
   heat pump or hybrid system they count as the heat pump's electricity; on
   a boiler, without a heat source or with an unknown heat source type they
-  count as gas and follow the gas rule: without the confirmed unit kWh they
-  are not imported. The heat source type is read once, only when such keys
-  appear; until it is known, these days wait on the controller. If the
-  controller answers its type with a server error, the days wait and every
-  run reads the type again, for up to 24 hours from the first error; the
-  waiting also continues across a restart. Only then are the days imported
-  without these two values, nothing is assumed, and the next run still reads
-  the type again. A refused type (for example HTTP 404) counts as an unknown
-  type at once.
+  count as gas (in kWh, like the other gas values). The heat source type is
+  read once, only when such keys appear; until it is known, these days wait
+  on the controller. If the controller answers its type with a server
+  error, the days wait and every run reads the type again, for up to 24
+  hours from the first error; the waiting also continues across a restart.
+  Only then are the days imported without these two values, nothing is
+  assumed, and the next run still reads the type again. A refused type (for
+  example HTTP 404) counts as an unknown type at once.
 - If the import starts over, for example after the integration was added
   again or its stored import state could not be read, the statistics
-  continue from their last recorded value; recorded days are not written
-  again, so a sum never runs backwards.
+  continue from their last recorded value, so a sum never runs backwards;
+  the history is then read once more and written anew as described above.
 - The first import runs 15 minutes after the start, then every three hours,
-  with at most eight requests per run. The shared transport may repeat one
-  of them once after a server error or a timeout.
+  with at most eight requests per run, hourly values and the second reading
+  included. The shared transport may repeat one of them once after a server
+  error or a timeout.
 - To remove the statistics, delete them under **Developer tools →
   Statistics**.
 - The statistic IDs (`bosch_buderus_heating:rrc_<token>_<value>`) and the
@@ -609,9 +660,43 @@ values are imported only when the controller confirms the unit kWh.
 
 Expected, untested: whether the history lists the running day, whether a
 query by date answers from that day on or only for a day with a record,
-what the first answer without a date contains, and which heat source
-types report the older keys. The import is built to lose no day in each of
-these cases.
+what the first answer without a date contains, which heat source types
+report the older keys, the shape of the hourly values, the correction
+factor and the prices. The import is built to lose no day in each of these
+cases.
+
+## Energy settings
+
+*Expected, untested on a real installation.* Where the controller reports
+them, I read the settings of its energy view: the discovery probes them at
+its end (twelve probes at most; a path answered with a server error counts
+as missing), and they are refreshed with the slow readings. The history paths (`/energy/history…`,
+`/energy/export…`) are never read by the discovery, only by the import.
+
+| Path | Entity | Default |
+| --- | --- | --- |
+| `/energy/electricity/dayAverage` | Sensor "Electricity last 24 h" (energy, unit as reported, else kWh) | disabled |
+| `/energy/electricity/monthAverage` | Sensor "Electricity daily average 30 days" | disabled |
+| `/energy/offset` | Diagnostic sensor "Boiler values correction factor" (%) | disabled |
+| `/energy/gas/unit`, `/energy/gas/type` | Select "Gas display unit" (m³, MBtu, kWh, L), "Gas type" (natural gas, LPG) | disabled |
+| `/energy/currency` | Select "Currency" (shown decoded; only values the controller lists), otherwise a sensor | disabled |
+| `/energy/electricity/price`, `/energy/gas/price` | Number "Electricity price", "Fuel price" | disabled |
+| `/energy/{electricity,gas,oil}/annualGoal` | Number "Annual goal electricity/gas/oil" | disabled |
+| `/system/energyTariff/night/electricity/…` | Switch "Night tariff", number "Night tariff price", time "Night tariff start/end" | disabled |
+
+- Which device the two electricity sensors measure is not known; they get
+  no entity when the controller marks them as not available or not used.
+- A setting becomes a control only when the controller reports it as
+  writable (with its list of values or its limits); otherwise it is a
+  disabled read-only sensor. The night tariff switch needs exactly two
+  listed values, its start and end need whole minutes after midnight. Each
+  change reads the value again first, is sent once and read back, without a
+  retry.
+- The gas unit only changes how the controller displays gas and how the
+  costs are converted; the history is imported in kWh in any case.
+- The night tariff is probed only where `/system` lists `energyTariff`
+  (hybrid systems). On a hybrid system it may affect which energy the
+  controller prefers for its costs.
 
 ## Radio devices
 
@@ -911,22 +996,54 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Konfigurationsentität; **wirkt auf alle Ventile**, ohne zusätzliche
   Rückfrage; erwartet, an keiner echten Anlage getestet).
 - **Energiehistorie:** Tageswerte als Statistiken mit dem Zusatz
-  „(kWh erwartet)“, weil die Einheit nicht bestätigt ist; Gas nur mit
-  bestätigter Einheit; die älteren Schlüssel `eCH`/`eHW` je nach
-  Wärmeerzeuger als Wärmepumpenstrom oder als Gas; meldet der Regler seinen
-  Wärmeerzeugertyp mit einem Serverfehler, warten diese Tage bis zu 24 Stunden
-  ab dem ersten Fehler (auch über einen Neustart) und jeder Lauf liest den Typ
-  erneut, erst danach kommen sie ohne diese beiden Werte; die Statistik-IDs
-  enthalten statt der Gateway-ID ein Kürzel, das mit der Instanz-ID von Home
+  „(kWh erwartet)“, weil die Einheit nicht bestätigt ist. Gas kommt seit
+  0.9.3-beta.7 immer als kWh („Gas Heizen (kWh erwartet)“), gleich welche
+  Gaseinheit am Regler gewählt ist – bewusst abweichend von der sonstigen
+  Regel, Einheiten nie zu raten; die Diagnose zeigt die gewählte Einheit
+  als `gas_unit`. Wirken die Gaswerte falsch, bitte mit Diagnose und dem
+  Wert aus Regler oder App für denselben Tag auf GitHub melden. Die
+  Erstfüllung liest die ganze Historie (seitenweise, im selben Limit, bei
+  langer Historie auch länger als einen Tag). Nach dem Update liest ein
+  bestehender Import die ganze Historie einmal erneut und schreibt danach
+  alle Summen in einem Zug neu (gleiche Statistik-IDs, Fortsetzung ab der
+  Zeile vor dem ältesten Gerätetag, nie rückwärts); so kommen ältere Tage
+  und bisher ausgelassene Gaswerte dazu. Ein Korrekturfaktor für
+  Kesselwerte (`/energy/offset`) wird auf Kesselwärme und Gas angewandt
+  (kein Wert oder 0 = 100 %, ungültig = nicht angewandt); ändert er sich,
+  wird die ganze Historie mit dem neuen Faktor neu eingelesen. Ab Firmware
+  5.3.0 kommen abgeschlossene Tage mit Stundenwerten stündlich in dieselben
+  Statistiken, nur wenn die Stunden die Tagessumme ergeben (0,05 kWh
+  Toleranz). Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
+  den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
+  Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
+  neuen Tag; bei der Einheit Liter rechne ich die kWh erst in Liter um
+  (die Ansicht des Reglers multipliziert direkt und liegt etwa zehnfach zu
+  hoch). Umweltenergie (berechnet) = Wärmepumpenwärme minus
+  Wärmepumpenstrom für Heizen, Warmwasser, Kühlen und gesamt, Kühlung
+  enthalten; ein Tag kann negativ sein, die Summe also sinken. Die älteren
+  Schlüssel `eCH`/`eHW` zählen je nach Wärmeerzeuger als Wärmepumpenstrom
+  oder als Gas; meldet der Regler seinen Wärmeerzeugertyp mit einem
+  Serverfehler, warten diese Tage bis zu 24 Stunden ab dem ersten Fehler
+  (auch über einen Neustart) und jeder Lauf liest den Typ erneut, erst
+  danach kommen sie ohne diese beiden Werte; die Statistik-IDs enthalten
+  statt der Gateway-ID ein Kürzel, das mit der Instanz-ID von Home
   Assistant als Schlüssel gebildet wird (HMAC-SHA256) und nach erneutem
   Hinzufügen und nach einer wiederhergestellten Sicherung gleich bleibt;
-  jeder Lauf liest ab dem
-  zuletzt gelesenen Tag erneut; ein neu begonnener Import setzt vorhandene
-  Statistiken fort; Auswahl im Energie-Dashboard selbst, Löschen unter
-  **Entwicklerwerkzeuge → Statistiken**; alle drei Stunden höchstens acht
-  Anfragen. Einen festen Preis bietet das Energie-Dashboard nur für Zähler an,
-  die Entitäten sind; einer externen Statistik wie dieser lässt sich dort
-  kein Preis zuordnen.
+  jeder Lauf liest ab dem zuletzt gelesenen Tag erneut; ein neu begonnener
+  Import setzt vorhandene Statistiken fort; Auswahl im Energie-Dashboard
+  selbst, Löschen unter **Entwicklerwerkzeuge → Statistiken**; alle drei
+  Stunden höchstens acht Anfragen (Stundenwerte und erneutes Lesen
+  eingeschlossen). Ob das Energie-Dashboard eine externe Kostenstatistik
+  als Kosten auswählen lässt, hängt von Home Assistant ab. Alles erwartet,
+  an keiner echten Anlage getestet.
+- **Energie-Einstellungen:** Strom letzte 24 h und Strom Tagesmittel 30 Tage
+  (welches Gerät gemessen wird, ist offen), Korrekturfaktor Kesselwerte
+  (Diagnose), Anzeigeeinheit Gas, Gasart, Währung (dekodiert angezeigt),
+  Strom- und Brennstoffpreis, Jahresziele Strom/Gas/Öl und der Nachttarif
+  (Schalter, Preis, Beginn, Ende). Alles standardmäßig deaktiviert; eine
+  Steuerung nur, wenn der Regler den Wert als beschreibbar meldet, sonst ein
+  Lesesensor. Die Discovery liest die Historienpfade nie. Erwartet, an
+  keiner echten Anlage getestet.
 - **Funkgeräte:** Batterie, Funksignal, Firmware, Ventilwerte und
   Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
   Ventiladaption); Kindersicherung, Temperatur-Offset und Empfindlichkeit der

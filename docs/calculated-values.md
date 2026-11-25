@@ -384,7 +384,8 @@ defrosts, so the heat taken back from the water is netted.
   `reason: heat_pump_recordings_only`. Both recordings of the mode must have
   answered; the limits of the factors apply as usual. Expected, untested on
   a real installation. The boiler's efficiency
-  is not calculated. Through the cloud the integration reads only the heat
+  is not calculated here; room controllers calculate it from their energy
+  history (see below). Through the cloud the integration reads only the heat
   pump's total counters (`/heatSources/hsN/emon/totalConsumption`), not its
   heating and hot water counters, so a hybrid system connected only through
   the cloud gets the total factors and environmental energy of the heat pump,
@@ -524,7 +525,8 @@ nimmt die bisher aufgezeichneten Stunden, soweit sie gelesen wurden (ohne
 zusätzliche Cloud-Abrufe); seit Inbetriebnahme bleibt unbekannt (`reason:
 heat_pump_recordings_only`). Beide Aufzeichnungen des Modus müssen geantwortet
 haben; die Grenzen der Arbeitszahlen gelten wie sonst. Erwartet, an keiner
-echten Anlage getestet. Der Wirkungsgrad des Kessels wird nicht berechnet. Über die
+echten Anlage getestet. Der Wirkungsgrad des Kessels wird hier nicht berechnet
+(Raumregler: siehe unten). Über die
 Cloud liest die Integration nur die Gesamtzähler der Wärmepumpe
 (`/heatSources/hsN/emon/totalConsumption`), nicht ihre Zähler für Heizung und
 Warmwasser. Ein Hybridsystem, das nur über die Cloud angebunden ist, erhält
@@ -541,3 +543,60 @@ Heizstab-Energie die Attribute `auxiliary_heater_not_included: true` und
 selbst bleiben unverändert. Eine einzelne Wärmepumpe, ein anderer
 Zuheizer-Typ, ein unbekannter Systemtyp oder kein gemeldeter Typ ergibt kein
 Attribut. Erwartet, an keiner echten Anlage getestet.
+
+## Room controllers: values from the energy history
+
+*Expected, untested.* Room controllers (EasyControl, MyMode, CT200, TC100.2)
+get their own calculated values from the imported energy history (see
+[room controllers](room-controllers.md#energy-history)). They use the
+recorded statistics and send no extra request to the cloud. Like the history,
+they rely on values that are expected but not confirmed to be kWh (attribute
+`unit_basis: kwh_expected`). Each value exists for this month, the previous
+month, this year and the previous year; the history knows completed days
+only, so there is no value for today. Every name ends with "(calculated)".
+
+- **COP** (total enabled, heating, hot water and cooling disabled by
+  default): heat of the heat pump divided by its electricity over the
+  period; the total covers heating, hot water and cooling. The electric
+  heater is not in the COP; its energy is shown as the attribute
+  `electric_heater_kwh`. With less than 0.1 kWh of electricity the value is
+  unknown (`reason: too_little_electricity`), above 15 as well (`reason:
+  implausible`); a missing electricity value is never taken as 1.
+- **Boiler efficiency** (total enabled, heating and hot water disabled):
+  boiler heat divided by the gas plus the boiler's own electricity, in
+  percent. Solar heat does not count, and a value above 150 % is shown as it
+  is. Without the boiler's electricity it counts as 0 and the attribute
+  `auxiliary_electricity_included` is `false`. With less than 0.1 kWh of gas
+  the value is unknown (`reason: too_little_fuel`). The correction factor
+  for boiler values applies to the boiler heat and the gas, so it changes
+  this value only through the boiler's electricity. The controller's own
+  energy view divides by the gas only.
+- **Heat pump share of heat** (disabled, only with boiler and heat pump
+  values): the heat of the heat pump as a share of all heat (boiler, heat
+  pump and solar), with the parts as attributes.
+- **Environmental energy** is no entity but a statistic of the history
+  import: heat of the heat pump less its electricity for heating, hot water,
+  cooling and in total. Unlike the environmental energy of other systems
+  above, cooling is included and a day on which the electricity exceeds the
+  heat counts negative, so the sum can go down. The attribute
+  `environmental_energy_kwh` of the COP uses the same value.
+- Until the recorder has been read after a start, the values are unknown
+  with `reason: history_loading`. They are read again after every import
+  run and shortly after midnight. `days` and `missing_days` count the days
+  the import covers.
+
+### Deutsch: Werte aus der Energiehistorie der Raumregler
+
+*Erwartet, an keiner echten Anlage getestet.* Raumregler erhalten berechnete
+Werte aus der importierten Energiehistorie, ohne zusätzliche Anfrage an die
+Cloud und für diesen und den letzten Monat sowie dieses und das letzte Jahr;
+alle Namen enden auf „(berechnet)“. Die **Leistungszahl** teilt die Wärme der
+Wärmepumpe durch ihren Strom (gesamt mit Kühlen; der Elektroheizstab zählt
+nicht; unter 0,1 kWh Strom oder über 15 unbekannt). Der
+**Kesselwirkungsgrad** teilt die Kesselwärme durch Gas plus Kesselstrom
+(ohne Solar, ohne Obergrenze; unter 0,1 kWh Gas unbekannt); die Ansicht des
+Reglers teilt nur durch das Gas. Der **Wärmepumpenanteil an der Wärme**
+(deaktiviert) gibt es nur mit Kessel- und Wärmepumpenwerten. Die
+**Umweltenergie** ist eine Statistik des Imports: Wärme minus Strom der
+Wärmepumpe, Kühlen eingeschlossen; ein Tag kann negativ sein, die Summe also
+sinken.
