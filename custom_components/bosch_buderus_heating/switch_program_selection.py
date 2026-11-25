@@ -1,13 +1,15 @@
 """Z1: selecting the active weekly program (A or B) of an EMS/iCom circuit.
 
-``/heatingCircuits/hcN/activeSwitchProgram`` is offered as a selection only
-when the gateway allows at least two of the programs ``A`` and ``B``, the
-current one among them, and every allowed program has been read as a
-program (type ``switchProgram``). The gateway runs the selected program on
-its own, so its form is checked only for showing and changing it
-(``switch_programs``). A gateway with one program gets no selection. The
-program type (``switchProgramMode``) and the program names are never
-written here.
+``/heatingCircuits/hcN/activeSwitchProgram`` is offered as a selection with
+every value the gateway allows (``allowedValues``), the current one among
+them, and at least two of them. The programs ``A`` and ``B`` are offered
+only when every allowed one of them has been read as a program (type
+``switchProgram``); a further value, such as ``HP_OPTIMIZED`` (no time
+program), is offered as it is reported and selected without reading a
+program. The gateway runs the selected program on its own, so its form is
+checked only for showing and changing it (``switch_programs``). A gateway
+with one value gets no selection. The program type (``switchProgramMode``)
+and the program names are never written here.
 
 Pure: no Home Assistant import.
 """
@@ -57,8 +59,9 @@ def program_readable(
 def _value_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
-    """Never select a program without a current, valid reading."""
-    if program_readable(resource.path, value, related):
+    """Never select a program without a current, valid reading; a further
+    value the gateway allows (no program behind it) needs none."""
+    if value not in PROGRAMS or program_readable(resource.path, value, related):
         return None
     return PROGRAM_NOT_READABLE
 
@@ -67,8 +70,9 @@ ACTIVE_SWITCH_PROGRAM_POLICY: Final = EnumWritePolicy(
     ACTIVE_PATTERN,
     frozenset({"stringValue"}),
     frozenset(PROGRAMS),
-    known_only=True,
-    options_rule="subset",
+    # P06.1: every value the gateway allows, like the app.
+    known_only=False,
+    options_rule="any",
     min_options=2,
     current_required=True,
     value_check=_value_check,
@@ -78,14 +82,40 @@ ACTIVE_SWITCH_PROGRAM_POLICY: Final = EnumWritePolicy(
 def offered_programs(
     options: tuple[str, ...], path: str, readings: Mapping[str, Resource]
 ) -> tuple[str, ...]:
-    """The advertised programs of an eligible selection, in A/B order, or
-    none at all unless every one of them has been read as a program."""
-    offered = tuple(program for program in PROGRAMS if program in options)
-    if len(offered) < 2 or not all(
-        program_readable(path, program, readings) for program in offered
-    ):
+    """The advertised values of an eligible selection: ``A`` and ``B`` first,
+    then every further value in alphabetical order; none at all unless every
+    advertised program A/B has been read as a program and at least two
+    values remain."""
+    programs = tuple(program for program in PROGRAMS if program in options)
+    if not all(program_readable(path, program, readings) for program in programs):
         return ()
-    return offered
+    further = sorted(
+        {
+            value
+            for value in options
+            if value not in PROGRAMS and value and value.isprintable()
+        }
+    )
+    offered = (*programs, *further)
+    return offered if len(offered) >= 2 else ()
+
+
+def is_program(value: object) -> bool:
+    """Whether a selection value names a weekly program (A or B)."""
+    return isinstance(value, str) and value in PROGRAMS
+
+
+def further_value_active(active: Resource | None) -> bool:
+    """Whether a reading of ``activeSwitchProgram`` holds a text value other
+    than the programs A and B (such as ``HP_OPTIMIZED``): then neither
+    program runs."""
+    return (
+        active is not None
+        and active.has_value
+        and isinstance(active.value, str)
+        and bool(active.value)
+        and active.value not in PROGRAMS
+    )
 
 
 def program_name(resource: Resource | None) -> str | None:

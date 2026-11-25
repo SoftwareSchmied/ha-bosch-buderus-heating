@@ -803,3 +803,78 @@ async def test_diagnostics_contain_no_switch_times(hass: HomeAssistant) -> None:
 
     for private in ("switchPoints", "dayOfWeek", "comfort2", '"time"', "1290"):
         assert private not in report
+
+
+def _active(value: object, *, path: str = "/heatingCircuits/hc1") -> Resource:
+    return parse_resource(
+        {
+            "id": f"{path}/activeSwitchProgram",
+            "type": "stringValue",
+            "writeable": 1,
+            "value": value,
+            "allowedValues": ["A", "B", "HP_OPTIMIZED"],
+        },
+        path=f"{path}/activeSwitchProgram",
+    )
+
+
+@pytest.mark.parametrize(
+    ("active", "fresh", "expected"),
+    [
+        # P06.1: no time program runs; the level stays shown.
+        ("HP_OPTIMIZED", True, False),
+        ("A", True, None),
+        ("B", True, None),
+        (None, True, None),
+        # Only a fresh reading counts.
+        ("HP_OPTIMIZED", False, None),
+    ],
+)
+async def test_a_program_carries_active_false_only_without_a_time_program(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    active: str | None,
+    fresh: bool,
+    expected: bool | None,
+) -> None:
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-11-02 05:00:00+00:00")
+    sensor = _program_sensor(hass, _resource(HEATING))
+    if active is not None:
+        reading = _active(active)
+        sensor.coordinator.data[reading.path] = ResourceSnapshot(
+            reading, fresh, datetime.now(UTC)
+        )
+    attributes = sensor.extra_state_attributes
+    assert attributes is not None
+    assert attributes.get("active") is expected
+    assert ("active" in attributes) is (expected is not None)
+    # The level of the week stays the state.
+    assert sensor.native_value == "comfort2"
+
+
+def test_the_attribute_active_belongs_to_the_programs_of_the_circuit() -> None:
+    from custom_components.bosch_buderus_heating import switch_program_sensor
+
+    heating = _resource(HEATING)
+    dhw = _resource(DHW)
+    assert (
+        switch_program_sensor.attributes(
+            heating, {}, False, 0, 600, active=_active("HP_OPTIMIZED")
+        )["active"]
+        is False
+    )
+    assert "active" not in switch_program_sensor.attributes(
+        heating, {}, False, 0, 600, active=_active(5)
+    )
+    assert (
+        switch_program_sensor.attributes(
+            dhw,
+            {},
+            False,
+            0,
+            600,
+            active=_active("HP_OPTIMIZED", path="/dhwCircuits/dhw1"),
+        )["active"]
+        is False
+    )

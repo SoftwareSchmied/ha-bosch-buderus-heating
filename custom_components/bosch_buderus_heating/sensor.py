@@ -176,6 +176,7 @@ from .startup_data import startup_placeholder
 from .switch_programs import (
     assess_switch_program,
     is_switch_program_path,
+    program_circuit,
 )
 from .unit_contracts import (
     DURATION_UNITS,
@@ -2410,12 +2411,23 @@ class BoschBuderusSensor(
         if snapshot is None or not snapshot.available:
             return None
         now = self._program_clock()
+        # P06.1: the circuit's active program, only from a fresh reading.
+        active = (self.coordinator.data or {}).get(
+            f"{program_circuit(snapshot.resource.path)}/activeSwitchProgram"
+        )
         return switch_program_sensor.attributes(
             snapshot.resource,
             self.coordinator.switch_program_readings(),
             self.entity_description.device_class is not SensorDeviceClass.ENUM,
             now.weekday(),
             now.hour * 60 + now.minute,
+            active=(
+                active.resource
+                if active is not None
+                and active.available
+                and active.freshness is Freshness.FRESH
+                else None
+            ),
         )
 
     @property

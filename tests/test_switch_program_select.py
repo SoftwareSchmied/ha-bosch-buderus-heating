@@ -16,6 +16,7 @@ from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     resource_from_data,
 )
+from custom_components.bosch_buderus_heating.pointt import WriteValidationError
 from custom_components.bosch_buderus_heating.select import (
     BoschBuderusSelect,
     build_select_descriptions,
@@ -27,12 +28,14 @@ from custom_components.bosch_buderus_heating.switch_program_select import (
 from custom_components.bosch_buderus_heating.switch_program_selection import (
     ACTIVE_SWITCH_PROGRAM_POLICY,
     PROGRAM_NOT_READABLE,
+    offered_programs,
 )
 from custom_components.bosch_buderus_heating.writes import (
     ContractRejected,
     assess_control,
 )
 from tests import test_dynamic_controls
+from tests.helpers.write_contract import write_error
 from tests.switch_program_helpers import (
     ACTIVE,
     PROGRAM_A,
@@ -96,8 +99,16 @@ def test_two_readable_programs_give_one_selection():
     [
         # The own plant: only program A is allowed.
         {ACTIVE: resource(payload(ACTIVE) | {"allowedValues": ["A"]})},
-        # An unknown program.
-        {ACTIVE: resource(payload(ACTIVE) | {"allowedValues": ["A", "B", "C"]})},
+        # P06.1: one value alone, whatever it is.
+        {
+            ACTIVE: resource(
+                payload(ACTIVE)
+                | {"allowedValues": ["HP_OPTIMIZED"], "value": "HP_OPTIMIZED"}
+            )
+        },
+        # An empty or unprintable value the gateway lists (invalid_options).
+        {ACTIVE: resource(payload(ACTIVE) | {"allowedValues": ["A", "B", ""]})},
+        {ACTIVE: resource(payload(ACTIVE) | {"allowedValues": ["A", "B", "X\n"]})},
         # The current program is not among the allowed ones.
         {ACTIVE: resource(payload(ACTIVE) | {"value": "C"})},
         {ACTIVE: resource(payload(ACTIVE) | {"writeable": 0})},
@@ -213,5 +224,134 @@ async def test_option_and_error_texts_exist(hass, enable_custom_integrations, la
     entity = await async_get_translations(hass, language, "entity", {DOMAIN})
     prefix = f"component.{DOMAIN}.entity.select.active_switch_program.state."
     assert entity[prefix + "a"].endswith("A") and entity[prefix + "b"].endswith("B")
+    assert (
+        entity[prefix + "hp_optimized"]
+        == {
+            "de": "Kein Zeitprogramm",
+            "en": "No time program",
+        }[language]
+    )
     errors = await async_get_translations(hass, language, "exceptions", {DOMAIN})
     assert errors[f"component.{DOMAIN}.exceptions.{PROGRAM_NOT_READABLE}.message"]
+
+
+# P06.1: every value the gateway allows, such as HP_OPTIMIZED (no time program).
+FURTHER = ["A", "B", "HP_OPTIMIZED"]
+
+
+def further(value: str = "A", allowed: list[str] | None = None) -> dict:
+    return payload(ACTIVE) | {"allowedValues": allowed or FURTHER, "value": value}
+
+
+@pytest.mark.parametrize(
+    ("allowed", "value", "options"),
+    [
+        (["A", "B", "C"], "A", ("A", "B", "C")),
+        (["HP_OPTIMIZED", "B", "A"], "A", ("A", "B", "HP_OPTIMIZED")),
+        (["A", "HP_OPTIMIZED"], "HP_OPTIMIZED", ("A", "HP_OPTIMIZED")),
+        (["Z", "HP_OPTIMIZED", "A", "B"], "Z", ("A", "B", "HP_OPTIMIZED", "Z")),
+    ],
+)
+def test_further_values_are_offered_after_the_programs(allowed, value, options):
+    resources = readings(**{ACTIVE: resource(further(value, allowed))})
+    assert len(descriptions(resources)) == 1
+    assessment = assess_control(resources[ACTIVE])
+    assert assessment.policy is ACTIVE_SWITCH_PROGRAM_POLICY
+    assert offered_programs(assessment.options, ACTIVE, resources) == options
+
+
+def test_a_program_that_cannot_be_read_still_hides_the_selection():
+    """The rule for A and B stays: every allowed program must be read."""
+    assert (
+        descriptions(readings(**{ACTIVE: resource(further()), PROGRAM_B: None})) == ()
+    )
+
+
+async def test_a_further_value_is_an_option_and_the_current_one(hass, environment):
+    coordinator, client, _ = environment
+    Gateway(coordinator, client, **{ACTIVE: further("HP_OPTIMIZED")})
+    entity = await program_select(hass, environment)
+    assert entity is not None and entity.available
+    assert entity.options == ["a", "b", "hp_optimized"]
+    assert entity.current_option == "hp_optimized"
+    # Names only for the programs A and B.
+    assert entity.extra_state_attributes == {
+        "program_names": {"a": "Home office"},
+        "program_name": None,
+    }
+
+
+async def test_selecting_a_further_value_reads_no_program(hass, environment):
+    coordinator, client, _ = environment
+    gateway = Gateway(coordinator, client, **{ACTIVE: further("A")})
+    entity = await program_select(hass, environment)
+    assert entity.options == ["a", "b", "hp_optimized"]
+    await entity.async_select_option("hp_optimized")
+    assert gateway.value_puts == [(ACTIVE, "HP_OPTIMIZED")]
+    assert entity.current_option == "hp_optimized"
+    # Only the selection itself was read with the write, no program.
+    bulk = client.get_resources_bulk.await_args.args[1]
+    assert set(bulk) == {ACTIVE}
+
+
+async def test_a_further_value_needs_no_readable_program(environment):
+    coordinator, client, _ = environment
+    gateway = Gateway(coordinator, client, **{ACTIVE: further("A")})
+    del coordinator.data[PROGRAM_A]
+    del coordinator.data[PROGRAM_B]
+    await coordinator.async_write_control(
+        ACTIVE, "HP_OPTIMIZED", ACTIVE_SWITCH_PROGRAM_POLICY
+    )
+    assert gateway.value_puts == [(ACTIVE, "HP_OPTIMIZED")]
+    assert coordinator.data[ACTIVE].resource.value == "HP_OPTIMIZED"
+
+
+async def test_program_a_without_a_reading_is_refused_next_to_a_further_value(
+    environment,
+):
+    coordinator, client, _ = environment
+    gateway = Gateway(coordinator, client, **{ACTIVE: further("HP_OPTIMIZED")})
+    del coordinator.data[PROGRAM_A]
+    with pytest.raises(ContractRejected) as error:
+        await coordinator.async_write_control(ACTIVE, "A", ACTIVE_SWITCH_PROGRAM_POLICY)
+    assert error.value.reason == PROGRAM_NOT_READABLE
+    assert gateway.value_puts == []
+
+
+@pytest.mark.parametrize("value", ["C", "hp_optimized", ""])
+async def test_a_value_the_gateway_does_not_list_is_never_written(environment, value):
+    coordinator, client, _ = environment
+    gateway = Gateway(coordinator, client, **{ACTIVE: further("A")})
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(
+            ACTIVE, value, ACTIVE_SWITCH_PROGRAM_POLICY
+        )
+    assert gateway.value_puts == []
+
+
+@pytest.mark.parametrize("status", [400, 403, 409])
+async def test_a_refused_further_value_is_sent_once_and_not_read_back(
+    hass, environment, status
+):
+    coordinator, client, _ = environment
+    gateway = Gateway(coordinator, client, **{ACTIVE: further("A")})
+    entity = await program_select(hass, environment)
+
+    async def refused(gw, path, value):
+        gateway.value_puts.append((path, value))
+        raise write_error(status, path)
+
+    client.put_resource_value.side_effect = refused
+    reads_before = (
+        client.get_resource.await_count + client.get_resources_bulk.await_count
+    )
+    with pytest.raises(HomeAssistantError) as error:
+        await entity.async_select_option("hp_optimized")
+    assert error.value.translation_key == "write_refused"
+    assert gateway.value_puts == [(ACTIVE, "HP_OPTIMIZED")]
+    # The fresh read before the PUT only; nothing read back.
+    reads_after = (
+        client.get_resource.await_count + client.get_resources_bulk.await_count
+    )
+    assert reads_after - reads_before == 1
+    assert entity.current_option == "a"
