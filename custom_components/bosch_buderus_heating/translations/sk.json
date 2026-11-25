@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Udalosť zdieľa deň s inou udalosťou izbového regulátora. Udalosti sa nesmú prekrývať, ani v prvý alebo posledný deň."
     },
-    "rrc_event_type_read_only": {
-      "message": "Deň riadený ako iný deň v týždni možno tu iba odstrániť, nie zmeniť."
-    },
     "rrc_event_rejected": {
       "message": "Izbový regulátor udalosť odmietol, napríklad preto, že jeho kalendár je plný. Nič sa nezmenilo."
     },

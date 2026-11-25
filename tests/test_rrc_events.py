@@ -633,21 +633,36 @@ async def test_change_and_delete_with_one_request_each(hass: HomeAssistant) -> N
         with pytest.raises(ServiceValidationError) as outdated:
             await calendar.async_delete_event(_uid(away))
         assert outdated.value.translation_key == "write_validation_failed"
-        # A weekday event is only deleted.
-        with pytest.raises(ServiceValidationError) as weekday:
-            await calendar.async_update_event(
-                _uid(sunday),
+        # P07.5: a weekday event is moved and renamed; its type stays.
+        await calendar.async_update_event(
+            _uid(sunday),
+            {
+                "summary": "X",
+                "dtstart": date(2026, 12, 25),
+                "dtend": date(2026, 12, 27),
+            },
+        )
+        assert cloud.written()[-1] == (
+            "PUT",
+            "/events/ev2",
+            [
                 {
-                    "summary": "X",
-                    "dtstart": date(2026, 12, 25),
-                    "dtend": date(2026, 12, 27),
-                },
-            )
-        assert weekday.value.translation_key == "rrc_event_type_read_only"
-        await calendar.async_delete_event(_uid(sunday))
+                    "name": base64.b64encode(b"X").decode(),
+                    "start": "2026-12-25",
+                    "end": "2026-12-26",
+                    "type": sunday.fields.kind,
+                }
+            ],
+        )
+        assert sunday.fields.kind == "Su"
+        moved_sunday = next(
+            item for item in calendar._state.events if item.identifier == 2
+        )
+        assert moved_sunday.fields.kind == "Su"
+        await calendar.async_delete_event(_uid(moved_sunday))
         assert cloud.written()[-1] == ("DELETE", "/events/ev2", None)
         assert coordinator.data["/events/list2"].resource.value == []
-        assert len(cloud.written()) == 2
+        assert len(cloud.written()) == 3
         # Changing into another event's days is an overlap.
         await _create(hass, "Ostern", "2027-04-01", "2027-04-03")
         moved = next(item for item in calendar._state.events if item.identifier == 1)
@@ -661,7 +676,7 @@ async def test_change_and_delete_with_one_request_each(hass: HomeAssistant) -> N
                 },
             )
         assert overlap.value.translation_key == "rrc_event_overlap"
-        assert len(cloud.written()) == 3
+        assert len(cloud.written()) == 4
     finally:
         await teardown(hass, entry, stack)
 

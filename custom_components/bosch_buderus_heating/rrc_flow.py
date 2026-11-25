@@ -13,11 +13,14 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
 from homeassistant.helpers.selector import (
     BooleanSelector,
+    DateSelector,
+    DateSelectorConfig,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -31,7 +34,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.translation import async_get_translations
 
-from . import rrc
+from . import rrc, rrc_events
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .entry_sources import pointt_coordinators
@@ -56,6 +59,12 @@ from .pointt import (
 )
 from .rrc_dhw import PROGRAM_WEEK as DHW_PROGRAM_WEEK
 from .rrc_dhw_program import editable as editable_dhw_program
+from .rrc_event_calendar import (
+    async_controller_today,
+    async_write_event,
+    write_state,
+)
+from .rrc_events import EventFields, RrcEvent
 from .rrc_programs import (
     APP_MAX_POINTS_PER_DAY,
     DAYS,
@@ -71,6 +80,7 @@ from .rrc_programs import (
     sorted_week,
     week_body,
 )
+from .rrc_write import RrcWritePending
 from .schedule_week import ScheduleWeekSelector, week_days
 from .switch_program_flow import ProgramChoice
 from .switch_programs import SwitchPoint as SwitchPoint_
@@ -132,6 +142,11 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     _rrc_delete: frozenset[int] = frozenset()
     # P07.3: the week after a copied day, shown before it is sent.
     _rrc_week: tuple[SwitchPoint, ...] | None = None
+    # P07.5: the controller whose special days are changed, the event shown
+    # (``None`` for a new one) and the checked fields before sending.
+    _rrc_events_of: BoschBuderusDataUpdateCoordinator | None = None
+    _rrc_event_original: RrcEvent | None = None
+    _rrc_event_fields: EventFields | None = None
     # TP-19: set here, kept by the weekly program steps (annotations only).
     _sp_choice: ProgramChoice | None
     _sp_draft: tuple[SwitchPoint_, ...]
@@ -253,12 +268,18 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     ) -> ConfigFlowResult:
         choices = self._rrc_choices()
         dhw = self._sp_extra_choices()
-        if not choices and not dhw:
+        special = self._rrc_event_choices()
+        if not choices and not dhw and not special:
             return self.async_abort(reason="no_rrc_schedules")
         if user_input is not None:
             if user_input.get("program") == BACK:
                 return await self._show_menu("init")
             selected = str(user_input.get("program", ""))
+            if selected in special:
+                # P07.5: the special days of this room controller.
+                self._rrc_events_of = special[selected]
+                self._rrc_event_original = None
+                return await self.async_step_rrc_special_days()
             if selected in dhw:
                 # TP-19: the steps of the weekly programs take over.
                 program = dhw[selected]
@@ -279,6 +300,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             self._rrc_choice = choice
             return await self.async_step_rrc_schedule()
         self._rrc_offered = choices
+        special_label = (await self._rrc_selector_texts("rrc_special_day_choice")).get(
+            "list", "special days"
+        )
         return self.async_show_form(
             step_id="rrc_programs",
             data_schema=vol.Schema(
@@ -295,6 +319,15 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                                     SelectOptionDict(value=key, label=choice.label)
                                     for key, choice in dhw.items()
                                 ),
+                                *(
+                                    SelectOptionDict(
+                                        value=key,
+                                        label=self._rrc_system_label(
+                                            special_label, key, coordinator
+                                        ),
+                                    )
+                                    for key, coordinator in special.items()
+                                ),
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
                             translation_key=NAVIGATION,
@@ -303,6 +336,230 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 }
             ),
         )
+
+    def _rrc_event_choices(self) -> dict[str, BoschBuderusDataUpdateCoordinator]:
+        """P07.5: the room controllers whose special days can be written now
+        (every event list read currently and validly)."""
+        coordinators = pointt_coordinators(self._entry)
+        if coordinators is None:
+            return {}
+        return {
+            f"events:{number}": coordinator
+            for number, coordinator in enumerate(coordinators, 1)
+            if rrc_events.known_lists(getattr(coordinator, "resources", None) or {})
+            and write_state(coordinator).writable
+        }
+
+    def _rrc_system_label(
+        self, text: str, key: str, coordinator: BoschBuderusDataUpdateCoordinator
+    ) -> str:
+        """``text``, with several systems prefixed by the system's name."""
+        coordinators = pointt_coordinators(self._entry) or ()
+        if len(coordinators) < 2:
+            return text
+        system = installation_name(
+            self.hass,
+            self._entry.entry_id,
+            coordinator.gateway.gateway_id,
+            int(key.rsplit(":", 1)[1]),
+        )
+        return f"{system} / {text}"
+
+    async def _rrc_selector_texts(self, selector: str) -> dict[str, str]:
+        """The option texts of one selector of this integration."""
+        selectors = await async_get_translations(
+            self.hass, self.hass.config.language, "selector", {DOMAIN}
+        )
+        prefix = f"component.{DOMAIN}.selector.{selector}.options."
+        return {
+            key.removeprefix(prefix): text
+            for key, text in selectors.items()
+            if key.startswith(prefix)
+        }
+
+    def _rrc_event_coordinator(self) -> BoschBuderusDataUpdateCoordinator | None:
+        coordinator = self._rrc_events_of
+        if coordinator is None or coordinator not in (
+            pointt_coordinators(self._entry) or ()
+        ):
+            return None
+        return coordinator
+
+    async def async_step_rrc_special_days(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.5: a new special day or one of the listed ones."""
+        coordinator = self._rrc_event_coordinator()
+        if coordinator is None:
+            return self.async_abort(reason="no_rrc_schedules")
+        events = {
+            f"ev{event.identifier}": event for event in write_state(coordinator).events
+        }
+        if user_input is not None:
+            selected = user_input.get("event")
+            if selected == BACK:
+                return await self.async_step_rrc_programs()
+            if selected != "new" and selected not in events:
+                return self.async_abort(reason="no_rrc_schedules")
+            self._rrc_event_original = events.get(str(selected))
+            return await self.async_step_rrc_special_day()
+        kinds = await self._rrc_selector_texts("rrc_event_type")
+        return self.async_show_form(
+            step_id="rrc_special_days",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("event", default="new"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                BACK_CHOICE,
+                                SelectOptionDict(value="new", label="new"),
+                                *(
+                                    SelectOptionDict(
+                                        value=key, label=_event_label(event, kinds)
+                                    )
+                                    for key, event in events.items()
+                                ),
+                            ],
+                            mode=SelectSelectorMode.DROPDOWN,
+                            translation_key="rrc_special_day_choice",
+                        )
+                    ),
+                }
+            ),
+        )
+
+    async def async_step_rrc_special_day(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.5: type, name and days of a special day, like the app (a new
+        one starts as an absence)."""
+        coordinator = self._rrc_event_coordinator()
+        if coordinator is None:
+            return self.async_abort(reason="no_rrc_schedules")
+        original = self._rrc_event_original
+        today = await async_controller_today(coordinator)
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            fields = _event_fields(user_input, original, errors)
+            if fields is not None:
+                try:
+                    rrc_events.check_dates(fields.start, fields.end, today)
+                except ContractRejected as err:
+                    errors["base"] = err.reason
+                else:
+                    if original is not None and fields == original.fields:
+                        errors["base"] = "switch_program_no_changes"
+                    else:
+                        self._rrc_event_fields = fields
+                        return await self._rrc_special_day_confirm_form(coordinator)
+        kind = original.fields.kind if original is not None else rrc_events.TYPE_AWAY
+        schema = vol.Schema(
+            {
+                vol.Required("type", default=kind.lower()): SelectSelector(
+                    SelectSelectorConfig(
+                        options=[_TYPE_KEYS[item] for item in _EVENT_TYPES],
+                        translation_key="rrc_event_type",
+                        mode=SelectSelectorMode.DROPDOWN,
+                    )
+                ),
+                vol.Required(
+                    "name",
+                    default=(
+                        (rrc_events.display_name(original.fields) or "")
+                        if original is not None
+                        else ""
+                    ),
+                ): TextSelector(),
+                vol.Required(
+                    "start",
+                    default=(
+                        original.fields.start if original is not None else today
+                    ).isoformat(),
+                ): DateSelector(DateSelectorConfig()),
+                vol.Required(
+                    "end",
+                    default=(
+                        original.fields.end if original is not None else today
+                    ).isoformat(),
+                ): DateSelector(DateSelectorConfig()),
+            }
+        )
+        return self.async_show_form(
+            step_id="rrc_special_day",
+            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            errors=errors,
+            last_step=False,
+        )
+
+    async def _rrc_special_day_confirm_form(
+        self,
+        coordinator: BoschBuderusDataUpdateCoordinator,
+        errors: dict[str, str] | None = None,
+    ) -> ConfigFlowResult:
+        fields = self._rrc_event_fields
+        assert fields is not None
+        kinds = await self._rrc_selector_texts("rrc_event_type")
+        original = self._rrc_event_original
+        return self.async_show_form(
+            step_id="rrc_special_day_confirm",
+            data_schema=vol.Schema({}),
+            errors=errors or {},
+            description_placeholders={
+                "before": markdown_literal(_fields_label(original.fields, kinds))
+                if original is not None
+                else "∅",
+                "after": markdown_literal(_fields_label(fields, kinds)),
+            },
+            last_step=True,
+        )
+
+    async def async_step_rrc_special_day_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P07.5: one POST or PUT through the calendar's write; read back."""
+        coordinator = self._rrc_event_coordinator()
+        fields = self._rrc_event_fields
+        if coordinator is None or fields is None:
+            return self.async_abort(reason="no_rrc_schedules")
+        if user_input is None:
+            return await self._rrc_special_day_confirm_form(coordinator)
+        original = self._rrc_event_original
+        today = await async_controller_today(coordinator)
+        errors: dict[str, str] = {}
+        try:
+            await coordinator.async_run_rrc_operation(
+                rrc_events.EVENTS_ROOT,
+                lambda: async_write_event(
+                    coordinator, fields, today, original=original
+                ),
+                # A creation needs no reading of ``/events`` itself.
+                require_snapshot=False,
+            )
+        except RateLimited:
+            errors["base"] = "write_rate_limited"
+        except AuthenticationError:
+            errors["base"] = "write_authentication_failed"
+        except (ContractRejected, RrcWritePending) as err:
+            errors["base"] = (
+                err.translation_key
+                if err.translation_key in _EVENT_ERRORS
+                else "rrc_changed"
+            )
+        except WriteValidationError:
+            errors["base"] = _refused_error(coordinator)
+        except WriteNotConfirmed:
+            errors["base"] = "rrc_not_confirmed"
+        except WriteBusy:
+            errors["base"] = "write_busy"
+        except WriteRefused:
+            errors["base"] = rrc_events.REJECTED
+        except PointTError:
+            errors["base"] = "rrc_failed"
+        else:
+            self._rrc_event_fields = None
+            self._rrc_event_original = None
+            return await self.async_return_to_menu("init", "rrc_special_day_saved")
+        return await self._rrc_special_day_confirm_form(coordinator, errors)
 
     async def async_step_rrc_schedule(
         self, user_input: dict[str, Any] | None = None
@@ -950,6 +1207,76 @@ def _entered(user_input: dict[str, Any], errors: dict[str, str]) -> tuple[int, f
         errors["temperature"] = "rrc_temperature"
         return minute, 0.0
     return minute, float(temperature)
+
+
+# P07.5: the types of a special day as the dialog offers them (an absence
+# first, as a new event starts in the app) and their option keys.
+_EVENT_TYPES = (rrc_events.TYPE_AWAY, *rrc_events.WEEKDAYS)
+_TYPE_KEYS = {kind: kind.lower() for kind in _EVENT_TYPES}
+# The refusals of an event write that the dialog names, by their token.
+_EVENT_ERRORS = frozenset(
+    {
+        rrc_events.INVALID_NAME,
+        rrc_events.INVALID_DATES,
+        rrc_events.OVERLAP,
+        rrc_events.REJECTED,
+        rrc_events.PENDING,
+        rrc_events.LISTS_UNREADABLE,
+    }
+)
+
+
+def _fields_label(fields: EventFields, kinds: dict[str, str]) -> str:
+    """A special day as text: its name, days and type."""
+    name = rrc_events.display_name(fields) or "?"
+    kind = kinds.get(_TYPE_KEYS.get(fields.kind, fields.kind), fields.kind)
+    days = (
+        fields.start.isoformat()
+        if fields.start == fields.end
+        else f"{fields.start.isoformat()} – {fields.end.isoformat()}"
+    )
+    return f"{name} ({days}, {kind})"
+
+
+def _event_label(event: RrcEvent, kinds: dict[str, str]) -> str:
+    return _fields_label(event.fields, kinds)
+
+
+def _event_fields(
+    user_input: dict[str, Any], original: RrcEvent | None, errors: dict[str, str]
+) -> EventFields | None:
+    """The checked fields of a special day, or ``None`` with ``errors`` set.
+
+    A name left as shown keeps its form as read; a new one is checked and
+    encoded like in the calendar (1 to 32 bytes of printable UTF-8 text).
+    """
+    kind = next(
+        (item for item in _EVENT_TYPES if _TYPE_KEYS[item] == user_input.get("type")),
+        None,
+    )
+    if kind is None:
+        errors["type"] = "rrc_event_type_invalid"
+        return None
+    name = user_input.get("name")
+    try:
+        if (
+            original is not None
+            and isinstance(name, str)
+            and name.strip() == (rrc_events.display_name(original.fields) or "")
+        ):
+            encoded = original.fields.name
+        else:
+            encoded = rrc_events.encode_name(name)
+    except ContractRejected:
+        errors["name"] = rrc_events.INVALID_NAME
+        return None
+    try:
+        start = date.fromisoformat(str(user_input.get("start")))
+        end = date.fromisoformat(str(user_input.get("end")))
+    except ValueError:
+        errors["base"] = rrc_events.INVALID_DATES
+        return None
+    return EventFields(encoded, start, end, kind)
 
 
 _PROGRAM_NAME = re.compile(rf"^/programs/pg({rrc.RRC_ID})/name$")

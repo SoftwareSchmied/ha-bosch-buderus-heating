@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Událost sdílí den s jinou událostí prostorového regulátoru. Události se nesmějí překrývat, ani v první či poslední den."
     },
-    "rrc_event_type_read_only": {
-      "message": "Den řízený jako jiný den v týdnu lze zde pouze smazat, nikoli změnit."
-    },
     "rrc_event_rejected": {
       "message": "Prostorový regulátor událost odmítl, například proto, že jeho kalendář je plný. Nic se nezměnilo."
     },

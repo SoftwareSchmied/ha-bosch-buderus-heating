@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Roinneann an t-imeacht lá le himeacht eile den rialaitheoir seomra. Ní féidir imeachtaí a bheith ag forluí, fiú ar a gcéad lá nó ar a lá deireanach."
     },
-    "rrc_event_type_read_only": {
-      "message": "Ní féidir lá a rialaítear cosúil le lá eile den tseachtain a scriosadh anseo ach ní féidir é a athrú."
-    },
     "rrc_event_rejected": {
       "message": "Dhiúltaigh an rialaitheoir seomra don imeacht, mar shampla toisc go bhfuil a fhéilire lán. Níor athraíodh aon rud."
     },

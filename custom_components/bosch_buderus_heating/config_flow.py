@@ -1117,7 +1117,9 @@ class BoschBuderusOptionsFlow(
                 *(["switch_programs"] if self._switch_program_choices() else []),
                 *(
                     ["rrc_programs"]
-                    if self._rrc_choices() or self._sp_extra_choices()
+                    if self._rrc_choices()
+                    or self._sp_extra_choices()
+                    or self._rrc_event_choices()
                     else []
                 ),
                 *(

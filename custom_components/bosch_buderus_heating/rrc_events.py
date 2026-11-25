@@ -47,7 +47,6 @@ _ENTRY_KEYS: Final = frozenset({"id", "name", "start", "end", "type"})
 INVALID_NAME: Final = "rrc_event_invalid_name"
 INVALID_DATES: Final = "rrc_event_invalid_dates"
 OVERLAP: Final = "rrc_event_overlap"
-TYPE_READ_ONLY: Final = "rrc_event_type_read_only"
 REJECTED: Final = "rrc_event_rejected"
 PENDING: Final = "rrc_event_pending"
 LISTS_UNREADABLE: Final = "rrc_event_lists_unreadable"
@@ -96,8 +95,9 @@ class RrcEvent:
 
     @property
     def editable(self) -> bool:
-        """Only absences are changed; weekday events are only deleted."""
-        return self.fields.kind == TYPE_AWAY
+        """P07.5: absences and days run like another weekday are changed,
+        like the app; the type of a listed event is always a known one."""
+        return self.fields.kind in TYPES
 
 
 @dataclass(frozen=True, slots=True)

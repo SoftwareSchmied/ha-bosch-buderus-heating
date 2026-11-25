@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "Händelsen delar en dag med en annan händelse i rumsregulatorn. Händelser får inte överlappa varandra, inte ens på första eller sista dagen."
     },
-    "rrc_event_type_read_only": {
-      "message": "En dag som styrs som en annan veckodag kan bara tas bort här, inte ändras."
-    },
     "rrc_event_rejected": {
       "message": "Rumsregulatorn avvisade händelsen, till exempel för att dess kalender är full. Inget har ändrats."
     },

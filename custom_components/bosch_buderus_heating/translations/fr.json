@@ -1712,9 +1712,6 @@
     "rrc_event_overlap": {
       "message": "L'événement partage un jour avec un autre événement du régulateur d'ambiance. Les événements ne doivent pas se chevaucher, pas même le premier ou le dernier jour."
     },
-    "rrc_event_type_read_only": {
-      "message": "Un jour régulé comme un autre jour de la semaine ne peut ici être que supprimé, pas modifié."
-    },
     "rrc_event_rejected": {
       "message": "Le régulateur d'ambiance a refusé l'événement, par exemple parce que son calendrier est plein. Rien n'a été modifié."
     },
