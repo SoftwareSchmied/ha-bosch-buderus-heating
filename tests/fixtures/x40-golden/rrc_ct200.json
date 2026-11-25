@@ -3076,6 +3076,21 @@
      "gateway-one"
     ]
    ],
+   "disabled_by": "integration",
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.room_controller_gateway_hmip_application_version",
+   "original_name": "Gateway – HmIP application version",
+   "platform": "sensor",
+   "translation_key": null,
+   "unique_id": "gateway-one:gateway:hmip:versionApplication"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
    "disabled_by": null,
    "entity_category": null,
    "entity_id": "sensor.room_controller_heat_generator_current_modulation",
@@ -5364,7 +5379,7 @@
     "writes": 0
    },
    "setup": {
-    "bulk_count": 20,
+    "bulk_count": 21,
     "bulks": [
      [
       "/devices",
@@ -5646,10 +5661,12 @@
       "/events/list1",
       "/events/list2",
       "/events/list3",
+      "/gateway/hmip/versionOS",
       "/gateway/productType",
       "/gateway/ui/icons",
+      "/gateway/wifi/versionFirmware",
+      "/gateway/wifi/versionFirmwareBuild",
       "/heatSources/Source/eHeater/status",
-      "/heatSources/enabled",
       "/heatSources/gasTotalConsumption",
       "/heatSources/hybrid/activeHeatSource",
       "/heatSources/hybrid/bivalentSetpoint",
@@ -5664,7 +5681,6 @@
       "/heatSources/poolStatus",
       "/heatSources/poolTemperature",
       "/heatSources/pvContactState",
-      "/heatSources/refillNeeded",
       "/heatSources/smartFunction/active",
       "/heatSources/smartFunction/enabled",
       "/heatSources/standbyMode",
@@ -5736,6 +5752,11 @@
       "/system/awayMode/enabled",
       "/system/awayMode/temperature",
       "/system/sensors/temperatures"
+     ],
+     [
+      "/gateway/productType",
+      "/heatSources/enabled",
+      "/heatSources/refillNeeded"
      ],
      [
       "/gateway/productType",
@@ -5948,7 +5969,7 @@
      ]
     ],
     "queries": {},
-    "read_count": 548,
+    "read_count": 552,
     "reads": {
      "/devices": 1,
      "/devices/device1/thermostat/childLock/enabled": 1,
@@ -6070,14 +6091,17 @@
      "/gateway/dataProcessing/status": 1,
      "/gateway/hmip": 1,
      "/gateway/hmip/versionApplication": 1,
+     "/gateway/hmip/versionOS": 1,
      "/gateway/leds/inactivityTimeout": 1,
-     "/gateway/productType": 11,
+     "/gateway/productType": 12,
      "/gateway/ui/icons": 1,
      "/gateway/update": 1,
      "/gateway/update/state": 1,
      "/gateway/versionFirmware": 1,
      "/gateway/versionFirmwareBuild": 1,
      "/gateway/versionHardware": 1,
+     "/gateway/wifi/versionFirmware": 1,
+     "/gateway/wifi/versionFirmwareBuild": 1,
      "/heatSources": 1,
      "/heatSources/Source/eHeater/status": 1,
      "/heatSources/actualModulation": 1,
@@ -7966,6 +7990,7 @@
    "attributes": {
     "faults": [],
     "friendly_name": "Room controller Active notifications",
+    "history_count": 0,
     "severity_counts": {},
     "status": "No active faults",
     "truncated": false
@@ -8559,6 +8584,7 @@
    "attributes": {
     "current_temperature": null,
     "friendly_name": "Room controller Hot water 1",
+    "hot_water_type": "cylinder",
     "operation_list": [
      "off",
      "high"
