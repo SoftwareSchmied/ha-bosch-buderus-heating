@@ -638,13 +638,32 @@ def test_absolute_program_needs_its_program_type():
     )
 
 
-def test_absolute_off_only_where_the_program_has_it():
+def test_absolute_heating_programs_always_offer_off():
+    """P06.3: like the app, off is offered in every heating program with
+    temperatures, also where the program does not hold it yet."""
     data = readings("absolute")
     with_off = editable_program(data[ABS_A], data, program_mode=data[MODE])
     without = editable_program(data[ABS_B], data, program_mode=data[MODE])
     assert with_off is not None and without is not None
+    assert "0.0" not in {point.level for point in without.points}
     assert value_issue("0.0", with_off) is None
-    assert value_issue("0.0", without) == "off_not_offered"
+    assert value_issue("0.0", without) is None
+    assert without.off_value == "0.0"
+    assert value_issue("off", without) == "off_not_offered"
+
+
+async def test_off_is_written_as_text_in_a_heating_program_and_read_back(
+    environment,
+):
+    gateway = gateway_for(environment, "absolute")
+    shown = gateway.read(ABS_B)
+    week = shifted(assess_switch_program(shown).points, old=420, level="0.0")
+    await gateway.coordinator.async_write_switch_program(shown, week)
+    ((_path, body),) = gateway.raw_puts
+    assert "0.0" in [item["setpoint"] for item in body]
+    assert gateway.coordinator.data[ABS_B].resource.program_fields["switchPoints"] == (
+        body
+    )
 
 
 def _without_range(*keys):
