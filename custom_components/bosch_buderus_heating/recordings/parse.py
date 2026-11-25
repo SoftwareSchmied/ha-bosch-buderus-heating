@@ -40,6 +40,7 @@ from .series import (
     Series,
     mean_samples,
     series_unit_factor,
+    unit_assumed,
 )
 
 HOUR: Final = 3600
@@ -178,6 +179,25 @@ def count_fits(
     return True
 
 
+def note_gap_with_value(
+    parsed: Parsed,
+    y: float,
+    c: float,
+    start: datetime | None,
+    now: datetime | None,
+) -> None:
+    """Count a slot without data (``c`` 0) that still names a value (``y`` 5),
+    as the raw answer has it: it stays a gap (rule 7) and shows in the
+    diagnostics (``answer_gap_with_value``). The usual placeholders (``y`` 0
+    or 1), a negative ``y`` and a slot that starts after ``now`` (a slot
+    still to come) are not counted."""
+    if c != 0 or y in (0.0, 1.0) or y < 0:
+        return
+    if now is not None and start is not None and start > now:
+        return
+    parsed.issues["gap_with_value"] += 1
+
+
 def slot_hours(rate: Rate, day: date, zone: tzinfo) -> int:
     """The hours of a slot: 1 for an hour, the hours of the day (23 to 25)
     and of every day of a month."""
@@ -230,6 +250,7 @@ def _hour_group(
     zone: tzinfo,
     parsed: Parsed,
     quantity: Quantity,
+    now: datetime | None = None,
 ) -> None:
     start, end = group.start, group.end
     count = len(group.samples)
@@ -277,6 +298,12 @@ def _hour_group(
         if y is None or c is None or c < 0:
             parsed.issues["invalid_value"] += 1
             continue
+        begin = (
+            datetime.fromtimestamp(hour, UTC)
+            if hour is not None
+            else local_midnight(day, zone)
+        )
+        note_gap_with_value(parsed, y, c, begin, now)
         if not count_fits(quantity, Rate.HOUR, c, day, zone):
             parsed.issues["count_form"] += 1
             continue
@@ -299,6 +326,7 @@ def _calendar_group(
     parsed: Parsed,
     quantity: Quantity,
     zone: tzinfo,
+    now: datetime | None = None,
 ) -> None:
     rate = Rate.DAY if group.sample_rate == "P1D" else Rate.MONTH
     first, last = group.start.date(), group.end.date()
@@ -317,27 +345,37 @@ def _calendar_group(
         if y is None or c is None or c < 0:
             parsed.issues["invalid_value"] += 1
             continue
+        note_gap_with_value(parsed, y, c, local_midnight(day, zone), now)
         if not count_fits(quantity, rate, c, day, zone):
             parsed.issues["count_form"] += 1
             continue
         parsed.samples.append(Sample(rate, day, None, y * factor, c))
 
 
-def parse_local(recording: Recording, series: Series, zone: tzinfo) -> Parsed | None:
-    """The samples of a decoded local answer; None for an unknown unit."""
+def parse_local(
+    recording: Recording,
+    series: Series,
+    zone: tzinfo,
+    now: datetime | None = None,
+) -> Parsed | None:
+    """The samples of a decoded local answer; None for an unknown unit.
+    ``now``: when it was read (slots still to come, ``note_gap_with_value``)."""
     factor = series_unit_factor(series, recording.unit)
     if factor is None:
         return None
     parsed = Parsed()
+    if unit_assumed(series, recording.unit):
+        # An energy recording without a unit: taken as kWh.
+        parsed.issues["unit_assumed_kwh"] += 1
     # A group whose end lies before its start was left out when decoding.
     if reversed_groups := recording.issues.count(DataIssue.REVERSED_GROUP):
         parsed.issues["reversed_group"] += reversed_groups
     newest: datetime | None = None
     for group in recording.groups:
         if group.sample_rate == "PT1H":
-            _hour_group(group, factor, zone, parsed, series.quantity)
+            _hour_group(group, factor, zone, parsed, series.quantity, now)
         elif group.sample_rate in ("P1D", "P1M"):
-            _calendar_group(group, factor, parsed, series.quantity, zone)
+            _calendar_group(group, factor, parsed, series.quantity, zone, now)
         else:
             parsed.issues["unknown_rate"] += 1
             continue
@@ -382,19 +420,27 @@ def parse_cloud(
     if not isinstance(rows, list) or not valid_interval(interval):
         return None
     unit = payload.get("unitOfMeasure")
-    factor = series_unit_factor(
-        series, unit if isinstance(unit, str) else None, icom=icom
-    )
+    if unit is not None and not isinstance(unit, str):
+        return None  # a unit that is no text: unknown
+    factor = series_unit_factor(series, unit, icom=icom)
     if factor is None:
         return None
     values: list[tuple[float, float] | None] = []
+    parsed = Parsed()
+    if unit_assumed(series, unit):
+        # An energy recording without a unit: taken as kWh.
+        parsed.issues["unit_assumed_kwh"] += 1
+    # The raw sums (before the unit's factor), for ``note_gap_with_value``.
+    raw: list[float] = []
     for row in rows:
         y = _number(row.get("y")) if isinstance(row, dict) else None
         c = _number(row.get("c")) if isinstance(row, dict) else None
-        values.append(
-            (y * factor, c) if y is not None and c is not None and c >= 0 else None
-        )
-    parsed = Parsed()
+        if y is not None and c is not None and c >= 0:
+            values.append((y * factor, c))
+            raw.append(y)
+        else:
+            values.append(None)
+            raw.append(0.0)
     if _DAY_INTERVAL.fullmatch(interval):
         day = date.fromisoformat(interval)
         hours = day_hours(day, zone)
@@ -408,6 +454,7 @@ def parse_cloud(
                 parsed.issues["invalid_value"] += 1
                 continue
             begin = start + timedelta(hours=index) if placeable else None
+            note_gap_with_value(parsed, raw[index], item[1], begin or start, now)
             item = mean_form(
                 series, Rate.HOUR, *item, day, zone, start=begin, now=now, icom=icom
             )
@@ -429,6 +476,13 @@ def parse_cloud(
                 parsed.issues["invalid_value"] += 1
                 continue
             sample_day = first + timedelta(days=index)
+            note_gap_with_value(
+                parsed,
+                raw[index],
+                item[1],
+                local_midnight(sample_day, zone).astimezone(UTC),
+                now,
+            )
             item = mean_form(
                 series,
                 Rate.DAY,
@@ -453,6 +507,9 @@ def parse_cloud(
             parsed.issues["invalid_value"] += 1
             continue
         month = add_months(first, index)
+        note_gap_with_value(
+            parsed, raw[index], item[1], local_midnight(month, zone).astimezone(UTC), now
+        )
         item = mean_form(
             series,
             Rate.MONTH,

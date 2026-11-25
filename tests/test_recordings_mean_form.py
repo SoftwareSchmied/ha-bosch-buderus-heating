@@ -202,8 +202,10 @@ def test_every_other_series_reads_exactly_as_before(interval: str) -> None:
         ("mwh", None),
         ("W", None),
         ("unit", None),
-        ("", None),
-        (None, None),
+        # P15.9: an energy answer without a unit is taken as kWh.
+        ("", 1.0),
+        ("  ", 1.0),
+        (None, 1.0),
     ],
 )
 def test_the_energy_units_of_every_series(
