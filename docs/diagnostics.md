@@ -1462,7 +1462,8 @@ These fields are separate from the `plant` block:
   `limit` (48), `planned`, `over_limit`, `never_read`; per rule (`R1` to
   `R6`) in `rules` its `area`, the `evidence` (`outdoor_status_connected`,
   `tok83_id248`, `tok83_id16`, `tok17`, `tok48`, `tok81`,
-  `no_hot_water_circuit_listed`, `system_type_cascade:<N>`),
+  `no_hot_water_circuit_listed`, `system_type_cascade:<N>`, since 0.9.3
+  with more than six circuits also `capped_at:6`),
   `planned`, `found`, `results` (count per result class) and
   `over_limit`; `conflicts` (`outdoor_status_not_connected`: a hybrid hint
   that the outdoor status contradicts, nothing read); `stopped` (why the

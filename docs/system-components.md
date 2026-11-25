@@ -402,8 +402,10 @@ other path and at most 48 per discovery:
   the gateway does not list: the known values of that area;
 - no hot water circuit listed on a heating plant: the operation mode of
   `dhw1` and `dhw2`, and the circuit that answers;
-- the system type `heatpump_cascade` with 2 to 6 refrigerant circuits: the
-  heat pumps `hs1` to `hsN` the gateway does not list.
+- the system type `heatpump_cascade` with 2 or more refrigerant circuits:
+  the heat pumps `hs1` to `hsN` the gateway does not list, since 0.9.3 at
+  most up to `hs6` (a larger cascade reads its first six; the heat pumps
+  the gateway lists are read as before, whatever their number).
 
 Only places and roles with a basis other than `name` count; a component
 known by its name only, a remote control (places 56 to 59) and a mixing
@@ -719,8 +721,11 @@ Bereichs, nach allen anderen Pfaden und höchstens 48 je Discovery:
   Bereich das Gateway nicht listet: die bekannten Werte dieses Bereichs;
 - kein Warmwasserkreis gelistet bei einer Heizungsanlage: die Betriebsart
   von `dhw1` und `dhw2` und der Kreis, der antwortet;
-- der Systemtyp `heatpump_cascade` mit 2 bis 6 Kältekreisen: die
-  Wärmepumpen `hs1` bis `hsN`, die das Gateway nicht listet.
+- der Systemtyp `heatpump_cascade` mit 2 oder mehr Kältekreisen: die
+  Wärmepumpen `hs1` bis `hsN`, die das Gateway nicht listet, seit 0.9.3
+  höchstens bis `hs6` (eine größere Kaskade liest ihre ersten sechs; die
+  vom Gateway gelisteten Wärmepumpen werden wie bisher gelesen, gleich wie
+  viele).
 
 Es zählen nur Plätze und Rollen mit einer anderen Basis als `name`; eine
 nur namentlich bekannte Komponente, eine Fernbedienung (Plätze 56 bis 59)

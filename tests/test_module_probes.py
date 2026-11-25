@@ -364,7 +364,8 @@ def test_r6_reads_the_unlisted_heat_pumps_of_a_cascade() -> None:
     ("system_type", "circuits"),
     [
         ("heatpump_cascade", 1),
-        ("heatpump_cascade", 7),
+        ("heatpump_cascade", 0),
+        ("heatpump_cascade", None),
         ("heatpump_cascade", "two"),
         # A superscript three and an Arabic-Indic three: no ASCII digit.
         ("heatpump_cascade", chr(0xB3)),
@@ -372,13 +373,68 @@ def test_r6_reads_the_unlisted_heat_pumps_of_a_cascade() -> None:
         ("heatpump_single", 3),
     ],
 )
-def test_r6_needs_a_cascade_of_two_to_six(system_type: str, circuits: object) -> None:
+def test_r6_needs_a_cascade_of_two_or_more(system_type: str, circuits: object) -> None:
     run = probes(
         *HEATING,
         value("/system/type", system_type),
         value("/heatSources/numberOfRefrigerantCircuitsInstalled", circuits),
     )
     assert planned(run) == {}
+
+
+# A cascade with nothing listed below the heat sources.
+CASCADE_UNLISTED = (
+    container("/heatingCircuits", "hc1"),
+    container("/dhwCircuits", "dhw1"),
+    container("/heatSources"),
+    value("/system/type", "heatpump_cascade"),
+)
+
+
+@pytest.mark.parametrize(
+    ("circuits", "listed", "read", "evidence"),
+    [
+        # More than six heat pumps: the first six, like the app.
+        (8, (), range(1, 7), ["system_type_cascade:8", "capped_at:6"]),
+        (7, (), range(1, 7), ["system_type_cascade:7", "capped_at:6"]),
+        (12, (), range(1, 7), ["system_type_cascade:12", "capped_at:6"]),
+        (
+            8,
+            ("hs1", "hs2", "hs3"),
+            range(4, 7),
+            ["system_type_cascade:8", "capped_at:6"],
+        ),
+        # Six or fewer: as before.
+        (6, (), range(1, 7), ["system_type_cascade:6"]),
+        (2, (), range(1, 3), ["system_type_cascade:2"]),
+    ],
+)
+def test_r6_reads_at_most_six_heat_pumps(
+    circuits: int, listed: tuple[str, ...], read: range, evidence: list[str]
+) -> None:
+    run = probes(
+        *CASCADE_UNLISTED[:2],
+        container("/heatSources", *listed),
+        CASCADE_UNLISTED[3],
+        value("/heatSources/numberOfRefrigerantCircuitsInstalled", circuits),
+    )
+    planned_paths = planned(run)
+    assert planned_paths == {
+        f"/heatSources/hs{index}/{leaf}": "R6"
+        for index in read
+        for leaf in CASCADE_LEAVES
+    }
+    assert len(planned_paths) <= MAX_MODULE_PROBES
+    assert not run.over_limit
+    assert run.snapshot(lambda _path: "ok")["rules"]["R6"]["evidence"] == evidence  # type: ignore[index]
+
+
+def test_r6_eight_heat_pumps_plan_24_paths() -> None:
+    run = probes(
+        *CASCADE_UNLISTED,
+        value("/heatSources/numberOfRefrigerantCircuitsInstalled", 8),
+    )
+    assert len(planned(run)) == 24
 
 
 # ------------------------------------------------------------------ limits
