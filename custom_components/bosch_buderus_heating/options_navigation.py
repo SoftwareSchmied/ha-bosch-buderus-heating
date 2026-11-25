@@ -99,7 +99,9 @@ NEXT_STEPS: Final = frozenset(
         "switch_program_week_aircon",
         "switch_program_week_aircon_inactive",
         "switch_program_week_dhw",
+        "switch_program_week_dhw_inactive",
         "switch_program_week_inactive",
+        "switch_program_week_read_only",
         "switch_program_week_rrc_dhw",
         "switch_programs",
     }
