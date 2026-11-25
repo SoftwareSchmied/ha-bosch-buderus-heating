@@ -1491,6 +1491,10 @@
       "title": "Die Heizungsanlage wurde nicht erkannt",
       "description": "Das Gateway meldet, dass es keine Heizungsanlage erkannt hat: Es sucht noch, oder es ist kein Bus angeschlossen. Bis dahin können Werte und Bedienelemente fehlen. Prüfe die Verbindung zwischen Gateway und Heizungsanlage. Die Integration liest den Status bei jeder regulären Abfrage neu und entfernt diesen Hinweis von selbst, sobald eine Heizungsanlage erkannt ist."
     },
+    "room_controller_not_supported": {
+      "title": "Die Cloud meldet diesen Raumregler als nicht unterstützt",
+      "description": "Die Cloud beantwortet den Produkttyp dieses Raumreglers mit „Bad Request“ (HTTP 400), während seine übrigen Daten ankommen. Ein solches Gerät meldet die Cloud als nicht unterstützt, deshalb zeigt die Integration es womöglich nur teilweise. Prüfe in der App, ob der Raumregler dort angezeigt und unterstützt wird. Der Hinweis verschwindet von selbst, sobald die Cloud den Produkttyp meldet, oder beim Neuladen der Integration."
+    },
     "setup_unfinished": {
       "title": "Einrichtung nicht abgeschlossen",
       "description": "Der Eintrag „{title}“ hat noch keinen Zugang. Wähle bei ihm **Konfigurieren** und dann „Lokalen Zugang einrichten“ (oder verbinde einen Cloud-Zugang)."

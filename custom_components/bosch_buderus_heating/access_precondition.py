@@ -27,8 +27,14 @@ _DATA_KEY = "bosch_buderus_heating_gateway_access"
 ISSUE_TRANSLATION_KEY = "gateway_precondition"
 # P01.8: the repair notice of a changed device password (HTTP 423).
 PASSWORD_CHANGED_TRANSLATION_KEY = "gateway_password_changed"
+# The notices an unloaded entry ends (P01.9: also the room controller the
+# cloud reports as not supported).
 ISSUE_TRANSLATION_KEYS = frozenset(
-    {ISSUE_TRANSLATION_KEY, PASSWORD_CHANGED_TRANSLATION_KEY}
+    {
+        ISSUE_TRANSLATION_KEY,
+        PASSWORD_CHANGED_TRANSLATION_KEY,
+        "room_controller_not_supported",
+    }
 )
 PRECONDITION_STATUS = 428
 PASSWORD_CHANGED_STATUS = 423
@@ -102,6 +108,7 @@ class GatewayAccess:
         "gateway_password_set",
         "item_errors",
         "precondition",
+        "product_type_status",
         "user_password_set",
     )
 
@@ -110,6 +117,9 @@ class GatewayAccess:
         self.item_errors = ItemErrorLog()
         self.user_password_set: bool | None = None
         self.gateway_password_set: bool | None = None
+        # P01.9: the last status of a room controller's product type that was
+        # no answer with data (400: reported as not supported).
+        self.product_type_status: int | None = None
 
     def note_gateway(self, gateway: Gateway) -> None:
         """Keep what the gateway list says about the passwords (flags only)."""
@@ -126,6 +136,7 @@ class GatewayAccess:
             or self.item_errors.counts
             or self.user_password_set is not None
             or self.gateway_password_set is not None
+            or self.product_type_status is not None
         )
 
     def diagnostics(self, now: float) -> dict[str, object]:
@@ -137,6 +148,11 @@ class GatewayAccess:
                 "user_password_set": self.user_password_set,
                 "gateway_password_set": self.gateway_password_set,
             },
+            **(
+                {"product_type_status": self.product_type_status}
+                if self.product_type_status is not None
+                else {}
+            ),
         }
 
 

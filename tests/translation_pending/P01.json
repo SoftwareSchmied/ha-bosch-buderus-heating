@@ -3,7 +3,9 @@
   "keys": [
     "issues.gateway_precondition.description",
     "issues.gateway_password_changed.title",
-    "issues.gateway_password_changed.description"
+    "issues.gateway_password_changed.description",
+    "issues.room_controller_not_supported.title",
+    "issues.room_controller_not_supported.description"
   ],
   "texts": [
     "Warning, class unknown (code {code})",

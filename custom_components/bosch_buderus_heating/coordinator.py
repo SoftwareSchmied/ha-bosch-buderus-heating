@@ -142,6 +142,17 @@ from .program_names import ProgramNameService, is_name_path, name_shows
 from .refresh_outage import RefreshOutageLog
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
+from .room_controller_support import (
+    ISSUE_PREFIX as ROOM_CONTROLLER_ISSUE_PREFIX,
+)
+from .room_controller_support import (
+    ISSUE_TRANSLATION_KEY as ROOM_CONTROLLER_ISSUE_KEY,
+)
+from .room_controller_support import (
+    discovery_answer,
+    not_supported,
+    product_type_answer,
+)
 from .rrc import (
     DEVICE_LIST,
     PROGRAM_LIST,
@@ -3700,6 +3711,7 @@ class BoschBuderusDataUpdateCoordinator(
                     last_error_category="poll_deferred",
                 )
         self.faults.record_results(cycle_results)
+        self._note_product_type(*product_type_answer(cycle_results))
         self.faults.record_deferred_paths(self._deferred_poll_paths)
         successful_fault_resources = {
             result.path: result.resource
@@ -3959,6 +3971,9 @@ class BoschBuderusDataUpdateCoordinator(
             self.last_failed_refresh.cycle_failure("unknown")
             raise UpdateFailed("The cloud discovery returned no resources")
         self._clear_precondition()
+        self._note_product_type(
+            *discovery_answer(self.discovery_diagnostics.paths, bool(resources))
+        )
 
         successful_resources = dict(resources)
         candidates = tuple(
@@ -4956,6 +4971,43 @@ class BoschBuderusDataUpdateCoordinator(
             pause / 60,
             precondition.failures,
         )
+
+    def _note_product_type(self, status: int | None, answered: bool) -> None:
+        """P01.9: the cloud reports a room controller as not supported.
+
+        HTTP 400 on its product type while other paths of the gateway answer
+        raises a repair notice; an answer of the product type ends it. A 400
+        without any other answer stays the original error.
+        """
+        if status is None:
+            return
+        issue_id = repair_id(
+            ROOM_CONTROLLER_ISSUE_PREFIX,
+            self._config_entry,
+            self.connection_id or "",
+            self.gateway.gateway_id,
+        )
+        access = self.gateway_access
+        if not_supported(status, answered, bool(self.rrc_evidence())):
+            if access.product_type_status != status:
+                _LOGGER.warning(
+                    "The cloud answers the product type of this room controller "
+                    "with HTTP 400 while its other data arrive: it reports the "
+                    "device as not supported"
+                )
+            access.product_type_status = status
+            ir.async_create_issue(
+                self.hass,
+                DOMAIN,
+                issue_id,
+                data=repair_data(self._config_entry, self.connection_id or ""),
+                is_fixable=False,
+                severity=ir.IssueSeverity.WARNING,
+                translation_key=ROOM_CONTROLLER_ISSUE_KEY,
+            )
+        elif status == 200:
+            access.product_type_status = None
+            ir.async_delete_issue(self.hass, DOMAIN, issue_id)
 
     def _configured_brand(self) -> object:
         """The brand the cloud access was set up with, or None (P01.8)."""

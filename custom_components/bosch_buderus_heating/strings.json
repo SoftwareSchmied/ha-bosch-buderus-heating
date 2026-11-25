@@ -1491,6 +1491,10 @@
       "title": "The heating system was not detected",
       "description": "The gateway reports that it has not detected a heating system: it is still searching for one, or no bus is connected. Values and controls may be missing until then. Check the connection between the gateway and the heating system. The integration reads the status again with every regular update and removes this notice by itself once a heating system is detected."
     },
+    "room_controller_not_supported": {
+      "title": "The cloud reports this room controller as not supported",
+      "description": "The cloud answers the product type of this room controller with \"bad request\" (HTTP 400) while its other data arrive. The cloud reports such a device as not supported, so the integration may show only part of it. Check in the app whether the room controller is shown and supported there. The notice disappears by itself as soon as the cloud reports the product type, or when the integration is reloaded."
+    },
     "setup_unfinished": {
       "title": "Setup not finished",
       "description": "The entry \"{title}\" has no access yet. Select **Configure** on it and then \"Set up local access\" (or connect a cloud access)."
