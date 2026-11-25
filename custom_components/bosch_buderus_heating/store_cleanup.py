@@ -34,6 +34,8 @@ _ENTRY_FAMILIES = (
     (f"{DOMAIN}.module_fingerprints.", ""),
     (f"{DOMAIN}.gateway_exchange.", ""),
     (f"{DOMAIN}.auth_history.", r"(?:\.[^.]+)?"),
+    # P18.3: the daily energy import of the additional cloud devices.
+    (f"{DOMAIN}.bacon_history.", ""),
 )
 _LOCAL_SCHEDULE = re.compile(rf"{re.escape(DOMAIN)}\.local_schedule\.[0-9a-f]{{64}}")
 
@@ -95,6 +97,7 @@ async def async_remove_entry_stores(
     from homeassistant.helpers.storage import Store
 
     from .auth_diagnostics import STORAGE_VERSION, _cloud_connection_ids, _storage_key
+    from .bacon.history import async_remove_history_store
     from .derived_store import derived_store
     from .estimated_energy import estimated_energy_store
     from .faults import async_remove_fault_store
@@ -120,6 +123,8 @@ async def async_remove_entry_stores(
         ).async_remove()
     if (scopes := local_schedule_scopes(entry.entry_id, entry.data)) is not None:
         await async_remove_local_schedules(hass, scopes)
+    # P18.3: the daily energy import of the additional cloud devices.
+    await async_remove_history_store(hass, entry.entry_id)
     others = {
         gateway_id
         for other in hass.config_entries.async_entries(DOMAIN)

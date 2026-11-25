@@ -21,7 +21,13 @@
     "entity.sensor.bacon_softener_regeneration_phase.state.rinse",
     "entity.sensor.bacon_softener_regeneration_phase.state.end",
     "entity.binary_sensor.bacon_softener_holiday.name",
-    "entity.binary_sensor.bacon_softener_low_salt.name"
+    "entity.binary_sensor.bacon_softener_low_salt.name",
+    "entity.sensor.name_part_bacon_history_rac_electricity_heating.name",
+    "entity.sensor.name_part_bacon_history_rac_electricity_cooling.name",
+    "entity.sensor.name_part_bacon_history_rac_electricity_dry.name",
+    "entity.sensor.name_part_bacon_history_rac_electricity_fan.name",
+    "entity.sensor.name_part_bacon_history_hpwh_electricity.name",
+    "entity.sensor.name_part_bacon_history_dhw_energy.name"
   ],
   "texts": []
 }

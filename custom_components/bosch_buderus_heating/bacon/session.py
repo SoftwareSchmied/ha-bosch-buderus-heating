@@ -16,7 +16,7 @@ from uuid import uuid4
 import aiomqtt
 
 from ..cloud_hold import GRACE_MAX_SECONDS, CloudHold
-from . import availability_report, dhw, dry, purifier, rac, softener
+from . import availability_report, dhw, dry, history, purifier, rac, softener
 from .client import BaconClient
 from .live_report import DISABLING, LiveReport
 from .models import (
@@ -1030,6 +1030,8 @@ class BaconAccount:
                 }
                 for name in softener.FAMILIES
             },
+            # P18.3: where the daily energy imports stand, per family.
+            "bacon_history": history.diagnostics(self.client),
         }
 
 
