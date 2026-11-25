@@ -33,7 +33,12 @@
     "options.step.switch_program_mode_confirm.data.confirm",
     "options.error.switch_program_mode_not_confirmed",
     "options.error.switch_program_mode_confirm_required",
-    "selector.switch_program_list.options.program_mode"
+    "selector.switch_program_list.options.program_mode",
+    "options.step.switch_program_week_dhw_inactive.title",
+    "options.step.switch_program_week_dhw_inactive.description",
+    "options.step.switch_program_week_dhw_inactive.data.action",
+    "options.step.switch_program_week_dhw_inactive.data.day",
+    "options.step.switch_program_week_dhw_inactive.data.week_view"
   ],
   "texts": []
 }

@@ -347,7 +347,7 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/heatingCircuits/[^/]+/(?:switchPrograms|temperatureLevels)$",
         r"^/heatingCircuits/[^/]+/switchPrograms/(?:[^/]+|name[^/]+)$",
         r"^/heatingCircuits/[^/]+/temperatureLevels/[^/]+$",
-        r"^/dhwCircuits/[^/]+/(?:charge|chargeDuration|name|reduceTempOnAlarm|singleChargeSetpoint)$",
+        r"^/dhwCircuits/[^/]+/(?:activeSwitchProgram|charge|chargeDuration|name|reduceTempOnAlarm|singleChargeSetpoint)$",
         r"^/dhwCircuits/[^/]+/temperatureLevels$",
         r"^/dhwCircuits/[^/]+/temperatureLevels/[^/]+$",
         r"^/heatSources/[^/]+/(?:heatPumpType|numberOfStarts|supplyFlowCondenserTemp|type|workingTime)$",

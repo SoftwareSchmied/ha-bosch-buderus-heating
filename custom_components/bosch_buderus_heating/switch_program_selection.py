@@ -1,6 +1,8 @@
 """Z1: selecting the active weekly program (A or B) of an EMS/iCom circuit.
 
-``/heatingCircuits/hcN/activeSwitchProgram`` is offered as a selection with
+``/heatingCircuits/hcN/activeSwitchProgram`` (and, P06.7, the hot water
+circuit's ``/dhwCircuits/dhwN/activeSwitchProgram`` where the gateway
+reports it) is offered as a selection with
 every value the gateway allows (``allowedValues``), the current one among
 them, and at least two of them. The programs ``A`` and ``B`` are offered
 only when every allowed one of them has been read as a program (type
@@ -24,7 +26,9 @@ from typing import Final
 from .pointt.models import JsonScalar, Resource
 from .write_policies import EnumWritePolicy
 
-ACTIVE_PATTERN: Final = r"^/heatingCircuits/hc[1-9][0-9]?/activeSwitchProgram$"
+ACTIVE_PATTERN: Final = (
+    r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)[1-9][0-9]?/activeSwitchProgram$"
+)
 PROGRAMS: Final = ("A", "B")
 # The refusal token (and error text) of a program that cannot be read.
 PROGRAM_NOT_READABLE: Final = "switch_program_not_readable"
@@ -39,8 +43,17 @@ def program_path(path: str, program: str) -> str:
     return f"{path.removesuffix('/activeSwitchProgram')}/switchPrograms/{program}"
 
 
-def name_path(path: str, program: str) -> str:
+def name_path(path: str, program: str) -> str | None:
+    """The name of a heating circuit's program; a hot water circuit's
+    programs have no names (P06.7)."""
+    if not path.startswith("/heatingCircuits/"):
+        return None
     return f"{path.removesuffix('/activeSwitchProgram')}/switchPrograms/name{program}"
+
+
+def is_dhw_selection(path: str) -> bool:
+    """P06.7: the selection of a hot water circuit (disabled by default)."""
+    return path.startswith("/dhwCircuits/")
 
 
 def program_readable(

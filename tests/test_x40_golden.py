@@ -604,6 +604,22 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "A circuit on single room control with listed zones is only shown.",
     ),
+    # P06.7: an iCom gateway reads the active program of each hot water
+    # circuit once, also where the circuit does not list it (these fixtures
+    # answer 404: no new entity). K30/K40 gateways do not ask.
+    GoldenException(
+        "P06.7",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_readings",
+            }
+        ),
+        (Allow("requests", r"/dhwCircuits/dhw[12]/activeSwitchProgram"),),
+        "iCom reads the active hot water program of each circuit once.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
