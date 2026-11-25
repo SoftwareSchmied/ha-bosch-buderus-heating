@@ -27,15 +27,18 @@ Reads (``async_run``):
 - The cloud only without a working local access and only for the nine
   energy paths (and, on a hybrid system, the heat pump's own six; locally
   they are read first, from the cloud only where the local access does not
-  answer them), throttled for the many installations without a local
-  access: yesterday until it is final (then at most every
-  ``CLOUD_REREAD``) for the series something needs, today only for the
-  current month and year or the import, and ``CLOUD_BACKFILL`` older days,
-  months and years per hourly run (none in the start run, none after a
-  rate limit until the next day) until the history is complete; at most
-  ``CLOUD_BUDGET`` reads per run. A path whose read fails is left out for
-  ``CLOUD_FAIL_PAUSE`` while the others answer; a rate limit, a pause or no
-  connection ends the run.
+  answer them), the cloud-only series of the plant (``gating``) and the
+  further series of the local catalogue the plant shows
+  (``gating.extra_cloud_keys``: burner, boiler electricity, cooling, pool,
+  solar, ventilation, temperatures; energy before temperatures), throttled
+  for the many installations without a local access: yesterday until it
+  is final (then at most every ``CLOUD_REREAD``) for the series something
+  needs, today only for the current month and year or the import, and
+  ``CLOUD_BACKFILL`` older days, months and years per hourly run (none in
+  the start run, none after a rate limit until the next day) until the
+  history is complete; at most ``CLOUD_BUDGET`` reads per run. A path
+  whose read fails is left out for ``CLOUD_FAIL_PAUSE`` while the others
+  answer; a rate limit, a pause or no connection ends the run.
 - Nothing is read while no entity, no import and no other feature needs the
   recordings.
 
