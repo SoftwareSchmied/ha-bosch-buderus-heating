@@ -51,6 +51,7 @@ from . import (
     rrc,
     rrc_climate,
     rrc_contract_zone,
+    rrc_contracts,
     rrc_platforms,
     switch_program_sensor,
 )
@@ -180,6 +181,7 @@ from .unit_contracts import (
     ENERGY_UNITS,
     POWER_UNITS,
     TEMPERATURE_UNITS,
+    canonical_unit,
     implied_unit,
 )
 from .update_gate import untouched
@@ -1345,6 +1347,19 @@ def build_sensor_descriptions(
     return tuple(descriptions)
 
 
+def _rrc_unit_fits(
+    coordinator: BoschBuderusDataUpdateCoordinator, resource: Resource
+) -> bool:
+    """Whether a reading is in a unit an RRC contract shows it in; True for
+    a path without such units and on every other gateway."""
+    units = rrc_contracts.units(resource.path)
+    if not units or not context_of(coordinator).rrc_plant:
+        return True
+    return canonical_unit(resource.metadata.unit) in {
+        canonical_unit(unit) for unit in units
+    }
+
+
 def _with_icom_units(resources: Mapping[str, Resource]) -> dict[str, Resource]:
     """S-10: the resources with the unit an iCom gateway implies."""
     found: dict[str, Resource] = {}
@@ -1979,6 +1994,8 @@ class BoschBuderusSensor(
             return ", ".join(labels) if labels else None
         if description.value_kind == "system_info":
             return _system_info_summary(resource)
+        if not _rrc_unit_fits(self.coordinator, resource):
+            return None  # L-26, L-31: never shown in another unit
         if description.value_kind == "nested" and description.value_key is not None:
             value = (
                 _energy_values(resource).get(description.value_key)

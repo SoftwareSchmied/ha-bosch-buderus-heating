@@ -1295,3 +1295,113 @@ async def test_disinfection_time_in_five_minute_steps(hass: HomeAssistant) -> No
         assert cloud.written("PUT") == [("PUT", TIME, 365)]
     finally:
         await _teardown(hass, entry, stack)
+
+
+# ------------------------------------- L-50: hot water at the appliance (P05.7)
+APPLIANCE_STATE = ("sensor", _uid(MODE, "appliance_state"))
+
+
+def test_the_parser_keeps_a_short_info_text_of_a_mode() -> None:
+    def mode(**extra: Any) -> Resource:
+        return item(id=MODE, type="stringValue", value="high", **extra)
+
+    assert mode(infoText="off").info_text == "off"
+    assert mode(infoText=" eco ").info_text == "eco"
+    assert mode(infoText="x" * 16).info_text == "x" * 16
+    # A sentence, another type or another path: dropped.
+    assert mode(infoText="x" * 17).info_text is None
+    assert mode(infoText=3).info_text is None
+    assert mode(infoText="").info_text is None
+    assert mode().info_text is None
+    assert "infoText" in mode(infoText="off").unknown_fields
+    other = item(id=HIGH, type="floatValue", value=55, infoText="off")
+    assert other.info_text is None
+    assert mode(infoText="off").value == "high"
+
+
+@pytest.mark.parametrize(
+    ("text", "state"),
+    [
+        ("off", "off"),
+        ("eco", "eco"),
+        ("intelli", "intelli"),
+        ("COMFORT", "comfort"),
+        ("abc", "unknown"),
+    ],
+)
+def test_the_appliance_states(text: str, state: str) -> None:
+    from custom_components.bosch_buderus_heating.rrc_service_values import (
+        appliance_hot_water_state,
+    )
+
+    resource = item(id=MODE, type="stringValue", value="high", infoText=text)
+    assert appliance_hot_water_state(resource) == state
+    assert appliance_hot_water_state(replace(resource, info_text=None)) is None
+
+
+async def test_the_appliance_state_follows_the_mode_reading(
+    hass: HomeAssistant,
+) -> None:
+    """Case 1 to 3 through the setup: a disabled diagnostic sensor and the
+    attribute of the water heater; the mode itself stays as reported."""
+    resources = tree()
+    resources[MODE] = replace(resources[MODE], info_text="off")
+    cloud = RrcCloud(resources)
+    clock = Clock()
+    entry, coordinator, _sleeps, stack = await _setup(
+        hass, cloud, clock, enable=(APPLIANCE_STATE,)
+    )
+    try:
+        registry = er.async_get(hass)
+        entity_id = _entity_id(hass, *APPLIANCE_STATE)
+        assert entity_id is not None
+        registered = registry.async_get(entity_id)
+        assert registered.translation_key == "rrc_appliance_hot_water_state"
+        assert registered.entity_category is not None
+        assert hass.states.get(entity_id).state == "off"
+        heater_id = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+        heater = hass.states.get(heater_id)
+        assert heater.attributes["appliance_hot_water_state"] == "off"
+        mode = heater.state
+        assert mode == resources[MODE].value
+
+        # Another text in the regular cycle: unknown, the mode unchanged.
+        cloud.tree[MODE] = replace(cloud.tree[MODE], info_text="abc")
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "unknown"
+        heater = hass.states.get(heater_id)
+        assert heater.attributes["appliance_hot_water_state"] == "unknown"
+        assert heater.state == mode
+        # No text any more: no attribute and no value.
+        cloud.tree[MODE] = replace(cloud.tree[MODE], info_text=None)
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "unknown"
+        assert "appliance_hot_water_state" not in (
+            hass.states.get(heater_id).attributes
+        )
+        # The text again: shown again.
+        cloud.tree[MODE] = replace(cloud.tree[MODE], info_text="eco")
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(entity_id).state == "eco"
+        assert cloud.writes == []
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_without_info_text_there_is_no_appliance_state(
+    hass: HomeAssistant,
+) -> None:
+    """Case 2: the sensor is created only once the controller reported one."""
+    entry, _coordinator, _sleeps, stack = await _setup(hass, RrcCloud(tree()), Clock())
+    try:
+        assert _entity_id(hass, *APPLIANCE_STATE) is None
+        heater_id = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+        assert "appliance_hot_water_state" not in hass.states.get(heater_id).attributes
+    finally:
+        await _teardown(hass, entry, stack)

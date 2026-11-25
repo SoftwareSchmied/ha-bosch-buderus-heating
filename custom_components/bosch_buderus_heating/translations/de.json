@@ -3416,6 +3416,16 @@
       "rrc_hot_water_system": {
         "name": "Warmwassersystem"
       },
+      "rrc_appliance_hot_water_state": {
+        "name": "Warmwasser am Gerät",
+        "state": {
+          "off": "Aus",
+          "eco": "ECO",
+          "intelli": "Intelligent",
+          "comfort": "Komfort",
+          "unknown": "Unbekannt"
+        }
+      },
       "rrc_thermal_disinfection_result": {
         "name": "Ergebnis der thermischen Desinfektion"
       },
@@ -3435,6 +3445,15 @@
           "cooling": "Kühlen",
           "idle": "Ruhezustand"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Leistungsanforderung"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Vorlauf-Sollwert"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Auslegungs-Außentemperatur"
       },
       "rrc_display_code": {
         "name": "Anzeigecode"
@@ -3462,6 +3481,51 @@
       },
       "rrc_update_state": {
         "name": "Stand der Firmware-Aktualisierung"
+      },
+      "rrc_appliance_connection": {
+        "name": "Anbindung des Wärmeerzeugers",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "Ein/Aus",
+          "hiu": "Wärmeübergabestation"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Gerät",
+            "state": {
+              "no_appliance": "Kein Gerät",
+              "heat_pump": "Wärmepumpe",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "Ein/Aus",
+              "hiu": "Wärmeübergabestation"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Busverbindung",
+        "state": {
+          "wired": "Kabel",
+          "wireless": "Funk",
+          "none": "Keine"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Verdichterstatus (Hybrid)",
+        "state": {
+          "low_outd_temp": "Außentemperatur zu niedrig",
+          "high_outd_temp": "Außentemperatur zu hoch",
+          "highest_permitted_temp": "Höchste zulässige Temperatur erreicht",
+          "heat_up": "Aufheizen",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Maximale Vorlauftemperatur (Hybrid)"
       },
       "name_part_rrc_room_temperature": {
         "name": "Raumtemperatur"
@@ -3867,6 +3931,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Hydraulischer Abgleich"
       },
+      "rrc_heat_source_connected": {
+        "name": "Wärmeerzeuger verbunden"
+      },
       "rrc_locking_error": {
         "name": "Verriegelnde Störung"
       },
@@ -3878,6 +3945,15 @@
       },
       "rrc_refill_needed": {
         "name": "Nachfüllen erforderlich"
+      },
+      "rrc_heating_active": {
+        "name": "Heizbetrieb"
+      },
+      "rrc_hot_water_active": {
+        "name": "Warmwasserbereitung"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Heizstab"
       },
       "primary_flow_below_range": {
         "name": "Primärdurchfluss unter Messbereich"

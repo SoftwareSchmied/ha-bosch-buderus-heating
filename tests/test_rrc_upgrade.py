@@ -105,3 +105,62 @@ async def test_alpha4_device_tree_is_neither_searched_nor_requested(
 
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_curated_circuit_readings_are_enabled_on_the_upgrade(
+    hass: HomeAssistant,
+) -> None:
+    """L-26, L-31 (P05.5): an entity the integration had registered disabled
+    (0.9.3-beta.6: a generic diagnostic one) is enabled once its reading is
+    enabled by default; one the user disabled stays disabled, the design
+    outdoor temperature stays disabled, and every entity ID stays."""
+    from homeassistant.helpers import entity_registry as er
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+    from tests.helpers.rrc_cloud import load_tree
+
+    entry = _entry(hass)
+    registry = er.async_get(hass)
+    old = {
+        "powerSetpoint": er.RegistryEntryDisabler.INTEGRATION,
+        "supplyTemperatureSetpoint": er.RegistryEntryDisabler.USER,
+        "minOutdoorTemp": er.RegistryEntryDisabler.INTEGRATION,
+    }
+    entity_ids = {}
+    for leaf, disabler in old.items():
+        item = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            f"gateway-one:heatingCircuits:hc1:{leaf}",
+            config_entry=entry,
+            suggested_object_id=f"former_{leaf.lower()}",
+            disabled_by=disabler,
+            entity_category=er.EntityCategory.DIAGNOSTIC,
+        )
+        entity_ids[leaf] = item.entity_id
+    tree = {**load_tree("rrc/ct200-shapes.json"), **load_tree("rrc/circuit.json")}
+    with cloud_patches(RrcCloud(tree), Clock()):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        try:
+            found = {
+                leaf: registry.async_get(entity_id)
+                for leaf, entity_id in entity_ids.items()
+            }
+            assert found["powerSetpoint"].disabled_by is None
+            assert found["supplyTemperatureSetpoint"].disabled_by is (
+                er.RegistryEntryDisabler.USER
+            )
+            assert found["minOutdoorTemp"].disabled_by is (
+                er.RegistryEntryDisabler.INTEGRATION
+            )
+            for leaf, entity_id in entity_ids.items():
+                assert (
+                    registry.async_get_entity_id(
+                        "sensor", DOMAIN, f"gateway-one:heatingCircuits:hc1:{leaf}"
+                    )
+                    == entity_id
+                )
+        finally:
+            await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()

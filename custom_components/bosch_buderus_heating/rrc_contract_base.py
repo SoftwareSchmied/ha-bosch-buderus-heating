@@ -78,3 +78,6 @@ class RrcContract:
     # Further (German, English) texts the package builds with ``localize``
     # from data rather than literals, for the translation checks.
     texts: tuple[tuple[str, str], ...] = ()
+    # Path pattern -> the units (canonical spellings) in which the generic
+    # sensor shows a value; in another unit it shows none (no conversion).
+    units: Mapping[str, frozenset[str]] = field(default_factory=_empty)

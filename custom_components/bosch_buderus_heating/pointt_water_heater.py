@@ -32,6 +32,7 @@ from .hot_water_type import (
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
+from .rrc_service_values import appliance_hot_water_state
 from .writes import (
     DHW_OPERATION_MODE_POLICY,
     EnumWritePolicy,
@@ -311,6 +312,16 @@ class PointTWaterHeater(
         # HA's base defaults would invent temperature-control bounds. This
         # entity has no direct target-temperature command or temperature step.
         return {"operation_list": self.operation_list} if self.operation_list else {}
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        """L-50: on a room controller, the hot water state the appliance
+        reports with the mode (off, eco, intelli, comfort or unknown); none
+        without such a report. Shown only: it locks no mode."""
+        if not context_of(self.coordinator).rrc_plant:
+            return None
+        state = appliance_hot_water_state(self._shown_mode)
+        return {"appliance_hot_water_state": state} if state is not None else None
 
     @property
     def device_info(self) -> DeviceInfo:

@@ -2200,6 +2200,21 @@
      "gateway-one"
     ]
    ],
+   "disabled_by": "integration",
+   "entity_category": "diagnostic",
+   "entity_id": "sensor.room_controller_heat_generator_connection",
+   "original_name": "Heat generator connection",
+   "platform": "sensor",
+   "translation_key": "rrc_appliance_connection",
+   "unique_id": "gateway-one:system:info:appliance_connection"
+  },
+  {
+   "device": [
+    [
+     "bosch_buderus_heating",
+     "gateway-one"
+    ]
+   ],
    "disabled_by": null,
    "entity_category": null,
    "entity_id": "sensor.room_controller_raum_1_room_temperature",
@@ -2583,6 +2598,7 @@
       "/pv",
       "/solarCircuits",
       "/system",
+      "/system/info",
       "/ventilation",
       "/zones"
      ],
@@ -2731,6 +2747,7 @@
       "/gateway/dataProcessing/status",
       "/gateway/leds/inactivityTimeout",
       "/gateway/productType",
+      "/gateway/ui/icons",
       "/zones/configuration"
      ],
      [
@@ -2744,7 +2761,7 @@
      ]
     ],
     "queries": {},
-    "read_count": 155,
+    "read_count": 157,
     "reads": {
      "/devices": 1,
      "/devices/device1/thermostat/childLock/enabled": 1,
@@ -2844,6 +2861,7 @@
      "/gateway/dataProcessing/status": 1,
      "/gateway/leds/inactivityTimeout": 1,
      "/gateway/productType": 7,
+     "/gateway/ui/icons": 1,
      "/heatSources": 1,
      "/heatingCircuits": 1,
      "/holidayMode/activated": 1,
@@ -2858,6 +2876,7 @@
      "/pv": 1,
      "/solarCircuits": 1,
      "/system": 1,
+     "/system/info": 1,
      "/ventilation": 1,
      "/zones": 1,
      "/zones/configuration": 1,

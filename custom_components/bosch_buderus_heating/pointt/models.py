@@ -146,6 +146,9 @@ class Resource:
     has_values: bool = False
     unknown_fields: frozenset[str] = frozenset()
     program_fields: dict[str, JsonValue] = field(default_factory=dict)
+    # L-50: the short state text an operation mode carries (``infoText``,
+    # for example "off" when hot water is switched off at the appliance).
+    info_text: str | None = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "metadata", shared_metadata(self.metadata))

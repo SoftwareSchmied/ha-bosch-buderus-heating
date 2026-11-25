@@ -91,3 +91,70 @@ async def test_other_gateways_read_no_contract_leaves(hass: HomeAssistant) -> No
     )
     seen = await _requested(hass, cloud, Gateway("gateway-one", device_type="k40"))
     assert not {path for path in seen if "/probe" in path}
+
+
+# ------------------------------------- P05: the service values (L-21 to L-34)
+SERVICE_LEAVES = (
+    "/heatSources/refillNeeded",
+    "/heatSources/enabled",
+    "/gateway/ui/icons",
+    "/system/interfaces/ems/connectionType",
+)
+
+
+async def test_the_service_leaves_are_read_on_a_controller_only(
+    hass: HomeAssistant,
+) -> None:
+    """Read once per discovery on a room controller, also when no container
+    names them; never on another gateway."""
+    cloud = RrcCloud(load_tree("rrc/ct200-shapes.json"))
+    seen = await _requested(hass, cloud, Gateway("gateway-one", device_type="rrc2"))
+    for path in SERVICE_LEAVES:
+        assert path in seen, path
+        assert cloud.requested(path) == 1, path
+    other = RrcCloud(
+        load_tree("captures/k40-cloud-2026-11-05.json"),
+        forbidden=set(),
+        missing_as_500=False,
+    )
+    seen = await _requested(hass, other, Gateway("gateway-one", device_type="k40"))
+    assert not set(SERVICE_LEAVES) & seen
+    assert (
+        not {
+            "/heatSources/hybrid/compressorStatus",
+            "/heatSources/hybrid/maxSupplyTemp",
+            "/heatSources/hybrid/smartGridMode",
+        }
+        & seen
+    )
+
+
+def _hybrid_tree() -> dict:
+    tree = load_tree("rrc/ct200-shapes.json")
+    tree["/heatSources/type"] = parse_resource(
+        {"id": "/heatSources/type", "type": "stringValue", "value": "Hybrid"}
+    )
+    return tree
+
+
+HYBRID = (
+    "/heatSources/hybrid/compressorStatus",
+    "/heatSources/hybrid/maxSupplyTemp",
+    "/heatSources/hybrid/smartGridMode",
+)
+
+
+@pytest.mark.parametrize("device_type", ["rrc2", None])
+async def test_the_hybrid_values_follow_the_type(
+    hass: HomeAssistant, device_type: str | None
+) -> None:
+    """The type adds them when it is read, with the controller known from
+    the start or recognised by its readings (zone list, product type), which
+    are read before the optional heat source leaves."""
+    cloud = RrcCloud(_hybrid_tree())
+    seen = await _requested(
+        hass, cloud, Gateway("gateway-one", device_type=device_type)
+    )
+    for path in HYBRID:
+        assert path in seen, path
+        assert cloud.requested(path) == 1, path
