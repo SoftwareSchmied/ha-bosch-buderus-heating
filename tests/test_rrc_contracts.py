@@ -16,7 +16,9 @@ from types import MappingProxyType
 import pytest
 
 from custom_components.bosch_buderus_heating import (
+    hybrid_controls,
     rrc,
+    rrc_contract_energy,
     rrc_contract_zone,
     rrc_contracts,
     writes,
@@ -178,6 +180,8 @@ def test_w0_contracts_are_empty_and_the_zone_block_is_lifted() -> None:
         "extras",
         # P11.11: the hybrid low-noise mode.
         "hybrid_low_noise",
+        # P14: the energy view.
+        "energy",
     ]
     # W0 itself declared nothing else; the packages fill their contracts.
     with installed() as w0:
@@ -732,3 +736,33 @@ def test_p05_service_leaves_and_units_are_declared() -> None:
             "/gateway/ui/icons",
         )
     )
+
+
+def test_p14_energy_settings_leave_the_hybrid_prices_alone() -> None:
+    """P14.9: the energy view's settings and the night tariff are one
+    contract's; the hybrid prices keep their own policy (P11), and no path
+    of either is matched twice in a table."""
+    registry = rrc_contracts.registry()
+    night = registry.optional_children(rrc_contract_energy.TARIFF)
+    paths = (
+        *registry.optional_children("/energy"),
+        *night,
+        *hybrid_controls.PRICE_PATHS,
+        "/system/energyTariff/night/electricity/value",
+    )
+    registry.check_paths(paths)
+    for path in hybrid_controls.PRICE_PATHS:
+        resource = wire(
+            path,
+            type="floatValue",
+            unitOfMeasure="EUR",
+            minValue=0,
+            maxValue=10,
+            value=0.3,
+        )
+        assert rrc_contracts.policy_for(resource, RRC_CONTEXT) is None, path
+        assert (
+            assess_control(resource, RRC_CONTEXT).policy is hybrid_controls.PRICE_POLICY
+        ), path
+    assert {rrc_contracts.contract_for(path) for path in night} == {"energy"}
+    assert rrc_contracts.contract_for(rrc_contract_energy.GAS_UNIT) == "energy"

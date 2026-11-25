@@ -158,6 +158,8 @@ def build_select_descriptions(
             or not isinstance(policy, EnumWritePolicy)
             # Z1: a select of its own, which also checks the programs.
             or policy is ACTIVE_SWITCH_PROGRAM_POLICY
+            # P14.9: written only by an entity of its own.
+            or not policy.create_entity
             # P11.9: no hybrid strategy while the gateway needs an update.
             or not hybrid_controls.offered(
                 resource.path,

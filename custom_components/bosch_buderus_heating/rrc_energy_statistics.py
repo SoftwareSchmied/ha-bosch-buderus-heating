@@ -33,8 +33,6 @@ Everything is expected, untested on real hardware (W5-E1).
 
 from __future__ import annotations
 
-import base64
-import binascii
 import hashlib
 import hmac
 import logging
@@ -62,12 +60,12 @@ from .hybrid_controls import (
     OIL_PATH as HYBRID_OIL_PATH,
 )
 from .hybrid_controls import (
-    display_unit,
     heat_source_fuel,
 )
 from .log_helpers import log_failure
 from .name_translations import name_part
 from .pointt import Resource, ResourceError, UnexpectedHttpStatus
+from .rrc_contract_energy import decode_currency
 from .rrc_energy import (
     COST_GROUPS,
     ENTRIES_PATH,
@@ -172,18 +170,6 @@ def energy_prices(
             price = price * factor
         prices[group] = price
     return prices
-
-
-def decode_currency(value: object) -> str | None:
-    """P14.9: the currency of the energy view, sent Base64 encoded; only a
-    short plain text (no control characters), else None."""
-    if not isinstance(value, str) or not value.strip():
-        return None
-    try:
-        text = base64.b64decode(value.strip(), validate=True).decode("utf-8")
-    except binascii.Error, UnicodeDecodeError, ValueError:
-        return None
-    return display_unit(text)
 
 
 def energy_currency(

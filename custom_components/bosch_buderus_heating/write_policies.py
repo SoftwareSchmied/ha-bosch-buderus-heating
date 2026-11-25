@@ -177,6 +177,10 @@ class EnumWritePolicy:
     # it as well. The control itself stays (the ConnectKey zones, whose
     # entities follow rules of their own).
     write_flags: bool = False
+    # As ``NumberWritePolicy.create_entity``: False writes the path only
+    # through an entity of its own, never as a generic selection (P14.9:
+    # the currency, shown decoded, and the night tariff switch).
+    create_entity: bool = True
 
     @property
     def switch_values(self) -> tuple[str, str] | None:

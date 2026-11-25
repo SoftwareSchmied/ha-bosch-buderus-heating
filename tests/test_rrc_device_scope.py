@@ -15,8 +15,14 @@ from datetime import UTC, datetime
 
 import pytest
 
-from custom_components.bosch_buderus_heating import rrc, rrc_contracts, rrc_devices
+from custom_components.bosch_buderus_heating import (
+    rrc,
+    rrc_contract_energy,
+    rrc_contracts,
+    rrc_devices,
+)
 from custom_components.bosch_buderus_heating.discovery import (
+    MAX_EXTRA_PROBES,
     MAX_RRC_DEVICE_PROBES,
     DiscoveryDiagnostics,
     DiscoveryPathSource,
@@ -246,14 +252,22 @@ async def test_issue122_shape_reads_programs_and_spares_the_budget() -> None:
     cloud = RrcCloud(tree)
     cloud.down["/zones/zn1/item0"] = 403  # refused as on the real controller
     report = DiscoveryDiagnostics()
+    # P14.5: the probes of the energy view come last; on a tree of this size
+    # some of them use the allowance outside the shared budget, as in the
+    # coordinator.
     found = await async_discover_resources(
-        cloud, "gw", diagnostics=report, gateway=Gateway("gw")
+        cloud,
+        "gw",
+        diagnostics=report,
+        gateway=Gateway("gw"),
+        maximum_extra_probes=MAX_EXTRA_PROBES,
     )
     assert "/programs/list" in found
     assert report.paths["/programs/list"].discovered
     assert report.device_profile == "rrc2"
     assert report.rrc_evidence == ("zones",)
     assert report.stop_reason == "complete"
+    assert report.extra_probes_requested <= 1 + len(rrc_contract_energy.ENERGY_CHILDREN)
     devices = {path for path in requested(cloud) if path.startswith("/devices")}
     settings = rrc.device_setting_paths(tree["/devices/list"])
     limited = [

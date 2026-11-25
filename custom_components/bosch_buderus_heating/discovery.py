@@ -76,6 +76,7 @@ from .rrc import (
     profile_evidence,
 )
 from .rrc_contract_absence import EVENT_LISTS
+from .rrc_contract_energy import is_unread_energy_entry
 from .rrc_service_values import hybrid_paths
 from .startup_data import LICENSE_PATH, StartupGatewayData, is_startup_path
 from .system_components import load_table
@@ -890,6 +891,8 @@ async def _async_discover(
     icom_gateway = is_icom_gateway(gateway)
     # P06.7: path -> depth of the reads planned for after every other path.
     icom_dhw_reads: dict[str, int] = {}
+    # P14: path -> depth of a contract's paths read after every other path.
+    late_reads: dict[str, int] = {}
     if icom_gateway:
         probes.deactivate("icom")
     if rediscovery:
@@ -999,6 +1002,10 @@ async def _async_discover(
             # AWAY-01: the event lists are the only source of the events.
             report.paths[path].read_policy = "rrc_event_entry"
             return
+        if rrc_profile and is_unread_energy_entry(path):
+            # P39: the energy history is read by its own import only.
+            report.paths[path].read_policy = "rrc_energy_history"
+            return
         if path == LICENSE_PATH:
             report.paths[path].read_policy = "omitted_license"
             if startup_data is not None:
@@ -1054,13 +1061,15 @@ async def _async_discover(
         nonlocal probe_phase
         if any(queues[:-1]):
             return False
-        # P06.7: the iCom hot water reads not planned or read meanwhile.
+        # P06.7: the iCom hot water reads not planned or read meanwhile; P14:
+        # the paths of a contract that reads last.
         pending = {
             path: depth
-            for path, depth in icom_dhw_reads.items()
+            for path, depth in (*icom_dhw_reads.items(), *late_reads.items())
             if path not in report.paths
         }
         icom_dhw_reads.clear()
+        late_reads.clear()
         for path, depth in pending.items():
             schedule(path, depth, DiscoveryPathSource.OPTIONAL)
         try:
@@ -1129,6 +1138,10 @@ async def _async_discover(
                     del queue[pending_path]
                     report.paths[pending_path].read_policy = "rrc_event_entry"
                     depth_limited.discard(pending_path)
+                elif is_unread_energy_entry(pending_path):
+                    del queue[pending_path]
+                    report.paths[pending_path].read_policy = "rrc_energy_history"
+                    depth_limited.discard(pending_path)
         report.depth_limit_reached = bool(depth_limited)
         if startup_data is not None:
             for withdrawn in startup_data.withdraw(_outside_rrc_device_scope):
@@ -1147,8 +1160,16 @@ async def _async_discover(
 
     def enable_contract_paths(depth: int) -> None:
         """W2/W5: the roots and optional leaves the contracts add on an RRC
-        controller; none without such contracts."""
+        controller; none without such contracts. A contract that reads last
+        (P14, ``/energy``) has its root and fixed leaves read once every
+        other path is read, so they never take the place of another read."""
         nonlocal allowed_roots
+        late = {
+            root
+            for contract in rrc_contracts.registry().contracts
+            if contract.read_last
+            for root in contract.extra_roots
+        }
         for extra in rrc_contracts.extra_roots():
             if rediscovery and not any(
                 root == extra or root.startswith(f"{extra}/") for root in roots
@@ -1156,6 +1177,11 @@ async def _async_discover(
                 continue
             if extra not in allowed_roots:
                 allowed_roots = (*allowed_roots, extra)
+            if extra in late:
+                late_reads.setdefault(extra, 0)
+                for child in rrc_contracts.optional_children(extra):
+                    late_reads.setdefault(child, 1)
+                continue
             schedule(extra, 0, DiscoveryPathSource.CATALOG)
             # Its fixed leaves (W2: the event lists) are read also when the
             # root itself does not answer or does not name them.
@@ -1171,6 +1197,7 @@ async def _async_discover(
             is_never_read(path)
             or (rrc_profile and _outside_rrc_device_scope(path))
             or (rrc_profile and is_unread_event_entry(path))
+            or (rrc_profile and is_unread_energy_entry(path))
         ):
             return  # nothing below a path that is not read is probed either
         if ZONE.match(path):

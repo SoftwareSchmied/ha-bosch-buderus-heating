@@ -42,5 +42,20 @@
     "entity.time.rrc_energy_night_tariff_start.name",
     "entity.time.rrc_energy_night_tariff_end.name"
   ],
-  "texts": []
+  "texts": [
+    "Boiler values correction factor",
+    "Electricity last 24 h",
+    "Electricity daily average 30 days",
+    "Currency",
+    "Gas display unit",
+    "Gas type",
+    "Fuel price",
+    "Annual goal electricity",
+    "Annual goal gas",
+    "Annual goal oil",
+    "Night tariff",
+    "Night tariff price",
+    "Night tariff start",
+    "Night tariff end"
+  ]
 }

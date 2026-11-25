@@ -410,6 +410,12 @@ class GoldenException:
     why: str
 
 
+# P14.5: the settings of the energy view a room controller reads.
+ENERGY_SETTINGS = (
+    r"/energy(?:/(?:offset|currency"
+    r"|electricity/(?:dayAverage|monthAverage|price|annualGoal)"
+    r"|gas/(?:price|unit|type|annualGoal)|oil/annualGoal))?"
+)
 # P04.11: the module versions a room controller reads once.
 MODULE_VERSIONS = (
     r"/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))"
@@ -827,6 +833,28 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The writable variable tariff settings become disabled controls.",
+    ),
+    # P14.5 (with the shared base U1 of P14): a room controller reads the
+    # settings of its energy view once per discovery after every other path,
+    # also when /energy does not name them; these fixtures have none of them
+    # (each answers 500 once). The energy history below /energy is never
+    # read. The batch of these probes carries one path read before (SYSTEM-12,
+    # the first single value of the plant), which is read once more.
+    *(
+        GoldenException(
+            "P14.5",
+            plants,
+            (Allow("requests", ENERGY_SETTINGS), Allow("requests", sentinel)),
+            "The settings of the energy view are read on a room controller.",
+        )
+        for plants, sentinel in (
+            (
+                frozenset({"rrc_ct200", "rrc_device_settings", "rrc_zone_climate"}),
+                r"/gateway/productType",
+            ),
+            (frozenset({"rrc_tc100"}), r"/zones/zn1/name"),
+            (frozenset({"rrc_zones_programs"}), r"/zones/zn2/clockProgram"),
+        )
     ),
 )
 

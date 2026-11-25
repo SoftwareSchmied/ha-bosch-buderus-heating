@@ -4976,7 +4976,7 @@
     }
    ],
    "setup_calls": {
-    "bulk": 22,
+    "bulk": 23,
     "single": 8
    },
    "setup_requests": [
@@ -5100,6 +5100,18 @@
     "/dhwCircuits/dhw1/volumeFlow",
     "/dhwCircuits/dhw1/waterTotalConsumption",
     "/dhwCircuits/waterTotalConsumption",
+    "/energy",
+    "/energy/currency",
+    "/energy/electricity/annualGoal",
+    "/energy/electricity/dayAverage",
+    "/energy/electricity/monthAverage",
+    "/energy/electricity/price",
+    "/energy/gas/annualGoal",
+    "/energy/gas/price",
+    "/energy/gas/type",
+    "/energy/gas/unit",
+    "/energy/offset",
+    "/energy/oil/annualGoal",
     "/events",
     "/events/list1",
     "/events/list2",
@@ -9098,13 +9110,25 @@
     }
    ],
    "setup_calls": {
-    "bulk": 6,
+    "bulk": 7,
     "single": 0
    },
    "setup_requests": [
     "/devices",
     "/devices/list",
     "/dhwCircuits",
+    "/energy",
+    "/energy/currency",
+    "/energy/electricity/annualGoal",
+    "/energy/electricity/dayAverage",
+    "/energy/electricity/monthAverage",
+    "/energy/electricity/price",
+    "/energy/gas/annualGoal",
+    "/energy/gas/price",
+    "/energy/gas/type",
+    "/energy/gas/unit",
+    "/energy/offset",
+    "/energy/oil/annualGoal",
     "/events",
     "/events/list1",
     "/events/list2",
