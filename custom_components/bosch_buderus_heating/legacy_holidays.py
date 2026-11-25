@@ -162,6 +162,19 @@ def icom_empty(resource: Resource | None) -> bool:
     )
 
 
+def icom_free(resource: Resource | None, today: date | None) -> bool:
+    """P08.1: a slot a new holiday may take: unused, or its holiday has ended.
+
+    ``today`` is the gateway's date; a holiday whose last day lies before it
+    has ended. Without a date only an unused slot is free. An absent or
+    malformed date is never free.
+    """
+    if icom_empty(resource):
+        return True
+    dates = icom_dates(resource) if today is not None else None
+    return dates is not None and today is not None and dates[1] < today
+
+
 def icom_assignments(
     resource: Resource | None, *, allowed: bool = False
 ) -> tuple[str, ...] | None:

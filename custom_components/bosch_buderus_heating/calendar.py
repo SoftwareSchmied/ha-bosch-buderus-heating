@@ -122,7 +122,12 @@ class BoschBuderusHolidayCalendar(
         result = CalendarEntityFeature(0)
         if not super().available:
             return result
-        if parse_holiday_write_configuration(resources) is not None:
+        if (
+            parse_holiday_write_configuration(
+                resources, today=self.coordinator.holiday_today()
+            )
+            is not None
+        ):
             result |= CalendarEntityFeature.CREATE_EVENT
         configurations = [
             configuration
@@ -172,7 +177,9 @@ class BoschBuderusHolidayCalendar(
     async def async_create_event(self, **kwargs: Any) -> None:
         """Create a PointT holiday from a Home Assistant calendar event."""
         self._validate_event_fields(kwargs)
-        configuration = parse_holiday_write_configuration(self._available_resources)
+        configuration = parse_holiday_write_configuration(
+            self._available_resources, today=self.coordinator.holiday_today()
+        )
         if configuration is None:
             raise _error("holiday_changes_unavailable")
         try:

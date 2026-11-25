@@ -6,6 +6,7 @@ import hashlib
 import logging
 import math
 import re
+from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
@@ -73,7 +74,11 @@ from .const import (
     PollingProfile,
 )
 from .controls_flow import ControlsOptionsFlow
-from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
+from .coordinator import (
+    BoschBuderusDataUpdateCoordinator,
+    Freshness,
+    holiday_today,
+)
 from .data import tokens_to_data
 from .entry_sources import notification_gateways, pointt_coordinators
 from .enum_translation import writable_enum_options
@@ -101,15 +106,17 @@ from .holidays import (
     HolidayPeriod,
     HolidayWriteConfiguration,
     HolidayWriteValues,
+    holiday_capacity,
     holiday_period_id,
     holiday_timezone,
+    icom_write_configuration,
     icom_write_values,
     parse_holiday_state,
     parse_holiday_write_configuration,
 )
 from .i18n import localize
 from .icom_flow import IcomSetupFlow
-from .legacy_holidays import WDDW2_HOLIDAY_PATH
+from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
 from .local_token_flow import LocalTokenFlow
@@ -1262,6 +1269,15 @@ class BoschBuderusOptionsFlow(
                 self._selected_key = selected
                 return await self.async_step_holiday_mode()
             if selected == "create":
+                limits = self._holiday_limits_reached()
+                if limits and not any(key.startswith("create:") for key in choices):
+                    # P08.1/P08.8: every place for a holiday is taken; say so
+                    # instead of sending what the gateway would refuse.
+                    return self._show_holiday_selection(
+                        choices,
+                        error="holiday_limit_reached",
+                        placeholders={"holiday_limit": str(min(limits.values()))},
+                    )
                 return await self.async_step_holiday_gateway()
             if isinstance(selected, str) and selected in choices:
                 self._selected_key = selected
@@ -1722,7 +1738,8 @@ class BoschBuderusOptionsFlow(
                 if snapshot.available and snapshot.freshness is Freshness.FRESH
             }
             resources = holiday_resources_from_snapshots(snapshots)
-            configuration = parse_holiday_write_configuration(resources)
+            today = holiday_today(coordinator.data or {}, coordinator.holiday_timezones)
+            configuration = parse_holiday_write_configuration(resources, today=today)
             state = parse_holiday_state(
                 resources,
                 fallback_timezone=dt_util.get_default_time_zone(),
@@ -1754,7 +1771,10 @@ class BoschBuderusOptionsFlow(
                         language=self.hass.config.language,
                     ),
                 )
-            if configuration is None:
+            if (
+                configuration is None
+                or _creation_limit(resources, configuration, today) is not None
+            ):
                 continue
             seed = coordinator.gateway.gateway_id
             if configuration.source_path != HOLIDAY_CREATE_PATH:
@@ -1778,8 +1798,33 @@ class BoschBuderusOptionsFlow(
             )
         return choices
 
+    def _holiday_limits_reached(self) -> dict[str, int]:
+        """P08.1/P08.8: gateways that create holidays but have no place left,
+        with the number of holidays they store."""
+        limits: dict[str, int] = {}
+        for coordinator in pointt_coordinators(self._entry) or ():
+            snapshots = {
+                path: snapshot
+                for path, snapshot in (coordinator.data or {}).items()
+                if snapshot.available and snapshot.freshness is Freshness.FRESH
+            }
+            resources = holiday_resources_from_snapshots(snapshots)
+            today = holiday_today(coordinator.data or {}, coordinator.holiday_timezones)
+            limit = _creation_limit(
+                resources,
+                parse_holiday_write_configuration(resources, today=today),
+                today,
+            )
+            if limit is not None:
+                limits[coordinator.gateway.gateway_id] = limit
+        return limits
+
     def _show_holiday_selection(
-        self, choices: dict[str, _HolidayChoice], *, error: str | None = None
+        self,
+        choices: dict[str, _HolidayChoice],
+        *,
+        error: str | None = None,
+        placeholders: dict[str, str] | None = None,
     ) -> ConfigFlowResult:
         mode_choices = self._holiday_mode_choices()
         return self.async_show_form(
@@ -1799,6 +1844,7 @@ class BoschBuderusOptionsFlow(
                             + (
                                 [SelectOptionDict(value="create", label="New holiday")]
                                 if any(key.startswith("create:") for key in choices)
+                                or self._holiday_limits_reached()
                                 else []
                             )
                             + [
@@ -1814,6 +1860,7 @@ class BoschBuderusOptionsFlow(
                 }
             ),
             errors={"base": error} if error else None,
+            description_placeholders=placeholders,
         )
 
     def _show_holiday_form(
@@ -1930,6 +1977,24 @@ class BoschBuderusOptionsFlow(
             errors=errors,
             last_step=True,
         )
+
+
+def _creation_limit(
+    resources: Mapping[str, Resource],
+    configuration: HolidayWriteConfiguration | None,
+    today: date,
+) -> int | None:
+    """The number of holidays a gateway stores when it could create one but
+    every place is taken (P08.1), else None."""
+    capacity = holiday_capacity(resources, today=today)
+    if capacity is None or not capacity.full:
+        return None
+    if configuration is None and not any(
+        icom_write_configuration(resources, slot) is not None
+        for slot in icom_slots(resources)
+    ):
+        return None
+    return capacity.limit
 
 
 def _holiday_date_suggestions(choice: _HolidayChoice) -> dict[str, str]:

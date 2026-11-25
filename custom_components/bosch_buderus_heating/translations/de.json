@@ -1085,6 +1085,7 @@
     },
     "error": {
       "holiday_changed": "Der ausgewählte Urlaub wurde geändert, während dieser Dialog geöffnet war. Schließe den Dialog und versuche es erneut.",
+      "holiday_limit_reached": "Die Heizung speichert bis zu {holiday_limit} Urlaube, und keiner davon ist frei. Lösche zuerst einen Urlaub.",
       "invalid_holiday_details": "Bitte prüfe den Namen und die eingegebenen Datums- und Uhrzeitangaben.",
       "delete_failed": "Die Urlaubszeit konnte nicht gelöscht werden. Prüfe die Verbindung und öffne den Urlaub erneut, bevor du das Löschen wiederholst.",
       "delete_not_confirmed": "Das Löschen konnte nicht bestätigt werden. Prüfe bitte zuerst, ob die Urlaubszeit noch vorhanden ist.",

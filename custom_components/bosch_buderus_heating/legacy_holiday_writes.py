@@ -24,6 +24,7 @@ from .legacy_holidays import (
     icom_components,
     icom_dates,
     icom_empty,
+    icom_free,
     is_icom_slot,
 )
 from .pointt import (
@@ -72,8 +73,14 @@ class IcomHolidayWriteService:
         source_path: str,
         values: HolidayWriteValues | None,
         expected: HolidayWriteValues | None,
+        *,
+        today: date | None = None,
     ) -> Resource:
-        """Recheck each step, commit dates last and stop on any conflict or failure."""
+        """Recheck each step, commit dates last and stop on any conflict or failure.
+
+        ``today`` is the gateway's date: a new holiday may also take a slot
+        whose holiday has ended before it (P08.1).
+        """
         self.confirmed = {}
         self.invalidated = set()
         if not is_icom_slot(source_path) or operation not in (
@@ -107,7 +114,9 @@ class IcomHolidayWriteService:
             raise HolidayChangedError("The legacy holiday changed")
         start_path = f"{source_path}/startStop"
         if operation == "create":
-            if not icom_empty(current.get(start_path)):
+            # P08.1: checked against this fresh read; a slot the app has
+            # taken meanwhile is never overwritten.
+            if not icom_free(current.get(start_path), today):
                 raise HolidayChangedError("The legacy holiday slot is no longer free")
         elif icom_dates(current.get(start_path)) is None:
             raise HolidayChangedError("The legacy holiday no longer exists")

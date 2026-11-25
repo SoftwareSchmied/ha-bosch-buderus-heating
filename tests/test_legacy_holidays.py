@@ -2,13 +2,14 @@
 
 import json
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.components.calendar.const import CalendarEntityFeature
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.binary_sensor import (
     BoschBuderusHolidayActiveBinarySensor,
@@ -20,8 +21,11 @@ from custom_components.bosch_buderus_heating.holiday_writes import (
     HolidayChangedError,
     HolidayTimeRangeError,
     create_holiday_values,
+    holiday_resources_from_snapshots,
 )
 from custom_components.bosch_buderus_heating.holidays import (
+    gateway_today,
+    holiday_capacity,
     icom_write_configuration,
     icom_write_values,
     parse_holiday_state,
@@ -123,6 +127,44 @@ def test_only_documented_empty_slots_can_be_created(marker):
     assert parse_holiday_write_configuration(resources).source_path == SLOT
 
 
+def _ended(resources, value="2030-10-26/2030-10-28", other="2031-01-01/2031-01-03"):
+    """hm2 holds ``value``, hm4 a holiday still to come."""
+    return {
+        **resources,
+        START: replace(resources[START], value=value),
+        f"{FREE}/startStop": replace(resources[f"{FREE}/startStop"], value=other),
+    }
+
+
+@pytest.mark.parametrize(
+    "today,slot",
+    [
+        (date(2030, 10, 29), SLOT),  # ended yesterday: free again
+        (date(2030, 10, 28), None),  # its last day: still taken
+        (date(2030, 10, 25), None),  # still to come
+        (None, None),  # without a date only an unused slot is free
+    ],
+)
+def test_a_slot_whose_holiday_ended_is_free_again(today, slot):
+    resources = _ended(RESOURCES)
+    configuration = parse_holiday_write_configuration(resources, today=today)
+    assert (configuration.source_path if configuration else None) == slot
+    capacity = holiday_capacity(resources, today=today)
+    assert (capacity.limit, capacity.full) == (2, slot is None)
+    # The ended holiday stays shown until a new one takes its slot.
+    assert len(parse_holiday_state(resources).periods) == 2
+
+
+def test_the_first_free_slot_in_number_order_is_taken():
+    # hm2 ended, hm4 unused: the smaller number wins.
+    resources = _ended(RESOURCES, other="2017-01-01/2017-01-01")
+    configuration = parse_holiday_write_configuration(
+        resources, today=date(2030, 11, 5)
+    )
+    assert configuration.source_path == SLOT
+    assert holiday_capacity(resources, today=date(2030, 11, 5)).used == 0
+
+
 @pytest.mark.parametrize(
     "bad",
     [
@@ -142,6 +184,9 @@ def test_missing_or_invalid_dates_never_become_a_free_slot(bad):
     resources = {START: replace(RESOURCES[START], value=bad)}
     assert not parse_holiday_state(resources).periods
     assert parse_holiday_write_configuration(resources) is None
+    # P08.1: not even long after any date it might stand for.
+    assert parse_holiday_write_configuration(resources, today=date(2099, 1, 1)) is None
+    assert holiday_capacity(resources, today=date(2099, 1, 1)).used == 1
     assert parse_holiday_state(resources).invalid_period_count == 1
 
 
@@ -336,6 +381,127 @@ async def test_stolen_free_slot_and_wrong_id_never_write(environment):
     with pytest.raises(WriteValidationError):
         await coordinator.async_update_holiday(2, values)
     client.put_resource_value.assert_not_awaited()
+
+
+def _reuse(environment, freezer, moment):
+    """hm2 ended on 2030-10-28, hm4 holds a holiday still to come."""
+    freezer.move_to(moment)
+    state = wire(environment)
+    state.update(_ended(state))
+    coordinator, _client, _ = environment
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    values = replace(
+        icom_write_values(state, SLOT), start_date="2030-11-01", end_date="2030-11-03"
+    )
+    return state, values
+
+
+async def test_a_new_holiday_reuses_the_slot_of_an_ended_one(environment, freezer):
+    # P08.1: 2030-10-29 in the holiday time zone (Home Assistant's here).
+    state, values = _reuse(environment, freezer, "2030-10-29 20:00:00+00:00")
+    coordinator, client, _ = environment
+    assert coordinator.holiday_today() == date(2030, 10, 29)
+    await coordinator.async_create_holiday(values)
+    # Only the changed field, the dates, and read back like any change.
+    client.put_resource_value.assert_awaited_once_with(
+        "synthetic-gateway", START, "2030-11-01/2030-11-03"
+    )
+    client.put_icom_holiday_assignments.assert_not_awaited()
+    assert coordinator.data[START].resource.value == "2030-11-01/2030-11-03"
+    assert coordinator.data[START].freshness is Freshness.FRESH
+    assert state[f"{FREE}/startStop"].value == "2031-01-01/2031-01-03"
+
+
+async def test_an_ended_slot_taken_in_the_app_meanwhile_is_not_written(
+    environment, freezer
+):
+    state, values = _reuse(environment, freezer, "2030-10-29 20:00:00+00:00")
+    coordinator, client, _ = environment
+    # The app sets a new holiday into the slot after the dialog was shown.
+    state[START] = replace(state[START], value="2030-12-20/2030-12-27")
+    with pytest.raises(HolidayChangedError):
+        await coordinator.async_create_holiday(values)
+    client.put_resource_value.assert_not_awaited()
+    client.put_icom_holiday_assignments.assert_not_awaited()
+
+
+async def test_a_holiday_on_its_last_day_keeps_its_slot(environment, freezer):
+    _state, values = _reuse(environment, freezer, "2030-10-28 20:00:00+00:00")
+    coordinator, client, _ = environment
+    assert coordinator.holiday_today() == date(2030, 10, 28)
+    with pytest.raises(HolidayChangedError):
+        await coordinator.async_create_holiday(values)
+    client.put_resource_value.assert_not_awaited()
+
+
+def _clock(value):
+    return parse_resource(
+        {"id": "/gateway/DateTime", "type": "stringValue", "value": value}
+    )
+
+
+@pytest.mark.parametrize(
+    "clock,today",
+    [
+        (None, date(2030, 10, 28)),
+        # One hour ahead: past midnight on the gateway.
+        ("2030-10-29T00:30:00", date(2030, 10, 29)),
+        # One hour ahead, reported with a zone of its own.
+        ("zoned", date(2030, 10, 29)),
+        # One hour behind.
+        ("2030-10-28T22:30:00", date(2030, 10, 28)),
+        # More than a year off or not a time: the date of Home Assistant.
+        ("2032-10-29T00:30:00", date(2030, 10, 28)),
+        ("not a time", date(2030, 10, 28)),
+    ],
+)
+async def test_the_gateway_date_follows_the_gateway_clock(
+    environment, freezer, clock, today
+):
+    zone = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2030, 10, 28, 23, 30, tzinfo=zone))
+    state = wire(environment)
+    state.update(_ended(state))
+    coordinator, _client, _ = environment
+    readings = list(state.values())
+    if clock == "zoned":
+        clock = (dt_util.utcnow() + timedelta(hours=1)).isoformat()
+    if clock is not None:
+        readings.append(_clock(clock))
+    coordinator.data = snapshots(*readings)
+    assert coordinator.holiday_today() == today
+    configuration = parse_holiday_write_configuration(
+        holiday_resources_from_snapshots(coordinator.data),
+        today=coordinator.holiday_today(),
+    )
+    assert (configuration is not None) is (today == date(2030, 10, 29))
+
+
+def test_the_gateway_date_is_taken_in_the_holiday_time_zone():
+    now = datetime(2030, 10, 28, 23, 30, tzinfo=UTC)
+    assert gateway_today(now, None, UTC) == date(2030, 10, 28)
+    assert gateway_today(now, 1800, UTC) == date(2030, 10, 29)
+    assert gateway_today(now, -86400, UTC) == date(2030, 10, 27)
+    assert gateway_today(now, None, ZoneInfo("Europe/Berlin")) == date(2030, 10, 29)
+
+
+async def test_the_dialog_creates_into_the_ended_slot(
+    hass, enable_custom_integrations, freezer
+):
+    freezer.move_to("2030-10-29 20:00:00+00:00")
+    entry, coordinator = flow_entry(hass, _ended(RESOURCES))
+    result = await _start_holiday_options(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": "create"}
+    )
+    assert result["step_id"] == "new_legacy_holiday"
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-11-01", holiday_end="2030-11-04")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert values.source_path == SLOT and values.end_date == "2030-11-03"
 
 
 async def test_wddw2_switch_confirms_value_and_has_no_calendar(environment):
@@ -686,19 +852,33 @@ def test_unknown_slot_ids_are_redacted_and_shared_circuit_state_does_not_duplica
     assert state.active and len(state.periods) == 1
 
 
-async def test_full_slots_have_no_create_action_but_remain_editable(
+async def test_full_slots_offer_new_holiday_and_explain_the_limit(
     hass, enable_custom_integrations
 ):
+    # P08.1: hm4 is listed but not readable (taken); hm2 holds a holiday.
     resources = {
         path: item
         for path, item in RESOURCES.items()
         if not path.startswith(FREE) and path != WDDW2_HOLIDAY_PATH
     }
-    entry, _coordinator = flow_entry(hass, resources)
+    entry, coordinator = flow_entry(hass, resources)
     result = await _start_holiday_options(hass, entry)
     options = next(iter(result["data_schema"].schema.values())).config["options"]
     assert options[0]["value"] == "back"
-    assert len(options) == 2 and options[1]["value"] != "create"
+    assert options[-1]["value"] == "create" and len(options) == 3
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": "create"}
+    )
+    assert result["step_id"] == "holidays"
+    assert result["errors"] == {"base": "holiday_limit_reached"}
+    assert result["description_placeholders"]["holiday_limit"] == "2"
+    coordinator.async_create_holiday.assert_not_awaited()
+    # The holiday itself stays editable.
+    editable = options[1]["value"]
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": editable}
+    )
+    assert result["step_id"] == "legacy_holiday"
 
 
 async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
