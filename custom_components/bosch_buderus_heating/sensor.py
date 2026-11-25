@@ -1904,6 +1904,20 @@ class BoschBuderusSensor(
             return None
         if self._reported_off(resource):
             return None  # P10.2: the setpoint "off", not a temperature
+        if resource.path == hybrid_controls.REMINDER_DATE_PATH:
+            # P11.10: a date only while the reminder is on (a current reading).
+            enable = self.coordinator.display_snapshot(
+                hybrid_controls.REMINDER_ENABLE_PATH
+            )
+            if not hybrid_controls.reminder_date_shown(
+                resource.value,
+                enable.resource
+                if enable is not None
+                and enable.available
+                and enable.freshness is Freshness.FRESH
+                else None,
+            ):
+                return None
         if description.value_kind == "switch_program":
             return self._switch_program_level()
         if rrc.scalar_field(resource.path):
