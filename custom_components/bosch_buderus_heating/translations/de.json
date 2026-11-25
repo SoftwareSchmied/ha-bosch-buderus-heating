@@ -2670,6 +2670,9 @@
       },
       "rrc_hydraulic_balancing": {
         "name": "Hydraulischer Abgleich"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Feuchte-Synchronisation Kühlung"
       }
     },
     "sensor": {

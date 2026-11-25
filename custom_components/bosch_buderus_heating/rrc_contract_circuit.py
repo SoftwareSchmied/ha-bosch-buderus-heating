@@ -28,6 +28,10 @@ controller yet ("expected, untested").
   circuit is controlled; read fresh, written once and read back. After a
   confirmed change to ``weather`` the settings of weather-compensated
   control accept writes again (their check reads ``control`` fresh).
+- The humidity synchronisation of the cooling (``cooling/humiditySync``,
+  P12.8): a switch over exactly the strings "true"/"false", a configuration
+  entity disabled by default, only where the controller lists the leaf as
+  writable; nothing is read for a controller that does not list it.
 - ``type`` and ``typeRoomControl`` are installer settings: shown at most,
   never written. The heat-up
   speed (``buildingHeatup``) is not offered for changing by the manufacturer
@@ -58,6 +62,8 @@ from .write_policies import EnumWritePolicy, NumberWritePolicy
 # A heating circuit of a room controller (``hc1``; more are only expected).
 CIRCUIT: Final = r"/heatingCircuits/hc[1-9][0-9]{0,2}"
 _CIRCUIT_LEAF = re.compile(rf"^({CIRCUIT})/([A-Za-z]+)$")
+# A setting one level deeper (``cooling/humiditySync``), for the diagnostics.
+_CIRCUIT_SETTING = re.compile(rf"^({CIRCUIT})/([A-Za-z]+(?:/[A-Za-z]+)?)$")
 
 
 def leaf(name: str) -> str:
@@ -200,6 +206,8 @@ _UNUSED_WRITABLE: Final = True
 SWITCH_MODES: Final = ("off", "automatic")
 CONTROL_STRATEGIES: Final = (WEATHER_CONTROL, "room")
 SEASON_MODES: Final = ("always_heating", "always_cooling", "automatic")
+# P12.8: the humidity synchronisation of the cooling, only where listed.
+HUMIDITY_SYNC_LEAF: Final = "cooling/humiditySync"
 # The settings of weather-compensated control (``check_weather_control``).
 WEATHER_SETTINGS: Final = (
     *LOWER_LIMITS,
@@ -321,8 +329,22 @@ CONTROL_POLICY: Final = EnumWritePolicy(
     fallback_options=CONTROL_STRATEGIES,
     current_required=True,
 )
+# P12.8: a switch over exactly the strings "true"/"false", disabled by
+# default; another shape keeps the reading only.
+HUMIDITY_SYNC_POLICY: Final = EnumWritePolicy(
+    leaf(HUMIDITY_SYNC_LEAF),
+    _STRING,
+    frozenset({"true", "false"}),
+    known_only=True,
+    enabled_by_default=False,
+    options_rule="exact",
+    fallback_options=("true", "false"),
+    on_value="true",
+    off_value="false",
+)
 ENUM_POLICIES: Final = (
     CONTROL_POLICY,
+    HUMIDITY_SYNC_POLICY,
     SUMMER_WINTER_MODE_POLICY,
     NIGHT_MODE_POLICY,
     SEASON_MODE_POLICY,
@@ -414,6 +436,14 @@ _SETTINGS: Final[Mapping[str, tuple[tuple[str, str], str, str]]] = MappingProxyT
             "rrc_control_strategy",
             "mdi:home-thermometer-outline",
         ),
+        HUMIDITY_SYNC_LEAF: (
+            (
+                "Feuchte-Synchronisation Kühlung",
+                "Cooling humidity synchronisation",
+            ),
+            "rrc_cooling_humidity_sync",
+            "mdi:water-percent",
+        ),
     }
 )
 _PLATFORMS: Final = MappingProxyType(
@@ -435,6 +465,7 @@ _PLATFORMS: Final = MappingProxyType(
             "select",
         ),
         "setpointOptimization": "switch",
+        HUMIDITY_SYNC_LEAF: "switch",
     }
 )
 _OPTIONS: Final = MappingProxyType(
@@ -489,7 +520,7 @@ def _diagnostics(resources: Mapping[str, Resource]) -> Mapping[str, object]:
     circuits: set[str] = set()
     settings: dict[str, dict[str, int]] = {}
     for path, resource in resources.items():
-        match = _CIRCUIT_LEAF.fullmatch(path)
+        match = _CIRCUIT_SETTING.fullmatch(path)
         if match is None:
             continue
         base, name = match.groups()
