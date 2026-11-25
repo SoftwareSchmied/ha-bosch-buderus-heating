@@ -490,17 +490,25 @@ def local_fault_resource(observation: object) -> Resource | None:
 
     Only ``/notifications`` (``errorList``) is used: its fields are the same on
     both interfaces. Device error lists stay unused until their meaning is
-    confirmed on a real device.
+    confirmed on a real device. An iCom gateway's list (P16.4) keeps every
+    field as the gateway sends it, the flag ``act`` and the time included.
     """
     from decimal import Decimal
 
+    from .icom_plan import IcomFaultList
     from .local_api.models import FaultList
 
     data = getattr(observation, "data", None)
     request = getattr(observation, "request", None)
-    if not isinstance(data, FaultList) or getattr(request, "path", None) != (
-        "/notifications"
-    ):
+    if getattr(request, "path", None) != "/notifications":
+        return None
+    if isinstance(data, IcomFaultList):
+        return Resource(
+            "/notifications",
+            values=tuple(dict(entry) for entry in data.entries),
+            has_values=True,
+        )
+    if not isinstance(data, FaultList):
         return None
 
     def number(value: object) -> JsonValue:

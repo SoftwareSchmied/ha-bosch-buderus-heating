@@ -72,7 +72,7 @@ from .icom_client import (
     other_private_password,
 )
 from .icom_identity import FALLBACK_PATHS, Verdict, compare, fingerprint
-from .icom_plan import DIRECTORIES, circuit_ids, readings
+from .icom_plan import DIRECTORIES, FAULT_PATH, circuit_ids, fault_list, readings
 from .local_api.catalog import ReadRequest
 from .local_api.decoder import decode_resource
 from .local_api.errors import LocalResourceError
@@ -1018,13 +1018,20 @@ class IcomSource:
         self._succeeded()
         interval = self.period(record.request)
         try:
-            observation = decode_resource(
-                record.request,
-                reply.body,
-                context=context.identity_context(GatewayNamespace.K40_LOCAL),
-                observed_at=datetime.now(UTC),
-                observed_monotonic=monotonic(),
-            )
+            if record.request.path == FAULT_PATH:
+                observation = _fault_observation(
+                    record.request,
+                    reply.document,
+                    context.identity_context(GatewayNamespace.K40_LOCAL),
+                )
+            else:
+                observation = decode_resource(
+                    record.request,
+                    reply.body,
+                    context=context.identity_context(GatewayNamespace.K40_LOCAL),
+                    observed_at=datetime.now(UTC),
+                    observed_monotonic=monotonic(),
+                )
         except LocalResourceError, ValueError, KeyError, TypeError:
             # An answer the decoder cannot use is a problem of this path only.
             record.observation, record.problem = None, "local_decode_failed"
@@ -1076,6 +1083,30 @@ class IcomSource:
                     "A connection resource could not be closed",
                     error=error,
                 )
+
+
+def _fault_observation(
+    request: ReadRequest, document: Mapping[str, Any], context: Any
+) -> LocalObservation:
+    """P16.4: the gateway's error list as a reading of the fault tracking.
+
+    The iCom list carries fields and text numbers the K40 decoder does not
+    accept; it is passed on in the cloud's form instead (icom_plan.fault_list).
+    """
+    faults = fault_list(document)
+    if faults is None or document.get("id", FAULT_PATH) != FAULT_PATH:
+        raise ValueError("not_a_fault_list")
+    return LocalObservation(
+        request=request,
+        context=context,
+        observed_at=datetime.now(UTC),
+        observed_monotonic=monotonic(),
+        type="errorList",
+        reported_writeable=False,
+        recordable=None,
+        data=cast(Any, faults),
+        document={"id": FAULT_PATH, "type": "errorList"},
+    )
 
 
 _TEST_RESULTS: dict[IcomProblem, str] = {
