@@ -308,11 +308,12 @@ is expected, untested.*
   that lists its modes offers exactly those. One that lists none offers
   off, comfort and own program; while it reports one of the eco levels
   (eco or eco+, the levels of a heat pump), it offers these two as well.
-  If the controller reports its heat source as a heat pump or a hybrid
-  system (`/heatSources/type`), all five modes are always offered, so eco
-  can be chosen again after comfort. On other systems, after you switch away
-  from an eco level, it is offered again only once the controller reports
-  it. A controller that sends an empty list of modes
+  If the controller reports its heat source as a heat pump alone
+  (`/heatSources/type`), all five modes are always offered, so eco can be
+  chosen again after comfort. Since 0.9.3 a hybrid system counts like a
+  boiler here: off, comfort and own program, plus the eco levels while the
+  controller reports one. On these systems, after you switch away from an
+  eco level, it is offered again only once the controller reports it. A controller that sends an empty list of modes
   keeps the mode as a reading only, so nothing is guessed; the diagnostics
   count such lists (`operation_mode_options_empty`). Both cases are expected,
   untested. If the controller reports the hot water mode as not available,
@@ -320,13 +321,23 @@ is expected, untested.*
 - The hot water temperature (`temperatureLevels/high`) as a number. Since
   0.9.0 it is named **Hot water temperature**; before it was called
   "Comfort start temperature", the name this level has on other gateways.
-  Its entity ID stays; a name you set yourself stays as well.
+  Its entity ID stays; a name you set yourself stays as well. It follows the
+  step the controller reports; without one, since 0.9.3 it takes 0.5 °C
+  steps from its minimum (expected, untested). Above 60 °C a notice about
+  the risk of scalding follows a confirmed change.
 - **Extra hot water:** a switch and its duration in minutes. The switch does
   not turn on while the duration is 0; set the duration first. In
   **Operate appliance** the duration is written before the switch.
-- **Thermal disinfection** (disabled by default): a switch, the weekday or
-  every day, the start time (in five-minute steps, unless the controller
-  reports another step) and the result of the last run.
+- **Thermal disinfection:** a switch, the weekday, the start time (in
+  five-minute steps, unless the controller reports another step) and the
+  result of the last run. Since 0.9.3 the switch, the day and the start time
+  are enabled by default for new installations, where the controller reports
+  them as writable (a control reported as not writable is not created);
+  entities you already have keep their state. Switching the disinfection off
+  writes at once and then shows a persistent notice that it protects the hot
+  water against Legionella; switching it on removes the notice. Without a
+  list of days from the controller, "every day" is offered only on a heat
+  pump alone, or while the controller reports it. Expected, untested.
 - **Current hot water schedule level** (disabled by default): the level of
   the hot water program right now, calculated from its switch points and the
   controller's clock. It shows the levels as the program names them; with a
@@ -715,7 +726,12 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   gibt und die der Regler für den Boost erlaubt; Kaminfunktion.
 - **Warmwasser:** Betriebsart, Warmwassertemperatur (seit 0.9.0 so benannt,
   vorher „Komfort-Starttemperatur“), Extra-Warmwasser mit
-  Dauer, thermische Desinfektion (Startzeit in 5-Minuten-Schritten),
+  Dauer, thermische Desinfektion (Startzeit in 5-Minuten-Schritten; seit
+  0.9.3 Schalter, Tag und Startzeit bei Neuinstallation standardmäßig aktiv,
+  wo der Regler sie als beschreibbar meldet; Ausschalten zeigt danach einen
+  dauerhaften Hinweis zum Schutz vor Legionellen, Einschalten entfernt ihn;
+  „täglich“ ohne Tagesliste des Reglers nur bei einer reinen Wärmepumpe oder
+  solange der Regler es meldet; erwartet, ungetestet),
   aktuelle Programmstufe; meldet der Regler mit der Betriebsart, dass
   Warmwasser am Gerät ausgeschaltet oder auf ECO steht (aus, eco, intelli,
   comfort, sonst unbekannt), zeigt das der Warmwasserbereiter im Attribut
@@ -723,10 +739,13 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   (standardmäßig deaktiviert; erwartet, ungetestet). Ohne angebotene Liste
   biete ich Aus, Komfort und
   Eigenes Programm an, solange der Regler Eco oder Eco+ meldet auch diese
-  beiden; meldet der Regler als Wärmeerzeuger eine Wärmepumpe oder ein
-  Hybridsystem, immer alle fünf, sodass Eco nach Komfort wieder wählbar
-  ist; eine leere Liste lässt die Betriebsart nur lesbar. Extra-Warmwasser
-  schaltet nicht mit der Dauer 0 ein.
+  beiden; meldet der Regler als Wärmeerzeuger eine reine Wärmepumpe, immer
+  alle fünf, sodass Eco nach Komfort wieder wählbar ist (seit 0.9.3 zählt
+  ein Hybridsystem hier wie ein Kessel); eine leere Liste lässt die
+  Betriebsart nur lesbar. Extra-Warmwasser schaltet nicht mit der Dauer 0
+  ein. Meldet der Regler für die Warmwassertemperatur keine Schrittweite,
+  gilt seit 0.9.3 0,5 °C ab dem Minimum (erwartet, ungetestet); über 60 °C
+  folgt einer bestätigten Änderung ein Hinweis zur Verbrühungsgefahr.
 - **Heizkreis:** Sommer-/Winterumschaltung und Nachtabsenkung mit ihren
   Schwellen (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
   zwei angebotenen Betriebsarten und wenn die aktuelle darunter ist) und

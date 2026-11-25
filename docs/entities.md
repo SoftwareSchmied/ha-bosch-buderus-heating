@@ -889,13 +889,32 @@ unclear and I do not convert anything. When the lower limit is 120 or more in
 accident; the sensor shows the value as reported. I am looking for someone
 with such a device who can check what a written value does.
 
+Since 0.9.3 the extra hot-water duration uses full hours where the system's
+shortest duration is 60 minutes or more (the K40: 60 to 2,880 minutes) and on
+systems with an HMI800 HP Light (component type 240 in `/system/info`): the
+control runs from the first to the last full hour within the reported limits
+in steps of 60 minutes, and another value is refused before anything is sent,
+also in **Operate appliance**. Other systems keep 15-minute steps. A reading
+off the full hours stays shown as it is.
+
+On a combination boiler (`dhwType` exactly `COMBI`) that reports a writable
+extra hot-water duration which takes 60 minutes now, switching extra hot water
+on first sets 60 minutes and then starts it, each written once and read back
+(expected, untested). If the duration is refused or not confirmed, nothing is
+started: I prefer that to a start with an unknown duration. Otherwise the
+start alone is written and the boiler's own duration applies.
+
+After a hot-water temperature above 60 °C has been confirmed, Home Assistant
+shows a persistent notice about the risk of scalding; the value is saved as
+set (see [PointT hot water](pointt-hot-water.md)).
+
 | Entity | HA type | PointT resource | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
 | Actual hot-water temperature | Sensor | `/dhwCircuits/{dhw}/actualTemp` | No | No | 60 s |
 | Extra hot water | Sensor and switch | `/dhwCircuits/{dhw}/charge` | Yes | Yes | 5 min; read back after change |
-| Extra hot-water duration | Sensor and number control | `/dhwCircuits/{dhw}/chargeDuration` | Yes | Yes | 5 min; read back after change |
+| Extra hot-water duration | Sensor and number control | `/dhwCircuits/{dhw}/chargeDuration` | Yes | Yes; full hours from a 60-minute minimum or with an HMI800 HP Light | 5 min; read back after change |
 | Extra hot-water remaining time | Sensor | `/dhwCircuits/{dhw}/chargeRemainingTime` | No | No | 60 s |
-| Current setpoint | Sensor | `/dhwCircuits/{dhw}/currentSetpoint` | No | No | 60 s |
+| Current setpoint | Sensor; temperature shown by the water heater | `/dhwCircuits/{dhw}/currentSetpoint` | No (on every known gateway) | Only where reported writable: through the water heater and a reset button, disabled by default (expected, untested) | 60 s |
 | Current temperature level | Sensor | `/dhwCircuits/{dhw}/currentTemperatureLevel` | No | No | 60 s |
 | Name | Diagnostic sensor | `/dhwCircuits/{dhw}/name` | Yes | No | startup only |
 | Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | startup only; read back after change |
@@ -923,7 +942,9 @@ Heating-circuit setpoints use the 0.5 °C step
 confirmed on a real installation. PointT reports no step for hot-water
 temperatures; a physical test with 0.5 °C was not confirmed initially and later
 appeared rounded to the next whole degree. All hot-water temperature controls
-therefore use a 1 °C step. Because the gateway rounds these Celsius setpoints,
+therefore use a 1 °C step (the hot-water temperature of a room controller
+that reports no step uses 0.5 °C, see [room controllers](room-controllers.md)).
+Because the gateway rounds these Celsius setpoints,
 a value off this grid (for example 52.5 °C for hot water or 20.3 °C for a
 heating circuit) is rejected before anything is sent. A thermostat command in
 °F is set to the nearest grid value. Other controls keep accepting every value
@@ -958,6 +979,12 @@ Eco+ and the Eco start temperature get the same base ID: one ends in
 installation the first one is Eco+ and the second one Eco. The names always
 show the right level; if in doubt, the unique ID ends in
 `temperatureLevels:eco` (Eco+) or `temperatureLevels:low` (Eco).
+
+Since 0.9.3 the hot water entity has a temperature control that changes the
+level active now (Comfort, Eco or Eco+ by the mode, the level of the current
+schedule point, Comfort on a combination boiler) and offers none while hot
+water is off; the temperature it shows stays the reported current setpoint
+(see [PointT hot water](pointt-hot-water.md#temperature-control)).
 
 ## Heat sources
 
