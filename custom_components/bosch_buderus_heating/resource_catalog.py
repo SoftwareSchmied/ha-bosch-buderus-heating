@@ -357,6 +357,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/devices/(?!list$)[^/]+(?:/(?:actualHumidity|assignedHC|battery|errors|name|productName|rfTimeofConnectionLost|roomtemperature|signal|type|versionFirmware|zoneId))?$",
         r"^/pv/(?:enable|surplusAvailable)$",
         r"^/dhwCircuits/waterTotalConsumption$",
+        # The tank temperature a solar circuit reports.
+        r"^/solarCircuits/[^/]+/dhwTankTemperature$",
     )
 )
 
@@ -409,6 +411,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/devices/(?!list$)[^/]+/(?:actualHumidity|battery|errors|rfTimeofConnectionLost|roomtemperature)$",
         r"^/pv/surplusAvailable$",
         r"^/dhwCircuits/waterTotalConsumption$",
+        r"^/solarCircuits/[^/]+/dhwTankTemperature$",
     )
 )
 
@@ -490,6 +493,11 @@ _APP_RESOURCE_SCHEMA_RULES = (
             r"^(?:/heatingCircuits/[^/]+/(?:boostMode|openWindowDetection/(?:enabled|status)|setpointOptimization)|/dhwCircuits/[^/]+/recirculation/enabled|/heatSources/hybrid/(?:reminderEnable|reminderLapsed)|/system/(?:appliance/enabled|powerGuard/active|powerLimitation/active|silentMode/enabled)|/solarCircuits/[^/]+/maxTemperatureReached|/pool/enabled|/zones/zone[^/]+/childLock|/pv/(?:enable|surplusAvailable))$"
         ),
         frozenset({"booleanValue", "stringValue"}),
+    ),
+    _EntitySchemaRule(
+        re.compile(r"^/solarCircuits/[^/]+/dhwTankTemperature$"),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
     ),
 )
 
@@ -1086,6 +1094,10 @@ _APP_PATH_NAMES = {
     "/dhwCircuits/*/monitorValues": (
         "Warmwasser-Messwerte",
         "Hot water monitoring values",
+    ),
+    "/solarCircuits/*/dhwTankTemperature": (
+        "Speichertemperatur Solar",
+        "Solar tank temperature",
     ),
 }
 

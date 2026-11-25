@@ -943,3 +943,80 @@ def test_neighbours_of_the_live_values_keep_their_group(path):
         metadata=ResourceMetadata(resource_type="stringValue"),
     )
     assert poll_group(resource) is PollGroup.SLOW
+
+
+def _solar_reading(path: str, value: object = 47.5, **metadata: object) -> Resource:
+    fields: dict = {"resource_type": "floatValue", "unit": "C", **metadata}
+    return Resource(path, value, True, metadata=ResourceMetadata(**fields))
+
+
+def test_solar_tank_temperature_is_a_named_enabled_sensor():
+    """The tank temperature of a solar circuit: read optionally, named,
+    enabled and polled like the collector temperature."""
+    path = "/solarCircuits/sc1/dhwTankTemperature"
+    collector = "/solarCircuits/sc1/collectorTemperature"
+
+    assert path in _optional_children("/solarCircuits/sc1")
+    assert "/solarCircuits/sc2/dhwTankTemperature" in _optional_children(
+        "/solarCircuits/sc2"
+    )
+    assert capability_maturity(path) is CapabilityMaturity.UNDERSTOOD
+    assert entity_enabled_by_default(path)
+    assert resource_name(path) == "Speichertemperatur Solar"
+    assert resource_name(path, language="en") == "Solar tank temperature"
+    assert supports_entity(_solar_reading(path))
+    assert supports_entity(_solar_reading(path, 48))
+    assert poll_group(_solar_reading(path)) is poll_group(_solar_reading(collector))
+    # Without a unit or with another unit: no temperature entity.
+    assert not supports_entity(_solar_reading(path, unit=None))
+    assert not supports_entity(_solar_reading(path, unit="%"))
+    assert not supports_entity(
+        _solar_reading(path, "warm", resource_type="stringValue")
+    )
+    # The neighbours keep their names and their activation.
+    assert resource_name(collector) == "Kollektortemperatur"
+    assert entity_enabled_by_default(collector)
+    bottom = "/solarCircuits/sc1/dhwTankBottomTemperature"
+    assert resource_name(bottom, language="en") == "Tank bottom temperature"
+    assert entity_enabled_by_default(bottom)
+    # Only the solar circuit's leaf.
+    assert resource_name("/dhwCircuits/dhw1/dhwTankTemperature", language="en") != (
+        "Solar tank temperature"
+    )
+
+
+@pytest.mark.parametrize("status", [404, 403])
+async def test_solar_tank_temperature_not_found_creates_nothing(status):
+    """404 or 403: no resource, no repeat within the discovery."""
+    sc1 = "/solarCircuits/sc1"
+    path = f"{sc1}/dhwTankTemperature"
+    collector = f"{sc1}/collectorTemperature"
+    resources = {
+        "/solarCircuits": Resource(
+            "/solarCircuits", references=(ResourceReference(sc1),)
+        ),
+        sc1: Resource(sc1, references=(ResourceReference(collector),)),
+        collector: _solar_reading(collector),
+    }
+    client = AsyncMock()
+    client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+        BatchItemResult(gateway, item, 200, resource=resources[item])
+        if item in resources
+        else BatchItemResult(gateway, item, status)
+        for item in paths
+    )
+    report = DiscoveryDiagnostics()
+
+    found = await async_discover_resources(
+        client, "gateway", roots=("/solarCircuits",), diagnostics=report
+    )
+
+    sent = [
+        item
+        for request in client.get_resources_bulk.await_args_list
+        for item in request.args[1]
+    ]
+    assert sent.count(path) == 1
+    assert path not in found
+    assert not report.paths[path].discovered
+    client.get_resource.assert_not_awaited()

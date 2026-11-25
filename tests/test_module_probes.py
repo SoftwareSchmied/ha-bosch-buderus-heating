@@ -217,6 +217,11 @@ def test_a_place_reads_its_area_when_the_gateway_does_not_list_it(
     ]
 
 
+def test_the_solar_rule_reads_the_solar_tank_temperature() -> None:
+    run = probes(*HEATING, info((8, 8), (231, 48)), ("/solarCircuits", 403))
+    assert planned(run)["/solarCircuits/sc1/dhwTankTemperature"] == "R4"
+
+
 @pytest.mark.parametrize(
     ("place", "listed"),
     [
@@ -380,7 +385,7 @@ def test_r6_needs_a_cascade_of_two_to_six(system_type: str, circuits: object) ->
 
 
 def _everything() -> tuple[Any, ...]:
-    """Every rule at once: 5 + 4 + 9 + 5 + 2 + 24 = 49 paths, one shared."""
+    """Every rule at once: 5 + 4 + 9 + 6 + 2 + 24 = 50 paths, one shared."""
     return (
         container("/heatingCircuits", "hc1"),
         container("/dhwCircuits"),
@@ -400,11 +405,12 @@ def test_every_rule_at_once_stays_within_48_paths_each_once() -> None:
     # hs2's starts belong to R1 and R6: read once.
     assert len(first) == MAX_MODULE_PROBES
     assert first["/heatSources/hs2/numberOfStarts"] == "R1"
-    assert not run.over_limit
+    # The last path of the last rule waits beyond the limit.
+    assert run.over_limit == {"/heatSources/hs6/workingTime": "R6"}
     # Asked again (after more answers), nothing is read twice.
     assert planned(run) == {}
     snapshot = run.snapshot(lambda _path: "404")
-    assert snapshot["planned"] == 48 and snapshot["over_limit"] == 0
+    assert snapshot["planned"] == 48 and snapshot["over_limit"] == 1
     results = run.results(lambda _path: "404", 7)
     assert len(results) == 48
     assert {item["result"] for item in results} == {"404"}
@@ -413,7 +419,7 @@ def test_every_rule_at_once_stays_within_48_paths_each_once() -> None:
 def test_a_lower_limit_is_kept() -> None:
     run = probes(*_everything(), limit=3)
     assert len(planned(run)) == 3
-    assert len(run.over_limit) == 45
+    assert len(run.over_limit) == 46
     assert planned(run) == {}
     results = run.results(lambda _path: "ok", 1)
     assert [item["result"] for item in results] == ["ok"] * 3

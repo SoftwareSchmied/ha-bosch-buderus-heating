@@ -668,6 +668,7 @@ _SOLAR_CIRCUIT_OPTIONAL_SUFFIXES = (
     "/maxTemperatureReached",
     "/pumpModulation",
     "/solarYield",
+    "/dhwTankTemperature",
 )
 
 _VENTILATION_ZONE_OPTIONAL_SUFFIXES = (

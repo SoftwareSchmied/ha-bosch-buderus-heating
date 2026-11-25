@@ -2558,3 +2558,20 @@ def test_the_notification_list_marks_history_and_display_levels(
     assert notifications.native_value == 0
     assert attributes["status"] == "No active faults"
     assert [item["state"] for item in attributes["faults"]] == ["history"]
+
+
+@pytest.mark.parametrize(("value", "shown"), [(48.5, 48.5), (-3276.8, None)])
+def test_solar_tank_temperature_is_a_temperature_sensor(
+    hass: HomeAssistant, value: float, shown
+) -> None:
+    """The tank temperature of a solar circuit: a named, enabled temperature
+    sensor; a placeholder is unknown (the shared placeholder rule)."""
+    path = "/solarCircuits/sc1/dhwTankTemperature"
+    sensor = _family_sensor(hass, _reading(path, value), "MX400")
+    description = sensor.entity_description
+    assert description.device_class is SensorDeviceClass.TEMPERATURE
+    assert description.entity_registry_enabled_default
+    assert sensor.native_unit_of_measurement == UnitOfTemperature.CELSIUS
+    assert sensor.unique_id == "gateway-one:solarCircuits:sc1:dhwTankTemperature"
+    assert sensor.available
+    assert sensor.native_value == shown

@@ -467,6 +467,14 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/notifications"),),
         "The notifications of an air conditioner are read along.",
     ),
+    # P04.2: the tank temperature of a solar circuit is read as an optional
+    # child of the listed solar circuit (these fixtures do not have it).
+    GoldenException(
+        "P04.2",
+        frozenset({"k40_cloud", "k40_own_cloud", "k40_cloud_local", "rrc_extras"}),
+        (Allow("requests", r"/solarCircuits/sc1/dhwTankTemperature"),),
+        "The solar tank temperature is read where a solar circuit is listed.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
