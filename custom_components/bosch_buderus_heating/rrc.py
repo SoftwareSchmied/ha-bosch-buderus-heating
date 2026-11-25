@@ -16,7 +16,7 @@ from .name_translations import name_part
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .rrc_contract_base import RRC_ID as RRC_ID
-from .unit_contracts import canonical_unit
+from .unit_contracts import canonical_unit, implied_unit
 
 ZONE = re.compile(rf"^/zones/zn({RRC_ID})(?:/|$)")
 PROGRAM = re.compile(rf"^/programs/pg({RRC_ID})(?:/|$)")
@@ -259,7 +259,11 @@ def scalar_value(resource: Resource) -> str | int | float | None:
         )
     return (
         value
-        if canonical_unit(metadata.unit) in {"C", "°C", "ºC"} and -50 <= value <= 100
+        # S-10: a measured temperature without a unit is in °C; an explicit
+        # other unit (°F) stays refused, as the value would be wrong.
+        if canonical_unit(implied_unit(resource.path, metadata.unit))
+        in {"C", "°C", "ºC"}
+        and -50 <= value <= 100
         else None
     )
 
@@ -376,7 +380,7 @@ def detail_value(resource: Resource) -> str | float | bool | None:
     ):
         return None
     number = float(value)
-    unit = canonical_unit(metadata.unit)
+    unit = canonical_unit(implied_unit(resource.path, metadata.unit))
     if field == rrc_contract_zone.NEXT_SETPOINT:
         if number == rrc_contract_zone.NO_NEXT_SETPOINT or unit not in {
             "C",

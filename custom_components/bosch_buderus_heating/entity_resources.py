@@ -11,6 +11,7 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .held_readings import cloud_usable, held_snapshot
 from .pointt import Resource
+from .reading_placeholders import is_placeholder
 from .unit_contracts import NUMBER_TYPES, TEMPERATURE_UNITS
 
 
@@ -84,6 +85,7 @@ def temperature(resource: Resource | None) -> float | None:
         or not isinstance(value, (int, float))
         or not math.isfinite(value)
         or value in meta.numeric_error_values
+        or is_placeholder(resource.path, meta.unit, value)
         or (meta.minimum is not None and value < meta.minimum)
         or (meta.maximum is not None and value > meta.maximum)
     ):

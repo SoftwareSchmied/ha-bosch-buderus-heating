@@ -804,3 +804,150 @@ async def test_single_read_failure_is_counted_once(hass: HomeAssistant) -> None:
     await coordinator.async_refresh()
     # One failed bulk attempt and one single read, not two for the read.
     assert coordinator._capability_metrics[RETURN].attempts == 2
+
+
+# ------------------------------------------------------------- P02 (0.9.3)
+
+
+def _family_polling(
+    hass: HomeAssistant, device_type: str, *resources: Resource
+) -> tuple[BoschBuderusDataUpdateCoordinator, AsyncMock, BoschBuderusSensor]:
+    """A polling coordinator of a gateway of the given device type and the
+    sensor of its first reading, built as the platform builds it."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    client = AsyncMock()
+    client.metrics = RequestMetrics()
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, client, Gateway("gateway-one", device_type=device_type), entry
+    )
+    coordinator.update_interval = None
+    received = datetime.now(UTC)
+    coordinator.resources = {item.path: item for item in resources}
+    coordinator.data = {
+        item.path: ResourceSnapshot(item, True, received) for item in resources
+    }
+    coordinator.last_update_success = True
+    coordinator._paths_by_group = {
+        PollGroup.FAST: tuple(item.path for item in resources)
+    }
+    description = next(
+        item
+        for item in build_sensor_descriptions(
+            coordinator.resources, icom=device_type == "icom"
+        )
+        if item.resource_path == resources[0].path
+    )
+    return coordinator, client, BoschBuderusSensor(coordinator, description)
+
+
+async def _cycle(
+    coordinator: BoschBuderusDataUpdateCoordinator, client: AsyncMock, *items
+) -> None:
+    client.get_resources_bulk.side_effect = None
+    client.get_resources_bulk.return_value = tuple(
+        BatchItemResult("gateway-one", item.path, 200, resource=item) for item in items
+    )
+    coordinator._next_update = {}
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+
+
+@pytest.mark.parametrize("device_type", ["MX400", "icom"])
+async def test_a_placeholder_read_in_a_cycle_is_unknown_until_a_reading(
+    hass: HomeAssistant, device_type: str
+) -> None:
+    """F-02: a placeholder that a cycle reads is unknown (no value for the
+    statistics), the entity stays available; the next reading shows again."""
+    coordinator, client, sensor = _family_polling(
+        hass, device_type, _temperature(RETURN)
+    )
+    assert sensor.native_value == 30.0
+    for placeholder in (-3276.8, 3276.7, -32768):
+        await _cycle(coordinator, client, _temperature(RETURN, placeholder))
+        assert coordinator.data[RETURN].resource.value == placeholder
+        assert sensor.available
+        assert sensor.native_value is None
+    await _cycle(coordinator, client, _temperature(RETURN, 31.5))
+    assert sensor.native_value == 31.5
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("device_type", "shown"), [("icom", None), ("MX400", 250.0), ("rrc2", 250.0)]
+)
+async def test_the_plausible_range_of_an_icom_gateway_over_cycles(
+    hass: HomeAssistant, device_type: str, shown
+) -> None:
+    """L-28: only an iCom gateway shows 250 °C as unknown; it shows the
+    next plausible reading again. A K40 (cloud) shows the value."""
+    coordinator, client, sensor = _family_polling(
+        hass, device_type, _temperature(RETURN)
+    )
+    await _cycle(coordinator, client, _temperature(RETURN, 250.0))
+    assert sensor.available
+    assert sensor.native_value == shown
+    await _cycle(coordinator, client, _temperature(RETURN, 200.0))
+    assert sensor.native_value == 200.0
+    await _cycle(coordinator, client, _temperature(RETURN, -101.0))
+    assert sensor.native_value == (None if device_type == "icom" else -101.0)
+    await coordinator.async_shutdown()
+
+
+async def test_source_entities_of_an_icom_gateway_take_the_implied_unit(
+    hass: HomeAssistant,
+) -> None:
+    """S-10: the per-source entities of a paired reading are described with
+    the gateway's family as well."""
+    from custom_components.bosch_buderus_heating.sensor import (
+        BoschBuderusSourceSensor,
+        _track_source_sensors,
+    )
+
+    unitless = Resource(
+        RETURN,
+        value=30.0,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="floatValue"),
+    )
+    coordinator = _coordinator(hass, unitless)
+    coordinator.gateway = Gateway("gateway-one", device_type="icom")
+    runtime = FakeRuntime([local(RETURN, 31.5, monotonic=20.0)], enabled=False)
+    coordinator.local_selection = LocalSelection(runtime, TARGET)
+    added: list[object] = []
+    _track_source_sensors(Mock(), coordinator, added.extend)
+    found = [item for item in added if isinstance(item, BoschBuderusSourceSensor)]
+    assert sorted(item.source for item in found) == ["cloud", "local"]
+    for item in found:
+        assert item.entity_description.native_unit_of_measurement == "°C"
+        assert item.entity_description.device_class == "temperature"
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        (-3276.8, None),
+        (3276.7, None),
+        (-32768, None),
+        (32767, None),
+        (-3276.6, -3276.6),
+        (-50, -50),
+        (85, 85),
+    ],
+)
+def test_a_climate_room_temperature_placeholder_is_unknown(
+    hass: HomeAssistant, value: float, shown
+) -> None:
+    """F-02: the current temperature of a heating circuit climate."""
+    from tests.test_heating_controls import ROOT, scalar
+    from tests.test_heating_controls import setup as climate_setup
+
+    _, coordinator, entity = climate_setup(hass)
+    room = scalar(
+        ROOT + "/roomtemperature", value, writable=False, minimum=None, maximum=None
+    )
+    coordinator.data[room.path] = ResourceSnapshot(room, True, datetime.now(UTC))
+    assert entity.native_current_temperature == (
+        None if shown is None else pytest.approx(shown)
+    )

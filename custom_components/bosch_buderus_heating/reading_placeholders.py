@@ -1,0 +1,101 @@
+"""Values that are no reading: placeholders and, on iCom gateways, values
+outside a plausible range.
+
+A gateway reports some values that stand for "no measurement" rather than a
+reading. Only unambiguous ones count here, so that no real measurement is
+lost:
+
+* a temperature of ±3276.7, ±3276.8, 32767 or -32768 (whole or decimal);
+* the air quality of a ventilation zone (``maxIndoorAirQuality``) below 0 or
+  65535;
+* the humidity of a ventilation zone (``maxRelativeHumidity``) outside 0 to
+  100 % (0 and 100 are valid).
+
+On an iCom gateway (KM200, KM100, KM50, MB LAN 2, ...) a reading is also shown
+as unknown outside a plausible range: a temperature outside -100 to 200 °C
+(flue gas, chimney and burner temperatures excepted), a negative percentage
+and a pressure outside 0 to 20 bar. Other gateways keep every other value.
+
+Pure logic without Home Assistant imports.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+from typing import Final
+
+from .unit_contracts import TEMPERATURE_UNITS
+
+TEMPERATURE_PLACEHOLDERS: Final = frozenset(
+    {3276.7, -3276.7, 3276.8, -3276.8, 32767.0, -32768.0}
+)
+AIR_QUALITY_UNKNOWN: Final = 65535
+_AIR_QUALITY: Final = re.compile(r"/ventilation/zone[^/]+/maxIndoorAirQuality")
+_VENTILATION_HUMIDITY: Final = re.compile(r"/ventilation/zone[^/]+/maxRelativeHumidity")
+
+# The plausible range on iCom gateways, in °C and bar.
+ICOM_TEMPERATURE_RANGE_C: Final = (-100.0, 200.0)
+ICOM_PRESSURE_RANGE_BAR: Final = (0.0, 20.0)
+# Flue gas, chimney and burner temperatures can lie above 200 °C.
+_HOT_TEMPERATURES: Final = re.compile(r"fluegas|abgas|burner|chimney", re.IGNORECASE)
+_PRESSURE_TO_BAR: Final = {
+    "bar": 1.0,
+    "mbar": 0.001,
+    "hPa": 0.001,
+    "kPa": 0.01,
+    "Pa": 0.00001,
+}
+
+
+def _number(value: object) -> float | None:
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+    ):
+        return None
+    return float(value)
+
+
+def is_placeholder(path: str, unit: str | None, value: object) -> bool:
+    """Whether a reported value is an unambiguous placeholder, not a reading.
+
+    ``unit`` is the unit as reported (any reviewed temperature spelling); the
+    rule applies to every gateway.
+    """
+    number = _number(value)
+    if number is None:
+        return False
+    if TEMPERATURE_UNITS.get(unit or "") is not None:
+        return number in TEMPERATURE_PLACEHOLDERS
+    if _AIR_QUALITY.fullmatch(path):
+        return number < 0 or number == AIR_QUALITY_UNKNOWN
+    if _VENTILATION_HUMIDITY.fullmatch(path):
+        return not 0 <= number <= 100
+    return False
+
+
+def outside_icom_range(path: str, unit: str | None, value: object) -> bool:
+    """Whether a reading of an iCom gateway lies outside its plausible range.
+
+    ``unit`` is the unit the reading is shown in: °C or °F for a temperature
+    (a kelvin value is a difference and has no range here), "%" or a
+    pressure unit (bar, mbar, hPa, kPa, Pa).
+    """
+    number = _number(value)
+    if number is None:
+        return False
+    temperature = TEMPERATURE_UNITS.get(unit or "")
+    if temperature in {"°C", "°F"}:
+        if _HOT_TEMPERATURES.search(path):
+            return False
+        celsius = (number - 32.0) * 5 / 9 if temperature == "°F" else number
+        low, high = ICOM_TEMPERATURE_RANGE_C
+        return not low <= celsius <= high
+    if unit == "%":
+        return number < 0
+    if (scale := _PRESSURE_TO_BAR.get(unit or "")) is not None:
+        low, high = ICOM_PRESSURE_RANGE_BAR
+        return not low <= number * scale <= high
+    return False

@@ -852,3 +852,61 @@ async def test_zone_commands_during_a_protection_pause_name_it(
         assert not cloud.writes
     finally:
         await teardown(hass, entry, stack)
+
+
+# ------------------------------------------------------------------ S-10
+
+
+def _without_unit(tree: dict[str, Resource], leaf_path: str, unit: str | None):
+    item = tree[leaf_path]
+    tree[leaf_path] = replace(item, metadata=replace(item.metadata, unit=unit))
+
+
+@pytest.mark.parametrize("unit", [None, ""])
+async def test_zone_temperatures_without_a_unit_are_read_in_celsius(
+    hass: HomeAssistant, unit: str | None
+) -> None:
+    """S-10: a measured zone temperature and the next setpoint without a unit
+    are °C; an explicit °F stays refused, as the value would be wrong."""
+    tree = zone_tree()
+    for leaf in ("temperatureActual", "nextSetpoint"):
+        _without_unit(tree, path(2, leaf), unit)
+    cloud = zone_cloud(tree)
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
+    try:
+        state = hass.states.get(climate(hass, 2))
+        assert state.attributes["current_temperature"] == 20.5
+        assert state.attributes["next_setpoint"] == 18.0
+        sensor = hass.states.get(
+            entity_id(hass, "sensor", "gateway-one:zones:zn2:temperatureActual")
+        )
+        assert sensor.state == "20.5"
+        assert sensor.attributes["unit_of_measurement"] == "°C"
+
+        _without_unit(cloud.tree, path(2, "temperatureActual"), "°F")
+        _without_unit(cloud.tree, path(2, "nextSetpoint"), "Fahrenheit")
+        await refresh(hass, coordinator, clock, 61)
+        state = hass.states.get(climate(hass, 2))
+        assert state.attributes["current_temperature"] is None
+        assert "next_setpoint" not in state.attributes
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def test_only_measured_zone_temperatures_take_a_missing_unit() -> None:
+    """S-10: the manual and the temporary setpoint, which are written, keep
+    their unit check."""
+    tree = zone_tree()
+    for leaf, expected in (
+        ("temperatureActual", 20.5),
+        ("temperatureHeatingSetpoint", 21.0),
+        (MANUAL, None),
+    ):
+        _without_unit(tree, path(1, leaf), None)
+        assert rrc.scalar_value(tree[path(1, leaf)]) == expected, leaf
+    for unit in ("Celsius", "°C", "C"):
+        _without_unit(tree, path(1, MANUAL), unit)
+        assert rrc.scalar_value(tree[path(1, MANUAL)]) == 21.0, unit
+    for unit in ("°F", "F", "Fahrenheit", "K"):
+        _without_unit(tree, path(1, "temperatureActual"), unit)
+        assert rrc.scalar_value(tree[path(1, "temperatureActual")]) is None, unit
