@@ -504,6 +504,102 @@ async def test_the_dialog_creates_into_the_ended_slot(
     assert values.source_path == SLOT and values.end_date == "2030-11-03"
 
 
+def _offering(resources, *, auto_sat=True, off=True, slot=FREE):
+    """The slot offers AUTO_SAT and OFF (or not) and keeps other modes."""
+    result = dict(resources)
+    hc, dhw = f"{slot}/hcMode", f"{slot}/dhwMode"
+    result[hc] = replace(
+        resources[hc],
+        value="FIX_TEMPERATURE",
+        metadata=replace(
+            resources[hc].metadata,
+            allowed_values=("OFF", "FIX_TEMPERATURE", "ECO")
+            + (("AUTO_SAT",) if auto_sat else ()),
+        ),
+    )
+    result[dhw] = replace(
+        resources[dhw],
+        value="LOW",
+        metadata=replace(
+            resources[dhw].metadata,
+            allowed_values=(("OFF",) if off else ()) + ("LOW", "HIGH"),
+        ),
+    )
+    return result
+
+
+@pytest.mark.parametrize(
+    "auto_sat,off,heating,hot_water",
+    [
+        (True, True, "AUTO_SAT", "OFF"),
+        (False, True, "FIX_TEMPERATURE", "OFF"),
+        (True, False, "AUTO_SAT", "LOW"),
+        (False, False, "FIX_TEMPERATURE", "LOW"),
+    ],
+)
+def test_a_new_icom_holiday_starts_as_saturday_with_hot_water_off(
+    auto_sat, off, heating, hot_water
+):
+    # P08.2: only offered modes; otherwise the slot's own mode stays.
+    resources = _offering(RESOURCES, auto_sat=auto_sat, off=off)
+    configuration = parse_holiday_write_configuration(resources)
+    assert (configuration.heating_mode, configuration.dhw_mode) == (heating, hot_water)
+    assert configuration.assigned_to == ("hc2", "dhw1")
+    # Editing a slot keeps its own modes.
+    slot = parse_holiday_write_configuration(resources, source_path=FREE)
+    assert (slot.heating_mode, slot.dhw_mode) == ("FIX_TEMPERATURE", "LOW")
+
+
+async def test_the_calendar_creates_an_icom_holiday_with_the_new_modes(environment):
+    state = wire(environment)
+    state.update(_offering(state))
+    coordinator, client, _ = environment
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    await calendar.async_create_event(
+        dtstart=date(2030, 11, 1), dtend=date(2030, 11, 4), summary="Away"
+    )
+    sent = {
+        call.args[1]: call.args[2] for call in client.put_resource_value.await_args_list
+    }
+    assert sent == {
+        f"{FREE}/hcMode": "AUTO_SAT",
+        f"{FREE}/dhwMode": "OFF",
+        f"{FREE}/startStop": "2030-11-01/2030-11-03",
+    }
+    assert client.put_resource_value.await_args_list[-1].args[1] == f"{FREE}/startStop"
+    client.put_icom_holiday_assignments.assert_awaited_once_with(
+        "synthetic-gateway", 4, ("hc2", "dhw1")
+    )
+    assert icom_write_values(state, FREE).heating_mode == "AUTO_SAT"
+
+
+async def test_the_dialog_preselects_the_new_modes_and_keeps_them_changeable(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = flow_entry(hass, _offering(RESOURCES))
+    result = await _start_holiday_options(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": "create"}
+    )
+    fields = {marker.schema: marker for marker in result["data_schema"].schema}
+    assert fields["holiday_heating_mode"].default() == "auto_sat"
+    assert fields["holiday_dhw_mode"].default() == "off"
+    heating = result["data_schema"].schema[fields["holiday_heating_mode"]]
+    assert {"auto_sat", "fix_temperature", "eco", "off"} <= set(
+        heating.config["options"]
+    )
+    draft = _holiday_form_input(result)
+    draft.update(
+        holiday_start="2030-11-01", holiday_end="2030-11-04", holiday_dhw_mode="low"
+    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert (values.heating_mode, values.dhw_mode) == ("AUTO_SAT", "LOW")
+
+
 async def test_wddw2_switch_confirms_value_and_has_no_calendar(environment):
     wire(environment)
     coordinator, client, _ = environment
