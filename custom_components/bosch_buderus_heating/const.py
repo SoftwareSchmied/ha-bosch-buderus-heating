@@ -44,6 +44,9 @@ LOCAL_START_ISSUE_PREFIX: Final = "local_start_failed_"
 LOCAL_ADDRESS_ISSUE_PREFIX: Final = "local_address_moved_"
 # X39: SingleKey ID rejected the sign-in after its renewal answer was lost.
 SIGN_IN_ANSWER_LOST_ISSUE_PREFIX: Final = "sign_in_answer_lost_"
+# L-05: the gateway is still loading or has not detected its heating system
+# (the prefix is followed by the notice, then the entry).
+SYSTEM_NOTICE_ISSUE_PREFIX: Final = "system_notice_"
 
 
 def polling_profile_from_options(options: Mapping[str, Any]) -> PollingProfile:

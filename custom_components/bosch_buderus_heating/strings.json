@@ -1479,6 +1479,14 @@
       "title": "The cloud withholds the data of this gateway",
       "description": "The cloud answers the data requests of this gateway with \"precondition required\" (HTTP 428), so no readings arrive. The cloud pairing of the gateway seems to be incomplete. Open the gateway in the MyBuderus or HomeCom app, set or confirm its personal password and, if the app offers it, remove the gateway and add it again. The integration asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
     },
+    "system_loading": {
+      "title": "The heating system is still loading",
+      "description": "The gateway reports that it is still loading the data of the heating system, so some values and controls may be missing for now. The integration reads the status again with every regular update and removes this notice by itself once loading is complete; it then searches the heating system once more for parts that were missing."
+    },
+    "system_not_detected": {
+      "title": "The heating system was not detected",
+      "description": "The gateway reports that it has not detected a heating system: it is still searching for one, or no bus is connected. Values and controls may be missing until then. Check the connection between the gateway and the heating system. The integration reads the status again with every regular update and removes this notice by itself once a heating system is detected."
+    },
     "setup_unfinished": {
       "title": "Setup not finished",
       "description": "The entry \"{title}\" has no access yet. Select **Configure** on it and then \"Set up local access\" (or connect a cloud access)."

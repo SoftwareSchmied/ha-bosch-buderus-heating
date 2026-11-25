@@ -157,7 +157,7 @@
   {
    "id": "/gateway/dataProcessing/status",
    "type": "stringValue",
-   "value": "synthetic",
+   "value": "completed",
    "writeable": false
   },
   {

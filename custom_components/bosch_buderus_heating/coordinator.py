@@ -44,6 +44,7 @@ from .const import (
     DOMAIN,
     PRECONDITION_ISSUE_PREFIX,
     RATE_LIMIT_ISSUE_PREFIX,
+    SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
 from .discovery import (
@@ -179,6 +180,7 @@ from .switch_program_service import (
     program_shows,
 )
 from .switch_programs import SwitchPoint, is_switch_program_path
+from .system_notice import NOTICES, WATCHED_PATHS, SystemState, system_state
 from .update_load import update_load
 from .write_follow_up import (
     SECOND_PASS_DELAY,
@@ -749,6 +751,9 @@ class BoschBuderusDataUpdateCoordinator(
         # P03.6: the second reading a mode change with a variable tariff may
         # need after its first one came in.
         self._second_pass: SecondPass | None = None
+        # L-05: what the gateway reports about loading its heating system;
+        # None until the first cycle checked it.
+        self._system_state: SystemState | None = None
         self._manual_setpoint_tasks: dict[str, asyncio.Task[None]] = {}
         self._manual_setpoint_attempted: set[str] = set()
         self._manual_setpoint_candidates: dict[str, str] = {}
@@ -2500,6 +2505,7 @@ class BoschBuderusDataUpdateCoordinator(
                     # in addition in this cycle.
                     return snapshots
                 self._confirm_inventory(snapshots)
+                self._update_system_notice(snapshots)
                 if (
                     self._fault_candidates_pending
                     and self._shared_pause_remaining() <= 0
@@ -3331,6 +3337,11 @@ class BoschBuderusDataUpdateCoordinator(
         paths_by_group[PollGroup.CONTROL] = (
             *paths_by_group.get(PollGroup.CONTROL, ()),
             *pending_manual,
+        )
+        # L-05: while the gateway loads its system, its status every cycle.
+        paths_by_group[PollGroup.FAST] = (
+            *paths_by_group.get(PollGroup.FAST, ()),
+            *self._system_notice_paths(),
         )
         # O45: a reading that switched back to its cloud value is read now.
         self._update_local_served()
@@ -4837,6 +4848,59 @@ class BoschBuderusDataUpdateCoordinator(
                 if result.error_details
                 else "",
             )
+
+    def _system_notice_applies(self) -> bool:
+        """L-05: only a PointT heating gateway that is neither a room
+        controller nor an iCom gateway."""
+        from .device import is_rrc_plant
+
+        return self._icom_bulk is None and not is_rrc_plant(self)
+
+    def _system_notice_paths(self) -> tuple[str, ...]:
+        """L-05: the status readings read with every cycle while the gateway
+        loads its system or has not detected it."""
+        state = self._system_state
+        if state is None or not (state.loading or state.not_detected):
+            return ()
+        return tuple(path for path in WATCHED_PATHS if path in self.resources)
+
+    def _update_system_notice(self, snapshots: dict[str, ResourceSnapshot]) -> None:
+        """L-05: show or remove the notice after each cycle; when loading has
+        just completed, search the plant again once."""
+        readings = {
+            path: snapshot.resource
+            for path in WATCHED_PATHS
+            if (snapshot := snapshots.get(path)) is not None and snapshot.available
+        }
+        state = (
+            system_state(readings) if self._system_notice_applies() else SystemState()
+        )
+        before = self._system_state
+        self._system_state = state
+        if before is None or before.notice != state.notice:
+            for notice in NOTICES:
+                issue_id = repair_id(
+                    SYSTEM_NOTICE_ISSUE_PREFIX + notice + "_",
+                    self._config_entry,
+                    self.connection_id or "",
+                    self.gateway.gateway_id,
+                )
+                if notice == state.notice:
+                    ir.async_create_issue(
+                        self.hass,
+                        DOMAIN,
+                        issue_id,
+                        data=repair_data(self._config_entry, self.connection_id or ""),
+                        is_fixable=False,
+                        severity=ir.IssueSeverity.WARNING,
+                        translation_key=notice,
+                    )
+                else:
+                    ir.async_delete_issue(self.hass, DOMAIN, issue_id)
+        if before is not None and before.loading and state.completed:
+            # The system is loaded now: parts that were missing may be there.
+            _LOGGER.info("The gateway finished loading the heating system")
+            self.request_rescan()
 
     def _precondition_issue_id(self) -> str:
         return repair_id(
