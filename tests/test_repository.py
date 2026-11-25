@@ -109,6 +109,10 @@ def test_all_known_sensor_enum_options_have_translations() -> None:
                 # The zone child lock reads active/inactive; those options come
                 # from the device's advertised values, not from the fixed list.
                 expected |= {"active", "inactive"}
+            if translation_key == "heating_circuit_summer_winter_mode":
+                # P10.4: only an iCom gateway adds the summer state idle; the
+                # sensor appends it to its options, not to the fixed list.
+                expected |= {"idle"}
             assert set(sensors[translation_key]["state"]) == expected
 
 
