@@ -1,4 +1,4 @@
-"""P15.4: without local access a boiler's burner and electricity recordings come from the cloud.
+"""P15.4: without local access, a boiler's burner and electricity come from the cloud.
 
 A plant with the energy monitoring and a boiler (a burner part, a hybrid
 system, or the plant kind boiler or hybrid) is asked for
@@ -106,7 +106,7 @@ async def test_the_plant_kind_decides_without_a_burner_part(
     with_emon(coordinator)
     kind(monkeypatch, plant_kind)
     found = gating.extra_cloud_keys(coordinator)
-    assert (gating.BURNER_KEYS <= found) is asked
+    assert (found >= gating.BURNER_KEYS) is asked
     if not asked:
         assert not found & gating.BURNER_KEYS
     # Without the energy monitoring: the boiler series of older firmware.

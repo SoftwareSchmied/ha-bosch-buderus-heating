@@ -510,7 +510,11 @@ def parse_cloud(
             continue
         month = add_months(first, index)
         note_gap_with_value(
-            parsed, raw[index], item[1], local_midnight(month, zone).astimezone(UTC), now
+            parsed,
+            raw[index],
+            item[1],
+            local_midnight(month, zone).astimezone(UTC),
+            now,
         )
         item = mean_form(
             series,

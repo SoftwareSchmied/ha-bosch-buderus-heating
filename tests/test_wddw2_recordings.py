@@ -87,7 +87,9 @@ def test_the_three_series_and_their_units() -> None:
         for spec in [_yesterday(item)]
     }
     assert names == {
-        "hs1_sensor_electricity": "Electricity consumption yesterday (system recording)",
+        "hs1_sensor_electricity": (
+            "Electricity consumption yesterday (system recording)"
+        ),
         "hs1_sensor_gas": "Gas consumption yesterday (system recording)",
         "hs1_sensor_gas_volume": "Gas consumption yesterday (system recording)",
         "dhw1_sensor_water": "Water consumption yesterday (system recording)",
@@ -166,7 +168,9 @@ async def test_a_wddw2_reads_its_three_consumptions(hass: HomeAssistant) -> None
     specs = {spec.key: spec for spec in manager.specs()}
     assert "heatSources:hs1:sensor:gas:gas:yesterday" in specs
     assert "heatSources:hs1:sensor:gas:yesterday" not in specs
-    assert not any(spec.enabled_default for spec in specs.values() if "sensor" in spec.key)
+    assert not any(
+        spec.enabled_default for spec in specs.values() if "sensor" in spec.key
+    )
     await coordinator.async_shutdown()
 
 

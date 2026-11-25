@@ -140,9 +140,7 @@ async def test_a_solar_yield_kept_for_the_diagnostics_before_is_read_again(
         Clock(NOW),
         {SOLAR_YIELD.path: lambda interval: recording(interval, 0.5)},
     )
-    manager._load(
-        {"cloud": {SOLAR_YIELD.path: ["ok", NOW.timestamp() - 86400]}}
-    )
+    manager._load({"cloud": {SOLAR_YIELD.path: ["ok", NOW.timestamp() - 86400]}})
     assert SOLAR_YIELD.key not in manager.ledgers
     await manager.async_run("start")
     assert SOLAR_YIELD.path in {path for path, _ in calls}

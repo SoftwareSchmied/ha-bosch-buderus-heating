@@ -88,9 +88,9 @@ def test_a_local_energy_answer_without_a_unit_is_taken_as_kwh() -> None:
     assert parsed.issues["unit_assumed_kwh"] == 1
     starts = parse_local(recording(hours(start, [(2.0, 1)] * 24), unit=None), STARTS, Z)
     assert starts is not None and not starts.issues["unit_assumed_kwh"]
-    assert parse_local(recording(hours(start, [(2.0, 1)] * 24), unit="foo"), HEAT, Z) is (
-        None
-    )
+    assert parse_local(
+        recording(hours(start, [(2.0, 1)] * 24), unit="foo"), HEAT, Z
+    ) is (None)
 
 
 def test_a_value_in_wh_without_a_unit_runs_into_the_plausibility_limit() -> None:

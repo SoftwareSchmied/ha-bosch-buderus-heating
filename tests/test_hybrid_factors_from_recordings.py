@@ -1,4 +1,4 @@
-"""P15.1: a hybrid system's heat pump without counters of its own: factors from its recordings.
+"""P15.1: factors of a hybrid system's heat pump without counters, from its recordings.
 
 On a hybrid system (plant kind hybrid) whose heat pump reports no counters
 of its own, the performance factors of yesterday, the months and the years
@@ -198,9 +198,7 @@ async def test_no_hybrid_plant_kind_no_recordings_basis(
     kind: str | None,
 ) -> None:
     """An eHybrid or a plant without a plant kind: the burner share as before."""
-    monkeypatch.setattr(
-        PLANT, lambda _coordinator: PlantResult(kind) if kind else None
-    )
+    monkeypatch.setattr(PLANT, lambda _coordinator: PlantResult(kind) if kind else None)
     plant = air(hass, freezer)
     _at(plant, local(2026, 11, 22, 12, 0))
     boiler_gateway(plant, heat=900.0, burner=1100.0)
