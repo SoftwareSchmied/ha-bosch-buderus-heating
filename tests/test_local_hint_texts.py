@@ -57,6 +57,24 @@ def test_the_icom_password_hint_names_who_sets_the_private_password():
         assert "never sets" not in text and "never saved" not in text
 
 
+def test_the_icom_password_hints_name_both_ways_to_set_it():
+    # P16.5: the current app first, the old device app as the alternative;
+    # no text claims that this integration sets the password or that the
+    # gateway has to be removed from an app.
+    options = _load(PACKAGE / "strings.json")["options"]
+    for text in (
+        options["error"]["icom_invalid_auth"],
+        options["error"]["icom_no_private_password"],
+        options["step"]["connection_test_auth_icom"]["description"],
+        options["step"]["connection_test_auth_icom_reset"]["description"],
+    ):
+        current = text.index("current app (HomeCom Easy, MyBuderus)")
+        assert current < text.index("old device app (MyDevice", current), text
+        assert "same Wi-Fi as the gateway" in text
+        for wrong in ("Home Assistant sets", "integration sets", "remove the gateway"):
+            assert wrong not in text
+
+
 @pytest.mark.parametrize("path", FILES, ids=lambda path: path.stem)
 def test_both_icom_password_hints_give_the_same_explanation(path):
     options = _load(path)["options"]

@@ -580,11 +580,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Verbindungstest",
-        "description": "Anmeldung fehlgeschlagen: Die Passwörter passen nicht zum Gateway. Prüfe sie über „iCom-Zugangsdaten ändern“. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es in der alten Geräte-App neu fest, mit dem Handy im selben WLAN wie das Gateway, und gib hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort."
+        "description": "Anmeldung fehlgeschlagen: Die Passwörter passen nicht zum Gateway. Prüfe sie über „iCom-Zugangsdaten ändern“. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort."
       },
       "connection_test_auth_icom_reset": {
         "title": "Verbindungstest",
-        "description": "Anmeldung fehlgeschlagen: Auf dem Gateway ist kein privates Passwort mehr gespeichert, zum Beispiel nach einem Zurücksetzen. Lege es einmal in der alten Geräte-App fest, mit dem Handy im selben WLAN wie das Gateway, und gib dann dasselbe über „iCom-Zugangsdaten ändern“ ein."
+        "description": "Anmeldung fehlgeschlagen: Auf dem Gateway ist kein privates Passwort mehr gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Gib dann dasselbe über „iCom-Zugangsdaten ändern“ ein."
       },
       "connection_test_certificate_changed": {
         "title": "Verbindungstest",
@@ -1114,7 +1114,7 @@
       },
       "icom_access": {
         "title": "Lokaler Zugang zu einem iCom-Gateway",
-        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Schreiben bleibt bei der Cloud. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "description": "Liest die Werte eines iCom-Gateways (zum Beispiel KM200, IP inside, MB LAN 2 oder IP-Modul) aus dem Heimnetz. Schreiben bleibt bei der Cloud. Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
         "data": {
           "host": "IP-Adresse oder Hostname",
           "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
@@ -1122,7 +1122,7 @@
         },
         "data_description": {
           "gateway_password": "Das Passwort auf dem Geräteaufkleber; Bindestriche und Leerzeichen werden ignoriert.",
-          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der App oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
         }
       },
       "result_icom_connected": {
@@ -1326,8 +1326,8 @@
       "wallbox_name_invalid": "Der Name darf bis zu 64 druckbare Zeichen enthalten.",
       "switch_program_aircon_setting": "Wähle eine Betriebsart, die das Klimagerät anbietet, und dazu eine Temperatur in ihrem Bereich und ihren Schritten sowie eine ihrer Lüfterstufen.",
       "icom_cannot_connect": "Das Gateway hat nicht geantwortet. Prüfe die Adresse und ob das Gateway über Port 80 erreichbar ist.",
-      "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es in der alten Geräte-App neu fest, mit dem Handy im selben WLAN wie das Gateway, und gib hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
-      "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege es einmal in der alten Geräte-App fest, mit dem Handy im selben WLAN wie das Gateway, und versuche es dann hier mit demselben Passwort erneut.",
+      "icom_invalid_auth": "Die Antwort des Gateways ließ sich nicht entschlüsseln. Prüfe beide Passwörter; Groß- und Kleinschreibung zählt. Häufigste Ursache: Das private Passwort weicht von dem ab, das das Gateway hat. Es ist das persönliche Passwort des Gateways (4 bis 16 Zeichen), festgelegt beim Koppeln des Gateways in der App oder in der alten Geräte-App. Bist du unsicher, welches es ist, oder wurde es zurückgesetzt, lege es neu fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways nach einem neuen, wenn keines gespeichert ist. Alternativ legst du es in der alten Geräte-App (MyDevice, EasyRemote, IVT Anywhere) fest, mit dem Handy im selben WLAN wie das Gateway. Gib dann hier dasselbe ein. Ein Passwort am Display des Heizgeräts ist nicht dieses Passwort.",
+      "icom_no_private_password": "Auf dem Gateway ist kein privates Passwort gespeichert, zum Beispiel nach einem Zurücksetzen. Lege ein neues fest. Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach; alternativ nutzt du die alte Geräte-App (MyDevice, EasyRemote, IVT Anywhere), mit dem Handy im selben WLAN wie das Gateway. Versuche es dann hier mit demselben Passwort erneut.",
       "icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
       "icom_other_gateway": "Das ist nicht das Gateway der gewählten Anlage. Prüfe die Adresse.",
       "invalid_icom_identity": "Das Gateway wurde erkannt, aber die gemeldete Kennung ließ sich nicht in brauchbarer Form speichern. Es wurde nichts geändert. Versuche es erneut; bleibt die Meldung, melde das Problem bitte.",
