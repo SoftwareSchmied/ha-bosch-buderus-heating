@@ -133,7 +133,9 @@ async def test_constant_values_set_on_the_gateway_meanwhile_send_nothing(hass):
 
 async def test_a_room_controller_does_not_lock_them(hass):
     """ISRC locks the temporary target and its clearing; the
-    manual setpoint and the mode stay as on the climate entity."""
+    manual setpoint and the mode stay as on the climate entity while no
+    listed zone belongs to the circuit (P10.6, see
+    tests/test_heating_climate_handover.py)."""
     coordinator, cloud = _setup(hass, "ISRC")
     await number_entity(hass, coordinator, MANUAL).async_set_native_value(22)
     await select_entity(hass, coordinator, MODE).async_select_option("auto")

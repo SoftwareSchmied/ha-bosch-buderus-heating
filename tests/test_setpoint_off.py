@@ -14,6 +14,7 @@ from datetime import UTC, datetime
 from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.components.climate.const import HVACMode
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -24,6 +25,9 @@ from custom_components.bosch_buderus_heating.coordinator import (
 from custom_components.bosch_buderus_heating.discovery_inventory import (
     resource_from_data,
     resource_to_data,
+)
+from custom_components.bosch_buderus_heating.heating_climate import (
+    HeatingCircuitClimate,
 )
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
 from custom_components.bosch_buderus_heating.number import (
@@ -216,6 +220,25 @@ async def test_the_manual_setpoint_number_of_an_icom_circuit_at_zero(hass):
     entity.hass = hass
     assert entity.native_value is None
     assert entity.extra_state_attributes == OFF
+
+
+# --- the climate -------------------------------------------------------------
+
+
+async def test_the_climate_shows_no_target_in_an_off_phase(hass: HomeAssistant):
+    coordinator = coordinator_with(
+        hass, reading(0, [{"off": 0}]), mode(options=("off", "manual", "auto"))
+    )
+    entity = HeatingCircuitClimate(coordinator, ROOT)
+    entity.hass = hass
+    assert entity.hvac_mode == HVACMode.AUTO
+    assert entity.native_target_temperature is None
+    assert entity.extra_state_attributes["target_state"] == "off"
+    coordinator.data[SETPOINT] = ResourceSnapshot(
+        reading(18.5, [{"off": 0}]), True, datetime.now(UTC)
+    )
+    assert entity.native_target_temperature == 18.5
+    assert "target_state" not in entity.extra_state_attributes
 
 
 # --- the local access --------------------------------------------------------

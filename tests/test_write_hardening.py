@@ -198,7 +198,9 @@ async def test_isrc_allows_no_temporary_target_or_clearing(hass):
 
 
 async def test_isrc_keeps_the_manual_setpoint(hass):
-    """The rule covers the temporary setpoint, not the manual one."""
+    """The rule covers the temporary setpoint, not the manual one, while no
+    listed zone belongs to the circuit (P10.6, see
+    tests/test_heating_climate_handover.py for a circuit with zones)."""
     _, entity, cloud = _with_control_type(hass, "ISRC", mode="manual")
     assert entity.supported_features & TARGET_FEATURE
     await entity.async_set_temperature(temperature=20.5)

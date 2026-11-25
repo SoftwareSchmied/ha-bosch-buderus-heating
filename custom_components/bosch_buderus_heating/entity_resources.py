@@ -11,8 +11,8 @@ from homeassistant.util.unit_conversion import TemperatureConverter
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .held_readings import cloud_usable, held_snapshot
 from .pointt import Resource
-from .reading_placeholders import is_placeholder
-from .unit_contracts import NUMBER_TYPES, TEMPERATURE_UNITS
+from .reading_placeholders import is_placeholder, outside_icom_range
+from .unit_contracts import NUMBER_TYPES, TEMPERATURE_UNITS, implied_unit
 
 
 def fresh_resource(
@@ -72,11 +72,15 @@ def fresh_resource(
     return resource
 
 
-def temperature(resource: Resource | None) -> float | None:
+def temperature(resource: Resource | None, *, icom: bool = False) -> float | None:
+    """A reported temperature in °C, or None. ``icom`` (K8): a reading of an
+    iCom gateway; a temperature without a unit is in °C there, and one
+    outside the plausible range is no reading."""
     if resource is None:
         return None
     value, meta = resource.value, resource.metadata
-    unit = TEMPERATURE_UNITS.get(meta.unit or "")
+    reported = implied_unit(resource.path, meta.unit, icom=icom) if icom else meta.unit
+    unit = TEMPERATURE_UNITS.get(reported or "")
     if (
         meta.resource_type not in NUMBER_TYPES
         or unit is None
@@ -85,9 +89,10 @@ def temperature(resource: Resource | None) -> float | None:
         or not isinstance(value, (int, float))
         or not math.isfinite(value)
         or value in meta.numeric_error_values
-        or is_placeholder(resource.path, meta.unit, value)
+        or is_placeholder(resource.path, reported, value)
         or (meta.minimum is not None and value < meta.minimum)
         or (meta.maximum is not None and value > meta.maximum)
+        or (icom and outside_icom_range(resource.path, unit, value))
     ):
         return None
     return TemperatureConverter.convert(value, unit, UnitOfTemperature.CELSIUS)
