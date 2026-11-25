@@ -43,6 +43,9 @@
     "entity.time.rrc_energy_night_tariff_end.name"
   ],
   "texts": [
+    "COP",
+    "Boiler efficiency",
+    "Heat pump share of heat",
     "Boiler values correction factor",
     "Electricity last 24 h",
     "Electricity daily average 30 days",

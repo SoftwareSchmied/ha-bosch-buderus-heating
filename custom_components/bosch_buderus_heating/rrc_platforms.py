@@ -44,6 +44,7 @@ ENTITY_MODULES: Final = (
     "rrc_device_setting_entities",
     "rrc_extras_entities",
     "rrc_hybrid_entities",
+    "rrc_energy_metric_sensors",
     "rrc_energy_entities",
 )
 # The platforms whose setup calls ``track``.

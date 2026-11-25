@@ -403,6 +403,8 @@ class EnergyHistory:
         # P14.8: what the last cycle priced with (groups, currency source).
         self.price_groups: tuple[str, ...] = ()
         self.currency_source: str | None = None
+        # P14.3: called after every cycle that ran (the calculated values).
+        self.cycle_listeners: list[Callable[[], None]] = []
 
     # ------------------------------------------------------------ lifecycle
     async def async_start(self) -> None:
@@ -542,6 +544,8 @@ class EnergyHistory:
             if result.retry_after is not None:
                 delay = max(delay, timedelta(seconds=result.retry_after))
             self._schedule(now + delay)
+            for listener in tuple(self.cycle_listeners):
+                listener()
         except Exception as err:
             log_failure(
                 _LOGGER,
