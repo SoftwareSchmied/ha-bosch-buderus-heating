@@ -300,7 +300,8 @@ async def test_observed_tc100_zone_creates_reading_and_program_select(environmen
         "/zones/zn4/clockProgram",
     ]
     assert all(select.available for select in selects)
-    assert [select.options for select in selects] == [["1", "2", "3", "4"]] * 2
+    # P07.7: "0" detaches a zone; the TC100.2 reports minValue 0.
+    assert [select.options for select in selects] == [["1", "2", "3", "4", "0"]] * 2
     assert [select.current_option for select in selects] == ["2", "4"]
 
 
@@ -330,6 +331,7 @@ def test_observed_unused_program_selection_keeps_its_assignment():
         2,
         3,
         4,
+        0,
     )
 
 

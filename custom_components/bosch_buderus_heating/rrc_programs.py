@@ -543,10 +543,29 @@ def selection_issue(resource: Resource, programs: Resource | None) -> str | None
     return None
 
 
+# P07.7: the selection that detaches a zone from every heating schedule.
+NO_PROGRAM = 0
+
+
+def detach_offered(resource: Resource) -> bool:
+    """P07.7: whether a zone can be detached from its schedule with 0, like
+    the app: the controller reports the selection writable with a
+    ``minValue`` of 0 or less, or the zone reads 0 already (then choosing it
+    again sends nothing)."""
+    minimum = resource.metadata.minimum
+    return rrc.scalar_value(resource) == NO_PROGRAM or (
+        resource.metadata.writable and minimum is not None and minimum <= NO_PROGRAM
+    )
+
+
 def selection_options(resource: Resource, programs: Resource | None) -> tuple[int, ...]:
+    """The listed program IDs and, where offered (P07.7), 0 last."""
     if selection_issue(resource, programs) is not None or programs is None:
         return ()
-    return rrc.listed_ids(programs) or ()
+    listed = rrc.listed_ids(programs) or ()
+    if detach_offered(resource) and NO_PROGRAM not in listed:
+        return (*listed, NO_PROGRAM)
+    return listed
 
 
 def program_names(
@@ -661,15 +680,17 @@ class RrcProgramService:
 
         async def send(_state: None) -> None:
             # The program number is a float on the wire, as the controller
-            # reports it (``floatValue``).
+            # reports it (``floatValue``); 0 detaches the zone (P07.7).
             await self.client.put_resource_value(gateway_id, path, float(program))
 
         async def confirm(_state: None) -> tuple[Resource, ...] | None:
             confirmed = await self.client.get_resource(gateway_id, path)
             return (programs, confirmed) if shows(confirmed) else None
 
-        return await self._writer().async_write(
-            preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+        return await _refused(
+            self._writer().async_write(
+                preflight=preflight, send=send, confirm=confirm, on_sent=on_sent
+            )
         )
 
     async def edit(

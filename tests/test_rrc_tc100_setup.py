@@ -293,9 +293,10 @@ async def test_large_tc100_plant_offers_a_named_program_select_per_zone(
             state = hass.states.get(
                 selects[f"gateway-one:zones:zn{number}:clockProgram:control"]
             )
-            assert state.attributes["options"] == ["1", "2", "3", "4"]
+            # P07.7: "0" detaches a zone (the selection reports minValue 0).
+            assert state.attributes["options"] == ["1", "2", "3", "4", "0"]
             assert state.state == str(number % 4 + 1)
-            assert state.attributes["program_names"] == names
+            assert state.attributes["program_names"] == {**names, "0": "No schedule"}
             assert f"Raum {number}" in state.attributes["friendly_name"]
         manual = selects["gateway-one:zones:zn4:clockProgram:control"]
         assert hass.states.get(manual).attributes["program_name"] == "Wohnen"
@@ -364,6 +365,7 @@ async def test_failing_program_list_is_read_again_and_the_selects_appear(
                 "2",
                 "3",
                 "4",
+                "0",
             ]
         assert coordinator.discovery_recovery.state == "recovered"
 

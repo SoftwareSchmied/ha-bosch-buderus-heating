@@ -94,5 +94,7 @@
     "options.error.rrc_program_pending",
     "options.error.rrc_program_delete_confirm_required"
   ],
-  "texts": []
+  "texts": [
+    "No schedule"
+  ]
 }

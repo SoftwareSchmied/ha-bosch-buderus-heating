@@ -228,7 +228,9 @@ circuit as well.
   are the program numbers, so automations keep working when a program is
   renamed; the names are in the attributes `program_names` and
   `program_name`. Changing the program does not switch the zone to the
-  schedule. A selection and a changed switch point are read back like every
+  schedule. The option `0` ("No schedule") detaches a zone from its heating
+  schedule, like the app; a zone that already reports 0 shows this option
+  instead of an unknown state *(expected, untested)*. A selection and a changed switch point are read back like every
   other change (1, 2, 4 and 8 seconds); if the controller has not confirmed
   them by then, the message says that the change was sent but is not
   confirmed yet. On a large system the program list is read together with the
