@@ -2538,6 +2538,13 @@
       },
       "pool_additional_heater_mode": {
         "name": "Pool mode"
+      },
+      "rrc_control_strategy": {
+        "name": "Control strategy",
+        "state": {
+          "weather": "Weather-compensated",
+          "room": "Room-controlled"
+        }
       }
     },
     "switch": {

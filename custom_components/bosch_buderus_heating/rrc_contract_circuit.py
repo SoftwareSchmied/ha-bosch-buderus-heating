@@ -21,8 +21,15 @@ controller yet ("expected, untested").
   summer/winter and night settings act only in weather-compensated control
   (``control`` "weather"); in any other control a write is refused unsent
   (``rrc_weather_control_off``).
-- ``control``, ``type`` and ``typeRoomControl`` are installer settings that
-  change the control strategy: shown at most, never written. The heat-up
+- The control strategy (``control``, P12.4): a selection between
+  weather-compensated (``weather``) and room-controlled (``room``) control,
+  a configuration entity disabled by default, only while the current value
+  is one of the two (``none`` gives no selection). It changes how the
+  circuit is controlled; read fresh, written once and read back. After a
+  confirmed change to ``weather`` the settings of weather-compensated
+  control accept writes again (their check reads ``control`` fresh).
+- ``type`` and ``typeRoomControl`` are installer settings: shown at most,
+  never written. The heat-up
   speed (``buildingHeatup``) is not offered for changing by the manufacturer
   and its effect is unknown: a disabled reading, never written.
 - The power demand (``powerSetpoint``), the supply temperature setpoint
@@ -191,6 +198,7 @@ _STRING = frozenset({"stringValue"})
 # depend on it and keep the general rule.
 _UNUSED_WRITABLE: Final = True
 SWITCH_MODES: Final = ("off", "automatic")
+CONTROL_STRATEGIES: Final = (WEATHER_CONTROL, "room")
 SEASON_MODES: Final = ("always_heating", "always_cooling", "automatic")
 # The settings of weather-compensated control (``check_weather_control``).
 WEATHER_SETTINGS: Final = (
@@ -303,7 +311,18 @@ SETPOINT_OPTIMIZATION_POLICY: Final = EnumWritePolicy(
     on_value="on",
     off_value="off",
 )
+# P12.4: the control strategy; "none" (no choice) gives no selection.
+CONTROL_POLICY: Final = EnumWritePolicy(
+    leaf(CONTROL_LEAF),
+    _STRING,
+    frozenset(CONTROL_STRATEGIES),
+    known_only=True,
+    enabled_by_default=False,
+    fallback_options=CONTROL_STRATEGIES,
+    current_required=True,
+)
 ENUM_POLICIES: Final = (
+    CONTROL_POLICY,
     SUMMER_WINTER_MODE_POLICY,
     NIGHT_MODE_POLICY,
     SEASON_MODE_POLICY,
@@ -312,9 +331,8 @@ ENUM_POLICIES: Final = (
 
 OPERATING_SEASON: Final = leaf("operatingSeason")
 OPERATING_SEASONS: Final = ("heating", "cooling", "idle")
-# Installer settings that change the control strategy; no policy, so they
-# are never written (at most read).
-INSTALLER_SETTINGS: Final = ("control", "type", "typeRoomControl")
+# Installer settings; no policy, so they are never written (at most read).
+INSTALLER_SETTINGS: Final = ("type", "typeRoomControl")
 # Not offered for reading or changing by the manufacturer; its effect is
 # unknown. No policy: a disabled reading at most.
 READ_ONLY_SETTINGS: Final = ("buildingHeatup",)
@@ -391,6 +409,11 @@ _SETTINGS: Final[Mapping[str, tuple[tuple[str, str], str, str]]] = MappingProxyT
             "rrc_setpoint_optimization",
             "mdi:tune-vertical",
         ),
+        CONTROL_LEAF: (
+            ("Regelungsart", "Control strategy"),
+            "rrc_control_strategy",
+            "mdi:home-thermometer-outline",
+        ),
     }
 )
 _PLATFORMS: Final = MappingProxyType(
@@ -408,7 +431,8 @@ _PLATFORMS: Final = MappingProxyType(
             "number",
         ),
         **dict.fromkeys(
-            ("suWiSwitchMode", "nightSwitchMode", "seasonOptMode"), "select"
+            ("suWiSwitchMode", "nightSwitchMode", "seasonOptMode", CONTROL_LEAF),
+            "select",
         ),
         "setpointOptimization": "switch",
     }
@@ -418,6 +442,7 @@ _OPTIONS: Final = MappingProxyType(
         "suWiSwitchMode": SWITCH_MODES,
         "nightSwitchMode": SWITCH_MODES,
         "seasonOptMode": SEASON_MODES,
+        CONTROL_LEAF: CONTROL_STRATEGIES,
     }
 )
 SETTING_NAMES: Final = tuple(_SETTINGS)
