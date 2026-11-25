@@ -34,13 +34,29 @@ provided and are removed at the first start of this version; one you named,
 placed in an area, labelled, hid or switched off stays (as no longer
 provided) until you remove it.
 
+## Notifications
+
+Since 0.9.3-beta.7 the unit's notification list (`/notifications`) is read in
+the same bulk request as the readings; there is no request of its own. Once
+the list has answered, two entities appear on the unit's device: **System
+fault** (a problem sensor, on for a fault or a critical fault) and **System
+notifications** (an event entity with `appeared` and `resolved`). A unit that
+answers the list with 403 or 404 gets neither, and no repair notice. The
+classes are read as for these units: 1–12 a fault, 13–16 a warning, 17 and 18
+a maintenance message, 19 and above a fault. A refrigerant leak (display code
+EHC1 or EHC2) is always a **critical** fault with the summary "Refrigerant
+leak reported by the air conditioner: contact a qualified installer". Faults
+end after two complete reads without them, as on a heating system (see
+[faults](faults.md)). Expected, untested on a real installation.
+
 ## Readings
 
 One bulk request every 60 seconds (120 seconds with the cloud-friendly
 profile) reads a fixed list: power, mode, target and room temperature, fan,
 louvres, spot air direction, the five extra functions, both timers, the
-schedule settings and the program configuration, the two function lists and
-the solar operation state, and from the second cycle on every program the
+schedule settings and the program configuration, the two function lists,
+the solar operation state and the notification list, and from the second
+cycle on every program the
 unit offers as active program (at most nine, in the same request). A
 path the unit does not answer leaves its function out. When the unit answers
 no path at all (offline), every entity becomes unavailable. A request that fails

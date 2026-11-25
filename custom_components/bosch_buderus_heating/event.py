@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry
+from .aircon_faults import track_aircon_notification_event
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .derived_defrost import events as defrost_events
 from .derived_defrost import track_defrost_entities
@@ -56,6 +57,7 @@ def _setup_entities(
     )
     for coordinator in entry.coordinators:
         track_defrost_entities(entry, coordinator, async_add_entities, defrost_events)
+    track_aircon_notification_event(entry, async_add_entities)  # P01.7
 
 
 class BoschBuderusNotificationEvent(

@@ -460,6 +460,13 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The active notifications sensor lists history entries and counts them.",
     ),
+    # P01.7: an air conditioner reads its notifications in its bulk request.
+    GoldenException(
+        "P01.7",
+        frozenset({"pointt_air_conditioner"}),
+        (Allow("requests", r"/notifications"),),
+        "The notifications of an air conditioner are read along.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

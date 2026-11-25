@@ -102,6 +102,7 @@
     "Single-room control: flow temperature unexpectedly high",
     "Single-room control: set room temperature not reached",
     "Single-room control: thermostat battery very low",
-    "Connection between controller and heat generator interrupted"
+    "Connection between controller and heat generator interrupted",
+    "Refrigerant leak reported by the air conditioner: contact a qualified installer"
   ]
 }

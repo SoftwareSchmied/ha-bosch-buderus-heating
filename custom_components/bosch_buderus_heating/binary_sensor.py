@@ -22,6 +22,7 @@ from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
 from .aircon_entities import track_aircon_binary_sensors
+from .aircon_faults import track_aircon_fault_sensor
 from .bacon.access import BaconAccess
 from .bacon.dhw_status import track_status
 from .bacon.dry_entities import track_entities as track_dry_entities
@@ -110,6 +111,7 @@ def _setup_entities(
     """Create entities from every safe boolean found during discovery."""
     track_wallbox_entities(Platform.BINARY_SENSOR, entry, async_add_entities)
     track_aircon_binary_sensors(entry, async_add_entities)
+    track_aircon_fault_sensor(entry, async_add_entities)  # P01.7
     entities: list[BinarySensorEntity] = []
     if (account := entry.bacon) is not None:
         track_dry_entities(entry, account, async_add_entities, "binary_sensor")

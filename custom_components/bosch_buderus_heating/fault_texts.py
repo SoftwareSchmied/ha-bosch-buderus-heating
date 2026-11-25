@@ -446,6 +446,15 @@ WATER_HEATER: Final[Mapping[str, Texts]] = MappingProxyType(
 )
 
 
+# P01.7: an air conditioner on a PointT gateway reports a refrigerant leak
+# with these display codes (expected, untested).
+REFRIGERANT_LEAK_CODES: Final = frozenset({"EHC1", "EHC2"})
+REFRIGERANT_LEAK: Final = _texts(
+    "Refrigerant leak reported by the air conditioner: contact a qualified installer",
+    "Kältemittelaustritt am Klimagerät gemeldet: Fachbetrieb verständigen",
+)
+
+
 def single_room(code: str | None) -> Texts | None:
     """The single-room control group of a cause code, if it is in one."""
     if code is None or not code.isdecimal():
@@ -463,7 +472,7 @@ def display_code(subcode: str | None) -> str:
 
 def texts() -> Iterator[tuple[str, str]]:
     """Every German and English text of this module."""
-    tables: list[Texts] = [SAFETY, INSTALLER_HINT]
+    tables: list[Texts] = [SAFETY, INSTALLER_HINT, REFRIGERANT_LEAK]
     for table in (ORIGIN_8, ROOM_CONTROLLER, WATER_SOFTENER, WATER_HEATER):
         tables.extend(table.values())
     tables.extend(item for _, _, item in SINGLE_ROOM)
