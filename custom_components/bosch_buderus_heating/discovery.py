@@ -1119,11 +1119,9 @@ async def _async_discover(
             root == "/devices" or root.startswith("/devices/") for root in roots
         ):
             schedule(DEVICE_LIST, depth, DiscoveryPathSource.CATALOG)
-        if not rediscovery or any(
-            root == "/gateway" or root.startswith("/gateway/") for root in roots
-        ):
+        if any(root == "/gateway" or root.startswith("/gateway/") for root in roots):
             # The versions of the Wi-Fi and HomematicIP modules, also when
-            # the gateway does not list them.
+            # the gateway does not list them (only with the gateway's tree).
             for version in MODULE_VERSION_PATHS:
                 schedule(version, 2, DiscoveryPathSource.OPTIONAL)
         enable_contract_paths(depth)
