@@ -92,6 +92,7 @@ class RecordingPeriodSensor(SensorEntity):
             "counter_history_start",
             "heat_generator",
             "parts_missing",
+            "calculated_electric_heater_share_percent",
         }
     )
 
@@ -203,4 +204,7 @@ class RecordingPeriodSensor(SensorEntity):
         if shown.parts_missing:
             # Parts without any data in the period, counted as 0.
             attributes["parts_missing"] = list(shown.parts_missing)
+        if shown.heater_share is not None:
+            # P15.3: heater / (compressor + heater), calculated.
+            attributes["calculated_electric_heater_share_percent"] = shown.heater_share
         return attributes
