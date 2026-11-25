@@ -6,7 +6,18 @@
     "entity.select.wallbox_charging_mode.state.boost",
     "entity.select.wallbox_charging_mode.state.solar",
     "exceptions.wallbox_charging_mode_incomplete.message",
-    "exceptions.wallbox_charging_mode_limit_skipped.message"
+    "exceptions.wallbox_charging_mode_limit_skipped.message",
+    "exceptions.wallbox_history_disabled.message",
+    "exceptions.wallbox_charge_log_range.message",
+    "exceptions.wallbox_charge_log_no_target.message",
+    "exceptions.wallbox_charge_log_failed.message",
+    "entity.sensor.wallbox_last_session_cost.name",
+    "services.get_wallbox_charge_log.name",
+    "services.get_wallbox_charge_log.description",
+    "services.get_wallbox_charge_log.fields.start.name",
+    "services.get_wallbox_charge_log.fields.start.description",
+    "services.get_wallbox_charge_log.fields.end.name",
+    "services.get_wallbox_charge_log.fields.end.description"
   ],
   "texts": []
 }

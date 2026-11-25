@@ -252,11 +252,40 @@ from software 5.0.0). Six sensors appear once the first answer is in:
 | Charged from grid this month, Charged from solar this month | sum of the samples of `gridEnergy` and `solarEnergy` from the first of the month until now, in kWh (a unit of Wh or kWh is accepted, anything else leaves the value unknown) |
 
 Only these fields are read from the answers. Authentication names, card and
-user data, meter serial numbers, session identifiers and costs are neither
-read nor stored, logged or put into the diagnostics, which show only whether
-each part is fresh, its error category and request counts. Switching the
+user data, meter serial numbers and session identifiers are neither read nor
+stored, logged or put into the diagnostics. The diagnostics show whether each
+part is fresh, its error category, request counts and the names, never the
+values, of the other fields of a charge log entry (`chargelog_field_names`,
+plain tokens only, at most 64). The cost of a session is not read yet: once a
+diagnostics shows the name of its field, a disabled sensor **Last session
+cost** and the cost in the action below can follow. Switching the
 option off forgets the values at once; the sensors then stay as unavailable.
 A user confirmed the paths and the meaning of the fields on a Power Charge 7000i S with 0.9.2-beta.3 (discussion #111): both parts were fresh without errors; the energy of the last session (15.78 kWh) equals the rise of the wallbox's lifetime counter in that session, and its end matches start plus charging time, so the unit (kWh) and the time zone of the times are right; the monthly sum from the grid (221.69 kWh) equals the rise of the lifetime counter since the first of the month. The monthly solar sum showed 0.0, plausible without an external meter and not further verified. **Expected, not yet confirmed**: the date format of the query on other software versions and the aggregation of the solar samples. An answer larger than 2 MiB is refused and shows as an invalid answer in the diagnostics.
+
+### Charge log action (opt-in)
+
+With **Read charging history** switched on, the action **Get wallbox charge
+log** (`bosch_buderus_heating.get_wallbox_charge_log`, target: the wallbox
+device) answers with the charging sessions of a chosen period: `start` and
+`end` as dates (local time of Home Assistant), at most six months; without
+them the last 30 days up to today. Each call sends exactly one request
+(`cp0/chargelog`), not repeated. A longer period, an end before the start or
+the option switched off are refused without a request. Each session holds
+`start`, `end`, `duration_seconds`, `energy_kwh` and `average_power_kw`
+(calculated: energy / (charging time / 3600); empty without a charging time),
+oldest first, at most 2,000 (`truncated` says when the answer had more). Card,
+user and authentication data, session identifiers and meter serial numbers are
+never included. Expected, untested on a real wallbox.
+
+```yaml
+action: bosch_buderus_heating.get_wallbox_charge_log
+target:
+  device_id: <device ID of the wallbox>
+data:
+  start: "2026-10-01"
+  end: "2026-10-31"
+response_variable: charge_log
+```
 
 ## Deutsch
 
@@ -510,10 +539,41 @@ entstehen, sobald die erste Antwort vorliegt:
 | Diesen Monat aus dem Netz geladen, Diesen Monat mit Solarenergie geladen | Summe der Werte von `gridEnergy` und `solarEnergy` vom Monatsersten bis jetzt in kWh (Einheit Wh oder kWh wird angenommen, sonst bleibt der Wert unbekannt) |
 
 Aus den Antworten werden nur diese Felder gelesen. Authentifizierungsnamen,
-Karten- und Nutzerdaten, Zähler-Seriennummern, Ladekennungen und Kosten werden
-weder gelesen noch gespeichert, protokolliert oder in die Diagnose übernommen;
-die Diagnose zeigt nur, ob jeder Teil aktuell ist, seine Fehlerkategorie und
-Anfragezähler. Wird die Option ausgeschaltet, werden die Werte sofort
-vergessen; die Sensoren bleiben dann nicht verfügbar. Ein Nutzer hat
+Karten- und Nutzerdaten, Zähler-Seriennummern und Ladekennungen werden weder
+gelesen noch gespeichert, protokolliert oder in die Diagnose übernommen. Die
+Diagnose zeigt, ob jeder Teil aktuell ist, seine Fehlerkategorie,
+Anfragezähler und die Namen, nie die Werte, der übrigen Felder eines Eintrags
+im Ladeprotokoll (`chargelog_field_names`, nur einfache Tokens, höchstens 64).
+Die Kosten einer Ladung werden noch nicht gelesen: Sobald eine Diagnose den
+Namen ihres Feldes zeigt, können ein deaktivierter Sensor **Kosten der letzten
+Ladung** und die Kosten in der Aktion unten folgen. Wird die Option
+ausgeschaltet, werden die Werte sofort vergessen; die Sensoren bleiben dann
+nicht verfügbar. Ein Nutzer hat
 Pfade und Bedeutung der Felder an einer Power Charge 7000i S mit 0.9.2-beta.3 bestätigt (Diskussion #111): Beide Teile waren aktuell und ohne Fehler; die Energie der letzten Ladung (15,78 kWh) entspricht dem Anstieg des Gesamtzählers der Wallbox in dieser Ladung, ihr Ende passt zu Beginn plus Ladezeit, also stimmen Einheit (kWh) und Zeitzone der Zeiten; die Monatssumme aus dem Netz (221,69 kWh) entspricht dem Anstieg des Gesamtzählers seit dem Monatsersten. Die Solar-Monatssumme zeigte 0,0, plausibel ohne externen Zähler und nicht weiter geprüft. **Erwartet, noch nicht bestätigt**: Datumsformat der Abfrage bei anderen Softwareständen und Aufsummierung der Solarwerte. Eine Antwort über
 2 MiB wird abgewiesen und erscheint in der Diagnose als ungültige Antwort.
+
+### Aktion Ladeliste (optional)
+
+Mit eingeschaltetem **Ladeverlauf lesen** antwortet die Aktion **Ladeliste der
+Wallbox abrufen** (`bosch_buderus_heating.get_wallbox_charge_log`, Ziel: das
+Gerät der Wallbox) mit den Ladungen eines gewählten Zeitraums: `start` und
+`end` als Datum (Ortszeit von Home Assistant), höchstens sechs Monate; ohne
+Angabe die letzten 30 Tage bis heute. Jeder Aufruf sendet genau eine Anfrage
+(`cp0/chargelog`), ohne Wiederholung. Ein längerer Zeitraum, ein Ende vor dem
+Beginn oder eine ausgeschaltete Option werden ohne Anfrage abgelehnt. Jede
+Ladung enthält `start`, `end`, `duration_seconds`, `energy_kwh` und
+`average_power_kw` (berechnet: Energie / (Ladezeit / 3600); leer ohne
+Ladezeit), älteste zuerst, höchstens 2.000 (`truncated` zeigt, wenn die
+Antwort mehr hatte). Karten-, Nutzer- und Authentifizierungsdaten,
+Ladekennungen und Zähler-Seriennummern sind nie enthalten. Erwartet, an keiner
+echten Wallbox getestet.
+
+```yaml
+action: bosch_buderus_heating.get_wallbox_charge_log
+target:
+  device_id: <Geräte-ID der Wallbox>
+data:
+  start: "2026-10-01"
+  end: "2026-10-31"
+response_variable: charge_log
+```

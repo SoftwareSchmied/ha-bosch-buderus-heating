@@ -21,6 +21,7 @@ from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
+from . import wallbox_history
 from .held_readings import cloud_usable
 from .wallbox import WallboxCoordinator
 from .wallbox_history import Kind, history_enabled
@@ -104,6 +105,23 @@ HISTORY_DESCRIPTIONS = (
         read=lambda coordinator: _totals(coordinator, "solar_kwh"),
     ),
 )
+# R-12/P19.3: the cost of the last session, disabled by default, in the
+# currency the wallbox reports; only once the cost field is known.
+LAST_SESSION_COST = WallboxHistoryDescription(
+    key="last_session_cost",
+    translation_key="wallbox_last_session_cost",
+    entity_registry_enabled_default=False,
+    suggested_display_precision=2,
+    kind="chargelog",
+    read=lambda coordinator: _session(coordinator, "cost"),
+)
+
+
+def history_descriptions() -> tuple[WallboxHistoryDescription, ...]:
+    """The history sensors; the cost only with a known cost field."""
+    if wallbox_history.CHARGELOG_COST_FIELD is None:
+        return HISTORY_DESCRIPTIONS
+    return (*HISTORY_DESCRIPTIONS, LAST_SESSION_COST)
 
 
 class WallboxHistorySensor(CoordinatorEntity[WallboxCoordinator], SensorEntity):
@@ -136,6 +154,14 @@ class WallboxHistorySensor(CoordinatorEntity[WallboxCoordinator], SensorEntity):
     def native_value(self) -> float | int | datetime | None:
         return self.entity_description.read(self.coordinator)
 
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        if self.entity_description.key == LAST_SESSION_COST.key:
+            leaf = self.coordinator.leaf("conf/currency")
+            value = leaf.value if leaf is not None else None
+            return value if isinstance(value, str) else None
+        return super().native_unit_of_measurement
+
 
 def track_wallbox_history_sensors(
     scope: PlatformScope, async_add_entities: AddConfigEntryEntitiesCallback
@@ -159,7 +185,7 @@ def track_wallbox_history_sensors(
             added.append(True)
             async_add_entities(
                 WallboxHistorySensor(coordinator, description)
-                for description in HISTORY_DESCRIPTIONS
+                for description in history_descriptions()
             )
 
         scope.async_on_unload(coordinator.async_add_listener(discover))

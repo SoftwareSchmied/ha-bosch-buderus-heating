@@ -2163,6 +2163,18 @@
     "wallbox_charging_mode_limit_skipped": {
       "message": "The charging mode is now manual, but the charging current was not set again: the wallbox reported no whole current of 6 to 63 A. Check the charging current."
     },
+    "wallbox_history_disabled": {
+      "message": "The charge log is read only while the option Read charging history of the wallbox is on (Settings → Wallbox). Nothing was requested."
+    },
+    "wallbox_charge_log_range": {
+      "message": "The period must not end before it starts and may cover at most six months. Nothing was requested."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Choose the device of a wallbox of this integration."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "The charge log could not be read. Try again later."
+    },
     "wallbox_not_solar": {
       "message": "This setting applies to solar charging only. Switch the charging mode to solar first. This change was not sent."
     },
@@ -4303,6 +4315,9 @@
       "name_part_program_hot_water": {
         "name": "Hot water time program"
       },
+      "wallbox_last_session_cost": {
+        "name": "Last session cost"
+      },
       "wallbox_external_meter": {
         "name": "External meter",
         "state": {
@@ -5021,6 +5036,20 @@
         "validate_only": {
           "name": "Only check",
           "description": "Read and check the clock and answer with the time to be set and the current deviation, without sending."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Get wallbox charge log",
+      "description": "Answers with the charging sessions of a wallbox in a chosen period (at most six months; without dates the last 30 days): start, end, charging time, energy and the calculated average power of each session. Card, user and authentication data are never included. Works only with the wallbox option Read charging history switched on; one request per call.",
+      "fields": {
+        "start": {
+          "name": "Start date",
+          "description": "First day of the period (local time). Without it: 30 days before the end date."
+        },
+        "end": {
+          "name": "End date",
+          "description": "Last day of the period (local time). Without it: today."
         }
       }
     }
