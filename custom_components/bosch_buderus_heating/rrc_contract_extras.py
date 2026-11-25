@@ -12,10 +12,14 @@ table does.
   reads differently gets no switch.
 - The list of users of the automatic absence is never requested (it holds
   personal data, see ``resource_catalog``); nothing here reads it.
+- The hydraulic balancing (P12.3) is the same kind of string flag: a
+  switch with exactly "true"/"false", a configuration entity disabled by
+  default, read fresh, written once and read back. It acts on every valve.
+  Its binary sensor (``rrc_extras_entities``) stays as it is.
 - The coming-home flag and its prediction, the presence sensitivity, the
-  total solar yield, the hot water system and the hydraulic balancing are
-  read only. The hydraulic balancing and the presence sensitivity are
-  writable on the controller but deliberately offered as readings only.
+  total solar yield and the hot water system are read only. The presence
+  sensitivity is writable on the controller but deliberately offered as a
+  reading only.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ COMING_HOME: Final = "/system/autoAway/comingHome/active"
 COMING_HOME_PREDICTION: Final = "/system/autoAway/comingHome/prediction"
 PRESENCE_SENSITIVITY: Final = "/gateway/pirSensitivity"
 HYDRAULIC_BALANCING: Final = "/system/hydraulicBalancing/enabled"
+HYDRAULIC_BALANCING_PATTERN: Final = rf"^{HYDRAULIC_BALANCING}$"
 SOLAR_YIELD: Final = rf"^/solarCircuits/sc{RRC_ID}/totalSolarGain$"
 HOT_WATER_SYSTEM: Final = rf"^/dhwCircuits/dhw{RRC_ID}/hotWaterSystem$"
 
@@ -54,14 +59,20 @@ def _flag(pattern: str) -> EnumWritePolicy:
 
 AUTO_AWAY_POLICY: Final = _flag(AUTO_AWAY)
 NOTIFICATION_LIGHT_POLICY: Final = _flag(NOTIFICATION_LIGHT)
+HYDRAULIC_BALANCING_POLICY: Final = _flag(HYDRAULIC_BALANCING_PATTERN)
 
 CONTRACT = RrcContract(
     name="extras",
-    enum_policies=(AUTO_AWAY_POLICY, NOTIFICATION_LIGHT_POLICY),
+    enum_policies=(
+        AUTO_AWAY_POLICY,
+        NOTIFICATION_LIGHT_POLICY,
+        HYDRAULIC_BALANCING_POLICY,
+    ),
     poll_groups=MappingProxyType(
         {
             AUTO_AWAY: PollGroup.CONTROL,
             NOTIFICATION_LIGHT: PollGroup.CONTROL,
+            HYDRAULIC_BALANCING_PATTERN: PollGroup.CONTROL,
             # Writable on the controller, shown as a reading only.
             rf"^{PRESENCE_SENSITIVITY}$": PollGroup.SLOW,
         }
@@ -70,20 +81,34 @@ CONTRACT = RrcContract(
         {
             AUTO_AWAY: ("Auto-Abwesenheit", "Automatic absence"),
             NOTIFICATION_LIGHT: ("Benachrichtigungslicht", "Notification light"),
+            HYDRAULIC_BALANCING_PATTERN: (
+                "Hydraulischer Abgleich",
+                "Hydraulic balancing",
+            ),
         }
     ),
     entity_keys=MappingProxyType(
         {
             AUTO_AWAY: MappingProxyType({"switch": "rrc_auto_away"}),
             NOTIFICATION_LIGHT: MappingProxyType({"switch": "rrc_notification_light"}),
+            HYDRAULIC_BALANCING_PATTERN: MappingProxyType(
+                {"switch": "rrc_hydraulic_balancing"}
+            ),
         }
     ),
-    read_only_mirrors=(AUTO_AWAY, NOTIFICATION_LIGHT),
-    categories=MappingProxyType({AUTO_AWAY: "config", NOTIFICATION_LIGHT: "config"}),
+    read_only_mirrors=(AUTO_AWAY, NOTIFICATION_LIGHT, HYDRAULIC_BALANCING_PATTERN),
+    categories=MappingProxyType(
+        {
+            AUTO_AWAY: "config",
+            NOTIFICATION_LIGHT: "config",
+            HYDRAULIC_BALANCING_PATTERN: "config",
+        }
+    ),
     icons=MappingProxyType(
         {
             AUTO_AWAY: "mdi:map-marker-radius-outline",
             NOTIFICATION_LIGHT: "mdi:led-on",
+            HYDRAULIC_BALANCING_PATTERN: "mdi:valve",
         }
     ),
 )

@@ -2660,6 +2660,9 @@
       },
       "rrc_repeater": {
         "name": "Repeater function"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Hydraulic balancing"
       }
     },
     "sensor": {

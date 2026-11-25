@@ -32,6 +32,7 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
 )
 from custom_components.bosch_buderus_heating.rrc_contract_extras import (
     AUTO_AWAY_POLICY,
+    HYDRAULIC_BALANCING_POLICY,
     NOTIFICATION_LIGHT_POLICY,
 )
 from custom_components.bosch_buderus_heating.rrc_extras_entities import (
@@ -63,6 +64,7 @@ pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
 SWITCH_AWAY = ("switch", f"{GW}:system:autoAway:enabled:control")
 SWITCH_LIGHT = ("switch", f"{GW}:gateway:notificationLight:enabled:control")
+SWITCH_HYDRAULIC = ("switch", f"{GW}:system:hydraulicBalancing:enabled:control")
 BINARY_HOME = ("binary_sensor", f"{GW}:system:autoAway:comingHome:active:flag")
 BINARY_HYDRAULIC = (
     "binary_sensor",
@@ -78,6 +80,7 @@ SENSOR_HOT_WATER = ("sensor", f"{GW}:dhwCircuits:dhw1:hotWaterSystem:value")
 ALL = (
     SWITCH_AWAY,
     SWITCH_LIGHT,
+    SWITCH_HYDRAULIC,
     BINARY_HOME,
     BINARY_HYDRAULIC,
     SENSOR_PREDICTION,
@@ -168,6 +171,8 @@ async def test_the_leaves_become_entities_with_the_agreed_defaults(
         expected = {
             SWITCH_AWAY: (False, "config"),
             SWITCH_LIGHT: (False, "config"),
+            # P12.3: disabled by default, a configuration entity.
+            SWITCH_HYDRAULIC: (False, "config"),
             BINARY_HOME: (True, None),
             BINARY_HYDRAULIC: (False, "diagnostic"),
             SENSOR_PREDICTION: (False, "diagnostic"),
@@ -355,7 +360,7 @@ def _switches(path: str, context, **fields: object) -> tuple:
 
 
 def test_switch_policies_need_exactly_the_two_strings() -> None:
-    for path in (AUTO_AWAY, LIGHT):
+    for path in (AUTO_AWAY, LIGHT, HYDRAULIC):
         (description,) = _switches(path, RRC_CONTEXT)
         assert (description.on_value, description.off_value) == ("true", "false")
         assert not description.entity_registry_enabled_default
@@ -367,17 +372,67 @@ def test_switch_policies_need_exactly_the_two_strings() -> None:
         assert not _switches(path, RRC_CONTEXT, allowedValues=["false", "true", "x"])
         # Only on a room controller (S11).
         assert not _switches(path, GENERIC_CONTEXT)
-    for policy in (AUTO_AWAY_POLICY, NOTIFICATION_LIGHT_POLICY):
+    for policy in (
+        AUTO_AWAY_POLICY,
+        NOTIFICATION_LIGHT_POLICY,
+        HYDRAULIC_BALANCING_POLICY,
+    ):
         assert not policy.enabled_by_default
         assert rrc_contracts.owns(policy)
 
 
-def test_the_presence_setting_and_the_balancing_are_never_controls() -> None:
-    for path, value in ((PIR, "medium"), (HYDRAULIC, "true")):
-        resource = _wire(path, type="stringValue", writeable=1, value=value)
-        assessment = assess_control(resource, RRC_CONTEXT)
-        assert assessment.policy is None
-        assert not assessment.supports_switch
+def test_the_presence_setting_is_never_a_control() -> None:
+    resource = _wire(PIR, type="stringValue", writeable=1, value="medium")
+    assessment = assess_control(resource, RRC_CONTEXT)
+    assert assessment.policy is None
+    assert not assessment.supports_switch
+
+
+async def test_the_hydraulic_balancing_switch_writes_once_and_reads_back(
+    hass: HomeAssistant,
+) -> None:
+    """P12.3: off sends exactly "false" once and confirms it by reading;
+    a deviating read-back is an error and nothing is sent again. The
+    binary sensor keeps its ID; no action with a confirm field exists."""
+    cloud = RrcCloud(extras_tree())
+    entry, _clock, stack = await _setup(hass, cloud)
+    try:
+        assert BINARY_HYDRAULIC in _entries(hass, entry)
+        await _enable(hass, entry, SWITCH_HYDRAULIC)
+        switch = _state(hass, entry, SWITCH_HYDRAULIC)
+        assert switch.state == STATE_ON
+        assert switch.attributes["friendly_name"].endswith("Hydraulic balancing")
+        await hass.services.async_call(
+            "switch", "turn_off", {"entity_id": switch.entity_id}, blocking=True
+        )
+        assert cloud.written() == [("PUT", HYDRAULIC, "false")]
+        assert _state(hass, entry, SWITCH_HYDRAULIC).state == STATE_OFF
+        cloud.ignore_writes.add(HYDRAULIC)
+        with pytest.raises(HomeAssistantError):
+            await hass.services.async_call(
+                "switch", "turn_on", {"entity_id": switch.entity_id}, blocking=True
+            )
+        assert cloud.written() == [
+            ("PUT", HYDRAULIC, "false"),
+            ("PUT", HYDRAULIC, "true"),
+        ]
+        assert not [
+            name
+            for name in hass.services.async_services().get("bosch_buderus_heating", {})
+            if "hydraulic" in name
+        ]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [{"writeable": 0}, {"value": "on"}, {"value": True, "type": "booleanValue"}],
+)
+def test_no_hydraulic_balancing_switch_in_another_shape(
+    fields: dict[str, object],
+) -> None:
+    assert not _switches(HYDRAULIC, RRC_CONTEXT, **fields)
 
 
 def _changed(tree: dict[str, Resource], path: str, **changes: object) -> dict:
