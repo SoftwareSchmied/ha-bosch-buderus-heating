@@ -1,6 +1,7 @@
 {
   "package": "P11",
   "keys": [
+    "entity.binary_sensor.tbso_optimised_hour.name",
     "entity.number.vtn_high_price_setpoint.name",
     "entity.number.vtn_low_price_setpoint.name",
     "entity.number.vtn_mid_price_setpoint.name",

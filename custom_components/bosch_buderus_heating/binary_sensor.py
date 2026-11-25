@@ -67,7 +67,10 @@ from .sensor import (
     _values_scalar_keys,
 )
 from .start_counters import is_start_counter_path
-from .variable_tariff_entities import track_tariff_binary_sensor
+from .variable_tariff_entities import (
+    track_optimised_hour_sensor,
+    track_tariff_binary_sensor,
+)
 from .wallbox_entities import track_wallbox_entities
 from .water_softener import low_salt, softener_capability, softener_value
 from .write_policies import context_of, rrc_kwargs
@@ -134,6 +137,8 @@ def _setup_entities(
         _track_binary_sensors(entry, coordinator, async_add_entities)
         track_flow_range_sensors(entry, coordinator, async_add_entities)
         track_tariff_binary_sensor(entry, coordinator, async_add_entities)
+        # P11.5: the optimised hour of an iCom heat pump.
+        track_optimised_hour_sensor(entry, coordinator, async_add_entities)
         track_defrost_entities(
             entry, coordinator, async_add_entities, defrost_binary_sensors
         )
