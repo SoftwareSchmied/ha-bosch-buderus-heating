@@ -115,8 +115,9 @@ non-functional entities.
    Unsupported paths are discarded after the initial probe. Silent Mode,
    auxiliary-heater operation mode, and maximum supply temperature are
    additionally available as strictly capability-gated controls.
-2. Tariff offers from the separate shared-energy service. This is distinct
-   from the read-only variable-tariff state already exposed by the gateway.
+2. Tariff offers and prices from the separate shared-energy service. This is
+   distinct from the variable-tariff state already exposed by the gateway and
+   from the optimised hours of an iCom heat pump, which are read since 0.9.3.
 3. Promote optional resources from understood diagnostics to normal entities
    as their schemas and semantics are confirmed on real installations.
 4. Additional schedule schemas, new programs and new switch points only after

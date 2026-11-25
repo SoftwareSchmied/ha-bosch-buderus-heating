@@ -128,9 +128,15 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   setpoint optimization, open window detection) four counts: `present`,
   `writable`, `with_options` and `with_limits` (no paths, no values; see
   [heating controls](heating-controls.md#boost-cooling-mode-and-further-circuit-settings)),
-  and `variable_tariff`, for the two tariff paths of an iCom
-  gateway only their type, `missing` or `not_probed` (no values; see
-  [heating controls](heating-controls.md#variable-electricity-tariff-read-only)).
+  `variable_tariff`, for the two tariff paths of an iCom
+  gateway only their type, `missing` or `not_probed` (no values), and
+  `optimised_hours` (iCom only, since 0.9.3), the last request for the
+  optimised hours of the tariff: `outcome` (`ok`, `refused`,
+  `sign_in_required`, `rate_limited`, `no_answer`, `server_error`,
+  `unexpected_status`, `unexpected_form` or `error`), `status` (the HTTP
+  status, if any), `hours` (the number of hours in the last answer) and
+  `attempts`; never prices, tariff names or the tariff number (see
+  [heating controls](heating-controls.md#variable-electricity-tariff)).
 - `gateways[].system_controls`: per function (silent mode power reduction,
   start time and stop time, low-noise mode and duration, pool target of the
   heat source and pool mode) four counts: `present`, `writable`,
@@ -920,6 +926,9 @@ without any price or the current strategy. For a price it holds `unit_class`
 `step_size_valid` as reported, and `minimum` and `maximum`. For the strategy it
 holds `advertised_options` (the reported values that are plain tokens, at most
 16), `advertised_option_count` and `known_strategies`. The schema number stays 48.
+Since 0.9.3 the block also holds `gateway_update_required`: `true` for an XCU
+hybrid manager on a K30/K40 with a gateway firmware older than 14.00.00,
+`false` otherwise and `null` while the firmware is not known.
 
 | Rejection reason | Meaning |
 | --- | --- |
@@ -1306,6 +1315,7 @@ It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
 | `circuit` | `circuits` and per setting `present`, `writable`, `unavailable`, `with_limits` (and `offered_modes` for the season mode) |
 | `system` | no counts of its own, only `confirmation` and `writes` |
 | `devices` | `device_settings_read`, `leaves`, `settings_not_offered`, `valve_status_shapes`, `valves_with_problem`, `unknown_valve_states`, `window_sensitivity_levels` |
+| `hybrid_low_noise` | `low_noise`: `present`, `shape` (`ok`, `other_mode`, `missing`, `no_list`, `empty_list`, `no_object`, `no_mode` or `no_whole_duration`) and `writable` (since 0.9.3; see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) |
 
 ## Fault parser status
 

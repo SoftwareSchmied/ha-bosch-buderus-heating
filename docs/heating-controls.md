@@ -544,21 +544,73 @@ is taken as local time of the installation. If the gateway used another
 convention, the value would show a multiple of whole hours. None of these
 sends a write; the clock of the gateway is never set.
 
-### Variable electricity tariff (read only)
+### Variable electricity tariff
 
-Since 0.9.2 an iCom gateway is asked once during discovery whether its
-tariff optimisation is on (`/application/tbso/enable`) and for the number
-of its tariff (`/application/tbso/electricity/tariffID`). If it answers,
-the diagnostic entities **Variable tariff active** and **Tariff ID** appear,
-both disabled by default. The tariff's name comes from a separate service
-of the manufacturer, which this integration does not use; the number 5
-means "no tariff chosen" and gives the attribute `tariff_selected: false`.
-A refusal, a missing path or a server error counts as "not there" and does
-not affect the rest of the discovery. Nothing is written: choosing a
-tariff takes several requests and also changes the heating
-circuits. The tariff readings of a K30/K40 (`/system/variableTariff/*`)
-stay as they were since 0.9.0, as disabled diagnostic sensors. Expected,
-untested on a real installation.
+Since 0.9.2 an iCom gateway is asked during discovery whether its tariff
+optimisation (SmartGrid, TBSO) is on (`/application/tbso/enable`) and for the
+number of its tariff (`/application/tbso/electricity/tariffID`). If it
+answers, the diagnostic entities **Variable tariff active** and **Tariff ID**
+appear, both disabled by default. Since 0.9.3 both are read every hour, so a
+change made in the app shows without a restart; a reading not renewed within
+three hours is not shown. The state is recognised in any upper or lower case
+(for example `On` or `OFF`). The number 0 is the factory setting and means
+"no tariff chosen" (attribute `tariff_selected: false`); before 0.9.3 the
+number 5 was taken for this. A refusal, a missing path or a server error
+counts as "not there" and does not affect the rest of the discovery. These
+two paths are never written: choosing a tariff takes several requests and
+also changes the heating circuits.
+
+**Changes while SmartGrid is on (iCom, since 0.9.3).** While the tariff
+optimisation is switched on, Home Assistant refuses changes to a heating
+circuit's operating mode and room setpoint (also the temporary setpoint, its
+reset and switching off with 0) and asks you to switch SmartGrid off in the
+EasyRemote or IVT Anywhere app. The state is read again right before each
+change, in the same request as the other checks of the change; without the
+path, or with a value that is neither on nor off, nothing is locked.
+Temperature levels, the summer/winter switching and hot water stay free. Not
+yet confirmed on a real system with TBSO switched on.
+
+**Optimised hours (iCom heat pump, since 0.9.3).** On an iCom heat pump whose
+tariff optimisation is on with a tariff chosen, the integration asks the
+manufacturer's tariff service once a day, read only and through the cloud
+access, which hours of the day are optimised
+(`/gservice_tariff/relativePrice/{tariff}?interval={day}`). The diagnostic
+binary sensor **SmartGrid optimised hour** (disabled by default) is on during
+an optimised hour, counted in the hour of the gateway clock, and lists the
+optimised hours of the day in the attribute `optimised_hours`. After a failed
+request it asks again an hour later, after a refusal on the next day; without
+an answer for the current day the sensor has no value. The diagnostics show
+the result class and the HTTP status of the last request, never prices or
+tariff names. Expected, untested on a real installation; whether the cloud
+access answers this path is not known yet.
+
+**K30/K40.** The tariff readings of a K30/K40 (`/system/variableTariff/*`)
+are disabled diagnostic sensors since 0.9.0. Since 0.9.3 the settings the
+gateway reports as writable can also be changed, like in the HomeCom Easy
+app. All of these controls are created disabled, in the *Configuration*
+category, and are **expected, untested on a real installation**:
+
+- **Variable tariff: mid-price setpoint**, **low-price setpoint** and
+  **high-price setpoint** (numbers in °C). The gateway keeps the low-price and
+  high-price setpoints as deltas from the mid-price setpoint (low = mid +
+  `ch/lowPriceDelta`, high = mid − `ch/highPriceDelta`); the numbers show and
+  take the absolute temperatures. A new low-price or high-price setpoint
+  writes its delta; a new mid-price setpoint writes the mid-price setpoint and
+  then both deltas, so that the low-price and high-price setpoints stay where
+  they were. The three values are read right before and again after the
+  change, and the absolute setpoints are worked out from what the gateway
+  reports. If they do not match the input, the values from before are
+  written back and the change ends with an error saying that the conversion
+  does not fit. After a request without an answer in time the rest is not
+  sent. A value that would leave the limits the gateway reports for one of
+  the three paths is refused before anything is sent. The three numbers exist
+  only while all three paths are writable with both limits.
+- **Variable tariff: heating optimisation** and **hot water optimisation**
+  (`on`/`off`), **hot water at high price** and **hot water at low price**
+  (`yes`/`no`): switches, only where the gateway advertises exactly these two
+  values.
+- **Variable tariff: tariff**: a selection only over a list of tariffs the
+  gateway advertises; without a list it stays a reading.
 
 ### Ventilation (operating mode and filter time)
 
@@ -617,12 +669,19 @@ entity settings; they are in the *Configuration* category and also in the
   suffer), *Boiler only* (the heat pump stays off) and *Bivalent
   alternative* (switching at the bivalence point; reported as
   `bivalentAlternativeMode` or `bivalent_alternative`, both one option).
-  Without a list of offered values or with fewer than two usable ones there
-  is no selection.
-- **Electricity price**, **Gas price** (or **Oil price** when no gas price
-  is reported) and **Feed-in tariff** (numbers on the plant
-  device): shown only when the system reports the price as writable with
-  both limits. The limits, the step (a hundredth without one) and the unit
+  When the system reports no list of strategies (or an empty one), the
+  selection offers *Cost optimized* and *Heat pump optimized*, like the
+  EasyControl app (since 0.9.3); a current strategy that is neither shows as
+  unknown. With a reported list and fewer than two usable strategies there is
+  no selection.
+- **Electricity price**, **Gas price**, **Oil price** and **Feed-in tariff**
+  (numbers on the plant device): shown only when the system reports the price
+  as writable with both limits. Since 0.9.3, on a K30/K40 gateway every
+  reported energy price can be set, gas and oil also at the same time, like
+  the HomeCom Easy app; on a room controller the fuel price follows the heat
+  source type like the EasyControl app (the oil price for an oil hybrid, the
+  gas price for a gas hybrid, both when the type does not say). Before 0.9.3
+  the oil price was offered only without a gas price. The limits, the step (a hundredth without one) and the unit
   are the ones the system reports; the number shows that unit and converts
   nothing. A value outside the limits or off the step is refused, not
   rounded: the system would store it rounded and the change could never be
@@ -645,7 +704,10 @@ then entered in the app first. Details for automations:
   and how quickly the cost-optimized strategy reacts to them has not been
   checked.
 - The bivalence point and the price reminder stay read-only. Prices set
-  from Home Assistant do not reset the reminder in the app.
+  from Home Assistant do not reset the reminder in the app. Since 0.9.3 the
+  sensor **Energy price reminder date** shows the date only while the
+  reminder is on and a date is set; the placeholder `0000-00-00` shows as
+  unknown.
 
 ```yaml
 automation:
@@ -665,6 +727,41 @@ The existing sensors **Hybrid control strategy**, the price sensors and the
 bivalence point stay as they were; the strategy sensor now shows the
 translated strategy name, and the PV price is named **Feed-in tariff** (the
 entity IDs do not change).
+
+**Gateway update needed (XCU hybrid manager, since 0.9.3).** On a K30/K40
+whose first hybrid component (place 83 in `/system/info`) is an XCU hybrid
+manager and whose gateway firmware is older than 14.00.00, a repair notice
+asks for a gateway update. Until then the strategy and price controls are not
+offered and existing ones refuse changes, like the HomeCom Easy app; the
+readings stay. With an unknown firmware nothing is locked, and the
+diagnostics show `gateway_update_required: null`.
+
+### Hybrid systems on a room controller: low-noise mode
+
+Since 0.9.3 a room controller (EasyControl, MyMode) of a hybrid system is
+asked for its low-noise mode (`/heatSources/hybrid/lowNoise/shortcut`), but
+only when its heat source type is a hybrid (`Hybrid`, `Hybrid_Gas` or
+`Hybrid_Oil`). Where it answers, the sensor **Hybrid low noise** shows the
+mode (*Off*, *Noise reduction* or *Heat pump off*) with its duration in hours
+as the attribute `duration`; it is enabled by default. Where the controller
+reports the structure as writable, two controls are created disabled, in the
+*Configuration* category, like the EasyControl app:
+
+- **Hybrid low noise mode** (a selection): *Noise reduction* or *Heat pump
+  off* starts the mode for the duration below; *Off* ends it and sends the
+  duration just read with it. *Heat pump off* leaves the heating to the
+  boiler for that time. The controller ends the mode itself after the
+  duration.
+- **Hybrid low noise duration** (a number, 1 to 24 hours): the duration of the
+  next start. It sends nothing itself and keeps its value across a restart;
+  until it is set, the duration read from the controller is used (one hour if
+  that is outside 1 to 24).
+
+Every change reads the structure first, sends it once as a whole
+(`[{"duration": 8, "mode": "active_low"}]`) and reads it back; it is never
+repeated. A structure of another shape (no list element, a duration that is
+not a whole number) shows as unknown and offers no control. Expected,
+untested on a real installation.
 
 ### Heating and hot water schedules
 
@@ -1355,21 +1452,79 @@ Wert ohne Zeitzone wird als Ortszeit der Anlage gelesen. Würde das Gateway
 eine andere Konvention verwenden, zeigte der Wert ein Vielfaches ganzer
 Stunden. Nichts davon schreibt; die Uhr des Gateways wird nie gestellt.
 
-### Variabler Stromtarif (nur lesen)
+### Variabler Stromtarif
 
-Seit 0.9.2 fragt die Integration ein iCom-Gateway bei der Erkennung einmal,
-ob seine Tarifoptimierung eingeschaltet ist (`/application/tbso/enable`),
-und nach der Nummer seines Tarifs (`/application/tbso/electricity/tariffID`).
-Antwortet es, erscheinen die Diagnose-Entitäten **Variabler Tarif aktiv**
-und **Tarif-ID**, beide standardmäßig deaktiviert. Den Namen des Tarifs
-liefert ein eigener Dienst des Herstellers, den diese Integration nicht
-nutzt; die Nummer 5 bedeutet „kein Tarif gewählt“ und ergibt das Attribut
-`tariff_selected: false`. Eine Ablehnung, ein fehlender Pfad oder ein
-Serverfehler gilt als „nicht vorhanden“ und beeinflusst die übrige Erkennung
-nicht. Geschrieben wird nichts: Die Wahl eines Tarifs braucht
-mehrere Anfragen und ändert dabei auch die Heizkreise. Die Tarifwerte einer
-K30/K40 (`/system/variableTariff/*`) bleiben wie seit 0.9.0 deaktivierte
-Diagnose-Sensoren. Erwartet, aber an einer echten Anlage ungetestet.
+Seit 0.9.2 fragt die Integration ein iCom-Gateway bei der Erkennung, ob seine
+Tarifoptimierung (SmartGrid, TBSO) eingeschaltet ist
+(`/application/tbso/enable`), und nach der Nummer seines Tarifs
+(`/application/tbso/electricity/tariffID`). Antwortet es, erscheinen die
+Diagnose-Entitäten **Variabler Tarif aktiv** und **Tarif-ID**, beide
+standardmäßig deaktiviert. Seit 0.9.3 werden beide stündlich gelesen, sodass
+eine Änderung in der App ohne Neustart sichtbar wird; eine Lesung, die drei
+Stunden lang nicht erneuert wurde, wird nicht angezeigt. Der Zustand wird
+unabhängig von Groß- und Kleinschreibung erkannt (etwa `On` oder `OFF`). Die
+Nummer 0 ist die Werkseinstellung und bedeutet „kein Tarif gewählt“ (Attribut
+`tariff_selected: false`); vor 0.9.3 galt dafür die Nummer 5. Eine Ablehnung,
+ein fehlender Pfad oder ein Serverfehler gilt als „nicht vorhanden“ und
+beeinflusst die übrige Erkennung nicht. Diese beiden Pfade werden nie
+geschrieben: Die Wahl eines Tarifs braucht mehrere Anfragen und ändert dabei
+auch die Heizkreise.
+
+**Änderungen bei eingeschaltetem SmartGrid (iCom, seit 0.9.3).** Solange die
+Tarifoptimierung eingeschaltet ist, lehnt Home Assistant Änderungen an
+Betriebsart und Raumsollwert eines Heizkreises ab (auch am vorübergehenden
+Sollwert, an dessen Zurücksetzen und am Ausschalten mit 0) und bittet darum,
+SmartGrid in der App EasyRemote bzw. IVT Anywhere auszuschalten. Der Zustand
+wird unmittelbar vor jeder Änderung neu gelesen, in derselben Anfrage wie die
+übrigen Prüfungen der Änderung; ohne den Pfad oder mit einem Wert, der weder
+an noch aus ist, wird nichts gesperrt. Temperaturniveaus, die
+Sommer-/Winter-Umschaltung und Warmwasser bleiben frei. An einer echten
+Anlage mit eingeschaltetem TBSO noch nicht bestätigt.
+
+**Optimierte Stunden (iCom-Wärmepumpe, seit 0.9.3).** Auf einer
+iCom-Wärmepumpe mit eingeschalteter Tarifoptimierung und gewähltem Tarif fragt
+die Integration einmal am Tag, nur lesend und über den Cloud-Zugang, beim
+Tarifdienst des Herstellers, welche Stunden des Tages optimiert sind
+(`/gservice_tariff/relativePrice/{tarif}?interval={tag}`). Der Diagnose-Binärsensor
+**SmartGrid: optimierte Stunde** (standardmäßig deaktiviert) ist während einer
+optimierten Stunde an, gezählt in der Stunde der Gateway-Uhr, und nennt die
+optimierten Stunden des Tages im Attribut `optimised_hours`. Nach einer
+fehlgeschlagenen Anfrage fragt er eine Stunde später erneut, nach einer
+Ablehnung am nächsten Tag; ohne Antwort für den aktuellen Tag hat der Sensor
+keinen Wert. Die Diagnose zeigt die Ergebnisklasse und den HTTP-Status der
+letzten Anfrage, nie Preise oder Tarifnamen. Erwartet, an einer echten Anlage
+ungetestet; ob der Cloud-Zugang diesen Pfad beantwortet, ist noch nicht
+bekannt.
+
+**K30/K40.** Die Tarifwerte einer K30/K40 (`/system/variableTariff/*`) sind
+seit 0.9.0 deaktivierte Diagnose-Sensoren. Seit 0.9.3 lassen sich die
+Einstellungen, die das Gateway als schreibbar meldet, auch ändern, wie in der
+App HomeCom Easy. Alle diese Bedienelemente sind standardmäßig deaktiviert,
+stehen in der Kategorie *Konfiguration* und sind **erwartet, an einer echten
+Anlage ungetestet**:
+
+- **Variabler Tarif: Sollwert mittlerer Preis**, **Sollwert niedriger Preis**
+  und **Sollwert hoher Preis** (Zahlen in °C). Das Gateway speichert Niedrig- und
+  Hochpreis-Sollwert als Abstand zum Mittelpreis-Sollwert (Niedrig = Mitte +
+  `ch/lowPriceDelta`, Hoch = Mitte − `ch/highPriceDelta`); die Zahlen zeigen
+  und nehmen die absoluten Temperaturen. Ein neuer Niedrig- oder
+  Hochpreis-Sollwert schreibt seinen Abstand; ein neuer Mittelpreis-Sollwert
+  schreibt den Mittelpreis-Sollwert und danach beide Abstände, sodass Niedrig-
+  und Hochpreis-Sollwert bleiben, wo sie waren. Die drei Werte werden
+  unmittelbar vor und nach der Änderung gelesen, und die absoluten Sollwerte
+  werden aus dem gerechnet, was das Gateway meldet. Passen sie nicht zur
+  Eingabe, werden die vorherigen Werte zurückgeschrieben, und die Änderung
+  endet mit dem Fehler, dass die Umrechnung nicht passt. Nach einer Anfrage
+  ohne rechtzeitige Antwort wird der Rest nicht gesendet. Ein Wert, der die
+  gemeldeten Grenzen eines der drei Pfade verlassen würde, wird abgelehnt,
+  bevor etwas gesendet wird. Die drei Zahlen gibt es nur, solange alle drei
+  Pfade mit beiden Grenzen schreibbar sind.
+- **Variabler Tarif: Heizungsoptimierung** und **Warmwasseroptimierung**
+  (`on`/`off`), **Warmwasser bei hohem Preis** und **Warmwasser bei
+  niedrigem Preis** (`yes`/`no`): Schalter, nur wenn das Gateway genau diese
+  zwei Werte meldet.
+- **Variabler Tarif: Tarif**: eine Auswahl nur über eine Liste von Tarifen,
+  die das Gateway meldet; ohne Liste bleibt es eine Lesung.
 
 ### Lüftung (Betriebsart und Filterlaufzeit)
 
@@ -1433,12 +1588,21 @@ bedienen**.
   klimafreundlichsten* (der Komfort kann leiden), *Nur Kessel* (die
   Wärmepumpe bleibt aus) und *Bivalent alternativ* (Umschaltung am
   Bivalenzpunkt; gemeldet als `bivalentAlternativeMode` oder
-  `bivalent_alternative`, beides eine Option). Ohne Liste der angebotenen
-  Werte oder mit weniger als zwei nutzbaren gibt es keine Auswahl.
-- **Strompreis**, **Gaspreis** (oder **Ölpreis**, wenn kein Gaspreis
-  gemeldet wird) und **Einspeisevergütung** (Zahlen am Gerät
-  der Anlage): nur sichtbar, wenn die Anlage den Preis als schreibbar mit
-  beiden Grenzen meldet. Grenzen, Schrittweite (ein Hundertstel ohne Angabe)
+  `bivalent_alternative`, beides eine Option). Meldet die Anlage keine Liste
+  der Strategien (oder eine leere), bietet die Auswahl *Kostenoptimiert* und
+  *Wärmepumpe optimiert* an, wie die App EasyControl (seit 0.9.3); eine
+  aktuelle Strategie, die keine der beiden ist, wird als unbekannt angezeigt.
+  Mit gemeldeter Liste und weniger als zwei nutzbaren Strategien gibt es
+  keine Auswahl.
+- **Strompreis**, **Gaspreis**, **Ölpreis** und **Einspeisevergütung**
+  (Zahlen am Gerät der Anlage): nur sichtbar, wenn die Anlage den Preis als
+  schreibbar mit beiden Grenzen meldet. Seit 0.9.3 lässt sich an einem
+  K30/K40-Gateway jeder gemeldete Energiepreis setzen, Gas und Öl auch
+  gleichzeitig, wie in der App HomeCom Easy; an einem Raumregler richtet sich
+  der Brennstoffpreis nach der Art des Wärmeerzeugers wie in der App
+  EasyControl (Ölpreis bei einer Öl-Hybridanlage, Gaspreis bei einer
+  Gas-Hybridanlage, beide, wenn die Art es nicht sagt). Vor 0.9.3 gab es den
+  Ölpreis nur ohne Gaspreis. Grenzen, Schrittweite (ein Hundertstel ohne Angabe)
   und Einheit sind die der Anlage; die Zahl zeigt diese Einheit und rechnet
   nichts um. Ein Wert außerhalb der Grenzen oder neben der Schrittweite wird
   abgelehnt, nicht gerundet: Die Anlage würde ihn gerundet speichern, und
@@ -1459,12 +1623,51 @@ Hinweise für Automationen:
   annimmt und wie schnell die kostenoptimierte Strategie darauf reagiert,
   wurde nicht geprüft.
 - Bivalenzpunkt und Preis-Erinnerung bleiben nur lesbar. Preise aus Home
-  Assistant setzen die Erinnerung in der App nicht zurück.
+  Assistant setzen die Erinnerung in der App nicht zurück. Seit 0.9.3 zeigt
+  der Sensor **Energiepreis-Erinnerung: Datum** das Datum nur, solange die
+  Erinnerung eingeschaltet und ein Datum gesetzt ist; der Platzhalter
+  `0000-00-00` erscheint als unbekannt.
 
 Die vorhandenen Sensoren **Hybrid-Regelungsstrategie**, die Preissensoren
 und der Bivalenzpunkt bleiben wie sie waren; der Strategie-Sensor zeigt
 jetzt den übersetzten Namen der Strategie, und der PV-Preis heißt
 **Einspeisevergütung** (die Entitäts-IDs ändern sich nicht).
+
+**Gateway-Update nötig (XCU-Hybridmanager, seit 0.9.3).** Ist an einer
+K30/K40 die erste Hybridkomponente (Platz 83 in `/system/info`) ein
+XCU-Hybridmanager und die Gateway-Firmware älter als 14.00.00, bittet ein
+Reparaturhinweis um ein Gateway-Update. Bis dahin werden Strategie- und
+Preis-Bedienelemente nicht angeboten, und vorhandene lehnen Änderungen ab,
+wie in der App HomeCom Easy; die Messwerte bleiben. Bei unbekannter Firmware
+wird nichts gesperrt, und die Diagnose zeigt `gateway_update_required: null`.
+
+### Hybridanlagen am Raumregler: Leisemodus
+
+Seit 0.9.3 fragt die Integration einen Raumregler (EasyControl, MyMode) einer
+Hybridanlage nach seinem Leisemodus (`/heatSources/hybrid/lowNoise/shortcut`),
+aber nur, wenn die Art des Wärmeerzeugers eine Hybridanlage ist (`Hybrid`,
+`Hybrid_Gas` oder `Hybrid_Oil`). Antwortet er, zeigt der Sensor
+**Hybrid-Leisemodus** den Modus (*Aus*, *Geräuschreduzierung* oder
+*Wärmepumpe aus*) mit der Dauer in Stunden im Attribut `duration`; er ist
+standardmäßig aktiviert. Meldet der Regler die Struktur als schreibbar,
+entstehen zwei standardmäßig deaktivierte Bedienelemente in der Kategorie
+*Konfiguration*, wie in der App EasyControl:
+
+- **Hybrid-Leisemodus: Modus** (Auswahl): *Geräuschreduzierung* oder
+  *Wärmepumpe aus* startet den Modus für die Dauer unten; *Aus* beendet ihn
+  und sendet dabei die gerade gelesene Dauer. *Wärmepumpe aus* überlässt das
+  Heizen für diese Zeit dem Kessel. Der Regler beendet den Modus nach Ablauf
+  der Dauer selbst.
+- **Hybrid-Leisemodus: Dauer** (Zahl, 1 bis 24 Stunden): die Dauer des
+  nächsten Starts. Sie sendet selbst nichts und behält ihren Wert über einen
+  Neustart; solange sie nicht gesetzt ist, gilt die vom Regler gelesene Dauer
+  (eine Stunde, wenn diese außerhalb von 1 bis 24 liegt).
+
+Jede Änderung liest die Struktur zuerst, sendet sie einmal als Ganzes
+(`[{"duration": 8, "mode": "active_low"}]`) und liest sie zurück; sie wird nie
+wiederholt. Eine Struktur anderer Form (kein Listenelement, eine Dauer, die
+keine ganze Zahl ist) erscheint als unbekannt und bietet keine Bedienung an.
+Erwartet, an einer echten Anlage ungetestet.
 
 ### Zeitprogramme Heizung und Warmwasser
 
