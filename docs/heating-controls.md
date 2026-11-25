@@ -501,7 +501,10 @@ entity settings; they are in the *Configuration* category and also in the
 
 Every change is read again on the system right before it is sent, sent
 once, and confirmed by reading it back; it is never repeated. A value the
-system already holds is not sent again. Details for automations:
+system already holds is not sent again. If the system refuses a strategy
+because a precondition is missing (HTTP 412), the message says so: for the
+hybrid control strategy this is usually missing energy prices, which are
+then entered in the app first. Details for automations:
 
 - Use the unit the app shows. If the app shows euro per kilowatt hour, a
   price of 30 cent is `0.30`, not `30`.

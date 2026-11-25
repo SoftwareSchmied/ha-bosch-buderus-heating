@@ -39,8 +39,10 @@ from .exceptions import (
     UnexpectedHttpStatus,
     WriteError,
     WriteNotConfirmed,
+    WriteRefused,
     WriteRejected,
     WriteValidationError,
+    refusal_from,
 )
 from .metrics import RequestMetrics
 from .models import (
@@ -115,6 +117,7 @@ __all__ = [
     "UnexpectedHttpStatus",
     "WriteError",
     "WriteNotConfirmed",
+    "WriteRefused",
     "WriteRejected",
     "WriteRequest",
     "WriteResult",
@@ -123,4 +126,5 @@ __all__ = [
     "build_authorization_url",
     "create_pkce_context",
     "parse_redirect_url",
+    "refusal_from",
 ]

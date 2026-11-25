@@ -1590,6 +1590,12 @@
     "write_busy": {
       "message": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal."
     },
+    "write_refused": {
+      "message": "Die Heizungsanlage hat die Änderung abgelehnt. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
+    },
+    "write_refused_precondition": {
+      "message": "Die Heizungsanlage hat die Änderung abgelehnt, weil eine Voraussetzung fehlt. Bei der Hybrid-Regelstrategie fehlen meist die Energiepreise; trage sie zuerst in der App ein. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
+    },
     "command_cloud_auth_required": {
       "message": "Gerade nicht möglich: Der Cloud-Zugang braucht eine neue Anmeldung. Es wurde nichts gesendet."
     },

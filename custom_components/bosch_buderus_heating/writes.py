@@ -28,6 +28,7 @@ from .pointt import (
     RateLimited,
     RequestTimeout,
     Resource,
+    ResourceError,
     ServiceUnavailable,
     TransportError,
     WriteError,
@@ -37,6 +38,8 @@ from .pointt import (
     WriteResult,
     WriteValidationError,
 )
+from .pointt import WriteRefused as WriteRefused
+from .pointt import refusal_from as refusal_from
 from .pointt.models import JsonScalar
 from .rrc_contracts import ContractConflict
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
@@ -561,7 +564,13 @@ class WriteService:
             )
         except RateLimited:
             raise
-        except TransportError as err:
+        except (TransportError, ResourceError) as err:
+            # P03.3: a client error refused the PUT; nothing was applied, so
+            # nothing is read back or sent again.
+            if (refused := refusal_from(err)) is not None:
+                raise refused from err
+            if isinstance(err, ResourceError):  # pragma: no cover - always 4xx
+                raise
             # A lost connection or server error may follow an applied PUT.
             # Resolve the outcome by reading, never by sending another PUT.
             put_timed_out = isinstance(err, RequestTimeout)

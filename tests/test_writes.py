@@ -7,11 +7,18 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.bosch_buderus_heating.pointt import (
+    AccessTokenRejected,
     InvalidPayload,
+    RateLimited,
+    RefreshRefused,
     RequestTimeout,
     Resource,
+    ResourceError,
     ResourceMetadata,
+    ServerTimeout,
     ServiceUnavailable,
+    TokenEndpointRejection,
+    UnexpectedHttpStatus,
     WriteNotConfirmed,
     WriteRejected,
     WriteValidationError,
@@ -433,3 +440,79 @@ def test_policy_discovery_excludes_administrative_writes() -> None:
         maximum=80.0,
     )
     assert number_policy_for_resource(other_system) is maximum_supply_policy
+
+
+# P03.3: a write the cloud refuses with a client error.
+
+
+@pytest.mark.parametrize(
+    ("error", "status"),
+    [
+        (UnexpectedHttpStatus(400), 400),
+        (UnexpectedHttpStatus(409), 409),
+        (UnexpectedHttpStatus(412), 412),
+        (UnexpectedHttpStatus(423), 423),
+        (ResourceError("/x", 403), 403),
+        (ResourceError("/x", 404), 404),
+        (ResourceError("/x", 428), 428),
+    ],
+)
+def test_a_client_error_is_a_refusal(error, status):
+    from custom_components.bosch_buderus_heating.pointt import refusal_from
+
+    refused = refusal_from(error)
+    assert refused is not None and refused.status == status
+    assert refused.precondition is (status == 412)
+    assert refusal_from(refused) is refused
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        UnexpectedHttpStatus(401),
+        ServerTimeout(408),
+        ServerTimeout(499),
+        RateLimited(30),
+        ServiceUnavailable(503),
+        UnexpectedHttpStatus(502),
+        RequestTimeout(),
+        AccessTokenRejected("rejected"),
+        RefreshRefused(400, rejection=TokenEndpointRejection(400)),
+        InvalidPayload("garbled"),
+        ValueError("x"),
+    ],
+)
+def test_other_failures_are_no_refusal(error):
+    from custom_components.bosch_buderus_heating.pointt import refusal_from
+
+    assert refusal_from(error) is None
+
+
+@pytest.mark.parametrize("status", [400, 403, 404, 409, 412, 423])
+async def test_a_refused_put_is_never_read_back_or_sent_again(status):
+    from custom_components.bosch_buderus_heating.pointt import WriteRefused
+
+    resource = Resource(
+        "/heatingCircuits/hc1/operationMode",
+        value="auto",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue",
+            allowed_values=("auto", "manual"),
+            writable=True,
+        ),
+    )
+    client = AsyncMock()
+    client.put_resource_value.side_effect = (
+        ResourceError(resource.path, status)
+        if status in (403, 404)
+        else UnexpectedHttpStatus(status)
+    )
+    service = WriteService(client, sleep=AsyncMock())
+    with pytest.raises(WriteRefused) as raised:
+        await service.async_write_enum(
+            "gateway", resource, "manual", HEATING_CIRCUIT_OPERATION_MODE_POLICY
+        )
+    assert raised.value.status == status
+    client.put_resource_value.assert_awaited_once()
+    client.get_resource.assert_not_awaited()
