@@ -4135,6 +4135,9 @@
       "variable_tariff_active": {
         "name": "Variable tariff active"
       },
+      "tbso_optimised_hour": {
+        "name": "SmartGrid optimised hour"
+      },
       "wallbox_boost_active": {
         "name": "Boost active"
       },

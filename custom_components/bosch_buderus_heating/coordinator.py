@@ -210,6 +210,7 @@ from .switch_program_service import (
 )
 from .switch_programs import SwitchPoint, is_switch_program_path
 from .system_notice import NOTICES, WATCHED_PATHS, SystemState, system_state
+from .tbso_hours import OptimisedHours
 from .update_load import update_load
 from .variable_tariff import (
     TARIFF_ENABLE_PATH,
@@ -924,6 +925,8 @@ class BoschBuderusDataUpdateCoordinator(
         self.last_write_put_timed_out = False
         # P11.9: the last state of the hybrid update notice (None: not set).
         self._hybrid_update_state: tuple[bool, str | None] | None = None
+        # P11.5: the optimised hours of the tariff optimisation (iCom).
+        self.tbso_hours = OptimisedHours()
         self.rrc_write_stats = RrcWriteStats()
         self.rrc_struct_writes = RrcStructWrite()
         self._rrc_program_service = RrcProgramService(client)
@@ -2673,6 +2676,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self._confirm_inventory(snapshots)
                 self._update_system_notice(snapshots)
                 self._update_hybrid_update_notice()
+                await self._async_read_tariff_hours(snapshots)
                 if (
                     self._fault_candidates_pending
                     and self._shared_pause_remaining() <= 0
@@ -5073,6 +5077,25 @@ class BoschBuderusDataUpdateCoordinator(
             # The system is loaded now: parts that were missing may be there.
             _LOGGER.info("The gateway finished loading the heating system")
             self.request_rescan()
+
+    async def _async_read_tariff_hours(
+        self, snapshots: Mapping[str, ResourceSnapshot]
+    ) -> None:
+        """P11.5: the optimised hours of an iCom heat pump, once a day; not
+        during a pause of the cloud access or in a read-only view."""
+        if (
+            self.read_only_view
+            or self._shared_pause_remaining() > 0
+            or monotonic() < self._cloud_backoff_until
+        ):
+            return
+        await self.tbso_hours.async_refresh(
+            self,
+            snapshots,
+            on_rate_limit=lambda error: self._activate_rate_limit_backoff(
+                error, monotonic()
+            ),
+        )
 
     def _update_hybrid_update_notice(self) -> None:
         """P11.9: the repair notice of an XCU hybrid manager on a K30/K40

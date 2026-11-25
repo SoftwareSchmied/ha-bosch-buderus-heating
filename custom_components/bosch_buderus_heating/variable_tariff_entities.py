@@ -1,7 +1,8 @@
 """The entities of the variable tariff of an iCom gateway (``variable_tariff``).
 
 Diagnostic, disabled by default; they show what the regular cycle read (every
-hour) and never send a request.
+hour) and never send a request. The optimised hour (P11.5) shows what the
+coordinator read from the tariff service once a day (``tbso_hours``).
 """
 
 from __future__ import annotations
@@ -14,11 +15,13 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.const import EntityCategory
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .control import track_entity_once
 from .coordinator import Freshness
 from .device import device_info_for_resource
+from .tbso_hours import gateway_hour, is_optimised, shown_tariff
 from .variable_tariff import (
     NO_TARIFF_ID,
     TARIFF_ENABLE_PATH,
@@ -156,4 +159,88 @@ def track_tariff_sensor(
     """Add the sensor once the gateway reported the path."""
     _track(
         entry, coordinator, async_add_entities, "sensor", TARIFF_ID_PATH, TariffIdSensor
+    )
+
+
+# P11.5: the optimised hour of the tariff optimisation.
+OPTIMISED_HOUR_SUFFIX = "tbso:optimised_hour"
+
+
+class OptimisedHourBinarySensor(
+    CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], BinarySensorEntity
+):
+    """On during an optimised hour of the tariff optimisation (iCom heat
+    pump); no value without an answer of the tariff service for today."""
+
+    _attr_has_entity_name = True
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+    _attr_translation_key = "tbso_optimised_hour"
+
+    def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+        super().__init__(coordinator)
+        self._attr_unique_id = (
+            f"{coordinator.gateway.gateway_id}:{OPTIMISED_HOUR_SUFFIX}"
+        )
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return device_info_for_resource(self.coordinator, TARIFF_ENABLE_PATH)
+
+    async def async_update(self) -> None:
+        """Read by the coordinator; never a request of its own."""
+
+    def _hours(self) -> tuple[float | None, ...] | None:
+        tariff = shown_tariff(self.coordinator)
+        if tariff is None:
+            return None
+        return self.coordinator.tbso_hours.hours_for(tariff, dt_util.now().date())
+
+    @property
+    def available(self) -> bool:
+        return super().available and self.is_on is not None
+
+    @property
+    def is_on(self) -> bool | None:
+        hours = self._hours()
+        if hours is None:
+            return None
+        hour = gateway_hour(self.coordinator, dt_util.now())
+        return is_optimised(hours[hour]) if hour < len(hours) else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        hours = self._hours()
+        if hours is None:
+            return None
+        return {
+            "optimised_hours": [
+                hour for hour, value in enumerate(hours) if is_optimised(value)
+            ]
+        }
+
+
+def track_optimised_hour_sensor(
+    entry: DiscoveryLifecycle,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """Add the binary sensor on an iCom heat pump whose tariff optimisation
+    is on with a tariff (or once it is registered)."""
+    registry = er.async_get(coordinator.hass)
+    unique_id = f"{coordinator.gateway.gateway_id}:{OPTIMISED_HOUR_SUFFIX}"
+
+    def ready() -> bool:
+        return (
+            shown_tariff(coordinator) is not None
+            or registry.async_get_entity_id("binary_sensor", DOMAIN, unique_id)
+            is not None
+        )
+
+    track_entity_once(
+        entry,
+        coordinator,
+        async_add_entities,
+        ready,
+        partial(OptimisedHourBinarySensor, coordinator),
     )

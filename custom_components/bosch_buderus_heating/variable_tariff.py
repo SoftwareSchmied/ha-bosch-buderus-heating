@@ -1,22 +1,26 @@
 """The variable electricity tariff of an iCom gateway, read only (0.9.2).
 
 An iCom gateway reports whether its tariff optimisation is on
-(``/application/tbso/enable``, ``on``/``off``) and the number of the chosen
-tariff (``/application/tbso/electricity/tariffID``). The tariff's name
-comes from a separate cloud service of the manufacturer;
-this integration never asks that service, so only the number is shown. The
-number 0 is the factory setting: "no tariff chosen".
+(``/application/tbso/enable``, ``on``/``off`` in any case) and the number of
+the chosen tariff (``/application/tbso/electricity/tariffID``). The tariff's
+name comes from a separate cloud service of the manufacturer and is never
+asked for, so only the number is shown. The number 0 is the factory setting:
+"no tariff chosen". On a heat pump with the optimisation on and a tariff
+chosen, the same service tells the optimised hours of the day (since 0.9.3,
+``tbso_hours``).
 
 Both paths are probed once during discovery, only on an iCom gateway, and
 read every hour afterwards (since 0.9.3), so a change made in the app shows
-without a restart; a reading not renewed within three hours is not shown. A refusal, a missing path or a
-server error counts as "not there" and changes nothing else. Nothing is
-ever written: setting a tariff takes several requests and
-changes the heating circuits as well.
+without a restart; a reading not renewed within three hours is not shown. A
+refusal, a missing path or a server error counts as "not there" and changes
+nothing else. Nothing is ever written: setting a tariff takes several
+requests and changes the heating circuits as well. While the optimisation is
+on, the operating mode and the setpoints of a heating circuit are not
+changed (since 0.9.3).
 
-The tariff values of a K30/K40 (``/system/variableTariff/*``) are read
-since 0.9.0 and stay as they are. Expected, untested on a real
-installation.
+The tariff settings of a K30/K40 (``/system/variableTariff/*``) are read since
+0.9.0; since 0.9.3 the ones the gateway reports as writable can be changed
+(``variable_tariff_controls``). Expected, untested on a real installation.
 """
 
 from __future__ import annotations

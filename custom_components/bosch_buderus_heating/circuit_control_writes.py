@@ -193,4 +193,8 @@ def circuit_control_diagnostics(
             if is_icom_gateway(coordinator.gateway)
             else (),
         ),
+        # P11.5: the last request for the optimised hours (no values).
+        "optimised_hours": coordinator.tbso_hours.diagnostics()
+        if is_icom_gateway(coordinator.gateway)
+        else None,
     }

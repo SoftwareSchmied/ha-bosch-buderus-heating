@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "family": "icom",
+  "provenance": {
+    "kind": "synthetic",
+    "basis": "compatibility_mapping",
+    "firmware": null,
+    "capture_date": null,
+    "created": "2026-11-25",
+    "redaction": "A constructed answer of the tariff service for one day: one entry per hour like a recording (y and c); an hour is optimised where y / c is 1. No prices, no tariff name, no identifier.",
+    "physical_device_verified": false
+  },
+  "contract": "The optimised hours of the tariff optimisation of an iCom heat pump (P11.5): hours 2, 3, 13 and 14 are optimised, hour 20 has the value 0.5 and hour 23 has c 0 (counts 0).",
+  "answer": {
+    "recording-type": "actual",
+    "interval": "2026-11-20",
+    "sampleRate": "PT1H",
+    "recording": [
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 4, "c": 4},
+      {"y": 4, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 4, "c": 4},
+      {"y": 4, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 1, "c": 2},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 4},
+      {"y": 0, "c": 0}
+    ]
+  }
+}
