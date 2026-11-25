@@ -25,6 +25,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.writes import (
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
+    DHW_OPERATION_MODE_POLICY,
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     SILENT_MODE_POLICY,
     WriteService,
@@ -120,6 +121,48 @@ async def test_matching_cache_revalidates_live_write_permissions() -> None:
             HEATING_CIRCUIT_OPERATION_MODE_POLICY,
         )
     client.put_resource_value.assert_not_awaited()
+
+
+async def test_an_unlisted_spelling_of_off_stands_for_off() -> None:
+    """P09.8: a reading of "off" while the gateway lists only "Off" is
+    already Off; nothing is sent."""
+    path = "/dhwCircuits/dhw1/operationMode"
+    client = AsyncMock()
+    current = _resource("off", path=path, allowed_values=("Off", "high"))
+    client.get_resource.return_value = current
+
+    result = await WriteService(client).async_write_enum(
+        "gateway-one", current, "Off", DHW_OPERATION_MODE_POLICY
+    )
+
+    assert result.resource is current
+    client.put_resource_value.assert_not_awaited()
+
+
+@pytest.mark.parametrize(("current", "requested"), [("Off", "off"), ("off", "Off")])
+async def test_a_listed_spelling_of_off_is_written_as_chosen(
+    current: str, requested: str
+) -> None:
+    """A code the gateway lists next to its other spelling is written as
+    chosen, even while the other spelling is read."""
+    path = "/dhwCircuits/dhw1/operationMode"
+    listed = ("Off", "off", "high")
+    client = AsyncMock()
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = _resource(
+        requested, path=path, allowed_values=listed
+    )
+
+    result = await WriteService(client, sleep=AsyncMock()).async_write_enum(
+        "gateway-one",
+        _resource(current, path=path, allowed_values=listed),
+        requested,
+        DHW_OPERATION_MODE_POLICY,
+    )
+
+    client.put_resource_value.assert_awaited_once_with("gateway-one", path, requested)
+    client.get_resource.assert_awaited_once_with("gateway-one", path)
+    assert result.resource.value == requested
 
 
 async def test_timed_out_put_is_not_retried_and_can_be_confirmed() -> None:
