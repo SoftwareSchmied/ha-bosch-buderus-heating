@@ -44,6 +44,7 @@ from custom_components.bosch_buderus_heating.legacy_holidays import (
 )
 from custom_components.bosch_buderus_heating.pointt import (
     AuthenticationError,
+    PointTError,
     RateLimited,
     RequestTimeout,
     WriteNotConfirmed,
@@ -57,6 +58,7 @@ from custom_components.bosch_buderus_heating.switch import (
 from custom_components.bosch_buderus_heating.writes import assess_control
 from tests import test_dynamic_controls
 from tests.helpers.options_menu import outcome
+from tests.helpers.write_contract import TIMEOUT, write_error
 from tests.test_config_flow import (
     _entry_with_writable_holiday,
     _holiday_form_input,
@@ -413,6 +415,36 @@ async def test_a_new_holiday_reuses_the_slot_of_an_ended_one(environment, freeze
     assert coordinator.data[START].resource.value == "2030-11-01/2030-11-03"
     assert coordinator.data[START].freshness is Freshness.FRESH
     assert state[f"{FREE}/startStop"].value == "2031-01-01/2031-01-03"
+
+
+@pytest.mark.parametrize("failure", [TIMEOUT, 412, 403, 500])
+async def test_reusing_an_ended_slot_follows_the_write_contract(
+    environment, freezer, failure
+):
+    """P08.1 through the real write: a lost answer (timeout, 5xx) is settled
+    by reading back, a refusal (4xx) stops at once; never a second PUT."""
+    state, values = _reuse(environment, freezer, "2030-10-29 20:00:00+00:00")
+    coordinator, client, _ = environment
+    original = client.put_resource_value.side_effect
+    applied = failure == TIMEOUT or failure >= 500
+
+    async def answer(gateway, path, value):
+        if applied:
+            await original(gateway, path, value)
+        raise write_error(failure, path)
+
+    client.put_resource_value.side_effect = answer
+    if applied:
+        await coordinator.async_create_holiday(values)
+        assert coordinator.data[START].resource.value == "2030-11-01/2030-11-03"
+    else:
+        with (
+            patch.object(coordinator._config_entry, "async_start_reauth"),
+            pytest.raises(PointTError),
+        ):
+            await coordinator.async_create_holiday(values)
+        assert state[START].value == "2030-10-26/2030-10-28"
+    client.put_resource_value.assert_awaited_once()
 
 
 async def test_an_ended_slot_taken_in_the_app_meanwhile_is_not_written(
