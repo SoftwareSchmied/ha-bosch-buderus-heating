@@ -8,7 +8,8 @@ this integration never asks that service, so only the number is shown. The
 number 0 is the factory setting: "no tariff chosen".
 
 Both paths are probed once during discovery, only on an iCom gateway, and
-read with the static group afterwards. A refusal, a missing path or a
+read every hour afterwards (since 0.9.3), so a change made in the app shows
+without a restart; a reading not renewed within three hours is not shown. A refusal, a missing path or a
 server error counts as "not there" and changes nothing else. Nothing is
 ever written: setting a tariff takes several requests and
 changes the heating circuits as well.

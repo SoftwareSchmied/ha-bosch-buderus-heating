@@ -995,6 +995,9 @@ async def test_no_answer_in_time_keeps_the_last_value(
     [
         ("/system/variableTariff/tariffId", True),
         ("/system/variableTariff/ch/status", True),
+        # P11.4: the hourly variable tariff of an iCom gateway as well.
+        ("/application/tbso/enable", True),
+        ("/application/tbso/electricity/tariffID", True),
         ("/heatingCircuits/hc1/operationMode", False),
     ],
 )

@@ -293,7 +293,8 @@ _TRANSIENT_FAILURES = frozenset(
 _NO_ANSWER_STATUSES = frozenset({401, 408, 429, 499})
 # P03.2 (S-12): a 409 answer for a value of the variable tariff keeps its last
 # value, as a missing answer does; elsewhere 409 stays an explicit answer.
-_HELD_CONFLICT_PATH = re.compile(r"^/system/variableTariff/")
+# P11.4: the same for the variable tariff of an iCom gateway, read hourly.
+_HELD_CONFLICT_PATH = re.compile(r"^/(?:system/variableTariff|application/tbso)/")
 
 
 def _explicit_client_error(status: int | None, path: str | None = None) -> bool:
