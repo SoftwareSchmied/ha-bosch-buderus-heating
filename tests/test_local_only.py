@@ -931,3 +931,125 @@ async def test_a_volume_flow_in_litres_per_hour_is_shown_unscaled(
     assert (flow.native_value, flow.native_unit_of_measurement) == (734, "L/h")
     assert flow.device_class is SensorDeviceClass.VOLUME_FLOW_RATE
     await coordinator.async_shutdown()
+
+
+# --------------------------------------------------- power limitation domains
+
+DOMAIN_ROOT = "/system/powerConstraints/affectedDomain"
+SHOWN_DOMAINS = {
+    "additionalHeaterCh": "power_constraint_additional_heater_ch",
+    "additionalHeaterDhwTank": "power_constraint_additional_heater_dhw_tank",
+    "additionalHeaterPrimaryCircuit": (
+        "power_constraint_additional_heater_primary_circuit"
+    ),
+    "refrigerantCircuit": "power_constraint_refrigerant_circuit",
+}
+OTHER_DOMAINS = ("ch", "cooling", "dhw", "pool")
+
+
+def domain_readings(value="powerGuard"):
+    return [
+        text(f"{DOMAIN_ROOT}/{domain}", value, [])
+        for domain in (*SHOWN_DOMAINS, *OTHER_DOMAINS)
+    ]
+
+
+def test_power_limitation_domains_are_defined() -> None:
+    for domain, key in SHOWN_DOMAINS.items():
+        definition = definition_for(f"{DOMAIN_ROOT}/{domain}")
+        assert definition is not None, domain
+        assert definition.key == key
+        assert definition.kind == STATE
+        assert definition.enabled is False
+        assert definition.translation_key == "power_constraint_domain"
+        assert definition.options == (
+            "power_elec_limitation",
+            "power_guard",
+            "power_peak_shaving",
+        )
+        assert definition.names[1].startswith("Power limitation: ")
+    for domain in OTHER_DOMAINS:
+        assert definition_for(f"{DOMAIN_ROOT}/{domain}") is None, domain
+
+
+async def test_power_limitation_domains_are_four_disabled_sensors(
+    hass: HomeAssistant,
+) -> None:
+    coordinator = coordinator_with(hass, domain_readings())
+    entities = by_path(track(coordinator))
+    shown = {path for path in entities if path.startswith(DOMAIN_ROOT)}
+    assert shown == {f"{DOMAIN_ROOT}/{domain}" for domain in SHOWN_DOMAINS}
+    for path in shown:
+        entity = entities[path]
+        assert not entity.entity_registry_enabled_default
+        assert entity.device_class is SensorDeviceClass.ENUM
+        assert entity.translation_key == "power_constraint_domain"
+        assert entity.native_value == "power_guard"
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("value", "state"),
+    [
+        ("powerElecLimitation", "power_elec_limitation"),
+        ("powerGuard", "power_guard"),
+        ("powerPeakShaving", "power_peak_shaving"),
+        ("power_guard", "power_guard"),
+        # Not translated: shown as reported, as a state of its own.
+        ("externalInputs_pv", "external_inputs_pv"),
+        ("lowSourceTempStopCooling", "low_source_temp_stop_cooling"),
+    ],
+)
+async def test_power_limitation_domain_states(
+    hass: HomeAssistant, value: str, state: str
+) -> None:
+    path = f"{DOMAIN_ROOT}/refrigerantCircuit"
+    coordinator = coordinator_with(hass, [text(path, value, [])])
+    entity = by_path(track(coordinator))[path]
+    assert entity.native_value == state
+    assert state in entity.options
+    assert entity.options[:3] == [
+        "power_elec_limitation",
+        "power_guard",
+        "power_peak_shaving",
+    ]
+    await coordinator.async_shutdown()
+
+
+async def test_power_limitation_domain_without_a_text_has_no_state(
+    hass: HomeAssistant,
+) -> None:
+    path = f"{DOMAIN_ROOT}/refrigerantCircuit"
+    coordinator = coordinator_with(hass, [text(path, "", [])])
+    entity = by_path(track(coordinator)).get(path)
+    assert entity is None or entity.native_value is None
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    "raw",
+    [
+        {"type": "integerValue", "value": 3},
+        {"type": "arrayData", "values": ["powerGuard"]},
+    ],
+)
+def test_power_limitation_domain_of_another_type_is_no_reading(raw) -> None:
+    """The local description reads these values as text only."""
+    from custom_components.bosch_buderus_heating.local_api.errors import (
+        LocalResourceError,
+    )
+
+    with pytest.raises(LocalResourceError):
+        read({"id": f"{DOMAIN_ROOT}/refrigerantCircuit", "writeable": 0, **raw})
+
+
+async def test_power_limitation_domains_need_the_local_access(
+    hass: HomeAssistant,
+) -> None:
+    coordinator = coordinator_with(hass, [])
+    assert not [
+        entity
+        for entity in track(coordinator)
+        if entity.resource_path.startswith(DOMAIN_ROOT)
+    ]
+    await coordinator.async_shutdown()
