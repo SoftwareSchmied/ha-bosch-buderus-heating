@@ -987,16 +987,11 @@ class BoschBuderusDataUpdateCoordinator(
         return snapshot.resource if snapshot is not None else self.resources.get(path)
 
     def _rrc_control_context(self) -> ControlContext:
-        """VER-03: an RRC plant whose heat source type reads as a heat pump
-        or a hybrid plant; any other or no reading keeps the plain one."""
-        from .rrc_energy import HEAT_SOURCE_TYPE_PATH, legacy_meaning
-
-        resource = self._latest_resource(HEAT_SOURCE_TYPE_PATH)
-        if (
-            resource is not None
-            and resource.has_value
-            and legacy_meaning(resource.value) == "electricity"
-        ):
+        """An RRC plant whose heat source type reads as a heat pump alone
+        (P09.4: a hybrid plant is no heat pump here); any other or no reading
+        keeps the plain one. The energy values keep their own reading of the
+        type (``rrc_energy.legacy_meaning``)."""
+        if self.rrc_heat_source_is_heat_pump():
             return RRC_HEAT_PUMP_CONTEXT
         return RRC_CONTEXT
 
