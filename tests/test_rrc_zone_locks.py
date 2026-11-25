@@ -637,3 +637,95 @@ def test_diagnostics_judge_zone_details_by_their_own_rules() -> None:
     assert valid(unknown) is False
     assert valid(nothing) is False
     assert valid(temperature) is True
+
+
+# ---------------------------------------------------------------- F-08
+
+
+def room_sensor(hass: HomeAssistant, zone: int) -> str:
+    return entity_id(hass, "sensor", f"gateway-one:zones:zn{zone}:temperatureActual")
+
+
+@pytest.mark.parametrize("status", ["comm error", "zone error"])
+async def test_zone_error_leaves_the_room_temperature_unknown(
+    hass: HomeAssistant, status: str
+) -> None:
+    """F-08: with a zone or communication error the climate and the sensor
+    show no room temperature; the lock stays, the next normal status shows
+    the temperature again with the next cycle."""
+    fake = cloud({path(1, "status"): {"value": status}})
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, fake)
+    try:
+        state = hass.states.get(climate(hass, 1))
+        assert state.state == "heat"
+        assert state.attributes["current_temperature"] is None
+        assert state.attributes["control_lock"] == "unreachable"
+        # Other zone values stay: the active setpoint is shown.
+        assert state.attributes["temperature"] is not None
+        sensor = hass.states.get(room_sensor(hass, 1))
+        assert sensor.state == "unknown"
+        assert sensor.attributes["unit_of_measurement"] == "°C"
+        # Another zone without an error keeps its temperature.
+        assert hass.states.get(climate(hass, 2)).attributes["current_temperature"] == (
+            20.5
+        )
+        assert hass.states.get(room_sensor(hass, 2)).state == "20.5"
+
+        fake.tree[path(1, "status")] = replace(
+            fake.tree[path(1, "status")], value="heat request"
+        )
+        await refresh(hass, coordinator, clock, 61)
+        state = hass.states.get(climate(hass, 1))
+        assert state.attributes["current_temperature"] == 20.5
+        assert "control_lock" not in state.attributes
+        assert hass.states.get(room_sensor(hass, 1)).state == "20.5"
+
+        # The error again with a later cycle: unknown again, nothing written.
+        fake.tree[path(1, "status")] = replace(
+            fake.tree[path(1, "status")], value=status
+        )
+        await refresh(hass, coordinator, clock, 61)
+        assert (
+            hass.states.get(climate(hass, 1)).attributes["current_temperature"] is None
+        )
+        assert hass.states.get(room_sensor(hass, 1)).state == "unknown"
+        assert not fake.writes
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_room_temperature_without_a_status_or_with_a_warning_stays(
+    hass: HomeAssistant,
+) -> None:
+    """F-08: no status reading, or a status that is no error, keeps the room
+    temperature as before."""
+    resources = tree({path(2, "status"): {"value": "comm warning"}})
+    del resources[path(1, "status")]
+    fake = ZoneCloud(resources, forbidden=set())
+    entry, _coordinator, _sleeps, stack, _clock = await setup(hass, fake)
+    try:
+        for zone in (1, 2):
+            state = hass.states.get(climate(hass, zone))
+            assert state.attributes["current_temperature"] == 20.5, zone
+            assert "control_lock" not in state.attributes
+            assert hass.states.get(room_sensor(hass, zone)).state == "20.5"
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def test_zone_unreachable_reads_only_the_error_states() -> None:
+    def status(value: object) -> dict[str, Resource]:
+        return {
+            "/zones/zn1/status": parse_resource(
+                {"id": "/zones/zn1/status", "type": "stringValue", "value": value}
+            )
+        }
+
+    unreachable = rrc_contract_zone.zone_unreachable
+    assert unreachable("/zones/zn1", status("comm error"))
+    assert unreachable("/zones/zn1", status("zone error"))
+    assert not unreachable("/zones/zn1", status("comm warning"))
+    assert not unreachable("/zones/zn1", status("idle"))
+    assert not unreachable("/zones/zn1", status(1))
+    assert not unreachable("/zones/zn2", status("comm error"))
+    assert not unreachable("/zones/zn1", {})

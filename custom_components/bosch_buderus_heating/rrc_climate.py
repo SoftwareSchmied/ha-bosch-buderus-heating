@@ -15,7 +15,8 @@ communication error, or in standby, takes no change of the mode or the
 target; the active away mode locks the target (ZONE-02, ZONE-05). In these
 states, with an open window and with a boost, the target shown is the
 controller's active setpoint (ZONE-08). All of these locks are expected,
-untested.
+untested. With a zone or communication error the room temperature is
+unknown (F-08).
 """
 
 from __future__ import annotations
@@ -135,6 +136,18 @@ def zone_lock_now(
         root,
         {path: resource for path, resource in readings.items() if resource},
         setpoint=setpoint,
+    )
+
+
+def zone_unreachable_now(
+    coordinator: BoschBuderusDataUpdateCoordinator, root: str
+) -> bool:
+    """F-08: the zone reports a zone or communication error in its current
+    status reading (``rrc_contract_zone.zone_unreachable``)."""
+    path = f"{root}/{rrc_contract_zone.STATUS}"
+    status = zone_reading(coordinator, path)
+    return rrc_contract_zone.zone_unreachable(
+        root, {path: status} if status is not None else {}
     )
 
 
@@ -391,7 +404,11 @@ class RrcZoneClimate(
 
     @property
     def native_current_temperature(self) -> float | None:
-        return self._value(ACTUAL) if self.available else None
+        if not self.available or zone_unreachable_now(self.coordinator, self.root):
+            # F-08: unknown while the zone reports a zone or communication
+            # error, rather than a possibly outdated room temperature.
+            return None
+        return self._value(ACTUAL)
 
     @property
     def native_target_temperature(self) -> float | None:

@@ -49,6 +49,8 @@ from . import (
     hybrid_controls,
     reading_placeholders,
     rrc,
+    rrc_climate,
+    rrc_contract_zone,
     rrc_platforms,
     switch_program_sensor,
 )
@@ -1850,6 +1852,14 @@ class BoschBuderusSensor(
         if description.value_kind == "switch_program":
             return self._switch_program_level()
         if rrc.scalar_field(resource.path):
+            if rrc.scalar_field(resource.path) == rrc_climate.ACTUAL and (
+                rrc_climate.zone_unreachable_now(
+                    self.coordinator, rrc_contract_zone.zone_root(resource.path) or ""
+                )
+            ):
+                # F-08: a zone or communication error leaves the room
+                # temperature unknown rather than a possibly outdated value.
+                return None
             return rrc.display_value(resource) if self.available else None
         if is_monitor_collection(resource.path):
             return None
