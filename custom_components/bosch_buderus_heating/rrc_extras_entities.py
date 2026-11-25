@@ -3,13 +3,14 @@ water system and hydraulic balancing (readings); whether the heat generator
 is connected (L-34) and the hot water state at the appliance (L-50).
 
 ``rrc_platforms.track`` calls the tracker of each platform listed in
-``TRACKERS`` once per coordinator. The two switches of the contract
-(``rrc_contract_extras``) are generic ones; this module adds the read only
-entities. Each exists only when its resource is in the expected shape and
-not reported unavailable (P41), and only for a recognised room controller
-(S11). Units are taken from the metadata, never guessed (P10). All of them
-are expected, untested on a CT200; the paths and types were seen on a
-TC100.2. ``/system/autoAway/users/*`` is never read.
+``TRACKERS`` once per coordinator. The switches of the contract
+(``rrc_contract_extras``, the hydraulic balancing too) are generic ones;
+this module adds the read only entities. Each exists only when its
+resource is in the expected shape and not reported unavailable (P41), and
+only for a recognised room controller (S11). Units are taken from the
+metadata, never guessed (P10). All of them are expected, untested on a
+CT200; the paths and types were seen on a TC100.2.
+``/system/autoAway/users/*`` is never read.
 """
 
 from __future__ import annotations
