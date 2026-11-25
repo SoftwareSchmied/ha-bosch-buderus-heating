@@ -149,8 +149,7 @@ def build_number_descriptions(
                 resource.path,
                 resources,
                 rrc_plant=context is not None and context.rrc_plant,
-                update_required=context is not None
-                and context.hybrid_update_required,
+                update_required=context is not None and context.hybrid_update_required,
             )
         ):
             continue

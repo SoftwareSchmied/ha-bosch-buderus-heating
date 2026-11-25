@@ -16,6 +16,7 @@ from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
+from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
 from .platform_scope import DiscoveryLifecycle
 from .pointt import (
     AuthenticationError,
@@ -27,7 +28,6 @@ from .pointt import (
     WriteValidationError,
 )
 from .rrc_contract_base import RRC_ID
-from .hybrid_controls import UPDATE_REQUIRED_KEY, HybridGatewayUpdateRequired
 from .rrc_write import RrcWritePending
 from .variable_tariff import TARIFF_ACTIVE_KEY, TariffOptimisationActive
 from .writes import (

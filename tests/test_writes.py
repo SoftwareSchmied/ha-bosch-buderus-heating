@@ -592,5 +592,7 @@ def test_fallback_any_current_offers_the_fallback_options(missing, value) -> Non
     flagged = replace(base, fallback_any_current=True)
     assert advertised_options(resource, flagged) == ("slow", "fast")
     # A reported list stays as reported.
-    listed = replace(resource, metadata=replace(resource.metadata, allowed_values=("slow",)))
+    listed = replace(
+        resource, metadata=replace(resource.metadata, allowed_values=("slow",))
+    )
     assert advertised_options(listed, flagged) == ("slow",)

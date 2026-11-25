@@ -162,11 +162,11 @@ async def test_the_lock_also_covers_the_icom_off_with_zero(hass):
     """P10.3: a circuit without the mode off is switched off with 0; while
     TBSO is on, neither the off nor the on again is offered or sent."""
     items = readings(options=("manual", "auto"), tariff="off")
-    gateway, coordinator, entity = plant(hass, *items)
+    gateway, _coordinator, entity = plant(hass, *items)
     assert HVACMode.OFF in entity.hvac_modes
     assert entity.supported_features & FEATURE.TURN_OFF
     locked = readings(options=("manual", "auto"), tariff="on")
-    gateway, coordinator, entity = plant(hass, *locked)
+    gateway, _coordinator, entity = plant(hass, *locked)
     assert entity.hvac_modes == [HVACMode.HEAT]
     assert not entity.supported_features & FEATURE.TURN_OFF
     await _refused(entity.async_turn_off)
@@ -174,7 +174,7 @@ async def test_the_lock_also_covers_the_icom_off_with_zero(hass):
     # Switched off with 0 already: switching on again is refused as well.
     off = readings(options=("manual", "auto"), tariff="on")
     off[1] = scalar(MANUAL, 0)
-    gateway, coordinator, entity = plant(hass, *off)
+    gateway, _coordinator, entity = plant(hass, *off)
     entity._last_manual = 20.0
     await _refused(lambda: entity.async_set_hvac_mode(HVACMode.HEAT))
     assert gateway.sent == []
@@ -258,12 +258,16 @@ async def test_number_select_and_button_send_nothing_while_tbso_is_on(hass):
     gateway, coordinator, _ = plant(hass, *readings(mode="auto", temporary=22.0))
     switch_on_in_the_app(gateway)
     await _refused(lambda: number(hass, coordinator, MANUAL).async_set_native_value(21))
-    await _refused(lambda: select(hass, coordinator, MODE).async_select_option("manual"))
+    await _refused(
+        lambda: select(hass, coordinator, MODE).async_select_option("manual")
+    )
     await _refused(button(hass, coordinator).async_press)
     assert gateway.sent == []
 
 
-async def test_the_dialog_sends_nothing_while_tbso_is_on(hass, enable_custom_integrations):
+async def test_the_dialog_sends_nothing_while_tbso_is_on(
+    hass, enable_custom_integrations
+):
     from tests.test_heating_controls import selector
 
     gateway, coordinator, _ = plant(hass, *readings())
@@ -286,7 +290,7 @@ async def test_the_dialog_sends_nothing_while_tbso_is_on(hass, enable_custom_int
 
 @pytest.mark.parametrize("live", ["off", "OFF", "undefined", None])
 async def test_without_tbso_on_every_write_sends_once(hass, live):
-    gateway, coordinator, entity = plant(hass, *readings())
+    gateway, _coordinator, entity = plant(hass, *readings())
     if live is None:
         # The gateway no longer has the path (404): no lock.
         del gateway.state[TARIFF_ENABLE_PATH]
@@ -318,7 +322,7 @@ async def test_a_failed_tbso_read_sends_nothing(hass):
 
 
 async def test_without_the_path_nothing_more_is_read(hass):
-    gateway, coordinator, entity = plant(hass, *readings(tariff=None))
+    gateway, _coordinator, entity = plant(hass, *readings(tariff=None))
     await entity.async_set_temperature(temperature=21.5)
     assert TARIFF_ENABLE_PATH not in gateway.reads
     assert [item.path for item in gateway.sent] == [MANUAL]

@@ -1498,12 +1498,11 @@ def _control_diagnostics(
         )
     if resource.path in hybrid_controls.CONTROL_PATHS:
         # The reported limits, step, unit class and strategies; no values.
-        result["hybrid"] = hybrid_controls.diagnostics(resource)
+        hybrid = dict(hybrid_controls.diagnostics(resource))
         if context is not None:
             # P11.9: null while the gateway firmware is not known.
-            result["hybrid"]["gateway_update_required"] = (
-                context.hybrid_update_required
-            )
+            hybrid["gateway_update_required"] = context.hybrid_update_required
+        result["hybrid"] = hybrid
     if (switch := hc_controls_extra.switch_diagnostics(resource, policy)) is not None:
         # The advertised values a switch does not know; never the current one.
         result["switch"] = switch

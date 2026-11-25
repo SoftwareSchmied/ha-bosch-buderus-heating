@@ -161,8 +161,7 @@ def build_select_descriptions(
             or not hybrid_controls.offered(
                 resource.path,
                 resources,
-                update_required=context is not None
-                and context.hybrid_update_required,
+                update_required=context is not None and context.hybrid_update_required,
             )
         ):
             continue
