@@ -71,6 +71,7 @@ from .pointt import (
     Resource,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .resource_catalog import resource_name
@@ -84,7 +85,10 @@ from .switch_program_edit import (
     edit_issue,
     editable_program,
     kind_key,
+    mode_change_targets,
     normalize_week,
+    profile_issue,
+    program_mode_path,
     replace_day,
     same_points,
     same_week,
@@ -195,6 +199,18 @@ class ProgramChoice:
     read_only: str | None = None
 
 
+@dataclass(frozen=True, slots=True)
+class ModeChoice:
+    """P06.6: a heating circuit whose program type may be changed."""
+
+    coordinator: BoschBuderusDataUpdateCoordinator
+    resource: Resource
+    targets: tuple[str, ...]
+    label: str
+    number: int
+    circuit: str
+
+
 def _number_label(level: str, decimal: str) -> str:
     """A setpoint number with the language's decimal sign, e.g. ``21,5 °C``."""
     try:
@@ -223,6 +239,9 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
     _sp_point: int | None = None
     # P06.5: a mixed program's point is entered as a temperature.
     _sp_number_entry: bool = False
+    # P06.6: the circuit whose program type is changed, and the new type.
+    _sp_mode: ModeChoice | None = None
+    _sp_mode_target: str | None = None
 
     def _switch_program_choices(self) -> dict[str, ProgramChoice]:
         coordinators = pointt_coordinators(self._entry) or ()
@@ -311,6 +330,80 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 )
         result.update(self._aircon_program_choices())
         return result
+
+    def _sp_mode_choices(self, text: str = "") -> dict[str, ModeChoice]:
+        """P06.6: the heating circuits whose program type may be changed: a
+        fresh reading of ``switchProgramMode`` that lists a type of the other
+        kind, and programs a device profile does not keep as they are."""
+        coordinators = pointt_coordinators(self._entry) or ()
+        result: dict[str, ModeChoice] = {}
+        for number, coordinator in enumerate(coordinators, 1):
+            data = coordinator.data or {}
+            readings = coordinator.switch_program_readings()
+            language = coordinator.hass.config.language
+            for path in sorted(data):
+                if kind_key(path) != "heating" or not path.endswith("/A"):
+                    continue
+                mode = coordinator.switch_program_mode(path)
+                mode_path = program_mode_path(path)
+                targets = mode_change_targets(mode)
+                if (
+                    mode is None
+                    or mode_path is None
+                    or not targets
+                    or profile_issue(data[path].resource, readings) is not None
+                ):
+                    continue
+                label = grouped_entity_name(
+                    coordinator, mode_path, resource_name(mode_path, language=language)
+                )
+                if len(coordinators) > 1:
+                    system = installation_name(
+                        self.hass,
+                        self._entry.entry_id,
+                        coordinator.gateway.gateway_id,
+                        number,
+                    )
+                    label = f"{system} / {label}"
+                result[f"mode:{number}:{mode_path}"] = ModeChoice(
+                    coordinator,
+                    mode,
+                    targets,
+                    f"{label} ({text})" if text else label,
+                    number,
+                    circuit_path(path),
+                )
+        return result
+
+    def _sp_mode_current(self) -> ModeChoice | None:
+        """The chosen circuit while its program type is still as shown."""
+        choice = self._sp_mode
+        if choice is None:
+            return None
+        current = next(
+            (
+                item
+                for item in self._sp_mode_choices().values()
+                if item.coordinator is choice.coordinator
+                and item.resource == choice.resource
+            ),
+            None,
+        )
+        return None if current is None else choice
+
+    async def _sp_mode_labels(self) -> dict[str, str]:
+        """The translated program types."""
+        entities = await async_get_translations(
+            self.hass, self.hass.config.language, "entity", {DOMAIN}
+        )
+        prefix = (
+            f"component.{DOMAIN}.entity.sensor.heating_circuit_switch_program_mode"
+            ".state."
+        )
+        return {
+            value: entities.get(f"{prefix}{value}", value)
+            for value in ("level", "levels", "absolute")
+        }
 
     def _aircon_program_choices(self) -> dict[str, ProgramChoice]:
         """The programs of the entry's air conditioners that may be changed."""
@@ -482,6 +575,14 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         if user_input is not None:
             if user_input.get("program") == BACK:
                 return await self._show_menu("init")
+            key = str(user_input.get("program", ""))
+            if key.startswith("mode:"):
+                # P06.6: change the program type of a heating circuit.
+                mode_choice = self._sp_mode_choices().get(key)
+                if mode_choice is None:
+                    return self.async_abort(reason="switch_program_changed")
+                self._sp_mode, self._sp_mode_target = mode_choice, None
+                return await self.async_step_switch_program_mode()
             offered = self._sp_offered or choices
             choice = offered.get(str(user_input.get("program", "")))
             if choice is None or not any(
@@ -496,13 +597,12 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self._sp_offered = choices
         shown_only = ""
         if any(choice.read_only is not None for choice in choices.values()):
-            selectors = await async_get_translations(
-                self.hass, self.hass.config.language, "selector", {DOMAIN}
+            shown_only = await self._sp_selector_text(
+                "switch_program_list", "read_only"
             )
-            shown_only = selectors.get(
-                f"component.{DOMAIN}.selector.switch_program_list.options.read_only",
-                "read only",
-            )
+        modes = self._sp_mode_choices(
+            await self._sp_selector_text("switch_program_list", "program_mode")
+        )
         return self.async_show_form(
             step_id="switch_programs",
             data_schema=vol.Schema(
@@ -521,6 +621,10 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                                         ),
                                     )
                                     for key, choice in choices.items()
+                                ),
+                                *(
+                                    SelectOptionDict(value=key, label=choice.label)
+                                    for key, choice in modes.items()
                                 ),
                             ],
                             mode=SelectSelectorMode.DROPDOWN,
@@ -667,6 +771,109 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_switch_program_week(user_input)
+
+    async def async_step_switch_program_mode(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P06.6: choose the new program type of a heating circuit."""
+        choice = self._sp_mode_current()
+        if choice is None:
+            return self.async_abort(reason="switch_program_changed")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            target = user_input.get("target")
+            if isinstance(target, str) and target in choice.targets:
+                self._sp_mode_target = target
+                return await self.async_step_switch_program_mode_confirm()
+            errors["target"] = "switch_program_mode_changed"
+        labels = await self._sp_mode_labels()
+        current = str(choice.resource.value)
+        return self.async_show_form(
+            step_id="switch_program_mode",
+            data_schema=vol.Schema(
+                {
+                    vol.Required("target"): SelectSelector(
+                        SelectSelectorConfig(
+                            options=[
+                                SelectOptionDict(
+                                    value=target, label=labels.get(target, target)
+                                )
+                                for target in choice.targets
+                            ],
+                            mode=SelectSelectorMode.LIST,
+                        )
+                    ),
+                }
+            ),
+            errors=errors,
+            description_placeholders={
+                "circuit": markdown_literal(choice.label),
+                "current": markdown_literal(labels.get(current, current)),
+            },
+        )
+
+    async def async_step_switch_program_mode_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """P06.6: the explicit confirmation, then one write of the type."""
+        choice, target = self._sp_mode_current(), self._sp_mode_target
+        if choice is None or target is None or target not in choice.targets:
+            return self.async_abort(reason="switch_program_changed")
+        errors: dict[str, str] = {}
+        if user_input is not None:
+            if user_input.get("confirm") is not True:
+                errors["confirm"] = "switch_program_mode_confirm_required"
+            else:
+                try:
+                    await choice.coordinator.async_write_switch_program_mode(
+                        choice.resource, target
+                    )
+                except RateLimited:
+                    errors["base"] = "write_rate_limited"
+                except AuthenticationError:
+                    errors["base"] = "write_authentication_failed"
+                except WriteValidationError:
+                    # Changed meanwhile or no current reading: nothing sent.
+                    errors["base"] = "switch_program_mode_changed"
+                except WriteNotConfirmed:
+                    errors["base"] = "switch_program_mode_not_confirmed"
+                except WriteBusy:
+                    errors["base"] = "write_busy"
+                except WriteRefused, UnexpectedHttpStatus:
+                    errors["base"] = "switch_program_rejected"
+                except PointTError:
+                    errors["base"] = "switch_program_failed"
+                else:
+                    self._sp_mode = self._sp_mode_target = None
+                    return await self._sp_after_mode_change(choice)
+        labels = await self._sp_mode_labels()
+        current = str(choice.resource.value)
+        return self.async_show_form(
+            step_id="switch_program_mode_confirm",
+            data_schema=vol.Schema(
+                {vol.Required("confirm", default=False): BooleanSelector()}
+            ),
+            errors=errors,
+            description_placeholders={
+                "circuit": markdown_literal(choice.label),
+                "current": markdown_literal(labels.get(current, current)),
+                "target": markdown_literal(labels.get(target, target)),
+            },
+            last_step=True,
+        )
+
+    async def _sp_after_mode_change(self, choice: ModeChoice) -> ConfigFlowResult:
+        """After a confirmed change of type: program A of the circuit as the
+        gateway now reports it (to change, or only to view with the
+        reason), else the list of schedules."""
+        program = self._switch_program_choices().get(
+            f"{choice.number}:{choice.circuit}/switchPrograms/A"
+        )
+        if program is None:
+            return await self.async_step_switch_programs()
+        self._sp_choice = program
+        self._sp_draft = program.program.points
+        return await self.async_step_switch_program_week()
 
     async def async_step_switch_program_week_inactive(
         self, user_input: dict[str, Any] | None = None

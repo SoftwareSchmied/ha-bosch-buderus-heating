@@ -438,6 +438,8 @@ WRITE_LOCK_TIMEOUT = timedelta(seconds=75)
 # write needs a fraction of it (RRC read-back: 15 s of waits); a slow cloud
 # with request retries no longer blocks polling and the caller for minutes.
 WRITE_TRANSACTION_DEADLINE = timedelta(seconds=60)
+# P06.6: the program type of a heating circuit (written by its own step).
+_PROGRAM_MODE_PATH = re.compile(r"^/heatingCircuits/hc[1-9][0-9]?/switchProgramMode$")
 # A holiday change on a legacy slot sends up to five values one after the
 # other, each read back over several paths.
 HOLIDAY_WRITE_DEADLINE = timedelta(seconds=180)
@@ -1935,6 +1937,31 @@ class BoschBuderusDataUpdateCoordinator(
                 on_sent=lambda: self.note_rrc_write_sent(expected.path),
             ),
             late_check=name_shows(expected.path, text),
+        )
+
+    async def async_write_switch_program_mode(
+        self, expected: Resource, target: str
+    ) -> None:
+        """P06.6: change the program type of a heating circuit once and
+        publish the confirmed type and the programs A and B read after it;
+        see ``SwitchProgramService.async_write_mode``."""
+        if _PROGRAM_MODE_PATH.fullmatch(expected.path) is None:
+            raise WriteValidationError("Unsupported program type path")
+        service = self._switch_program_service
+        await self.async_run_rrc_operation(
+            expected.path,
+            lambda: service.async_write_mode(
+                self.gateway.gateway_id,
+                expected,
+                target,
+                delays=self.write_read_back_delays(),
+                on_sent=lambda: self.note_rrc_write_sent(expected.path),
+            ),
+            late_check=lambda resource: (
+                resource.path == expected.path
+                and resource.has_value
+                and resource.value == target
+            ),
         )
 
     async def async_run_rrc_operation(
