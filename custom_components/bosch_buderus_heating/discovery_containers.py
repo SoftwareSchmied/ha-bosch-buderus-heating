@@ -15,9 +15,11 @@ readable sibling container lists, and the children named in the catalogs of
 the integration. Nothing is planned for a container the controller does not
 have (HTTP 404) or for a circuit it does not advertise, except a hot water
 circuit whose operation mode a targeted read found (``module_probes``, R5):
-its known children are read as optional reads. The planned paths are
-ordinary discovery reads within its request budget; a 403 or 404 answer to
-one of them is kept like any other.
+its known children are read as optional reads. A heating circuit whose list
+of time programs is not found (HTTP 404) still has program A: that program
+alone is read as an optional read (reason ``switch_program_list_404``).
+The planned paths are ordinary discovery reads within its request budget; a
+403 or 404 answer to one of them is kept like any other.
 """
 
 from __future__ import annotations
@@ -40,6 +42,11 @@ MAX_DIRECT_PROBES_PER_KIND = 128
 MAX_DIRECT_PROBES_PER_CIRCUIT = 64
 
 REFUSED_STATUSES = frozenset({403, 406})
+
+# A heating circuit that answers its list of time programs with HTTP 404
+# still has program A; only that program is read.
+_PROGRAM_LIST = re.compile(r"/heatingCircuits/hc\d+/switchPrograms", re.IGNORECASE)
+PROGRAM_LIST_NOT_FOUND = "switch_program_list_404"
 
 _FAMILIES: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("heatingCircuits", re.compile(r"hc\d+", re.IGNORECASE)),
@@ -240,6 +247,26 @@ class ContainerProbes:
         self._register(container, depth)
         self._incomplete[container] = reason
         return self._fill(container, reason)
+
+    def program_list_missing(
+        self, container: str, status: int | None, depth: int
+    ) -> list[ContainerProbe]:
+        """The time program list of a heating circuit answered HTTP 404:
+        read program A directly, as an optional read."""
+        if status != 404 or _PROGRAM_LIST.fullmatch(container) is None:
+            return []
+        if container in self._listings or container in self._incomplete:
+            return []
+        # Not registered as a container of its kind: a sibling's list must
+        # not add further reads below a list that is not there.
+        self._depths[container] = depth
+        return self._plan(
+            container,
+            PROGRAM_LIST_NOT_FOUND,
+            (f"{container}/A",),
+            references=(),
+            core=False,
+        )
 
     def probe_answered(self, container: str, depth: int) -> list[ContainerProbe]:
         """A targeted read showed a circuit the gateway does not list (its

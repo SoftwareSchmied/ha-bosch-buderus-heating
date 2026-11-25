@@ -7,8 +7,11 @@ No payload of a real installation is used.
 
 from __future__ import annotations
 
+import copy
+import json
 from collections import Counter
 from datetime import UTC, datetime
+from pathlib import Path
 from unittest.mock import AsyncMock
 
 import pytest
@@ -38,10 +41,25 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceMetadata,
     ResourceReference,
 )
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ServiceUnavailable,
+)
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.sensor import build_sensor_descriptions
+from custom_components.bosch_buderus_heating.switch_program_edit import edit_issue
 from tests.ha_test_helpers import MockConfigEntry
 
 HC = "/heatingCircuits"
 DIRECTORY = ResourceMetadata(resource_type="refEnum")
+HEATING_PROGRAM = next(
+    case["payload"]
+    for case in json.loads(
+        (
+            Path(__file__).parent / "fixtures/contracts/connectkey/switch-programs.json"
+        ).read_text(encoding="utf-8")
+    )["cases"]
+    if case["id"] == "heating_program_a"
+)
 
 
 def directory(path: str, *children: str) -> Resource:
@@ -648,3 +666,143 @@ async def test_refused_circuit_gets_its_configured_name(hass: HomeAssistant) -> 
     name = grouped_entity_name(coordinator, f"{HC}/hc2/operationMode", "Operation mode")
 
     assert name == "Obergeschoss \N{EN DASH} Operation mode"
+
+
+# P04.1: a heating circuit whose list of time programs is not found.
+
+
+def _program_a(path: str) -> Resource:
+    payload = copy.deepcopy(HEATING_PROGRAM)
+    payload["id"] = path
+    return parse_resource(payload, path=path)
+
+
+def missing_program_list() -> dict[str, Resource]:
+    hc1 = f"{HC}/hc1"
+    return {
+        HC: directory(HC, "/hc1"),
+        hc1: directory(hc1, "/name", "/switchPrograms"),
+        f"{hc1}/name": value(f"{hc1}/name", "EG"),
+        f"{hc1}/switchPrograms/A": _program_a(f"{hc1}/switchPrograms/A"),
+    }
+
+
+async def test_program_list_not_found_reads_program_a_once():
+    resources = missing_program_list()
+    programs = f"{HC}/hc1/switchPrograms"
+
+    found, report, client = await discover(resources)
+
+    assert found == resources
+    paths = requested(client)
+    assert paths.count(f"{programs}/A") == 1
+    assert all(count == 1 for count in Counter(paths).values())
+    assert not any(
+        path.startswith(f"{programs}/") and path != f"{programs}/A" for path in paths
+    )
+    item = report.paths[f"{programs}/A"]
+    assert item.source is DiscoveryPathSource.OPTIONAL
+    assert item.discovered
+    assert report.direct_probes[programs].reason == "switch_program_list_404"
+    assert report.direct_probes[programs].paths == [f"{programs}/A"]
+    snapshot = report.snapshot()
+    (entry,) = snapshot["direct_probes"]
+    assert entry["reason"] == "switch_program_list_404"
+    client.get_resource.assert_not_awaited()
+
+    # The usual program sensor and the usual way to change it.
+    descriptions = [
+        description
+        for description in build_sensor_descriptions(found)
+        if description.value_kind == "switch_program"
+    ]
+    assert [description.key for description in descriptions] == [
+        "heatingCircuits:hc1:switchPrograms:A"
+    ]
+    assert edit_issue(found[f"{programs}/A"], found) is None
+
+
+async def test_program_a_not_found_either_creates_nothing():
+    resources = missing_program_list()
+    del resources[f"{HC}/hc1/switchPrograms/A"]
+
+    found, report, client = await discover(resources)
+
+    assert f"{HC}/hc1/switchPrograms/A" not in found
+    assert requested(client).count(f"{HC}/hc1/switchPrograms/A") == 1
+    assert not report.paths[f"{HC}/hc1/switchPrograms/A"].discovered
+    assert not [
+        description
+        for description in build_sensor_descriptions(found)
+        if description.value_kind == "switch_program"
+    ]
+
+
+async def test_refused_program_list_keeps_the_refusal_reads():
+    """403 stays with the direct reads of a refused directory."""
+    resources = missing_program_list()
+    programs = f"{HC}/hc1/switchPrograms"
+
+    found, report, client = await discover(resources, {programs: 403})
+
+    assert f"{programs}/A" in found
+    assert report.direct_probes[programs].reason == "http_403"
+    assert requested(client).count(f"{programs}/A") == 1
+
+
+async def test_program_list_server_error_reads_no_program():
+    resources = missing_program_list()
+    programs = f"{HC}/hc1/switchPrograms"
+    client = response_client(resources, {programs: 500})
+    client.get_resource.side_effect = ServiceUnavailable(500)
+    report = DiscoveryDiagnostics()
+
+    found = await async_discover_resources(
+        client, "gateway", roots=(HC,), diagnostics=report
+    )
+
+    assert f"{programs}/A" not in requested(client)
+    assert f"{programs}/A" not in found
+    assert programs not in report.direct_probes
+
+
+@pytest.mark.parametrize("status", [400, 403, 406, 408, 500, 503, None])
+def test_only_not_found_plans_program_a(status):
+    probes = ContainerProbes(known_child_suffixes(), known=lambda _: False, records={})
+
+    assert probes.program_list_missing(f"{HC}/hc1/switchPrograms", status, 2) == []
+
+
+@pytest.mark.parametrize(
+    "container",
+    [
+        "/dhwCircuits/dhw1/switchPrograms",
+        f"{HC}/hc1/cooling/switchPrograms",
+        "/zones/zone1/switchPrograms",
+        "/ventilation/zone1/switchPrograms",
+        f"{HC}/hc1",
+        f"{HC}/hc1/switchPrograms/A",
+    ],
+)
+def test_other_program_lists_are_unchanged(container):
+    probes = ContainerProbes(known_child_suffixes(), known=lambda _: False, records={})
+
+    assert probes.program_list_missing(container, 404, 2) == []
+
+
+def test_program_a_is_planned_once_one_level_deeper():
+    records: dict = {}
+    known: set[str] = set()
+    probes = ContainerProbes(
+        known_child_suffixes(), known=known.__contains__, records=records
+    )
+    programs = f"{HC}/hc2/switchPrograms"
+
+    (probe,) = probes.program_list_missing(programs, 404, 2)
+    known.add(probe.path)
+
+    assert probe == discovery_containers.ContainerProbe(f"{programs}/A", 3, False)
+    assert probes.program_list_missing(programs, 404, 2) == []
+    # A sibling list adds no reads below the list that is not there.
+    sibling = directory(f"{HC}/hc1/switchPrograms", "/A", "/B")
+    assert probes.listed(sibling.path, sibling, 2) == []

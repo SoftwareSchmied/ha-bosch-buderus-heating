@@ -1374,6 +1374,9 @@ async def _async_discover(
                 _probes_failed(probes)
             if resource is None:
                 schedule_direct(containers.refused(result.path, result.status, depth))
+                schedule_direct(
+                    containers.program_list_missing(result.path, result.status, depth)
+                )
                 _LOGGER.debug(
                     "Ignoring PointT discovery item %s: status=%s, error=%s (%s)%s",
                     resource_path_template(result.path),
