@@ -644,8 +644,6 @@ def circuit_holiday_state(
         if (modes := resources.get(HOLIDAY_ACTIVE_MODES_PATH)) is not None and (
             ids := _active_holiday_ids(modes)
         ) is not None:
-            if not ids:
-                return CircuitHoliday(False)
             listed = {
                 period.identifier: period
                 for period in state.periods
@@ -656,6 +654,7 @@ def circuit_holiday_state(
                 (item for item in found if item is not None and applies(item)), None
             ):
                 return CircuitHoliday(True, match)
+            # None named, or each named one readable and for other circuits.
             if all(item is not None and applies(item) is False for item in found):
                 return CircuitHoliday(False)
     current = now or datetime.now(UTC)
