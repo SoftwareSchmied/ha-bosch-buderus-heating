@@ -1821,6 +1821,27 @@
     "rrc_boost_running": {
       "message": "Der Boost läuft. Temperatur und Dauer lassen sich nur ändern, solange er aus ist; sie gelten dann ab dem nächsten Start. Es wurde nichts geändert."
     },
+    "rrc_boost_action_target": {
+      "message": "Wähle als Ziel den Boost-Schalter eines Raumreglers dieser Integration."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} ist kein Raum dieses Raumreglers. Wähle die Raum-Klimaentitäten desselben Raumreglers."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Wähle mindestens einen Raum für den Boost. Es wurde nichts gesendet."
+    },
+    "rrc_boost_action_running": {
+      "message": "Der Boost läuft bereits. Beende ihn zuerst und starte ihn dann für die gewählten Räume. Es wurde nichts gesendet."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "Der Raumregler lässt für einen oder mehrere dieser Räume keinen Boost zu: {zones}. Es wurde nichts geändert."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Wähle eine Boost-Temperatur von {minimum} bis {maximum} °C in Schritten von {step}. Es wurde nichts gesendet."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Wähle eine Boost-Dauer von {minimum} bis {maximum} Stunden in Schritten von {step}. Es wurde nichts gesendet."
+    },
     "switch_program_not_readable": {
       "message": "Das gewählte Zeitprogramm kann gerade nicht gelesen werden. Es wurde nichts gesendet."
     },
@@ -4423,6 +4444,28 @@
         "validate_only": {
           "name": "Nur prüfen",
           "description": "Die Schaltpunkte prüfen und antworten, ohne zu senden."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Raum-Boost starten",
+      "description": "Startet den Boost eines Raumreglers für die gewählten Räume, optional mit Dauer und Temperatur. Boost, Räume und Grenzen werden zuerst frisch gelesen; der Boost wird einmal gesendet und zurückgelesen. Ein laufender Boost wird nicht geändert.",
+      "fields": {
+        "zones": {
+          "name": "Räume",
+          "description": "Die Raum-Klimaentitäten desselben Raumreglers, die der Boost heizt. Jeder Raum muss einer sein, für den der Regler einen Boost zulässt."
+        },
+        "duration": {
+          "name": "Dauer",
+          "description": "Optional: die Dauer in ganzen Stunden, innerhalb der Grenzen, die der Regler meldet (ohne gemeldete Grenzen 1 bis 8 Stunden). Ohne Angabe läuft der Boost 8 Stunden, wenn die Grenzen das zulassen, sonst mit der Dauer des Reglers."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Optional: die Boost-Temperatur in °C, innerhalb der Grenzen, die der Regler meldet (ohne gemeldete Grenzen 5 bis 30 °C in Schritten von 0,5). Ohne Angabe gilt die Boost-Temperatur des Reglers."
+        },
+        "validate_only": {
+          "name": "Nur prüfen",
+          "description": "Räume und Werte prüfen und antworten, ohne zu senden."
         }
       }
     }

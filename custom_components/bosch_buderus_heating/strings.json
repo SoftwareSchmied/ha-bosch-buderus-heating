@@ -1821,6 +1821,27 @@
     "rrc_boost_running": {
       "message": "The boost is running. Its temperature and duration can be changed only while it is off; they then apply from its next start. Nothing was changed."
     },
+    "rrc_boost_action_target": {
+      "message": "Choose the boost switch of a room controller of this integration as the target."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} is not a room of this room controller. Choose the room climate entities of the same room controller."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Choose at least one room for the boost. Nothing was sent."
+    },
+    "rrc_boost_action_running": {
+      "message": "The boost is already running. Stop it first, then start it for the chosen rooms. Nothing was sent."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "The room controller does not let one or more of these rooms boost: {zones}. Nothing was changed."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Choose a boost temperature from {minimum} to {maximum} °C in steps of {step}. Nothing was sent."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Choose a boost duration from {minimum} to {maximum} hours in steps of {step}. Nothing was sent."
+    },
     "switch_program_not_readable": {
       "message": "The selected schedule cannot be read at the moment. Nothing was sent."
     },
@@ -4423,6 +4444,28 @@
         "validate_only": {
           "name": "Only check",
           "description": "Check the switch points and answer, without sending."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Start room boost",
+      "description": "Starts the boost of a room controller for the chosen rooms, with an optional duration and temperature. The boost, its rooms and its limits are read fresh first; the boost is sent once and read back. A running boost is not changed.",
+      "fields": {
+        "zones": {
+          "name": "Rooms",
+          "description": "The room climate entities of the same room controller that the boost heats. Each room must be one the controller lets boost."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "Optional: the duration in whole hours, within the limits the controller reports (1 to 8 hours without them). Without it the boost runs 8 hours where the limits allow it, otherwise for the controller's duration."
+        },
+        "temperature": {
+          "name": "Temperature",
+          "description": "Optional: the boost temperature in °C, within the limits the controller reports (5 to 30 °C in steps of 0.5 without them). Without it the controller's boost temperature applies."
+        },
+        "validate_only": {
+          "name": "Only check",
+          "description": "Check the rooms and values and answer, without sending."
         }
       }
     }

@@ -124,10 +124,13 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     await async_setup_holiday_ui(hass)
     await async_setup_controls_ui(hass)
     await async_setup_schedule_ui(hass)
+    from .rrc_boost_action import async_setup_actions as async_setup_boost_action
     from .switch_point_action import async_setup_actions
 
     # TP-06: the integration's action, registered once for all entries.
     async_setup_actions(hass)
+    # P12.6: the room boost of a room controller.
+    async_setup_boost_action(hass)
     from .local_identity import install_local_support
     from .update_load import install_update_load
 
