@@ -5,7 +5,7 @@ An iCom gateway reports whether its tariff optimisation is on
 tariff (``/application/tbso/electricity/tariffID``). The tariff's name
 comes from a separate cloud service of the manufacturer;
 this integration never asks that service, so only the number is shown. The
-number 5 means the tariff is switched off: "no tariff chosen".
+number 0 is the factory setting: "no tariff chosen".
 
 Both paths are probed once during discovery, only on an iCom gateway, and
 read with the static group afterwards. A refusal, a missing path or a
@@ -30,8 +30,8 @@ TARIFF_ENABLE_PATH: Final = "/application/tbso/enable"
 TARIFF_ID_PATH: Final = "/application/tbso/electricity/tariffID"
 # Probed once during discovery, only on an iCom gateway.
 ICOM_TARIFF_PATHS: Final = (TARIFF_ENABLE_PATH, TARIFF_ID_PATH)
-# The tariff number that means the tariff is switched off.
-NO_TARIFF_ID: Final = 5
+# The tariff number of the factory setting: no tariff chosen.
+NO_TARIFF_ID: Final = 0
 
 
 def tariff_enabled(resource: Resource | None) -> bool | None:
