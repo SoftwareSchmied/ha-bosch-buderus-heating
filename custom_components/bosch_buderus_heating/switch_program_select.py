@@ -1,4 +1,8 @@
-"""Z1: the select of the active weekly program (A/B) of an EMS/iCom circuit."""
+"""Z1: the select of the active weekly program (A/B) of an EMS/iCom circuit.
+
+P06.1: every further value the gateway allows (such as ``HP_OPTIMIZED``, no
+time program) is an option as well, in lower case.
+"""
 
 from __future__ import annotations
 
@@ -23,6 +27,7 @@ from .switch_program_selection import (
     ACTIVE_SWITCH_PROGRAM_POLICY,
     PROGRAMS,
     is_active_program_path,
+    is_program,
     name_path,
     offered_programs,
     program_name,
@@ -146,7 +151,8 @@ class SwitchProgramSelect(
         names = {
             _option(program): name
             for program in self._programs()
-            if (name := program_name(readings.get(name_path(path, program))))
+            if program in PROGRAMS
+            and (name := program_name(readings.get(name_path(path, program))))
         }
         current = self.current_option
         return {
@@ -161,19 +167,32 @@ class SwitchProgramSelect(
         snapshots = self.coordinator.data or {}
         path = self.entity_description.resource_path
         current = snapshots.get(path)
-        target = snapshots.get(program_path(path, program)) if program else None
-        if program is None or current is None or target is None:
+        target = (
+            snapshots.get(program_path(path, program))
+            if program is not None and is_program(program)
+            else None
+        )
+        if (
+            program is None
+            or current is None
+            or (is_program(program) and target is None)
+        ):
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="write_validation_failed"
             )
         # The selection and the program it names are read again with the
-        # write; a change on the gateway meanwhile sends nothing.
+        # write; a change on the gateway meanwhile sends nothing. A further
+        # value (no time program) depends on no program.
         await async_set_control(
             self.coordinator,
             path,
             program,
             ACTIVE_SWITCH_PROGRAM_POLICY,
-            expected=(current.resource, target.resource),
+            expected=(
+                (current.resource, target.resource)
+                if target is not None
+                else (current.resource,)
+            ),
         )
 
     @property

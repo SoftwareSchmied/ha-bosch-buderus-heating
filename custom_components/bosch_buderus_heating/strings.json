@@ -2406,7 +2406,8 @@
         "name": "Active schedule",
         "state": {
           "a": "Program A",
-          "b": "Program B"
+          "b": "Program B",
+          "hp_optimized": "No time program"
         }
       },
       "wallbox_charging_strategy": {

@@ -111,6 +111,23 @@ async def test_hints_for_an_inactive_program_and_for_hot_water(hass, environment
     assert placeholders["raster"] == "15"
 
 
+async def test_no_time_program_marks_both_programs_inactive(hass, environment):
+    """P06.1: with HP_OPTIMIZED active, neither A nor B runs."""
+    from tests.switch_program_helpers import payload
+
+    flow, _ = make_flow(
+        hass,
+        environment,
+        **{
+            ACTIVE: payload(ACTIVE)
+            | {"value": "HP_OPTIMIZED", "allowedValues": ["A", "B", "HP_OPTIMIZED"]}
+        },
+    )
+    for path in (PROGRAM_A, PROGRAM_B):
+        week, _ = await open_program(flow, path)
+        assert week["step_id"] == "switch_program_week_inactive"
+
+
 async def test_move_one_point_and_save_sends_the_week_once(hass, environment):
     hass.config.language = "en"
     flow, gateway = make_flow(hass, environment)

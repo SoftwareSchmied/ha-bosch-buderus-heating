@@ -2406,7 +2406,8 @@
         "name": "Aktives Zeitprogramm",
         "state": {
           "a": "Programm A",
-          "b": "Programm B"
+          "b": "Programm B",
+          "hp_optimized": "Kein Zeitprogramm"
         }
       },
       "wallbox_charging_strategy": {

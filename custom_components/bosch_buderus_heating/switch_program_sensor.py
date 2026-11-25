@@ -6,6 +6,10 @@ sensor of the level in effect; an absolute program (heating circuit with
 show the scheduled temperature. A switched-off point (``"0.0"``, ``"off"``)
 shows no temperature and the attribute ``scheduled: off``.
 
+P06.1: while the circuit runs a value other than the programs A and B (such
+as ``HP_OPTIMIZED``, no time program), the sensors of its programs A and B
+carry the attribute ``active: false``; otherwise there is no such attribute.
+
 The sensor of a program the gateway reports as writable is enabled by
 default: it is the target of the action ``set_switch_points``. Its kind is
 taken from the reading it is created from; a reading of another kind later
@@ -23,6 +27,7 @@ from .switch_program_edit import (
     allowed_levels,
     wddw2_range,
 )
+from .switch_program_selection import PROGRAMS, further_value_active
 from .switch_programs import (
     DAYS,
     SwitchProgramAssessment,
@@ -97,9 +102,12 @@ def attributes(
     numeric: bool,
     day: int,
     minute: int,
+    *,
+    active: Resource | None = None,
 ) -> dict[str, object] | None:
     """The weekly switch points, the reported limits and the allowed
-    setpoints; never a URI."""
+    setpoints; never a URI. ``active`` is a fresh reading of the circuit's
+    ``activeSwitchProgram``, if any."""
     assessment = assess_switch_program(resource)
     if not assessment.supported:
         return None
@@ -128,4 +136,11 @@ def attributes(
         level = assessment.active_level(day, minute)
         if level in _OFF:
             result["scheduled"] = "off"
+    if (
+        assessment.kind in ("heating", "dhw")
+        and resource.path.rsplit("/", 1)[-1] in PROGRAMS
+        and further_value_active(active)
+    ):
+        # Neither program runs while the circuit has no time program.
+        result["active"] = False
     return result
