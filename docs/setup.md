@@ -222,7 +222,20 @@ link directly from that dialog.
 size, and language. Enter the email address or mobile number of the existing
 SingleKey ID account.*
 
-Use Google Chrome on a computer for the steps below. Open Developer Tools
+**Short version** (the sign-in dialog shows the same six steps with small
+sketches):
+
+1. Keep the dialog open and open its **SingleKey ID** link in a new Chrome tab
+   on a computer.
+2. In that tab, press `F12` and open **Console**.
+3. In the console settings (gear icon), turn on **Preserve log** and clear the
+   **Filter** field.
+4. Sign in with the SingleKey ID account of your heating app.
+5. Right-click the blue app address in the red **Failed to launch** or
+   **Connecting to** message and choose **Copy link address**.
+6. Paste the complete address into the dialog and select **OK**.
+
+The detailed steps follow. Use Google Chrome on a computer for the steps below. Open Developer Tools
 before signing in and keep its messages across page changes:
 
 1. Keep the Home Assistant setup dialog open.
@@ -234,6 +247,11 @@ before signing in and keep its messages across page changes:
    enable **Preserve log** (German: **Protokoll beibehalten**). This keeps
    messages when the sign-in page redirects. Clear the **Filter** field and
    select **All levels** so errors are not hidden.
+
+   ![Sketch of the Console settings: the gear, Preserve log turned on and an empty Filter field](images/setup/04b-console-settings-sketch.png)
+
+   *A simplified sketch: the gear opens the settings; turn on **Preserve log**
+   and leave the **Filter** field empty.*
 
    ![Chrome Developer Tools with the Console tab highlighted](images/setup/04-chrome-console.png)
 
@@ -739,7 +757,8 @@ or `com.buderus...://` address from the console and paste it straight away.
 
 ### Home Assistant reports an invalid redirect address
 
-- Confirm that the complete address was pasted.
+- Confirm that the complete address was pasted. Copy it from the red
+  **Failed to launch** or **Connecting to** message in the Chrome console.
 - Do not use an address from an older sign-in attempt.
 - If Home Assistant shows a new sign-in link, open that link and repeat sign-in.
 - Confirm that the selected Bosch or Buderus brand matches the app.

@@ -20,7 +20,6 @@
       },
       "auth": {
         "title": "Login con SingleKey ID",
-        "description": "SingleKey ID è lo stesso login usato dalla tua app Bosch o Buderus. Usa lo stesso indirizzo e-mail o numero di cellulare e la stessa password. Non ti serve un nuovo account e **non** inserisci la password in Home Assistant.\n\n1. Tieni aperta questa finestra e apri [SingleKey ID]({authorization_url}) in una nuova scheda di Chrome. Usa sempre questo link appena generato.\n2. Premi `F12` e apri **Console** negli strumenti per sviluppatori.\n3. Effettua il login con le credenziali SingleKey ID usate dalla tua app di riscaldamento.\n4. Dopo il login può comparire un messaggio di problema di rete. In questo caso di solito significa soltanto che Chrome non ha potuto aprire l'indirizzo dell'app `{redirect_scheme}://`. Se SingleKey ID mostra una pagina che annuncia un reindirizzamento e non succede nulla, seleziona il link o il pulsante di quella pagina.\n5. Trova nella console il messaggio rosso **Failed to launch** o **Connecting to**. Fai clic con il tasto destro sull'indirizzo blu `{redirect_scheme}://` in quel messaggio e scegli **Copia indirizzo link**.\n6. Torna a questa finestra, incolla qui sotto l'indirizzo completo e seleziona **OK**. Per sicurezza il campo può mostrare dei puntini.\n\nUsa l'indirizzo di questo preciso tentativo di login e non copiare solo il parametro `code`. L'indirizzo completo contiene un codice monouso di breve durata. Non condividerlo mai in una segnalazione, in una chat, in uno screenshot o in un log.",
         "data": {
           "redirect_url": "Indirizzo di reindirizzamento completo"
         }
@@ -154,7 +153,6 @@
       "auth_restart": "Questo tentativo di login non può più essere usato. Apri il nuovo link SingleKey ID mostrato sopra ed effettua di nuovo il login.",
       "cannot_connect": "L'accesso cloud non è raggiungibile. Controlla la connessione a Internet, attendi un momento e riprova.",
       "invalid_auth": "SingleKey ID ha rifiutato l'autorizzazione o ne ha fatto scadere la validità. Usa il nuovo link SingleKey ID mostrato sopra e ripeti il login.",
-      "invalid_redirect": "Home Assistant non ha potuto usare questo indirizzo. Copia l'indirizzo completo dell'app dal messaggio “Failed to launch” della console di Chrome. Deve iniziare con lo schema mostrato sopra e appartenere al tentativo di login attuale.",
       "singlekey_page": "Questo è l'indirizzo della pagina SingleKey ID, non l'indirizzo dell'app. Se la pagina indica che verrai reindirizzato e non succede nulla, seleziona il suo link o pulsante. Poi copia, nella console di Chrome, l'indirizzo `{redirect_scheme}://` dal messaggio rosso **Failed to launch**.",
       "gateway_changed": "L'elenco dei gateway è cambiato mentre questa finestra era aperta. Chiudi la finestra e apri di nuovo Riconfigura.",
       "select_gateway": "Seleziona almeno un dispositivo dall'elenco prima di continuare.",
@@ -632,7 +630,6 @@
       },
       "cloud_auth": {
         "title": "Login con SingleKey ID",
-        "description": "SingleKey ID è lo stesso login usato dalla tua app Bosch o Buderus. Usa lo stesso indirizzo e-mail o numero di cellulare e la stessa password. Non ti serve un nuovo account e **non** inserisci la password in Home Assistant.\n\n1. Tieni aperta questa finestra e apri [SingleKey ID]({authorization_url}) in una nuova scheda di Chrome. Usa sempre questo link appena generato.\n2. Premi `F12` e apri **Console** negli strumenti per sviluppatori.\n3. Effettua il login con le credenziali SingleKey ID usate dalla tua app di riscaldamento.\n4. Dopo il login può comparire un messaggio di problema di rete. In questo caso di solito significa soltanto che Chrome non ha potuto aprire l'indirizzo dell'app `{redirect_scheme}://`. Se SingleKey ID mostra una pagina che annuncia un reindirizzamento e non succede nulla, seleziona il link o il pulsante di quella pagina.\n5. Trova nella console il messaggio rosso **Failed to launch** o **Connecting to**. Fai clic con il tasto destro sull'indirizzo blu `{redirect_scheme}://` in quel messaggio e scegli **Copia indirizzo link**.\n6. Torna a questa finestra, incolla qui sotto l'indirizzo completo e seleziona **OK**. Per sicurezza il campo può mostrare dei puntini.\n\nUsa l'indirizzo di questo preciso tentativo di login e non copiare solo il parametro `code`. L'indirizzo completo contiene un codice monouso di breve durata. Non condividerlo mai in una segnalazione, in una chat, in uno screenshot o in un log.",
         "data": {
           "redirect_url": "Indirizzo di reindirizzamento completo"
         }
@@ -1108,7 +1105,6 @@
       "cloud_rate_limited": "Il cloud ha richiesto una pausa. Attendi prima di riprovare.",
       "invalid_auth": "SingleKey ID ha rifiutato l'autorizzazione o ne ha fatto scadere la validità. Usa il nuovo link SingleKey ID mostrato sopra e ripeti il login.",
       "reauth_targets_missing": "Con questo login non è stato trovato nessuno degli impianti e dispositivi attivi. Le credenziali precedenti vengono mantenute. Controlla di aver effettuato il login con lo stesso account di prima. Se gli impianti sono stati rimossi dall'account, apri Configura → Connessioni → l'accesso cloud: attiva un impianto ancora presente nell'account sotto **Usa per impianti e dispositivi**, oppure disattiva quelli rimossi e rimuovili con **Dimentica gli impianti deselezionati**. Se non ne rimane nessuno, rimuovi l'accesso cloud e collegalo di nuovo.",
-      "invalid_redirect": "Home Assistant non ha potuto usare questo indirizzo. Copia l'indirizzo completo dell'app dal messaggio “Failed to launch” della console di Chrome. Deve iniziare con lo schema mostrato sopra e appartenere al tentativo di login attuale.",
       "singlekey_page": "Questo è l'indirizzo della pagina SingleKey ID, non l'indirizzo dell'app. Se la pagina indica che verrai reindirizzato e non succede nulla, seleziona il suo link o pulsante. Poi copia, nella console di Chrome, l'indirizzo `{redirect_scheme}://` dal messaggio rosso **Failed to launch**.",
       "cannot_connect": "L'accesso cloud non è raggiungibile. Controlla la connessione a Internet, attendi un momento e riprova.",
       "select_gateway": "Seleziona almeno un dispositivo dall'elenco prima di continuare.",

@@ -20,7 +20,6 @@
       },
       "auth": {
         "title": "Prihlásenie pomocou SingleKey ID",
-        "description": "SingleKey ID je rovnaké prihlásenie, aké používa vaša aplikácia Bosch alebo Buderus. Použite rovnakú e-mailovú adresu alebo mobilné číslo a heslo. Nepotrebujete nový účet a heslo v Home Assistant **nezadávate**.\n\n1. Nechajte toto okno otvorené a v novej karte prehliadača Chrome otvorte [SingleKey ID]({authorization_url}). Vždy použite tento novo vygenerovaný odkaz.\n2. Stlačte tam `F12` a vo vývojárskych nástrojoch otvorte **Konzola** / **Console**.\n3. Prihláste sa údajmi SingleKey ID, ktoré používa vaša vykurovacia aplikácia.\n4. Po prihlásení sa môže zobraziť hlásenie o probléme so sieťou. V takom prípade to zvyčajne znamená len to, že Chrome nedokázal otvoriť adresu aplikácie `{redirect_scheme}://`. Ak SingleKey ID zobrazí stránku oznamujúcu presmerovanie a nič sa nestane, zvoľte odkaz alebo tlačidlo na tejto stránke.\n5. V konzole nájdite červené hlásenie **Failed to launch** alebo **Connecting to**. Kliknite pravým tlačidlom myši na modrú adresu `{redirect_scheme}://` v tomto hlásení a vyberte **Kopírovať adresu odkazu** / **Copy link address**.\n6. Vráťte sa do tohto okna, nižšie vložte celú adresu a vyberte **OK**. Pole môže z bezpečnostných dôvodov zobrazovať bodky.\n\nPoužite adresu z tohto konkrétneho pokusu o prihlásenie a nekopírujte iba parameter `code`. Úplná adresa obsahuje krátkodobý jednorazový kód. Nikdy ju nezdieľajte v hlásení problému, v chate, na snímke obrazovky ani v protokole.",
         "data": {
           "redirect_url": "Úplná adresa presmerovania"
         }
@@ -154,7 +153,6 @@
       "auth_restart": "Tento pokus o prihlásenie sa už nedá použiť. Otvorte nový odkaz SingleKey ID zobrazený vyššie a prihláste sa znova.",
       "cannot_connect": "Cloudový prístup nie je dostupný. Skontrolujte internetové pripojenie, chvíľu počkajte a skúste to znova.",
       "invalid_auth": "SingleKey ID odmietlo oprávnenie alebo jeho platnosť vypršala. Použite nový odkaz SingleKey ID zobrazený vyššie a zopakujte prihlásenie.",
-      "invalid_redirect": "Home Assistant nemohol túto adresu použiť. Skopírujte úplnú adresu aplikácie z hlásenia ‘Failed to launch’ v konzole prehliadača Chrome. Musí začínať schémou zobrazenou vyššie a patriť k aktuálnemu pokusu o prihlásenie.",
       "singlekey_page": "Toto je adresa stránky SingleKey ID, nie adresa aplikácie. Ak táto stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo. Potom skopírujte v konzole prehliadača Chrome adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch**.",
       "gateway_changed": "Zoznam brán sa zmenil, kým bolo toto okno otvorené. Zatvorte okno a znova otvorte Prekonfigurovať.",
       "select_gateway": "Pred pokračovaním vyberte zo zoznamu aspoň jedno zariadenie.",
@@ -632,7 +630,6 @@
       },
       "cloud_auth": {
         "title": "Prihlásenie pomocou SingleKey ID",
-        "description": "SingleKey ID je rovnaké prihlásenie, aké používa vaša aplikácia Bosch alebo Buderus. Použite rovnakú e-mailovú adresu alebo mobilné číslo a heslo. Nepotrebujete nový účet a heslo v Home Assistant **nezadávate**.\n\n1. Nechajte toto okno otvorené a v novej karte prehliadača Chrome otvorte [SingleKey ID]({authorization_url}). Vždy použite tento novo vygenerovaný odkaz.\n2. Stlačte tam `F12` a vo vývojárskych nástrojoch otvorte **Konzola** / **Console**.\n3. Prihláste sa údajmi SingleKey ID, ktoré používa vaša vykurovacia aplikácia.\n4. Po prihlásení sa môže zobraziť hlásenie o probléme so sieťou. V takom prípade to zvyčajne znamená len to, že Chrome nedokázal otvoriť adresu aplikácie `{redirect_scheme}://`. Ak SingleKey ID zobrazí stránku oznamujúcu presmerovanie a nič sa nestane, zvoľte odkaz alebo tlačidlo na tejto stránke.\n5. V konzole nájdite červené hlásenie **Failed to launch** alebo **Connecting to**. Kliknite pravým tlačidlom myši na modrú adresu `{redirect_scheme}://` v tomto hlásení a vyberte **Kopírovať adresu odkazu** / **Copy link address**.\n6. Vráťte sa do tohto okna, nižšie vložte celú adresu a vyberte **OK**. Pole môže z bezpečnostných dôvodov zobrazovať bodky.\n\nPoužite adresu z tohto konkrétneho pokusu o prihlásenie a nekopírujte iba parameter `code`. Úplná adresa obsahuje krátkodobý jednorazový kód. Nikdy ju nezdieľajte v hlásení problému, v chate, na snímke obrazovky ani v protokole.",
         "data": {
           "redirect_url": "Úplná adresa presmerovania"
         }
@@ -1108,7 +1105,6 @@
       "cloud_rate_limited": "Cloud požiadal o pauzu. Pred ďalším pokusom počkajte.",
       "invalid_auth": "SingleKey ID odmietlo oprávnenie alebo jeho platnosť vypršala. Použite nový odkaz SingleKey ID zobrazený vyššie a zopakujte prihlásenie.",
       "reauth_targets_missing": "Toto prihlásenie nenašlo žiadny zo zapnutých systémov a zariadení. Predchádzajúce prihlasovacie údaje zostávajú zachované. Skontrolujte, či ste sa prihlásili rovnakým účtom ako predtým. Ak boli systémy z účtu odstránené, otvorte Konfigurovať → Pripojenia → cloudový prístup: pod **Použiť pre systémy a zariadenia** zapnite systém, ktorý je v účte stále k dispozícii, alebo vypnite odstránené systémy a odstráňte ich pomocou **Zabudnúť zrušené systémy**. Ak žiadny nezostal, odstráňte cloudový prístup a pripojte ho znova.",
-      "invalid_redirect": "Home Assistant nemohol túto adresu použiť. Skopírujte úplnú adresu aplikácie z hlásenia ‘Failed to launch’ v konzole prehliadača Chrome. Musí začínať schémou zobrazenou vyššie a patriť k aktuálnemu pokusu o prihlásenie.",
       "singlekey_page": "Toto je adresa stránky SingleKey ID, nie adresa aplikácie. Ak táto stránka oznamuje presmerovanie a nič sa nestane, zvoľte jej odkaz alebo tlačidlo. Potom skopírujte v konzole prehliadača Chrome adresu `{redirect_scheme}://` z červeného hlásenia **Failed to launch**.",
       "cannot_connect": "Cloudový prístup nie je dostupný. Skontrolujte internetové pripojenie, chvíľu počkajte a skúste to znova.",
       "select_gateway": "Pred pokračovaním vyberte zo zoznamu aspoň jedno zariadenie.",

@@ -20,7 +20,6 @@
       },
       "auth": {
         "title": "Kirjaudu SingleKey ID:llä",
-        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin.\n\n1. Pidä tämä ikkuna auki ja avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä. Käytä aina tätä uutta linkkiä.\n2. Paina siellä `F12` ja avaa kehittäjätyökalujen **Console**-välilehti.\n3. Kirjaudu sisään lämmityssovelluksesi SingleKey ID -tunnuksilla.\n4. Kirjautumisen jälkeen voi tulla verkko-ongelmaa koskeva ilmoitus. Tässä tapauksessa se tarkoittaa yleensä vain sitä, ettei Chrome voinut avata sovellusosoitetta `{redirect_scheme}://`. Jos SingleKey ID näyttää sivun, joka ilmoittaa uudelleenohjauksesta, eikä mitään tapahdu, valitse sivun linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch** - tai **Connecting to** -viesti. Napsauta hiiren kakkospainikkeella viestin sinistä osoitetta `{redirect_scheme}://` ja valitse **Copy link address**.\n6. Palaa tähän ikkunaan, liitä koko osoite alle ja valitse **OK**. Kenttä voi näyttää turvallisuussyistä pisteitä.\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä ongelmailmoituksessa, keskustelussa, kuvakaappauksessa tai lokissa.",
         "data": {
           "redirect_url": "Koko uudelleenohjausosoite"
         }
@@ -154,7 +153,6 @@
       "auth_restart": "Tätä kirjautumisyritystä ei voi enää käyttää. Avaa yllä näkyvä uusi SingleKey ID -linkki ja kirjaudu uudelleen.",
       "cannot_connect": "Pilviyhteyteen ei saada yhteyttä. Tarkista internetyhteys, odota hetki ja yritä uudelleen.",
       "invalid_auth": "SingleKey ID hylkäsi valtuutuksen tai se vanheni. Käytä yllä näkyvää uutta SingleKey ID -linkkiä ja toista kirjautuminen.",
-      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin ”Failed to launch” -viestistä. Sen on alettava yllä näytetyllä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
       "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä.",
       "gateway_changed": "Yhdyskäytäväluettelo muuttui tämän ikkunan ollessa auki. Sulje ikkuna ja avaa Määritä uudelleen uudelleen.",
       "select_gateway": "Valitse luettelosta vähintään yksi laite ennen jatkamista.",
@@ -632,7 +630,6 @@
       },
       "cloud_auth": {
         "title": "Kirjaudu SingleKey ID:llä",
-        "description": "SingleKey ID on sama kirjautuminen, jota Bosch- tai Buderus-sovelluksesi käyttää. Käytä samaa sähköpostiosoitetta tai matkapuhelinnumeroa ja salasanaa. Et tarvitse uutta tiliä, etkä syötä salasanaasi Home Assistantiin.\n\n1. Pidä tämä ikkuna auki ja avaa [SingleKey ID]({authorization_url}) uudessa Chrome-välilehdessä. Käytä aina tätä uutta linkkiä.\n2. Paina siellä `F12` ja avaa kehittäjätyökalujen **Console**-välilehti.\n3. Kirjaudu sisään lämmityssovelluksesi SingleKey ID -tunnuksilla.\n4. Kirjautumisen jälkeen voi tulla verkko-ongelmaa koskeva ilmoitus. Tässä tapauksessa se tarkoittaa yleensä vain sitä, ettei Chrome voinut avata sovellusosoitetta `{redirect_scheme}://`. Jos SingleKey ID näyttää sivun, joka ilmoittaa uudelleenohjauksesta, eikä mitään tapahdu, valitse sivun linkki tai painike.\n5. Etsi konsolista punainen **Failed to launch** - tai **Connecting to** -viesti. Napsauta hiiren kakkospainikkeella viestin sinistä osoitetta `{redirect_scheme}://` ja valitse **Copy link address**.\n6. Palaa tähän ikkunaan, liitä koko osoite alle ja valitse **OK**. Kenttä voi näyttää turvallisuussyistä pisteitä.\n\nKäytä juuri tämän kirjautumisyrityksen osoitetta äläkä kopioi pelkkää `code`-parametria. Koko osoite sisältää lyhytikäisen kertakäyttökoodin. Älä koskaan jaa sitä ongelmailmoituksessa, keskustelussa, kuvakaappauksessa tai lokissa.",
         "data": {
           "redirect_url": "Koko uudelleenohjausosoite"
         }
@@ -1108,7 +1105,6 @@
       "cloud_rate_limited": "Pilvi on pyytänyt taukoa. Odota ennen uutta yritystä.",
       "invalid_auth": "SingleKey ID hylkäsi valtuutuksen tai se vanheni. Käytä yllä näkyvää uutta SingleKey ID -linkkiä ja toista kirjautuminen.",
       "reauth_targets_missing": "Tämä kirjautuminen ei löytänyt yhtään käytössä olevaa järjestelmää tai laitetta. Aiemmat tunnistetiedot säilyvät. Tarkista, että kirjauduit samalla tilillä kuin aiemmin. Jos järjestelmät poistettiin tililtä, avaa Määritä → Yhteydet → pilviyhteys: ota käyttöön järjestelmä, joka on edelleen tilillä, kohdassa **Käytä järjestelmille ja laitteille**, tai poista poistetut käytöstä ja poista ne valinnalla **Unohda valitsemattomat järjestelmät**. Jos mitään ei ole jäljellä, poista pilviyhteys ja yhdistä se uudelleen.",
-      "invalid_redirect": "Home Assistant ei voinut käyttää tätä osoitetta. Kopioi koko sovellusosoite Chromen konsolin ‘Failed to launch’ -viestistä. Sen on alettava yllä näytetyllä skeemalla ja kuuluttava nykyiseen kirjautumisyritykseen.",
       "singlekey_page": "Tämä on SingleKey ID -sivun osoite, ei sovellusosoite. Jos sivu ilmoittaa uudelleenohjauksesta eikä mitään tapahdu, valitse sen linkki tai painike. Kopioi sitten Chromen konsolista `{redirect_scheme}://`-osoite punaisesta **Failed to launch** -viestistä.",
       "cannot_connect": "Pilviyhteyteen ei saada yhteyttä. Tarkista internetyhteys, odota hetki ja yritä uudelleen.",
       "select_gateway": "Valitse luettelosta vähintään yksi laite ennen jatkamista.",
