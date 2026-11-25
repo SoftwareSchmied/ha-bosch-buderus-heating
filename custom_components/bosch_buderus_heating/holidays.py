@@ -7,7 +7,7 @@ import binascii
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta, timezone, tzinfo
 from functools import lru_cache
 
@@ -363,7 +363,7 @@ def parse_holiday_write_configuration(
     if source_path is None and HOLIDAY_LIST_PATH not in resources:
         return next(
             (
-                configuration
+                _new_icom_holiday(configuration)
                 for slot in icom_slots(resources)
                 if icom_free(resources.get(f"{slot}/startStop"), today)
                 if (configuration := icom_write_configuration(resources, slot))
@@ -455,6 +455,23 @@ def parse_holiday_write_configuration(
         thermal_disinfection_modes=thermal_mode_values,
         fix_temperature_min=fix_temperature_min,
         fix_temperature_max=fix_temperature_max,
+    )
+
+
+def _new_icom_holiday(
+    configuration: HolidayWriteConfiguration,
+) -> HolidayWriteConfiguration:
+    """P08.2: a new iCom holiday heats as on a Saturday and keeps the hot
+    water off, where the slot offers these modes; otherwise the slot's own
+    modes stay. Both remain changeable (expected, untested)."""
+    return replace(
+        configuration,
+        heating_mode=(
+            "AUTO_SAT"
+            if "AUTO_SAT" in configuration.heating_modes
+            else configuration.heating_mode
+        ),
+        dhw_mode="OFF" if "OFF" in configuration.dhw_modes else configuration.dhw_mode,
     )
 
 
