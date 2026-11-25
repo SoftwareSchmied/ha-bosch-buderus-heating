@@ -54,6 +54,7 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
+from .dhw_notices import after_confirmed_write as dhw_notice_after_write
 from .discovery import (
     MAX_DISCOVERY_RESOURCES,
     MAX_EXTRA_PROBES,
@@ -1746,6 +1747,8 @@ class BoschBuderusDataUpdateCoordinator(
             self.async_set_updated_data(snapshots)
             if (mode_path := _manual_setpoint_mode_path(path)) is not None:
                 self._queue_manual_setpoint_recovery(mode_path, snapshots)
+            # P09.6, P09.9: a notice after some confirmed hot water changes.
+            dhw_notice_after_write(self, path, value, confirmed)
             return confirmed
 
     def _publish_write_reading(self, resource: Resource) -> None:
