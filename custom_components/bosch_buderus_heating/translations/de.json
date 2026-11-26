@@ -4318,6 +4318,12 @@
       "wallbox_last_session_cost": {
         "name": "Kosten der letzten Ladung"
       },
+      "wallbox_wifi_state": {
+        "name": "WLAN-Status"
+      },
+      "wallbox_lan_state": {
+        "name": "LAN-Status"
+      },
       "wallbox_external_meter": {
         "name": "Externer Zähler",
         "state": {

@@ -134,6 +134,15 @@ objects already read), and, disabled by default, **Boost active**,
 **Currency symbol**. All are diagnostic entities; unknown codes stay
 unknown.
 
+**Wi-Fi state** and **LAN state** (disabled diagnostic sensors) show the
+connection state the wallbox gateway reports (`/gateway/wifi/state`,
+`/gateway/eth0/state`) as text. Only these two paths are read; network
+names, MAC addresses and identifiers of the gateway are not read. Each path
+is asked once after setup; a path that does not answer creates no sensor.
+While a sensor is enabled, its state is read again in the information
+interval (15 or 30 minutes). Expected, untested on a real wallbox; the values
+a wallbox reports there are not known yet.
+
 **Grid-friendly charging configured** and **Relays available** are read as
 single values (`info/paragraph14a`, `info/relaisAvailable`, software 5.1.0
 or newer), so they also appear on a wallbox whose info object does not report
@@ -410,6 +419,16 @@ Fehler; aktiv), **Begrenzt durch** (die gemeldete Begrenzungsquelle; aktiv),
 **Boost aktiv**, **Netzdienlicher Eingang aktiv**, **Höchststrom externer
 Zähler** und **Währungssymbol**. Alle sind Diagnose-Entitäten; unbekannte
 Codes bleiben unbekannt.
+
+**WLAN-Status** und **LAN-Status** (deaktivierte Diagnose-Sensoren) zeigen
+den Verbindungsstatus, den das Gateway der Wallbox meldet
+(`/gateway/wifi/state`, `/gateway/eth0/state`), als Text. Nur diese beiden
+Pfade werden gelesen; Netzwerknamen, MAC-Adressen und Kennungen des Gateways
+werden nicht gelesen. Jeder Pfad wird nach der Einrichtung einmal abgefragt;
+ein Pfad ohne Antwort legt keinen Sensor an. Solange ein Sensor aktiviert ist,
+wird sein Status im Informationsintervall (15 oder 30 Minuten) erneut gelesen.
+Erwartet, an keiner echten Wallbox getestet; welche Werte eine Wallbox dort
+meldet, ist noch nicht bekannt.
 
 **Netzdienliches Laden eingerichtet** und **Relais vorhanden** werden als
 Einzelwerte gelesen (`info/paragraph14a`, `info/relaisAvailable`, ab

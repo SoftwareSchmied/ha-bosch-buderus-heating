@@ -491,6 +491,10 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             side_effect=ResourceNotFound("private", 404),
         ),
         patch(
+            ROOT + ".PointTClient.get_wallbox_gateway_state",
+            side_effect=ResourceNotFound("private", 404),
+        ),
+        patch(
             ROOT + ".coordinator.async_discover_resources", side_effect=discover
         ) as discovery,
         patch(ROOT + ".coordinator.fault_resource_candidates", return_value=()),

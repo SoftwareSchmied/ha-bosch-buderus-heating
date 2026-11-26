@@ -183,6 +183,19 @@ class PointTClient:
             resource_path=path,
         )
 
+    async def get_wallbox_gateway_state(self, gateway_id: str, path: str) -> JsonValue:
+        """P19.4: read one allowlisted connection state of a wallbox gateway
+        (``/gateway/wifi/state``, ``/gateway/eth0/state``) as answered."""
+        if path not in wallbox_paths.GATEWAY_STATE_PATHS:
+            raise ValueError("Invalid wallbox gateway value")
+        gateway = self._encode_gateway(gateway_id)
+        return await self._request(
+            "GET",
+            f"gateways/{gateway}/resource{path}",
+            retryable=True,
+            resource_path=path,
+        )
+
     async def get_wallbox_history(
         self,
         gateway_id: str,
