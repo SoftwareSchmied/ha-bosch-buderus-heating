@@ -11,6 +11,7 @@ from enum import StrEnum
 from time import monotonic, time
 
 from . import hybrid_low_noise, rrc_contracts
+from .device_family import BUS_PATH, bus_of
 from .discovery_containers import (
     ContainerProbe,
     ContainerProbes,
@@ -24,10 +25,9 @@ from .discovery_zones import (
     zone_side_paths,
 )
 from .holidays import HOLIDAY_RESOURCE_PATHS
-from .device_family import BUS_PATH, bus_of
 from .icom_profile import is_icom_gateway
-from .legacy_bus_controls import BUS_CAN, can_discovery_reads
 from .item_errors import ItemErrorLog
+from .legacy_bus_controls import BUS_CAN, can_discovery_reads
 from .legacy_holidays import (
     ICOM_FIELDS,
     ICOM_HOLIDAY_ROOT,

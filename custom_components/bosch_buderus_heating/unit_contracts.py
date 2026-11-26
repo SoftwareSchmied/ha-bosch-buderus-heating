@@ -72,6 +72,10 @@ _TARIFF_DELTA = re.compile(
 ICOM_TEMPERATURE_PATHS = re.compile(
     r"/system/sensors/temperatures/(?:outdoor_t1|supply_t1|supply_t1_setpoint"
     r"|return|chimney)"
+    # P17b (P17.2 b, i): the outdoor temperature and the extra hot water stop
+    # temperature of a system on a CAN bus.
+    r"|/system/sensors/outdoorTemperatures/t1"
+    r"|/dhwCircuits/dhw[0-9]+/extraDhw/stopTemp"
     r"|/heatingCircuits/hc[0-9]+/(?:roomtemperature|actualSupplyTemperature"
     r"|currentRoomSetpoint)"
     r"|/dhwCircuits/dhw[0-9]+/(?:actualTemp|currentSetpoint)"

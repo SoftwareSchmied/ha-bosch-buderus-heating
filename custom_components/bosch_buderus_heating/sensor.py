@@ -56,6 +56,7 @@ from . import (
     setpoint_off,
     switch_program_sensor,
 )
+from . import legacy_bus_controls as legacy_bus
 from .aircon_program_sensor import track_aircon_program_sensors
 from .bacon import purifier
 from .bacon.dry_entities import track_entities as track_dry_entities
@@ -88,7 +89,6 @@ from .derived import (
 from .derived_sensors import track_calculated_sensors
 from .device import device_info_for_resource, grouped_entity_name
 from .dhw_instant import is_instant_zero
-from . import legacy_bus_controls as legacy_bus
 from .dhw_safety import is_dhw_safety_path
 from .energy_contracts import (
     assess_energy,

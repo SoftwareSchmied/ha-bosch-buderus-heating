@@ -2,6 +2,9 @@
   "package": "P17b",
   "keys": [],
   "texts": [
-    "Summary alarm of the system: the details are shown on the heat pump's display"
+    "Summary alarm of the system: the details are shown on the heat pump's display",
+    "Extra hot water active",
+    "Extra hot water stop temperature",
+    "Extra hot water duration"
   ]
 }
