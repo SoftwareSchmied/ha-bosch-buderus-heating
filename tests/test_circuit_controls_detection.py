@@ -103,7 +103,10 @@ async def test_late_room_controller_never_shows_the_generic_controls(hass):
     coordinator = coordinator_for(hass, variant(FIXTURE, "V2"), checked=False)
     cloud = Cloud(coordinator)
     # An iCom gateway: the context also says so, the check is still open.
-    assert coordinator.control_context() == replace(UNCHECKED_CONTEXT, icom=True)
+    context = coordinator.control_context()
+    assert context == replace(
+        UNCHECKED_CONTEXT, icom=True, family="icom", bus=context.bus
+    )
     added, lifecycle = _track(coordinator)
     assert _generic(added) == set()
     assert not GENERIC_PATHS & set(controls(coordinator))

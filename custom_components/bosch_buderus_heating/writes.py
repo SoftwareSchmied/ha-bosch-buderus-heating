@@ -13,6 +13,7 @@ from types import MappingProxyType
 from . import (
     charge_duration,
     circuit_controls,
+    family_controls,
     hc_controls_extra,
     hybrid_controls,
     rrc,
@@ -1257,8 +1258,11 @@ def assess_control(
     ):
         schema_issue = "unsupported_holiday_mode"
     try:
-        policy = rrc_contracts.policy_for(resource, context) or _policy_for_path(
-            resource.path
+        policy = (
+            rrc_contracts.policy_for(resource, context)
+            # P17.0: the policies of a device family or bus come next.
+            or family_controls.policy_for(resource.path, context)
+            or _policy_for_path(resource.path)
         )
     except ContractConflict:
         return ControlAssessment(None, "rrc_contract_conflict")

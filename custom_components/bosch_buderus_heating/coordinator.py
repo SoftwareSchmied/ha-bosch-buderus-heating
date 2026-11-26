@@ -54,6 +54,7 @@ from .const import (
     SYSTEM_NOTICE_ISSUE_PREFIX,
     PollingProfile,
 )
+from .device_family import BUS_PATH, bus_of, context_family
 from .dhw_notices import after_confirmed_write as dhw_notice_after_write
 from .discovery import (
     MAX_DISCOVERY_RESOURCES,
@@ -1012,6 +1013,8 @@ class BoschBuderusDataUpdateCoordinator(
         system_info = self._latest_resource(SYSTEM_INFO_PATH)
         # P11.9: from the plant model's last inputs (a cheap read).
         update_required = coordinator_update_required(self)
+        # P17.0: the bus of the system, read like the component list.
+        bus_reading = self._latest_resource(BUS_PATH)
         cached = self._control_context_key
         if (
             cached is None
@@ -1022,6 +1025,7 @@ class BoschBuderusDataUpdateCoordinator(
             or cached[4] != self.room_controller_checked
             or cached[5] is not system_info
             or cached[6] is not update_required
+            or cached[7] is not bus_reading
         ):
             from .device import is_rrc_plant
 
@@ -1040,6 +1044,15 @@ class BoschBuderusDataUpdateCoordinator(
                 )
             if update_required is not False:
                 context = replace(context, hybrid_update_required=update_required)
+            # P17.0: the device family (reported device type only) and the bus.
+            family = context_family(self.gateway.device_type)
+            bus = bus_of(
+                bus_reading.value
+                if bus_reading is not None and bus_reading.has_value
+                else None
+            )
+            if family is not None or bus is not None:
+                context = replace(context, family=family, bus=bus)
             self._control_context = context
             self._control_context_key = (
                 data,
@@ -1049,6 +1062,7 @@ class BoschBuderusDataUpdateCoordinator(
                 self.room_controller_checked,
                 system_info,
                 update_required,
+                bus_reading,
             )
         return self._control_context
 
