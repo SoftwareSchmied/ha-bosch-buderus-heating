@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "family": "electric_dhw",
+  "provenance": {
+    "kind": "synthetic",
+    "basis": "compatibility_mapping",
+    "reference": "Resource shapes an electric instantaneous water heater (model code ewi-dna-hpp) is expected to report; constructed values",
+    "firmware": null,
+    "capture_date": null,
+    "physical_device_verified": false
+  },
+  "resources": [
+    {
+      "id": "/dhwCircuits/dhw1/monitorValues",
+      "type": "bulk",
+      "references": [
+        {
+          "id": "/dhwCircuits/dhw1/inletTemperature",
+          "type": "floatValue",
+          "writeable": 0,
+          "recordable": 0,
+          "value": 12.4,
+          "unitOfMeasure": "C"
+        },
+        {
+          "id": "/dhwCircuits/dhw1/outletTemperature",
+          "type": "floatValue",
+          "writeable": 0,
+          "recordable": 0,
+          "value": 41,
+          "unitOfMeasure": "C"
+        },
+        {
+          "id": "/dhwCircuits/dhw1/sensor/waterFlow",
+          "type": "floatValue",
+          "writeable": 0,
+          "recordable": 0,
+          "value": 6.5,
+          "unitOfMeasure": "l/min"
+        }
+      ]
+    },
+    {
+      "id": "/dhwCircuits/dhw1/inletTemperature",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 12.4,
+      "unitOfMeasure": "C"
+    },
+    {
+      "id": "/dhwCircuits/dhw1/outletTemperature",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 41,
+      "unitOfMeasure": "C"
+    },
+    {
+      "id": "/dhwCircuits/dhw1/sensor/waterFlow",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 6.5,
+      "unitOfMeasure": "l/min"
+    },
+    {
+      "id": "/dhwCircuits/dhw1/operationSetpoints",
+      "type": "stringMap",
+      "writeable": 0,
+      "recordable": 0,
+      "values": {
+        "handWash": "36",
+        "shower": "39",
+        "bath": "43",
+        "dishWash": "50"
+      }
+    },
+    {
+      "id": "/dhwCircuits/dhw1/safetyTemperature",
+      "type": "stringValue",
+      "writeable": 1,
+      "recordable": 0,
+      "value": "off",
+      "allowedValues": [
+        "off",
+        "on"
+      ]
+    },
+    {
+      "id": "/dhwCircuits/waterTotalConsumption",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 1520,
+      "unitOfMeasure": "l"
+    },
+    {
+      "id": "/heatSources/hs1/actualPower",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 12.5,
+      "unitOfMeasure": "kW"
+    },
+    {
+      "id": "/heatSources/hs1/powerPercentage",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 52,
+      "unitOfMeasure": "%"
+    },
+    {
+      "id": "/heatSources/hs1/numberOfStarts",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 230
+    },
+    {
+      "id": "/heatSources/hs1/operationHours",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 41,
+      "unitOfMeasure": "hour"
+    },
+    {
+      "id": "/heatSources/electricityTotalConsumption",
+      "type": "floatValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": 88.4,
+      "unitOfMeasure": "kWh"
+    },
+    {
+      "id": "/system/appliance/model",
+      "type": "stringValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": "ewi-dna-hpp"
+    },
+    {
+      "id": "/system/healthStatus",
+      "type": "stringValue",
+      "writeable": 0,
+      "recordable": 0,
+      "value": "no_error"
+    }
+  ]
+}
