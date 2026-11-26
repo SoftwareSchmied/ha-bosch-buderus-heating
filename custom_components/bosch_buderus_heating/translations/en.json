@@ -2565,6 +2565,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Ambient light brightness"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Switch-on timer"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Switch-off timer"
+      },
       "bacon_rac_timer_on": {
         "name": "Switch-on timer"
       },
@@ -4855,6 +4861,9 @@
       },
       "aircon_end_temporary": {
         "name": "End temporary override"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Reset filter (effect unconfirmed)"
       },
       "rrc_valve_calibration": {
         "name": "Calibrate valve",
