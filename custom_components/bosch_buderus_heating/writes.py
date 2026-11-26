@@ -52,6 +52,7 @@ from .ventilation_controls import FILTER_RUN_TIME_POLICY as FILTER_RUN_TIME_POLI
 from .ventilation_controls import (
     VENTILATION_OPERATION_MODE_POLICY as VENTILATION_OPERATION_MODE_POLICY,
 )
+from .ventilation_controls import ventilation_lock
 from .water_softener import softener_capability, softener_schema_issue, softener_unit
 from .write_policies import DEFAULT_READ_BACK_ATTEMPTS as DEFAULT_READ_BACK_ATTEMPTS
 from .write_policies import DEFAULT_READ_BACK_DELAY as DEFAULT_READ_BACK_DELAY
@@ -1224,6 +1225,11 @@ def profile_lock(resource: Resource, context: ControlContext | None) -> str | No
     ):
         # Expected, untested: no such controller has been observed.
         return "hmi800_hp_light_profile"
+    if context is not None and (
+        locked := ventilation_lock(resource.path, context.family, context.bus)
+    ):
+        # P17.6: the ventilation of an iCom gateway or a ModBus bus.
+        return locked
     return None
 
 

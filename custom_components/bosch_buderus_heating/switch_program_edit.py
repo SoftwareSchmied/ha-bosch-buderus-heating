@@ -61,6 +61,33 @@ from .switch_programs import (
     program_circuit,
     program_kind,
 )
+from .ventilation_controls import VENTILATION_READ_ONLY, read_only_ventilation
+from .write_policies import ControlContext
+
+
+class ProgramReadings(dict[str, Resource]):
+    """The readings of a gateway together with its write context.
+
+    P17.6: the device family and the bus of the context decide some
+    profile rules of a program (for example a read-only ventilation). A plain
+    mapping has no context; then those rules do not apply.
+    """
+
+    __slots__ = ("control_context",)
+
+    def __init__(
+        self,
+        readings: Mapping[str, Resource],
+        control_context: ControlContext | None = None,
+    ) -> None:
+        super().__init__(readings)
+        self.control_context = control_context
+
+
+def _context_of(resources: Mapping[str, Resource]) -> ControlContext | None:
+    context = getattr(resources, "control_context", None)
+    return context if isinstance(context, ControlContext) else None
+
 
 # The levels a heating circuit program may use; another level only where the
 # program already uses it and the circuit lists it.
@@ -375,6 +402,15 @@ def profile_issue(resource: Resource, resources: Mapping[str, Resource]) -> str 
         # P08.9 (U-19 q1, expected, untested): the heating circuit's week
         # program is kept with an HMI800 HP Light; hot water stays.
         return "hmi800_hp_light_profile"
+    if (
+        kind is not None
+        and kind.key == "ventilation"
+        and (context := _context_of(resources)) is not None
+        and read_only_ventilation(context.family, context.bus)
+    ):
+        # P17.6: the ventilation of an iCom gateway or a ModBus bus is read
+        # only; its program is shown, not edited.
+        return VENTILATION_READ_ONLY
     return None
 
 

@@ -209,8 +209,8 @@ from .startup_data import (
     is_startup_path,
 )
 from .startup_reader import StartupReader
+from .switch_program_edit import ProgramReadings, program_mode_path
 from .switch_program_edit import contract_of as switch_program_contract
-from .switch_program_edit import program_mode_path
 from .switch_program_service import (
     SwitchProgramPlan,
     SwitchProgramService,
@@ -251,6 +251,7 @@ from .writes import (
     WriteDeadlineExceeded,
     WriteService,
     confirms_value,
+    profile_lock,
 )
 from .zone_setpoint_recovery import (
     RecoveryBudget,
@@ -1657,6 +1658,13 @@ class BoschBuderusDataUpdateCoordinator(
             if contract is not None:
                 self.rrc_write_stats.sent(contract)
 
+        if (locked := profile_lock(Resource(path), context)) is not None:
+            # P17.6: a device profile that keeps this control (for example a
+            # read-only ventilation): refused before any request, on the
+            # cloud way and on the local way alike.
+            raise WriteValidationError(
+                f"The device profile keeps this control: {locked}"
+            )
         if context.hybrid_update_required is True and path in HYBRID_CONTROL_PATHS:
             # P11.9: an XCU hybrid on a gateway that needs an update.
             raise HybridGatewayUpdateRequired(
@@ -2669,8 +2677,8 @@ class BoschBuderusDataUpdateCoordinator(
 
     def switch_program_readings(self) -> dict[str, Resource]:
         """Z2: the discovered resources with their current readings, for the
-        level rules of a program change."""
-        readings = dict(self.resources)
+        level rules of a program change; P17.6: with the write context."""
+        readings = ProgramReadings(self.resources, self.control_context())
         readings.update(
             (path, snapshot.resource)
             for path, snapshot in (self.data or {}).items()
