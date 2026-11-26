@@ -235,7 +235,8 @@ sketches):
 4. Sign in with the SingleKey ID account of your heating app.
 5. Right-click the blue app address in the red **Failed to launch** or
    **Connecting to** message and choose **Copy link address**.
-6. Paste the complete address into the dialog and select **OK**.
+6. Paste the complete address into the dialog and select **OK**. The whole
+   console line works too; Home Assistant takes the address from it.
 
 The detailed steps follow. Use Google Chrome on a computer for the steps below. Open Developer Tools
 before signing in and keep its messages across page changes:
@@ -287,7 +288,8 @@ before signing in and keep its messages across page changes:
 14. For security, the input may display dots instead of the address. This is
     expected.
 15. Make sure the complete address was copied, not only the value after
-    `code=`.
+    `code=`. Copying the whole message line instead also works: Home
+    Assistant takes the app address from it, even with quotes or line breaks.
 16. Select **OK**.
 
 If the Console contains no matching message, follow
@@ -714,7 +716,8 @@ oder der Browser versucht hat, die App-Adresse zu öffnen.
    Dialog weist darauf hin, wenn sie eingefügt wird.
 4. Suche nach **Failed to launch** oder **Connecting to** und der
    `com.bosch...://`- beziehungsweise `com.buderus...://`-Adresse. Kopiere sie
-   über **Link-Adresse kopieren** vollständig in den offenen HA-Dialog.
+   über **Link-Adresse kopieren** vollständig in den offenen HA-Dialog. Die
+   ganze Meldungszeile geht auch; Home Assistant entnimmt ihr die Adresse.
 5. Bleibt die Adresse aus, nenne bei einer Rückfrage die Chrome-Version,
    das Betriebssystem, die HA- und Integrationsversion sowie die nach der
    Anmeldung angezeigte Seite oder Fehlermeldung. Schreibe dazu, ob die
@@ -761,6 +764,11 @@ or `com.buderus...://` address from the console and paste it straight away.
 
 - Confirm that the complete address was pasted. Copy it from the red
   **Failed to launch** or **Connecting to** message in the Chrome console.
+- The whole message line, for example `Failed to launch '…' because …`, can
+  be pasted as it is; Home Assistant takes the app address from it.
+- Only the code, without the address, is not enough: the address also carries
+  the state of the current sign-in attempt, and Home Assistant checks it. The
+  dialog says so if only a code is pasted.
 - Do not use an address from an older sign-in attempt.
 - If Home Assistant shows a new sign-in link, open that link and repeat sign-in.
 - Confirm that the selected Bosch or Buderus brand matches the app.
