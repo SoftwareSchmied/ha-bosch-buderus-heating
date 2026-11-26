@@ -174,9 +174,10 @@ async def async_set_setpoint(
         except WriteNotConfirmed, PointTError:
             complete = False
             break
-        if coordinator.last_write_put_timed_out:
+        if coordinator.last_write_put_timed_out and index < len(requests) - 1:
             # No answer in time, confirmed by its read-back: the rest of the
-            # requests is not sent.
+            # requests is not sent. After the last request nothing is left
+            # out, and the reading of all three values decides.
             complete = False
             break
     await _async_check(coordinator, inputs, before_live, before, wanted, complete)
