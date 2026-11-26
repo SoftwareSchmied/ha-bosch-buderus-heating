@@ -585,7 +585,9 @@ async def test_installer_levels_on_a_real_room_controller(
         assert state(("sensor", f"{GW}:active_faults")).state == "1"
         assert state(("sensor", f"{GW}:active_notifications")).state == "2"
         message = _current_notification(hass, entry)["message"]
-        assert "207" in message and "300" not in message
+        # Only the listed faults: the device link holds a random ID.
+        listed_faults = message.split("[Open heating system]")[0]
+        assert "207" in listed_faults and "300" not in listed_faults
         await manager.async_close()
     finally:
         await hass.config_entries.async_unload(entry.entry_id)
