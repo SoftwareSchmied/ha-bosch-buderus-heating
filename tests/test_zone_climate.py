@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.diagnostics import _control_diagnos
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.write_policies import ControlContext
 from custom_components.bosch_buderus_heating.writes import (
     ZONE_TEMPORARY_SETPOINT_POLICY,
     assess_control,
@@ -723,7 +724,7 @@ async def test_clear_button_is_not_offered_in_manual_or_read_only(hass, plant):
 async def test_clear_button_descriptions_follow_the_clear_rule(plant):
     coordinator, _ = plant
     resources = {path: s.resource for path, s in coordinator.data.items()}
-    context = SimpleNamespace(rrc_plant=False, heat_pump=False, hmi800_hp_light=False)
+    context = ControlContext(rrc_plant=False, heat_pump=False)
     descriptions = {
         d.key: d for d in zone_clear_button_descriptions(resources, context)
     }
@@ -738,7 +739,7 @@ async def test_clear_button_descriptions_follow_the_clear_rule(plant):
         {TEMPORARY: inside, MODE: resources[MODE]}, context
     )
     assert only.entity_registry_enabled_default
-    rrc = SimpleNamespace(rrc_plant=True, heat_pump=False, hmi800_hp_light=False)
+    rrc = ControlContext(rrc_plant=True, heat_pump=False)
     assert zone_clear_button_descriptions(resources, rrc) == ()
 
 
