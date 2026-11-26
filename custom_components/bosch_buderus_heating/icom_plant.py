@@ -38,7 +38,7 @@ from .const import PollingProfile
 from .icom_access import is_icom_connection
 from .icom_client import IcomError, IcomProblem, IcomReply
 from .icom_profile import is_icom_gateway
-from .icom_write import LocalWriteUnavailable
+from .icom_write import WRITES_OFF, LocalWriteUnavailable, local_write_mode
 from .local_state import LocalCondition
 from .managed_local_plant import TargetHost
 from .managed_pointt import ManagedPointTCoordinator
@@ -372,8 +372,17 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
 
 
 def local_control_wanted(runtime: object, target_id: str) -> bool:
-    """P16b.2: whether the owner switched local control on for the system."""
-    return False
+    """P16b.2: whether the owner switched local control on for the system.
+
+    The choice of the access's local writing (P16.2): without a cloud, both
+    choices other than off write locally.
+    """
+    found = icom_binding(runtime, target_id)
+    snapshot = getattr(runtime, "snapshot", None)
+    if found is None or snapshot is None:
+        return False
+    options = snapshot.to_options().get("connections", {})
+    return local_write_mode(options.get(found[1])) != WRITES_OFF
 
 
 async def async_build_icom_plant(

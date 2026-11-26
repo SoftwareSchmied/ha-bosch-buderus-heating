@@ -168,6 +168,18 @@ async def test_a_reset_gateway_is_named_and_saves_nothing(hass, loopback):
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
+@pytest.mark.parametrize("control", [True, False, None])
+async def test_local_control_is_chosen_at_setup(hass, gateway, loopback, control):
+    # P16b.2: off unless switched on; then the access writes locally.
+    changes = {} if control is None else {"p16b_local_control": control}
+    result = await submit(hass, await open_form(hass), **changes)
+    (options,) = result["result"].options["connections"].values()
+    if control:
+        assert options["p16_local_writes"] == "local_only"
+    else:
+        assert "p16_local_writes" not in options
+
+
 async def test_a_gateway_already_set_up_is_not_added_twice(hass, gateway, loopback):
     first = await submit(hass, await open_form(hass))
     assert first["type"] is FlowResultType.CREATE_ENTRY
