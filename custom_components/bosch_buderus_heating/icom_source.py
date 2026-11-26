@@ -23,6 +23,10 @@ requests, so the access is careful:
 * the gateway ID read locally must stay the cloud's gateway ID; it is checked
   at the start, hourly and after every pause. Another gateway stops the access.
 
+For a system without a cloud (P16b.1, beta) the access reads none of these
+readings itself: the system's view reads the whole tree through it
+(``tree_read``), with the same gap, pauses and stop.
+
 Nothing in the diagnostics names a password, a key, an address or an ID.
 """
 
@@ -69,6 +73,7 @@ from .icom_client import (
     IcomClient,
     IcomError,
     IcomProblem,
+    IcomReply,
     other_private_password,
 )
 from .icom_identity import FALLBACK_PATHS, Verdict, compare, fingerprint
@@ -117,6 +122,10 @@ DISCOVERY_RETRY = 900.0
 RETRY_SECONDS = 60.0
 # Condition changes kept for the diagnostics.
 CONDITION_CHANGES = 20
+# P16b.1: a system without a cloud is read in full by its view (icom_plant)
+# through this access. A switch, so the view of the paired readings can come
+# back without touching the access.
+LOCAL_PLANT_TREE = True
 _DOWN = frozenset({LocalCondition.PAUSED, LocalCondition.UNAVAILABLE})
 _TRANSPORT = frozenset(
     {
@@ -125,6 +134,11 @@ _TRANSPORT = frozenset(
         IcomProblem.INVALID_RESPONSE,
     }
 )
+
+
+class IcomTreeUnavailable(Exception):
+    """P16b.1: the access cannot read for the system's view now (paused,
+    stopped, not confirmed); nothing was sent."""
 
 
 class _Factory(Protocol):
@@ -253,6 +267,9 @@ class IcomSource:
         self.write_stats = LocalWriteStats()
         # P16.3: the search for the gateway at another address, while paused.
         self._follow: asyncio.Task[None] | None = None
+        # P16b.1: what a failed read of the system's view asks of the run
+        # loop (a pause or the end); taken over by the loop.
+        self._pending: _Verdict | None = None
 
     # ------------------------------------------------------------ interface
 
@@ -318,6 +335,53 @@ class IcomSource:
         ):
             return None
         return self.client
+
+    def tree_mode(self) -> bool:
+        """P16b.1: whether the system's view reads the whole tree through this
+        access (a system without a cloud). The access then reads nothing of
+        its own but the gateway's ID."""
+        context = self.context
+        return (
+            LOCAL_PLANT_TREE
+            and context is not None
+            and not self._cloud_bound()
+            and self._local_plant()
+        )
+
+    async def tree_read(self, path: str) -> IcomReply:
+        """P16b.1: one read of the system's view, through this access.
+
+        The same client, gap and order as the access's own reads; a failure
+        counts like one of them, so its pauses and its stop hold for the view
+        as well. Raises IcomTreeUnavailable without a request while the
+        access is paused, stopped or not confirmed, and IcomError for a
+        failed read.
+        """
+        client = self.write_ready()
+        if client is None or self._pending is not None or not self.tree_mode():
+            # Also once a failure asked for a pause the loop has not begun.
+            raise IcomTreeUnavailable
+        try:
+            reply = await client.get(path)
+        except IcomError as error:
+            self._tree_failed(error)
+            raise
+        if self.current():
+            self._succeeded()
+            self._pauses = 0
+        return reply
+
+    def _tree_failed(self, error: IcomError) -> None:
+        if not self.current():
+            return
+        if error.problem in PATH_PROBLEMS:
+            # The gateway answered, only not for this path.
+            self._succeeded()
+            return
+        verdict = self._failed(error)
+        if verdict is not _OK and self._pending is None:
+            self._pending = verdict
+            self._wake.set()
 
     @property
     def access(self) -> IcomAccess | None:
@@ -657,18 +721,30 @@ class IcomSource:
         Otherwise nothing uses the readings, so the gateway is not asked (it
         is slow and easily overloaded).
         """
+        if self.context is None:
+            return True
+        return self._cloud_bound() or self._local_plant()
+
+    def _cloud_bound(self) -> bool:
+        """A cloud connection supplies the system of this access."""
         context = self.context
         if context is None:
-            return True
-        snapshot = context.runtime.snapshot
+            return False
         target_id = self.binding.target_id
-        if any(
+        return any(
             binding.target_id == target_id and binding.adapter != LOCAL_KIND
-            for binding in snapshot.bindings.values()
-        ):
-            return True
-        targets = snapshot.to_options().get("targets", {})
-        target = targets.get(target_id) if isinstance(targets, dict) else None
+            for binding in context.runtime.snapshot.bindings.values()
+        )
+
+    def _local_plant(self) -> bool:
+        """The system is shown without a cloud (marked ``local_plant``)."""
+        context = self.context
+        if context is None:
+            return False
+        targets = context.runtime.snapshot.to_options().get("targets", {})
+        target = (
+            targets.get(self.binding.target_id) if isinstance(targets, dict) else None
+        )
         return isinstance(target, dict) and target.get("local_plant") is True
 
     async def _wait_for_cloud_system(self) -> None:
@@ -971,8 +1047,15 @@ class IcomSource:
             now = monotonic()
             if not self._has_cloud_system():
                 return _OK
+            pending, self._pending = self._pending, None
+            if pending is not None:
+                # A read of the system's view asks for a pause or the end.
+                return pending
             if self._identity_at is None or now - self._identity_at >= IDENTITY_PERIOD:
                 return _OK
+            if self.tree_mode():
+                await self._tree_idle(now)
+                continue
             if now >= self._discovery_due:
                 verdict = await self._discover()
                 if verdict is not _OK:
@@ -992,6 +1075,22 @@ class IcomSource:
                     return verdict
             self._publish(LocalCondition.READY)
         return _STOP
+
+    async def _tree_idle(self, now: float) -> None:
+        """P16b.1: the view reads everything; the access only keeps its own
+        readings out and waits for the next check of the gateway's ID."""
+        if self._records:
+            self._records.clear()
+            self._publish(LocalCondition.READY)
+        # Read at once when a cloud supplies the system again.
+        self._discovery_due = now
+        due = (self._identity_at or now) + IDENTITY_PERIOD
+        self._wake.clear()
+        try:
+            async with asyncio.timeout(min(IDLE_MAX, max(0.5, due - now))):
+                await self._wake.wait()
+        except TimeoutError:
+            pass
 
     async def _idle(self, now: float) -> None:
         upcoming = [r.due for r in self._records.values()]

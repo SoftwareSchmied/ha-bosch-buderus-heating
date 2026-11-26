@@ -873,14 +873,25 @@ def test_every_reading_keeps_the_period_of_its_class_at_least_the_interval():
     assert slower.period(request_for_path("/heatSources/flameStatus")) == 600
 
 
+@pytest.mark.parametrize("tree", [True, False])
 async def test_removing_the_cloud_connection_keeps_the_system_reading(
-    hass, gateway, running
+    hass, gateway, running, tree, monkeypatch
 ):
-    # P16.1: the system stays, shown from its local readings.
+    # P16.1: the system stays, shown from its local readings; P16b.1: its
+    # view reads everything through the access, which itself reads only the
+    # gateway's ID (behind the switch, the paired readings as before).
+    monkeypatch.setattr(icom_source, "LOCAL_PLANT_TREE", tree)
     p = running
     management = p.runtime.management
     management.remove(management.edit(p.cloud))
     await settle(hass)
+    if tree:
+        await until(hass, lambda: source(p).tree_mode())
+        await until(hass, lambda: state(p).current_observations == ())
+        assert state(p).condition is LocalCondition.READY
+        # Its own readings are dropped at once, not only once they expire.
+        assert source(p).diagnostics()["resources"] == []
+        return
     await asyncio.sleep(0.3)
     count = len(gateway.requests)
     await until(hass, lambda: len(gateway.requests) > count)
@@ -910,6 +921,8 @@ async def test_without_a_cloud_or_a_local_plant_the_gateway_is_not_asked(
         )
         await asyncio.sleep(0.5)
         assert gateway.requests == []
+        # P16b.1: without a system to show, no view reads through it either.
+        assert not source(p).tree_mode()
         changes = source(p).diagnostics()["condition_changes"]
         assert any(item.get("reason") == "no_cloud_system" for item in changes)
     finally:

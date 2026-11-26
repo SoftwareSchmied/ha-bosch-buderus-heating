@@ -84,9 +84,16 @@ class CloudDriverFactory:
         from .discovery_inventory import discovery_inventory
         from .managed_local_plant import TargetHost, async_build_local_plant
 
+        runtime = self.runtime()
+        from .icom_plant import async_build_icom_plant, icom_plant_target
+
+        if icom_plant_target(runtime, target_id):
+            # P16b.1: an iCom system is read in full from its gateway.
+            return await async_build_icom_plant(
+                self.hass, self.entry, runtime, target_id, gateway_id
+            )
         inventory = discovery_inventory(self.hass, self.entry.entry_id)
         await inventory.async_load()
-        runtime = self.runtime()
         host = TargetHost(self.hass, self.entry, runtime, target_id, gateway_id)
         target = runtime.snapshot.targets.get(target_id)
         details = target.to_data().get("local_details") if target else None
