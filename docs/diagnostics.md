@@ -4,6 +4,34 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 50 (0.9.3-beta.7) adds further fields, again only counts, flags and
+fixed codes, never readings, names, addresses or identifiers:
+
+- faults: `history` and `below_user_display_level` (see [faults](faults.md));
+  in `cloud_data_access[]` `precondition.status` (`428` or `423`) and
+  `product_type_status` (`400` for a room controller the cloud does not
+  support);
+- requests: `request_metrics.timeouts_seconds`, the direct read reason
+  `switch_program_list_404` and the module probe evidence `capped_at:6`;
+- plant: the evidence `ventilation_values` and `inputs.ventilation_values`;
+- room controllers: `ui_icons.unknown_icon_count`,
+  `program_management_issue`, the new `energy_history` fields and the
+  contract `hybrid_low_noise`; circuit names in `program_names` as tokens
+  (`circuit_name_not_offered` outside K30/K40);
+- tariffs and hybrid systems: `optimised_hours` and
+  `gateway_update_required`;
+- recordings: `answer_gap_with_value`, `answer_unit_assumed_kwh` and
+  `unit_changed` (see [recordings](recordings.md));
+- iCom: `local_writes` and `address_search` of the local access, a system
+  without a cloud account under `gateways` with `local_tree` and
+  `local_control`, and `can_parts` on a CAN bus;
+- `support_status` (`expected_untested`) of K21 and K21RF gateways and
+  `softener_log` per water softener;
+- additional cloud: `region`, `device_list`, `region_changes`,
+  `live_report.host`, `water_softeners` and `bacon_history`;
+- wallboxes: `connection` and `chargelog_field_names` (see
+  [wallboxes](pointt-wallboxes.md)).
+
 Schema 49 (0.9.3) adds `gateways[].plant` and the same block in
 `views_without_cloud[]`: the plant model with the components of the module
 list (type number, place, version, hardware type, product name, update type,
@@ -819,7 +847,7 @@ entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 entity category, why it is disabled and the kind of its state. It contains no
 reading, name, entity ID, unique ID or serial number, and no firmware text
 except the software version of a component device (below). Its schema number
-is the one of the report of the integration (49 since 0.9.3-beta.6).
+is the one of the report of the integration (50 since 0.9.3-beta.7).
 
 The report of an optional component device (0.9.3-beta.6, see
 [System components](system-components.md#component-devices-optional)) adds

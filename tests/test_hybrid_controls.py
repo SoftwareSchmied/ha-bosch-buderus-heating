@@ -772,12 +772,12 @@ def test_the_diagnostics_show_limits_step_unit_class_and_options_but_no_value():
     )
 
 
-def test_an_old_diagnostics_schema_is_kept():
+def test_the_hybrid_blocks_use_the_current_diagnostics_schema():
     from custom_components.bosch_buderus_heating.diagnostics import (
         DIAGNOSTICS_SCHEMA_VERSION,
     )
 
-    assert DIAGNOSTICS_SCHEMA_VERSION == 49
+    assert DIAGNOSTICS_SCHEMA_VERSION == 50
 
 
 async def test_nothing_is_written_by_building_the_entities(
