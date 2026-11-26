@@ -30,7 +30,8 @@ include installation-specific heating settings.
 
 When the gateway reports how many holidays it stores (on a K30/K40: the
 holidays its `activeModes` can name, `hm1` to `hmN`), the holiday list says
-so: "You can add up to N different periods." Every entry of the list takes a
+so: "You can add up to N different periods." (with one place: "You can add only
+one period."). Every entry of the list takes a
 place, also one that cannot be read. When every place is taken, **New holiday**
 explains the limit instead of opening the form, and a new holiday from the
 dialog or the calendar is refused with a message before anything is sent.

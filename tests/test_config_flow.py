@@ -1113,8 +1113,9 @@ async def test_a_full_holiday_list_explains_the_limit_instead_of_sending(
     coordinator.async_create_holiday = AsyncMock()
     _with_holiday_limit(coordinator, 1)
     result = await _start_holiday_options(hass, entry)
+    # A single place reads in the singular.
     assert result["description_placeholders"]["holiday_limit_notice"] == (
-        "You can add up to 1 different periods."
+        "You can add only one period."
     )
     result = await _configure_options(
         hass, result["flow_id"], {CONF_HOLIDAY_PERIOD: "create"}
