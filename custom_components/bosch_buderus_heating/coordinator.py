@@ -443,6 +443,10 @@ def _connection_problem(error: Exception) -> bool:
 FORBIDDEN_PAUSE = timedelta(hours=24)
 GATEWAY_TIMEOUT_PAUSE = timedelta(minutes=15)
 FORBIDDEN_PAUSE_THRESHOLD = 2
+# P21.6: a reading that keeps answering HTTP 500 in the bulk answer while the
+# gateway answers other readings is paused like a gateway timeout, from the
+# third such answer in a row.
+SERVER_ERROR_PAUSE_THRESHOLD = 3
 CIRCUIT_FAILURE_THRESHOLD = 3
 CIRCUIT_OPEN_INTERVAL = timedelta(minutes=5)
 MAX_FALLBACK_PATHS = 5
@@ -792,6 +796,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._next_update: dict[PollGroup, float] = {}
         self._cloud_backoff_until = 0.0
         self._negative_until: dict[str, float] = {}
+        # P21.6: HTTP 500 answers in a row, per reading.
+        self._server_error_streak: dict[str, int] = {}
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -4628,6 +4634,7 @@ class BoschBuderusDataUpdateCoordinator(
         previous_data = dict(self.data or {})
         # New firmware: earlier "not found"/"forbidden" pauses no longer hold.
         self._negative_until.clear()
+        self._server_error_streak.clear()
         try:
             discovered = await self._async_discover_data(announce=False)
         except UpdateFailed:
@@ -4737,6 +4744,7 @@ class BoschBuderusDataUpdateCoordinator(
         previous_resources = dict(self.resources)
         previous_data = dict(self.data or {})
         self._negative_until.clear()
+        self._server_error_streak.clear()
         try:
             discovered = await self._async_discover_data(announce=False)
         except UpdateFailed:
@@ -5602,6 +5610,7 @@ class BoschBuderusDataUpdateCoordinator(
                             result.path,
                         )
                 self._negative_until.pop(result.path, None)
+                self._server_error_streak.pop(result.path, None)
                 successful += 1
                 continue
 
@@ -5649,6 +5658,8 @@ class BoschBuderusDataUpdateCoordinator(
                     self._negative_until[result.path] = (
                         now_monotonic + pause.total_seconds()
                     )
+            if pause_readings and timeout_pause:
+                self._pause_lasting_server_error(result, now_monotonic)
             _LOGGER.debug(
                 "PointT resource unavailable: %s", resource_path_template(result.path)
             )
@@ -5703,6 +5714,28 @@ class BoschBuderusDataUpdateCoordinator(
         if pause is not None:
             self._negative_until[snapshot.resource.path] = (
                 now_monotonic + pause.total_seconds()
+            )
+
+    def _pause_lasting_server_error(
+        self, result: BatchItemResult, now_monotonic: float
+    ) -> None:
+        """P21.6: pause one reading that keeps answering HTTP 500.
+
+        Only answers of a gateway that answered other readings count (the
+        caller checks this); a request without any answer says nothing about
+        the reading and leaves the count as it is. Another answer of the
+        reading ends the series. The pause holds back only this reading.
+        """
+        if result.status is None:
+            return
+        if result.status != 500:
+            self._server_error_streak.pop(result.path, None)
+            return
+        streak = self._server_error_streak.get(result.path, 0) + 1
+        self._server_error_streak[result.path] = streak
+        if streak >= SERVER_ERROR_PAUSE_THRESHOLD:
+            self._negative_until[result.path] = (
+                now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
             )
 
     def _pause_slow_fault_sources(
