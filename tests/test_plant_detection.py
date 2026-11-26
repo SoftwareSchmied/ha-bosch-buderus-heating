@@ -27,6 +27,7 @@ from custom_components.bosch_buderus_heating.plant_detection import (
     GATE_NAME,
     PLANT_KINDS,
     PlantInputs,
+    platform_of,
     resolve,
     version_at_least,
     version_parts,
@@ -548,3 +549,10 @@ def test_the_icom_ventilation_case() -> None:
     assert result.plant_kind == "ventilation"
     assert result.evidence == ("reported_heat_source_type", "ventilation_values")
     assert "ventilation_values" in EVIDENCE_CODES
+
+
+def test_a_k21_gateway_is_of_no_hybrid_family() -> None:
+    # P17.1: its own class, but no rule of a K30/K40 applies to it.
+    for klass in ("k21", "k21rf"):
+        assert platform_of(klass, None) == "other"
+    assert platform_of("k40rf", None) == "k40"
