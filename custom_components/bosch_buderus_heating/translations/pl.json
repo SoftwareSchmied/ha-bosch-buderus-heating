@@ -1259,6 +1259,8 @@
       "write_failed": "Nie udało się zmienić ustawień urlopu.",
       "write_busy": "Instalacja grzewcza jest odczytywana albo trwa jeszcze inna zmiana. Nic nie wysłano. Spróbuj ponownie za chwilę.",
       "write_not_confirmed": "Nie udało się w pełni potwierdzić zmiany. Niektóre ustawienia mogły już zostać zapisane. Ponownie otwórz urlop i sprawdź jego bieżące ustawienia.",
+      "write_refused": "Instalacja grzewcza odrzuciła zmianę. Nic nie zostało zmienione.",
+      "write_refused_precondition": "Instalacja grzewcza odrzuciła zmianę, ponieważ brakuje warunku wstępnego. Nic nie zostało zmienione.",
       "write_rate_limited": "Chmura obecnie ogranicza liczbę żądań. Zaczekaj przed ponowną próbą.",
       "write_validation_failed": "Co najmniej jeden wybór nie jest już obsługiwany przez instalację grzewczą. Zamknij okno, odśwież integrację i spróbuj ponownie.",
       "holiday_end_not_after_start": "Koniec musi być po początku. Wybierz późniejszy koniec.",

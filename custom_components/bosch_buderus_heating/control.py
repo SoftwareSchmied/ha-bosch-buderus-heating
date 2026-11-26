@@ -284,14 +284,18 @@ def cloud_down_error(coordinator: object) -> HomeAssistantError | None:
     )
 
 
+def refused_key(err: WriteRefused) -> str:
+    """P03.3: the translation key of a refused write, for a service message
+    and for a dialog error alike; with HTTP 412 it names the missing
+    precondition."""
+    return "write_refused_precondition" if err.precondition else "write_refused"
+
+
 def refused_error(err: WriteRefused) -> HomeAssistantError:
     """P03.3: the message of a write the cloud refused with a client error;
     with HTTP 412 it names the missing precondition."""
     return HomeAssistantError(
-        translation_domain=DOMAIN,
-        translation_key="write_refused_precondition"
-        if err.precondition
-        else "write_refused",
+        translation_domain=DOMAIN, translation_key=refused_key(err)
     )
 
 

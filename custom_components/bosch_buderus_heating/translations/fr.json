@@ -1259,6 +1259,8 @@
       "write_failed": "Les réglages des vacances n'ont pas pu être modifiés.",
       "write_busy": "L'installation de chauffage est en cours de lecture ou une autre modification est encore en cours. Rien n'a été envoyé. Réessayez dans un instant.",
       "write_not_confirmed": "La modification n'a pas pu être entièrement confirmée. Certains réglages ont peut-être déjà été enregistrés. Rouvrez les vacances et vérifiez leurs réglages actuels.",
+      "write_refused": "L'installation de chauffage a refusé la modification. Rien n'a été modifié.",
+      "write_refused_precondition": "L'installation de chauffage a refusé la modification parce qu'une condition préalable manque. Rien n'a été modifié.",
       "write_rate_limited": "Le cloud limite actuellement les requêtes. Patientez avant de réessayer.",
       "write_validation_failed": "Au moins une sélection n'est plus prise en charge par l'installation de chauffage. Fermez la boîte de dialogue, actualisez l'intégration et réessayez.",
       "holiday_end_not_after_start": "La fin doit être postérieure au début. Veuillez choisir une fin plus tardive.",

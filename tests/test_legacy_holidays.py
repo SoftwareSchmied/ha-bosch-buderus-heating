@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.components.calendar.const import CalendarEntityFeature
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.binary_sensor import (
@@ -20,6 +21,7 @@ from custom_components.bosch_buderus_heating.discovery import _optional_children
 from custom_components.bosch_buderus_heating.holiday_writes import (
     HolidayChangedError,
     HolidayTimeRangeError,
+    HolidayWriteNotConfirmed,
     create_holiday_values,
     holiday_resources_from_snapshots,
 )
@@ -48,6 +50,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     RequestTimeout,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -58,7 +61,13 @@ from custom_components.bosch_buderus_heating.switch import (
 from custom_components.bosch_buderus_heating.writes import assess_control
 from tests import test_dynamic_controls
 from tests.helpers.options_menu import outcome
-from tests.helpers.write_contract import TIMEOUT, write_error
+from tests.helpers.write_contract import (
+    ALL_FAILURES,
+    REFUSED_STATUSES,
+    TIMEOUT,
+    reads_back_after,
+    write_error,
+)
 from tests.test_config_flow import (
     _entry_with_writable_holiday,
     _holiday_form_input,
@@ -1317,3 +1326,151 @@ async def test_icom_unchanged_read_back_ends_unconfirmed_after_three_reads(
     assert counts["get"] == 6 * (1 + 3)
     # The last complete read is authoritative and shown as it is.
     assert coordinator.data[f"{SLOT}/dhwMode"].resource.value == "OFF"
+
+
+# A refused write (P03.3) ---------------------------------------------------------
+#
+# Through the real transaction and coordinator: a client error (HTTP 4xx
+# except 401, 408, 429 and 499) refused the PUT; nothing is read back or sent
+# again and the readings stay current.
+
+
+def _answering(environment, failure, *, field="dhwMode"):
+    """The PUT of ``field`` is answered with ``failure``; a lost answer
+    (timeout, 408, 499, 5xx) after the gateway took the value."""
+    _coordinator, client, _ = environment
+    original = client.put_resource_value.side_effect
+
+    async def answer(gateway, path, value):
+        if path.endswith("/" + field):
+            if reads_back_after(failure):
+                await original(gateway, path, value)
+            raise write_error(failure, path)
+        await original(gateway, path, value)
+
+    client.put_resource_value.side_effect = answer
+
+
+@pytest.mark.parametrize("failure", [*ALL_FAILURES, 401])
+async def test_a_refused_icom_holiday_change_is_reported_as_refused(
+    environment, failure
+):
+    state = wire(environment)
+    coordinator, _client, _ = environment
+    counts, puts = _counting(environment, state)
+    baseline = icom_write_values(state, SLOT)
+    _answering(environment, failure)
+    error = None
+    with patch.object(coordinator._config_entry, "async_start_reauth"):
+        try:
+            await coordinator.async_update_holiday(
+                2, replace(baseline, dhw_mode="LOW"), expected=baseline
+            )
+        except PointTError as err:
+            error = err
+    assert puts() == 1  # never sent again
+    if failure in REFUSED_STATUSES:
+        assert isinstance(error, WriteRefused)
+        assert error.status == failure
+        assert error.precondition is (failure == 412)
+        assert counts["get"] == 6  # the fresh read only, no read-back
+        for path in (START, f"{SLOT}/dhwMode"):
+            assert coordinator.data[path].available
+            assert coordinator.data[path].freshness is Freshness.FRESH
+        assert coordinator.data[f"{SLOT}/dhwMode"].resource.value == "OFF"
+    elif reads_back_after(failure):
+        # No answer in time or a server error: the read-back decides.
+        assert error is None and counts["get"] > 6
+        assert coordinator.data[f"{SLOT}/dhwMode"].resource.value == "LOW"
+    else:
+        assert isinstance(error, RateLimited if failure == 429 else AuthenticationError)
+
+
+async def test_a_refused_icom_holiday_deletion_is_reported_as_refused(environment):
+    state = wire(environment)
+    coordinator, _client, _ = environment
+    counts, puts = _counting(environment, state)
+    baseline = icom_write_values(state, SLOT)
+    _answering(environment, 403, field="delete")
+    with pytest.raises(WriteRefused):
+        await coordinator.async_delete_holiday(2, expected=baseline)
+    assert puts() == 1 and counts["get"] == 6
+    assert coordinator.data[START].freshness is Freshness.FRESH
+    assert coordinator.data[START].resource.value == RESOURCES[START].value
+    assert len(parse_holiday_state(coordinator.resources).periods) == 1
+
+
+async def test_refused_icom_circuits_are_reported_as_refused(environment):
+    state = wire(environment)
+    coordinator, client, _ = environment
+    baseline = icom_write_values(state, SLOT)
+
+    async def refused(gateway, slot, values):
+        raise write_error(409, f"/system/holidayModes/hm{slot}/assignedTo")
+
+    client.put_icom_holiday_assignments.side_effect = refused
+    with pytest.raises(WriteRefused):
+        await coordinator.async_update_holiday(
+            2, replace(baseline, assigned_to=("hc2",)), expected=baseline
+        )
+    client.put_icom_holiday_assignments.assert_awaited_once()
+    client.put_resource_value.assert_not_awaited()
+    assert coordinator.data[START].freshness is Freshness.FRESH
+
+
+async def test_a_refusal_after_an_applied_step_is_no_plain_refusal(environment):
+    """The holiday was changed in part: unconfirmed, never "nothing changed";
+    the last read-back stays shown as it is."""
+    state = wire(environment)
+    coordinator, _client, _ = environment
+    _counts, puts = _counting(environment, state)
+    baseline = icom_write_values(state, SLOT)
+    _answering(environment, 400, field="hcMode")
+    with pytest.raises(HolidayWriteNotConfirmed) as caught:
+        await coordinator.async_update_holiday(
+            2, replace(baseline, dhw_mode="LOW", heating_mode="ECO"), expected=baseline
+        )
+    assert isinstance(caught.value.__cause__, WriteRefused)
+    assert puts() == 2
+    assert coordinator.data[f"{SLOT}/dhwMode"].resource.value == "LOW"
+    assert coordinator.data[START].freshness is Freshness.FRESH
+
+
+@pytest.mark.parametrize(
+    ("status", "key"), [(400, "write_refused"), (412, "write_refused_precondition")]
+)
+async def test_the_calendar_names_a_refused_icom_holiday(environment, status, key):
+    state = wire(environment)
+    state.update(_offering(state))
+    coordinator, client, _ = environment
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    before = icom_write_values(state, FREE)
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    _answering(environment, status, field="dhwMode")
+    with pytest.raises(HomeAssistantError) as caught:
+        await calendar.async_create_event(
+            dtstart=date(2030, 11, 1), dtend=date(2030, 11, 4), summary="Away"
+        )
+    assert caught.value.translation_key == key
+    assert client.put_resource_value.await_count == 1
+    assert icom_write_values(state, FREE) == before
+
+
+@pytest.mark.parametrize(
+    ("status", "key"), [(403, "write_refused"), (412, "write_refused_precondition")]
+)
+async def test_the_dialog_names_a_refused_icom_holiday(
+    hass, enable_custom_integrations, status, key
+):
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    coordinator.async_create_holiday = AsyncMock(side_effect=WriteRefused(status))
+    result = await _start_holiday_options(hass, entry)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": "create"}
+    )
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-11-01", holiday_end="2030-11-04")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert result["step_id"] == "new_legacy_holiday"
+    assert result["errors"] == {"base": key}

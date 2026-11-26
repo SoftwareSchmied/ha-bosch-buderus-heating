@@ -1259,6 +1259,8 @@
       "write_failed": "De vakantie-instellingen konden niet worden gewijzigd.",
       "write_busy": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw.",
       "write_not_confirmed": "De wijziging kon niet volledig worden bevestigd. Sommige instellingen zijn mogelijk al opgeslagen. Open de vakantie opnieuw en controleer de huidige instellingen.",
+      "write_refused": "De verwarmingsinstallatie heeft de wijziging geweigerd. Er is niets gewijzigd.",
+      "write_refused_precondition": "De verwarmingsinstallatie heeft de wijziging geweigerd omdat aan een voorwaarde niet is voldaan. Er is niets gewijzigd.",
       "write_rate_limited": "De cloud beperkt momenteel het aantal verzoeken. Wacht voordat je het opnieuw probeert.",
       "write_validation_failed": "Minstens één selectie wordt niet meer ondersteund door de verwarmingsinstallatie. Sluit het dialoogvenster, vernieuw de integratie en probeer het opnieuw.",
       "holiday_end_not_after_start": "Het einde moet na het begin liggen. Kies een later einde.",

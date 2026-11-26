@@ -1259,6 +1259,8 @@
       "write_failed": "Níorbh fhéidir socruithe na saoire a athrú.",
       "write_busy": "Tá an córas téimh á léamh nó tá athrú eile fós ar siúl. Níor seoladh aon rud. Déan iarracht arís i gceann tamaill.",
       "write_not_confirmed": "Níorbh fhéidir an t-athrú a dheimhniú go hiomlán. B'fhéidir go bhfuil roinnt socruithe sábháilte cheana. Oscail an tsaoire arís agus seiceáil a socruithe reatha.",
+      "write_refused": "Dhiúltaigh an córas téimh don athrú. Níor athraíodh aon rud.",
+      "write_refused_precondition": "Dhiúltaigh an córas téimh don athrú toisc go bhfuil réamhchoinníoll in easnamh. Níor athraíodh aon rud.",
       "write_rate_limited": "Tá an néal ag cur srian le hiarratais faoi láthair. Fan sula ndéanann tú iarracht arís.",
       "write_validation_failed": "Ní thacaíonn an córas téimh le rogha amháin ar a laghad a thuilleadh. Dún an dialóg, athnuaigh an comhtháthú, agus déan iarracht arís.",
       "holiday_end_not_after_start": "Caithfidh an deireadh a bheith tar éis an tosaithe. Roghnaigh deireadh níos déanaí.",

@@ -26,7 +26,7 @@ from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
 from .const import DOMAIN
-from .control import track_entity_once
+from .control import refused_error, track_entity_once
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .holiday_writes import (
@@ -51,7 +51,7 @@ from .holidays import (
 )
 from .i18n import localize
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
-from .pointt import PointTError, Resource, WriteNotConfirmed
+from .pointt import PointTError, Resource, WriteNotConfirmed, WriteRefused
 from .writes import WriteBusy
 
 # Writes already run one at a time per gateway under the write lock, and an
@@ -216,6 +216,8 @@ class BoschBuderusHolidayCalendar(
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
+        except WriteRefused as err:
+            raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
         except (KeyError, PointTError, TypeError, ValueError) as err:
@@ -267,6 +269,8 @@ class BoschBuderusHolidayCalendar(
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
+        except WriteRefused as err:
+            raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
         except (KeyError, PointTError, TypeError, ValueError) as err:
@@ -301,6 +305,8 @@ class BoschBuderusHolidayCalendar(
                 holiday_id,
                 expected=period.write_values if period is not None else None,
             )
+        except WriteRefused as err:
+            raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
         except PointTError as err:

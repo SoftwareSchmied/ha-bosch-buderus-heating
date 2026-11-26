@@ -1259,6 +1259,8 @@
       "write_failed": "Lomaasetuksia ei voitu muuttaa.",
       "write_busy": "Lämmitysjärjestelmää luetaan tai toinen muutos on vielä käynnissä. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen.",
       "write_not_confirmed": "Muutosta ei voitu vahvistaa kokonaan. Osa asetuksista on voitu jo tallentaa. Avaa loma uudelleen ja tarkista sen nykyiset asetukset.",
+      "write_refused": "Lämmitysjärjestelmä hylkäsi muutoksen. Mitään ei muutettu.",
+      "write_refused_precondition": "Lämmitysjärjestelmä hylkäsi muutoksen, koska jokin edellytys puuttuu. Mitään ei muutettu.",
       "write_rate_limited": "Pilvi rajoittaa tällä hetkellä pyyntöjä. Odota ennen uutta yritystä.",
       "write_validation_failed": "Lämmitysjärjestelmä ei enää tue vähintään yhtä valintaa. Sulje ikkuna, päivitä integraatio ja yritä uudelleen.",
       "holiday_end_not_after_start": "Päättymisen on oltava alkamisen jälkeen. Valitse myöhäisempi päättymisaika.",

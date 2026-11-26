@@ -1259,6 +1259,8 @@
       "write_failed": "Ferieinnstillingene kunne ikke endres.",
       "write_busy": "Varmeanlegget leses av, eller en annen endring pågår fortsatt. Ingenting ble sendt. Prøv igjen om et øyeblikk.",
       "write_not_confirmed": "Endringen kunne ikke bekreftes fullstendig. Noen innstillinger kan allerede være lagret. Åpne ferien på nytt og sjekk de gjeldende innstillingene.",
+      "write_refused": "Varmeanlegget avviste endringen. Ingenting ble endret.",
+      "write_refused_precondition": "Varmeanlegget avviste endringen fordi en forutsetning mangler. Ingenting ble endret.",
       "write_rate_limited": "Skyen begrenser forespørsler akkurat nå. Vent før du prøver igjen.",
       "write_validation_failed": "Minst ett valg støttes ikke lenger av varmeanlegget. Lukk dialogen, oppdater integrasjonen og prøv igjen.",
       "holiday_end_not_after_start": "Slutten må være etter starten. Velg en senere slutt.",

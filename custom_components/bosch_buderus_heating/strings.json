@@ -1259,6 +1259,8 @@
       "write_failed": "The holiday settings could not be changed.",
       "write_busy": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment.",
       "write_not_confirmed": "The change could not be fully confirmed. Some settings may already have been saved. Reopen the holiday and check its current settings.",
+      "write_refused": "The heating system refused the change. Nothing was changed.",
+      "write_refused_precondition": "The heating system refused the change because a precondition is missing. Nothing was changed.",
       "write_rate_limited": "The cloud is currently limiting requests. Wait before trying again.",
       "write_validation_failed": "At least one selection is no longer supported by the heating system. Close the dialog, refresh the integration, and try again.",
       "holiday_end_not_after_start": "The end must be after the start. Please choose a later end.",

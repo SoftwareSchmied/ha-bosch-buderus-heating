@@ -1259,6 +1259,8 @@
       "write_failed": "Não foi possível alterar as definições de férias.",
       "write_busy": "O sistema de aquecimento está a ser lido ou outra alteração ainda está em curso. Nada foi enviado. Tente novamente dentro de instantes.",
       "write_not_confirmed": "Não foi possível confirmar totalmente a alteração. Algumas definições podem já ter sido guardadas. Abra novamente o período de férias e verifique as definições atuais.",
+      "write_refused": "O sistema de aquecimento recusou a alteração. Nada foi alterado.",
+      "write_refused_precondition": "O sistema de aquecimento recusou a alteração porque falta uma condição prévia. Nada foi alterado.",
       "write_rate_limited": "A cloud está atualmente a limitar os pedidos. Aguarde antes de tentar novamente.",
       "write_validation_failed": "Pelo menos uma seleção já não é suportada pelo sistema de aquecimento. Feche a caixa de diálogo, atualize a integração e tente novamente.",
       "holiday_end_not_after_start": "O fim tem de ser posterior ao início. Escolha um fim mais tardio.",

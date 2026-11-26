@@ -1259,6 +1259,8 @@
       "write_failed": "Nastavenia dovolenky sa nepodarilo zmeniť.",
       "write_busy": "Vykurovací systém sa práve číta alebo ešte prebieha iná zmena. Nič sa neodoslalo. Skúste to o chvíľu znova.",
       "write_not_confirmed": "Zmenu sa nepodarilo úplne potvrdiť. Niektoré nastavenia už mohli byť uložené. Znova otvorte dovolenku a skontrolujte jej aktuálne nastavenia.",
+      "write_refused": "Vykurovací systém zmenu odmietol. Nič sa nezmenilo.",
+      "write_refused_precondition": "Vykurovací systém zmenu odmietol, pretože chýba predpoklad. Nič sa nezmenilo.",
       "write_rate_limited": "Cloud momentálne obmedzuje požiadavky. Pred ďalším pokusom počkajte.",
       "write_validation_failed": "Aspoň jedna voľba už nie je vykurovacím systémom podporovaná. Zatvorte okno, obnovte integráciu a skúste to znova.",
       "holiday_end_not_after_start": "Koniec musí byť po začiatku. Vyberte neskorší koniec.",

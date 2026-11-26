@@ -1259,6 +1259,8 @@
       "write_failed": "Ferieindstillingerne kunne ikke ændres.",
       "write_busy": "Varmeanlægget bliver aflæst, eller en anden ændring kører stadig. Der blev ikke sendt noget. Prøv igen om et øjeblik.",
       "write_not_confirmed": "Ændringen kunne ikke bekræftes fuldt ud. Nogle indstillinger er muligvis allerede gemt. Åbn ferien igen, og kontrollér dens aktuelle indstillinger.",
+      "write_refused": "Varmeanlægget afviste ændringen. Der blev ikke ændret noget.",
+      "write_refused_precondition": "Varmeanlægget afviste ændringen, fordi en forudsætning mangler. Der blev ikke ændret noget.",
       "write_rate_limited": "Cloud'en begrænser forespørgsler lige nu. Vent, før du prøver igen.",
       "write_validation_failed": "Mindst ét valg understøttes ikke længere af varmeanlægget. Luk dialogen, opdatér integrationen, og prøv igen.",
       "holiday_end_not_after_start": "Slutningen skal ligge efter starten. Vælg en senere slutning.",

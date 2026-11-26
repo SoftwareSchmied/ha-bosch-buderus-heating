@@ -73,6 +73,7 @@ from .const import (
     RATE_LIMIT_ISSUE_PREFIX,
     PollingProfile,
 )
+from .control import refused_key
 from .controls_flow import ControlsOptionsFlow
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -145,6 +146,7 @@ from .pointt import (
     Resource,
     ServiceUnavailable,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .pointt.retry_after import bounded_cloud_pause
@@ -1470,6 +1472,9 @@ class BoschBuderusOptionsFlow(
                 return self.async_abort(reason="holiday_changed")
             except WriteNotConfirmed:
                 errors = {"base": "delete_not_confirmed"}
+            except WriteRefused as err:
+                # P03.3: refused by the heating system; nothing changed.
+                errors = {"base": refused_key(err)}
             except RateLimited:
                 errors = {"base": "write_rate_limited"}
             except AuthenticationError:
@@ -1856,6 +1861,9 @@ class BoschBuderusOptionsFlow(
                 if creating:
                     return self.async_abort(reason="holiday_create_unconfirmed")
                 errors = {"base": "write_not_confirmed"}
+            except WriteRefused as err:
+                # P03.3: refused by the heating system; nothing changed.
+                errors = {"base": refused_key(err)}
             except RateLimited:
                 errors = {"base": "write_rate_limited"}
             except AuthenticationError:
