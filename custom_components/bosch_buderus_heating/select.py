@@ -42,7 +42,7 @@ from .coordinator import (
 from .device import device_info_for_resource
 from .enum_translation import writable_enum_options
 from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
 from .legacy_bus_controls import (
@@ -347,7 +347,7 @@ class BoschBuderusSelect(
     def available(self) -> bool:
         snapshot = self._snapshot
         return (
-            cloud_usable(self.coordinator)
+            controls_usable(self.coordinator)
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH

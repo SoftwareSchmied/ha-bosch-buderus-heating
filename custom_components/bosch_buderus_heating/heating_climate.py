@@ -66,6 +66,7 @@ from .device import device_info_for_resource, grouped_entity_name
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members, temperature_unit
 from .hc_controls_extra import COOLING_MODE_POLICY, plant_has_heat_pump
+from .held_readings import local_control_snapshot
 from .i18n import localize
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
@@ -610,8 +611,13 @@ class HeatingCircuitClimate(
             not self.coordinator.last_update_success
             or not snapshot.available
             or snapshot.freshness is not Freshness.FRESH
-            or snapshot.resource.path != path
         ):
+            # P16c.3: read through the local access while the cloud is down.
+            local = local_control_snapshot(self.coordinator, path)
+            if local is None:
+                return None
+            snapshot = local
+        if snapshot.resource.path != path:
             return None
         return (snapshot.resource,)
 

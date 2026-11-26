@@ -42,7 +42,7 @@ from .coordinator import (
 from .device import device_info_for_resource
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .hc_controls_extra import switch_key
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import controls_usable, held_snapshot
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
@@ -307,7 +307,7 @@ class BoschBuderusSwitch(
     def available(self) -> bool:
         snapshot = self._snapshot
         return (
-            cloud_usable(self.coordinator)
+            controls_usable(self.coordinator)
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH
