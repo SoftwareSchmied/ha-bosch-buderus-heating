@@ -13,11 +13,11 @@ import base64
 from dataclasses import replace
 from datetime import UTC, datetime
 from typing import Any
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, patch
 
 import pytest
 
-from custom_components.bosch_buderus_heating import rrc_events
+from custom_components.bosch_buderus_heating import rrc_events, write_window
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
 from custom_components.bosch_buderus_heating.pointt import (
@@ -487,6 +487,58 @@ async def test_a_failed_week_leaves_the_created_program(coordinator, gateway, fa
     assert gateway.write_count("POST") == 1
     assert gateway.write_count("PUT") == 1
     assert gateway.write_count("DELETE") == 0
+
+
+class _Clock:
+    """The loop time the send window of the transaction sees."""
+
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+@pytest.mark.parametrize("shown_at", [1, 3])
+async def test_a_slow_controller_still_gets_the_copied_week(
+    coordinator, gateway, shown_at
+):
+    """Creating the program and writing its week each wait for their own
+    read-back. A controller that lists the new program only at the third
+    read-back, on a cloud that takes 1.5 s per request, still gets the week:
+    the copy is never left empty for want of time."""
+    clock = _Clock()
+    before = gateway.state[LIST]
+    single = gateway.client.get_resource.side_effect
+    list_reads = 0
+
+    async def slow_read(gateway_id, path, **kwargs):
+        nonlocal list_reads
+        clock.now += 1.5
+        if path == LIST and gateway.write_count("POST"):
+            list_reads += 1
+            if list_reads < shown_at:
+                return before
+        return await single(gateway_id, path, **kwargs)
+
+    async def wait(delay):
+        clock.now += delay
+
+    gateway.client.get_resource.side_effect = slow_read
+    coordinator._rrc_program_service.sleep = wait
+    coordinator.rrc_struct_writes._sleep = wait
+    source = gateway.state["/programs/pg1/week"]
+    with patch.object(write_window, "_now", clock):
+        identifier = await coordinator.async_copy_rrc_program(
+            source, program_name("Kopie")
+        )
+    assert identifier == 3
+    assert list_reads == shown_at
+    assert [(s.method, s.path) for s in gateway.sent] == [
+        ("POST", "/programs"),
+        ("PUT", "/programs/pg3/week"),
+    ]
+    assert gateway.state["/programs/pg3/week"].value == WEEK_1
 
 
 async def test_a_changed_source_stops_the_copy(coordinator, gateway):
