@@ -8,6 +8,7 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 
 from custom_components.bosch_buderus_heating import aircon
 from custom_components.bosch_buderus_heating.aircon import (
+    AIRCON_CONTEXT,
     DETECTION_PATHS,
     is_aircon_gateway,
     system_type,
@@ -18,6 +19,7 @@ from custom_components.bosch_buderus_heating.aircon_policies import (
     ACTIVE_PROGRAM,
     ACTIVE_PROGRAM_POLICY,
     ADVANCED_FUNCTION_POLICIES,
+    AIRCON_PV_POLICY,
     FAN_SPEED,
     FAN_SPEED_POLICY,
     FULL_POWER_MODE,
@@ -34,6 +36,8 @@ from custom_components.bosch_buderus_heating.aircon_policies import (
 )
 from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
+    Resource,
+    ResourceMetadata,
     WriteNotConfirmed,
     WriteValidationError,
 )
@@ -45,6 +49,10 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
     SourceStopped,
     WriteRefused,
+)
+from custom_components.bosch_buderus_heating.write_policies import (
+    GENERIC_CONTEXT,
+    ControlContext,
 )
 from custom_components.bosch_buderus_heating.writes import (
     ContractRejected,
@@ -518,6 +526,58 @@ def test_only_the_five_extra_function_paths_have_a_policy(name):
 def test_heating_paths_keep_their_policies():
     assert _policy_for_path("/heatingCircuits/hc1/operationMode") is not None
     assert _policy_for_path("/pv/enable") is None
+    # P17.7: the solar switch exists only for an air conditioner; a heating
+    # gateway with a PV module reporting /pv/enable as writable gets none.
+    pv = Resource(
+        "/pv/enable",
+        value="off",
+        has_value=True,
+        metadata=ResourceMetadata(
+            resource_type="stringValue", writable=True, allowed_values=("on", "off")
+        ),
+    )
+    for context in (None, GENERIC_CONTEXT, ControlContext(family="icom")):
+        assert assess_control(pv, context).policy is None
+    assert assess_control(pv, AIRCON_CONTEXT).policy is AIRCON_PV_POLICY
+    assert assess_control(pv, AIRCON_CONTEXT).supports_switch
+
+
+async def test_the_solar_switch_writes_once_and_reads_back(hass):
+    unit = FakeUnit()
+    unit.set(PV_ENABLE, writeable=1)
+    coordinator, _, sleeps = await make_coordinator(hass, unit)
+    await coordinator.async_write(PV_ENABLE, "on", AIRCON_PV_POLICY)
+    assert unit.puts == [(PV_ENABLE, "on")]
+    assert sleeps.delays == [1.0]
+
+
+async def test_a_refused_solar_switch_is_not_sent_again(hass):
+    unit = FakeUnit()
+    unit.set(PV_ENABLE, writeable=1)
+    coordinator, _, sleeps = await make_coordinator(hass, unit)
+    unit.put_error = ResourceForbidden(PV_ENABLE, 403)
+    with pytest.raises(WriteRefused):
+        await coordinator.async_write(PV_ENABLE, "on", AIRCON_PV_POLICY)
+    assert unit.puts == [(PV_ENABLE, "on")]
+    assert sleeps.delays == []
+
+
+async def test_a_solar_switch_that_does_not_show_is_not_confirmed(hass):
+    unit = FakeUnit()
+    unit.set(PV_ENABLE, writeable=1)
+    coordinator, _, sleeps = await make_coordinator(hass, unit)
+    unit.apply_puts = False
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_write(PV_ENABLE, "on", AIRCON_PV_POLICY)
+    assert unit.puts == [(PV_ENABLE, "on")]
+    assert sleeps.delays == [1.0, 2.0, 4.0, 8.0]
+
+
+async def test_the_solar_switch_needs_a_writable_unit(hass):
+    coordinator, unit, _ = await make_coordinator(hass)
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write(PV_ENABLE, "on", AIRCON_PV_POLICY)
+    assert unit.puts == []
 
 
 async def test_diagnostics_contain_no_values_names_or_identifiers(hass):

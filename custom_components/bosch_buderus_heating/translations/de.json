@@ -2182,7 +2182,7 @@
       "message": "Das Klimagerät ist ausgeschaltet. Schalte es zuerst ein und ändere dann die Betriebsart. Es wurde nichts gesendet."
     },
     "aircon_pv_mode_blocked": {
-      "message": "Das Klimagerät läuft im Solarbetrieb, daher sind die Betriebsarten Automatik und Heizen nicht verfügbar. Es wurde nichts gesendet."
+      "message": "Das Klimagerät läuft im Solarbetrieb, daher sind die Betriebsarten Automatik und Heizen nicht verfügbar. Zuerst den Solarbetrieb ausschalten (Schalter „Solarbetrieb“, falls vorhanden). Es wurde nichts gesendet."
     },
     "aircon_value_not_allowed": {
       "message": "Dieser Wert ist für das Klimagerät nicht zulässig. Es wurde nichts gesendet."
@@ -3107,6 +3107,9 @@
       },
       "icom_pool_status": {
         "name": "Poolheizung"
+      },
+      "aircon_solar_switch": {
+        "name": "Solarbetrieb"
       }
     },
     "sensor": {

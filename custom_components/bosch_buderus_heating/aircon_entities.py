@@ -2,7 +2,8 @@
 
 Extra functions as switches, the spot air direction and the active schedule
 as selects, the switch-on/off timers as numbers, ending a temporary change of
-the schedule as a button and the solar operation as a binary sensor. All of
+the schedule as a button and the solar operation as a binary sensor (and,
+where the unit reports it as writable, as a switch). All of
 them are disabled by default; each exists only when the unit reports its
 path as writable (and names the function, where it lists them).
 """
@@ -23,7 +24,7 @@ from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .aircon import AirconCoordinator
+from .aircon import AIRCON_CONTEXT, AirconCoordinator
 from .aircon_entity import (
     AirconEntity,
     invalid_command,
@@ -35,6 +36,7 @@ from .aircon_policies import (
     ACTIVE_PROGRAM_POLICY,
     ADVANCED_FUNCTION_POLICIES,
     AIR_PURIFICATION_MODE,
+    AIRCON_PV_POLICY,
     ECO_MODE,
     FULL_POWER_MODE,
     PV_ENABLE,
@@ -84,6 +86,7 @@ def _switch_translation(coordinator: AirconCoordinator, path: str) -> str:
         SLEEP_MODE: "aircon_sleep",
         AIR_PURIFICATION_MODE: "aircon_air_purification",
         SCHEDULE_ENABLED: "aircon_schedule_enabled",
+        PV_ENABLE: "aircon_solar_switch",
     }[path]
 
 
@@ -281,13 +284,15 @@ def _switches(coordinator: AirconCoordinator) -> Iterable[Factory]:
             if path != ECO_MODE
         },
         SCHEDULE_ENABLED: SCHEDULE_ENABLED_POLICY,
+        # P17.7: solar operation (the binary sensor stays).
+        PV_ENABLE: AIRCON_PV_POLICY,
     }
     for path, policy in policies.items():
         resource = coordinator.resource(path)
         if (
             resource is not None
             and coordinator.control_ready(path)
-            and assess_control(resource).supports_switch
+            and assess_control(resource, AIRCON_CONTEXT).supports_switch
         ):
             yield _key(path), partial(AirconSwitch, coordinator, path, policy)
 

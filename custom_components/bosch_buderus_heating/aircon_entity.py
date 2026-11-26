@@ -15,7 +15,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .aircon import AirconCoordinator
+from .aircon import AIRCON_CONTEXT, AirconCoordinator
 from .const import DEFAULT_MANUFACTURER, DOMAIN
 from .control import cloud_down_error
 from .device import registered_device
@@ -56,7 +56,7 @@ def options(
     resource = coordinator.resource(path)
     if resource is None or not coordinator.referenced(path):
         return {}
-    assessment = assess_control(resource)
+    assessment = assess_control(resource, AIRCON_CONTEXT)
     if not assessment.eligible:
         return {}
     offered = list(assessment.options)

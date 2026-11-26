@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Mapping
+from dataclasses import replace
 from typing import Final
 
 from .pointt import Resource
@@ -194,6 +195,12 @@ def _switch(path: str) -> EnumWritePolicy:
 
 
 AC_CONTROL_POLICY: Final = _switch(AC_CONTROL)
+# P17.7 (L-76): solar operation, only where the unit reports it as writable.
+# /pv/enable also exists on heating gateways with a PV module, so this
+# policy is chosen only for an air conditioner (``family_controls``, family
+# "rac") and never by its path alone. Expected, untested on a real unit.
+# Exactly the values on and off.
+AIRCON_PV_POLICY: Final = replace(_switch(PV_ENABLE), options_rule="exact")
 ADVANCED_FUNCTION_POLICIES: Final = {
     path: _switch(path) for path in ADVANCED_FUNCTION_PATHS
 }

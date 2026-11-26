@@ -1,7 +1,9 @@
 {
   "package": "P17",
   "keys": [
-    "entity.switch.icom_pool_status.name"
+    "entity.switch.icom_pool_status.name",
+    "entity.switch.aircon_solar_switch.name",
+    "exceptions.aircon_pv_mode_blocked.message"
   ],
   "texts": []
 }
