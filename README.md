@@ -136,7 +136,9 @@ Open **Settings → Devices & services → Add integration**, search for
   sign in with its SingleKey ID; Home Assistant never asks for the password.
 - **Cloud and local access** (recommended when possible): the same, plus the
   local gateway. Changes always go through the cloud.
-- **Local access only:** readings only, no controls.
+- **Local access only:** readings only, no controls. An iCom gateway set up
+  this way gets the entities of a cloud system and, if you switch it on, local
+  controls ([beta](docs/icom-local-access.md#without-a-cloud-account-beta)).
 
 The illustrated [setup guide](docs/setup.md) shows every step, including the
 [SingleKey ID sign-in](docs/setup.md#sign-in-with-singlekey-id) and the

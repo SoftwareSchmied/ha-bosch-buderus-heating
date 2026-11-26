@@ -183,7 +183,9 @@ im Marketplace auf der Seite der Integration über das Drei-Punkte-Menü →
      and no settings. It updates many readings more often and can add
      technical readings the cloud does not offer, such as the refrigerant circuit,
      pumps and internal signals. The system is shown under its gateway ID,
-     with the manufacturer and controller model the gateway reports.
+     with the manufacturer and controller model the gateway reports. An iCom
+     gateway set up this way is read in full and can be controlled locally if
+     you switch that on ([beta](icom-local-access.md#without-a-cloud-account-beta)).
 
    If the local setup is cancelled, the entry stays and a repair note asks to
    finish it with **Set up local access** in the entry's options. The cloud

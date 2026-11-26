@@ -29,7 +29,7 @@ the same entities; entity IDs and history stay.
 | What you do | What you get |
 | --- | --- |
 | Set up with cloud and local access | full operation, readings updated often |
-| Set up with local access only | readings only, no operation |
+| Set up with local access only | readings only, no operation (an iCom gateway: the entities of a cloud system, local operation if switched on, [beta](icom-local-access.md#without-a-cloud-account-beta)) |
 | Switch the cloud access off | local readings continue, no operation |
 | Remove the cloud access | local readings continue, no operation |
 | Add the cloud access later | the same system gains its operation, entities and history stay |
