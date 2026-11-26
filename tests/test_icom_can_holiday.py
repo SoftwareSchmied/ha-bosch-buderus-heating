@@ -137,6 +137,7 @@ def test_the_holiday_of_a_circuit(
     assert not is_legacy_holiday_path("/dhwCircuits/dhw1/holidayMode/startStop")
 
 
+@pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_circuit_shows_its_holiday(hass: HomeAssistant) -> None:
     tree, forbidden = plant()
     today = datetime.now(UTC).date()
