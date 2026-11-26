@@ -940,6 +940,7 @@ class DeviceHistory:
         self._running = True
         now = self._now()
         delay = CADENCE
+        keep = True
         try:
             if (blocked := self._blocked()) is not None:
                 self.waiting = blocked
@@ -1004,6 +1005,10 @@ class DeviceHistory:
                 )
                 return
             if category == "source_stopped":
+                # Days of this cycle may be in the state but not written:
+                # the stored state stays as it was, so a device selected
+                # again reads and writes them.
+                keep = False
                 self.stop()
                 return
             delay = (
@@ -1026,7 +1031,8 @@ class DeviceHistory:
             self._running = False
             if not self.stopped:
                 self._schedule(now + delay)
-            await self._save()
+            if keep:
+                await self._save()
 
     async def _last_rows(
         self, family: HistoryFamily, zone: tzinfo
