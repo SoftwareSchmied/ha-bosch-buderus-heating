@@ -226,7 +226,10 @@ Deletion is also confirmed by reading the holiday list back from PointT.
   days, anything else date and time; without a holiday, date and time on the
   15-minute grid apply (expected, untested). An unreadable option of a mode
   list leaves the other options; a configuration without a circuit or with invalid temperature
-  limits still keeps the calendar read-only. Reload
+  limits still keeps the calendar read-only. If the gateway offers no
+  circuits for its periods, the integration does not fill in modes or
+  circuits the gateway did not report; the periods then stay read-only and
+  can be changed in the app. Reload
   the integration and try again; unsupported systems remain safely read-only.
 - During a short cloud outage the calendar keeps showing the last periods
   within their validity, but offers no changes. A change tried meanwhile is

@@ -279,5 +279,12 @@ also how long the first discovery takes and whether a local change works.
 ## Not included
 
 Writing holiday periods and time programs through the local access, recordings
-and the firmware update list without the cloud, setting the private password,
-the gateway's cloud (XMPP) connection and gateways without a local interface.
+and the firmware update list without the cloud, the gateway's cloud (XMPP)
+connection and gateways without a local interface.
+
+**Setting or changing the gateway's private password.** Set it in the app as
+described in [What it needs](#what-it-needs): the current app asks for it
+while you pair the gateway, or use the old device app (for example MyDevice or
+EasyRemote) with the phone in the same Wi-Fi as the gateway. The password is
+also used by the gateway's cloud connection and by other apps, so a failed
+change could cut that connection; this is not yet confirmed on a real gateway.

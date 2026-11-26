@@ -117,7 +117,10 @@ default pending confirmation in issue #60. See the
 - Energy data is read every 5 minutes instead of every 10 minutes.
 - Static values are read during discovery only and not again after 24 hours.
 
-Both deviations are accepted for this project.
+Both deviations are accepted for this project. What stays in the Bosch or
+Buderus app, and where the integration deliberately works differently from
+the app, is listed in
+[compatibility](compatibility.md#done-in-the-app-and-deliberate-differences).
 
 ## Status by area
 

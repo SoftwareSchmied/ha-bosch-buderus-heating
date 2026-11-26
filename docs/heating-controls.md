@@ -596,8 +596,10 @@ three hours is not shown. The state is recognised in any upper or lower case
 "no tariff chosen" (attribute `tariff_selected: false`); before 0.9.3 the
 number 5 was taken for this. A refusal, a missing path or a server error
 counts as "not there" and does not affect the rest of the discovery. These
-two paths are never written: choosing a tariff takes several requests and
-also changes the heating circuits.
+two paths are never written: switching the tariff optimisation (SmartGrid) on
+or off and choosing a tariff stay in the EasyRemote or IVT Anywhere app.
+Switching takes several requests, also changes every heating circuit and is
+not yet confirmed on a real system.
 
 **Changes while SmartGrid is on (iCom, since 0.9.3).** While the tariff
 optimisation is switched on, Home Assistant refuses changes to a heating
@@ -606,8 +608,9 @@ reset and switching off with 0) and asks you to switch SmartGrid off in the
 EasyRemote or IVT Anywhere app. The state is read again right before each
 change, in the same request as the other checks of the change; without the
 path, or with a value that is neither on nor off, nothing is locked.
-Temperature levels, the summer/winter switching and hot water stay free. Not
-yet confirmed on a real system with TBSO switched on.
+Temperature levels, the summer/winter switching and hot water stay free. This
+is deliberately stricter than the app, which locks these changes only during
+optimised hours. Not yet confirmed on a real system with TBSO switched on.
 
 **Optimised hours (iCom heat pump, since 0.9.3).** On an iCom heat pump whose
 tariff optimisation is on with a tariff chosen, the integration asks the
@@ -1080,8 +1083,9 @@ program name** changes it (disabled by default, category configuration).
 The name is read again before the single write and compared with the one
 shown; the read-back compares the decoded name. Too long names and
 characters the coding cannot hold are refused; an empty name is not sent.
-iCom gateways get no name control. Expected,
-untested on a real installation.
+Program names (A/B) can be changed on K30/K40 gateways only. On an iCom
+gateway the program names are not offered for changing, like in the HomeCom
+Easy and MyBuderus apps. Expected, untested on a real installation.
 
 Since 0.9.3-beta.7, on K30/K40 gateways that report a circuit name
 (`/heatingCircuits/{hc}/name`, `/dhwCircuits/{dhw}/name`) as writable with
@@ -1629,8 +1633,10 @@ Nummer 0 ist die Werkseinstellung und bedeutet „kein Tarif gewählt“ (Attrib
 `tariff_selected: false`); vor 0.9.3 galt dafür die Nummer 5. Eine Ablehnung,
 ein fehlender Pfad oder ein Serverfehler gilt als „nicht vorhanden“ und
 beeinflusst die übrige Erkennung nicht. Diese beiden Pfade werden nie
-geschrieben: Die Wahl eines Tarifs braucht mehrere Anfragen und ändert dabei
-auch die Heizkreise.
+geschrieben: Das Ein- und Ausschalten der Tarifoptimierung (SmartGrid) und die
+Wahl eines Tarifs bleiben in der App EasyRemote bzw. IVT Anywhere. Das
+Umschalten braucht mehrere Anfragen, ändert auch jeden Heizkreis und ist an
+keiner echten Anlage bestätigt.
 
 **Änderungen bei eingeschaltetem SmartGrid (iCom, seit 0.9.3).** Solange die
 Tarifoptimierung eingeschaltet ist, lehnt Home Assistant Änderungen an
@@ -1640,8 +1646,9 @@ SmartGrid in der App EasyRemote bzw. IVT Anywhere auszuschalten. Der Zustand
 wird unmittelbar vor jeder Änderung neu gelesen, in derselben Anfrage wie die
 übrigen Prüfungen der Änderung; ohne den Pfad oder mit einem Wert, der weder
 an noch aus ist, wird nichts gesperrt. Temperaturniveaus, die
-Sommer-/Winter-Umschaltung und Warmwasser bleiben frei. An einer echten
-Anlage mit eingeschaltetem TBSO noch nicht bestätigt.
+Sommer-/Winter-Umschaltung und Warmwasser bleiben frei. Das ist bewusst
+strenger als die App, die diese Änderungen nur in optimierten Stunden sperrt.
+An einer echten Anlage mit eingeschaltetem TBSO noch nicht bestätigt.
 
 **Optimierte Stunden (iCom-Wärmepumpe, seit 0.9.3).** Auf einer
 iCom-Wärmepumpe mit eingeschalteter Tarifoptimierung und gewähltem Tarif fragt
@@ -2119,8 +2126,10 @@ Namen als schreibbar mit vollständiger Kodierung, ändert ihn die
 Text-Entität **Name des Zeitprogramms** (standardmäßig deaktiviert). Der Name
 wird vor dem einzigen Schreiben frisch gelesen und verglichen; zurückgelesen
 wird der dekodierte Name. Zu lange Namen und Zeichen, die die Kodierung nicht
-fasst, werden abgelehnt; ein leerer Name wird nicht gesendet. iCom-Gateways
-erhalten keine Namenssteuerung. Erwartet, ungetestet an einer echten Anlage.
+fasst, werden abgelehnt; ein leerer Name wird nicht gesendet. Programmnamen
+(A/B) lassen sich nur an K30/K40-Gateways ändern. An einem iCom-Gateway werden
+sie nicht zum Ändern angeboten, wie auch in HomeCom Easy und MyBuderus.
+Erwartet, ungetestet an einer echten Anlage.
 
 Seit 0.9.3-beta.7 ändert an K30/K40-Gateways, die einen Kreisnamen
 (`/heatingCircuits/{hc}/name`, `/dhwCircuits/{dhw}/name`) als schreibbar mit

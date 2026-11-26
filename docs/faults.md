@@ -95,7 +95,12 @@ Each entry also names its display level as `display_level`: `user` (8),
 value). The display level is information only and never hides a
 notification. The diagnostics count the history entries under `history` and
 the current notifications below the user's level under
-`below_user_display_level`, on every gateway.
+`below_user_display_level`, on every gateway. Unlike the HomeCom Easy and
+MyBuderus apps, which only show notifications meant for the user (display
+level 8), the integration lists every notification and marks its display
+level. Except on room controllers (see
+[below](#display-levels-on-room-controllers)), a notification at another level
+still counts as a problem: the real fault 6249 of a K40 came with level 4.
 
 ### Summary alarm of an iCom system on a CAN bus
 

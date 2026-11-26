@@ -100,9 +100,10 @@ The controller marks each setting as used and available:
 - **Not available** (whether used or not): the setting gets no control; an
   existing entity becomes unavailable.
 - **Available but not used:** the control stays visible with its value, but
-  a change is refused before anything is sent, with a message that names
-  the setting (away mode, open window detection, hot water, a radio device
-  or another setting). An example is the open window detection of a zone
+  a change is refused before anything is sent, like in the EasyControl and
+  MyMode apps, which lock such a setting. A message names the setting (away
+  mode, open window detection, hot water, a radio device or another
+  setting). An example is the open window detection of a zone
   that the controller does not use at the moment.
 - The settings of the **heating circuit** do not depend on "used": a setting
   that is not used stays changeable, and one that is used but unavailable
@@ -394,6 +395,11 @@ is expected, untested.*
   shows it as well. The sensor appears once the controller has reported such
   a state. It locks no mode. *Expected, untested.*
 
+Each hot water entity follows the used and available flags of its own value.
+Unlike the EasyControl and MyMode apps, the reported hot water system does not
+hide the other hot water entities; no controller is known yet that reports
+hot water values without having hot water.
+
 ## Heating circuit
 
 *Expected, untested.*
@@ -443,7 +449,9 @@ is expected, untested.*
   controller with cooling that lists the leaf as writable. A controller that
   does not list it is never asked for it.
 - Installer settings (heating system type, room control type) are never
-  written.
+  written. Changing the heating system type resets the heating curve
+  settings to their defaults, as the EasyControl and MyMode apps warn; change
+  it there.
 - The heat-up speed is switched off by the manufacturer and is never
   written; it is at most a disabled reading.
 - A setting that the controller reports but that gets no control, for
@@ -463,8 +471,12 @@ on a TC100.2; everything else is expected, untested.*
 - Sensors for the display code, the cause code, the system pressure (only
   with the unit bar) and its status, and the indoor humidity. The
   maintenance request text, the controller's air, chip and board
-  temperatures and the firmware update state are disabled by default.
-- **Module versions** (since 0.9.3): the firmware version and build of the
+  temperatures and the firmware update state are disabled by default. The
+  indoor humidity is shown as a value in %. A comfort rating (too dry,
+  comfortable, too humid) like in the EasyControl and MyMode apps is not
+  offered; the humidity and the room temperature are both available for your
+  own templates.
+- **Module versions** (since 0.9.3-beta.7): the firmware version and build of the
   Wi-Fi module and the operating system and application version of the
   HomematicIP module, as diagnostic sensors disabled by default; read once,
   also when the controller does not list them. The network name, addresses
@@ -577,6 +589,8 @@ and hot water and the daily mean outdoor temperature.
   value your controller or app shows for the same day.
 - Choose the statistics yourself in the **Energy** dashboard; nothing is
   added there automatically.
+- The EcoDesign export of the EasyControl and MyMode apps is not offered;
+  the energy history is already in the Home Assistant statistics.
 - Only completed days are imported. A first import reads every day the
   controller keeps, page by page from its oldest day, with the same limit
   of eight requests per run; a long history can take more than a day.
@@ -743,8 +757,9 @@ and their battery and valve state look right.*
   configuration entity disabled by default. Other device types are never
   asked for it; the diagnostics count the device types and the form of the
   leaf, without identifiers.
-- **Never written:** the whisper mode. Adding, removing and pairing radio
-  devices stays on the controller.
+- **Never written:** the whisper mode. Radio devices are paired and removed
+  on the controller or in the EasyControl or MyMode app: pairing needs the
+  device's radio key, which the integration never reads.
 
 The device settings are read every 15 minutes.
 
@@ -930,8 +945,13 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   ein Hybridsystem hier wie ein Kessel); eine leere Liste lässt die
   Betriebsart nur lesbar. Extra-Warmwasser schaltet nicht mit der Dauer 0
   ein. Meldet der Regler für die Warmwassertemperatur keine Schrittweite,
-  gilt seit 0.9.3 0,5 °C ab dem Minimum (erwartet, ungetestet); über 60 °C
-  folgt einer bestätigten Änderung ein Hinweis zur Verbrühungsgefahr.
+  gilt seit 0.9.3-beta.7 0,5 °C ab dem Minimum (erwartet, ungetestet); über
+  60 °C folgt einer bestätigten Änderung ein Hinweis zur Verbrühungsgefahr.
+  Jede Warmwasser-Entität folgt den Kennzeichen „genutzt“ und „verfügbar“
+  ihres eigenen Werts. Anders als in EasyControl und MyMode blendet das
+  gemeldete Warmwassersystem die übrigen Warmwasser-Entitäten nicht aus; ein
+  Regler, der Warmwasserwerte meldet, ohne Warmwasser zu haben, ist nicht
+  bekannt.
 - **Heizkreis:** Sommer-/Winterumschaltung und Nachtabsenkung mit ihren
   Schwellen (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
   zwei angebotenen Betriebsarten und wenn die aktuelle darunter ist) und
@@ -957,7 +977,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   `weather` oder `room`; **sie ändert, wie der Heizkreis geregelt
   wird**) und Schalter **Feuchte-Synchronisation Kühlung** (`true`/`false`,
   standardmäßig deaktiviert, nur wenn der Regler den Wert listet). Heizsystem-
-  und Raumregelungsart werden nie geschrieben.
+  und Raumregelungsart werden nie geschrieben: Eine geänderte Heizsystemart
+  setzt die Einstellungen der Heizkurve auf ihre Vorgaben zurück, worauf
+  EasyControl und MyMode hinweisen; ändere sie dort.
 - **System:** Anzeige- und Ursachencode, Anlagendruck, Raumluftfeuchte,
   verriegelnde Störung (bis zum manuellen Reset), blockierende Störung,
   Wartung fällig, Nachfüllen erforderlich (seit 0.9.3-beta.7 je Discovery
@@ -975,8 +997,11 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Zeitzone gilt als Ortszeit in der Zeitzone von Home Assistant; Meldungen
   für Fachleute oder
   Installateure (Anzeigeebene 0, 2 oder 4) nur unter „Aktive Meldungen“,
-  siehe [Störungen](faults.md#display-levels-on-room-controllers).
-- **Modulversionen** (seit 0.9.3): Firmwareversion und Build des WLAN-Moduls
+  siehe [Störungen](faults.md#display-levels-on-room-controllers). Die
+  Raumluftfeuchte erscheint als Wert in %; eine Komfortbewertung (zu trocken,
+  behaglich, zu feucht) wie in EasyControl und MyMode gibt es nicht, Feuchte
+  und Raumtemperatur stehen für eigene Vorlagen bereit.
+- **Modulversionen** (seit 0.9.3-beta.7): Firmwareversion und Build des WLAN-Moduls
   sowie Betriebssystem- und Anwendungsversion des HomematicIP-Moduls als
   standardmäßig deaktivierte Diagnosesensoren; einmal gelesen, auch wenn der
   Regler sie nicht listet. Netzwerkname, Adressen und MAC-Adresse bleiben
@@ -1037,8 +1062,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   selbst, Löschen unter **Entwicklerwerkzeuge → Statistiken**; alle drei
   Stunden höchstens acht Anfragen (Stundenwerte und erneutes Lesen
   eingeschlossen). Ob das Energie-Dashboard eine externe Kostenstatistik
-  als Kosten auswählen lässt, hängt von Home Assistant ab. Alles erwartet,
-  an keiner echten Anlage getestet.
+  als Kosten auswählen lässt, hängt von Home Assistant ab. Den
+  EcoDesign-Export von EasyControl und MyMode gibt es nicht; die
+  Energiehistorie steht bereits in den Statistiken von Home Assistant. Alles
+  erwartet, an keiner echten Anlage getestet.
 - **Energie-Einstellungen:** Strom letzte 24 h und Strom Tagesmittel 30 Tage
   (welches Gerät gemessen wird, ist offen), Korrekturfaktor Kesselwerte
   (Diagnose), Anzeigeeinheit Gas, Gasart, Währung (dekodiert angezeigt),
@@ -1057,7 +1084,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Wert (das Ventil fährt seinen ganzen Weg; das Ergebnis aus dem
   Ventilstatus binnen einer Minute steht im Attribut `calibration_result`)
   und Schalter **Repeater-Funktion** für Zwischenstecker-Repeater. Der
-  Flüstermodus wird nie geschrieben.
+  Flüstermodus wird nie geschrieben. Funkgeräte werden am Regler oder in der
+  App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht den
+  Funkschlüssel des Geräts, den die Integration nie liest.
 
 Vor jeder Änderung einer Raumregler-Einstellung lese ich den Wert, seine
 Grenzen und seine Kennzeichen frisch vom Regler; schlägt das fehl, wird
@@ -1070,7 +1099,7 @@ Eine Einstellung, die der Regler als **nicht verfügbar** meldet, bekommt
 keine Steuerung (eine bestehende Entität wird nicht verfügbar). Eine
 **verfügbare, aber nicht genutzte** Einstellung bleibt mit ihrem Wert
 sichtbar; eine Änderung wird ohne Senden mit einer eigenen Meldung
-abgelehnt. Die Heizkreis-Einstellungen hängen nicht an „genutzt“; eine
+abgelehnt, wie in EasyControl und MyMode, die eine solche Einstellung sperren. Die Heizkreis-Einstellungen hängen nicht an „genutzt“; eine
 genutzte, aber nicht verfügbare bleibt sichtbar und gesperrt. Ausnahmen sind
 der Saisonbetrieb und die Sollwertoptimierung: Sie folgen den beiden Regeln
 davor. Messwerte

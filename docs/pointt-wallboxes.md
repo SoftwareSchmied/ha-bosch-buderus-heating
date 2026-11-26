@@ -125,6 +125,10 @@ A reported range or step of a value (`minValue`, `maxValue`, `stepSize`)
 narrows the ranges above; a value outside or between the steps is refused,
 never rounded.
 
+The integration writes the electricity price without a currency. Set the
+currency once in the HomeCom Easy or MyBuderus app; otherwise the app shows
+the costs without a currency sign. Charging and billing are not affected.
+
 Additional readings: **External meter** (disconnected, connected, error;
 enabled), **Limited by** (the reported limiting source; enabled), **Energy
 manager** (enabled), **Grid-friendly charging configured** and **active**,
@@ -410,6 +414,10 @@ sind **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wird.
 Meldet ein Wert eigene Grenzen oder Schritte (`minValue`, `maxValue`,
 `stepSize`), engen sie die Bereiche oben ein; Werte außerhalb oder zwischen
 den Schritten werden abgelehnt, nie gerundet.
+
+Die Integration schreibt den Strompreis ohne Währung. Lege die Währung einmal
+in der App HomeCom Easy oder MyBuderus fest; sonst zeigt die App die Kosten
+ohne Währungszeichen. Laden und Abrechnung betrifft das nicht.
 
 Zusätzliche Anzeigen: **Externer Zähler** (nicht verbunden, verbunden,
 Fehler; aktiv), **Begrenzt durch** (die gemeldete Begrenzungsquelle; aktiv),

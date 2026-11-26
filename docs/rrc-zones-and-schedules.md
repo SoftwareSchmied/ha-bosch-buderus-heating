@@ -14,6 +14,9 @@ I obtain IDs from reported references or the `value` array of a validated
 `zoneArray` at `/zones/list`. Only then do I probe `/programs` and
 `/programs/list`. Program IDs come from references or the reported
 `programArray`. I do not scan a range of guessed device or program IDs.
+Rooms are created, renamed and deleted in the EasyControl or MyMode app or on
+the controller; new rooms appear after the next discovery, for example after
+a reload of the integration.
 
 Known zone fields and the weekly resource of each reported program are
 probed even if its directory returns 403, 404 or 406. Discovery retains
@@ -192,7 +195,9 @@ read back. A changed, validly readable week confirms the reset; when the week
 stays as it was, the dialog says that it probably already was the default
 program. Changes not saved yet are discarded.
 Only program 1 is changed; unknown levels or fields keep the
-program read-only. The program applies while the hot water follows its own
+program read-only. A hot water week derived from the heating week, as the
+EasyControl and MyMode apps offer, is not provided; edit the hot water week
+directly. The program applies while the hot water follows its own
 program; this mode is not changed here.
 
 Adding and deleting heating points and changing the hot water program are
@@ -281,8 +286,10 @@ type.
 
 An entity exists only for a value the device reports. The list is read
 hourly. A temporary failure keeps the last state within its validity; a
-list that is no longer answered makes the devices unavailable. Adding,
-removing and pairing devices stays on the controller. The valve readings,
+list that is no longer answered makes the devices unavailable. Radio devices
+are paired and removed on the controller or in the EasyControl or MyMode app:
+pairing needs the device's radio key, which the integration never reads. The
+valve readings,
 the valve problem sensor and the device settings (child lock, temperature
 offset, open window sensitivity) are described in
 [room controllers](room-controllers.md#radio-devices); they are expected,
@@ -344,7 +351,9 @@ Listen. Erst ein erkannter RRC-Bedarf erlaubt die Programmsuche. Die Grenzen
 von 30 Pfaden pro Batch, 512 Pfaden und acht Ebenen bleiben erhalten.
 Fehlerhafte Verzeichnisse verhindern die bekannten Abfragen ihrer gemeldeten
 Zone nicht. Wochenprogramme werden regulär abgefragt; einzelne Tage lese ich
-erst beim Bearbeiten zusätzlich.
+erst beim Bearbeiten zusätzlich. Räume werden in der App EasyControl oder
+MyMode oder am Regler angelegt, umbenannt und gelöscht; neue Räume erscheinen
+nach der nächsten Erkennung, zum Beispiel nach dem Neuladen der Integration.
 
 Raumtemperatur, aktiver Sollwert, manueller Sollwert und vorübergehender
 Sollwert sind getrennte Anzeigen. Ich erhalte die gemeldete Genauigkeit und
@@ -459,7 +468,9 @@ unter dem Raumregler, benannt nach seinem Typ und seiner Listennummer, etwa
 beide sind Diagnosewerte. Ventilwerte, Ventilproblem und die Einstellungen
 der Funkgeräte (Kindersicherung, Temperatur-Offset, Empfindlichkeit der
 Fenster-offen-Erkennung) beschreibt [Raumregler](room-controllers.md#deutsch);
-sie sind erwartet, ungetestet.
+sie sind erwartet, ungetestet. Funkgeräte werden am Regler oder in der App
+EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht den
+Funkschlüssel des Geräts, den die Integration nie liest.
 
 Für diese Raumregler gibt es keinen lokalen Zugang. Ein Regler mit älterer
 Firmware erscheint erst nach dem Firmware-Update und der Einrichtung in der
