@@ -1885,6 +1885,9 @@
     "bacon_command_failed": {
       "message": "The change could not be confirmed by the device. I have not sent it again. Check the reported state before trying again."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "The air conditioner reports this function as not changeable right now, for example while it is switched off or during the first minute after switching on. I have not sent the change."
+    },
     "bacon_separate_settings": {
       "message": "Please change temperature and operation mode separately so each change can be confirmed."
     },
@@ -3081,6 +3084,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Ambient light in silent mode"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Advanced ionizer"
+      },
+      "bacon_rac_sleep": {
+        "name": "Sleep"
+      },
+      "bacon_rac_setback": {
+        "name": "8° heating"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Wind avoid me"
+      },
+      "bacon_rac_display": {
+        "name": "Display"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Child lock"
       },
       "bacon_dry_child_lock": {
         "name": "Child lock"

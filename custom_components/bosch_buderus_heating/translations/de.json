@@ -1885,6 +1885,9 @@
     "bacon_command_failed": {
       "message": "Das Gerät hat die Änderung nicht bestätigt. Ich habe sie nicht erneut gesendet. Prüfe den gemeldeten Zustand, bevor du es erneut versuchst."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "Das Klimagerät meldet diese Funktion gerade als nicht änderbar, zum Beispiel im ausgeschalteten Zustand oder in der ersten Minute nach dem Einschalten. Ich habe die Änderung nicht gesendet."
+    },
     "bacon_separate_settings": {
       "message": "Bitte ändere Temperatur und Betriebsart einzeln, damit jede Änderung bestätigt werden kann."
     },
@@ -3081,6 +3084,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Ambientebeleuchtung im Ruhemodus"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Ionisator"
+      },
+      "bacon_rac_sleep": {
+        "name": "Schlafmodus"
+      },
+      "bacon_rac_setback": {
+        "name": "8° Heizen"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Luftstrom weg von mir"
+      },
+      "bacon_rac_display": {
+        "name": "Display"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Kindersicherung"
       },
       "bacon_dry_child_lock": {
         "name": "Kindersicherung"
