@@ -334,6 +334,54 @@ async def test_a_timeout_in_the_series_ends_it_and_restores(hass, path, expected
     assert shown(numbers) == (21.0, 23.0, 19.0)
 
 
+@pytest.mark.parametrize(
+    ("setpoint", "value", "path", "expected", "shown_after"),
+    [
+        (
+            Setpoint.LOW,
+            23.0,
+            LOW_DELTA_PATH,
+            [("lowPriceDelta", 2.0)],
+            (21.0, 23.0, 20.0),
+        ),
+        (
+            Setpoint.MID,
+            22.0,
+            HIGH_DELTA_PATH,
+            [
+                ("midPriceSetpoint", 22.0),
+                ("lowPriceDelta", 1.0),
+                ("highPriceDelta", 3.0),
+            ],
+            (22.0, 23.0, 19.0),
+        ),
+    ],
+)
+async def test_a_timeout_on_the_last_request_confirmed_by_the_reading_is_kept(
+    hass, setpoint, value, path, expected, shown_after
+):
+    """No answer in time to the last request, but all three values read back
+    as asked: the change stands, nothing is restored."""
+    if setpoint is Setpoint.LOW:
+        gateway, _, numbers = plant(hass, mid=21.0, low=1.0, high=1.0)
+    else:
+        gateway, _, numbers = plant(hass)
+    gateway.fail_next_write(TIMEOUT, applied=True, path=path)
+    await numbers[setpoint].async_set_native_value(value)
+    assert puts(gateway) == expected
+    assert shown(numbers) == shown_after
+
+
+async def test_a_timeout_on_the_last_request_not_taken_restores(hass):
+    """No answer in time to the last request and the gateway did not take
+    it: the values from before come back."""
+    gateway, _, numbers = plant(hass)
+    gateway.fail_next_write(TIMEOUT, applied=False, path=HIGH_DELTA_PATH)
+    with pytest.raises(HomeAssistantError):
+        await numbers[Setpoint.MID].async_set_native_value(22.0)
+    assert shown(numbers) == (21.0, 23.0, 19.0)
+
+
 async def test_a_timeout_the_gateway_did_not_take_changes_nothing(hass):
     gateway, _, numbers = plant(hass)
     gateway.fail_next_write(TIMEOUT, applied=False, path=MID_PATH)
