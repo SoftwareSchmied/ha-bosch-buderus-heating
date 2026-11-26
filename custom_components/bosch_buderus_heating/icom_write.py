@@ -153,7 +153,12 @@ class IcomWriteClient:
             await client.write(path, value)
         except IcomError as error:
             converted = _error(path, error)
-            if error.status is not None and 400 <= error.status < 500:
+            if (
+                error.status is not None
+                and 400 <= error.status < 500
+                # P16b.2: an overload answer (429) is no refusal.
+                and error.problem is not IcomProblem.BUSY
+            ):
                 self.stats.refused += 1
             else:
                 key = error.problem.value

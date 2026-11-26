@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest nur: keine Bedienung und keine Einstellungen. Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten (Beta).",
+        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest nur: keine Bedienung und keine Einstellungen. Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten (Beta) und, wenn du es einschaltest, über seinen lokalen Zugang bedienen.",
         "menu_options": {
           "cloud": "Cloud-Zugang",
           "cloud_local": "Cloud und lokaler Zugang (empfohlen)",
@@ -158,18 +158,20 @@
       },
       "p16_icom_local": {
         "title": "iCom-Gateway ohne Cloud-Konto (Beta)",
-        "description": "Beta: erwartet, an keinem echten Gateway getestet. Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage wird aus ihren lokalen Lesungen angezeigt und lässt sich in dieser Version nicht aus Home Assistant steuern. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
+        "description": "Beta: erwartet, an keinem echten Gateway getestet. Home Assistant liest das Gateway nur über dein Heimnetz; es wird kein Cloud-Konto verwendet. Die Anlage bekommt dieselben Geräte und Entitäten wie mit einem Cloud-Zugang; Aufzeichnungen, die Liste der Firmware-Updates und die optimierten Tarifstunden brauchen die Cloud. Bedienelemente gibt es nur, wenn du die lokale Bedienung einschaltest. Gib die Adresse des Gateways, seine Gateway-ID und beide Passwörter ein. Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-ID",
           "gateway_password": "Gateway-Passwort",
-          "private_password": "Privates Passwort"
+          "private_password": "Privates Passwort",
+          "p16b_local_control": "Über den lokalen Zugang bedienen (Beta)"
         },
         "data_description": {
           "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert.",
           "gateway_id": "Die Gateway-ID vom Aufkleber am Gateway (zum Beispiel als Login oder ID angegeben). Leerzeichen und Bindestriche zählen nicht.",
           "gateway_password": "Das Gateway-Passwort vom Aufkleber auf dem Gerät; Bindestriche und Leerzeichen werden ignoriert.",
-          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App."
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App.",
+          "p16b_local_control": "Aus: Die Anlage wird nur angezeigt. Ein: Ihre Einstellungen lassen sich ändern. Jede Änderung wird gegen eine frische Lesung des Gateways geprüft, einmal über dein Heimnetz gesendet und erst als erledigt gemeldet, wenn das Gateway den neuen Wert zeigt. Urlaubszeiten, Zeitprogramme und die eigenen Einstellungen des Gateways werden nicht geschrieben. Erwartet, an keinem echten Gateway getestet. Du kannst das später unter Lokales Schreiben (Beta) des Zugangs ändern."
         }
       }
     },
@@ -850,7 +852,7 @@
       },
       "p16_icom_write": {
         "title": "Lokales Schreiben (Beta)",
-        "description": "Beta: erwartet, an keinem echten Gateway getestet. Ist es eingeschaltet, wird eine Änderung gegen eine frische Lesung des Gateways geprüft, einmal über dein Heimnetz gesendet und erst als erledigt gemeldet, wenn das Gateway den neuen Wert zeigt. Urlaubszeiten, Zeitprogramme und die eigenen Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden so nie geschrieben; Urlaubszeiten und Zeitprogramme gehen weiter über die Cloud. Das Gateway ist langsam und kann nach vielen Anfragen hängen; schalte es wieder aus, wenn es nicht mehr antwortet.",
+        "description": "Beta: erwartet, an keinem echten Gateway getestet. Ist es eingeschaltet, wird eine Änderung gegen eine frische Lesung des Gateways geprüft, einmal über dein Heimnetz gesendet und erst als erledigt gemeldet, wenn das Gateway den neuen Wert zeigt. Urlaubszeiten, Zeitprogramme und die eigenen Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden so nie geschrieben; mit einem Cloud-Zugang gehen Urlaubszeiten und Zeitprogramme weiter über die Cloud. Bei einer Anlage ohne Cloud-Zugang schreiben beide Einstellungen außer Aus lokal und ergänzen die Bedienelemente der Anlage. Das Gateway ist langsam und kann nach vielen Anfragen hängen; schalte es wieder aus, wenn es nicht mehr antwortet.",
         "data": {
           "mode": "Über den lokalen Zugang schreiben"
         },

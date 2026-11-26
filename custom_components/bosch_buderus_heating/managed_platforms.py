@@ -220,6 +220,8 @@ class _Platform:
         for target_id, view in runtime.target_views().items():
             if not isinstance(view, BoschBuderusDataUpdateCoordinator) or (
                 self.name not in _READ_ONLY_PLATFORMS
+                # P16b.2: an iCom system with local control offers controls.
+                and getattr(view, "offers_controls", False) is not True
             ):
                 continue
 
