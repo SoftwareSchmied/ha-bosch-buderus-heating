@@ -27,6 +27,7 @@ from .pointt import (
     AuthTokens,
     Brand,
     OAuthClient,
+    OAuthCodeWithoutAddress,
     OAuthFlow,
     OAuthFlowExpired,
     OAuthRedirectError,
@@ -35,6 +36,7 @@ from .pointt import (
     RateLimited,
     RequestTimeout,
     ServiceUnavailable,
+    redirect_candidates,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -311,7 +313,8 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             return self._show_auth_form()
         self._auth_link_open = False
         step = REDIRECT_SUBMITTED
-        if is_sign_in_page(user_input.get(CONF_REDIRECT_URL)):
+        pasted = user_input.get(CONF_REDIRECT_URL)
+        if is_sign_in_page(pasted) and not redirect_candidates(brand, str(pasted)):
             # The page of the sign-in service, not the app address: nothing
             # is consumed, the link stays valid (#127).
             self._auth_note(step, "singlekey_page")
@@ -326,6 +329,11 @@ class CloudAuthorizationFlow(ConfigEntryBaseFlow):
             except AuthorizationCodeConsumed:
                 self._auth_note(step, "auth_restart")
                 return self._restart_authorization(error="auth_restart")
+            except OAuthCodeWithoutAddress:
+                # Only the code: the state of this attempt is missing (P21.1).
+                self._auth_note(step, "code_without_address")
+                self._auth_link_open = True  # the link stays valid
+                return self._show_auth_form(error="code_without_address")
             except OAuthStateMismatch:
                 self._auth_note(step, "state_mismatch")
                 self._auth_link_open = True  # the link stays valid

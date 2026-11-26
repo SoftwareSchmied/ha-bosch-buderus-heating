@@ -74,6 +74,10 @@ class OAuthRedirectError(AuthenticationError):
     """The OAuth redirect was invalid or contained an authorization error."""
 
 
+class OAuthCodeWithoutAddress(OAuthRedirectError):
+    """Only the code was pasted, without the app address and its state."""
+
+
 class OAuthFlowExpired(OAuthRedirectError):
     """The authorization attempt expired before its redirect was accepted."""
 

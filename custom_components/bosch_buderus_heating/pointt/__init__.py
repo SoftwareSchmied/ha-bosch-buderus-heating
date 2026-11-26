@@ -8,6 +8,7 @@ from .auth import (
     build_authorization_url,
     create_pkce_context,
     parse_redirect_url,
+    redirect_candidates,
 )
 from .client import AccessTokenProvider, PointTClient
 from .exceptions import (
@@ -16,6 +17,7 @@ from .exceptions import (
     AuthorizationCodeConsumed,
     InvalidBatchEnvelope,
     InvalidPayload,
+    OAuthCodeWithoutAddress,
     OAuthFlowExpired,
     OAuthRedirectError,
     OAuthStateMismatch,
@@ -83,6 +85,7 @@ __all__ = [
     "InvalidBatchEnvelope",
     "InvalidPayload",
     "OAuthClient",
+    "OAuthCodeWithoutAddress",
     "OAuthFlow",
     "OAuthFlowExpired",
     "OAuthRedirectError",
@@ -128,5 +131,6 @@ __all__ = [
     "build_authorization_url",
     "create_pkce_context",
     "parse_redirect_url",
+    "redirect_candidates",
     "refusal_from",
 ]

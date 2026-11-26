@@ -28,6 +28,7 @@ from .exceptions import (
     AuthenticationError,
     AuthorizationCodeConsumed,
     InvalidPayload,
+    OAuthCodeWithoutAddress,
     OAuthFlowExpired,
     OAuthRedirectError,
     OAuthStateMismatch,
@@ -118,8 +119,63 @@ def _redirect_parameters(brand: Brand, redirect_url: str) -> dict[str, list[str]
     return parse_qs(parsed.query or parsed.fragment, keep_blank_values=True)
 
 
-def parse_redirect_url(brand: Brand, redirect_url: str, *, expected_state: str) -> str:
-    """Validate a full application redirect URL and return its code."""
+# What ends an app address inside a pasted console line: blanks, the quotes
+# Chrome, Edge and Firefox put around it, and angle brackets.
+_QUOTES = (
+    "'\"\x60"
+    "\N{LEFT SINGLE QUOTATION MARK}\N{RIGHT SINGLE QUOTATION MARK}"
+    "\N{SINGLE LOW-9 QUOTATION MARK}\N{LEFT DOUBLE QUOTATION MARK}"
+    "\N{RIGHT DOUBLE QUOTATION MARK}\N{DOUBLE LOW-9 QUOTATION MARK}"
+    "\N{LEFT-POINTING DOUBLE ANGLE QUOTATION MARK}"
+    "\N{RIGHT-POINTING DOUBLE ANGLE QUOTATION MARK}"
+)
+_ADDRESS_END = re.compile(f"[\\s<>{re.escape(_QUOTES)}]")
+# Punctuation that follows an unquoted address in a sentence.
+_SENTENCE_END = ".,;:!?)"
+_LINE_BREAK = re.compile(r"[ \t]*[\r\n]+[ \t]*")
+# A bare authorization code: one token of URL characters, no address.
+_BARE_CODE = re.compile(r"[A-Za-z0-9._~%+=-]{8,}")
+
+
+def redirect_candidates(brand: Brand, text: str) -> list[str]:
+    """Return the app addresses of ``brand`` found in a pasted text.
+
+    The text may be the address alone, the address in quotes or a whole console
+    line such as ``Failed to launch '…' because …``. Line breaks in the pasted
+    text are ignored. Each address is listed once, in the order of the text.
+    """
+    joined = _LINE_BREAK.sub("", text)
+    prefix = re.compile(
+        re.escape(f"{urlparse(brand.redirect_uri).scheme}://"), re.IGNORECASE
+    )
+    found: list[str] = []
+    position = 0
+    while (start := prefix.search(joined, position)) is not None:
+        end = _ADDRESS_END.search(joined, start.end())
+        stop = len(joined) if end is None else end.start()
+        candidate = joined[start.start() : stop].rstrip(_SENTENCE_END)
+        if candidate not in found:
+            found.append(candidate)
+        position = stop
+    return found
+
+
+def is_code_without_address(text: str) -> bool:
+    """Return whether the pasted text is only a code without the app address.
+
+    Without the address the state of the sign-in attempt is missing, and the
+    state check stays mandatory.
+    """
+    value = text.strip().strip(_QUOTES)
+    if "://" in value:
+        return False
+    if _BARE_CODE.fullmatch(value):
+        return True
+    parameters = parse_qs(value.lstrip("?#&"), keep_blank_values=True)
+    return "code" in parameters and "state" not in parameters
+
+
+def _parse_one_redirect(brand: Brand, redirect_url: str, *, expected_state: str) -> str:
     parameters = _redirect_parameters(brand, redirect_url)
     if "error" in parameters:
         raise OAuthRedirectError("Authorization server returned an OAuth error")
@@ -130,6 +186,29 @@ def parse_redirect_url(brand: Brand, redirect_url: str, *, expected_state: str) 
     if not code:
         raise OAuthRedirectError("OAuth redirect did not contain a code")
     return code
+
+
+def parse_redirect_url(brand: Brand, redirect_url: str, *, expected_state: str) -> str:
+    """Validate the application redirect and return its code.
+
+    ``redirect_url`` is the complete app address or a pasted text that holds
+    it, for example the whole console line. The state of the sign-in attempt
+    must match in every case; a code without the address is refused.
+    """
+    candidates = redirect_candidates(brand, redirect_url)
+    if not candidates:
+        if is_code_without_address(redirect_url):
+            raise OAuthCodeWithoutAddress("Only a code was pasted, not the address")
+        candidates = [redirect_url]
+    first_error: AuthenticationError | None = None
+    for candidate in candidates:
+        try:
+            return _parse_one_redirect(brand, candidate, expected_state=expected_state)
+        except AuthenticationError as err:
+            if first_error is None:
+                first_error = err
+    assert first_error is not None
+    raise first_error
 
 
 @dataclass(slots=True)
