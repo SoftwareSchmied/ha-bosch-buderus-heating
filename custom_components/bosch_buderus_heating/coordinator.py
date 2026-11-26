@@ -1720,6 +1720,11 @@ class BoschBuderusDataUpdateCoordinator(
             # the gateway before writing, never silently change a mode.
             for before in expected:
                 current = (self.data or {}).get(before.path)
+                if local is not None and not _snapshot_is_fresh(current):
+                    # P16.2: without a usable cloud a guard is checked as it
+                    # is shown (its local or last valid reading); it is read
+                    # live on the gateway below in any case.
+                    current = self.display_snapshot(before.path)
                 if (
                     not _snapshot_is_fresh(current)
                     or current is None
