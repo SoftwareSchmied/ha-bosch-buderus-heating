@@ -251,7 +251,7 @@ monitoring instead of the paths of a K30 or K40 heat pump:
 They are read from the cloud for an iCom gateway whose plant kind is
 `heat_pump` (the heat source type `hs1/type` reports a heat pump, see
 [system components](system-components.md)); of the three boiler paths only
-the consumed energy is then asked. Since 0.9.3 they are read as well for
+the consumed energy is then asked. Since 0.9.3-beta.7 they are read as well for
 an iCom hybrid system whose heat pump is reported (a heat pump type at one
 heat source and a boiler type at another): the plant kind stays `hybrid`,
 and its boiler series are read as on any boiler. A hybrid system known only
@@ -543,6 +543,14 @@ a run reports
   days).
 - The days of the periods follow the plant. When the time zone of Home
   Assistant differs from the plant's, the attributes show the plant's days.
+  Which day is current is decided by Home Assistant's clock in Home
+  Assistant's time zone, not by the gateway's clock: Home Assistant keeps its
+  statistics in one time zone, and a gateway clock that runs wrong would
+  otherwise move values into the statistics of another day. If Home Assistant
+  uses another time zone than the plant, or the gateway's clock runs wrong,
+  hours around midnight can land on the day before or after; the disabled
+  sensor **Gateway clock deviation (calculated)** shows how far the gateway's
+  clock is off.
 - Tested with constructed answers; not yet confirmed on a real iCom boiler
   or a plant above 60 kW: the samples of the mean of every energy recording
   behind an iCom gateway, the heater counted as 0 and the boiler's bound.

@@ -793,7 +793,10 @@ and a link to the release notes (`release_url`, in the language of Home
 Assistant, else English, else the first link). The integration never fetches
 the release notes and never installs: the entity has no install function, and
 no request confirms an update or changes the gateway's automatic update
-setting. The attributes are `auto_update_enabled` and
+setting. Installing stays in the Bosch or Buderus app: an update interrupts
+the gateway and the heating system for a while, can change what the local
+access offers, and an install action in Home Assistant could be started by an
+automation. The attributes are `auto_update_enabled` and
 `auto_update_changeable` (the gateway's own automatic update) and
 `update_state`, the state the cloud reports for the update (`waiting`,
 `denied`, `approved`, `none`, `unknown`, or another reported value as it
@@ -1772,7 +1775,8 @@ I add no entity for these; Home Assistant can work them out from the entities ab
   integration of Home Assistant) in the dashboard's grid settings. This
   integration calls no external service for that and has no account or key
   for it. The heat pump's electricity is part of the grid consumption you
-  entered there.
+  entered there. A fixed CO2 factor per heat source is not offered; a CO2
+  signal source in the energy dashboard reflects the actual grid mix.
 
 ### Deutsch: Energie-Dashboard
 
@@ -1841,7 +1845,9 @@ Entitäten oben ableiten.
   (zum Beispiel die Integration *Electricity Maps* von Home Assistant). Diese
   Integration ruft dafür keinen externen Dienst auf und braucht dafür kein
   Konto und keinen Schlüssel. Der Strom der Wärmepumpe ist im dort
-  eingetragenen Netzbezug enthalten.
+  eingetragenen Netzbezug enthalten. Einen festen CO2-Faktor je Wärmeerzeuger
+  gibt es nicht; eine CO2-Signalquelle im Energie-Dashboard bildet den
+  tatsächlichen Strommix ab.
 
 ## Calculated values
 

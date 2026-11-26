@@ -301,7 +301,13 @@ Cloud-Konto auch, wie lange die erste Erkennung dauert und ob eine lokale
 ## Nicht enthalten
 
 Das Schreiben von Urlaubszeiten und Zeitprogrammen über den lokalen Zugang,
-Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, das Setzen des
-privaten Passworts,
-die Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale
-Schnittstelle.
+Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, die
+Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
+
+**Setzen oder Ändern des privaten Gateway-Passworts.** Lege es wie unter
+[Voraussetzungen](#voraussetzungen) beschrieben in der App fest: Die aktuelle
+App fragt beim Koppeln des Gateways danach, oder du nutzt die alte Geräte-App
+(zum Beispiel MyDevice oder EasyRemote) mit dem Handy im selben WLAN wie das
+Gateway. Das Passwort nutzen auch die Cloud-Verbindung des Gateways und andere
+Apps; eine fehlgeschlagene Änderung könnte diese Verbindung trennen. Das ist
+an keinem echten Gateway bestätigt.

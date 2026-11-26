@@ -27,11 +27,12 @@ account, gateway, controller and heating system.
 | Brands | Cloud access: systems registered in the Bosch or Buderus app; IVT, Junkers, Nefit, Worcester and Vulcano systems should work, not confirmed. Local access: K40/K40RF gateways of Bosch, Buderus, IVT, Vulcano and Worcester, confirmed with Buderus and Bosch |
 | Designed for | Systems with an MX300 or MX400 internet module or a K30 RF/K40 RF Connect-Key, reported by PointT as K30/K30RF or K40/K40RF gateways |
 | K21/K21RF gateways (MX210/MX220) | Recognised by their reported device type and shown as their own gateway class in diagnostics; they use the general heating discovery. Expected, untested: diagnostics from such an installation are welcome |
-| Optional when reported | Solar, pool, ventilation, room zones, room devices, PV status, hybrid and tariff resources |
+| Optional when reported | Solar, pool, ventilation, room zones, room devices, PV status (read only; the PV inverter is coupled in the app), hybrid and tariff resources |
 | Room controllers (RRC 2.0) | TC100.2: zone readings and control, programs, temporary setpoint, open window detection, one-day absence, hot water mode, boost, away mode and next switch point confirmed; editing switch points, other absences and hot water settings, heating circuit, fault and maintenance sensors, energy history and radio device settings untested. CT200: untested. Cloud only, no local access. See [room controllers](room-controllers.md) |
 | Electric instantaneous water heaters | Reported with the model code `ewi-dna-hpp`: inlet and outlet temperature, water flow, the temperature table of the uses (hand wash, shower, bath, dish wash), the safety temperature, water and electricity consumption, power, power percentage, starts and operating hours become entities through the general discovery. Read only. Expected, untested on a real installation |
 | Additional device families | Midea/RWH water heaters, Midea Climate Series, seven air purifier families, Dry 4000i/6000i/8000i and wallboxes (controls expected, untested); see [device families](device-support-plan.md) |
 | Optional local access | K40/K40RF gateways with firmware 15.00.01 or newer, read-only over the local network next to the cloud access; only the heating system, not air conditioners, wallboxes or other devices of the account. See [checked systems](#checked-systems) |
+| Local access for iCom gateways (beta) | KM200, KM100, KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module: readings next to the cloud or without a cloud account, local changes only when switched on. Expected to work, not yet tested on a real gateway. See [iCom local access](icom-local-access.md) |
 | Not covered | Matter devices, arbitrary MQTT devices and gateway network administration |
 
 The additional device families use their own adapters and supported Home
@@ -60,6 +61,68 @@ and remains visible in diagnostics and the gateway hardware data.
 > The PointT Cloud API is not a publicly guaranteed API. Cloud-side changes may
 > affect the integration. Keep the original Bosch or Buderus app available for
 > commissioning and service work.
+
+## Done in the app, and deliberate differences
+
+Some functions stay in the Bosch or Buderus app, and in a few places the
+integration deliberately works differently from the app. Each point links to
+its details.
+
+**Stays in the app:**
+
+- **Pairing, passwords and terms of use:** adding a gateway to the account,
+  setting its passwords and accepting the terms of use
+  ([setup](setup.md#requirements)).
+- **Private password of an iCom gateway:** setting or changing it
+  ([iCom local access](icom-local-access.md#not-included)).
+- **Installing a firmware update:** Home Assistant shows an offered update but
+  never installs it ([firmware update](entities.md#firmware-update)).
+- **SmartGrid and tariff choice on iCom gateways:** switching the tariff
+  optimisation on or off and choosing a tariff, in the EasyRemote or IVT
+  Anywhere app ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
+- **Heating system type of a room controller:** changing it resets the
+  heating curve settings ([heating circuit](room-controllers.md#heating-circuit)).
+- **Rooms and radio devices of a room controller:** creating, renaming and
+  deleting rooms, pairing and removing radio devices
+  ([discovery and readings](rrc-zones-and-schedules.md#discovery-and-readings),
+  [radio devices](rrc-zones-and-schedules.md#radio-devices-read-only)).
+- **PV inverter:** the connection between the gateway and a PV inverter (its
+  address and port) is set up in the HomeCom Easy or MyBuderus app; the
+  integration only reads the PV status values.
+- **EcoDesign export of a room controller**
+  ([energy history](room-controllers.md#energy-history)).
+- **Currency of a wallbox's electricity price**
+  ([wallbox controls](pointt-wallboxes.md#controls-and-additional-readings-092-beta2)).
+
+**Deliberate differences from the app:**
+
+- **Every notification is listed** with its display level, also one below
+  the user's level, and a fault at another level still counts
+  ([current and history entries](faults.md#current-and-history-entries)).
+- **SmartGrid lock on iCom gateways:** while the tariff optimisation is on,
+  a heating circuit's mode and setpoint are not changed at any hour, not only
+  during optimised hours
+  ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
+- **Hot water of a room controller:** each hot water entity follows the flags
+  of its own value; the reported hot water system hides nothing
+  ([hot water](room-controllers.md#hot-water)).
+- **Program names on iCom gateways** are not offered for changing, as in the
+  HomeCom Easy and MyBuderus apps; on K30/K40 gateways they are
+  ([program names](heating-controls.md#program-names)).
+- **Holiday periods without circuits:** the integration does not fill in
+  modes or circuits the gateway did not report
+  ([holiday periods](holiday-periods.md#limitations-and-troubleshooting)).
+- **Current level of a time program:** worked out from Home Assistant's clock
+  in the gateway's time zone, not from the gateway's own clock
+  ([heating circuits](entities.md#heating-circuits)).
+- **Days of the recordings:** which day is current follows Home Assistant's
+  clock and time zone ([recordings](recordings.md#limits)).
+- **No humidity comfort rating** on room controllers
+  ([system, faults and maintenance](room-controllers.md#system-faults-and-maintenance)).
+- **No hot water week derived from the heating week** on room controllers
+  ([hot water week program](rrc-zones-and-schedules.md#hot-water-week-program)).
+- **No fixed CO2 factor per heat source**
+  ([starts per day and CO2](entities.md#starts-per-day-and-co2-with-home-assistants-own-tools)).
 
 ## Specification
 
@@ -192,8 +255,9 @@ Not verifiable there, so covered only by tests:
 The local access covers only the heating and ventilation system of the gateway.
 Air conditioners, wallboxes and other devices of the same account have no local
 access through it. Only the K40 gateway has a documented local interface, and
-the integration uses it for reading only; all other device families are
-connected through the cloud. Depending on the model, the local energy readings
+the integration uses it for reading only; iCom gateways have a local access
+of their own (beta, see [iCom local access](icom-local-access.md)). All other
+device families are connected through the cloud. Depending on the model, the local energy readings
 may not include the consumption parts (compressor, auxiliary heater,
 electricity); these then come only from the cloud, and values calculated from
 them show nothing without it.
@@ -213,7 +277,7 @@ version and a checked device are separate facts; one does not imply the others.
 | Unit of another quantity or no unit | The sensor shows no value. | The reading is invalid; the cloud value is shown. |
 | Declared error marker | No value. | Never supplied. |
 | Changed shape of an important capability | A repair issue names the number of conflicts; everything else keeps working. | — |
-| Writing | Only for controls with a reviewed contract (range, step, allowed values). A missing range, another quantity or text instead of a number removes the write. | Read only. |
+| Writing | Only for controls with a reviewed contract (range, step, allowed values). A missing range, another quantity or text instead of a number removes the write. | Read only on K40 gateways. An iCom gateway writes locally only when local writing is switched on (beta, see [iCom local access](icom-local-access.md#writing-beta-off-by-default)). |
 | Firmware update while running | The firmware versions are read every 15 minutes; a change leads to one discovery after the next working cycle. Rate limits and the protection pause postpone it; a failed attempt is repeated after 5, 15 and 60 minutes and then every six hours, until one day after the first failure. New parts become entities; parts missing afterwards are searched again. | The polling plan is renewed; a K30/K40-class gateway below the minimum firmware 15.00.01 pauses the local access with the cause "firmware update required" (other gateways have no minimum). After updating the gateway, reload the integration to resume it. |
 | Firmware different from the last start | Noted in diagnostics; the start-up discovery checks the capabilities anyway. | — |
 | Parts missing after a start | Searched again on a schedule ([diagnostics](diagnostics.md)). | — |

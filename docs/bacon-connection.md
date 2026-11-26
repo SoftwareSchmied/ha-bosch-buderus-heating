@@ -20,6 +20,8 @@ manager, including serialized refresh and token persistence.
 
 Setup offers gateways and additional devices separately. A Bacon-only account
 can be configured. Only returned, explicitly selected identifiers are used.
+Devices are added to the account in the app; the integration only reads the
+account's device list and never pairs a device.
 Entity identities combine a separate namespace with a hash of account subject
 and device identifier. PointT identities and settings remain unchanged.
 New devices require Reconfigure and explicit selection.
@@ -272,6 +274,8 @@ Ich verwende die vorhandene SingleKey-ID-Anmeldung mit passender Berechtigung
 und dieselbe gesicherte Token-Erneuerung. Gateways und weitere Geräte bleiben
 getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich.
 Nur gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen.
+Geräte werden in der App zum Konto hinzugefügt; die Integration liest nur die
+Geräteliste des Kontos und koppelt nie ein Gerät.
 Bestehende PointT-Entitäten behalten ihre Identität. Weitere Geräte können
 über Neukonfigurieren ausgewählt werden.
 

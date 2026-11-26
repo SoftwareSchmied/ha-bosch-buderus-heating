@@ -30,6 +30,11 @@ still displays it.
 Enter the SingleKey ID password only on the official SingleKey ID website.
 Neither Home Assistant nor this integration asks for that password.
 
+Pairing a gateway, setting its passwords and accepting the terms of use stay
+in the Bosch or Buderus app: they are one-time account steps, and a mistake
+there can lock the access. Once the app is connected, the integration takes
+over.
+
 ## Installation
 
 The integration is in the community catalog. From Home Assistant 2026.11 on,
@@ -591,7 +596,10 @@ Was das Entfernen bewirkt und was nicht:
   [Energie-Dashboard](entities.md#energy-dashboard).
 - **Voraussetzungen.** Home Assistant 2026.5.0 oder neuer und für den
   Cloud-Zugang ein Gateway, das mit dem Konto der Hersteller-App verbunden
-  ist.
+  ist. Ein Gateway koppeln, seine Passwörter festlegen und die
+  Nutzungsbedingungen annehmen bleibt in der Bosch- oder Buderus-App: Das sind
+  einmalige Schritte am Konto, und ein Fehler dabei kann den Zugang sperren.
+  Ist die App verbunden, übernimmt die Integration.
 
 ## Troubleshooting
 
