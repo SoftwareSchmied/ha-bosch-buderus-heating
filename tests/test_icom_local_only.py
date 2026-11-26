@@ -237,10 +237,15 @@ def local_only_runtime(hass, gateway, method="entered"):
     return runtime, binding, target
 
 
+@pytest.mark.parametrize("tree", [True, False])
 async def test_the_view_of_the_system_reads_its_faults_by_the_icom_rules(
-    hass, gateway, monkeypatch
+    hass, gateway, monkeypatch, tree
 ):
-    from custom_components.bosch_buderus_heating import managed_local_plant
+    from custom_components.bosch_buderus_heating import (
+        icom_plant,
+        icom_source,
+        managed_local_plant,
+    )
     from custom_components.bosch_buderus_heating.faults import (
         FaultFamily,
         fault_family,
@@ -249,23 +254,37 @@ async def test_the_view_of_the_system_reads_its_faults_by_the_icom_rules(
         CloudDriverFactory,
     )
 
+    # P16b.1: read in full from the gateway; behind its switch the view of
+    # the paired readings as before.
+    monkeypatch.setattr(icom_source, "LOCAL_PLANT_TREE", tree)
     runtime, _binding, target = local_only_runtime(hass, gateway)
     seen = {}
 
     async def build(host, gateway_id, inventory, **kwargs):
         seen.update(kwargs, gateway_id=gateway_id)
 
+    async def build_tree(hass, entry, runtime, target_id, gateway_id):
+        seen.update(device_type="icom", gateway_id=gateway_id, tree=True)
+
     monkeypatch.setattr(managed_local_plant, "async_build_local_plant", build)
+    monkeypatch.setattr(icom_plant, "async_build_icom_plant", build_tree)
     factory = CloudDriverFactory(hass, runtime.entry, lambda: runtime)
     await factory.target_plant_view(target, "000123")
     assert seen["device_type"] == "icom" and seen["gateway_id"] == "000123"
+    assert seen.get("tree", False) is tree
     from custom_components.bosch_buderus_heating.pointt import Gateway
 
     assert fault_family(Gateway("000123", device_type="icom")) is FaultFamily.ICOM
 
 
+@pytest.mark.parametrize("tree", [True, False])
 @pytest.mark.parametrize("method", ["entered", "uuid"])
-async def test_the_access_reads_without_any_cloud(hass, gateway, fast, method):
+async def test_the_access_reads_without_any_cloud(
+    hass, gateway, fast, method, tree, monkeypatch
+):
+    from custom_components.bosch_buderus_heating import icom_source
+
+    monkeypatch.setattr(icom_source, "LOCAL_PLANT_TREE", tree)
     if method == "entered":
         gateway.value(UUID_PATH, "-1")
     runtime, binding, target = local_only_runtime(hass, gateway, method)
@@ -275,11 +294,16 @@ async def test_the_access_reads_without_any_cloud(hass, gateway, fast, method):
             hass,
             lambda: (
                 runtime.local_state(binding) is not None
-                and bool(runtime.local_state(binding).current_observations)
+                and runtime.local_state(binding).identity_confirmed
+                # P16b.1: the system's view reads everything through the
+                # access, which then reads only the gateway's ID itself.
+                and bool(runtime.local_state(binding).current_observations) is not tree
             ),
         )
         state = runtime.local_state(binding)
         assert state.condition is LocalCondition.READY and state.identity_confirmed
+        if tree:
+            assert gateway.requests == [UUID_PATH]
         # The system is shown from its local readings (R1 view).
         assert runtime.target_view_gateways() == {target: "000123"}
         assert not any(

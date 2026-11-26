@@ -1,0 +1,435 @@
+"""P16b.1: an iCom system without a cloud, read in full from its gateway (beta).
+
+The entry runs through Home Assistant with its real platforms; the gateway is
+simulated (``tests/helpers/icom_gateway.py``: real HTTP and encryption) and
+serves the tree of the golden iCom plant (``tests/fixtures/x40-golden/
+icom_gateway.json``, recorded against a cloud serving the same tree). The
+system gets the cloud's devices and entities with the cloud's unique IDs,
+names and categories; no cloud request is made. Failures are checked over
+real cycles of the coordinator against the simulated gateway.
+"""
+
+import asyncio
+import json
+import re
+from collections import Counter
+from pathlib import Path
+from unittest.mock import AsyncMock, patch
+
+import pytest
+from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
+
+from custom_components.bosch_buderus_heating import icom_plant, icom_source
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.icom_plant import (
+    IcomPlantCoordinator,
+    IcomTreeClient,
+)
+from custom_components.bosch_buderus_heating.icom_setup import (
+    IcomVerification,
+    local_only_configuration,
+)
+from custom_components.bosch_buderus_heating.icom_write import LocalWriteUnavailable
+from custom_components.bosch_buderus_heating.local_state import LocalCondition
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    InvalidPayload,
+    RequestTimeout,
+    ResourceForbidden,
+    ResourceNotFound,
+    ServiceUnavailable,
+)
+from tests.ha_test_helpers import MockConfigEntry
+from tests.test_configuration import OWNER
+from tests.test_icom_source import (
+    GATEWAY_PASSWORD,
+    PRIVATE_PASSWORD,
+    fast,
+    gateway,
+)
+from tests.test_x40_golden import NAMED_EXCEPTIONS
+
+__all__ = ("fast", "gateway")
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "socket_enabled", "fast"
+)
+GOLDEN = Path(__file__).parent / "fixtures/x40-golden/icom_gateway.json"
+GATEWAY_ID = "000123"
+TRANSPORT = (
+    "custom_components.bosch_buderus_heating.pointt.transport."
+    "PointTTransport.request_json_with_sequence"
+)
+ROOM = f"{GATEWAY_ID}:heatingCircuits:hc1:roomtemperature"
+OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
+PRESSURE = "/heatSources/systemPressure"
+# Only the cloud counts its own requests.
+CLOUD_ONLY = re.compile(r"<entry>:request_metrics:.*")
+# Without local control the system offers no controls (P16b.2 adds them).
+CONTROL_PLATFORMS = frozenset(
+    {"climate", "number", "select", "switch", "water_heater", "button", "calendar"}
+)
+
+
+def golden() -> dict:
+    return json.loads(GOLDEN.read_text(encoding="utf-8"))
+
+
+def ours(value: str) -> str:
+    return value.replace("gateway-one", GATEWAY_ID)
+
+
+def cloud_entities() -> dict[str, dict]:
+    """The golden iCom plant's entities, with the gateway ID of this test."""
+    return {ours(item["unique_id"]): item for item in golden()["entities"]}
+
+
+def cloud_additions() -> tuple[re.Pattern[str], ...]:
+    """Entities the cloud gained after the recording (named exceptions)."""
+    return tuple(
+        re.compile(ours(allow.pattern))
+        for row in NAMED_EXCEPTIONS
+        if "icom_gateway" in row.plants
+        for allow in row.allows
+        if allow.kind == "new_entity"
+    )
+
+
+def entry_for(hass, gateway, **options):
+    proof = IcomVerification(
+        "",
+        GATEWAY_ID,
+        GATEWAY_ID,
+        "127.0.0.1",
+        gateway.port,
+        GATEWAY_PASSWORD,
+        PRIVATE_PASSWORD,
+        1.0,
+        identity_method="uuid",
+    )
+    snapshot = local_only_configuration(OWNER, proof, **options)
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        entry_id=OWNER,
+        version=4,
+        minor_version=2,
+        data=snapshot.to_data(),
+        options=snapshot.to_options(),
+    )
+    entry.add_to_hass(hass)
+    return entry
+
+
+def registered(hass, entry) -> dict[str, er.RegistryEntry]:
+    return {
+        item.unique_id: item
+        for item in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+    }
+
+
+async def until(hass, predicate, *, seconds=20.0):
+    async with asyncio.timeout(seconds):
+        while not predicate():
+            await hass.async_block_till_done()
+            await asyncio.sleep(0.05)
+
+
+def view_of(entry) -> IcomPlantCoordinator:
+    (view,) = entry.runtime_data.connections.target_views().values()
+    assert isinstance(view, IcomPlantCoordinator)
+    return view
+
+
+def source_of(entry):
+    (source,) = (
+        source
+        for key in entry.runtime_data.connections.snapshot.bindings
+        if (source := entry.runtime_data.connections.source_driver(key)) is not None
+    )
+    return source
+
+
+async def started(hass, gateway, **options):
+    entry = entry_for(hass, gateway, **options)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await until(hass, lambda: ROOM in registered(hass, entry))
+    view = view_of(entry)
+    await until(hass, lambda: view.last_update_success and bool(view.data))
+    return entry, view
+
+
+async def cycle(hass, view):
+    """One regular cycle with every group due."""
+    view._next_update = {}
+    await view.async_refresh()
+    await hass.async_block_till_done()
+
+
+async def cycles_until(hass, view, predicate, *, limit=4):
+    """Regular cycles until the access reacted; the cloud's own breaker
+    (an iCom gateway pauses after a failed cycle) is not under test here."""
+    for _ in range(limit):
+        if predicate():
+            return
+        view._circuit_open_until = 0.0
+        await cycle(hass, view)
+    assert predicate()
+
+
+# ---------------------------------------------------------------- inventory
+
+
+async def test_the_system_gets_the_cloud_entities_without_a_cloud(
+    hass, gateway, caplog
+):
+    cloud_request = AsyncMock(side_effect=AssertionError("no cloud request"))
+    with patch(TRANSPORT, cloud_request):
+        entry, view = await started(hass, gateway)
+        # The first discovery waited for the access: no failed cycle.
+        assert "refresh failed" not in caplog.text
+        await cycle(hass, view)
+        entities = registered(hass, entry)
+    cloud = cloud_entities()
+    missing = {key for key in cloud if key not in entities}
+    extra = {key for key in entities if key not in cloud}
+    # Named differences: the cloud's request counters, and the controls,
+    # which need local control switched on.
+    assert missing == {
+        key
+        for key, item in cloud.items()
+        if CLOUD_ONLY.fullmatch(key) or item["platform"] in CONTROL_PLATFORMS
+    }
+    assert all(
+        any(pattern.fullmatch(key) for pattern in cloud_additions()) for key in extra
+    )
+    for key, entity in entities.items():
+        if key not in cloud:
+            continue
+        item = cloud[key]
+        assert entity.domain == item["platform"]
+        assert entity.translation_key == item["translation_key"]
+        assert entity.original_name == item["original_name"]
+        assert (entity.disabled_by.value if entity.disabled_by else None) == item[
+            "disabled_by"
+        ]
+        assert (
+            entity.entity_category.value if entity.entity_category else None
+        ) == item["entity_category"]
+    devices = dr.async_entries_for_config_entry(dr.async_get(hass), entry.entry_id)
+    assert sorted(sorted(d.identifiers) for d in devices) == sorted(
+        sorted((domain, ours(key)) for domain, key in d["identifiers"])
+        for d in golden()["devices"]
+    )
+    # Never a cloud request; the readings come from the gateway.
+    cloud_request.assert_not_called()
+    assert view.client.metrics.requests_total == 0
+    state = hass.states.get(entities[ROOM].entity_id)
+    assert float(state.state) == float(
+        gateway.documents["/heatingCircuits/hc1/roomtemperature"]["value"]
+    )
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_first_discovery_waits_for_the_access(hass, gateway, caplog):
+    # A slow first answer: the view is there before the access recognised
+    # its gateway.
+    gateway.delay = 0.3
+    entry = entry_for(hass, gateway)
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await until(hass, lambda: source_of(entry).write_ready() is not None)
+    gateway.delay = 0.0
+    await until(hass, lambda: ROOM in registered(hass, entry))
+    assert "refresh failed" not in caplog.text
+    assert view_of(entry).resources
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_access_itself_reads_only_the_gateway_id(hass, gateway):
+    entry, view = await started(hass, gateway)
+    source = source_of(entry)
+    assert source.tree_mode()
+    before = len(gateway.requests)
+    await cycle(hass, view)
+    read = Counter(gateway.requests[before:])
+    # Each reading once per cycle: the access reads nothing alongside.
+    assert read and max(read.values()) == 1
+    state = entry.runtime_data.connections.local_state(
+        next(iter(entry.runtime_data.connections.snapshot.bindings))
+    )
+    assert state.condition is LocalCondition.READY
+    assert state.current_observations == ()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+# ----------------------------------------------------------------- failures
+
+
+async def test_a_hanging_gateway_pauses_the_reads_of_the_system(
+    hass, gateway, monkeypatch
+):
+    # Long enough to look at the pause, short enough for the test.
+    monkeypatch.setattr(icom_source, "PAUSES", (2.0,))
+    entry, view = await started(hass, gateway)
+    source = source_of(entry)
+    gateway.hang = True
+    before = len(gateway.requests)
+    await cycles_until(hass, view, lambda: source.pause_reason is not None)
+    # Two requests without an answer pause the access; nothing else is sent.
+    assert len(gateway.requests) - before == icom_source.FAILURES_BEFORE_PAUSE
+    assert not view.last_update_success
+    assert source.pause_reason == "connection"
+    sent = len(gateway.requests)
+    view._circuit_open_until = 0.0  # the cloud's breaker, not under test
+    await cycle(hass, view)
+    assert len(gateway.requests) == sent  # nothing while paused
+    gateway.hang = False
+    gateway._released.set()
+    await until(hass, lambda: source.write_ready() is not None)
+    view._circuit_open_until = 0.0
+    await cycle(hass, view)
+    assert view.last_update_success
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_one_unusable_answer_fails_only_its_reading(hass, gateway):
+    entry, view = await started(hass, gateway)
+    gateway.path_status[OUTDOOR] = 500
+    before = len(gateway.requests)
+    await cycle(hass, view)
+    assert view.last_update_success
+    # Asked once in the cycle, not again at once; the others are current.
+    assert gateway.requests[before:].count(OUTDOOR) == 1
+    assert not view.data[OUTDOOR].available
+    assert view.data[PRESSURE].available
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_wrong_passwords_stop_the_reads_of_the_system(hass, gateway):
+    entry, view = await started(hass, gateway)
+    source = source_of(entry)
+    gateway.noise = True
+    await cycles_until(hass, view, lambda: source.write_ready() is None)
+    await until(
+        hass,
+        lambda: (
+            entry.runtime_data.connections.local_state(source.binding_id).condition
+            is LocalCondition.AUTH_REQUIRED
+        ),
+    )
+    sent = len(gateway.requests)
+    view._circuit_open_until = 0.0
+    await cycle(hass, view)
+    assert len(gateway.requests) == sent
+    assert view.control_status()[0] == "auth_required"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+# ------------------------------------------------------------------- client
+
+
+class _Source:
+    def __init__(self, answers):
+        self.answers = list(answers)
+        self.paths = []
+
+    async def tree_read(self, path):
+        self.paths.append(path)
+        answer = self.answers.pop(0)
+        if isinstance(answer, BaseException) or (
+            isinstance(answer, type) and issubclass(answer, BaseException)
+        ):
+            raise answer
+        return answer
+
+
+def client_with(hass, monkeypatch, source):
+    client = IcomTreeClient(hass, object(), "target", GATEWAY_ID)
+    monkeypatch.setattr(client, "source", lambda: source)
+    return client
+
+
+def _reply(path, value=1.0):
+    from custom_components.bosch_buderus_heating.icom_client import IcomReply
+
+    return IcomReply(b"", {"id": path, "type": "floatValue", "value": value})
+
+
+async def test_the_client_maps_the_gateway_answers(hass, monkeypatch):
+    from custom_components.bosch_buderus_heating.icom_client import (
+        IcomError,
+        IcomProblem,
+    )
+
+    source = _Source(
+        [
+            _reply("/a"),
+            IcomError(IcomProblem.NOT_FOUND, 404),
+            IcomError(IcomProblem.FORBIDDEN, 403),
+            IcomError(IcomProblem.TIMEOUT),
+            IcomError(IcomProblem.HTTP_ERROR, 500),
+        ]
+    )
+    client = client_with(hass, monkeypatch, source)
+    results = await client.get_resources_bulk(
+        GATEWAY_ID, ("/a", "/b", "/c", "/d", "/e")
+    )
+    assert [item.status for item in results] == [200, 404, 403, None, None]
+    assert results[0].resource.value == 1.0
+    assert isinstance(results[3].error, RequestTimeout)
+    # Never read again at once (no single read after a bulk item).
+    assert all(item.fallback_reason is None for item in results)
+    for problem, error in (
+        (IcomProblem.NOT_FOUND, ResourceNotFound),
+        (IcomProblem.FORBIDDEN, ResourceForbidden),
+        (IcomProblem.TIMEOUT, RequestTimeout),
+        (IcomProblem.EMPTY, InvalidPayload),
+        (IcomProblem.BUSY, ServiceUnavailable),
+        (IcomProblem.CONNECT, ServiceUnavailable),
+    ):
+        client = client_with(hass, monkeypatch, _Source([IcomError(problem)]))
+        with pytest.raises(error):
+            await client.get_resource(GATEWAY_ID, "/x")
+
+
+async def test_without_any_answer_the_whole_request_failed(hass, monkeypatch):
+    from custom_components.bosch_buderus_heating.icom_client import (
+        IcomError,
+        IcomProblem,
+    )
+
+    source = _Source(
+        [IcomError(IcomProblem.TIMEOUT), icom_source.IcomTreeUnavailable()]
+    )
+    client = client_with(hass, monkeypatch, source)
+    with pytest.raises(RequestTimeout):
+        await client.get_resources_bulk(GATEWAY_ID, ("/a", "/b", "/c", "/d"))
+    # Once the access is unavailable, nothing more is asked.
+    assert source.paths == ["/a", "/b"]
+    client = client_with(hass, monkeypatch, None)
+    with pytest.raises(ServiceUnavailable):
+        await client.get_resource(GATEWAY_ID, "/a")
+
+
+async def test_the_client_never_asks_the_cloud_and_never_writes(hass, monkeypatch):
+    cloud_request = AsyncMock(side_effect=AssertionError("no cloud request"))
+    client = client_with(hass, monkeypatch, _Source([]))
+    with patch(TRANSPORT, cloud_request):
+        with pytest.raises(ResourceNotFound):
+            await client.get_firmware_updates(GATEWAY_ID)
+        with pytest.raises(ResourceNotFound):
+            await client.get_recording(GATEWAY_ID, "/recordings/x", "2026-11-01")
+        for write in (
+            client.put_resource_value(GATEWAY_ID, "/a", 1),
+            client.put_resource_json(GATEWAY_ID, "/a", {"b": 1}),
+            client.post_resource(GATEWAY_ID, "/a", {"b": 1}),
+            client.delete_resource(GATEWAY_ID, "/a"),
+        ):
+            with pytest.raises(LocalWriteUnavailable):
+                await write
+    cloud_request.assert_not_called()
+
+
+def test_the_switch_brings_back_the_paired_view(monkeypatch):
+    monkeypatch.setattr(icom_source, "LOCAL_PLANT_TREE", False)
+    assert not icom_plant.icom_plant_target(object(), "target")
