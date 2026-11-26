@@ -266,8 +266,7 @@ async def test_the_summary_alarm_over_real_cycles(hass: HomeAssistant) -> None:
         (item,) = faults.attributes["faults"]
         assert item["code"] is None
         assert item["summary"] == (
-            "Summary alarm of the system: the details are shown on the heat"
-            " pump's display"
+            "Summary alarm of the system: the details are on the controller's display"
         )
         run.cloud.tree[ALARM] = replace(run.cloud.tree[ALARM], value="OFF")
         await run.cycle()
