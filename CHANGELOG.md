@@ -25,6 +25,7 @@ Versioning after its first tagged preview.
 - **Room controllers: thermal disinfection day.** The thermal disinfection day offers "every day" only on heat pumps, like the app, unless the controller lists the days itself or already uses it. Tested with simulated controllers.
 - **Room controllers: hot water temperature.** On room controllers that report no step, the hot water temperature can be set in 0.5 °C steps, like the app (expected, untested).
 - **Room controllers: thermal disinfection.** The disinfection switch, day and start time are now enabled by default for new installations where the controller reports them as writable; existing entities keep their state. Switching it off shows a notice that it protects the hot water against Legionella (expected, untested). Tested with simulated controllers.
+- **Translations.** The new texts of this version are translated into all 19 languages. With room for only one holiday, the holiday list now says "You can add only one period." instead of "up to 1 different periods". Checked with the translation tests.
 
 ## [0.9.3-beta.6] - 2026-11-23
 

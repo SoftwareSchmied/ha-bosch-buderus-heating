@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Připojení Home Comfort",
-        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Pouze čte: žádné ovládání ani nastavení. Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**.",
+        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Pouze čte: žádné ovládání ani nastavení. Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu (beta) a po zapnutí této možnosti ji ovládat přes její místní přístup.",
         "menu_options": {
           "cloud": "Cloudový přístup",
           "cloud_local": "Cloudový a místní přístup (doporučeno)",
           "local_only": "Pouze místní přístup"
+        }
+      },
+      "local_only": {
+        "title": "Pouze místní přístup",
+        "description": "Která brána je ve vaší domácí síti?",
+        "menu_options": {
+          "local_only_k40": "K40 nebo MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "Brána iCom (například KM200, IP inside, MB LAN 2 nebo IP modul, beta)"
         }
       },
       "cloud": {
@@ -20,6 +28,7 @@
       },
       "auth": {
         "title": "Přihlášení pomocí SingleKey ID",
+        "description": "SingleKey ID je stejné přihlášení, které používá vaše aplikace Bosch nebo Buderus. Použijte stejnou e-mailovou adresu nebo číslo mobilního telefonu a stejné heslo. Nepotřebujete nový účet a své heslo do Home Assistantu **nezadáváte**.\n\nPoužijte Chrome na počítači: [přihlášení přes tablet nebo telefon nefunguje]({phone_help_url}). [Ilustrovaný návod]({guide_url}) ukazuje každý krok.\n\n1. Nechte tento dialog otevřený. Otevřete [SingleKey ID]({authorization_url}) na nové kartě Chrome a vždy použijte tento nově vygenerovaný odkaz.\n   ![Náčrt: otevření odkazu z tohoto dialogu na nové kartě](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Na této kartě stiskněte `F12` a v nástrojích pro vývojáře otevřete **Console** (Konzole).\n3. Ikonou ozubeného kola otevřete nastavení konzole, zapněte **Preserve log** (Zachovat protokol) a vymažte pole **Filter** (Filtr).\n   ![Náčrt: ozubené kolo, zapnutá volba Preserve log a prázdný filtr](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Přihlaste se účtem SingleKey ID své aplikace pro topení. Zpráva o problémech se sítí, která se poté objeví, znamená jen to, že Chrome nemohl otevřít adresu aplikace `{redirect_scheme}://`. Pokud stránka oznamuje přesměrování a nic se nestane, zvolte její odkaz nebo tlačítko.\n5. V konzoli najděte červenou zprávu **Failed to launch** nebo **Connecting to**. Klikněte pravým tlačítkem myši na modrou adresu `{redirect_scheme}://` v této zprávě a zvolte **Copy link address** (Kopírovat adresu odkazu). Pokud se zpráva nezobrazí, přihlaste se znovu s novým odkazem z tohoto dialogu; jiné prohlížeče takovou zprávu někdy nezobrazují, Chrome ano.\n   ![Náčrt: kliknutí pravým tlačítkem na modrou adresu a zkopírování adresy odkazu](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Vložte celou adresu níže a zvolte **OK**. Můžete vložit i celý řádek z konzole; Home Assistant si z něj adresu převezme. Pole může z bezpečnostních důvodů zobrazovat tečky.\n   ![Náčrt: vložení adresy do tohoto dialogu a potvrzení](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nPoužijte adresu přesně z tohoto pokusu o přihlášení a nekopírujte jen parametr `code`. Celá adresa obsahuje krátkodobě platný jednorázový kód. Nikdy ji nesdílejte v issue, chatu, na snímku obrazovky ani v protokolu.",
         "data": {
           "redirect_url": "Úplná přesměrovací adresa"
         }
@@ -146,6 +155,24 @@
       "local_retry": {
         "title": "Místní kontrolu nebylo možné dokončit",
         "description": "Zkontrolujte zprávu níže a zkuste to znovu, až budete připraveni. Žádný token se automaticky nevytvoří ani nenahradí."
+      },
+      "p16_icom_local": {
+        "title": "Brána iCom bez cloudového účtu (beta)",
+        "description": "Beta: očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový účet se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. Ovládání se nabízí pouze tehdy, když zapnete místní ovládání. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v tomto záznamu a nikam se neposílají.",
+        "data": {
+          "host": "Adresa",
+          "gateway_id": "ID brány",
+          "gateway_password": "Heslo brány",
+          "private_password": "Soukromé heslo",
+          "p16b_local_control": "Ovládání přes místní přístup (beta)"
+        },
+        "data_description": {
+          "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje.",
+          "gateway_id": "ID brány ze štítku na bráně (například uvedené jako Login nebo ID). Mezery a pomlčky se nepočítají.",
+          "gateway_password": "Heslo brány ze štítku na zařízení; pomlčky a mezery se ignorují.",
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace.",
+          "p16b_local_control": "Vypnuto: soustava se pouze zobrazuje. Zapnuto: její nastavení lze měnit. Každá změna se zkontroluje podle čerstvě načtených hodnot brány, odešle se jednou přes vaši domácí síť a jako provedená se ohlásí, až když brána ukáže novou hodnotu. Období dovolené, časové programy a vlastní nastavení brány se nezapisují. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Později to můžete změnit v části Místní zápis (beta) daného přístupu."
+        }
       }
     },
     "error": {
@@ -153,6 +180,8 @@
       "auth_restart": "Tento pokus o přihlášení již nelze použít. Otevřete nový odkaz SingleKey ID zobrazený výše a přihlaste se znovu.",
       "cannot_connect": "Cloudový přístup není dostupný. Zkontrolujte připojení k internetu, chvíli počkejte a zkuste to znovu.",
       "invalid_auth": "SingleKey ID oprávnění odmítlo nebo mu vypršela platnost. Použijte nový odkaz SingleKey ID zobrazený výše a přihlášení zopakujte.",
+      "invalid_redirect": "Home Assistant nemohl tuto adresu použít. Zkopírujte celou adresu aplikace z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome. Musí začínat schématem zobrazeným výše a patřit k aktuálnímu pokusu o přihlášení.",
+      "code_without_address": "Toto je pouze kód. Home Assistant potřebuje také stav (state) tohoto pokusu o přihlášení, který je součástí adresy aplikace. Zkopírujte celou adresu `{redirect_scheme}://` z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome, případně celý řádek zprávy, a vložte ji sem.",
       "singlekey_page": "Toto je adresa stránky SingleKey ID, ne adresa aplikace. Pokud tato stránka oznamuje přesměrování a nic se nestane, zvolte její odkaz nebo tlačítko. Potom zkopírujte v konzoli Chrome adresu `{redirect_scheme}://` z červené zprávy **Failed to launch**.",
       "gateway_changed": "Seznam bran se během otevření tohoto okna změnil. Zavřete okno a znovu otevřete Překonfigurovat.",
       "select_gateway": "Před pokračováním vyberte ze seznamu alespoň jedno zařízení.",
@@ -198,7 +227,18 @@
       "local_cloud_unavailable": "Informace o soustavě z cloudu se nepodařilo přečíst. Zkontrolujte cloudový přístup a porovnání identity zopakujte.",
       "local_auth_forbidden": "Přihlašovací služba brány požadavek odmítla. Zkontrolujte, zda je na bráně místní přístup povolen, a zkuste to znovu.",
       "local_creation_uncertain": "Není jasné, zda brána token vytvořila, protože její odpověď byla neúplná. Pokračujte s čekajícím pokusem; nový token se automaticky nevytvoří.",
-      "local_plant_known": "Tato brána již patří ke konfigurované soustavě. Zvolte tuto soustavu místo nové."
+      "local_plant_known": "Tato brána již patří ke konfigurované soustavě. Zvolte tuto soustavu místo nové.",
+      "p16_icom_cannot_connect": "Brána neodpověděla. Zkontrolujte adresu a zda je brána dostupná na portu 80.",
+      "p16_icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Soukromé heslo je osobní heslo brány (4 až 16 znaků), nastavené v aktuální aplikaci při párování brány nebo ve staré aplikaci zařízení.",
+      "p16_icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové: aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak to zde zkuste znovu se stejným heslem.",
+      "p16_icom_busy": "Brána je zaneprázdněná. Zkuste to znovu za několik minut.",
+      "p16_icom_invalid_host": "Zadejte IP adresu nebo název hostitele ve své domácí síti.",
+      "p16_icom_invalid_gateway_password": "Zadejte heslo brány ze štítku na zařízení.",
+      "p16_icom_invalid_private_password": "Zadejte soukromé heslo (4 až 16 znaků).",
+      "p16_icom_other_id": "Brána na této adrese hlásí jiné ID brány, než bylo zadáno. Zkontrolujte ID brány a adresu. Nic nebylo uloženo.",
+      "p16_icom_invalid_id": "Zadejte ID brány ze štítku na bráně (alespoň tři písmena nebo číslice).",
+      "p16_icom_not_found": "Žádná brána v domácí síti neodpověděla s těmito hesly. Zkontrolujte obě hesla nebo zadejte adresu brány.",
+      "p16_icom_several_found": "S těmito hesly odpovědělo více bran: {found}. Zadejte adresu té, kterou chcete použít."
     },
     "abort": {
       "configuration_changed": "Nastavení připojení se během otevření tohoto okna změnilo. Zavřete je a zkuste to znovu.",
@@ -232,7 +272,8 @@
       "local_storage_failed": "Soukromý záznam nastavení se nepodařilo přečíst nebo uložit. Před pokračováním zkontrolujte úložiště Home Assistantu.",
       "already_in_progress": "Nastavení této místní brány již probíhá.",
       "cloud_local_first_other_entry": "Tato soustava je již nastavena prostřednictvím místního přístupu v jiné položce této integrace. Cloudový přístup přidejte raději v této položce.",
-      "local_entry_not_updated": "Existující záznam této integrace nebylo možné aktualizovat na aktuální verzi. Nejprve tento záznam opravte nebo odeberte; potom lze tuto bránu přidat."
+      "local_entry_not_updated": "Existující záznam této integrace nebylo možné aktualizovat na aktuální verzi. Nejprve tento záznam opravte nebo odeberte; potom lze tuto bránu přidat.",
+      "p16_icom_already_configured": "Tato brána je již v Home Assistantu nastavena."
     },
     "progress": {
       "local_work": "Kontroluje se místní připojení. Čekejte prosím."
@@ -271,6 +312,9 @@
         "description": "Vytvořte dovolenou, nebo vyberte existující a změňte její název, data a nastavení topení, případně ji odstraňte. Kalendář Období dovolené zůstává k dispozici také.",
         "data": {
           "holiday_period": "Dovolená"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
@@ -294,6 +338,9 @@
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota",
           "holiday_delete": "Odstranit období dovolené úplně"
+        },
+        "data_description": {
+          "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název."
         }
       },
       "holiday_gateway": {
@@ -316,6 +363,9 @@
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
           "holiday_fix_temperature": "Konstantní teplota"
+        },
+        "data_description": {
+          "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název."
         }
       },
       "legacy_holiday": {
@@ -365,13 +415,16 @@
       },
       "rrc_schedule": {
         "title": "Zobrazení časového programu topení",
+        "description": "**{program}**\n\n**Pondělí:** {mo}\n\n**Úterý:** {tu}\n\n**Středa:** {we}\n\n**Čtvrtek:** {th}\n\n**Pátek:** {fr}\n\n**Sobota:** {sa}\n\n**Neděle:** {su}\n\nZvolte den v týdnu a co se má provést: upravit jeho spínací body, nebo je zkopírovat do jiných dnů. Časy se opakují každý týden v místním čase topné soustavy. ∅ znamená, že pro daný den není uložen žádný spínací bod. Změny se týkají všech zón, které tento časový program používají.\n\n{note}",
         "data": {
           "day": "Den v týdnu",
-          "week_view": "Týdenní přehled"
+          "week_view": "Týdenní přehled",
+          "action": "Akce"
         }
       },
       "rrc_readonly": {
         "title": "Zobrazení časového programu topení",
+        "description": "**{program}**\n\n**Pondělí:** {mo}\n\n**Úterý:** {tu}\n\n**Středa:** {we}\n\n**Čtvrtek:** {th}\n\n**Pátek:** {fr}\n\n**Sobota:** {sa}\n\n**Neděle:** {su}\n\nTento časový program lze zde pouze zobrazit. Regulátor ho nehlásí jako měnitelný, nebo obsahuje nepodporovaná nastavení. ∅ znamená, že není uložen žádný spínací bod. Změny můžete provést v aplikaci výrobce.",
         "data": {
           "week_view": "Týdenní přehled"
         }
@@ -386,13 +439,33 @@
         }
       },
       "rrc_confirm": {
-        "title": "Uložit spínací bod"
+        "title": "Uložit spínací bod",
+        "description": "**{program}**\n\n**Před:** {before}\n\n**Po:** {after}\n\nZměna se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
       },
       "rrc_day": {
         "title": "Výběr spínacího bodu",
+        "description": "**{program}**\n\n{points}\n\nZvolte spínací bod, který chcete změnit nebo smazat, přidejte nový (+), nebo smažte několik najednou (-). Den může obsahovat nejvýše {per_day} spínacích bodů (pevný limit, který regulátor nehlásí). Den může zůstat i bez spínacích bodů.",
         "data": {
           "point": "Spínací bod"
         }
+      },
+      "rrc_delete": {
+        "title": "Smazání spínacích bodů",
+        "description": "**{program}**\n\n{points}\n\nZvolte spínací body, které chcete smazat; smazat lze i všechny. Následně se zobrazí den před změnou a po ní; do té doby se nic neodesílá.",
+        "data": {
+          "points": "Spínací body"
+        }
+      },
+      "rrc_copy": {
+        "title": "Kopírování dne",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nZvolte dny, které převezmou spínací body dne {day}; jejich vlastní spínací body budou nahrazeny. Změněné dny se poté zobrazí před změnou a po ní; do té doby se nic neodesílá.",
+        "data": {
+          "days": "Dny"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Uložení zkopírovaných dnů",
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Platí pro všechny přiřazené zóny.\n\n{note}"
       },
       "switch_programs": {
         "title": "Výběr časového programu",
@@ -428,6 +501,22 @@
           "week_view": "Týdenní přehled"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Změna časového programu",
+        "description": "**{program}**\n\n{week}\n\nNejvýše {per_day} spínacích bodů za den a {total} za týden, časy v krocích po {raster} minutách. Každý spínací bod platí až do dalšího; časy se opakují každý týden v místním čase topné soustavy. Dny označené * mají dosud neuložené změny. Před posledním krokem se nic neodesílá.\n\nČasový program teplé vody platí pouze tehdy, když je provozní režim teplé vody nastaven na Automatický.\n\nTento časový program není aktivním programem okruhu teplé vody. Změny se projeví, jakmile bude vybrán.",
+        "data": {
+          "action": "Další krok",
+          "day": "Den v týdnu",
+          "week_view": "Týdenní přehled"
+        }
+      },
+      "switch_program_week_read_only": {
+        "title": "Zobrazení časového programu",
+        "description": "**{program}**\n\n{week}\n\nTento časový program se zde pouze zobrazuje, nemění se: {reason}. Pokračováním se vrátíte do seznamu.",
+        "data": {
+          "week_view": "Týdenní přehled"
+        }
+      },
       "switch_program_day": {
         "title": "Výběr spínacího bodu",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVyberte spínací bod, který chcete změnit nebo smazat, přidejte nový, nebo se vraťte k týdnu.",
@@ -454,6 +543,24 @@
       "switch_program_confirm": {
         "title": "Uložení časového programu",
         "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+      },
+      "switch_program_confirm_notes": {
+        "title": "Uložení časového programu",
+        "description": "**{program}**\n\n**Před:**\n\n{before}\n\n**Po:**\n\n{after}\n\n**Při uložení:**\n\n{notes}\n\nCelý týden se odešle jednou a poté se zpětně načte. Poznamenejte si dosavadní spínací body pro případ, že je budete chtít vrátit."
+      },
+      "switch_program_mode": {
+        "title": "Změna typu programu",
+        "description": "**{circuit}**\n\nAktuální typ programu: {current}. Zvolte nový typ programu tohoto topného okruhu. Další krok vysvětlí, co změna znamená, ještě než se cokoli odešle.",
+        "data": {
+          "target": "Nový typ programu"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Potvrzení typu programu",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nTopná soustava pak čte všechny spínací body programů A a B podle nového typu; spínací body se nepřevádějí. Dokud programy znovu nenastavíte, může okruh topit podle spínacích bodů čtených tímto novým způsobem. Odešle se pouze typ programu, a to jednou, a poté se zpětně načte; následně se program A zobrazí tak, jak ho hlásí topná soustava. Očekává se, že tato změna funguje, ale na skutečné instalaci zatím nebyla vyzkoušena.",
+        "data": {
+          "confirm": "Rozumím, že spínací body se budou číst podle nového typu"
+        }
       },
       "controls": {
         "title": "Výběr spotřebiče",
@@ -512,11 +619,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test připojení",
-        "description": "Přihlášení se nezdařilo: hesla k bráně nepasují. Zkontrolujte je pomocí „Změnit přístupové údaje iCom“. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu ve staré aplikaci zařízení s telefonem ve stejné Wi-Fi síti jako brána a zadejte sem stejné. Heslo na displeji topného zařízení není toto heslo."
+        "description": "Přihlášení se nezdařilo: hesla k bráně nepasují. Zkontrolujte je pomocí „Změnit přístupové údaje iCom“. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu. Aktuální aplikace (HomeCom Easy, MyBuderus) si o nové řekne při párování brány, pokud žádné není uloženo. Případně ho nastavte ve staré aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test připojení",
-        "description": "Přihlášení se nezdařilo: v bráně už není uloženo žádné soukromé heslo, například po resetu. Nastavte ho jednou ve staré aplikaci zařízení s telefonem ve stejné Wi-Fi síti jako brána a pak zadejte stejné pomocí „Změnit přístupové údaje iCom“."
+        "description": "Přihlášení se nezdařilo: v bráně už není uloženo žádné soukromé heslo, například po resetu. Nastavte nové. Aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak zadejte stejné pomocí „Změnit přístupové údaje iCom“."
       },
       "connection_test_certificate_changed": {
         "title": "Test připojení",
@@ -571,6 +678,7 @@
           "local_polling": "Frekvence a stav místního dotazování",
           "local_values": "Použít místní hodnoty pro existující entity",
           "icom_setup": "Změnit přístupové údaje iCom",
+          "p16_icom_write": "Místní zápis (beta)",
           "back": "← Zpět"
         }
       },
@@ -626,6 +734,7 @@
       },
       "cloud_auth": {
         "title": "Přihlášení pomocí SingleKey ID",
+        "description": "SingleKey ID je stejné přihlášení, které používá vaše aplikace Bosch nebo Buderus. Použijte stejnou e-mailovou adresu nebo číslo mobilního telefonu a stejné heslo. Nepotřebujete nový účet a své heslo do Home Assistantu **nezadáváte**.\n\nPoužijte Chrome na počítači: [přihlášení přes tablet nebo telefon nefunguje]({phone_help_url}). [Ilustrovaný návod]({guide_url}) ukazuje každý krok.\n\n1. Nechte tento dialog otevřený. Otevřete [SingleKey ID]({authorization_url}) na nové kartě Chrome a vždy použijte tento nově vygenerovaný odkaz.\n   ![Náčrt: otevření odkazu z tohoto dialogu na nové kartě](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Na této kartě stiskněte `F12` a v nástrojích pro vývojáře otevřete **Console** (Konzole).\n3. Ikonou ozubeného kola otevřete nastavení konzole, zapněte **Preserve log** (Zachovat protokol) a vymažte pole **Filter** (Filtr).\n   ![Náčrt: ozubené kolo, zapnutá volba Preserve log a prázdný filtr](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Přihlaste se účtem SingleKey ID své aplikace pro topení. Zpráva o problémech se sítí, která se poté objeví, znamená jen to, že Chrome nemohl otevřít adresu aplikace `{redirect_scheme}://`. Pokud stránka oznamuje přesměrování a nic se nestane, zvolte její odkaz nebo tlačítko.\n5. V konzoli najděte červenou zprávu **Failed to launch** nebo **Connecting to**. Klikněte pravým tlačítkem myši na modrou adresu `{redirect_scheme}://` v této zprávě a zvolte **Copy link address** (Kopírovat adresu odkazu). Pokud se zpráva nezobrazí, přihlaste se znovu s novým odkazem z tohoto dialogu; jiné prohlížeče takovou zprávu někdy nezobrazují, Chrome ano.\n   ![Náčrt: kliknutí pravým tlačítkem na modrou adresu a zkopírování adresy odkazu](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Vložte celou adresu níže a zvolte **OK**. Můžete vložit i celý řádek z konzole; Home Assistant si z něj adresu převezme. Pole může z bezpečnostních důvodů zobrazovat tečky.\n   ![Náčrt: vložení adresy do tohoto dialogu a potvrzení](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nPoužijte adresu přesně z tohoto pokusu o přihlášení a nekopírujte jen parametr `code`. Celá adresa obsahuje krátkodobě platný jednorázový kód. Nikdy ji nesdílejte v issue, chatu, na snímku obrazovky ani v protokolu.",
         "data": {
           "redirect_url": "Úplná přesměrovací adresa"
         }
@@ -740,6 +849,16 @@
         "description": "Potvrzené prostředky: {known}, nyní dostupné: {available}. Interval je cílem pro aktuální hodnoty; pomalejší hodnoty se čtou méně často. Přesné intervaly popisuje dokumentace.",
         "data": {
           "interval": "Cílový interval pro aktuální hodnoty"
+        }
+      },
+      "p16_icom_write": {
+        "title": "Místní zápis (beta)",
+        "description": "Beta: očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Když je zapnutý, každá změna se zkontroluje podle čerstvě načtených hodnot brány, odešle se jednou přes vaši domácí síť a jako provedená se ohlásí, až když brána ukáže novou hodnotu. Období dovolené, časové programy a vlastní nastavení brány (hesla, firmware, síť, hodiny) se tímto způsobem nikdy nezapisují; s cloudovým přístupem jdou období dovolené a časové programy i nadále přes cloud. U soustavy bez cloudového přístupu obě volby kromě vypnutí zapisují místně a přidají ovládací prvky soustavy. Brána je pomalá a po mnoha požadavcích může přestat reagovat; pokud přestane odpovídat, místní zápis opět vypněte.",
+        "data": {
+          "mode": "Zápis přes místní přístup"
+        },
+        "data_description": {
+          "mode": "Vypnuto: každá změna jde přes cloud. Pouze když cloud nelze použít: místní přístup převezme zápis, když je cloud pozastaven, vyžaduje nové přihlášení nebo neodpovídá. Vždy místně: každá změna jde přes místní přístup, i když cloud funguje. Změna nikdy nejde oběma cestami."
         }
       },
       "local_values": {
@@ -907,6 +1026,18 @@
         "title": "Výsledek",
         "description": "Spínací bod byl uložen a potvrzen zpětným načtením."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Výsledek",
+        "description": "Časový program teplé vody {program} byl obnoven na výchozí program regulátoru; nový časový program byl zpětně načten."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Výsledek",
+        "description": "Časový program teplé vody {program} je po obnovení beze změny; pravděpodobně už výchozím programem byl."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Výsledek",
+        "description": "Časový program {program} byl uložen a potvrzen zpětným načtením."
+      },
       "result_switch_program_saved": {
         "title": "Výsledek",
         "description": "Časový program {program} byl uložen a potvrzen zpětným načtením.\n\nDosavadní spínací body změněných dnů:\n\n{before}"
@@ -950,6 +1081,13 @@
           "action": "Další krok",
           "day": "Den v týdnu",
           "week_view": "Týdenní přehled"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Obnovení časového programu teplé vody",
+        "description": "**{program}**\n\nČasový program teplé vody se nahradí výchozím programem prostorového regulátoru; jeho obsah určuje regulátor. Dosud neuložené změny se zahodí. Požadavek se odešle jednou, poté se časový program zpětně načte.",
+        "data": {
+          "confirm": "Nahradit časový program výchozím programem"
         }
       },
       "switch_program_point_value": {
@@ -1026,7 +1164,7 @@
       },
       "icom_access": {
         "title": "Místní přístup k bráně iCom",
-        "description": "Čte hodnoty brány iCom (například KM200, IP inside, MB LAN 2 nebo IP modul) z domácí sítě. Zápis zůstává přes cloud. Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
+        "description": "Čte hodnoty brány iCom (například KM200, IP inside, MB LAN 2 nebo IP modul) z domácí sítě. Zápis zůstává přes cloud, pokud v nabídce tohoto přístupu nezapnete místní zápis (beta). Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
         "data": {
           "host": "IP adresa nebo název hostitele",
           "gateway_password": "Heslo brány (štítek na zařízení)",
@@ -1034,16 +1172,83 @@
         },
         "data_description": {
           "gateway_password": "Heslo na štítku zařízení; pomlčky a mezery se ignorují.",
-          "private_password": "Osobní heslo brány, nastavené při párování v aplikaci nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace."
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace.",
+          "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje."
         }
       },
       "result_icom_connected": {
         "title": "Výsledek",
         "description": "Místní přístup byl uložen. Čte klidným tempem, zhruba každé dvě minuty. Chcete-li jeho hodnoty zobrazit ve stávajících entitách, zapněte u připojení místní hodnoty pro tuto soustavu. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
+      },
+      "rrc_special_days": {
+        "title": "Zvláštní dny",
+        "description": "Zvolte zvláštní den prostorového regulátoru, který chcete změnit, nebo vytvořte nový. Zvláštní den je nepřítomnost nebo den, který probíhá jako jiný den v týdnu (například svátek jako neděle). Ke smazání použijte kalendář prostorového regulátoru.",
+        "data": {
+          "event": "Zvláštní den"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Zvláštní den",
+        "description": "Zvolte, jak má den probíhat, název o nejvýše 32 bajtech (s diakritikou nebo emoji je to méně znaků) a první a poslední den. Zvláštní dny se nesmějí překrývat, a to ani v první či poslední den, a poslední den nesmí být v minulosti.",
+        "data": {
+          "type": "Probíhá jako",
+          "name": "Název",
+          "start": "První den",
+          "end": "Poslední den"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Uložení zvláštního dne",
+        "description": "**Před:** {before}\n\n**Po:** {after}\n\nZvláštní den se odešle jednou a poté se zpětně načte ze seznamů událostí prostorového regulátoru."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Výsledek",
+        "description": "Zvláštní den byl uložen a potvrzen zpětným načtením."
+      },
+      "rrc_program_new": {
+        "title": "Nový časový program topení",
+        "description": "Zadejte název nového časového programu topení. Název delší než 32 bajtů (s diakritikou nebo emoji je to méně znaků) se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku; uložený název se poté zobrazí. Časový program se vytvoří jednou a potvrdí se načtením seznamu časových programů.",
+        "data": {
+          "name": "Název"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Přejmenování časového programu topení",
+        "description": "**{program}**\n\nZadejte nový název. Název delší než 32 bajtů se zkrátí stejně jako v aplikaci, nikdy uprostřed znaku. Název se odešle jednou a zpětně načte.",
+        "data": {
+          "name": "Název"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Kopírování časového programu topení",
+        "description": "**{program}**\n\nVytvoří se nový časový program topení se spínacími body tohoto programu. Zadejte jeho název; název delší než 32 bajtů se zkrátí stejně jako v aplikaci. Pokud spínací body nelze zkopírovat, nový časový program zůstane prázdný; nic se nesmaže ani znovu neodešle.",
+        "data": {
+          "name": "Název"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Smazání časového programu topení",
+        "description": "**{program}**\n\nZóny, které tento časový program používají: {zones}\n\nČasový program se na prostorovém regulátoru smaže. Přiřazení těchto zón se nemění; co s nimi regulátor poté udělá, není potvrzeno. Požadavek se odešle jednou a seznam časových programů se zpětně načte.",
+        "data": {
+          "confirm": "Smazat tento časový program"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Výsledek",
+        "description": "Časový program topení {name} byl vytvořen a potvrzen načtením seznamu časových programů. Následuje vyhledání soustavy, aby ho bylo možné upravit a vybrat."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Výsledek",
+        "description": "Časový program topení se nyní jmenuje {name}; název byl potvrzen zpětným načtením."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Výsledek",
+        "description": "Časový program topení {program} byl smazán; seznam časových programů ho již nezobrazuje."
       }
     },
     "error": {
       "holiday_changed": "Vybraná dovolená se během otevření tohoto okna změnila. Zavřete okno a zkuste to znovu.",
+      "holiday_limit_reached": "Topná soustava ukládá omezený počet dovolených (nejvýše {holiday_limit}) a žádné volné místo nezbývá. Nejprve odstraňte některou dovolenou.",
       "invalid_holiday_details": "Zkontrolujte zadaný název, data a časy.",
       "delete_failed": "Dovolenou se nepodařilo odstranit. Zkontrolujte připojení a před dalším pokusem o odstranění dovolenou znovu otevřete.",
       "delete_not_confirmed": "Odstranění se nepodařilo potvrdit. Před dalším pokusem zkontrolujte, zda dovolená ještě existuje.",
@@ -1078,6 +1283,10 @@
       "switch_program_unused": "Topná soustava tento časový program právě nepoužívá. Nic nebylo odesláno.",
       "switch_program_paused": "Zápis do topné soustavy je po opakovaně neúspěšném čtení na několik minut pozastaven. Nic nebylo odesláno. Zkuste to později znovu.",
       "switch_program_mode": "Časový program už není programem s úrovněmi, nebo se nepodařilo přečíst jeho typ. Nic nebylo odesláno. Otevřete časový program znovu.",
+      "switch_program_mode_changed": "Typ programu topného okruhu se mezitím změnil. Nic nebylo odesláno. Otevřete časový program znovu.",
+      "switch_program_mode_not_confirmed": "Typ programu byl odeslán, ale nepodařilo se ho potvrdit zpětným načtením. Přesto mohl být použit; znovu se neodesílá.",
+      "switch_program_mode_confirm_required": "Pro pokračování potvrďte, že se spínací body budou číst podle nového typu.",
+      "switch_program_reset_confirm_required": "Pro potvrzení obnovení zapněte přepínač. Nic nebylo odesláno.",
       "switch_program_failed": "Časový program se nepodařilo změnit. Zkontrolujte připojení a znovu otevřete časový program.",
       "controls_invalid": "Některý vstup je neplatný nebo se zobrazené hodnoty změnily. Zkontrolujte zadané údaje nebo hodnoty znovu načtěte. Nic nebylo zapsáno.",
       "controls_changed": "Nastavení se změnilo nebo již není dostupné. Dříve potvrzené změny zůstávají použity. Před dalším pokusem hodnoty znovu načtěte.",
@@ -1091,6 +1300,7 @@
       "controls_curve_order": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_weather_control_off": "Toto nastavení topného okruhu funguje jen při ekvitermní regulaci a okruh momentálně používá jiný způsob regulace. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_extra_dhw_duration_zero": "Extra ohřev potřebuje dobu trvání delší než 0 minut. Nejprve nastavte trvání. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "extra_hot_water_full_hours": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_rejected": "Spotřebič tuto hodnotu momentálně nepřijímá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkontrolujte hodnotu nebo hodnoty znovu načtěte.",
       "cloud_already_connected": "Cloudové připojení je již nakonfigurováno. Pomocí jeho nastavení připojení vyberte další zařízení nebo se přihlaste znovu. Druhé souběžné cloudové přihlášení zatím není podporováno.",
       "cloud_setup_in_progress": "Jiné nastavení cloudu je již otevřeno. Nejprve dokončete nebo zavřete toto okno.",
@@ -1101,6 +1311,8 @@
       "cloud_rate_limited": "Cloud požádal o pauzu. Před dalším pokusem počkejte.",
       "invalid_auth": "SingleKey ID oprávnění odmítlo nebo mu vypršela platnost. Použijte nový odkaz SingleKey ID zobrazený výše a přihlášení zopakujte.",
       "reauth_targets_missing": "Při tomto přihlášení nebyla nalezena žádná ze zapnutých soustav a zařízení. Předchozí přihlašovací údaje zůstávají zachovány. Zkontrolujte, zda jste se přihlásili ke stejnému účtu jako dříve. Pokud byly soustavy z účtu odebrány, otevřete Konfigurovat → Připojení → cloudový přístup: u položky **Použít pro soustavy a zařízení** zapněte soustavu, která v účtu stále je, nebo odebrané soustavy vypněte a odstraňte je pomocí **Zapomenout nevybrané soustavy**. Pokud žádná nezůstane, odstraňte cloudový přístup a připojte jej znovu.",
+      "invalid_redirect": "Home Assistant nemohl tuto adresu použít. Zkopírujte celou adresu aplikace z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome. Musí začínat schématem zobrazeným výše a patřit k aktuálnímu pokusu o přihlášení.",
+      "code_without_address": "Toto je pouze kód. Home Assistant potřebuje také stav (state) tohoto pokusu o přihlášení, který je součástí adresy aplikace. Zkopírujte celou adresu `{redirect_scheme}://` z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome, případně celý řádek zprávy, a vložte ji sem.",
       "singlekey_page": "Toto je adresa stránky SingleKey ID, ne adresa aplikace. Pokud tato stránka oznamuje přesměrování a nic se nestane, zvolte její odkaz nebo tlačítko. Potom zkopírujte v konzoli Chrome adresu `{redirect_scheme}://` z červené zprávy **Failed to launch**.",
       "cannot_connect": "Cloudový přístup není dostupný. Zkontrolujte připojení k internetu, chvíli počkejte a zkuste to znovu.",
       "select_gateway": "Před pokračováním vyberte ze seznamu alespoň jedno zařízení.",
@@ -1162,17 +1374,33 @@
       "switch_program_day_emptied": "Den se spínacími body si ponechá alespoň jeden; co znamená prázdný den pro regulátor, není známo.",
       "rrc_point_limit": "Tento den již má nejvyšší povolený počet spínacích bodů ({per_day}).",
       "rrc_point_duplicate": "Tento den již má spínací bod v tento čas.",
+      "rrc_points_required": "Zvolte alespoň jeden spínací bod.",
       "wallbox_name_invalid": "Název smí obsahovat nejvýše 64 tisknutelných znaků.",
       "switch_program_aircon_setting": "Zvolte režim, který klimatizace nabízí, a k němu teplotu v jejím rozsahu a krocích a jednu z jejích rychlostí ventilátoru.",
       "icom_cannot_connect": "Brána neodpověděla. Zkontrolujte adresu a zda je brána dostupná na portu 80.",
-      "icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu ve staré aplikaci zařízení s telefonem ve stejné Wi-Fi síti jako brána a zadejte sem stejné. Heslo na displeji topného zařízení není toto heslo.",
-      "icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte ho jednou ve staré aplikaci zařízení s telefonem ve stejné Wi-Fi síti jako brána a pak to zde zkuste znovu se stejným heslem.",
+      "icom_invalid_auth": "Odpověď brány nešlo dešifrovat. Zkontrolujte obě hesla; záleží na velkých a malých písmenech. Nejčastější příčina: soukromé heslo se liší od hesla uloženého v bráně. Je to osobní heslo brány (4 až 16 znaků), nastavené při párování brány v aplikaci nebo ve staré aplikaci zařízení. Pokud si nejste jisti, které to je, nebo bylo resetováno, nastavte ho znovu. Aktuální aplikace (HomeCom Easy, MyBuderus) si o nové řekne při párování brány, pokud žádné není uloženo. Případně ho nastavte ve staré aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak sem zadejte stejné. Heslo na displeji topného zařízení není toto heslo.",
+      "icom_no_private_password": "V bráně není uloženo žádné soukromé heslo, například po resetu. Nastavte nové. Aktuální aplikace (HomeCom Easy, MyBuderus) si o něj řekne při párování brány; případně použijte starou aplikaci zařízení (MyDevice, EasyRemote, IVT Anywhere) s telefonem ve stejné Wi-Fi síti jako brána. Pak to zde zkuste znovu se stejným heslem.",
       "icom_busy": "Brána je zaneprázdněná. Zkuste to znovu za několik minut.",
+      "p16_icom_not_found": "Žádná brána v domácí síti neodpověděla s těmito hesly. Zkontrolujte obě hesla nebo zadejte adresu brány.",
+      "p16_icom_several_found": "S těmito hesly odpovědělo více bran: {found}. Zadejte adresu té, kterou chcete použít.",
       "icom_other_gateway": "Toto není brána vybrané soustavy. Zkontrolujte adresu.",
       "invalid_icom_identity": "Brána byla rozpoznána, ale ID, které hlásí, nelze uložit v použitelné podobě. Nic nebylo změněno. Zkuste to znovu; pokud zpráva zůstane, nahlaste prosím problém.",
       "icom_invalid_host": "Zadejte IP adresu nebo název hostitele ve své domácí síti.",
       "invalid_gateway_password": "Zadejte heslo brány ze štítku na zařízení.",
-      "invalid_private_password": "Zadejte soukromé heslo z aplikace zařízení."
+      "invalid_private_password": "Zadejte soukromé heslo z aplikace zařízení.",
+      "controls_tbso_active": "Je aktivní tarif SmartGrid (TBSO). Vypněte ho prosím v části SmartGrid v aplikaci EasyRemote nebo IVT Anywhere. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "rrc_event_invalid_name": "Zadejte název o délce 1 až 32 bajtů z tisknutelných znaků (s diakritikou nebo emoji je to méně znaků).",
+      "rrc_event_invalid_dates": "Událost musí zahrnovat celé dny v letech 2016 až 2099: začátek nejpozději v den konce a konec, který není v minulosti.",
+      "rrc_event_overlap": "Událost sdílí den s jinou událostí prostorového regulátoru. Události se nesmějí překrývat, a to ani v první či poslední den.",
+      "rrc_event_rejected": "Prostorový regulátor událost odmítl, například protože je jeho kalendář plný. Nic nebylo změněno.",
+      "rrc_event_pending": "Dřívější změna událostí ještě není potvrzena. Nic nebylo odesláno; počkejte, až se zobrazí v kalendáři, nebo to zkuste znovu za deset minut.",
+      "rrc_event_lists_unreadable": "Ne všechny seznamy událostí prostorového regulátoru lze právě přečíst, takže události nelze úplně zkontrolovat. Nic nebylo odesláno; zkuste to později.",
+      "rrc_event_type_invalid": "Zvolte jeden z nabízených typů.",
+      "rrc_program_limit": "Prostorový regulátor už má 24 časových programů topení, což je nejvíce, kolik jich aplikace vytvoří.",
+      "rrc_program_name_invalid": "Zadejte název z tisknutelných znaků.",
+      "rrc_program_copy_partial": "Nový časový program topení byl vytvořen, ale jeho spínací body nebyly zkopírovány nebo potvrzeny. Nesmaže se ani znovu neodešle; zkontrolujte ho v seznamu časových programů.",
+      "rrc_program_pending": "Dřívější nový časový program topení ještě není potvrzen. Nic nebylo odesláno; počkejte, až se zobrazí v seznamu, nebo to zkuste znovu za deset minut.",
+      "rrc_program_delete_confirm_required": "Pro potvrzení smazání zapněte přepínač. Nic nebylo odesláno."
     },
     "abort": {
       "no_notification_gateways": "Není nakonfigurována žádná topná soustava.",
@@ -1380,6 +1608,27 @@
         }
       }
     },
+    "p16_icom_address_moved": {
+      "title": "Brána iCom nalezena na nové adrese",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Použít novou adresu brány",
+            "description": "Místní přístup nemůže zastihnout svou bránu iCom. Na adrese {address} nyní odpovídá brána, jejíž odpovědi lze dešifrovat uloženými hesly.\n\nPotvrďte níže, aby se nová adresa uložila; brána se předtím ještě jednou zkontroluje. Hesla zůstanou beze změny. Abyste tomu příště předešli, rezervujte adresu brány v routeru (rezervace DHCP).\n\nPokud adresu nechcete použít, zavřete okno nebo vyberte **Ignorovat**.",
+            "data": {
+              "confirm": "Použít novou adresu"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Pro pokračování potvrďte."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Toto upozornění již není aktuální, například po restartu. Nic nebylo změněno.",
+          "p16_icom_address_not_proved": "Bránu na nové adrese se nepodařilo znovu potvrdit. Nic nebylo změněno."
+        }
+      }
+    },
     "recordings_statistics_left": {
       "title": "Převzatý záznam systému zůstává ve statistice",
       "fix_flow": {
@@ -1466,7 +1715,24 @@
       }
     },
     "gateway_precondition": {
-      "title": "Cloud nevydává data této brány"
+      "title": "Cloud nevydává data této brány",
+      "description": "Cloud odpovídá na požadavky na data této brány hlášením „precondition required“ (HTTP 428), takže nepřicházejí žádné hodnoty. Možné příčiny: cloudové párování brány není dokončené, podmínky použití v aplikaci ještě nebyly potvrzeny, nebo byl prostorový regulátor obnoven do továrního nastavení či bylo změněno jeho heslo. Otevřete bránu v aplikaci {app}, potvrďte všechny čekající podmínky, nastavte nebo potvrďte její osobní heslo a pokud to aplikace nabízí, bránu odeberte a znovu přidejte. Integrace se znovu dotazuje po prodlužujících se pauzách (5, 15 a 30 minut, poté každou hodinu) a toto upozornění sama odstraní, jakmile data dorazí. Chcete-li se dotázat hned, integraci znovu načtěte."
+    },
+    "gateway_password_changed": {
+      "title": "Heslo zařízení této brány bylo změněno",
+      "description": "Cloud odpovídá na požadavky na data této brány hlášením „locked“ (HTTP 423), takže nepřicházejí žádné hodnoty: heslo zařízení bylo změněno. Připojte zařízení znovu v aplikaci {app}. Integrace sama nikdy heslo zařízení neodesílá. Znovu se dotazuje po prodlužujících se pauzách (5, 15 a 30 minut, poté každou hodinu) a toto upozornění sama odstraní, jakmile data dorazí. Chcete-li se dotázat hned, integraci znovu načtěte."
+    },
+    "system_loading": {
+      "title": "Topná soustava se stále načítá",
+      "description": "Brána hlásí, že stále načítá data topné soustavy, takže některé hodnoty a ovládací prvky mohou zatím chybět. Integrace čte stav znovu při každé pravidelné aktualizaci a toto upozornění sama odstraní, jakmile je načítání dokončeno; poté topnou soustavu ještě jednou prohledá kvůli částem, které chyběly."
+    },
+    "system_not_detected": {
+      "title": "Topná soustava nebyla rozpoznána",
+      "description": "Brána hlásí, že nerozpoznala žádnou topnou soustavu: stále ji hledá, nebo není připojena žádná sběrnice. Do té doby mohou chybět hodnoty a ovládací prvky. Zkontrolujte spojení mezi bránou a topnou soustavou. Integrace čte stav znovu při každé pravidelné aktualizaci a toto upozornění sama odstraní, jakmile je topná soustava rozpoznána."
+    },
+    "room_controller_not_supported": {
+      "title": "Cloud hlásí tento prostorový regulátor jako nepodporovaný",
+      "description": "Cloud odpovídá na dotaz na typ produktu tohoto prostorového regulátoru hlášením „bad request“ (HTTP 400), zatímco jeho ostatní data přicházejí. Takové zařízení cloud hlásí jako nepodporované, takže integrace z něj může zobrazit jen část. V aplikaci zkontrolujte, zda se tam prostorový regulátor zobrazuje a je podporován. Upozornění samo zmizí, jakmile cloud typ produktu nahlásí, nebo po opětovném načtení integrace."
     },
     "setup_unfinished": {
       "title": "Nastavení není dokončeno",
@@ -1483,6 +1749,10 @@
     "sign_in_answer_lost": {
       "title": "Přihlaste se znovu: odpověď SingleKey ID se ztratila",
       "description": "Když integrace obnovovala přihlášení, SingleKey ID neodpověděl včas, nebo se spojení přerušilo až po odeslání požadavku. Poté SingleKey ID uložené přihlášení již nepřijal: s velkou pravděpodobností ho nahradil už v odpovědi, která nikdy nedorazila. Nezpůsobilo to vaše nastavení ani brána a integrace nemůže přihlášení obnovit sama. Přihlaste se prosím jednou znovu: u této integrace vyberte v Nastavení → Zařízení a služby možnost **Překonfigurovat**. Zařízení a výběr bran zůstanou zachovány. Toto upozornění po novém přihlášení zmizí."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Pro hybridní nastavení je nutná aktualizace brány",
+      "description": "Hybridní manažer (XCU) této soustavy vyžaduje firmware brány {minimum} nebo novější; brána hlásí {firmware}. Dokud brána nebude aktualizována, nelze strategii hybridní regulace ani ceny energií měnit z Home Assistantu, stejně jako v aplikaci HomeCom Easy. Hodnoty zůstávají k dispozici. Aktualizujte prosím bránu, například v aplikaci HomeCom Easy nebo MyBuderus."
     }
   },
   "exceptions": {
@@ -1494,6 +1764,9 @@
     },
     "holiday_already_exists": {
       "message": "Dovolená se stejným začátkem a výběrem okruhů již existuje. Upravte tuto položku v části Konfigurovat → Správa období dovolené."
+    },
+    "holiday_limit_reached": {
+      "message": "Topná soustava ukládá omezený počet dovolených (nejvýše {holiday_limit}) a žádné volné místo nezbývá. Nejprve odstraňte některou dovolenou."
     },
     "holiday_create_unconfirmed": {
       "message": "Vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Zkontrolujte Správa období dovolené nebo aplikaci výrobce. Následujících 10 minut další pokus ověří nevyřešený požadavek, aniž by vytvořil druhou dovolenou."
@@ -1579,6 +1852,15 @@
     "write_busy": {
       "message": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu."
     },
+    "write_refused": {
+      "message": "Topná soustava změnu odmítla. Nic nebylo změněno; nadále se zobrazuje aktuální hodnota."
+    },
+    "p16_local_write_failed": {
+      "message": "Změna nebyla odeslána: místní přístup brány teď nemůže zapisovat (je pozastaven, ještě nebyl rozpoznán nebo čeká na nová hesla). Ani přes cloud nebylo nic odesláno."
+    },
+    "write_refused_precondition": {
+      "message": "Topná soustava změnu odmítla, protože chybí nějaký předpoklad. U strategie hybridní regulace to bývají chybějící ceny energií; nejprve je zadejte v aplikaci. Nic nebylo změněno; nadále se zobrazuje aktuální hodnota."
+    },
     "command_cloud_auth_required": {
       "message": "Nyní to není možné: cloudový přístup vyžaduje nové přihlášení. Nic nebylo odesláno."
     },
@@ -1603,6 +1885,9 @@
     "bacon_command_failed": {
       "message": "Změnu zařízení nepotvrdilo. Znovu odeslána nebyla. Před dalším pokusem zkontrolujte hlášený stav."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "Klimatizace hlásí, že tuto funkci teď nelze změnit, například když je vypnutá nebo během první minuty po zapnutí. Změna nebyla odeslána."
+    },
     "bacon_separate_settings": {
       "message": "Změňte prosím teplotu a provozní režim zvlášť, aby bylo možné každou změnu potvrdit."
     },
@@ -1611,6 +1896,15 @@
     },
     "heating_climate_command": {
       "message": "Tento příkaz termostatu momentálně není dostupný. Teploty lze měnit pouze v ručním režimu topení nebo v automatickém režimu, pokud topný okruh nabízí dočasnou požadovanou hodnotu. Vyberte režim zvlášť a ověřte, že spotřebič poskytuje aktuální hodnoty."
+    },
+    "hc_climate_cooling_command": {
+      "message": "Při chlazení lze teplotu změnit pouze v ručním chlazení s regulací podle pokojové teploty, nebo v automatickém režimu, pokud lze měnit úroveň chlazení. Nic nebylo odesláno."
+    },
+    "hc_climate_external_control": {
+      "message": "Tento topný okruh je řízen externě. Zde ho nelze změnit. Tato změna nebyla odeslána."
+    },
+    "hc_climate_off_needs_target": {
+      "message": "Tento topný okruh byl vypnut požadovanou hodnotou 0. Chcete-li ho znovu zapnout, nastavte cílovou teplotu."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Tento topný okruh momentálně nemá žádnou dočasnou požadovanou hodnotu, kterou by bylo možné zrušit."
@@ -1622,7 +1916,7 @@
       "message": "Tato zóna momentálně nemá žádnou dočasnou požadovanou hodnotu, kterou by bylo možné zrušit."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Aktuální požadovanou hodnotu teplé vody určuje spotřebič. Samostatné počáteční teploty režimů můžete upravit v části Obsluha spotřebiče."
+      "message": "Aktuální režim teplé vody nebo stupeň časového programu nemá nastavitelnou teplotu (například Vypnuto). Nic nebylo odesláno."
     },
     "gateway_exchange_incomplete": {
       "message": "Přerušenou výměnu brány nebylo možné dokončit, proto se integrace nespustí. Podrobnosti jsou v protokolu; odstraňte, co výměně brání (například entity nové brány), a restartujte Home Assistant."
@@ -1702,6 +1996,9 @@
     "rrc_extra_dhw_duration_zero": {
       "message": "Extra ohřev potřebuje dobu trvání delší než 0 minut. Nejprve nastavte trvání. Nic nebylo odesláno."
     },
+    "extra_hot_water_full_hours": {
+      "message": "Tato soustava nastavuje dobu extra ohřevu v celých hodinách. Nic nebylo odesláno."
+    },
     "rrc_event_invalid_name": {
       "message": "Zadejte název dlouhý 1 až 32 bajtů tisknutelného textu (méně znaků v případě znaků s diakritikou nebo emoji)."
     },
@@ -1734,6 +2031,27 @@
     },
     "rrc_boost_running": {
       "message": "Funkce Boost je aktivní. Její teplotu a dobu trvání lze změnit, jen když je vypnutá; platí pak od jejího příštího spuštění. Nic nebylo změněno."
+    },
+    "rrc_boost_action_target": {
+      "message": "Jako cíl zvolte přepínač Boost prostorového regulátoru z této integrace."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} není místností tohoto prostorového regulátoru. Zvolte entity místností (climate) téhož prostorového regulátoru."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Zvolte pro Boost alespoň jednu místnost. Nic nebylo odesláno."
+    },
+    "rrc_boost_action_running": {
+      "message": "Boost už běží. Nejprve ho zastavte a pak ho spusťte pro zvolené místnosti. Nic nebylo odesláno."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "Prostorový regulátor nepovoluje Boost pro jednu nebo více z těchto místností: {zones}. Nic nebylo změněno."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Zvolte teplotu funkce Boost od {minimum} do {maximum} °C v krocích po {step}. Nic nebylo odesláno."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Zvolte dobu trvání funkce Boost od {minimum} do {maximum} h v krocích po {step}. Nic nebylo odesláno."
     },
     "switch_program_not_readable": {
       "message": "Vybraný časový program teď nelze načíst. Nic nebylo odesláno."
@@ -1846,6 +2164,24 @@
     "wallbox_not_offered": {
       "message": "Tato funkce není pro tuto nabíjecí stanici nabízena. Tato změna nebyla odeslána."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "Změna režimu nabíjení se zastavila v polovině: první krok byl potvrzen, takže nabíjecí stanice nyní nabíjí v ručním režimu, ale další krok selhal. Nic nebylo vráceno zpět; zkontrolujte režim nabíjení a nabíjecí proud."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "Režim nabíjení je nyní ruční, ale nabíjecí proud nebyl znovu nastaven: nabíjecí stanice nehlásila žádný celočíselný proud v rozsahu 6 až 63 A. Zkontrolujte nabíjecí proud."
+    },
+    "wallbox_history_disabled": {
+      "message": "Záznam nabíjení se čte pouze tehdy, když je zapnutá volba Číst historii nabíjení nabíjecí stanice (Nastavení → Nabíjecí stanice). Nic nebylo vyžádáno."
+    },
+    "wallbox_charge_log_range": {
+      "message": "Období nesmí skončit dříve, než začne, a může zahrnovat nejvýše šest měsíců. Nic nebylo vyžádáno."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Zvolte zařízení nabíjecí stanice z této integrace."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Záznam nabíjení se nepodařilo přečíst. Zkuste to později."
+    },
     "wallbox_not_solar": {
       "message": "Toto nastavení platí jen pro solární nabíjení. Nejprve přepněte režim nabíjení na solární. Tato změna nebyla odeslána."
     },
@@ -1853,7 +2189,7 @@
       "message": "Klimatizace je vypnutá. Nejprve ji zapněte a potom změňte režim. Nic nebylo odesláno."
     },
     "aircon_pv_mode_blocked": {
-      "message": "Klimatizace běží v solárním provozu, proto nejsou režimy automatika a topení k dispozici. Nic nebylo odesláno."
+      "message": "Klimatizace běží v solárním provozu, proto nejsou režimy automatika a topení k dispozici. Nejprve vypněte solární provoz (přepínač „Solární provoz“, je-li k dispozici). Nic nebylo odesláno."
     },
     "aircon_value_not_allowed": {
       "message": "Tato hodnota není pro klimatizaci povolena. Nic nebylo odesláno."
@@ -1866,6 +2202,72 @@
     },
     "switch_points_unit_not_ready": {
       "message": "Ohřívač vody přijímá změny tohoto časového programu jen tehdy, když je zapnutý, běží v režimu časového programu a má nastavené časové pásmo. Nic nebylo odesláno."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "Kalibrace ventilu se stále kontroluje (až jednu minutu). Nic nebylo odesláno."
+    },
+    "tbso_active": {
+      "message": "Je aktivní tarif SmartGrid (TBSO). Vypněte ho prosím v části SmartGrid v aplikaci EasyRemote nebo IVT Anywhere."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "Než bude možné změnit hybridní nastavení, potřebuje brána aktualizaci firmwaru. Nic nebylo odesláno."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "Požadované hodnoty variabilního tarifu načtené zpět po změně neodpovídají zadání (převod nesedí). Hodnoty z doby před změnou byly zapsány zpět."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "Požadované hodnoty variabilního tarifu načtené zpět po změně neodpovídají zadání a zpětný zápis hodnot z doby před změnou nebyl potvrzen. Nic dalšího nebylo odesláno; zkontrolujte prosím požadované hodnoty v aplikaci."
+    },
+    "vtn_result_unknown": {
+      "message": "Požadované hodnoty variabilního tarifu se po změně nepodařilo znovu přečíst. Nic dalšího nebylo odesláno; zkontrolujte prosím požadované hodnoty v aplikaci."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "Režim tichého provozu této hybridní soustavy má podobu, kterou zde nelze změnit. Nic nebylo odesláno."
+    },
+    "gateway_clock_no_target": {
+      "message": "Zvolte zařízení brány z této integrace."
+    },
+    "gateway_clock_not_supported": {
+      "message": "Hodiny této soustavy zde nelze nastavit. Prostorový regulátor má vlastní hodiny; nastavte je na regulátoru nebo v aplikaci. Nic nebylo odesláno."
+    },
+    "gateway_clock_not_writable": {
+      "message": "Brána nehlásí své hodiny jako zapisovatelné. Nic nebylo odesláno; nastavte hodiny v aplikaci nebo na regulátoru."
+    },
+    "gateway_clock_not_readable": {
+      "message": "Hodiny brány teď nelze přečíst. Nic nebylo odesláno; zkuste to znovu po příští aktualizaci."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "Brána hlásí svůj čas v jiné podobě než jako datum a čas bez časového pásma. Nic nebylo odesláno, aby se neposunul žádný časový program; nastavte hodiny v aplikaci nebo na regulátoru."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistant nemá platné časové pásmo. Nejprve ho nastavte v obecných nastaveních systému. Nic nebylo odesláno."
+    },
+    "gateway_clock_convention": {
+      "message": "Hodiny brány se odchylují téměř o celé hodiny, takže brána pravděpodobně používá jinou časovou konvenci. Nic nebylo odesláno; nastavte hodiny v aplikaci nebo na regulátoru."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Pro nastavení hodin zapněte Potvrdit. Nic nebylo odesláno."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Zvolte zařízení brány z této integrace."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Dovolenou pro každý topný okruh zvlášť má pouze soustava iCom na sběrnici CAN. Nic nebylo odesláno; použijte kalendář dovolených brány."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "Brána pro tento topný okruh nehlásí žádnou dovolenou. Nic nebylo odesláno."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "Brána nehlásí dovolenou tohoto topného okruhu jako zapisovatelnou. Nic nebylo odesláno."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Zadejte první a poslední den dovolené. Nic nebylo odesláno."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "Období dovolené není platné: poslední den nesmí být před prvním dnem a oba dny musí ležet mezi lety 2012 a 2100. Nic nebylo odesláno."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "Období dovolené je nastaveno, ale dovolenou se nepodařilo zapnout. Zapněte ji znovu nebo ji zkontrolujte v aplikaci."
     }
   },
   "selector": {
@@ -1879,6 +2281,13 @@
       "options": {
         "standard": "Standardní",
         "cloud_friendly": "Šetrný ke cloudu"
+      }
+    },
+    "p16_local_writes": {
+      "options": {
+        "off": "Vypnuto (pouze cloud)",
+        "cloud_outage": "Pouze když cloud nelze použít",
+        "local_only": "Vždy místně"
       }
     },
     "holiday_heating_mode": {
@@ -1941,13 +2350,42 @@
       "options": {
         "edit": "Upravit den",
         "copy": "Kopírovat den do jiných dnů",
-        "review": "Zkontrolovat a uložit změny"
+        "review": "Zkontrolovat a uložit změny",
+        "reset": "Obnovit výchozí program regulátoru"
       }
     },
     "switch_program_point": {
       "options": {
         "add": "Přidat spínací bod",
         "done": "Zpět k týdnu"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "pouze ke čtení",
+        "program_mode": "změnit typ programu"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "brána nehlásí žádné limity pro své spínací body (za den, za týden, časový rastr)",
+        "point_off_raster": "spínací bod leží mimo hlášený časový rastr",
+        "point_at_end_of_day": "spínací bod leží na 24:00",
+        "unknown_fields": "program obsahuje další pole, která by se změnou ztratila",
+        "point_extra_keys": "spínací body obsahují další položky",
+        "time_as_number": "čas je hlášen v jiném číselném tvaru",
+        "setpoint_form_other": "teplota je hlášena v jiném tvaru",
+        "mixed_setpoints": "teploty jsou hlášeny zároveň jako text i jako čísla",
+        "unsupported_setpoint_property": "program se neodkazuje na teplotní úrovně svého okruhu",
+        "unsupported_schema": "program hlásí tvar, který se zde nemění",
+        "program_over_limit": "program obsahuje více spínacích bodů, než kolik změna zachová"
+      }
+    },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Spínací body se stejnou hodnotou jako předchozí bod se sloučí: {count}.",
+        "duplicates": "Spínací body opakované ve stejném čase se vyčistí; zachová se pozdější záznam.",
+        "mixed": "Tento časový program kombinuje teplotní úrovně a teploty."
       }
     },
     "local_method": {
@@ -2001,7 +2439,8 @@
     "switch_program_value": {
       "options": {
         "off": "Vypnuto",
-        "decimal_sign": ","
+        "decimal_sign": ",",
+        "temperature": "Teplota …"
       }
     },
     "rrc_dhw_level": {
@@ -2012,14 +2451,66 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "Vypnuto",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Komfort"
+      }
+    },
     "rrc_point_choice": {
       "options": {
-        "add": "Přidat spínací bod"
+        "add": "Přidat spínací bod",
+        "delete": "Smazat několik spínacích bodů"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Upravit den",
+        "copy": "Kopírovat den do jiných dnů",
+        "rename": "Přejmenovat časový program",
+        "copy_program": "Zkopírovat časový program do nového",
+        "delete": "Smazat časový program"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Nepřítomnost",
+        "mo": "Jako pondělí",
+        "tu": "Jako úterý",
+        "we": "Jako středa",
+        "th": "Jako čtvrtek",
+        "fr": "Jako pátek",
+        "sa": "Jako sobota",
+        "su": "Jako neděle"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Zpět",
+        "new": "Nový zvláštní den",
+        "list": "Zvláštní dny"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Nový časový program topení",
+        "suggestion": "Nový časový program"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Co regulátor udělá v den bez spínacích bodů, není potvrzeno.",
+        "heat_pump_setback": "Spínací bod se od prvního spínacího bodu týdne liší o 2 K nebo více. U tepelného čerpadla mohou velké útlumy snížit účinnost."
       }
     }
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Doba tichého provozu hybridu"
+      },
       "manual_room_setpoint": {
         "name": "Ruční požadovaná hodnota"
       },
@@ -2028,6 +2519,9 @@
       },
       "filter_maximum_run_time": {
         "name": "Maximální doba provozu filtru"
+      },
+      "ventilation_summer_bypass_duration": {
+        "name": "Doba trvání letního obtoku"
       },
       "heating_temperature": {
         "name": "Teplota topení"
@@ -2095,6 +2589,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Jas okolního osvětlení"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Časovač zapnutí"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Časovač vypnutí"
+      },
       "bacon_rac_timer_on": {
         "name": "Časovač zapnutí"
       },
@@ -2109,6 +2609,9 @@
       },
       "rrc_temperature_offset": {
         "name": "Posun teploty"
+      },
+      "rrc_controller_temperature_offset": {
+        "name": "Posun teploty regulátoru"
       },
       "rrc_extra_dhw_duration": {
         "name": "Trvání extra ohřevu"
@@ -2194,6 +2697,24 @@
       "hybrid_feed_in_price": {
         "name": "Výkupní cena"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Cena elektřiny"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Cena paliva"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Roční cíl – elektřina"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Roční cíl – plyn"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Roční cíl – olej"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Cena nočního tarifu"
+      },
       "silent_mode_power_reduction": {
         "name": "Tichý režim: snížení výkonu"
       },
@@ -2208,9 +2729,47 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Požadovaná teplota bazénu"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Variabilní tarif: požadovaná hodnota při střední ceně"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Variabilní tarif: požadovaná hodnota při nízké ceně"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Variabilní tarif: požadovaná hodnota při vysoké ceně"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Ruční teplota"
+      },
+      "legacy_bus_level_day": {
+        "name": "Denní teplota"
+      },
+      "legacy_bus_level_night": {
+        "name": "Noční teplota"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Normální teplota"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Teplota výjimky"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Stupeň teplé vody"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Extra ohřev (hodiny)"
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Režim tichého provozu hybridu",
+        "state": {
+          "inactive": "Vypnuto",
+          "active_low": "Snížení hluku",
+          "active_off": "Tepelné čerpadlo vypnuto"
+        }
+      },
       "zone_operation_mode": {
         "name": "Nastavit provozní režim zóny",
         "state": {
@@ -2335,6 +2894,25 @@
           "daily": "Každý den"
         }
       },
+      "rrc_energy_currency": {
+        "name": "Měna"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Jednotka zobrazení plynu",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Druh plynu",
+        "state": {
+          "natural": "Zemní plyn",
+          "lpg": "Zkapalněný ropný plyn"
+        }
+      },
       "rrc_summer_winter_mode": {
         "name": "Letní/zimní přepínání",
         "state": {
@@ -2361,7 +2939,16 @@
         "name": "Aktivní časový program",
         "state": {
           "a": "Program A",
-          "b": "Program B"
+          "b": "Program B",
+          "hp_optimized": "Bez časového programu"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Režim nabíjení",
+        "state": {
+          "manual": "Ruční",
+          "boost": "Boost",
+          "solar": "Solární (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -2410,10 +2997,73 @@
         }
       },
       "low_noise_mode": {
-        "name": "Režim tichého provozu"
+        "name": "Režim tichého provozu",
+        "state": {
+          "inactive": "Neaktivní",
+          "active_off": "Aktivní (vypnuto)",
+          "active_low": "Aktivní (sníženo)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Režim bazénu"
+      },
+      "rrc_control_strategy": {
+        "name": "Strategie regulace",
+        "state": {
+          "weather": "Řízeno venkovní teplotou",
+          "room": "Řízeno pokojovou teplotou"
+        }
+      },
+      "vtn_tariff_id": {
+        "name": "Variabilní tarif: tarif"
+      },
+      "wddw2_operation_mode": {
+        "name": "Režim ohřívače vody",
+        "state": {
+          "eco": "Eco",
+          "manual": "Ruční",
+          "smart": "Smart",
+          "scheduling": "Časový program"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Soustava jednotek"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Režim topného okruhu",
+        "state": {
+          "night": "Noc",
+          "day": "Den",
+          "auto": "Automatický",
+          "permanently_frost": "Protimrazová ochrana",
+          "permanently_low": "Trvale útlum",
+          "permanently_high": "Trvale topení",
+          "exception": "Výjimka",
+          "normal": "Normální",
+          "automatic": "Automatický"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Režim teplé vody",
+        "state": {
+          "off": "Vypnuto",
+          "on": "Zapnuto",
+          "auto": "Automatický",
+          "always_off": "Vždy vypnuto",
+          "always_on": "Vždy zapnuto",
+          "automatic": "Automatický"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Aktivní stupeň teplé vody",
+        "state": {
+          "supersaver": "Super úsporný",
+          "eco": "Eco",
+          "comfort": "Komfort"
+        }
       }
     },
     "switch": {
@@ -2435,6 +3085,9 @@
       "heating_circuit_boost": {
         "name": "Boost"
       },
+      "ventilation_summer_bypass": {
+        "name": "Uvolnění letního obtoku"
+      },
       "zone_child_lock": {
         "name": "Dětský zámek"
       },
@@ -2446,6 +3099,9 @@
       },
       "pool_enabled": {
         "name": "Bazén"
+      },
+      "smart_function_enabled": {
+        "name": "Automatická nepřítomnost"
       },
       "bacon_purifier_child_lock": {
         "name": "Dětský zámek"
@@ -2461,6 +3117,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Okolní osvětlení v tichém režimu"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Pokročilý ionizátor"
+      },
+      "bacon_rac_sleep": {
+        "name": "Režim spánku"
+      },
+      "bacon_rac_setback": {
+        "name": "Topení 8°"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Proud vzduchu mimo mě"
+      },
+      "bacon_rac_display": {
+        "name": "Displej"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Dětský zámek"
       },
       "bacon_dry_child_lock": {
         "name": "Dětský zámek"
@@ -2498,6 +3181,9 @@
       "rrc_fireplace": {
         "name": "Funkce krbu"
       },
+      "rrc_energy_night_tariff": {
+        "name": "Noční tarif"
+      },
       "wallbox_boost": {
         "name": "Boost"
       },
@@ -2533,9 +3219,53 @@
       },
       "aircon_schedule_enabled": {
         "name": "Časový program aktivní"
+      },
+      "rrc_repeater": {
+        "name": "Funkce opakovače"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Hydraulické vyvážení"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Synchronizace vlhkosti při chlazení"
+      },
+      "vtn_ch_optimization": {
+        "name": "Variabilní tarif: optimalizace topení"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Variabilní tarif: optimalizace teplé vody"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Variabilní tarif: teplá voda při vysoké ceně"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Variabilní tarif: teplá voda při nízké ceně"
+      },
+      "icom_pool_status": {
+        "name": "Ohřev bazénu"
+      },
+      "aircon_solar_switch": {
+        "name": "Solární provoz"
+      },
+      "wddw2_appliance_power": {
+        "name": "Ohřívač vody zapnut"
+      },
+      "wddw2_recirculation": {
+        "name": "Cirkulace"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Bezpečnostní teplota"
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Tichý provoz hybridu",
+        "state": {
+          "inactive": "Vypnuto",
+          "active_low": "Snížení hluku",
+          "active_off": "Tepelné čerpadlo vypnuto"
+        }
+      },
       "outdoor_temperature": {
         "name": "Venkovní teplota"
       },
@@ -2630,6 +3360,9 @@
       "calculated_performance_factor": {
         "name": "Topný faktor (vypočteno)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Účinnost kotle (vypočteno)"
+      },
       "calculated_primary_spread": {
         "name": "Teplotní rozdíl primárního okruhu (vypočteno)"
       },
@@ -2696,7 +3429,8 @@
         "state": {
           "off": "Nečinný",
           "forced": "Topení",
-          "cooling": "Chlazení"
+          "cooling": "Chlazení",
+          "idle": "Letní režim"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
@@ -3124,6 +3858,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Dodaná tepelná energie celkem (chlazení)"
       },
+      "bacon_rac_live_power": {
+        "name": "Elektrický příkon"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Venkovní teplota"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Frekvence kompresoru"
+      },
       "bacon_purifier_tvoc": {
         "name": "Hodnota TVOC"
       },
@@ -3132,6 +3875,51 @@
       },
       "bacon_purifier_humidity": {
         "name": "Relativní vlhkost"
+      },
+      "bacon_softener_salt_level": {
+        "name": "Hladina soli"
+      },
+      "bacon_softener_available_water": {
+        "name": "Dostupná změkčená voda"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Průtok vody"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Celková spotřeba vody"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Dny do regenerace"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Fáze regenerace",
+        "state": {
+          "normal": "Normální provoz",
+          "refill": "Doplnění",
+          "brine_preparation": "Příprava solanky",
+          "brine_draw": "Nasávání solanky",
+          "backwash": "Zpětné proplachování",
+          "rinse": "Oplach",
+          "end": "Konec"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Průběh regenerace"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Konec regenerace"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Práh upozornění na sůl"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Čas regenerace"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Dny do plánované regenerace"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerace (surová hodnota)"
       },
       "bacon_purifier_filter_life": {
         "name": "Zbývající životnost filtru"
@@ -3375,6 +4163,16 @@
       "rrc_hot_water_system": {
         "name": "Systém teplé vody"
       },
+      "rrc_appliance_hot_water_state": {
+        "name": "Teplá voda na spotřebiči",
+        "state": {
+          "off": "Vypnuto",
+          "eco": "ECO",
+          "intelli": "Inteligentní",
+          "comfort": "Komfort",
+          "unknown": "Neznámý"
+        }
+      },
       "rrc_thermal_disinfection_result": {
         "name": "Výsledek termické dezinfekce"
       },
@@ -3394,6 +4192,15 @@
           "cooling": "Chlazení",
           "idle": "Nečinný"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Požadavek na výkon"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Požadovaná výstupní teplota"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Výpočtová venkovní teplota"
       },
       "rrc_display_code": {
         "name": "Kód displeje"
@@ -3421,6 +4228,51 @@
       },
       "rrc_update_state": {
         "name": "Stav aktualizace firmwaru"
+      },
+      "rrc_appliance_connection": {
+        "name": "Připojení zdroje tepla",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "Zap/vyp",
+          "hiu": "Předávací stanice tepla"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Spotřebič",
+            "state": {
+              "no_appliance": "Žádný spotřebič",
+              "heat_pump": "Tepelné čerpadlo",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "Zap/vyp",
+              "hiu": "Předávací stanice tepla"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Připojení ke sběrnici",
+        "state": {
+          "wired": "Kabelové",
+          "wireless": "Bezdrátové",
+          "none": "Žádné"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Stav kompresoru (hybrid)",
+        "state": {
+          "low_outd_temp": "Venkovní teplota příliš nízká",
+          "high_outd_temp": "Venkovní teplota příliš vysoká",
+          "highest_permitted_temp": "Dosažena nejvyšší povolená teplota",
+          "heat_up": "Zahřívání",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Maximální výstupní teplota (hybrid)"
       },
       "name_part_rrc_room_temperature": {
         "name": "Pokojová teplota"
@@ -3498,13 +4350,31 @@
         "name": "Teplo kotle pro teplou vodu (kWh, nepotvrzeno)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Plyn pro topení (kWh)"
+        "name": "Plyn pro topení (kWh, nepotvrzeno)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Plyn pro teplou vodu (kWh)"
+        "name": "Plyn pro teplou vodu (kWh, nepotvrzeno)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Venkovní teplota, denní průměr (nepotvrzeno)"
+      },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "Elektřina pro topení (kWh, nepotvrzeno)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "Elektřina pro chlazení (kWh, nepotvrzeno)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "Elektřina pro odvlhčování (kWh, nepotvrzeno)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "Elektřina pro samotný ventilátor (kWh, nepotvrzeno)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "Elektřina pro teplou vodu (kWh, nepotvrzeno)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Spotřeba energie pro teplou vodu (kWh, nepotvrzeno)"
       },
       "name_part_low_salt": {
         "name": "Nízká hladina soli"
@@ -3605,6 +4475,15 @@
       "name_part_program_hot_water": {
         "name": "Časový program teplé vody"
       },
+      "wallbox_last_session_cost": {
+        "name": "Náklady na poslední nabíjení"
+      },
+      "wallbox_wifi_state": {
+        "name": "Stav Wi-Fi"
+      },
+      "wallbox_lan_state": {
+        "name": "Stav LAN"
+      },
       "wallbox_external_meter": {
         "name": "Externí elektroměr",
         "state": {
@@ -3677,6 +4556,105 @@
       },
       "gateway_clock_deviation": {
         "name": "Odchylka hodin brány (vypočteno)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Aktivní zdroj tepla",
+        "state": {
+          "heatpump_only": "Tepelné čerpadlo",
+          "appliance_only": "Kotel",
+          "both": "Tepelné čerpadlo a kotel",
+          "none": "Žádný",
+          "unknown": "Neznámý",
+          "additional_heater_only": "Přídavné topení",
+          "heatpump_and_additional_heater": "Tepelné čerpadlo a přídavné topení"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Režim tichého provozu",
+        "state": {
+          "inactive": "Neaktivní",
+          "active_off": "Aktivní (vypnuto)",
+          "active_low": "Aktivní (sníženo)"
+        }
+      },
+      "power_constraint_domain": {
+        "name": "Omezení výkonu",
+        "state": {
+          "power_elec_limitation": "Omezení elektrického výkonu",
+          "power_guard": "Hlídač výkonu",
+          "power_peak_shaving": "Snižování odběrových špiček"
+        }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (vypočteno)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Účinnost kotle (vypočteno)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Podíl tepelného čerpadla na teple (vypočteno)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Elektřina za posledních 24 h"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Elektřina – denní průměr za 30 dní"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korekční faktor hodnot kotle"
+      },
+      "rrc_energy_currency": {
+        "name": "Měna"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Energie z okolí pro topení (vypočteno, kWh, nepotvrzeno)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Energie z okolí pro teplou vodu (vypočteno, kWh, nepotvrzeno)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Energie z okolí pro chlazení (vypočteno, kWh, nepotvrzeno)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Energie z okolí celkem (vypočteno, kWh, nepotvrzeno)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Náklady na elektřinu tepelného čerpadla pro topení (vypočteno)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Náklady na elektřinu tepelného čerpadla pro teplou vodu (vypočteno)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Náklady na elektřinu tepelného čerpadla pro chlazení (vypočteno)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Náklady na elektřinu kotle pro topení (vypočteno)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Náklady na elektřinu kotle pro teplou vodu (vypočteno)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Náklady na elektrický ohřívač pro topení (vypočteno)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Náklady na elektrický ohřívač pro teplou vodu (vypočteno)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Náklady na plyn pro topení (vypočteno)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Náklady na plyn pro teplou vodu (vypočteno)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "Poslední regenerace",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Regenerace"
+          }
+        }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Časový program teplé vody (sběrnice CAN)"
       }
     },
     "binary_sensor": {
@@ -3753,6 +4731,12 @@
       "bacon_connectivity": {
         "name": "Připojení zařízení"
       },
+      "bacon_softener_holiday": {
+        "name": "Režim dovolené"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Málo soli"
+      },
       "bacon_dhw_energy_saving": {
         "name": "Úsporný provoz aktivní"
       },
@@ -3798,6 +4782,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Hydraulické vyvážení"
       },
+      "rrc_heat_source_connected": {
+        "name": "Zdroj tepla připojen"
+      },
       "rrc_locking_error": {
         "name": "Porucha vyžadující reset"
       },
@@ -3810,6 +4797,15 @@
       "rrc_refill_needed": {
         "name": "Nutné doplnění"
       },
+      "rrc_heating_active": {
+        "name": "Provoz topení"
+      },
+      "rrc_hot_water_active": {
+        "name": "Příprava teplé vody"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Elektrický ohřívač"
+      },
       "primary_flow_below_range": {
         "name": "Primární průtok pod rozsahem měření"
       },
@@ -3818,6 +4814,9 @@
       },
       "variable_tariff_active": {
         "name": "Proměnný tarif aktivní"
+      },
+      "tbso_optimised_hour": {
+        "name": "SmartGrid: optimalizovaná hodina"
       },
       "wallbox_boost_active": {
         "name": "Boost aktivní"
@@ -3887,6 +4886,9 @@
       "heating_temporary_setpoint_clear": {
         "name": "Zrušit dočasnou požadovanou hodnotu"
       },
+      "dhw_setpoint_reset": {
+        "name": "Obnovit požadovanou hodnotu teplé vody"
+      },
       "rrc_override_advance": {
         "name": "Předsunout další spínací bod"
       },
@@ -3898,6 +4900,26 @@
       },
       "aircon_end_temporary": {
         "name": "Ukončit dočasnou změnu"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Vynulovat filtr (účinek nepotvrzen)"
+      },
+      "rrc_valve_calibration": {
+        "name": "Kalibrovat ventil",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Výsledek kalibrace",
+            "state": {
+              "running": "Kontroluje se",
+              "confirmed": "Potvrzeno",
+              "problem": "Problém s ventilem",
+              "sent_not_confirmed": "Odesláno, nepotvrzeno"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Kalibrace zkontrolována v"
+          }
+        }
       }
     },
     "water_heater": {
@@ -3936,7 +4958,14 @@
           "high": "Komfort",
           "ownprogram": "Automatický",
           "eco": "Eco+",
-          "follow_heating_program": "Podle časového programu topení"
+          "follow_heating_program": "Podle časového programu topení",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Ruční",
+          "wddw2_smart": "Smart",
+          "wddw2_scheduling": "Časový program",
+          "legacy_bus_on": "Zapnuto",
+          "legacy_bus_auto": "Automatický",
+          "wddw2_bath": "Koupel"
         },
         "state_attributes": {
           "operation_mode": {
@@ -3946,7 +4975,14 @@
               "high": "Komfort",
               "ownprogram": "Automatický",
               "eco": "Eco+",
-              "follow_heating_program": "Podle časového programu topení"
+              "follow_heating_program": "Podle časového programu topení",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Ruční",
+              "wddw2_smart": "Smart",
+              "wddw2_scheduling": "Časový program",
+              "legacy_bus_on": "Zapnuto",
+              "legacy_bus_auto": "Automatický",
+              "wddw2_bath": "Koupel"
             }
           }
         }
@@ -4088,6 +5124,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Čas zahájení termické dezinfekce"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Začátek nočního tarifu"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Konec nočního tarifu"
       }
     },
     "update": {
@@ -4117,6 +5159,9 @@
       "switch_program_name": {
         "name": "Název časového programu"
       },
+      "circuit_name": {
+        "name": "Název okruhu"
+      },
       "wallbox_label": {
         "name": "Zobrazovaný název"
       }
@@ -4132,7 +5177,7 @@
   "services": {
     "set_switch_points": {
       "name": "Nastavit spínací body časového programu",
-      "description": "Nastaví spínací body jednoho nebo více týdenních časových programů topné soustavy, čerstvě načtené a zkontrolované podle mezí, které soustava hlásí. Každý program se odešle jednou a přečte zpět; nic se automaticky neopakuje.",
+      "description": "Nastaví spínací body jednoho nebo více týdenních časových programů topné soustavy, čerstvě načtené a zkontrolované podle mezí, které soustava hlásí. Každý program se odešle jednou a přečte zpět; nic se automaticky neopakuje. Týden topení nebo teplé vody se zapisuje bez opakovaných hodnot: spínací bod se stejnou hodnotou jako předchozí bod se sloučí a odpověď uvede počet sloučených bodů (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Způsob",
@@ -4149,6 +5194,78 @@
         "validate_only": {
           "name": "Pouze zkontrolovat",
           "description": "Zkontroluje spínací body a odpoví, aniž by cokoli odeslal."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Spustit Boost místností",
+      "description": "Spustí funkci Boost prostorového regulátoru pro zvolené místnosti, s volitelnou dobou trvání a teplotou. Boost, jeho místnosti a limity se nejprve čerstvě načtou; Boost se odešle jednou a zpětně načte. Běžící Boost se nemění.",
+      "fields": {
+        "zones": {
+          "name": "Místnosti",
+          "description": "Entity místností (climate) téhož prostorového regulátoru, které Boost vytápí. Každá místnost musí být taková, pro kterou regulátor Boost povoluje."
+        },
+        "duration": {
+          "name": "Doba trvání",
+          "description": "Volitelné: doba trvání v celých hodinách v rámci limitů, které regulátor hlásí (bez nich 1 až 8 hodin). Bez ní běží Boost 8 hodin, pokud to limity dovolí, jinak po dobu nastavenou v regulátoru."
+        },
+        "temperature": {
+          "name": "Teplota",
+          "description": "Volitelné: teplota funkce Boost v °C v rámci limitů, které regulátor hlásí (bez nich 5 až 30 °C v krocích po 0,5). Bez ní platí teplota Boost nastavená v regulátoru."
+        },
+        "validate_only": {
+          "name": "Pouze zkontrolovat",
+          "description": "Zkontroluje místnosti a hodnoty a odpoví, aniž by cokoli odeslal."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Nastavit hodiny brány",
+      "description": "Nastaví datum a čas brány na aktuální čas Home Assistantu; pro bránu, která hlásí své hodiny jako zapisovatelné. Hodiny se nejprve čerstvě načtou. Změna se odmítne, pokud brána hlásí svůj čas v nejasné podobě nebo se odchyluje téměř o celé hodiny (pravděpodobně jiná časová konvence), protože nesprávné hodiny posunou každý časový program. Čas se odešle jednou a zpětně načte. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
+      "fields": {
+        "confirm": {
+          "name": "Potvrdit",
+          "description": "Musí být zapnuto: nesprávný čas posune každý časový program topné soustavy."
+        },
+        "validate_only": {
+          "name": "Pouze zkontrolovat",
+          "description": "Načte a zkontroluje hodiny a odpoví časem, který se má nastavit, a aktuální odchylkou, aniž by cokoli odeslal."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Načíst záznam nabíjení nabíjecí stanice",
+      "description": "Odpoví nabíjeními nabíjecí stanice ve zvoleném období (nejvýše šest měsíců; bez dat posledních 30 dní): začátek, konec, doba nabíjení, energie a vypočtený průměrný výkon každého nabíjení. Údaje o kartách, uživatelích a ověření se nikdy nezahrnují. Funguje pouze se zapnutou volbou nabíjecí stanice Číst historii nabíjení; jeden požadavek na volání.",
+      "fields": {
+        "start": {
+          "name": "Datum začátku",
+          "description": "První den období (místní čas). Bez něj: 30 dní před datem konce."
+        },
+        "end": {
+          "name": "Datum konce",
+          "description": "Poslední den období (místní čas). Bez něj: dnešek."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Nastavit dovolenou na sběrnici CAN",
+      "description": "Nastaví nebo ukončí dovolenou jednoho topného okruhu soustavy iCom na sběrnici CAN. Nejprve se zapíše období a zpětně načte; teprve potom se dovolená zapne a zpětně načte. Pokud se zapnutí nezdaří, období zůstane nastavené. Ukončení dovolené ji pouze vypne. Pouze pro bránu, která hlásí obě hodnoty dovolené daného okruhu jako zapisovatelné. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
+      "fields": {
+        "circuit": {
+          "name": "Topný okruh",
+          "description": "Topný okruh, například hc1."
+        },
+        "start_date": {
+          "name": "První den",
+          "description": "První den dovolené (nutný pro nastavení dovolené)."
+        },
+        "end_date": {
+          "name": "Poslední den",
+          "description": "Poslední den dovolené (nutný pro nastavení dovolené)."
+        },
+        "active": {
+          "name": "Dovolená zapnuta",
+          "description": "Zapnuto nastaví období a zapne dovolenou; vypnuto ukončí dovolenou a období ponechá."
         }
       }
     }

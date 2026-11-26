@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Povezivanje s Home Comfortom",
-        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Samo čita: bez upravljanja i bez postavki. Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**.",
+        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Samo čita: bez upravljanja i bez postavki. Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku (beta) i, ako to uključite, njime se može upravljati putem njegova lokalnog pristupa.",
         "menu_options": {
           "cloud": "Pristup putem oblaka",
           "cloud_local": "Pristup putem oblaka i lokalni pristup (preporučeno)",
           "local_only": "Samo lokalni pristup"
+        }
+      },
+      "local_only": {
+        "title": "Samo lokalni pristup",
+        "description": "Koji je pristupnik u vašoj kućnoj mreži?",
+        "menu_options": {
+          "local_only_k40": "K40 ili MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "iCom pristupnik (na primjer KM200, IP inside, MB LAN 2 ili IP modul, beta)"
         }
       },
       "cloud": {
@@ -20,6 +28,7 @@
       },
       "auth": {
         "title": "Prijava putem SingleKey ID",
+        "description": "SingleKey ID je ista prijava koju koristi vaša aplikacija Bosch ili Buderus. Upotrijebite istu adresu e-pošte ili broj mobitela i lozinku. Nije vam potreban novi račun i svoju lozinku **ne** unosite u Home Assistant.\n\nUpotrijebite Chrome na računalu: [prijava putem tableta ili telefona ne funkcionira]({phone_help_url}). [Ilustrirani vodič]({guide_url}) prikazuje svaki korak.\n\n1. Ostavite ovaj dijalog otvorenim. Otvorite [SingleKey ID]({authorization_url}) u novoj kartici preglednika Chrome i uvijek upotrijebite ovu novo generiranu poveznicu.\n   ![Skica: otvorite poveznicu iz ovog dijaloga u novoj kartici](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. U toj kartici pritisnite `F12` i u alatima za razvojne programere otvorite **Console**.\n3. Otvorite postavke konzole ikonom zupčanika, uključite **Preserve log** i ispraznite polje **Filter**.\n   ![Skica: ikona zupčanika, uključen Preserve log i prazan filtar](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se računom SingleKey ID svoje aplikacije za grijanje. Poruka o mrežnim problemima nakon toga znači samo da Chrome nije mogao otvoriti adresu aplikacije `{redirect_scheme}://`. Ako stranica najavi preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb.\n5. U konzoli pronađite crvenu poruku **Failed to launch** ili **Connecting to**. Desnom tipkom miša kliknite plavu adresu `{redirect_scheme}://` u njoj i odaberite **Copy link address**. Ako se poruka ne pojavi, prijavite se ponovno s novom poveznicom iz ovog dijaloga; drugi preglednici ponekad ne prikazuju takvu poruku, Chrome je prikazuje.\n   ![Skica: desnom tipkom miša kliknite plavu adresu i kopirajte adresu poveznice](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Zalijepite cijelu adresu u nastavku i odaberite **OK**. Možete zalijepiti i cijeli redak konzole; Home Assistant iz njega preuzima adresu. Polje iz sigurnosnih razloga može prikazivati točke.\n   ![Skica: zalijepite adresu u ovaj dijalog i potvrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUpotrijebite adresu upravo iz ovog pokušaja prijave i nemojte kopirati samo parametar `code`. Cijela adresa sadrži kratkotrajni jednokratni kôd. Nikada je ne dijelite u prijavi problema, chatu, snimci zaslona ili zapisniku.",
         "data": {
           "redirect_url": "Cijela adresa preusmjeravanja"
         }
@@ -146,6 +155,24 @@
       "local_retry": {
         "title": "Lokalna provjera nije se mogla dovršiti",
         "description": "Pročitajte poruku u nastavku i pokušajte ponovno kad budete spremni. Nijedan token nije automatski stvoren niti zamijenjen."
+      },
+      "p16_icom_local": {
+        "title": "iCom pristupnik bez računa u oblaku (beta)",
+        "description": "Beta: očekuje se da radi, ali još nije isprobano na pravom pristupniku. Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se račun u oblaku. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. Upravljanje se nudi samo kada uključite lokalno upravljanje. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
+        "data": {
+          "host": "Adresa",
+          "gateway_id": "ID pristupnika",
+          "gateway_password": "Lozinka pristupnika",
+          "private_password": "Privatna lozinka",
+          "p16b_local_control": "Upravljanje putem lokalnog pristupa (beta)"
+        },
+        "data_description": {
+          "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje.",
+          "gateway_id": "ID pristupnika s naljepnice na pristupniku (na primjer naveden pod Login ili ID). Razmaci i crtice se ne uzimaju u obzir.",
+          "gateway_password": "Lozinka pristupnika s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
+          "p16b_local_control": "Isključeno: sustav se samo prikazuje. Uključeno: njegove se postavke mogu mijenjati. Svaka se promjena provjerava prema svježe pročitanim podacima pristupnika, šalje se jednom putem vaše kućne mreže i prijavljuje kao izvršena tek kada pristupnik prikaže novu vrijednost. Razdoblja odmora, vremenski programi i vlastite postavke pristupnika ne zapisuju se. Očekuje se da radi, ali još nije isprobano na pravom pristupniku. To možete kasnije promijeniti pod Lokalno pisanje (beta) u izborniku pristupa."
+        }
       }
     },
     "error": {
@@ -153,6 +180,8 @@
       "auth_restart": "Ovaj pokušaj prijave više se ne može koristiti. Otvorite novu poveznicu SingleKey ID prikazanu iznad i prijavite se ponovno.",
       "cannot_connect": "Pristup putem oblaka nije dostupan. Provjerite internetsku vezu, pričekajte trenutak i pokušajte ponovno.",
       "invalid_auth": "SingleKey ID je odbio ili poništio ovlaštenje. Upotrijebite novu poveznicu SingleKey ID prikazanu iznad i ponovite prijavu.",
+      "invalid_redirect": "Home Assistant nije mogao upotrijebiti ovu adresu. Kopirajte cijelu adresu aplikacije iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome. Mora počinjati gore prikazanom shemom i pripadati trenutačnom pokušaju prijave.",
+      "code_without_address": "Ovo je samo kôd. Home Assistantu je potrebno i stanje ovog pokušaja prijave, koje je dio adrese aplikacije. Kopirajte cijelu adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome, ili cijeli redak poruke, i zalijepite je ovdje.",
       "singlekey_page": "Ovo je adresa stranice SingleKey ID, a ne adresa aplikacije. Ako ta stranica najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb. Zatim u konzoli preglednika Chrome kopirajte adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch**.",
       "gateway_changed": "Popis pristupnika promijenio se dok je ovaj dijalog bio otvoren. Zatvorite dijalog i ponovno otvorite Ponovnu konfiguraciju.",
       "select_gateway": "Prije nastavka odaberite barem jedan uređaj s popisa.",
@@ -198,7 +227,18 @@
       "local_cloud_unavailable": "Informacije o sustavu iz oblaka nisu se mogle pročitati. Provjerite pristup putem oblaka i ponovite usporedbu identiteta.",
       "local_auth_forbidden": "Usluga prijave pristupnika odbila je zahtjev. Provjerite je li lokalni pristup na pristupniku dopušten, zatim pokušajte ponovno.",
       "local_creation_uncertain": "Nije jasno je li pristupnik stvorio token jer je njegov odgovor bio nepotpun. Nastavite s pokušajem na čekanju; novi token ne stvara se automatski.",
-      "local_plant_known": "Ovaj pristupnik već pripada konfiguriranom sustavu. Odaberite taj sustav umjesto novog."
+      "local_plant_known": "Ovaj pristupnik već pripada konfiguriranom sustavu. Odaberite taj sustav umjesto novog.",
+      "p16_icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na priključku 80.",
+      "p16_icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova se razlikuju. Privatna lozinka je osobna lozinka pristupnika (od 4 do 16 znakova), postavljena u trenutačnoj aplikaciji pri uparivanju pristupnika ili u staroj aplikaciji uređaja.",
+      "p16_icom_no_private_password": "Na pristupniku nije pohranjena privatna lozinka, na primjer nakon vraćanja na tvorničke postavke. Postavite novu: trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; alternativno upotrijebite staru aplikaciju uređaja (MyDevice, EasyRemote, IVT Anywhere) s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "p16_icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
+      "p16_icom_invalid_host": "Unesite IP adresu ili naziv hosta iz vaše kućne mreže.",
+      "p16_icom_invalid_gateway_password": "Unesite lozinku pristupnika s naljepnice na uređaju.",
+      "p16_icom_invalid_private_password": "Unesite privatnu lozinku (od 4 do 16 znakova).",
+      "p16_icom_other_id": "Pristupnik na ovoj adresi prijavljuje drugi ID pristupnika od unesenog. Provjerite ID pristupnika i adresu. Ništa nije spremljeno.",
+      "p16_icom_invalid_id": "Unesite ID pristupnika s naljepnice na pristupniku (najmanje tri slova ili znamenke).",
+      "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
+      "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite."
     },
     "abort": {
       "configuration_changed": "Postavke veze promijenile su se dok je ovaj dijalog bio otvoren. Zatvorite ga i pokušajte ponovno.",
@@ -232,7 +272,8 @@
       "local_storage_failed": "Privatni zapis konfiguracije nije se mogao pročitati ili spremiti. Provjerite pohranu Home Assistanta prije nastavka.",
       "already_in_progress": "Konfiguracija ovog lokalnog pristupnika već je u tijeku.",
       "cloud_local_first_other_entry": "Ovaj sustav već je postavljen putem svog lokalnog pristupa u drugom unosu ove integracije. Dodajte pristup putem oblaka u tom unosu.",
-      "local_entry_not_updated": "Postojeći unos ove integracije nije se mogao ažurirati na trenutačnu verziju. Najprije popravite ili uklonite taj unos; nakon toga ovaj se pristupnik može dodati."
+      "local_entry_not_updated": "Postojeći unos ove integracije nije se mogao ažurirati na trenutačnu verziju. Najprije popravite ili uklonite taj unos; nakon toga ovaj se pristupnik može dodati.",
+      "p16_icom_already_configured": "Ovaj je pristupnik već postavljen u Home Assistantu."
     },
     "progress": {
       "local_work": "Provjera lokalne veze. Pričekajte."
@@ -271,6 +312,9 @@
         "description": "Stvorite odmor ili odaberite postojeći kako biste promijenili njegov naziv, datume i postavke grijanja ili ga izbrisali. Kalendar Razdoblja odmora i dalje je dostupan.",
         "data": {
           "holiday_period": "Odmor"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
@@ -294,6 +338,9 @@
           "holiday_thermal_disinfection": "Termička dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura",
           "holiday_delete": "Obriši razdoblje odmora u potpunosti"
+        },
+        "data_description": {
+          "holiday_name": "Ostavite prazno za korištenje zadanog naziva."
         }
       },
       "holiday_gateway": {
@@ -316,6 +363,9 @@
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
           "holiday_fix_temperature": "Stalna temperatura"
+        },
+        "data_description": {
+          "holiday_name": "Ostavite prazno za korištenje zadanog naziva."
         }
       },
       "legacy_holiday": {
@@ -365,13 +415,16 @@
       },
       "rrc_schedule": {
         "title": "Prikaz vremenskog programa grijanja",
+        "description": "**{program}**\n\n**Ponedjeljak:** {mo}\n\n**Utorak:** {tu}\n\n**Srijeda:** {we}\n\n**Četvrtak:** {th}\n\n**Petak:** {fr}\n\n**Subota:** {sa}\n\n**Nedjelja:** {su}\n\nOdaberite dan u tjednu i što želite učiniti: urediti njegove točke uklapanja ili ih kopirati u druge dane. Vremena se ponavljaju tjedno u lokalnom vremenu sustava grijanja. ∅ znači da za taj dan nije pohranjena nijedna točka uklapanja. Promjene utječu na svaku zonu koja koristi ovaj vremenski program.\n\n{note}",
         "data": {
           "day": "Dan u tjednu",
-          "week_view": "Tjedni prikaz"
+          "week_view": "Tjedni prikaz",
+          "action": "Radnja"
         }
       },
       "rrc_readonly": {
         "title": "Prikaz vremenskog programa grijanja",
+        "description": "**{program}**\n\n**Ponedjeljak:** {mo}\n\n**Utorak:** {tu}\n\n**Srijeda:** {we}\n\n**Četvrtak:** {th}\n\n**Petak:** {fr}\n\n**Subota:** {sa}\n\n**Nedjelja:** {su}\n\nOvaj se vremenski program ovdje može samo pregledati. Regulator ga ne prijavljuje kao promjenjiv ili sadrži nepodržane postavke. ∅ znači da nije pohranjena nijedna točka uklapanja. Promjene možete napraviti u aplikaciji proizvođača.",
         "data": {
           "week_view": "Tjedni prikaz"
         }
@@ -386,13 +439,33 @@
         }
       },
       "rrc_confirm": {
-        "title": "Spremi točku uklapanja"
+        "title": "Spremi točku uklapanja",
+        "description": "**{program}**\n\n**Prije:** {before}\n\n**Poslije:** {after}\n\nPromjena se šalje jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}"
       },
       "rrc_day": {
         "title": "Odabir točke uklapanja",
+        "description": "**{program}**\n\n{points}\n\nOdaberite točku uklapanja da biste je promijenili ili izbrisali, dodajte novu (+) ili izbrišite više njih odjednom (-). Dan sadrži najviše {per_day} točaka uklapanja (fiksna granica koju regulator ne prijavljuje). Dan može ostati i bez točaka uklapanja.",
         "data": {
           "point": "Točka uklapanja"
         }
+      },
+      "rrc_delete": {
+        "title": "Brisanje točaka uklapanja",
+        "description": "**{program}**\n\n{points}\n\nOdaberite točke uklapanja koje želite izbrisati; mogu se izbrisati i sve. Zatim se prikazuje dan prije i poslije; prije toga ništa se ne šalje.",
+        "data": {
+          "points": "Točke uklapanja"
+        }
+      },
+      "rrc_copy": {
+        "title": "Kopiranje dana",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nOdaberite dane koji dobivaju točke uklapanja dana {day}; njihove vlastite točke uklapanja zamjenjuju se. Zatim se prikazuju promijenjeni dani prije i poslije; prije toga ništa se ne šalje.",
+        "data": {
+          "days": "Dani"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Spremanje kopiranih dana",
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Vrijedi za sve dodijeljene zone.\n\n{note}"
       },
       "switch_programs": {
         "title": "Odabir vremenskog programa",
@@ -428,6 +501,22 @@
           "week_view": "Tjedni prikaz"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Promjena vremenskog programa",
+        "description": "**{program}**\n\n{week}\n\nNajviše {per_day} točaka uklapanja dnevno i {total} tjedno, vremena u koracima od {raster} minuta. Svaka točka uklapanja vrijedi do sljedeće; vremena se ponavljaju tjedno u lokalnom vremenu sustava grijanja. Dani označeni s * imaju još nespremljene promjene. Prije posljednjeg koraka ništa se ne šalje.\n\nVremenski program tople vode vrijedi samo dok je način rada tople vode Automatski.\n\nOvaj vremenski program nije aktivni program kruga tople vode. Promjene stupaju na snagu kada se on odabere.",
+        "data": {
+          "action": "Sljedeći korak",
+          "day": "Dan u tjednu",
+          "week_view": "Tjedni prikaz"
+        }
+      },
+      "switch_program_week_read_only": {
+        "title": "Prikaz vremenskog programa",
+        "description": "**{program}**\n\n{week}\n\nOvaj se vremenski program ovdje samo prikazuje, ne mijenja se: {reason}. Nastavite za povratak na popis.",
+        "data": {
+          "week_view": "Tjedni prikaz"
+        }
+      },
       "switch_program_day": {
         "title": "Odabir točke uklapanja",
         "description": "**{program}**\n\n**{day}:** {points}\n\nOdaberite točku uklapanja da biste je promijenili ili izbrisali, dodajte novu ili se vratite na tjedan.",
@@ -454,6 +543,24 @@
       "switch_program_confirm": {
         "title": "Spremanje vremenskog programa",
         "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti."
+      },
+      "switch_program_confirm_notes": {
+        "title": "Spremanje vremenskog programa",
+        "description": "**{program}**\n\n**Prije:**\n\n{before}\n\n**Poslije:**\n\n{after}\n\n**Pri spremanju:**\n\n{notes}\n\nCijeli tjedan šalje se jednom i zatim ponovno čita. Zabilježite dosadašnje točke uklapanja za slučaj da ih želite vratiti."
+      },
+      "switch_program_mode": {
+        "title": "Promjena vrste programa",
+        "description": "**{circuit}**\n\nTrenutačna vrsta programa: {current}. Odaberite novu vrstu programa ovog kruga grijanja. Sljedeći korak objašnjava što promjena znači prije nego što se išta pošalje.",
+        "data": {
+          "target": "Nova vrsta programa"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Potvrda vrste programa",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nSustav grijanja zatim čita svaku točku uklapanja programa A i B prema novoj vrsti; točke uklapanja se ne pretvaraju. Dok ponovno ne postavite programe, krug može grijati prema točkama uklapanja pročitanima na taj novi način. Šalje se samo vrsta programa, jednom, i zatim se ponovno čita; nakon toga program A prikazuje se onako kako ga prijavljuje sustav grijanja. Očekuje se da ova promjena radi, ali još nije isprobana na pravoj instalaciji.",
+        "data": {
+          "confirm": "Razumijem da se točke uklapanja čitaju prema novoj vrsti"
+        }
       },
       "controls": {
         "title": "Odabir uređaja",
@@ -512,11 +619,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjeri ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako nisi siguran koja je ili je resetirana, postavi je ponovno u staroj aplikaciji uređaja, s telefonom u istoj Wi-Fi mreži kao pristupnik, i ovdje unesi istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
+        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjeri ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako nisi siguran koja je ili je resetirana, postavi je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesi istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavi je jednom u staroj aplikaciji uređaja, s telefonom u istoj Wi-Fi mreži kao pristupnik, a zatim unesi istu putem „Promijeni podatke za pristup iCom”."
+        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavi novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim unesi istu putem „Promijeni podatke za pristup iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test veze",
@@ -571,6 +678,7 @@
           "local_polling": "Učestalost lokalnog dohvaćanja i stanje",
           "local_values": "Koristi lokalne vrijednosti za postojeće entitete",
           "icom_setup": "Promijeni podatke za pristup iCom",
+          "p16_icom_write": "Lokalno pisanje (beta)",
           "back": "← Natrag"
         }
       },
@@ -626,6 +734,7 @@
       },
       "cloud_auth": {
         "title": "Prijava putem SingleKey ID",
+        "description": "SingleKey ID je ista prijava koju koristi vaša aplikacija Bosch ili Buderus. Upotrijebite istu adresu e-pošte ili broj mobitela i lozinku. Nije vam potreban novi račun i svoju lozinku **ne** unosite u Home Assistant.\n\nUpotrijebite Chrome na računalu: [prijava putem tableta ili telefona ne funkcionira]({phone_help_url}). [Ilustrirani vodič]({guide_url}) prikazuje svaki korak.\n\n1. Ostavite ovaj dijalog otvorenim. Otvorite [SingleKey ID]({authorization_url}) u novoj kartici preglednika Chrome i uvijek upotrijebite ovu novo generiranu poveznicu.\n   ![Skica: otvorite poveznicu iz ovog dijaloga u novoj kartici](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. U toj kartici pritisnite `F12` i u alatima za razvojne programere otvorite **Console**.\n3. Otvorite postavke konzole ikonom zupčanika, uključite **Preserve log** i ispraznite polje **Filter**.\n   ![Skica: ikona zupčanika, uključen Preserve log i prazan filtar](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se računom SingleKey ID svoje aplikacije za grijanje. Poruka o mrežnim problemima nakon toga znači samo da Chrome nije mogao otvoriti adresu aplikacije `{redirect_scheme}://`. Ako stranica najavi preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb.\n5. U konzoli pronađite crvenu poruku **Failed to launch** ili **Connecting to**. Desnom tipkom miša kliknite plavu adresu `{redirect_scheme}://` u njoj i odaberite **Copy link address**. Ako se poruka ne pojavi, prijavite se ponovno s novom poveznicom iz ovog dijaloga; drugi preglednici ponekad ne prikazuju takvu poruku, Chrome je prikazuje.\n   ![Skica: desnom tipkom miša kliknite plavu adresu i kopirajte adresu poveznice](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Zalijepite cijelu adresu u nastavku i odaberite **OK**. Možete zalijepiti i cijeli redak konzole; Home Assistant iz njega preuzima adresu. Polje iz sigurnosnih razloga može prikazivati točke.\n   ![Skica: zalijepite adresu u ovaj dijalog i potvrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUpotrijebite adresu upravo iz ovog pokušaja prijave i nemojte kopirati samo parametar `code`. Cijela adresa sadrži kratkotrajni jednokratni kôd. Nikada je ne dijelite u prijavi problema, chatu, snimci zaslona ili zapisniku.",
         "data": {
           "redirect_url": "Cijela adresa preusmjeravanja"
         }
@@ -740,6 +849,16 @@
         "description": "Potvrđeni resursi: {known}, trenutačno dostupni: {available}. Interval je cilj za trenutne vrijednosti; sporije vrijednosti čitaju se rjeđe. Točne razmake opisuje dokumentacija.",
         "data": {
           "interval": "Ciljni interval za vrijednosti uživo"
+        }
+      },
+      "p16_icom_write": {
+        "title": "Lokalno pisanje (beta)",
+        "description": "Beta: očekuje se da radi, ali još nije isprobano na pravom pristupniku. Kada je uključeno, promjena se provjerava prema svježe pročitanim podacima pristupnika, šalje se jednom putem vaše kućne mreže i prijavljuje kao izvršena tek kada pristupnik prikaže novu vrijednost. Razdoblja odmora, vremenski programi i vlastite postavke pristupnika (lozinke, firmver, mreža, sat) nikada se ne zapisuju na ovaj način; uz pristup putem oblaka razdoblja odmora i vremenski programi i dalje idu putem oblaka. Za sustav bez pristupa putem oblaka oba izbora osim isključenog zapisuju lokalno i dodaju upravljačke elemente sustava. Pristupnik je spor i nakon mnogo zahtjeva može zastati; ako prestane odgovarati, ponovno ga isključite.",
+        "data": {
+          "mode": "Pisanje putem lokalnog pristupa"
+        },
+        "data_description": {
+          "mode": "Isključeno: svaka promjena ide putem oblaka. Samo dok se oblak ne može koristiti: lokalni pristup preuzima dok je oblak pauziran, zahtijeva novu prijavu ili ne odgovara. Uvijek lokalno: svaka promjena ide putem lokalnog pristupa, i kada oblak radi. Promjena nikada ne ide na oba načina."
         }
       },
       "local_values": {
@@ -907,6 +1026,18 @@
         "title": "Rezultat",
         "description": "Točka prebacivanja je spremljena i potvrđena ponovnim čitanjem."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Rezultat",
+        "description": "Vremenski program tople vode {program} vraćen je na zadani program regulatora; novi vremenski program ponovno je pročitan."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Rezultat",
+        "description": "Vremenski program tople vode {program} nakon vraćanja je nepromijenjen; vjerojatno je već bio zadani program."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Rezultat",
+        "description": "Vremenski program {program} spremljen je i potvrđen ponovnim čitanjem."
+      },
       "result_switch_program_saved": {
         "title": "Rezultat",
         "description": "Vremenski program {program} spremljen je i potvrđen ponovnim čitanjem.\n\nDosadašnje točke uklapanja promijenjenih dana:\n\n{before}"
@@ -950,6 +1081,13 @@
           "action": "Sljedeći korak",
           "day": "Dan u tjednu",
           "week_view": "Tjedni prikaz"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Vraćanje vremenskog programa tople vode",
+        "description": "**{program}**\n\nVremenski program tople vode zamjenjuje se zadanim programom sobnog regulatora; regulator određuje što on sadrži. Još nespremljene promjene odbacuju se. Zahtjev se šalje jednom, a zatim se vremenski program ponovno čita.",
+        "data": {
+          "confirm": "Zamijeni vremenski program zadanim programom"
         }
       },
       "switch_program_point_value": {
@@ -1026,7 +1164,7 @@
       },
       "icom_access": {
         "title": "Lokalni pristup iCom pristupniku",
-        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Pisanje i dalje ide putem oblaka. Unesi adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
+        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Pisanje i dalje ide putem oblaka, osim ako u izborniku ovog pristupa uključiš lokalno pisanje (beta). Unesi adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
         "data": {
           "host": "IP adresa ili naziv hosta",
           "gateway_password": "Lozinka pristupnika (naljepnica na uređaju)",
@@ -1034,16 +1172,83 @@
         },
         "data_description": {
           "gateway_password": "Lozinka s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
-          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u aplikaciji ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije."
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
+          "host": "Ostavi prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
         }
       },
       "result_icom_connected": {
         "title": "Rezultat",
         "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Za prikaz njegovih vrijednosti u postojećim entitetima uključi lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
+      },
+      "rrc_special_days": {
+        "title": "Posebni dani",
+        "description": "Odaberite poseban dan sobnog regulatora da biste ga promijenili ili stvorite novi. Poseban dan je odsutnost ili dan koji se odvija kao neki drugi dan u tjednu (na primjer blagdan koji se odvija kao nedjelja). Za brisanje upotrijebite kalendar sobnog regulatora.",
+        "data": {
+          "event": "Poseban dan"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Poseban dan",
+        "description": "Odaberite kako se dan odvija, naziv od najviše 32 bajta (manje znakova s dijakritičkim znakovima ili emojijima) te prvi i zadnji dan. Posebni dani se ne smiju preklapati, čak ni na svoj prvi ili zadnji dan, a zadnji dan ne smije biti u prošlosti.",
+        "data": {
+          "type": "Odvija se kao",
+          "name": "Naziv",
+          "start": "Prvi dan",
+          "end": "Zadnji dan"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Spremanje posebnog dana",
+        "description": "**Prije:** {before}\n\n**Poslije:** {after}\n\nPoseban dan šalje se jednom i zatim ponovno čita iz popisa događaja sobnog regulatora."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Rezultat",
+        "description": "Poseban dan spremljen je i potvrđen ponovnim čitanjem."
+      },
+      "rrc_program_new": {
+        "title": "Novi vremenski program grijanja",
+        "description": "Unesite naziv novog vremenskog programa grijanja. Naziv dulji od 32 bajta (manje znakova s dijakritičkim znakovima ili emojijima) skraćuje se kao u aplikaciji, nikada usred znaka; spremljeni naziv prikazuje se nakon toga. Vremenski program stvara se jednom i potvrđuje čitanjem popisa vremenskih programa.",
+        "data": {
+          "name": "Naziv"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Preimenovanje vremenskog programa grijanja",
+        "description": "**{program}**\n\nUnesite novi naziv. Naziv dulji od 32 bajta skraćuje se kao u aplikaciji, nikada usred znaka. Naziv se šalje jednom i ponovno čita.",
+        "data": {
+          "name": "Naziv"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Kopiranje vremenskog programa grijanja",
+        "description": "**{program}**\n\nStvara se novi vremenski program grijanja s točkama uklapanja ovog programa. Unesite njegov naziv; naziv dulji od 32 bajta skraćuje se kao u aplikaciji. Ako se točke uklapanja ne mogu kopirati, novi vremenski program ostaje prazan; ništa se ne briše niti ponovno šalje.",
+        "data": {
+          "name": "Naziv"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Brisanje vremenskog programa grijanja",
+        "description": "**{program}**\n\nZone koje koriste ovaj vremenski program: {zones}\n\nVremenski program briše se na sobnom regulatoru. Dodjela tih zona ne mijenja se; što regulator nakon toga radi s njima, nije potvrđeno. Zahtjev se šalje jednom, a popis vremenskih programa ponovno se čita.",
+        "data": {
+          "confirm": "Izbriši ovaj vremenski program"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Rezultat",
+        "description": "Vremenski program grijanja {name} stvoren je i potvrđen čitanjem popisa vremenskih programa. Slijedi pretraživanje sustava kako bi se program mogao uređivati i odabrati."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Rezultat",
+        "description": "Vremenski program grijanja sada se zove {name}; naziv je potvrđen ponovnim čitanjem."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Rezultat",
+        "description": "Vremenski program grijanja {program} izbrisan je; popis vremenskih programa ga više ne prikazuje."
       }
     },
     "error": {
       "holiday_changed": "Odabrani odmor promijenio se dok je ovaj dijalog bio otvoren. Zatvorite dijalog i pokušajte ponovno.",
+      "holiday_limit_reached": "Sustav grijanja pohranjuje najviše {holiday_limit} odmora i nijedno mjesto nije slobodno. Najprije izbrišite neki odmor.",
       "invalid_holiday_details": "Provjerite uneseni naziv, datume i vremena.",
       "delete_failed": "Odmor se nije mogao obrisati. Provjerite vezu i ponovno otvorite odmor prije nego što ga pokušate obrisati.",
       "delete_not_confirmed": "Brisanje se nije moglo potvrditi. Provjerite postoji li odmor još uvijek prije ponovnog pokušaja.",
@@ -1078,6 +1283,10 @@
       "switch_program_unused": "Sustav grijanja trenutno ne koristi ovaj vremenski program. Ništa nije poslano.",
       "switch_program_paused": "Pisanje u sustav grijanja pauzirano je nekoliko minuta nakon ponovljenih neuspjelih očitanja. Ništa nije poslano. Pokušajte ponovno kasnije.",
       "switch_program_mode": "Vremenski program više nije program s razinama ili se njegova vrsta nije mogla pročitati. Ništa nije poslano. Ponovno otvorite vremenski program.",
+      "switch_program_mode_changed": "Vrsta programa kruga grijanja u međuvremenu se promijenila. Ništa nije poslano. Ponovno otvorite vremenski program.",
+      "switch_program_mode_not_confirmed": "Vrsta programa je poslana, ali se nije mogla potvrditi ponovnim čitanjem. Možda je ipak primijenjena; ne šalje se ponovno.",
+      "switch_program_mode_confirm_required": "Za nastavak potvrdite da se točke uklapanja čitaju prema novoj vrsti.",
+      "switch_program_reset_confirm_required": "Uključite prekidač kako biste potvrdili vraćanje. Ništa nije poslano.",
       "switch_program_failed": "Vremenski program nije se mogao promijeniti. Provjerite vezu i ponovno otvorite vremenski program.",
       "controls_invalid": "Unos nije valjan ili su se prikazane vrijednosti promijenile. Provjerite unose ili ponovno učitajte vrijednosti. Ništa nije zapisano.",
       "controls_changed": "Postavka se promijenila ili više nije dostupna. Prethodno potvrđene promjene ostaju primijenjene. Ponovno učitajte vrijednosti prije ponovnog pokušaja.",
@@ -1091,6 +1300,7 @@
       "controls_curve_order": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_weather_control_off": "Ova postavka kruga grijanja djeluje samo uz regulaciju prema vanjskoj temperaturi, a krug trenutno koristi drugi način regulacije. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_extra_dhw_duration_zero": "Dodatna topla voda treba trajanje dulje od 0 minuta. Najprije postavite trajanje. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "extra_hot_water_full_hours": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_rejected": "Uređaj trenutačno ne prihvaća ovu vrijednost. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Provjerite vrijednost ili ponovno učitajte vrijednosti.",
       "cloud_already_connected": "Veza s oblakom već je konfigurirana. Upotrijebite njezine postavke veze za odabir dodatnih uređaja ili ponovnu prijavu. Druga paralelna prijava u oblak još nije podržana.",
       "cloud_setup_in_progress": "Već je otvorena druga konfiguracija oblaka. Prvo dovršite ili zatvorite taj dijalog.",
@@ -1101,6 +1311,8 @@
       "cloud_rate_limited": "Oblak je zatražio stanku. Pričekajte prije ponovnog pokušaja.",
       "invalid_auth": "SingleKey ID je odbio ili poništio ovlaštenje. Upotrijebite novu poveznicu SingleKey ID prikazanu iznad i ponovite prijavu.",
       "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka: uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije ostao, uklonite pristup putem oblaka i ponovno ga povežite.",
+      "invalid_redirect": "Home Assistant nije mogao upotrijebiti ovu adresu. Kopirajte cijelu adresu aplikacije iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome. Mora počinjati gore prikazanom shemom i pripadati trenutačnom pokušaju prijave.",
+      "code_without_address": "Ovo je samo kôd. Home Assistantu je potrebno i stanje ovog pokušaja prijave, koje je dio adrese aplikacije. Kopirajte cijelu adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome, ili cijeli redak poruke, i zalijepite je ovdje.",
       "singlekey_page": "Ovo je adresa stranice SingleKey ID, a ne adresa aplikacije. Ako ta stranica najavljuje preusmjeravanje, a ništa se ne dogodi, odaberite njezinu poveznicu ili gumb. Zatim u konzoli preglednika Chrome kopirajte adresu `{redirect_scheme}://` iz crvene poruke **Failed to launch**.",
       "cannot_connect": "Pristup putem oblaka nije dostupan. Provjerite internetsku vezu, pričekajte trenutak i pokušajte ponovno.",
       "select_gateway": "Prije nastavka odaberite barem jedan uređaj s popisa.",
@@ -1162,17 +1374,33 @@
       "switch_program_day_emptied": "Dan koji ima točke uklapanja zadržava barem jednu; nije poznato što prazan dan znači za regulator.",
       "rrc_point_limit": "Ovaj dan već ima najveći dopušteni broj točaka uklapanja ({per_day}).",
       "rrc_point_duplicate": "Ovaj dan već ima točku uklapanja u to vrijeme.",
+      "rrc_points_required": "Odaberite barem jednu točku uklapanja.",
       "wallbox_name_invalid": "Naziv smije sadržavati najviše 64 ispisiva znaka.",
       "switch_program_aircon_setting": "Odaberite način rada koji nudi klimatizacijski uređaj i za njega temperaturu unutar njegova raspona i koraka te jednu od njegovih brzina ventilatora.",
       "icom_cannot_connect": "Pristupnik nije odgovorio. Provjeri adresu i je li pristupnik dostupan na portu 80.",
-      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjeri obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako nisi siguran koja je ili je resetirana, postavi je ponovno u staroj aplikaciji uređaja, s telefonom u istoj Wi-Fi mreži kao pristupnik, i ovdje unesi istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
-      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavi je jednom u staroj aplikaciji uređaja, s telefonom u istoj Wi-Fi mreži kao pristupnik, a zatim pokušaj ponovno ovdje s istom lozinkom.",
+      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjeri obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako nisi siguran koja je ili je resetirana, postavi je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesi istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
+      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavi novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušaj ponovno s istom lozinkom.",
       "icom_busy": "Pristupnik je zauzet. Pokušaj ponovno za nekoliko minuta.",
+      "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
+      "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
       "icom_other_gateway": "Ovo nije pristupnik odabranog sustava. Provjeri adresu.",
       "invalid_icom_identity": "Pristupnik je prepoznat, ali ID koji javlja nije se mogao spremiti u upotrebljivom obliku. Ništa nije promijenjeno. Pokušaj ponovno; ako poruka ostane, prijavi problem.",
       "icom_invalid_host": "Unesi IP adresu ili naziv hosta u svojoj kućnoj mreži.",
       "invalid_gateway_password": "Unesi lozinku pristupnika s naljepnice na uređaju.",
-      "invalid_private_password": "Unesi privatnu lozinku iz aplikacije uređaja."
+      "invalid_private_password": "Unesi privatnu lozinku iz aplikacije uređaja.",
+      "controls_tbso_active": "Tarifa SmartGrid (TBSO) je aktivna. Isključite je pod SmartGrid u aplikaciji EasyRemote ili IVT Anywhere. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "rrc_event_invalid_name": "Unesite naziv od 1 do 32 bajta ispisivog teksta (manje znakova s dijakritičkim znakovima ili emojijima).",
+      "rrc_event_invalid_dates": "Događaj zahtijeva cijele dane od 2016. do 2099.: početak na dan završetka ili prije njega i završetak koji nije u prošlosti.",
+      "rrc_event_overlap": "Događaj dijeli dan s drugim događajem sobnog regulatora. Događaji se ne smiju preklapati, čak ni na svoj prvi ili zadnji dan.",
+      "rrc_event_rejected": "Sobni regulator odbio je događaj, na primjer zato što je njegov kalendar pun. Ništa nije promijenjeno.",
+      "rrc_event_pending": "Ranija promjena događaja još nije potvrđena. Ništa nije poslano; pričekajte da se pojavi u kalendaru ili pokušajte ponovno za deset minuta.",
+      "rrc_event_lists_unreadable": "Trenutačno se ne mogu pročitati svi popisi događaja sobnog regulatora, pa se događaji ne mogu potpuno provjeriti. Ništa nije poslano; pokušajte ponovno kasnije.",
+      "rrc_event_type_invalid": "Odaberite jednu od ponuđenih vrsta.",
+      "rrc_program_limit": "Sobni regulator već ima 24 vremenska programa grijanja, najviše što aplikacija stvara.",
+      "rrc_program_name_invalid": "Unesite naziv od ispisivog teksta.",
+      "rrc_program_copy_partial": "Novi vremenski program grijanja je stvoren, ali njegove točke uklapanja nisu kopirane ili nisu potvrđene. Ne briše se niti ponovno šalje; provjerite ga na popisu vremenskih programa.",
+      "rrc_program_pending": "Raniji novi vremenski program grijanja još nije potvrđen. Ništa nije poslano; pričekajte da se pojavi na popisu ili pokušajte ponovno za deset minuta.",
+      "rrc_program_delete_confirm_required": "Uključite prekidač kako biste potvrdili brisanje. Ništa nije poslano."
     },
     "abort": {
       "no_notification_gateways": "Nije konfiguriran nijedan sustav grijanja.",
@@ -1380,6 +1608,27 @@
         }
       }
     },
+    "p16_icom_address_moved": {
+      "title": "iCom pristupnik pronađen na novoj adresi",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Koristi novu adresu pristupnika",
+            "description": "Lokalni pristup ne može doseći svoj iCom pristupnik. Pristupnik čiji se odgovori dešifriraju spremljenim lozinkama sada odgovara na adresi {address}.\n\nPotvrdite u nastavku da biste spremili novu adresu; pristupnik se na njoj prije toga još jednom provjerava. Lozinke ostaju nepromijenjene. Da biste to ubuduće izbjegli, rezervirajte adresu pristupnika u usmjerivaču (DHCP rezervacija).\n\nAko ne želite koristiti tu adresu, zatvorite dijalog ili odaberite **Zanemari**.",
+            "data": {
+              "confirm": "Koristi novu adresu"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Potvrdite za nastavak."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Ova napomena više nije aktualna, na primjer nakon ponovnog pokretanja. Ništa nije promijenjeno.",
+          "p16_icom_address_not_proved": "Pristupnik na novoj adresi nije se mogao ponovno potvrditi. Ništa nije promijenjeno."
+        }
+      }
+    },
     "recordings_statistics_left": {
       "title": "Preneseni zapisi ostaju u statistici",
       "fix_flow": {
@@ -1466,7 +1715,24 @@
       }
     },
     "gateway_precondition": {
-      "title": "Oblak ne daje podatke ovog pristupnika"
+      "title": "Oblak ne daje podatke ovog pristupnika",
+      "description": "Oblak na zahtjeve za podacima ovog pristupnika odgovara s \"precondition required\" (HTTP 428), pa ne stižu nikakve vrijednosti. Mogući uzroci: uparivanje pristupnika s oblakom nije dovršeno, uvjeti korištenja u aplikaciji još nisu potvrđeni ili je sobni regulator vraćen na tvorničke postavke ili mu je promijenjena lozinka. Otvorite pristupnik u aplikaciji {app}, potvrdite sve uvjete na čekanju, postavite ili potvrdite njegovu osobnu lozinku i, ako aplikacija to nudi, uklonite pristupnik i ponovno ga dodajte. Integracija ponovno pita nakon sve duljih stanki (5, 15 i 30 minuta, zatim svaki sat) i sama uklanja ovu obavijest čim stignu podaci. Da biste odmah ponovno upitali, ponovno učitajte integraciju."
+    },
+    "gateway_password_changed": {
+      "title": "Lozinka uređaja ovog pristupnika je promijenjena",
+      "description": "Oblak na zahtjeve za podacima ovog pristupnika odgovara s \"locked\" (HTTP 423), pa ne stižu nikakve vrijednosti: lozinka uređaja je promijenjena. Ponovno povežite uređaj u aplikaciji {app}. Integracija nikada sama ne šalje lozinku uređaja. Ponovno pita nakon sve duljih stanki (5, 15 i 30 minuta, zatim svaki sat) i sama uklanja ovu obavijest čim stignu podaci. Da biste odmah ponovno upitali, ponovno učitajte integraciju."
+    },
+    "system_loading": {
+      "title": "Sustav grijanja još se učitava",
+      "description": "Pristupnik javlja da još učitava podatke sustava grijanja, pa neke vrijednosti i upravljački elementi zasad mogu nedostajati. Integracija ponovno čita stanje pri svakom redovitom ažuriranju i sama uklanja ovu obavijest kada je učitavanje dovršeno; zatim još jednom pretražuje sustav grijanja tražeći dijelove koji su nedostajali."
+    },
+    "system_not_detected": {
+      "title": "Sustav grijanja nije prepoznat",
+      "description": "Pristupnik javlja da nije prepoznao sustav grijanja: još ga traži ili nije priključena nijedna sabirnica. Do tada vrijednosti i upravljački elementi mogu nedostajati. Provjerite vezu između pristupnika i sustava grijanja. Integracija ponovno čita stanje pri svakom redovitom ažuriranju i sama uklanja ovu obavijest kada se sustav grijanja prepozna."
+    },
+    "room_controller_not_supported": {
+      "title": "Oblak javlja da ovaj sobni regulator nije podržan",
+      "description": "Oblak na upit o vrsti proizvoda ovog sobnog regulatora odgovara s \"bad request\" (HTTP 400), dok ostali njegovi podaci stižu. Oblak takav uređaj javlja kao nepodržan, pa ga integracija može prikazati samo djelomično. U aplikaciji provjerite prikazuje li se sobni regulator ondje i je li podržan. Obavijest sama nestaje čim oblak javi vrstu proizvoda ili kada se integracija ponovno učita."
     },
     "setup_unfinished": {
       "title": "Konfiguracija nije dovršena",
@@ -1483,6 +1749,10 @@
     "sign_in_answer_lost": {
       "title": "Ponovno se prijavite: odgovor SingleKey ID-a je izgubljen",
       "description": "Dok je integracija obnavljala prijavu, SingleKey ID nije odgovorio na vrijeme ili je veza prekinuta nakon slanja zahtjeva. Nakon toga SingleKey ID više nije prihvatio spremljenu prijavu: najvjerojatnije ju je već zamijenio u odgovoru koji nikad nije stigao. Uzrok nisu Vaše postavke ni pristupnik, a integracija ne može sama vratiti prijavu. Ponovno se prijavite jednom: za ovu integraciju odaberite **Ponovno konfiguriraj** u Postavke → Uređaji i usluge. Uređaji i odabir pristupnika ostaju sačuvani. Ova obavijest nestaje nakon nove prijave."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Za hibridne postavke potrebno je ažuriranje pristupnika",
+      "description": "Hibridni upravitelj (XCU) ovog sustava zahtijeva firmver pristupnika {minimum} ili noviji; pristupnik javlja {firmware}. Dok se pristupnik ne ažurira, hibridna strategija regulacije i cijene energije ne mogu se mijenjati iz Home Assistanta, kao ni u aplikaciji HomeCom Easy. Vrijednosti ostaju dostupne. Ažurirajte pristupnik, na primjer u aplikaciji HomeCom Easy ili MyBuderus."
     }
   },
   "exceptions": {
@@ -1494,6 +1764,9 @@
     },
     "holiday_already_exists": {
       "message": "Odmor s ovim početkom i odabirom krugova već postoji. Uredite taj unos pod Konfiguriraj → Upravljanje razdobljima odmora."
+    },
+    "holiday_limit_reached": {
+      "message": "Sustav grijanja pohranjuje najviše {holiday_limit} odmora i nijedno mjesto nije slobodno. Najprije izbrišite neki odmor."
     },
     "holiday_create_unconfirmed": {
       "message": "Stvaranje se nije moglo potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava neriješeni zahtjev bez stvaranja drugog odmora."
@@ -1579,6 +1852,15 @@
     "write_busy": {
       "message": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak."
     },
+    "write_refused": {
+      "message": "Sustav grijanja odbio je promjenu. Ništa nije promijenjeno; i dalje se prikazuje trenutačna vrijednost."
+    },
+    "p16_local_write_failed": {
+      "message": "Promjena nije poslana: lokalni pristup pristupnika trenutačno ne može zapisivati (pauziran, još nije prepoznat ili čeka nove lozinke). Ništa nije poslano ni putem oblaka."
+    },
+    "write_refused_precondition": {
+      "message": "Sustav grijanja odbio je promjenu jer nedostaje preduvjet. Kod hibridne strategije regulacije to su obično cijene energije koje nedostaju; najprije ih unesite u aplikaciji. Ništa nije promijenjeno; i dalje se prikazuje trenutačna vrijednost."
+    },
     "command_cloud_auth_required": {
       "message": "Trenutno nije moguće: pristup putem oblaka treba novu prijavu. Ništa nije poslano."
     },
@@ -1603,6 +1885,9 @@
     "bacon_command_failed": {
       "message": "Uređaj nije mogao potvrditi promjenu. Nisam je ponovno poslao. Provjerite prijavljeno stanje prije ponovnog pokušaja."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "Klima-uređaj javlja da se ova funkcija trenutačno ne može mijenjati, na primjer dok je isključen ili tijekom prve minute nakon uključivanja. Promjena nije poslana."
+    },
     "bacon_separate_settings": {
       "message": "Promijenite temperaturu i način rada zasebno kako bi se svaka promjena mogla potvrditi."
     },
@@ -1611,6 +1896,15 @@
     },
     "heating_climate_command": {
       "message": "Ova naredba termostata trenutno nije dostupna. Temperature se mogu mijenjati samo u ručnom načinu grijanja ili u automatskom načinu kada krug grijanja nudi privremenu zadanu vrijednost. Odaberite način zasebno i provjerite pruža li uređaj trenutne vrijednosti."
+    },
+    "hc_climate_cooling_command": {
+      "message": "Tijekom hlađenja temperatura se može mijenjati samo u ručnom hlađenju s regulacijom prema sobnoj temperaturi ili u automatskom načinu kada se razina hlađenja može mijenjati. Ništa nije poslano."
+    },
+    "hc_climate_external_control": {
+      "message": "Ovim krugom grijanja upravlja se izvana. Ovdje se ne može mijenjati. Ova promjena nije poslana."
+    },
+    "hc_climate_off_needs_target": {
+      "message": "Ovaj krug grijanja isključen je sa zadanom vrijednošću 0. Postavite ciljnu temperaturu kako biste ga ponovno uključili."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Ovaj krug grijanja trenutačno nema privremenu zadanu vrijednost koju bi bilo moguće poništiti."
@@ -1622,7 +1916,7 @@
       "message": "Ova zona trenutačno nema privremenu zadanu vrijednost koju bi se moglo poništiti."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Uređaj određuje trenutnu zadanu vrijednost tople vode. Zasebne početne temperature načina možete prilagoditi pod Upravljanje uređajem."
+      "message": "Trenutačni način rada tople vode ili razina vremenskog programa nema podesivu temperaturu (na primjer Isključeno). Ništa nije poslano."
     },
     "gateway_exchange_incomplete": {
       "message": "Prekinuta zamjena pristupnika nije se mogla dovršiti, pa se integracija ne pokreće. Pojedinosti su u zapisniku; uklonite ono što blokira zamjenu (na primjer entitete novog pristupnika) i ponovno pokrenite Home Assistant."
@@ -1702,6 +1996,9 @@
     "rrc_extra_dhw_duration_zero": {
       "message": "Dodatna topla voda treba trajanje dulje od 0 minuta. Najprije postavite trajanje. Ništa nije poslano."
     },
+    "extra_hot_water_full_hours": {
+      "message": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ništa nije poslano."
+    },
     "rrc_event_invalid_name": {
       "message": "Unesite naziv od 1 do 32 bajtova ispisivog teksta (manje znakova s dijakritičkim znakovima ili emojijima)."
     },
@@ -1734,6 +2031,27 @@
     },
     "rrc_boost_running": {
       "message": "Funkcija Boost je aktivna. Njezina temperatura i trajanje mogu se promijeniti samo dok je isključena; tada vrijede od sljedećeg pokretanja. Ništa nije promijenjeno."
+    },
+    "rrc_boost_action_target": {
+      "message": "Kao cilj odaberite prekidač funkcije Boost sobnog regulatora ove integracije."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} nije prostorija ovog sobnog regulatora. Odaberite klimatske entitete prostorija istog sobnog regulatora."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Odaberite barem jednu prostoriju za Boost. Ništa nije poslano."
+    },
+    "rrc_boost_action_running": {
+      "message": "Boost je već pokrenut. Najprije ga zaustavite, a zatim ga pokrenite za odabrane prostorije. Ništa nije poslano."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "Sobni regulator ne dopušta Boost za jednu ili više ovih prostorija: {zones}. Ništa nije promijenjeno."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Odaberite temperaturu za Boost od {minimum} do {maximum} °C u koracima od {step}. Ništa nije poslano."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Odaberite trajanje funkcije Boost od {minimum} do {maximum} h u koracima od {step}. Ništa nije poslano."
     },
     "switch_program_not_readable": {
       "message": "Odabrani vremenski program trenutno se ne može pročitati. Ništa nije poslano."
@@ -1846,6 +2164,24 @@
     "wallbox_not_offered": {
       "message": "Ova funkcija nije ponuđena za ovaj zidni punjač. Ova promjena nije poslana."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "Promjena načina punjenja zaustavila se na pola puta: prvi korak je potvrđen, pa zidni punjač sada puni u ručnom načinu, ali sljedeći korak nije uspio. Ništa nije poništeno; provjerite način punjenja i struju punjenja."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "Način punjenja sada je ručni, ali struja punjenja nije ponovno postavljena: zidni punjač nije javio cijelu vrijednost struje od 6 do 63 A. Provjerite struju punjenja."
+    },
+    "wallbox_history_disabled": {
+      "message": "Dnevnik punjenja čita se samo dok je uključena opcija Čitaj povijest punjenja zidnog punjača (Postavke → Zidni punjač). Ništa nije zatraženo."
+    },
+    "wallbox_charge_log_range": {
+      "message": "Razdoblje ne smije završiti prije nego što počne i smije obuhvatiti najviše šest mjeseci. Ništa nije zatraženo."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Odaberite uređaj zidnog punjača ove integracije."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Dnevnik punjenja nije se mogao pročitati. Pokušajte ponovno kasnije."
+    },
     "wallbox_not_solar": {
       "message": "Ova postavka vrijedi samo za solarno punjenje. Najprije prebacite način punjenja na solarno. Ova promjena nije poslana."
     },
@@ -1853,7 +2189,7 @@
       "message": "Klima-uređaj je isključen. Najprije ga uključite, zatim promijenite način rada. Ništa nije poslano."
     },
     "aircon_pv_mode_blocked": {
-      "message": "Klima-uređaj radi u solarnom načinu, pa načini automatski i grijanje nisu dostupni. Ništa nije poslano."
+      "message": "Klima-uređaj radi u solarnom načinu, pa načini automatski i grijanje nisu dostupni. Najprije isključite solarni način (prekidač \"Solarni rad\", ako postoji). Ništa nije poslano."
     },
     "aircon_value_not_allowed": {
       "message": "Ova vrijednost nije dopuštena za klima-uređaj. Ništa nije poslano."
@@ -1866,6 +2202,72 @@
     },
     "switch_points_unit_not_ready": {
       "message": "Grijač vode prihvaća promjene ovog vremenskog programa samo dok je uključen, radi u načinu vremenskog programa i ima vremensku zonu. Ništa nije poslano."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "Kalibracija ventila još se provjerava (do jedne minute). Ništa nije poslano."
+    },
+    "tbso_active": {
+      "message": "Tarifa SmartGrid (TBSO) je aktivna. Isključite je pod SmartGrid u aplikaciji EasyRemote ili IVT Anywhere."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "Pristupnik treba ažuriranje firmvera prije nego što se hibridne postavke mogu mijenjati. Ništa nije poslano."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "Zadane vrijednosti promjenjive tarife pročitane nakon promjene ne odgovaraju unosu (pretvorba ne odgovara). Vrijednosti od prije promjene ponovno su zapisane."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "Zadane vrijednosti promjenjive tarife pročitane nakon promjene ne odgovaraju unosu, a ponovno zapisivanje vrijednosti od prije promjene nije potvrđeno. Ništa više nije poslano; provjerite zadane vrijednosti u aplikaciji."
+    },
+    "vtn_result_unknown": {
+      "message": "Zadane vrijednosti promjenjive tarife nisu se mogle ponovno pročitati nakon promjene. Ništa više nije poslano; provjerite zadane vrijednosti u aplikaciji."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "Tihi način rada ovog hibridnog sustava ima oblik koji se ovdje ne može mijenjati. Ništa nije poslano."
+    },
+    "gateway_clock_no_target": {
+      "message": "Odaberite uređaj pristupnika ove integracije."
+    },
+    "gateway_clock_not_supported": {
+      "message": "Sat ovog sustava ne može se ovdje postaviti. Sobni regulator ima vlastiti sat; postavite ga na regulatoru ili u aplikaciji. Ništa nije poslano."
+    },
+    "gateway_clock_not_writable": {
+      "message": "Pristupnik ne javlja svoj sat kao zapisiv. Ništa nije poslano; postavite sat u aplikaciji ili na regulatoru."
+    },
+    "gateway_clock_not_readable": {
+      "message": "Sat pristupnika trenutačno se ne može pročitati. Ništa nije poslano; pokušajte ponovno nakon sljedećeg ažuriranja."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "Pristupnik javlja svoje vrijeme u drugom obliku, a ne kao datum i vrijeme bez vremenske zone. Ništa nije poslano kako se nijedan vremenski program ne bi pomaknuo; postavite sat u aplikaciji ili na regulatoru."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistant nema valjanu vremensku zonu. Najprije je postavite u općim postavkama sustava. Ništa nije poslano."
+    },
+    "gateway_clock_convention": {
+      "message": "Sat pristupnika odstupa za gotovo cijele sate, pa pristupnik vjerojatno koristi drugu konvenciju vremena. Ništa nije poslano; postavite sat u aplikaciji ili na regulatoru."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Uključite Potvrdi kako biste postavili sat. Ništa nije poslano."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Odaberite uređaj pristupnika ove integracije."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Samo iCom sustav na sabirnici CAN ima odmor po krugu grijanja. Ništa nije poslano; upotrijebite kalendar odmora pristupnika."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "Pristupnik ne javlja odmor za ovaj krug grijanja. Ništa nije poslano."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "Pristupnik ne javlja odmor ovog kruga grijanja kao zapisiv. Ništa nije poslano."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Navedite prvi i zadnji dan odmora. Ništa nije poslano."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "Razdoblje odmora nije valjano: zadnji dan ne smije biti prije prvog dana, a oba dana moraju biti između 2012. i 2100. Ništa nije poslano."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "Razdoblje odmora je postavljeno, ali odmor se nije mogao uključiti. Ponovno ga uključite ili ga provjerite u aplikaciji."
     }
   },
   "selector": {
@@ -1879,6 +2281,13 @@
       "options": {
         "standard": "Standardno",
         "cloud_friendly": "Poštedno za oblak"
+      }
+    },
+    "p16_local_writes": {
+      "options": {
+        "off": "Isključeno (samo oblak)",
+        "cloud_outage": "Samo dok se oblak ne može koristiti",
+        "local_only": "Uvijek lokalno"
       }
     },
     "holiday_heating_mode": {
@@ -1941,13 +2350,42 @@
       "options": {
         "edit": "Uredi dan",
         "copy": "Kopiraj dan na druge dane",
-        "review": "Provjeri i spremi promjene"
+        "review": "Provjeri i spremi promjene",
+        "reset": "Vrati na zadani program regulatora"
       }
     },
     "switch_program_point": {
       "options": {
         "add": "Dodaj točku uklapanja",
         "done": "Natrag na tjedan"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "samo za čitanje",
+        "program_mode": "promijeni vrstu programa"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "pristupnik ne javlja granice za svoje točke uklapanja (dnevno, tjedno, vremenski raster)",
+        "point_off_raster": "točka uklapanja nije na javljenom vremenskom rasteru",
+        "point_at_end_of_day": "točka uklapanja nalazi se u 24:00",
+        "unknown_fields": "program ima dodatna polja koja bi se promjenom izgubila",
+        "point_extra_keys": "točke uklapanja sadrže dodatne unose",
+        "time_as_number": "vrijeme je javljeno u drugom brojčanom obliku",
+        "setpoint_form_other": "temperatura je javljena u drugom obliku",
+        "mixed_setpoints": "temperature su javljene i kao tekst i kao brojevi",
+        "unsupported_setpoint_property": "program se ne odnosi na temperaturne razine svog kruga",
+        "unsupported_schema": "program javlja oblik koji se ovdje ne mijenja",
+        "program_over_limit": "program sadrži više točaka uklapanja nego što ih promjena zadržava"
+      }
+    },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Točke uklapanja s istom vrijednošću kao prethodna spajaju se: {count}.",
+        "duplicates": "Točke uklapanja ponovljene u isto vrijeme uklanjaju se; zadržava se kasniji unos.",
+        "mixed": "Ovaj vremenski program miješa temperaturne razine i temperature."
       }
     },
     "local_method": {
@@ -2001,7 +2439,8 @@
     "switch_program_value": {
       "options": {
         "off": "Isključeno",
-        "decimal_sign": ","
+        "decimal_sign": ",",
+        "temperature": "Temperatura …"
       }
     },
     "rrc_dhw_level": {
@@ -2012,14 +2451,66 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "Isključeno",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Komfor"
+      }
+    },
     "rrc_point_choice": {
       "options": {
-        "add": "Dodaj točku uklapanja"
+        "add": "Dodaj točku uklapanja",
+        "delete": "Izbriši više točaka uklapanja"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Uredi dan",
+        "copy": "Kopiraj dan na druge dane",
+        "rename": "Preimenuj vremenski program",
+        "copy_program": "Kopiraj vremenski program u novi",
+        "delete": "Izbriši vremenski program"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Odsutnost",
+        "mo": "Kao ponedjeljak",
+        "tu": "Kao utorak",
+        "we": "Kao srijeda",
+        "th": "Kao četvrtak",
+        "fr": "Kao petak",
+        "sa": "Kao subota",
+        "su": "Kao nedjelja"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Natrag",
+        "new": "Novi poseban dan",
+        "list": "Posebni dani"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Novi vremenski program grijanja",
+        "suggestion": "Novi vremenski program"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Nije potvrđeno što regulator radi na dan bez točaka uklapanja.",
+        "heat_pump_setback": "Točka uklapanja razlikuje se od prve točke uklapanja u tjednu za 2 K ili više. Kod dizalice topline velika sniženja mogu smanjiti učinkovitost."
       }
     }
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Hibridni tihi rad: trajanje"
+      },
       "manual_room_setpoint": {
         "name": "Ručna zadana vrijednost"
       },
@@ -2028,6 +2519,9 @@
       },
       "filter_maximum_run_time": {
         "name": "Maksimalno vrijeme rada filtra"
+      },
+      "ventilation_summer_bypass_duration": {
+        "name": "Trajanje ljetne premosnice"
       },
       "heating_temperature": {
         "name": "Temperatura grijanja"
@@ -2095,6 +2589,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Svjetlina ambijentalnog svjetla"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Timer uključivanja"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Timer isključivanja"
+      },
       "bacon_rac_timer_on": {
         "name": "Timer uključivanja"
       },
@@ -2109,6 +2609,9 @@
       },
       "rrc_temperature_offset": {
         "name": "Pomak temperature"
+      },
+      "rrc_controller_temperature_offset": {
+        "name": "Pomak temperature regulatora"
       },
       "rrc_extra_dhw_duration": {
         "name": "Trajanje dodatne tople vode"
@@ -2194,6 +2697,24 @@
       "hybrid_feed_in_price": {
         "name": "Otkupna cijena"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Cijena električne energije"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Cijena goriva"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Godišnji cilj električna energija"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Godišnji cilj plin"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Godišnji cilj loživo ulje"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Cijena noćne tarife"
+      },
       "silent_mode_power_reduction": {
         "name": "Tihi način rada: smanjenje snage"
       },
@@ -2208,9 +2729,47 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Ciljna temperatura bazena"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Promjenjiva tarifa: zadana vrijednost srednje cijene"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Promjenjiva tarifa: zadana vrijednost niske cijene"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Promjenjiva tarifa: zadana vrijednost visoke cijene"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Ručna temperatura"
+      },
+      "legacy_bus_level_day": {
+        "name": "Dnevna temperatura"
+      },
+      "legacy_bus_level_night": {
+        "name": "Noćna temperatura"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Normalna temperatura"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Temperatura iznimke"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Razina tople vode"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Dodatna topla voda (sati)"
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Način hibridnog tihog rada",
+        "state": {
+          "inactive": "Isključeno",
+          "active_low": "Smanjenje buke",
+          "active_off": "Dizalica topline isključena"
+        }
+      },
       "zone_operation_mode": {
         "name": "Postavi način rada zone",
         "state": {
@@ -2335,6 +2894,25 @@
           "daily": "Svaki dan"
         }
       },
+      "rrc_energy_currency": {
+        "name": "Valuta"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Jedinica prikaza plina",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Vrsta plina",
+        "state": {
+          "natural": "Prirodni plin",
+          "lpg": "Ukapljeni naftni plin"
+        }
+      },
       "rrc_summer_winter_mode": {
         "name": "Ljetno/zimsko prebacivanje",
         "state": {
@@ -2361,7 +2939,16 @@
         "name": "Aktivni vremenski program",
         "state": {
           "a": "Program A",
-          "b": "Program B"
+          "b": "Program B",
+          "hp_optimized": "Bez vremenskog programa"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Način punjenja",
+        "state": {
+          "manual": "Ručno",
+          "boost": "Boost",
+          "solar": "Solarno (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -2410,10 +2997,73 @@
         }
       },
       "low_noise_mode": {
-        "name": "Način tihog rada"
+        "name": "Način tihog rada",
+        "state": {
+          "inactive": "Neaktivno",
+          "active_off": "Aktivno (isključeno)",
+          "active_low": "Aktivno (smanjeno)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Način rada bazena"
+      },
+      "rrc_control_strategy": {
+        "name": "Strategija regulacije",
+        "state": {
+          "weather": "Prema vanjskoj temperaturi",
+          "room": "Prema sobnoj temperaturi"
+        }
+      },
+      "vtn_tariff_id": {
+        "name": "Promjenjiva tarifa: tarifa"
+      },
+      "wddw2_operation_mode": {
+        "name": "Način rada grijača vode",
+        "state": {
+          "eco": "Eco",
+          "manual": "Ručno",
+          "smart": "Pametno",
+          "scheduling": "Vremenski program"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Sustav jedinica"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Način rada kruga grijanja",
+        "state": {
+          "night": "Noć",
+          "day": "Dan",
+          "auto": "Automatski",
+          "permanently_frost": "Zaštita od smrzavanja",
+          "permanently_low": "Trajno nisko",
+          "permanently_high": "Trajno visoko",
+          "exception": "Iznimka",
+          "normal": "Normalno",
+          "automatic": "Automatski"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Način rada tople vode",
+        "state": {
+          "off": "Isključeno",
+          "on": "Uključeno",
+          "auto": "Automatski",
+          "always_off": "Uvijek isključeno",
+          "always_on": "Uvijek uključeno",
+          "automatic": "Automatski"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Aktivna razina tople vode",
+        "state": {
+          "supersaver": "Super štedljivo",
+          "eco": "Eco",
+          "comfort": "Komfor"
+        }
       }
     },
     "switch": {
@@ -2435,6 +3085,9 @@
       "heating_circuit_boost": {
         "name": "Boost"
       },
+      "ventilation_summer_bypass": {
+        "name": "Odobrenje ljetne premosnice"
+      },
       "zone_child_lock": {
         "name": "Dječja brava"
       },
@@ -2446,6 +3099,9 @@
       },
       "pool_enabled": {
         "name": "Bazen"
+      },
+      "smart_function_enabled": {
+        "name": "Automatska odsutnost"
       },
       "bacon_purifier_child_lock": {
         "name": "Dječja zaštita"
@@ -2461,6 +3117,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Ambijentalno svjetlo u tihom načinu rada"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Napredni ionizator"
+      },
+      "bacon_rac_sleep": {
+        "name": "Način spavanja"
+      },
+      "bacon_rac_setback": {
+        "name": "Grijanje na 8°"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Strujanje zraka mimo mene"
+      },
+      "bacon_rac_display": {
+        "name": "Zaslon"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Zaključavanje za djecu"
       },
       "bacon_dry_child_lock": {
         "name": "Dječja zaštita"
@@ -2498,6 +3181,9 @@
       "rrc_fireplace": {
         "name": "Funkcija kamina"
       },
+      "rrc_energy_night_tariff": {
+        "name": "Noćna tarifa"
+      },
       "wallbox_boost": {
         "name": "Boost"
       },
@@ -2533,9 +3219,53 @@
       },
       "aircon_schedule_enabled": {
         "name": "Vremenski program aktivan"
+      },
+      "rrc_repeater": {
+        "name": "Funkcija repetitora"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Hidrauličko uravnoteženje"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Sinkronizacija vlažnosti pri hlađenju"
+      },
+      "vtn_ch_optimization": {
+        "name": "Promjenjiva tarifa: optimizacija grijanja"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Promjenjiva tarifa: optimizacija tople vode"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Promjenjiva tarifa: topla voda pri visokoj cijeni"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Promjenjiva tarifa: topla voda pri niskoj cijeni"
+      },
+      "icom_pool_status": {
+        "name": "Grijanje bazena"
+      },
+      "aircon_solar_switch": {
+        "name": "Solarni rad"
+      },
+      "wddw2_appliance_power": {
+        "name": "Napajanje grijača vode"
+      },
+      "wddw2_recirculation": {
+        "name": "Recirkulacija"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Sigurnosna temperatura"
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Hibridni tihi rad",
+        "state": {
+          "inactive": "Isključeno",
+          "active_low": "Smanjenje buke",
+          "active_off": "Dizalica topline isključena"
+        }
+      },
       "outdoor_temperature": {
         "name": "Vanjska temperatura"
       },
@@ -2630,6 +3360,9 @@
       "calculated_performance_factor": {
         "name": "Faktor učinkovitosti (izračunato)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Učinkovitost kotla (izračunato)"
+      },
       "calculated_primary_spread": {
         "name": "Temperaturna razlika primarnog kruga (izračunato)"
       },
@@ -2696,7 +3429,8 @@
         "state": {
           "off": "Mirovanje",
           "forced": "Grijanje",
-          "cooling": "Hlađenje"
+          "cooling": "Hlađenje",
+          "idle": "Ljetni način rada"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
@@ -3124,6 +3858,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Predana toplinska energija ukupno (hlađenje)"
       },
+      "bacon_rac_live_power": {
+        "name": "Električna snaga"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Vanjska temperatura"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Frekvencija kompresora"
+      },
       "bacon_purifier_tvoc": {
         "name": "TVOC vrijednost"
       },
@@ -3132,6 +3875,51 @@
       },
       "bacon_purifier_humidity": {
         "name": "Relativna vlažnost"
+      },
+      "bacon_softener_salt_level": {
+        "name": "Razina soli"
+      },
+      "bacon_softener_available_water": {
+        "name": "Dostupna omekšana voda"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Protok vode"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Ukupna potrošnja vode"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Dani do regeneracije"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Faza regeneracije",
+        "state": {
+          "normal": "Normalan rad",
+          "refill": "Ponovno punjenje",
+          "brine_preparation": "Priprema rasoline",
+          "brine_draw": "Povlačenje rasoline",
+          "backwash": "Povratno ispiranje",
+          "rinse": "Ispiranje",
+          "end": "Kraj"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Napredak regeneracije"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Kraj regeneracije"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Prag upozorenja za sol"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Vrijeme regeneracije u danu"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Dani do zakazane regeneracije"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regeneracija (sirova vrijednost)"
       },
       "bacon_purifier_filter_life": {
         "name": "Preostali vijek filtra"
@@ -3375,6 +4163,16 @@
       "rrc_hot_water_system": {
         "name": "Sustav tople vode"
       },
+      "rrc_appliance_hot_water_state": {
+        "name": "Topla voda na uređaju",
+        "state": {
+          "off": "Isključeno",
+          "eco": "ECO",
+          "intelli": "Inteligentno",
+          "comfort": "Komfor",
+          "unknown": "Nepoznato"
+        }
+      },
       "rrc_thermal_disinfection_result": {
         "name": "Rezultat termičke dezinfekcije"
       },
@@ -3394,6 +4192,15 @@
           "cooling": "Hlađenje",
           "idle": "Mirovanje"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Zahtjev za snagom"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Zadana vrijednost temperature polaznog voda"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Projektna vanjska temperatura"
       },
       "rrc_display_code": {
         "name": "Kod prikaza"
@@ -3421,6 +4228,51 @@
       },
       "rrc_update_state": {
         "name": "Stanje ažuriranja firmvera"
+      },
+      "rrc_appliance_connection": {
+        "name": "Priključak izvora topline",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "Uklj./isklj.",
+          "hiu": "Toplinska podstanica"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Uređaj",
+            "state": {
+              "no_appliance": "Nema uređaja",
+              "heat_pump": "Dizalica topline",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "Uklj./isklj.",
+              "hiu": "Toplinska podstanica"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Priključak na sabirnicu",
+        "state": {
+          "wired": "Žičano",
+          "wireless": "Bežično",
+          "none": "Nema"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Stanje kompresora (hibrid)",
+        "state": {
+          "low_outd_temp": "Preniska vanjska temperatura",
+          "high_outd_temp": "Previsoka vanjska temperatura",
+          "highest_permitted_temp": "Dosegnuta najviša dopuštena temperatura",
+          "heat_up": "Zagrijavanje",
+          "ok": "U redu"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Maksimalna temperatura polaznog voda (hibrid)"
       },
       "name_part_rrc_room_temperature": {
         "name": "Sobna temperatura"
@@ -3498,13 +4350,31 @@
         "name": "Toplina kotla za toplu vodu (kWh, nepotvrđeno)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Plin za grijanje (kWh)"
+        "name": "Plin za grijanje (kWh, nepotvrđeno)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Plin za toplu vodu (kWh)"
+        "name": "Plin za toplu vodu (kWh, nepotvrđeno)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Vanjska temperatura, dnevni prosjek (nepotvrđeno)"
+      },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "Struja za grijanje (kWh, nepotvrđeno)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "Struja za hlađenje (kWh, nepotvrđeno)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "Struja za odvlaživanje (kWh, nepotvrđeno)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "Struja samo za ventilator (kWh, nepotvrđeno)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "Struja za toplu vodu (kWh, nepotvrđeno)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Potrošnja energije za toplu vodu (kWh, nepotvrđeno)"
       },
       "name_part_low_salt": {
         "name": "Malo soli"
@@ -3605,6 +4475,15 @@
       "name_part_program_hot_water": {
         "name": "Vremenski program tople vode"
       },
+      "wallbox_last_session_cost": {
+        "name": "Trošak zadnjeg punjenja"
+      },
+      "wallbox_wifi_state": {
+        "name": "Stanje Wi-Fi veze"
+      },
+      "wallbox_lan_state": {
+        "name": "Stanje LAN veze"
+      },
       "wallbox_external_meter": {
         "name": "Vanjsko brojilo",
         "state": {
@@ -3677,6 +4556,105 @@
       },
       "gateway_clock_deviation": {
         "name": "Odstupanje sata pristupnika (izračunato)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Aktivni izvor topline",
+        "state": {
+          "heatpump_only": "Dizalica topline",
+          "appliance_only": "Kotao",
+          "both": "Dizalica topline i kotao",
+          "none": "Nijedan",
+          "unknown": "Nepoznato",
+          "additional_heater_only": "Dodatni grijač",
+          "heatpump_and_additional_heater": "Dizalica topline i dodatni grijač"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Način tihog rada",
+        "state": {
+          "inactive": "Neaktivno",
+          "active_off": "Aktivno (isključeno)",
+          "active_low": "Aktivno (smanjeno)"
+        }
+      },
+      "power_constraint_domain": {
+        "name": "Ograničenje snage",
+        "state": {
+          "power_elec_limitation": "Ograničenje električne snage",
+          "power_guard": "Zaštita od preopterećenja",
+          "power_peak_shaving": "Smanjenje vršnog opterećenja"
+        }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (izračunato)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Učinkovitost kotla (izračunato)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Udio topline dizalice topline (izračunato)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Struja u zadnja 24 h"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Dnevni prosjek struje za 30 dana"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Faktor korekcije vrijednosti kotla"
+      },
+      "rrc_energy_currency": {
+        "name": "Valuta"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Energija iz okoliša za grijanje (izračunato, kWh, nepotvrđeno)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Energija iz okoliša za toplu vodu (izračunato, kWh, nepotvrđeno)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Energija iz okoliša za hlađenje (izračunato, kWh, nepotvrđeno)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Energija iz okoliša ukupno (izračunato, kWh, nepotvrđeno)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Trošak struje dizalice topline za grijanje (izračunato)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Trošak struje dizalice topline za toplu vodu (izračunato)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Trošak struje dizalice topline za hlađenje (izračunato)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Trošak struje kotla za grijanje (izračunato)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Trošak struje kotla za toplu vodu (izračunato)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Trošak električnog grijača za grijanje (izračunato)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Trošak električnog grijača za toplu vodu (izračunato)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Trošak plina za grijanje (izračunato)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Trošak plina za toplu vodu (izračunato)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "Zadnja regeneracija",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Regeneracije"
+          }
+        }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Vremenski program tople vode (sabirnica CAN)"
       }
     },
     "binary_sensor": {
@@ -3753,6 +4731,12 @@
       "bacon_connectivity": {
         "name": "Veza uređaja"
       },
+      "bacon_softener_holiday": {
+        "name": "Način odmora"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Malo soli"
+      },
       "bacon_dhw_energy_saving": {
         "name": "Štednja energije aktivna"
       },
@@ -3798,6 +4782,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Hidrauličko uravnoteženje"
       },
+      "rrc_heat_source_connected": {
+        "name": "Izvor topline priključen"
+      },
       "rrc_locking_error": {
         "name": "Smetnja koja zahtijeva poništavanje"
       },
@@ -3810,6 +4797,15 @@
       "rrc_refill_needed": {
         "name": "Potrebno dopunjavanje"
       },
+      "rrc_heating_active": {
+        "name": "Rad grijanja"
+      },
+      "rrc_hot_water_active": {
+        "name": "Priprema tople vode"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Električni grijač"
+      },
       "primary_flow_below_range": {
         "name": "Primarni protok ispod mjernog područja"
       },
@@ -3818,6 +4814,9 @@
       },
       "variable_tariff_active": {
         "name": "Promjenjiva tarifa aktivna"
+      },
+      "tbso_optimised_hour": {
+        "name": "SmartGrid optimirani sat"
       },
       "wallbox_boost_active": {
         "name": "Boost aktivan"
@@ -3887,6 +4886,9 @@
       "heating_temporary_setpoint_clear": {
         "name": "Poništi privremenu zadanu vrijednost"
       },
+      "dhw_setpoint_reset": {
+        "name": "Vrati zadanu vrijednost tople vode"
+      },
       "rrc_override_advance": {
         "name": "Prijevremeno aktiviraj sljedeću točku uklapanja"
       },
@@ -3898,6 +4900,26 @@
       },
       "aircon_end_temporary": {
         "name": "Završi privremenu promjenu"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Resetiraj filtar (učinak nepotvrđen)"
+      },
+      "rrc_valve_calibration": {
+        "name": "Kalibriraj ventil",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Rezultat kalibracije",
+            "state": {
+              "running": "Provjera u tijeku",
+              "confirmed": "Potvrđeno",
+              "problem": "Problem s ventilom",
+              "sent_not_confirmed": "Poslano, nije potvrđeno"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Kalibracija provjerena u"
+          }
+        }
       }
     },
     "water_heater": {
@@ -3936,7 +4958,14 @@
           "high": "Komfor",
           "ownprogram": "Automatski",
           "eco": "Eco+",
-          "follow_heating_program": "Prati vremenski program grijanja"
+          "follow_heating_program": "Prati vremenski program grijanja",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Ručno",
+          "wddw2_smart": "Pametno",
+          "wddw2_scheduling": "Vremenski program",
+          "legacy_bus_on": "Uključeno",
+          "legacy_bus_auto": "Automatski",
+          "wddw2_bath": "Kupka"
         },
         "state_attributes": {
           "operation_mode": {
@@ -3946,7 +4975,14 @@
               "high": "Komfor",
               "ownprogram": "Automatski",
               "eco": "Eco+",
-              "follow_heating_program": "Prati vremenski program grijanja"
+              "follow_heating_program": "Prati vremenski program grijanja",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Ručno",
+              "wddw2_smart": "Pametno",
+              "wddw2_scheduling": "Vremenski program",
+              "legacy_bus_on": "Uključeno",
+              "legacy_bus_auto": "Automatski",
+              "wddw2_bath": "Kupka"
             }
           }
         }
@@ -4088,6 +5124,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Vrijeme početka termičke dezinfekcije"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Početak noćne tarife"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Kraj noćne tarife"
       }
     },
     "update": {
@@ -4117,6 +5159,9 @@
       "switch_program_name": {
         "name": "Naziv vremenskog programa"
       },
+      "circuit_name": {
+        "name": "Naziv kruga"
+      },
       "wallbox_label": {
         "name": "Prikazni naziv"
       }
@@ -4132,7 +5177,7 @@
   "services": {
     "set_switch_points": {
       "name": "Postavi točke uklapanja vremenskog programa",
-      "description": "Postavlja točke uklapanja jednog ili više tjednih vremenskih programa sustava grijanja, svježe pročitanih i provjerenih prema granicama koje sustav prijavljuje. Svaki se program šalje jednom i čita natrag; ništa se ne ponavlja automatski.",
+      "description": "Postavlja točke uklapanja jednog ili više tjednih vremenskih programa sustava grijanja, svježe pročitanih i provjerenih prema granicama koje sustav prijavljuje. Svaki se program šalje jednom i čita natrag; ništa se ne ponavlja automatski. Tjedan grijanja ili tople vode zapisuje se bez ponovljenih vrijednosti: točka uklapanja s istom vrijednošću kao prethodna spaja se, a odgovor navodi broj spojenih točaka (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Način",
@@ -4149,6 +5194,78 @@
         "validate_only": {
           "name": "Samo provjeri",
           "description": "Provjerava točke uklapanja i odgovara, bez slanja."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Pokreni Boost za prostorije",
+      "description": "Pokreće funkciju Boost sobnog regulatora za odabrane prostorije, s neobaveznim trajanjem i temperaturom. Boost, njegove prostorije i granice najprije se svježe čitaju; Boost se šalje jednom i čita natrag. Boost koji je već pokrenut ne mijenja se.",
+      "fields": {
+        "zones": {
+          "name": "Prostorije",
+          "description": "Klimatski entiteti prostorija istog sobnog regulatora koje Boost grije. Svaka prostorija mora biti ona za koju regulator dopušta Boost."
+        },
+        "duration": {
+          "name": "Trajanje",
+          "description": "Neobavezno: trajanje u cijelim satima, unutar granica koje regulator javlja (bez njih od 1 do 8 sati). Bez toga Boost traje 8 sati ako granice to dopuštaju, inače koliko je zadano na regulatoru."
+        },
+        "temperature": {
+          "name": "Temperatura",
+          "description": "Neobavezno: temperatura za Boost u °C, unutar granica koje regulator javlja (bez njih od 5 do 30 °C u koracima od 0,5). Bez toga vrijedi temperatura za Boost zadana na regulatoru."
+        },
+        "validate_only": {
+          "name": "Samo provjeri",
+          "description": "Provjerava prostorije i vrijednosti i odgovara, bez slanja."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Postavi sat pristupnika",
+      "description": "Postavlja datum i vrijeme pristupnika na trenutačno vrijeme Home Assistanta; za pristupnik koji javlja svoj sat kao zapisiv. Sat se najprije svježe čita. Promjena se odbija kada pristupnik javlja svoje vrijeme u nejasnom obliku ili odstupa za gotovo cijele sate (vjerojatno druga konvencija vremena), jer pogrešan sat pomiče svaki vremenski program. Vrijeme se šalje jednom i čita natrag. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
+      "fields": {
+        "confirm": {
+          "name": "Potvrdi",
+          "description": "Mora biti uključeno: pogrešno vrijeme pomiče svaki vremenski program sustava grijanja."
+        },
+        "validate_only": {
+          "name": "Samo provjeri",
+          "description": "Čita i provjerava sat te odgovara vremenom koje bi se postavilo i trenutačnim odstupanjem, bez slanja."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Dohvati dnevnik punjenja zidnog punjača",
+      "description": "Odgovara popisom punjenja zidnog punjača u odabranom razdoblju (najviše šest mjeseci; bez datuma zadnjih 30 dana): početak, kraj, vrijeme punjenja, energija i izračunata prosječna snaga svakog punjenja. Podaci o kartici, korisniku i autentifikaciji nikada nisu uključeni. Radi samo kada je uključena opcija zidnog punjača Čitaj povijest punjenja; jedan zahtjev po pozivu.",
+      "fields": {
+        "start": {
+          "name": "Datum početka",
+          "description": "Prvi dan razdoblja (lokalno vrijeme). Bez toga: 30 dana prije datuma završetka."
+        },
+        "end": {
+          "name": "Datum završetka",
+          "description": "Zadnji dan razdoblja (lokalno vrijeme). Bez toga: danas."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Postavi odmor na sabirnici CAN",
+      "description": "Postavlja ili završava odmor jednog kruga grijanja iCom sustava na sabirnici CAN. Razdoblje se najprije zapisuje i čita natrag; tek tada se odmor uključuje i čita natrag. Ako uključivanje ne uspije, razdoblje ostaje postavljeno. Završetak odmora samo ga isključuje. Samo za pristupnik koji javlja obje vrijednosti odmora kruga kao zapisive. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
+      "fields": {
+        "circuit": {
+          "name": "Krug grijanja",
+          "description": "Krug grijanja, na primjer hc1."
+        },
+        "start_date": {
+          "name": "Prvi dan",
+          "description": "Prvi dan odmora (potreban za postavljanje odmora)."
+        },
+        "end_date": {
+          "name": "Zadnji dan",
+          "description": "Zadnji dan odmora (potreban za postavljanje odmora)."
+        },
+        "active": {
+          "name": "Odmor uključen",
+          "description": "Uključeno postavlja razdoblje i uključuje odmor; isključeno završava odmor i zadržava razdoblje."
         }
       }
     }
