@@ -2272,8 +2272,9 @@ class BoschBuderusDataUpdateCoordinator(
             return readings
 
         try:
+            # Two writes, each with its read-back: the creation and the week.
             await self.async_run_rrc_operation(
-                PROGRAM_LIST, operation, require_snapshot=False
+                PROGRAM_LIST, operation, require_snapshot=False, steps=2
             )
         finally:
             self._rrc_programs_changed()
@@ -2384,22 +2385,25 @@ class BoschBuderusDataUpdateCoordinator(
         *,
         require_snapshot: bool = True,
         late_check: Callable[[Resource], bool] | None = None,
+        steps: int = 1,
     ) -> None:
         """Serialize an RRC write with polling and keep the cloud backoff.
 
-        ``operation`` sends at most one write and returns the confirmed
-        readings, which are published; see ``rrc_write.RrcStructWrite``.
+        ``operation`` sends at most one write per step and returns the
+        confirmed readings, which are published; see ``rrc_write.RrcStructWrite``.
         ``path`` is the resource the write concerns. It needs a fresh reading
         unless ``require_snapshot`` is false (a creation such as a new event,
         whose list may be empty or not read yet). After an unconfirmed write,
         ``late_check`` tells whether a later regular reading of ``path``
         shows it (CT-C07). The counters (S12) count for the path's contract.
+        ``steps``: the writes with their own read-back that ``operation``
+        sends one after the other (D25: the deadline covers each of them).
         """
         context = self.control_context()
         contract = self._rrc_write_contract(path, context) or CORE_CONTRACT
         try:
             await self._async_run_rrc_operation(
-                path, operation, require_snapshot, late_check, contract
+                path, operation, require_snapshot, late_check, contract, steps
             )
         except WriteValidationError as err:
             self.rrc_write_stats.rejected(contract, _rejection_token(err))
@@ -2418,9 +2422,10 @@ class BoschBuderusDataUpdateCoordinator(
         require_snapshot: bool,
         late_check: Callable[[Resource], bool] | None,
         contract: str,
+        steps: int = 1,
     ) -> None:
         sent_before = self.rrc_write_stats.sent_count(contract)
-        async with self._write_transaction() as window:
+        async with self._write_transaction(steps=steps) as window:
             now = monotonic()
             if now < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now)
