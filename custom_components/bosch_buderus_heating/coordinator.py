@@ -789,6 +789,7 @@ class BoschBuderusDataUpdateCoordinator(
     _local_controls_live: bool = False
     _local_controls_read_at: float | None = None
     _local_controls_task: asyncio.Task[None] | None = None
+    _local_controls_closed: bool = False
     # A first discovery may show its partial result (set by managed sources).
     progressive_discovery: bool = False
     # P49b step 7: the brand a local setup read, for a plant without a cloud.
@@ -3463,7 +3464,11 @@ class BoschBuderusDataUpdateCoordinator(
             and route.local.ready()
         )
         self._local_controls_live = usable and bool(self._local_controls)
-        if not usable or self._local_controls_task is not None:
+        if (
+            not usable
+            or self._local_controls_task is not None
+            or self._local_controls_closed
+        ):
             return
         read_at = self._local_controls_read_at
         if read_at is not None and monotonic() - read_at < LOCAL_CONTROL_READ_INTERVAL:
@@ -3962,6 +3967,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._cancel_zone_follow_up()
 
     async def async_shutdown(self) -> None:
+        # P16c.3: no local reading of the controls after the end.
+        self._local_controls_closed = True
         if (task := self._local_controls_task) is not None:
             self._local_controls_task = None
             task.cancel()

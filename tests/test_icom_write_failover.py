@@ -78,8 +78,9 @@ _MADE: list = []
 
 
 @pytest.fixture(autouse=True)
-async def shut_down(hass):
-    """Each coordinator ends with its test (also a local reading it started)."""
+async def shut_down(hass, ready):
+    """Each coordinator ends with its test (also a local reading it started),
+    before the local access and the gateway do."""
     yield
     while _MADE:
         made = _MADE.pop()
@@ -184,7 +185,10 @@ async def test_a_paused_local_access_leaves_the_change_to_the_cloud(
     await write_level(coordinator, gateway)
     assert cloud.write_count("PUT", LEVEL) == 1
     assert posts(gateway) == [] and len(gateway.handled) == handled
-    assert stats(ready)["first_reasons"] == {FIRST_LOCAL_NOT_READY: 1}
+    report = stats(ready)
+    assert report["first_reasons"] == {FIRST_LOCAL_NOT_READY: 1}
+    # The cloud was the first way, not a way after a failed local one.
+    assert report["first"] == {"cloud": 1} and report["failovers"] == {}
     release(gateway)
 
 
@@ -443,6 +447,37 @@ async def test_a_validation_refusal_never_takes_the_other_way(hass, gateway, rea
         )
     assert raised.value.translation_key == "write_validation_failed"
     assert posts(gateway) == [] and cloud.write_count() == 0
+    # The other way is not even asked.
+    assert cloud.reads == []
+    assert stats(ready)["failovers"] == {}
+
+
+@pytest.mark.parametrize(
+    ("way", "key"),
+    [("local", "write_validation_failed"), ("cloud", "command_cloud_unreachable")],
+)
+async def test_a_refusal_names_the_way_that_refused(way, key):
+    # P16c: with the cloud down, a refusal on the local way is no cloud
+    # problem; one on the cloud way names the cloud.
+    from types import SimpleNamespace
+
+    from custom_components.bosch_buderus_heating.pointt.exceptions import (
+        WriteValidationError,
+    )
+
+    async def refused(*_args, **_kwargs):
+        raise WriteValidationError("outside the limits")
+
+    coordinator = SimpleNamespace(
+        cloud_holding=lambda: False,
+        writes_locally=lambda: way == "local",
+        control_status=lambda: ("cloud_unreachable", None),
+        async_write_control=refused,
+        last_write_route=way,
+    )
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_set_control(coordinator, LEVEL, 95, None)
+    assert raised.value.translation_key == key
 
 
 # ------------------------------------------------------------ the parts

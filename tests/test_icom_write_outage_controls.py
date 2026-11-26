@@ -94,6 +94,7 @@ async def outage(hass, gateway, ready):
             await coordinator.async_refresh()
             await until(hass, lambda: coordinator._local_controls_task is None)
 
+        cycle.clock = clock
         yield p, coordinator, cloud, cycle
         await coordinator.async_shutdown()
 
@@ -185,6 +186,30 @@ async def test_without_either_way_the_controls_are_unavailable(hass, gateway, ou
     assert not HeatingCircuitClimate(coordinator, HC).available
     gateway.hang = False
     gateway._released.set()
+
+
+async def test_a_local_reading_of_a_control_is_shown_for_six_minutes_only(
+    hass, gateway, outage
+):
+    _p, coordinator, _cloud, cycle = outage
+    for _ in range(3):
+        await cycle()
+    number = BoschBuderusNumber(
+        coordinator,
+        next(
+            item
+            for item in build_number_descriptions(coordinator.resources)
+            if item.resource_path == LEVEL
+        ),
+    )
+    number.hass = hass
+    assert number.available
+    # Time passes without a cycle, so without a new local reading.
+    cycle.clock.now += 300
+    assert number.available
+    cycle.clock.now += 120
+    assert coordinator.local_control_snapshot(LEVEL) is None
+    assert not number.available
 
 
 async def test_the_cloud_s_return_ends_the_local_controls(hass, gateway, outage):
