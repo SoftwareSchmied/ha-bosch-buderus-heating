@@ -1,7 +1,7 @@
 # RRC zones and heating schedules
 
-I added separate RRC zone readings, controls and an editor for existing
-heating schedule points. These functions require compatible resources from
+I added separate RRC zone readings, controls and an editor for the heating
+and hot water schedules. These functions require compatible resources from
 the selected PointT gateway. They do not establish support for every device
 marketed with an RRC controller. The read structure (flags, types, units and
 limits) has been observed on a TC100.2 with read-only requests;
@@ -211,7 +211,8 @@ the offered program IDs. Schedule editing rereads the week and the target
 day and compares them with the displayed version. A detected app change
 stops the write. Polling and writes share the coordinator lock.
 
-Every operation sends at most one PUT and checks the resulting resource.
+Every operation sends each request at most once and checks the resulting
+resource.
 A lost response is resolved by bounded read-back, without repeating the
 PUT. Authentication failures and rate limits stop the operation. An
 unconfirmed schedule or selection becomes unavailable until a regular
@@ -266,7 +267,7 @@ On such a controller the discovery behaves as follows:
   exported, on any gateway. A stored inventory of an earlier release that
   still holds them drops them when it is loaded.
 
-### Radio devices (read only)
+### Radio devices
 
 Every device in `/devices/list` except the controller's own entry becomes its
 own Home Assistant device below the controller (`via_device`). Its identifier
@@ -336,7 +337,7 @@ budget, the devices and the privacy rules from discovery to the entities.
 ## Deutsch
 
 Ich habe RRC-Zonen mit eigenen Anzeigen, Bedienelementen und einem Editor für
-vorhandene Schaltpunkte ergänzt. Voraussetzung sind passende Ressourcen am
+die Heiz- und Warmwasserprogramme ergänzt. Voraussetzung sind passende Ressourcen am
 ausgewählten PointT-Gateway. Damit ist noch keine vollständige Unterstützung
 aller Geräte mit RRC-Regelung nachgewiesen. Die gelesene Struktur (Merkmale,
 Typen, Einheiten und Grenzen) wurde an einem TC100.2 mit reinen
@@ -499,7 +500,7 @@ geprüft und an einem echten Regler erwartet, ungetestet.
 Vor einem Schreibzugriff prüfe ich die aktuellen Angaben erneut. Beim
 Programm vergleiche ich Woche und Tag mit dem angezeigten Stand.
 Erkannte Änderungen durch die App stoppen den Vorgang. Jeder Vorgang sendet
-höchstens einen PUT und liest anschließend zurück. Eine verlorene Antwort
+jede Anfrage höchstens einmal und liest anschließend zurück. Eine verlorene Antwort
 führt zu begrenzten Rückleseversuchen. Anmeldungsausfälle und Anfragelimits
 beenden den Vorgang; unbestätigte Werte bleiben bis zur Erholung unverfügbar.
 Eine fremde Änderung zwischen letzter Prüfung und PUT lässt sich ohne
