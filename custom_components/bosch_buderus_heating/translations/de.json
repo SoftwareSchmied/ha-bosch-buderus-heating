@@ -3865,7 +3865,7 @@
         "name": "Außentemperatur"
       },
       "bacon_rac_live_compressor_frequency": {
-        "name": "Verdichterfrequenz"
+        "name": "Kompressorfrequenz"
       },
       "bacon_purifier_tvoc": {
         "name": "TVOC-Wert"
