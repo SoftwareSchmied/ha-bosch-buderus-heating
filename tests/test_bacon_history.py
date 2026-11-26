@@ -773,8 +773,11 @@ async def test_a_device_deselected_during_a_cycle_writes_nothing(
     items = [rac_item(date(2026, 11, 24), heat=1.0, cool=0, dry=0, fan=0)]
 
     class Deselecting(GraphQL):
+        deselect = True
+
         async def __call__(self, request):
-            account.selected = ("serial-B",)
+            if self.deselect:
+                account.selected = ("serial-B",)
             return await super().__call__(request)
 
     service = Deselecting(items=items)
@@ -784,9 +787,19 @@ async def test_a_device_deselected_during_a_cycle_writes_nothing(
     ):
         imported = await importer(hass, http, url, account, recent=True)
         await run(imported)
-    assert service.requests and statistics == []
-    assert imported.state.reason == "source_stopped", imported.state.to_dict()
-    assert imported._closed and imported._unsub is None
+        assert service.requests and statistics == []
+        assert imported.state.reason == "source_stopped", imported.state.to_dict()
+        assert imported._closed and imported._unsub is None
+        # Selected again: the day read in the aborted cycle is still written.
+        service.deselect = False
+        account.selected = ("serial-A",)
+        again = await importer(hass, http, url, account, recent=True)
+        await run(again)
+        again.stop()
+    assert again.state.reason is None, again.state.to_dict()
+    assert [meta["statistic_id"].rsplit("_", 3)[-3:] for meta, _ in statistics] == [
+        ["rac", "electricity", "heating"]
+    ]
 
 
 @pytest.mark.usefixtures("socket_enabled")
