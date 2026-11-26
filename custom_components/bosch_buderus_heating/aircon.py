@@ -66,7 +66,7 @@ from .switch_program_service import (
     SwitchProgramService,
 )
 from .switch_programs import SwitchPoint, program_kind
-from .write_policies import RRC_READ_BACK_DELAYS
+from .write_policies import RRC_READ_BACK_DELAYS, ControlContext
 from .write_window import send_window
 from .writes import (
     EnumWritePolicy,
@@ -85,6 +85,9 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 AIRCON_DEVICE_TYPE: Final = "rac"
+# P17.0: the write context of an air conditioner; its own policies (P17.7:
+# the solar operation) apply only with it.
+AIRCON_CONTEXT: Final = ControlContext(family=AIRCON_DEVICE_TYPE)
 BUS_PATH: Final = "/system/bus"
 MODEL_PATH: Final = "/system/appliance/model"
 DETECTION_PATHS: Final = (BUS_PATH, MODEL_PATH)
@@ -297,13 +300,17 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             return True
         return any(reference.path == path for reference in listing.references)
 
+    def control_context(self) -> ControlContext:
+        """The write context of every control of the unit."""
+        return AIRCON_CONTEXT
+
     def control_ready(self, path: str) -> bool:
         """A current, referenced and writable control with a released policy."""
         resource = self.resource(path)
         return (
             resource is not None
             and self.referenced(path)
-            and assess_control(resource).eligible
+            and assess_control(resource, AIRCON_CONTEXT).eligible
         )
 
     async def _async_update_data(self) -> AirconSnapshot:
@@ -514,6 +521,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                         current=resource,
                         related=fresh,
                         on_sent=self._sent,
+                        context=AIRCON_CONTEXT,
                     )
                 elif (
                     isinstance(policy, NumberWritePolicy)
@@ -528,6 +536,7 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                         current=resource,
                         related=fresh,
                         on_sent=self._sent,
+                        context=AIRCON_CONTEXT,
                     )
                 else:
                     raise WriteValidationError("Value does not match the control")

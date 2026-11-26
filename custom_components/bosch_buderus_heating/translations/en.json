@@ -2182,7 +2182,7 @@
       "message": "The air conditioner is switched off. Switch it on first, then change the mode. Nothing was sent."
     },
     "aircon_pv_mode_blocked": {
-      "message": "The air conditioner runs in solar operation, so the modes auto and heat are not available. Nothing was sent."
+      "message": "The air conditioner runs in solar operation, so the modes auto and heat are not available. Switch off solar operation first (switch \"Solar operation\", where available). Nothing was sent."
     },
     "aircon_value_not_allowed": {
       "message": "This value is not allowed for the air conditioner. Nothing was sent."
@@ -3107,6 +3107,9 @@
       },
       "icom_pool_status": {
         "name": "Pool heating"
+      },
+      "aircon_solar_switch": {
+        "name": "Solar operation"
       }
     },
     "sensor": {

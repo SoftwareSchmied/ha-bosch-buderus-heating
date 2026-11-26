@@ -17,11 +17,13 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Final
 
+from .aircon_policies import AIRCON_PV_POLICY
 from .write_policies import ControlContext, EnumWritePolicy, NumberWritePolicy
 
 type FamilyPolicy = EnumWritePolicy | NumberWritePolicy
 
 FAMILY_ICOM: Final = "icom"
+FAMILY_RAC: Final = "rac"
 
 
 @dataclass(frozen=True, slots=True)
@@ -67,6 +69,8 @@ ICOM_POOL_STATUS_POLICY: Final = EnumWritePolicy(
 # The rules in the order they are tried.
 RULES: Final[tuple[FamilyRule, ...]] = (
     FamilyRule(ICOM_POOL_STATUS_POLICY, frozenset({FAMILY_ICOM})),
+    # P17.7: the solar operation of an air conditioner (its own entities).
+    FamilyRule(AIRCON_PV_POLICY, frozenset({FAMILY_RAC})),
 )
 
 _SWITCHES: Final[tuple[tuple[FamilyPolicy, SwitchSpec], ...]] = (

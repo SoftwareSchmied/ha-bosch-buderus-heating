@@ -80,6 +80,7 @@ untested on a real installation.
 | Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | disabled |
 | Sensors Schedule 1 to 9 (the mode a program sets now, switch points as attributes) | `switchPrograms/program1` ... `program9` | enabled when the program is writable, else disabled |
 | Binary sensor Solar operation (diagnostic, read only) | `/pv/enable` | disabled |
+| Switch Solar operation (only where the unit reports `/pv/enable` as writable with `on` and `off`; expected, untested) | `/pv/enable` | disabled |
 
 - **Climate:** modes `heat_cool` (auto), `cool`, `heat`, `dry` and `fan_only`
   come only from the unit's `allowedValues`; `internalCleaning` is never
@@ -160,7 +161,13 @@ removes the control.
 - **Mode with a temperature in one call:** refused; change them separately.
 - **Solar operation:** while `/pv/enable` reads `on`, the modes auto and heat
   are refused. Without a readable solar state nothing is
-  blocked. The solar settings themselves are never written.
+  blocked. Where the unit reports `/pv/enable` as writable with the values
+  `on` and `off`, the disabled switch **Solar operation** turns it on and
+  off (one PUT, read back like every other change; expected, untested on a
+  real unit). After switching it off, auto and heat can be chosen again: a
+  mode change always reads the solar state fresh. The solar commissioning
+  details are never written. On a heating gateway with a PV module the same
+  path stays a reading.
 - A change that was sent but not confirmed in time shows its own message; it
   may still take effect and is not sent again.
 
@@ -233,4 +240,9 @@ liest sie zurück; nichts wird wiederholt.
 Jede Aktion schreibt genau einen Pfad: frisch lesen, genau ein PUT,
 Rücklesen nach 1, 2, 4 und 8 Sekunden, kein zweiter Versand. Ein
 Moduswechsel bei ausgeschaltetem Gerät wird abgelehnt ("zuerst einschalten").
-Im Solarbetrieb sind Automatik und Heizen gesperrt.
+Im Solarbetrieb sind Automatik und Heizen gesperrt. Meldet das Gerät
+`/pv/enable` als beschreibbar mit `on` und `off`, schaltet der
+standardmäßig deaktivierte Schalter **Solarbetrieb** ihn ein und aus (erwartet,
+an keiner echten Anlage getestet); danach sind Automatik und Heizen wieder
+wählbar, weil ein Moduswechsel den Solarbetrieb immer frisch liest. An einem
+Heizungs-Gateway mit PV-Modul bleibt derselbe Pfad ein Messwert.
