@@ -98,6 +98,13 @@ zurück; nichts wird wiederholt.
   dadurch ihre Einheit, und es entsteht keine neue Reihe. Anders als die App
   löscht Home Assistant die Verläufe dabei nicht.
 
+Ein Gerät, das seine Betriebsart nur meldet (nicht beschreibbar, zum Beispiel
+`manual` oder `bath`), zeigt sie im Warmwasserbereiter an, bietet aber keine
+Änderung; `bath` erscheint als eigener Zustand „Bad“ und wird nie angeboten.
+Die festen Temperaturen dieser Stufen (`temperatureLevels/manual` und
+`temperatureLevels/bath`) sind deaktivierte, rein lesende Sensoren. Erwartet,
+an keinem echten Gerät getestet.
+
 Die eigenen Sollwerte je Nutzung (`operationSetpoints`) biete ich noch nicht
 an, weil ihre Form nicht bekannt ist. Programm und Urlaub bleiben wie bisher.
 
@@ -181,6 +188,12 @@ one request and reads it back; nothing is sent again.
   statistics, and I always convert the consumption values of the recordings
   into fixed units (litres, kWh or m³); no statistic changes its unit and no
   new series starts. Unlike the app, Home Assistant keeps the history.
+
+A device that only reports its mode (not writable, for example `manual` or
+`bath`) shows it at the water heater without offering a change; `bath` is a
+state of its own ("Bath") and is never offered. The fixed temperatures of
+these levels (`temperatureLevels/manual` and `temperatureLevels/bath`) are
+disabled read-only sensors. Expected, untested on a real device.
 
 The custom setpoints per use (`operationSetpoints`) are not offered yet,
 because their form is not known. Program and holiday stay as they were.

@@ -55,7 +55,9 @@
     "entity.water_heater.pointt_dhw.state.legacy_bus_on",
     "entity.water_heater.pointt_dhw.state.legacy_bus_auto",
     "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.legacy_bus_on",
-    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.legacy_bus_auto"
+    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.legacy_bus_auto",
+    "entity.water_heater.pointt_dhw.state.wddw2_bath",
+    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.wddw2_bath"
   ],
   "texts": [
     "Last regeneration"

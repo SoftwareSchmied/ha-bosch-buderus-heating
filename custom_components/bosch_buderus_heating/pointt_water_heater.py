@@ -83,6 +83,9 @@ _WDDW2_OPERATIONS = {
     "manual": "wddw2_manual",
     "smart": "wddw2_smart",
     "scheduling": "wddw2_scheduling",
+    # Shown only: a WDDW2 that reports it does not take it as a change, and
+    # it is never offered (not a mode of WDDW2_OPERATION_MODE_POLICY).
+    "bath": "wddw2_bath",
 }
 # P17.2: hot water of an iCom system on an EMS1 or CAN bus: off, on (always)
 # and automatic, each bus with its own codes.

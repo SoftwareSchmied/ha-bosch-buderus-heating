@@ -4882,7 +4882,8 @@
           "wddw2_smart": "Smart",
           "wddw2_scheduling": "Zeitprogramm",
           "legacy_bus_on": "Ein",
-          "legacy_bus_auto": "Automatik"
+          "legacy_bus_auto": "Automatik",
+          "wddw2_bath": "Bad"
         },
         "state_attributes": {
           "operation_mode": {
@@ -4898,7 +4899,8 @@
               "wddw2_smart": "Smart",
               "wddw2_scheduling": "Zeitprogramm",
               "legacy_bus_on": "Ein",
-              "legacy_bus_auto": "Automatik"
+              "legacy_bus_auto": "Automatik",
+              "wddw2_bath": "Bad"
             }
           }
         }
