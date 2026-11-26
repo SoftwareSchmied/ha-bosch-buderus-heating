@@ -44,7 +44,7 @@ from .coordinator import (
 )
 from .derived_activity import activity_inputs_missing
 from .derived_defrost import calculated_diagnostics
-from .device_family import K21_CLASSES
+from .device_family import BUS_CAN, FAMILY_ICOM, K21_CLASSES
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
@@ -57,6 +57,7 @@ from .holidays import (
 from .humidity_reading import humidity_state
 from .icom_diagnostics import icom_diagnostics
 from .icom_profile import is_icom_gateway
+from .legacy_bus_controls import can_diagnostics
 from .local_only import hybrid_detected_from, hybrid_evidence, volume_flow_path
 from .local_only_heal import diagnostics as local_only_heal_diagnostics
 from .local_probe import GatewayBrand
@@ -877,7 +878,10 @@ def _gateway_diagnostics(
         **(
             {
                 "icom": icom_diagnostics(
-                    snapshots, icom, coordinator.write_read_back_delays()
+                    snapshots,
+                    icom,
+                    coordinator.write_read_back_delays(),
+                    can_parts=_can_parts(coordinator),
                 )
             }
             if (icom := coordinator.icom_profile_diagnostics()) is not None
@@ -1708,6 +1712,30 @@ def _discovery_group(path: str) -> str:
 def _gateway_class(gateway: Gateway) -> str:
     # P17.1: one rule for the diagnostics and the plant model.
     return gateway_class(gateway)
+
+
+def _can_parts(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> dict[str, dict[str, int]] | None:
+    """P17b (P17.2 l): the counts per part of an iCom system on a CAN bus
+    (paths read, answered, missing, registered entities); None elsewhere."""
+    context = context_of(coordinator)
+    if context.family != FAMILY_ICOM or context.bus != BUS_CAN:
+        return None
+    prefix = f"{coordinator.gateway.gateway_id}:"
+    config_entry = getattr(coordinator, "config_entry", None)
+    registered = (
+        [
+            entry.unique_id.removeprefix(prefix)
+            for entry in er.async_entries_for_config_entry(
+                er.async_get(coordinator.hass), config_entry.entry_id
+            )
+            if entry.unique_id.startswith(prefix)
+        ]
+        if config_entry is not None
+        else []
+    )
+    return can_diagnostics(coordinator.resources, registered)
 
 
 def _k21_support(gateway: Gateway) -> dict[str, str]:

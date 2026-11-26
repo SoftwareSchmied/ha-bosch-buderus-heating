@@ -378,3 +378,60 @@ async def test_the_appliance_type_is_the_kind_of_a_can_system(
             assert inputs.heat_sources_type is None
             assert inputs.heat_source_types == (("hs1", "GasBoiler"),)
             assert result.plant_kind == "boiler"
+
+
+async def test_the_diagnostics_count_the_parts(hass: HomeAssistant) -> None:
+    """P17.2 l: per part the paths read, answered and missing, and the
+    entities; counts only, never a value."""
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        _can_parts,
+        _gateway_diagnostics,
+    )
+
+    tree, forbidden = plant(alarm="ON")
+    del tree[COMPRESSOR]
+    async with Run(hass, tree, forbidden) as run:
+        parts = _can_parts(run.coordinator)
+        assert parts is not None
+        assert parts["outdoor_temperature"] == {
+            "expected": 1,
+            "read": 1,
+            "missing": 0,
+            "entities": 1,
+        }
+        assert parts["compressor"] == {
+            "expected": 1,
+            "read": 0,
+            "missing": 1,
+            "entities": 0,
+        }
+        assert parts["summary_alarm"]["read"] == 1
+        assert parts["summary_alarm"]["entities"] == 0
+        extra = parts["extra_hot_water"]
+        assert (extra["expected"], extra["read"]) == (3, 3)
+        # The duration: its sensor and its number.
+        assert extra["entities"] == 4
+        assert parts["holiday"] == {
+            "expected": 2,
+            "read": 2,
+            "missing": 0,
+            "entities": 0,
+        }
+        assert parts["program"]["read"] == 1
+        block = _gateway_diagnostics(1, run.coordinator)["icom"]
+        assert block["can_parts"] == parts
+        assert block["bus_hint"] is not None
+        text = repr(block)
+        for value in ("running", "heatPump", "2030-01-01", "3.5"):
+            assert value not in text
+
+
+async def test_no_parts_on_another_bus(hass: HomeAssistant) -> None:
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        _can_parts,
+        _gateway_diagnostics,
+    )
+
+    async with Run(hass, *plant("EMS2_0")) as run:
+        assert _can_parts(run.coordinator) is None
+        assert "can_parts" not in _gateway_diagnostics(1, run.coordinator)["icom"]

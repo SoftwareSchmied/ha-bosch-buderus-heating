@@ -17,7 +17,7 @@ Pure data without Home Assistant imports, like ``write_policies``.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Final
 
 from .pointt import Resource
@@ -106,6 +106,48 @@ def can_discovery_reads(resources: Mapping[str, Resource]) -> tuple[str, ...]:
             if isinstance(name, str) and _PROGRAM_NAME.fullmatch(name):
                 paths.append(f"{path}{DHW_PROGRAMS_SUFFIX}/{name}")
     return tuple(paths)
+
+
+# P17b (P17.2 l): the parts of a CAN system in the diagnostics.
+_PARTS: Final = (
+    ("outdoor_temperature", re.compile(re.escape(CAN_OUTDOOR_PATH))),
+    ("compressor", re.compile(re.escape(COMPRESSOR_PATH))),
+    ("appliance_type", re.compile(re.escape(APPLIANCE_TYPE_PATH))),
+    ("summary_alarm", re.compile(re.escape(SUMMARY_ALARM_PATH))),
+    ("extra_hot_water", re.compile(r"/dhwCircuits/[^/]+/extraDhw/[^/]+")),
+    ("active_program", ACTIVE_DHW_PROGRAM),
+    ("program", CAN_DHW_PROGRAM),
+    ("holiday", re.compile(r"/heatingCircuits/[^/]+/holidayMode/[^/]+")),
+)
+
+
+def _entity_key(path: str) -> str:
+    return path.strip("/").replace("/", ":")
+
+
+def can_diagnostics(
+    resources: Mapping[str, Resource], registered: Collection[str]
+) -> dict[str, dict[str, int]]:
+    """Per part of a CAN system: the paths read for it, those the gateway
+    answered, those it did not, and the entities registered for them
+    (`registered`: the unique IDs after the gateway). Counts only."""
+    expected = (*can_discovery_reads(resources), SUMMARY_ALARM_PATH)
+    keys = tuple(registered)
+    result: dict[str, dict[str, int]] = {}
+    for part, pattern in _PARTS:
+        paths = [path for path in expected if pattern.fullmatch(path)]
+        read = [path for path in paths if path in resources]
+        result[part] = {
+            "expected": len(paths),
+            "read": len(read),
+            "missing": len(paths) - len(read),
+            "entities": sum(
+                key == _entity_key(path) or key.startswith(f"{_entity_key(path)}:")
+                for path in read
+                for key in keys
+            ),
+        }
+    return result
 
 
 # The modes of a heating circuit. "heating_off" is shown, never offered.

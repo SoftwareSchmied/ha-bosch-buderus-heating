@@ -31,8 +31,15 @@ def icom_diagnostics(
     snapshots: Mapping[str, Any],
     profile: Mapping[str, object],
     read_back_delays: tuple[float, ...],
+    *,
+    can_parts: Mapping[str, Mapping[str, int]] | None = None,
 ) -> dict[str, object]:
-    """The iCom block: load profile, components, bus and holiday rules."""
+    """The iCom block: load profile, components, bus and holiday rules.
+
+    P17b (P17.2 l): on a CAN bus also `can_parts`, the counts per part of
+    such a system (`legacy_bus_controls.can_diagnostics`), added to the
+    block; the bus hint stays.
+    """
     info = _reading(snapshots, SYSTEM_INFO_PATH)
     components = icom_components(info)
     bus_resource = _reading(snapshots, BUS_PATH)
@@ -64,4 +71,9 @@ def icom_diagnostics(
             "hmi800_hp_light": components.hmi800_hp_light,
             "hidden_circuits": sorted(components.hidden_circuits),
         },
+        **(
+            {"can_parts": {part: dict(counts) for part, counts in can_parts.items()}}
+            if can_parts is not None
+            else {}
+        ),
     }
