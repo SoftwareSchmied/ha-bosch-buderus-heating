@@ -48,6 +48,7 @@ from .pointt.exceptions import (
     WriteNotConfirmed,
     WriteValidationError,
 )
+from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
 from .wallbox import ENERGY_MANAGER_STATES, LIMITERS, WallboxCoordinator
 from .wallbox_control import (
     FORCE_PATH,
@@ -126,6 +127,7 @@ def cached_view(coordinator: WallboxCoordinator) -> WallboxView:
         section("info"),
         leaves,
         coordinator.firmware(),
+        {path: coordinator.connection_state(path) for path in GATEWAY_STATE_PATHS},
     )
 
 
@@ -246,6 +248,14 @@ def _seen(
 
 def _leaf_known(path: str) -> Callable[[WallboxView], bool]:
     return lambda view: view.leaves.get(path) is not None
+
+
+# P19.4: the connection states of the gateway.
+WIFI_STATE_PATH, LAN_STATE_PATH = GATEWAY_STATE_PATHS
+
+
+def _state_seen(path: str) -> Callable[[WallboxView], bool]:
+    return lambda view: view.connection.get(path) is not None
 
 
 # P19.1: single values that come before an info field of the same meaning.
@@ -431,6 +441,20 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
         creatable=_leaf_known("conf/currency"),
         category=EntityCategory.DIAGNOSTIC,
         shows=("conf/currency",),
+    ),
+    WallboxEntitySpec(
+        key="wifi_state",
+        platform=Platform.SENSOR,
+        creatable=_state_seen(WIFI_STATE_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+        shows=(WIFI_STATE_PATH,),
+    ),
+    WallboxEntitySpec(
+        key="lan_state",
+        platform=Platform.SENSOR,
+        creatable=_state_seen(LAN_STATE_PATH),
+        category=EntityCategory.DIAGNOSTIC,
+        shows=(LAN_STATE_PATH,),
     ),
     WallboxEntitySpec(
         key="limiter",
@@ -784,6 +808,9 @@ class WallboxReading(WallboxEntity, SensorEntity):
         if key in ("limiter", "energy_manager"):
             reading = view.telemetry.get(key)
             return reading if isinstance(reading, str) else None
+        if key in ("wifi_state", "lan_state"):
+            state = view.connection.get(self.spec.shows[0])
+            return state if isinstance(state, str) else None
         value = view.leaf_value(self.spec.shows[0])
         if key == "external_meter_maximum_current":
             return value if isinstance(value, float) and value >= 0 else None

@@ -593,6 +593,10 @@ def wallbox_cloud():
         ),
         patch(ROOT + ".PointTClient.get_wallbox_section", side_effect=section),
         patch(ROOT + ".PointTClient.get_wallbox_leaf", side_effect=leaf),
+        patch(
+            ROOT + ".PointTClient.get_wallbox_gateway_state",
+            AsyncMock(side_effect=ResourceNotFound("gateway", 404)),
+        ),
         patch(ROOT + ".PointTClient.get_wallbox_history", side_effect=history),
         patch(ROOT + "._async_load_startup_data", AsyncMock()),
         patch(ROOT + ".async_setup_notifications", AsyncMock(return_value=())),

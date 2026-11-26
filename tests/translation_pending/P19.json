@@ -17,7 +17,9 @@
     "services.get_wallbox_charge_log.fields.start.name",
     "services.get_wallbox_charge_log.fields.start.description",
     "services.get_wallbox_charge_log.fields.end.name",
-    "services.get_wallbox_charge_log.fields.end.description"
+    "services.get_wallbox_charge_log.fields.end.description",
+    "entity.sensor.wallbox_wifi_state.name",
+    "entity.sensor.wallbox_lan_state.name"
   ],
   "texts": []
 }

@@ -18,7 +18,7 @@ from __future__ import annotations
 import asyncio
 import math
 from collections.abc import Awaitable, Callable, Mapping
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from time import monotonic
 from typing import TYPE_CHECKING, Final, Literal
 
@@ -134,6 +134,8 @@ class WallboxView:
     info: Mapping[str, Reading]
     leaves: Mapping[str, Leaf]
     firmware: Firmware | None
+    # P19.4: the current connection states of the gateway by path.
+    connection: Mapping[str, str | None] = field(default_factory=dict)
 
     def leaf_value(self, path: str) -> object:
         leaf = self.leaves.get(path)

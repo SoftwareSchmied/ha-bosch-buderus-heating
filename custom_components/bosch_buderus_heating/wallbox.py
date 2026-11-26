@@ -30,6 +30,8 @@ from .family_hold import CloudHoldCoordinator, explicit_refusal
 from .name_match import same_as_any
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
+from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
+from .wallbox_connection import ConnectionStates
 from .wallbox_history import (
     MAX_UNKNOWN_NAMES as MAX_UNKNOWN_NAMES,
 )
@@ -346,6 +348,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         self._firmware_text: str | None = None
         # Opt-in history (the wallbox option); nothing is read while it is off.
         self.history = WallboxHistory(interval=1800 if not friendly else 3600)
+        # P19.4: Wi-Fi and LAN state of the wallbox gateway (diagnostic).
+        self.connection = ConnectionStates()
         # Writes: the last command (5-second spacing) and counters without
         # values for the diagnostics.
         self.last_command: float | None = None
@@ -432,6 +436,13 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         if info is not None and info.error is None:
             self._note_firmware(info.values.get("software"))
         await self._read_due_leaves()
+        await self.connection.read_due(
+            self.client,
+            self.gateway.gateway_id,
+            wanted=self.leaves_wanted,
+            interval=self.intervals["info"],
+            tolerance=POLL_DUE_TOLERANCE_SECONDS,
+        )
         await self._read_history()
         self._held_data = {}
         return snapshots
@@ -463,6 +474,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                 # New firmware may bring values an older one refused.
                 self.leaf_errors.clear()
                 self.history.new_software()
+                self.connection.new_software()
             self._firmware_text = text
 
     def leaf(self, path: str) -> Leaf | None:
@@ -491,7 +503,10 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
 
     def demand_leaf(self, path: str) -> Callable[[], None]:
         """An enabled entity shows this value: poll it in the configuration
-        interval until the returned function is called."""
+        interval until the returned function is called. A connection state
+        of the gateway is read in the information interval instead."""
+        if path in GATEWAY_STATE_PATHS:
+            return self.connection.want(path)
         self._leaf_demand[path] = self._leaf_demand.get(path, 0) + 1
         if not self.leaf_fresh(path):
             self._leaf_next[path] = 0
@@ -554,6 +569,24 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                 return
             self._leaf_next[path] = monotonic() + self.intervals["conf"]
 
+    def connection_state(self, path: str) -> str | None:
+        """A connection state of the gateway while it is current, else None."""
+        stamp = self.connection.received.get(path)
+        window: float = 2 * self.intervals["info"]
+        if self.last_update_success:
+            pass
+        elif self.cloud_holding():
+            window += GRACE_MAX_SECONDS
+        else:
+            return None
+        if (
+            stamp is None
+            or path in self.connection.errors
+            or monotonic() - stamp > window
+        ):
+            return None
+        return self.connection.values.get(path)
+
     def store_leaf(self, path: str, leaf: Leaf) -> None:
         """A fresh reading of a write transaction."""
         self.leaves[path] = leaf
@@ -604,6 +637,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
             "firmware_known": self.firmware() is not None,
             "write_counts": dict(sorted(self.write_counts.items())),
             "history": self.history.diagnostics(),
+            # P19.4: the gateway state paths, never their values.
+            "connection": self.connection.diagnostics(),
             "sections": {
                 section: {
                     "error": snapshot.error,

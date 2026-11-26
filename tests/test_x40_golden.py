@@ -856,6 +856,14 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             (frozenset({"rrc_zones_programs"}), r"/zones/zn2/clockProgram"),
         )
     ),
+    # P19.4: a wallbox asks the Wi-Fi and LAN state of its gateway once after
+    # setup. These fixtures do not answer them, so no entity is created.
+    GoldenException(
+        "P19.4",
+        frozenset({"wallbox_cp0", "wallbox_cp0_control"}),
+        (Allow("requests", r"/gateway/(?:wifi|eth0)/state"),),
+        "A wallbox reads the connection state of its gateway once.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
@@ -1567,6 +1575,15 @@ async def _run_wallbox(
             raise ResourceNotFound(path, 404)
         return copy.deepcopy(data["leaves"][path])
 
+    async def gateway_state(gateway: str, path: str) -> Any:
+        from custom_components.bosch_buderus_heating.pointt import ResourceNotFound
+
+        # P19.4: answered like the single values (none of the fixtures has them).
+        calls.append(path)
+        if path not in data.get("gateway", {}):
+            raise ResourceNotFound(path, 404)
+        return copy.deepcopy(data["gateway"][path])
+
     entry = managed_entry(hass, plant.gateway)
     client = f"{PACKAGE}.PointTClient"
     with ExitStack() as stack:
@@ -1574,6 +1591,7 @@ async def _run_wallbox(
             patch(f"{client}.get_gateways", AsyncMock(return_value=(plant.gateway,))),
             patch(f"{client}.get_wallbox_section", side_effect=section),
             patch(f"{client}.get_wallbox_leaf", side_effect=leaf),
+            patch(f"{client}.get_wallbox_gateway_state", side_effect=gateway_state),
             patch(f"{client}.post_wallbox_command", AsyncMock()),
             patch(f"{client}.put_wallbox_setting", AsyncMock()),
             patch(f"{PACKAGE}.async_setup_notifications", AsyncMock(return_value=())),
