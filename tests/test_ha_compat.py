@@ -13,6 +13,7 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.ha_compat import (
     MAX_LOCAL_HEADERS,
     device_by_identifier,
+    device_entry_ids,
     identifier_owned_elsewhere,
     local_header_limits,
 )
@@ -171,3 +172,38 @@ def test_the_real_entities_follow_the_installed_release() -> None:
     ):
         native = any("native_temperature_unit" in vars(base) for base in cls.__mro__)
         assert (legacy & set(vars(cls))) == (set() if native else legacy), cls
+
+
+def test_device_entry_ids_prefer_the_single_config_entry() -> None:
+    current = SimpleNamespace(config_entry_id="entry-a")
+    assert device_entry_ids(current) == ("entry-a",)
+    assert device_entry_ids(SimpleNamespace(config_entry_id=None)) == ()
+
+
+def test_device_entry_ids_fall_back_to_the_set_on_older_releases() -> None:
+    older = SimpleNamespace(config_entries={"entry-b"})
+    assert device_entry_ids(older) == ("entry-b",)
+
+
+def test_device_entry_ids_never_touch_the_deprecated_set_when_not_needed(
+    hass,
+) -> None:
+    """On a release with a single config entry per device the deprecated
+    set is never read (Home Assistant warns on every access)."""
+    entry = MockConfigEntry(domain=DOMAIN, data={})
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    device = registry.async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={IDENTIFIER}
+    )
+    if not hasattr(device, "config_entry_id"):
+        pytest.skip("this release has no single config entry per device")
+
+    class Guarded:
+        config_entry_id = device.config_entry_id
+
+        @property
+        def config_entries(self):
+            raise AssertionError("deprecated set read")
+
+    assert device_entry_ids(Guarded()) == (entry.entry_id,)

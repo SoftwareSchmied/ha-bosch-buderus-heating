@@ -63,6 +63,19 @@ def device_by_identifier(
     return device
 
 
+def device_entry_ids(device: Any) -> tuple[str, ...]:
+    """The config entries a device belongs to, on every release.
+
+    Home Assistant 2026.11 gives a device a single config entry
+    (``config_entry_id``) and deprecates ``config_entries``; older
+    releases know only the set.
+    """
+    if hasattr(device, "config_entry_id"):
+        entry_id = device.config_entry_id
+        return (entry_id,) if entry_id else ()
+    return tuple(device.config_entries)
+
+
 def identifier_owned_elsewhere(
     registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
 ) -> bool:

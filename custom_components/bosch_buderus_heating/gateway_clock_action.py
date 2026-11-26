@@ -52,6 +52,7 @@ from .gateway_clock import (
     difference_seconds,
     hour_convention,
 )
+from .ha_compat import device_entry_ids
 from .ha_schema import validation as vol
 from .pointt import (
     AuthenticationError,
@@ -107,7 +108,7 @@ def _coordinator(
     """The cloud coordinator whose gateway device ``device_id`` is."""
     device = dr.async_get(hass).async_get(device_id)
     if device is not None:
-        for entry_id in device.config_entries:
+        for entry_id in device_entry_ids(device):
             entry = hass.config_entries.async_get_entry(entry_id)
             if entry is None or entry.domain != DOMAIN:
                 continue
