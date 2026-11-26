@@ -372,7 +372,8 @@ the one of Bosch/Buderus Home Comfort.
 
 The local access only reads. With the first local access of a system,
 **Use local values for existing entities** is switched on, so existing
-entities show the current local readings; a choice saved before stays.
+entities show the current local readings; a choice saved before stays. For a
+system with an iCom access the option is on as long as no choice is saved.
 Without the cloud, local readings are shown whatever this option says. Details
 are in [operation without the cloud](operation-without-cloud.md).
 

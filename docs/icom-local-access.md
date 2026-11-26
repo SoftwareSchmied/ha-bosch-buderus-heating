@@ -80,10 +80,14 @@ how many values agreed (`setup_check`). To
 change the address or a password later, open the access under **Connections**
 and choose **Change iCom access data**.
 
-Local values stay **off** after the setup. The access reads and checks the
-gateway, but the existing entities keep the cloud values until you switch on
-**Use local values for existing entities** under the access. Without a usable
-cloud, local values are used anyway (see [source selection](source-selection.md)).
+Local values are **on** after the setup: the existing entities show the
+current local value of a reading that both accesses provide, and changes go
+through the local access first while it is ready (see [writing](#writing-beta)).
+Without a ready local access, the cloud stays first. To keep the cloud values,
+switch off **Use local values for existing entities** under the access; a
+saved choice stays. An iCom access set up with an earlier version, where no
+choice was saved, uses its local values too. Without a usable cloud, local
+values are used anyway (see [source selection](source-selection.md)).
 
 ## What it reads
 
@@ -193,8 +197,8 @@ not written. Expected to work, not yet tested on a real gateway.
 Beta: expected to work, not yet tested on a real gateway. A change takes the
 same way as the readings:
 
-- With **Use local values for existing entities** switched on and the local
-  access ready (running, the gateway recognised, no pause, no new passwords
+- With **Use local values for existing entities** on (the default for an
+  iCom access) and the local access ready (running, the gateway recognised, no pause, no new passwords
   needed), a change goes through the local access first; otherwise through the
   cloud first.
 - If the cloud is already known to be unusable when you change something

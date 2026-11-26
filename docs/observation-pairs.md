@@ -54,7 +54,8 @@ is counted as `changed_between_reads`, not as differing.
 The local connection settings offer **Use local values for existing entities**.
 It applies to the installations linked to that local access and is on by
 default when a system gets its first local access or a system set up with
-local access only joins the cloud; a choice saved before stays. When enabled,
+local access only joins the cloud; a choice saved before stays. For a system
+with an iCom access it is on as long as no choice is saved. When enabled,
 existing sensors and binary sensors of paired readings show
 the current local value. If it is outdated or missing, the current cloud value is
 shown; if both are outdated, the entity becomes unavailable. Without the cloud

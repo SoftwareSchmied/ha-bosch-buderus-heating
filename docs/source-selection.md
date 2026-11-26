@@ -8,7 +8,9 @@ both interfaces, are not counters and cannot be adjusted through the cloud.
   entities** decides: when it is on, the local value is shown; when it is off,
   the cloud value. The option is on by default when a system gets its first
   local access and when a system set up with local access only joins the
-  cloud; a choice saved before stays.
+  cloud; a choice saved before stays. For a system with an iCom access it is
+  on as long as no choice is saved, also for an access set up with an earlier
+  version.
 - **Without the cloud** (switched off, a new sign-in needed, paused,
   rate-limited or unreachable), paired readings always show their local
   values, whether the option is on or off. Counters follow the same rule

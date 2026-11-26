@@ -17,7 +17,8 @@ the cloud running, it comes from the local access while its value is current
 and **Use local values for existing entities** is on; otherwise from the
 cloud. The option is on by default when a system gets its first local access
 and when a system set up with local access only joins the cloud; a choice
-saved before stays.
+saved before stays. For a system with an iCom access it is on as long as no
+choice is saved, also for an access set up with an earlier version.
 Anything you change is sent through the cloud. An iCom gateway is the
 exception: its changes take the same way as its readings, and the other way
 takes over when the first cannot take them ([beta](icom-local-access.md#writing-beta)).
