@@ -18,12 +18,16 @@ and **Use local values for existing entities** is on; otherwise from the
 cloud. The option is on by default when a system gets its first local access
 and when a system set up with local access only joins the cloud; a choice
 saved before stays.
-Anything you change is always sent through the cloud.
+Anything you change is sent through the cloud. An iCom gateway is the
+exception: its local access can also send changes when you switch local
+writing on ([beta](icom-local-access.md#writing-beta-off-by-default)).
 
 Without the cloud (switched off, a new sign-in needed, paused, rate-limited or
 unreachable), a system with a local access always shows its readings from the
 local access, whether the option is on or off, **read-only**: there are no
-controls, time programs or holidays. When the cloud comes back, it takes over
+controls, time programs or holidays. An iCom gateway with local writing
+switched on keeps its controls (not time programs and holidays) through the
+local access ([beta](icom-local-access.md#writing-beta-off-by-default)). When the cloud comes back, it takes over
 the same entities; entity IDs and history stay.
 
 | What you do | What you get |
@@ -56,7 +60,8 @@ the same entities; entity IDs and history stay.
   reports, with their bell notification (same notification setting as with
   the cloud).
 - **Not available:** all controls (modes, setpoints, hot water, extra hot
-  water), time programs, holidays, notifications that only the cloud sends,
+  water; except on an iCom gateway with local writing, see above), time
+  programs, holidays, notifications that only the cloud sends,
   and readings only the cloud provides. Some state texts may be missing when
   the local answer does not list its allowed values.
 - **Never shown as entities:** identifiers, addresses, names and network data

@@ -33,7 +33,7 @@ access; when it is back, the same entities carry on with their history.
 > Updating from 0.8.x? Make a full backup first, see [Updating](#updating).
 
 > [!NOTE]
-> **Beta: local access for iCom gateways.** The beta adds a local access in your home network for iCom gateways such as KM200, IP inside or the IVT/Bosch IP module, for gateways that are also connected to the Bosch or Buderus app. It is expected to work, but not yet tested on a real gateway: testers are wanted. If you have one and would like to help, please install the beta versions (Marketplace: ⋮ → **Include pre-releases** on the integration's page; HACS: "Show beta versions"), follow [the setup](docs/icom-local-access.md) and leave a short note in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
+> **Beta: local access for iCom gateways.** The beta adds a local access in your home network for iCom gateways such as KM200, IP inside or the IVT/Bosch IP module, next to the Bosch or Buderus app or without a cloud account; local changes can be switched on. It is expected to work, but not yet tested on a real gateway: testers are wanted. If you have one and would like to help, please install the beta versions (Marketplace: ⋮ → **Include pre-releases** on the integration's page; HACS: "Show beta versions"), follow [the setup](docs/icom-local-access.md) and leave a short note in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/discussions/81).
 
 ## Features
 
@@ -47,7 +47,7 @@ access; when it is back, the same entities carry on with their history.
 - Faults, warnings and maintenance messages with bell notifications and events for automations
 - Room controllers of the RRC 2.0 platform: zones, programs, absences, radio devices
 - A climate entity per zone of a zone controller such as an MX400 with radio room thermostats (expected, untested; [zone controls](docs/zone-controls.md#zone-climate))
-- Optional read-only **local access** that updates many readings more often and keeps them available without the cloud
+- Optional **local access** that updates many readings more often and keeps them available without the cloud (read-only on K40 gateways; on iCom gateways local changes can be switched on, beta)
 - Additional device families: water heaters, air conditioners, air purifiers, dehumidifiers, the WE800i water softener and wallboxes (controls expected, untested)
 - Redacted diagnostics and texts in 19 languages
 
@@ -63,7 +63,7 @@ What changed in each version is in the [changelog](CHANGELOG.md) and the
 |---|:---:|:---:|
 | K40/K40RF gateways (MX400 internet module, K40 RF Connect-Key) on heat pumps and boilers | ✓ | ✓ readings, firmware 15.00.01 or newer; alone or together with the cloud |
 | K30/K30RF gateways (MX300 internet module, K30 RF Connect-Key) | ✓ | – |
-| iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module) | ✓ when connected to the Bosch or Buderus app | beta, untested on a real gateway: readings ([iCom local access](docs/icom-local-access.md)) |
+| iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module) | ✓ when connected to the Bosch or Buderus app | beta, untested on a real gateway: readings, local changes when switched on, also without a cloud account ([iCom local access](docs/icom-local-access.md)) |
 | RRC 2.0 room controllers (TC100.2, CT200) | ✓ | – |
 | Wallboxes | ✓ | – |
 | Air conditioners, dehumidifiers, water heaters, air purifiers, WE800i water softener | ✓ (controls disabled by default, can be enabled) | – |
@@ -81,7 +81,8 @@ Access and brands:
   **both**, the local access reads and the cloud handles every change. Local
   access is confirmed on heat pumps, expected on boilers.
 - Room controllers and the other device families are cloud only; iCom
-  gateways read locally in a beta, not yet tested on a real gateway
+  gateways read locally, and write locally when switched on, in a beta, not
+  yet tested on a real gateway
   ([iCom local access](docs/icom-local-access.md)). The other device families
   still need checks on real devices.
 - **Brands:** sign-in with the Bosch or Buderus app; the confirmed
@@ -135,7 +136,9 @@ Open **Settings → Devices & services → Add integration**, search for
 - **Cloud access:** readings and all controls. Select the brand of your app and
   sign in with its SingleKey ID; Home Assistant never asks for the password.
 - **Cloud and local access** (recommended when possible): the same, plus the
-  local gateway. Changes always go through the cloud.
+  local gateway. Changes go through the cloud; an iCom gateway can take them
+  locally when you switch local writing on
+  ([beta](docs/icom-local-access.md#writing-beta-off-by-default)).
 - **Local access only:** readings only, no controls. An iCom gateway set up
   this way gets the entities of a cloud system and, if you switch it on, local
   controls ([beta](docs/icom-local-access.md#without-a-cloud-account-beta)).
