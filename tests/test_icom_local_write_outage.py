@@ -1,0 +1,158 @@
+"""P16.2: the local way of an iCom gateway while its cloud cannot be used.
+
+Each test lets the real coordinator run a cycle against a cloud that does not
+answer, then changes a setting through the real write transaction and the
+running local access against the simulated gateway (real HTTP and
+encryption). The way is chosen as a managed source chooses it
+(``ManagedPointTCoordinator.local_write_client``): ``cloud_outage`` only while
+the cloud cannot be used, ``local_only`` always.
+"""
+
+from dataclasses import replace
+
+import pytest
+from homeassistant.exceptions import HomeAssistantError
+
+from custom_components.bosch_buderus_heating.control import async_set_control
+from custom_components.bosch_buderus_heating.icom_write import (
+    LOCAL_WRITES_KEY,
+    local_write_client,
+)
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ServiceUnavailable,
+    WriteValidationError,
+)
+from tests.test_icom_local_write import (
+    LEVEL,
+    MODE,
+    plant,
+    policy,
+    posts,
+    ready,
+    resource_of,
+    set_mode,
+)
+from tests.test_icom_source import fast, gateway, source, until
+
+__all__ = ("fast", "gateway", "ready")
+pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+
+
+def cloud_requests(cloud) -> int:
+    client = cloud.client
+    return (
+        client.get_resources_bulk.call_count
+        + client.get_resource.call_count
+        + len(cloud.sent)
+    )
+
+
+async def outage(hass, p, gateway, mode):
+    """The plant's coordinator after a cycle the cloud did not answer."""
+    set_mode(hass, p, mode)
+    await until(
+        hass,
+        lambda: (
+            p.runtime.snapshot.to_options()["connections"]["local"].get(
+                LOCAL_WRITES_KEY
+            )
+            == mode
+        ),
+    )
+    # Changing the choice starts the access again; wait until it can write.
+    await until(
+        hass,
+        lambda: (
+            p.runtime.connection_driver("local") is not None
+            and source(p).write_ready() is not None
+        ),
+    )
+    coordinator, cloud = plant(hass, p, gateway, mode)
+    coordinator.local_write_client = lambda: local_write_client(
+        p.runtime, p.target, cloud_usable=coordinator.cloud_down_reason() is None
+    )
+    cloud.client.get_resources_bulk.side_effect = ServiceUnavailable(503)
+    cloud.client.get_resource.side_effect = ServiceUnavailable(503)
+    coordinator._rebuild_poll_groups()
+    coordinator._next_update = {}
+    await coordinator.async_refresh()
+    # Only the failed cycle counts here, not the protection pause it may open.
+    coordinator._circuit_open_until = 0.0
+    coordinator._cloud_backoff_until = 0.0
+    assert not coordinator.last_update_success
+    assert not coordinator.data[MODE].available
+    assert not coordinator.data[LEVEL].available
+    assert coordinator.cloud_down_reason() == "cloud_unreachable"
+    return coordinator, cloud
+
+
+def other_mode(gateway):
+    document = gateway.documents[MODE]
+    return next(item for item in document["allowedValues"] if item != document["value"])
+
+
+# ------------------------------------------------- M1: the guards of a change
+
+
+@pytest.mark.parametrize("mode", ["cloud_outage", "local_only"])
+async def test_a_guarded_change_takes_the_local_way_while_the_cloud_is_down(
+    hass, gateway, ready, mode
+):
+    coordinator, cloud = await outage(hass, ready, gateway, mode)
+    before = cloud_requests(cloud)
+    await coordinator.async_write_control(
+        LEVEL,
+        62,
+        policy(resource_of(gateway, LEVEL)),
+        expected=(resource_of(gateway, MODE),),
+    )
+    assert posts(gateway) == [("POST", LEVEL, 62)]
+    assert gateway.documents[LEVEL]["value"] == 62
+    assert coordinator.last_write_route == "local"
+    assert coordinator.data[LEVEL].resource.value == 62
+    assert cloud_requests(cloud) == before
+    assert source(ready).diagnostics()["local_writes"]["confirmed"] == 1
+
+
+async def test_a_guard_changed_on_the_gateway_still_refuses_while_the_cloud_is_down(
+    hass, gateway, ready
+):
+    coordinator, cloud = await outage(hass, ready, gateway, "cloud_outage")
+    shown = resource_of(gateway, MODE)
+    gateway.documents[MODE] = {**gateway.documents[MODE], "value": other_mode(gateway)}
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(
+            LEVEL, 62, policy(resource_of(gateway, LEVEL)), expected=(shown,)
+        )
+    assert posts(gateway) == [] and cloud.sent == []
+
+
+async def test_a_guard_other_than_the_last_valid_reading_refuses_without_a_request(
+    hass, gateway, ready
+):
+    coordinator, cloud = await outage(hass, ready, gateway, "cloud_outage")
+    shown = replace(resource_of(gateway, MODE), value=other_mode(gateway))
+    handled = len(gateway.handled)
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_write_control(
+            LEVEL, 62, policy(resource_of(gateway, LEVEL)), expected=(shown,)
+        )
+    assert len(gateway.handled) == handled
+    assert posts(gateway) == [] and cloud.sent == []
+
+
+async def test_the_cloud_way_still_refuses_without_a_current_cloud_reading(
+    hass, gateway, ready
+):
+    coordinator, cloud = await outage(hass, ready, gateway, "off")
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_set_control(
+            coordinator,
+            LEVEL,
+            62,
+            policy(resource_of(gateway, LEVEL)),
+            expected=(resource_of(gateway, MODE),),
+        )
+    assert raised.value.translation_key == "command_cloud_unreachable"
+    assert posts(gateway) == [] and cloud.sent == []
+    assert coordinator.last_write_route == "cloud"
