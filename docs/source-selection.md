@@ -272,7 +272,10 @@ starts the grace period again.
 A system added with **Local access only** has no cloud access from the start.
 It is shown as described for a removed cloud access below: read-only from its
 local readings, under its gateway ID (the same ID the cloud uses), with the
-manufacturer and controller model its gateway reported during the setup.
+manufacturer and controller model its gateway reported during the setup. An
+iCom gateway set up this way is the exception: it is read in full from the
+gateway and gets local controls if you switch them on
+([beta](icom-local-access.md#without-a-cloud-account-beta)).
 
 #### Adding the cloud later
 
@@ -317,7 +320,9 @@ entities stay in Home Assistant:
   [without the cloud for more than 30 days](#without-the-cloud-for-more-than-30-days),
   under the same entities; this also applies after a restart; while its local
   access is switched off the entities are unavailable, and they show local
-  readings again once it is switched on;
+  readings again once it is switched on; a system with an iCom local access
+  instead continues as a system without a cloud account
+  ([beta](icom-local-access.md#without-a-cloud-account-beta));
 - every other system keeps its entities without current values;
 - after a new sign-in that selects the same system, the cloud takes over the
   same entities again and continues the fault list from the local one; a
