@@ -1292,7 +1292,7 @@ berücksichtigt. Bestehende Einzelentitäten bleiben für Automationen nutzbar.
 | PointT | Home Assistant | Temperatur |
 | --- | --- | --- |
 | `manual` | Heizen | Manuellen Sollwert lesen und ändern |
-| `auto` | Automatisch | Aktueller Sollwert als Temperaturattribut, keine Temperaturänderung |
+| `auto` | Automatisch | Schreibt `temporaryRoomSetpoint`, wenn der Kreis ihn anbietet; sonst aktueller Sollwert als Temperaturattribut, keine Temperaturänderung |
 | `off` | Aus | Kein Temperaturbefehl |
 
 Nur angebotene, verstandene Codes sind wählbar. Eine aktuelle Betriebsart,
@@ -1307,6 +1307,20 @@ Home Assistants Standardthermostat zeigt im Automatikbetrieb keinen
 Sollwertregler, weil dort keine Temperaturbefehle unterstützt werden.
 Der gemeldete Sollwert steht im Attribut `temperature` der Klimaentität
 und im bestehenden Sensor für den aktuellen Sollwert zur Verfügung.
+
+Seit 0.9.3-beta.7 werden nach einer bestätigten Änderung der Betriebsart eines
+Kreises (Heizen oder Kühlen), des manuellen oder des vorübergehenden
+Raumsollwerts die davon abhängigen Werte etwa fünf Sekunden später erneut
+gelesen statt erst in ihrem eigenen Takt: der aktive Sollwert
+(`currentRoomSetpoint`), `heatCoolMode`, `currentSuWiMode`,
+`switchProgramMode`, `activeSwitchProgram`, die Betriebsart und beide
+Sollwerte sowie bei variablem Tarif dessen Heizkreisstatus und Optimierung.
+Gelesen werden nur Werte, die der Kreis meldet, in einer Anfrage. Ist ein
+variabler Tarif in Gebrauch (eine Tarif-ID), die neue Betriebsart nicht
+manuelles Heizen (manuelles Kühlen zählt mit) und der Tarifstatus nicht aus,
+werden dieselben Werte genau einmal mehr gelesen, eine Sekunde nachdem die
+erste Lesung angekommen ist. Eine nicht bestätigte oder abgelehnte Änderung
+liest danach nichts. Die Zonen eines Raumreglers behalten ihre eigene Liste.
 
 Meldet der Heizkreis die Regelungsart `constants` (`controlType`), behandle
 ich ihn als nicht bedienbaren Kreis. Seit 0.9.0-alpha.6 zeigt die
@@ -1326,7 +1340,8 @@ der Taste „Vorübergehenden Sollwert aufheben“ zusammen mit Betriebsart und
 Heizkontext erneut an der Anlage; hat sich die Regelungsart seit der Anzeige
 geändert, wird nichts gesendet. Mit der Regelungsart `ISRC` gibt es keinen
 vorübergehenden Sollwert und kein Aufheben; der manuelle
-Sollwert bleibt. Die Untergrenze des vorübergehenden Sollwerts aus dem
+Sollwert bleibt, solange keine gelistete Zone zum Kreis gehört (siehe unten).
+Die Untergrenze des vorübergehenden Sollwerts aus dem
 manuellen Sollwert bleibt sichtbar, solange dessen letzte Lesung gültig ist;
 eine Änderung braucht weiter eine aktuelle Lesung. Lassen die gemeldeten
 Grenzen den Wert -1 aus (zum Beispiel 5 bis 30), lege ich die Aufheben-Taste
@@ -1334,22 +1349,144 @@ trotzdem an, weil -1 den vorübergehenden Sollwert auch dort beendet; diese Tast
 ist standardmäßig deaktiviert, und jeder negative Wert beim Rücklesen
 bestätigt das Aufheben. Erwartet, aber an einem echten Gerät ungetestet.
 
+Seit 0.9.3-beta.7 werden zwei weitere Arten von Kreisen nur angezeigt, weil
+sie anderswo geregelt werden:
+
+- **Extern geregelte Kreise einer Wärmepumpe.** Ein Kreis mit der
+  Regelungsart `external` oder `two_zone` (in beliebiger Schreibweise) an
+  einer Anlage, deren Wärmeerzeuger als Wärmepumpe gilt, wird nur lesend
+  gezeigt, wie ein Kreis mit konstanten Werten; auch die App HomeCom Easy
+  bietet dafür keine Bedienung. Klimaentität, Betriebsart und manueller
+  Sollwert lehnen jede Änderung vor jeder Anfrage mit der Meldung ab, dass der
+  Kreis extern geregelt wird, ebenso seine Temperaturstufen. An einem Kessel
+  bleibt ein solcher Kreis bedienbar. Ob die Anlage eine Wärmepumpe hat, kommt
+  aus den Werten, die die Integration schon hat; die Regelungsart wird vor
+  jeder Änderung neu gelesen.
+- **Einzelraumregelung mit Zonen.** Ein Kreis mit der Regelungsart `ISRC`,
+  dessen Zonen gelistet sind (`/zones/list`, mit den Zonen, die ihm über ihre
+  Funkgeräte zugeordnet sind), wird nur lesend gezeigt, auch Betriebsart und
+  manueller Sollwert: Er wird über seine Zonen geregelt. Ohne gelistete Zone
+  des Kreises gilt die Regel oben (kein vorübergehendes Ziel, der manuelle
+  Sollwert bleibt). Eine Zonenliste, die sich nicht lesen lässt, behält die
+  letzte bekannte Antwort.
+
+Beides sind nur Sperren; es wird keine neue Anfrage gesendet. Wer einen
+solchen Kreis heute aus Home Assistant bedient, verliert diese Bedienung.
+
 Die Raumtemperatur stammt ausschließlich aus einem gültigen
 `roomtemperature`-Messwert dieses Kreises. Vorlauftemperaturen werden nicht
 ersatzweise verwendet. Ein aktives Heizen wird nicht aus Temperaturen oder
-der Sommer-/Winterumschaltung abgeleitet.
+der Sommer-/Winterumschaltung abgeleitet. An einem iCom-Gateway ist eine
+Raumtemperatur ohne Einheit in °C, und ein Wert außerhalb des plausiblen
+Bereichs oder ein bekannter Platzhalter erscheint wie bei den Sensoren als
+kein Messwert.
 
-Kühlen gehört nicht zum Umfang dieser Klimaentität. Bei gemeldetem
-Kühlbetrieb, einem reinen Kühlkreis oder veralteten beziehungsweise unbekannten
-Angaben zum Heiz-/Kühlbetrieb bleibt sie mit Betriebsart, Sollwert und
+### Ein als „aus“ gemeldeter Sollwert
+
+Seit 0.9.3-beta.7 erscheint ein Sollwert, den der Regler mit seinem erklärten
+Aus-Wert meldet (ein Eintrag `off` in der Zustandsliste des Werts), nicht mehr
+als 0 °C: Der Sensor wird unbekannt mit dem Attribut `reported_state: off`,
+und das Thermostat zeigt im Automatikbetrieb kein Ziel (Attribut
+`temperature` leer, `target_state: off`; die Betriebsart bleibt
+automatisch). Dasselbe gilt für Zahlen mit einem solchen Wert, etwa
+Warmwasser-Temperaturstufen; beim Schreiben gelten weiter die gemeldeten
+Grenzen. Eine allgemeine Regel „0 oder weniger heißt aus“ gibt es nicht.
+Langzeitstatistiken zeigen in diesen Zeiten eine Lücke statt 0, und eine
+Automation auf „Sollwert unter 15 °C“ löst dann nicht mehr aus.
+
+### Einen iCom-Kreis ausschalten
+
+Seit 0.9.3-beta.7 lässt sich ein Heizkreis an einem iCom-Gateway, dessen
+Betriebsart kein „Aus“ anbietet, am Thermostat ausschalten: Wie die App
+HomeCom Easy schreibt die Integration den Sollwert 0 in den Sollwert der
+aktuellen Betriebsart (`temporaryRoomSetpoint` im Automatikbetrieb,
+`manualRoomSetpoint` im manuellen Betrieb) und bestätigt ihn durch
+Rücklesen. Das Thermostat bietet die Betriebsart Aus dann an, aber nur,
+solange das Gateway diesen Sollwert als schreibbar meldet. Ein Sollwert 0 an
+einem solchen Kreis erscheint als aus: Das Thermostat zeigt die Betriebsart
+Aus und kein Ziel (`target_state: off`), und die Sollwert-Sensoren zeigen
+unbekannt mit `reported_state: off`.
+
+- Einschalten: Automatikbetrieb beendet den vorübergehenden Sollwert (-1, wie
+  die Aufheben-Taste); Heizbetrieb schreibt den letzten manuellen Sollwert
+  außer 0, den das Thermostat über einen Neustart von Home Assistant behält.
+  Ohne einen solchen Wert, oder mit einem außerhalb der Grenzen, die der Kreis
+  jetzt meldet, wird Heizbetrieb mit der Meldung abgelehnt, stattdessen eine
+  Zieltemperatur zu setzen. Eine Zieltemperatur schaltet den Kreis ebenfalls
+  ein; eine andere Betriebsart ändert nur die Betriebsart.
+- Die Zahl des manuellen Sollwerts sendet nie 0; das tut nur das Aus des
+  Thermostats.
+- Jede Änderung liest zuerst Betriebsart, Saison und Regelungsart neu; bietet
+  die Betriebsart jetzt „Aus“ an oder hat sich sonst etwas geändert, wird
+  nichts gesendet.
+
+Erwartet, an keiner echten Anlage getestet; Rückmeldungen sind willkommen.
+
+### Heiz- und Kühlsaison
+
+Seit 0.9.3-beta.7 folgt das Thermostat der Saison des Kreises. Sie kommt aus
+dem eigenen Paar `currentSuWiMode` und `heatCoolMode` des Kreises:
+
+| `currentSuWiMode` | `heatCoolMode` | Saison |
+| --- | --- | --- |
+| `cooling` | `cool`, `heatCool` oder nicht gemeldet | Kühlen |
+| `forced` | `cool` | Kühlen |
+| `forced` | `heat`, `heatCool` oder nicht gemeldet | Heizen |
+| `off` | beliebig | Ruhe (Heizseite) |
+| `idle` (nur iCom-Gateways) | beliebig | Ruhe (Heizseite) |
+| nicht gemeldet | `heat`, `heatCool` oder nicht gemeldet | Heizen |
+| alles andere, etwa `cooling` mit `heat` | | unklar |
+
+Die zentrale Saisonumschaltung (`/system/seasonOptimizer/mode`,
+`/system/globalSeasonOptimizer/currentMode`) entscheidet nicht mehr über die
+Saison eines Kreises; eine ungültige oder unbekannte Lesung davon macht die
+Saison aber weiter unklar, und sie wird vor jeder Änderung neu gelesen.
+Solange die Saison unklar ist, bleibt das Thermostat mit Betriebsart, Ziel und
 Raumtemperatur sichtbar, bietet aber keine Änderung an (`write_lock`
-`season`); eine Änderung wird mit einem Hinweis auf die Saison abgewiesen.
-Seit 0.9.3 gilt das auch für eine Neuinstallation im Sommer. Die Einzelentitäten
-bleiben nach ihren eigenen Regeln nutzbar. Vor einem Klimabefehl werden
-Betriebsart, Sollwert und bekannte Angaben zum Heiz-/Kühlbetrieb erneut
-gelesen. Zeitprogramme, temporäre Sollwerte und Kühlsollwerte bleiben erhalten.
-Auch der zentral gemeldete tatsächliche Heiz-/Kühlstatus wird berücksichtigt,
-wenn am Heizkreis selbst keine entsprechende Angabe vorliegt.
+`season`); eine Änderung wird mit einer Meldung abgelehnt, die die Saison
+nennt. Das Thermostat schreibt nie eine Saison (`suWiSwitchMode`,
+`seasonOptimizer/mode`); die bleiben bei ihren eigenen Entitäten.
+
+- **K30/K40-Gateways, Kühlen.** An K30/K40-Gateways folgt das
+  Heizkreis-Thermostat jetzt der Saison des Kreises wie die App HomeCom Easy:
+  Solange der Kreis kühlt und eine Kühl-Betriebsart meldet
+  (`cooling/operationMode`, schreibbar mit mindestens zwei bekannten
+  Optionen), zeigt und bedient es die Kühlseite (Attribut
+  `circuit_side: cooling`): aus, kühlen (`manual`) und automatisch, soweit
+  angeboten. Im Kühlbetrieb ist das Ziel der Kühl-Sollwert
+  (`cooling/roomTempSetpoint`, mit seinen gemeldeten Grenzen; das kleinste
+  Ziel liegt über seinem Aus-Wert 0), außer der Kreis kühlt ohne
+  Raumtemperaturregelung (`cooling/controlType` `constant`, dann kein Ziel).
+  Im Automatikbetrieb ist das Ziel die Kühlstufe
+  (`cooling/temperatureLevels/on`), solange sie schreibbar ist, sonst wird sie
+  nur angezeigt. Ein vorübergehendes Kühlziel gibt es nicht. Heizbetrieb wird
+  auf der Kühlseite abgelehnt; eine Automation, die im Sommer
+  `hvac_mode: heat` setzt, bekommt dort also eine Ablehnung. Eine
+  Kühl-Betriebsart, die nicht schreibbar ist oder nur eine Option anbietet,
+  erscheint ohne Änderungsmöglichkeit (`write_lock` `mode`). Jede Änderung
+  liest Saison, Regelungsarten und Kühl-Betriebsart zuerst neu, sendet eine
+  Anfrage und bestätigt sie durch Rücklesen; hat sich die Seite seit der
+  Anzeige geändert, wird nichts gesendet. Das Schreiben der Kühlseite ist
+  erwartet, an keiner echten Anlage getestet.
+- **K30/K40-Gateways, Kühlen ohne Kühl-Betriebsart.** Die Heizseite bleibt
+  bedienbar (Betriebsart und manueller Sollwert), mit dem Attribut
+  `season: cooling` als Hinweis; ein vorübergehender Sollwert im
+  Automatikbetrieb wird nicht angeboten, solange der Kreis kühlt. Regler, die
+  beim Kühlen keine Heizseite haben, werden noch nicht gesondert erkannt, daher
+  kann die Heizseite auch dort angeboten bleiben.
+- **iCom-Gateways, Kühlen.** An iCom-Gateways bleibt das Thermostat beim
+  Kühlen nur lesend, wie in der App MyDevice: Es zeigt die Kühlseite
+  (Betriebsart und Kühl-Sollwert), wenn der Kreis sie meldet, sonst seine
+  Heizwerte, mit `write_lock` `season`; jede Änderung wird vor jeder Anfrage
+  abgelehnt.
+- **iCom-Gateways, Sommer.** Der Heiz-/Kühlstatus kennt den Sommerzustand
+  `idle` (angezeigt als „Sommerbetrieb“), und das Thermostat bleibt darin
+  bedienbar. Ob iCom-Gateways diesen Wert über die Cloud melden, ist an einer
+  echten Anlage noch nicht bestätigt.
+
+Die bestehenden Einzelsteuerungen der Kühlseite (Kühl-Betriebsart,
+Kühl-Sollwert, Kühlstufe) bleiben wie bisher und standardmäßig deaktiviert.
+Seit 0.9.3 bekommt auch eine Neuinstallation im Sommer das Thermostat.
 
 Die automatisierten Tests enthalten einen vollständigen Browserdurchlauf
 mit Home Assistant und einer simulierten Anlage. Dabei werden wiederholtes
@@ -1388,11 +1525,11 @@ der Werte durch die Bridge, nicht an einer Lesung des Geräts.
   Kachel auszublenden ist eine Einstellung der Bridge, nicht dieser
   Integration.
 - **Ziel in der Nacht.** Im Automatikbetrieb ist das Ziel der Sollwert, den
-  der Regler gerade anwendet (Tag, Nacht oder Absenkung laut Programm). Meldet
-  der Regler für einen in dieser Zeit abgeschalteten Kreis den Wert 0, ist das
-  Ziel 0. Soweit ich es lese, ignoriert die Bridge ein Ziel von 0 und behält
-  das letzte, daher kann HomeKit nachts weiter den Tageswert zeigen. Home
-  Assistant selbst zeigt, was der Regler meldet.
+  der Regler gerade anwendet (Tag, Nacht oder Absenkung laut Programm). Seit
+  0.9.3-beta.7 hat ein Kreis, den der Regler in dieser Zeit als ausgeschaltet
+  meldet (sein erklärter Aus-Wert, siehe oben), in Home Assistant kein Ziel.
+  Soweit ich es lese, behält die Bridge dann das letzte Ziel, daher kann
+  HomeKit nachts weiter den Tageswert zeigen.
 
 Beobachtet in der Diagnose und den Screenshots einer Gasheizungsanlage eines
 Nutzers; mit einer Bridge bei mir nicht getestet.
@@ -1422,8 +1559,8 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   und `off` (Aus); andere Codes werden ausgelassen. Die
   zentrale Saisonumschaltung einer K40 bleibt unverändert (siehe
   [Saisonumschaltung](season-switching.md)). Nach dem Wechsel auf „Nur
-  Kühlbetrieb“ wird die Klimaentität des Kreises nur angezeigt, solange er
-  kühlt. Ein unbekannter aktueller Code lässt die Auswahl bestehen und wird
+  Kühlbetrieb“ folgt das Thermostat des Kreises der Kühlsaison (siehe
+  [Heiz- und Kühlsaison](#heiz--und-kühlsaison)). Ein unbekannter aktueller Code lässt die Auswahl bestehen und wird
   als unbekannt angezeigt; wählbar sind nur bekannte angebotene Codes.
 - **Heizgrenze und Kühlschwelle:** die Außentemperaturen, bei denen das Heizen
   endet und das Kühlen beginnt. Wirksam sind sie nur im Modus Automatisch; ich
