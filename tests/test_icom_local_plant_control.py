@@ -16,7 +16,6 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import icom_source
-from custom_components.bosch_buderus_heating.icom_write import LOCAL_WRITES_KEY
 from tests.test_icom_local_plant import (
     CLOUD_ONLY,
     GATEWAY_ID,
@@ -33,6 +32,8 @@ from tests.test_icom_local_plant import (
 from tests.test_icom_source import fast, gateway
 
 __all__ = ("fast", "gateway")
+# The former choice of the way (beta.7 only), now ignored (P16c).
+LOCAL_WRITES_KEY = "p16_local_writes"
 pytestmark = pytest.mark.usefixtures(
     "enable_custom_integrations", "socket_enabled", "fast", "quick_read_back"
 )

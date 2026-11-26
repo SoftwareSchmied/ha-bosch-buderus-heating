@@ -790,6 +790,8 @@ class BoschBuderusDataUpdateCoordinator(
     _local_controls_read_at: float | None = None
     _local_controls_task: asyncio.Task[None] | None = None
     _local_controls_closed: bool = False
+    _local_controls_pass_seconds: float = 0.0
+    _local_controls_timer: Callable[[], None] | None = None
     # A first discovery may show its partial result (set by managed sources).
     progressive_discovery: bool = False
     # P49b step 7: the brand a local setup read, for a plant without a cloud.
@@ -1935,9 +1937,16 @@ class BoschBuderusDataUpdateCoordinator(
                 if any(live.get(before.path, before) != before for before in reads):
                     # The setting itself changed: shown at once, checked below.
                     self._publish_write_data(changed, local)
-            if tariff is not None and tariff_enabled(live.get(TARIFF_ENABLE_PATH)):
+            if tariff is not None and tariff_enabled(
+                live.get(TARIFF_ENABLE_PATH)
+                # Review 6, S1: the local access may not offer the reading;
+                # then its last known cloud value decides, so a change the
+                # cloud would refuse is not sent locally either.
+                if local is None or TARIFF_ENABLE_PATH in live
+                else tariff
+            ):
                 # The live value counts (also On/ON); missing (404) or unknown
-                # values do not lock, like the app.
+                # values do not lock on the cloud way, like the app.
                 raise TariffOptimisationActive("The tariff optimisation is on")
             related: dict[str, Resource] = {}
             if policy.value_check is not None:
@@ -3420,30 +3429,69 @@ class BoschBuderusDataUpdateCoordinator(
 
     def local_control_snapshot(self, path: str) -> ResourceSnapshot | None:
         """P16c.3: the current local reading of a control's path while the
-        controls are kept local; None otherwise or once it is too old."""
+        controls are kept local; None otherwise or once it is too old.
+
+        A reading the local access reads itself anyway (a paired reading that
+        cannot be adjusted) comes from it, current, instead of a second
+        request (review 6, H4).
+        """
         snapshot = self._local_controls.get(path)
+        if snapshot is None:
+            return self._own_local_reading(path)
         if (
-            snapshot is None
-            or (datetime.now(UTC) - snapshot.last_success).total_seconds()
-            > LOCAL_CONTROL_READ_VALIDITY
-            or not self.controls_local()
-        ):
+            datetime.now(UTC) - snapshot.last_success
+        ).total_seconds() > self._local_control_validity() or not self.controls_local():
             return None
         return snapshot
 
-    def _local_control_paths(self) -> tuple[str, ...]:
-        """The readings the controls of the plant need: every reading of a
-        heating or hot water circuit and every setting the gateway reports
-        as writable, without what only the cloud writes (holiday periods,
-        time programs) and the gateway's own settings."""
-        from .icom_write import writable_locally
+    def _local_control_validity(self) -> float:
+        """How long a local reading of a control is shown: at least six
+        minutes, and always longer than two passes and two waits between
+        them, so a slow gateway with many readings leaves no gap (review 6,
+        M1); the wait is counted from the end of a pass."""
+        return max(
+            LOCAL_CONTROL_READ_VALIDITY,
+            2 * (self._local_controls_pass_seconds + LOCAL_CONTROL_READ_INTERVAL),
+        )
 
+    def _own_local_reading(self, path: str) -> ResourceSnapshot | None:
+        """The local access's own current reading of a paired reading that
+        cannot be adjusted, while the controls are kept local."""
+        selection = self.local_selection
+        cloud = (self.data or {}).get(path)
+        if (
+            selection is None
+            or cloud is None
+            or cloud.resource.metadata.writable
+            or not self._local_controls_live
+            or not self.controls_local()
+        ):
+            return None
+        found = selection.local_only(path, cloud)
+        return found if isinstance(found, ResourceSnapshot) else None
+
+    def _local_control_paths(self) -> tuple[str, ...]:
+        """The readings the controls of the plant need: every setting the
+        gateway reports as writable and the other readings of a heating or
+        hot water circuit (their guards and actual values), without what only
+        the cloud writes (holiday periods, time programs), the gateway's own
+        settings and what the local access reads itself anyway (review 6,
+        H4: no second request for the same reading)."""
+        from .icom_write import writable_locally
+        from .local_selection import eligible_path
+
+        selection = self.local_selection
+        own = selection is not None and selection.has_local_access
         paths = []
         for path, snapshot in (self.data or {}).items():
             if not writable_locally(path) or _cloud_only_write(path):
                 continue
-            if _CIRCUIT_READING.match(path) or snapshot.resource.metadata.writable:
-                paths.append(path)
+            writable = snapshot.resource.metadata.writable
+            if not (writable or _CIRCUIT_READING.match(path)):
+                continue
+            if own and not writable and eligible_path(path):
+                continue
+            paths.append(path)
         return tuple(sorted(paths))
 
     def _update_local_controls(self) -> None:
@@ -3455,6 +3503,7 @@ class BoschBuderusDataUpdateCoordinator(
                 # The cloud answers again: its readings decide alone.
                 self._local_controls = {}
             self._local_controls_read_at = None
+            self._cancel_local_controls_timer()
             return
         route = self.write_route()
         usable = (
@@ -3471,15 +3520,49 @@ class BoschBuderusDataUpdateCoordinator(
         ):
             return
         read_at = self._local_controls_read_at
-        if read_at is not None and monotonic() - read_at < LOCAL_CONTROL_READ_INTERVAL:
-            return
         if self.hass is None or not self.data:
             return
+        if (
+            read_at is not None
+            and (wait := LOCAL_CONTROL_READ_INTERVAL - (monotonic() - read_at)) > 0
+        ):
+            if self.local_retained and self._local_controls_timer is None:
+                # A view kept for local readings has no cycles of its own:
+                # it asks again itself (review 6, M2).
+                self._local_controls_timer = async_call_later(
+                    self.hass, wait, self._local_controls_due
+                )
+            return
+        self._cancel_local_controls_timer()
         self._local_controls_task = self.hass.async_create_background_task(
             self._async_read_controls_locally(route.local),
             "home_comfort_local_controls",
             eager_start=False,
         )
+
+    @callback
+    def _local_controls_due(self, _now: datetime) -> None:
+        self._local_controls_timer = None
+        self._update_local_controls()
+
+    def _cancel_local_controls_timer(self) -> None:
+        if (cancel := self._local_controls_timer) is not None:
+            self._local_controls_timer = None
+            cancel()
+
+    def close_local_controls(self) -> None:
+        """P16c.3: the end; no local reading of the controls from now on."""
+        self._local_controls_closed = True
+        self._cancel_local_controls_timer()
+        if (task := self._local_controls_task) is not None:
+            self._local_controls_task = None
+            task.cancel()
+
+    def open_local_controls(self) -> None:
+        """P16c.3: a view kept for local readings goes on reading its
+        controls locally (review 6, M2: a new cloud sign-in is no end)."""
+        self._local_controls_closed = False
+        self._update_local_controls()
 
     @callback
     def _async_refresh_finished(self) -> None:
@@ -3490,12 +3573,18 @@ class BoschBuderusDataUpdateCoordinator(
 
     async def _async_read_controls_locally(self, local: Any) -> None:
         """P16c.3: read the controls' readings through the local access, one
-        after the other with its gap; a change goes first."""
-        from .icom_write import LocalWriteStats
+        after the other with its gap; a change goes first.
+
+        Each reading counts at once (review 6, M1), so a long pass leaves no
+        gap. A failed reading counts for the access like one of its own (H1):
+        two without an answer in a row pause the access, which ends the pass
+        before another request.
+        """
+        from .icom_write import LocalWriteStats, LocalWriteUnavailable
 
         stats = getattr(local, "stats", None)
         counts = stats.control_reads if isinstance(stats, LocalWriteStats) else {}
-        read: dict[str, ResourceSnapshot] = {}
+        started = monotonic()
         try:
             counts["passes"] = counts.get("passes", 0) + 1
             for path in self._local_control_paths():
@@ -3503,7 +3592,10 @@ class BoschBuderusDataUpdateCoordinator(
                     counts["stopped"] = counts.get("stopped", 0) + 1
                     break
                 try:
-                    resource = await local.get_resource(self.gateway.gateway_id, path)
+                    resource = await local.read_control(self.gateway.gateway_id, path)
+                except LocalWriteUnavailable:
+                    counts["stopped"] = counts.get("stopped", 0) + 1
+                    break
                 except PointTError:
                     counts["failed"] = counts.get("failed", 0) + 1
                     continue
@@ -3512,18 +3604,26 @@ class BoschBuderusDataUpdateCoordinator(
                     _LOGGER.debug("A local reading of the controls failed")
                     counts["failed"] = counts.get("failed", 0) + 1
                     break
-                if resource.path != path:
+                if resource.path != path or not self.cloud_unavailable():
                     continue
                 at = datetime.now(UTC)
-                read[path] = ResourceSnapshot(
-                    resource, True, at, at, source=SnapshotSource.LOCAL
-                )
+                before = self._local_controls.get(path)
+                self._local_controls = {
+                    **self._local_controls,
+                    path: ResourceSnapshot(
+                        resource, True, at, at, source=SnapshotSource.LOCAL
+                    ),
+                }
                 counts["read"] = counts.get("read", 0) + 1
+                if before is None or before.resource != resource:
+                    self.async_update_listeners()
         finally:
             self._local_controls_task = None
-        self._local_controls_read_at = monotonic()
-        if read and self.cloud_unavailable():
-            self._local_controls = {**self._local_controls, **read}
+            # The next pass waits from the end of this one: a slow gateway
+            # gets its rest between two passes.
+            self._local_controls_read_at = monotonic()
+            self._local_controls_pass_seconds = monotonic() - started
+        if self.cloud_unavailable():
             self.async_update_listeners()
 
     def control_status(self) -> tuple[str | None, datetime | None]:
@@ -3968,10 +4068,7 @@ class BoschBuderusDataUpdateCoordinator(
 
     async def async_shutdown(self) -> None:
         # P16c.3: no local reading of the controls after the end.
-        self._local_controls_closed = True
-        if (task := self._local_controls_task) is not None:
-            self._local_controls_task = None
-            task.cancel()
+        self.close_local_controls()
         if self._remove_use_listener is not None:
             self._remove_use_listener()
             self._remove_use_listener = None

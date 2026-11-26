@@ -357,8 +357,18 @@ class IcomSource:
         access is paused, stopped or not confirmed, and IcomError for a
         failed read.
         """
+        if not self.tree_mode():
+            raise IcomTreeUnavailable
+        return await self.control_read(path)
+
+    async def control_read(self, path: str) -> IcomReply:
+        """One read for the system (its view, or its controls while the cloud
+        cannot be used, P16c), counted like one of the access's own reads.
+        Raises IcomTreeUnavailable without a request while the access is
+        paused, stopped or not confirmed, and IcomError for a failed read.
+        """
         client = self.write_ready()
-        if client is None or self._pending is not None or not self.tree_mode():
+        if client is None or self._pending is not None:
             # Also once a failure asked for a pause the loop has not begun.
             raise IcomTreeUnavailable
         try:
