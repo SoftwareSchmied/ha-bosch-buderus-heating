@@ -918,13 +918,26 @@ def energy_view(readings: dict[str, Resource]) -> Iterator[list[str | None]]:
             {f"{TARIFF}/gas": 0.12, f"{TARIFF}/oil": 1.10, GAS_PRICE: 0.5},
             (None, 0.12),
         ),
+        # The gas tariff of a hybrid is a price per kWh in every gas unit,
+        # also without a gas type; an oil hybrid stays per litre.
+        (
+            "Hybrid_Gas",
+            "m3",
+            {f"{TARIFF}/gas": 0.12, GAS_TYPE: "natural"},
+            (None, 0.12),
+        ),
+        ("Hybrid_Gas", "m3", {f"{TARIFF}/gas": 0.12}, (None, 0.12)),
+        ("Hybrid_Gas", "l", {f"{TARIFF}/gas": 0.12}, (None, 0.12)),
+        ("Hybrid_Gas", "mbtu", {f"{TARIFF}/gas": 0.12}, (None, 0.12)),
+        ("Hybrid_Oil", "m3", {f"{TARIFF}/oil": 1.10}, (None, 1.10 * 0.094339624)),
         ("Heatpump", "kwh", {ELECTRICITY: 0, GAS_PRICE: -0.1}, (None, None)),
         ("Heatpump", "kwh", {ELECTRICITY: "x", GAS_PRICE: 1001}, (None, None)),
     ],
 )
 def test_the_prices_of_the_energy_view_per_kwh(heat_source, unit, values, expected):
-    """P14.8 (U-36): the price per kWh; a fuel price is per unit of the gas
-    unit shown and converted once; an oil hybrid prices per litre."""
+    """P14.8 (U-36): the price per kWh; a fuel price of the energy view is
+    per unit of the gas unit shown and converted once; an oil hybrid prices
+    per litre, a gas hybrid's tariff is per kWh."""
     resources = {path: reading(path, value) for path, value in values.items()}
     resources[HEAT_SOURCE_TYPE_PATH] = reading(HEAT_SOURCE_TYPE_PATH, heat_source)
     prices = rrc_energy_statistics.energy_prices(resources, unit)
@@ -933,6 +946,52 @@ def test_the_prices_of_the_energy_view_per_kwh(heat_source, unit, values, expect
         pytest.approx(electricity) if electricity is not None else None
     )
     assert prices.get("fuel") == (pytest.approx(fuel) if fuel is not None else None)
+
+
+async def test_a_gas_hybrid_prices_its_gas_per_kwh_whatever_the_gas_unit(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
+) -> None:
+    """P14.8 through the real setup: the gas tariff of a hybrid is a price
+    per kWh; the gas unit m³ of the energy view and a missing gas type
+    change nothing, the gas costs are recorded."""
+    freezer.move_to(START)
+    first = date(2026, 10, 15)
+    items = [
+        {
+            "d": (first + timedelta(days=n)).strftime("%d-%m-%Y"),
+            "T": 5.0,
+            "eCh": 10.0,
+            "gCh": 20.0,
+        }
+        for n in range(4)
+    ]
+    cloud = history_cloud(items, page=10, gas_unit="m3", heat_source="Hybrid_Gas")
+    readings = {
+        HEAT_SOURCE_TYPE_PATH: reading(HEAT_SOURCE_TYPE_PATH, "Hybrid_Gas"),
+        f"{TARIFF}/electricity": reading(f"{TARIFF}/electricity", 0.30),
+        f"{TARIFF}/gas": reading(f"{TARIFF}/gas", 0.12),
+        GAS_PRICE: reading(GAS_PRICE, 1.20),
+    }
+    with energy_view(readings) as units:
+        entry, stack = await start(hass, cloud)
+        try:
+            await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+            assert units == ["m3"]
+            calls = {
+                call.args[1]["statistic_id"]: call
+                for call in recorder_loaded.call_args_list
+            }
+            gas_cost = calls[await sid(hass, "gas_heating_cost")].args[2]
+            # 20 kWh x 0.12 per kWh a day.
+            assert [row["sum"] for row in gas_cost] == pytest.approx(
+                [2.4, 4.8, 7.2, 9.6]
+            )
+            electricity = calls[await sid(hass, "heat_pump_electricity_heating_cost")]
+            assert [row["sum"] for row in electricity.args[2]] == pytest.approx(
+                [3.0, 6.0, 9.0, 12.0]
+            )
+        finally:
+            await stop(hass, entry, stack)
 
 
 def test_a_price_that_is_no_number_never_prices() -> None:
