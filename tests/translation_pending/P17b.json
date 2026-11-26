@@ -17,7 +17,8 @@
     "exceptions.legacy_bus_holiday_not_writable.message",
     "exceptions.legacy_bus_holiday_dates_required.message",
     "exceptions.legacy_bus_holiday_invalid_dates.message",
-    "exceptions.legacy_bus_holiday_not_activated.message"
+    "exceptions.legacy_bus_holiday_not_activated.message",
+    "entity.sensor.legacy_bus_dhw_switch_program.name"
   ],
   "texts": [
     "Summary alarm of the system: the details are shown on the heat pump's display",

@@ -21,6 +21,15 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.bosch_buderus_heating import legacy_bus_controls as legacy
 from custom_components.bosch_buderus_heating.pointt import Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
+from custom_components.bosch_buderus_heating.switch_program_edit import (
+    LEGACY_BUS_PROGRAM_READ_ONLY,
+    edit_issue,
+    editable_program,
+)
+from custom_components.bosch_buderus_heating.switch_programs import (
+    assess_switch_program,
+    program_kind,
+)
 from custom_components.bosch_buderus_heating.unit_contracts import implied_unit
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
@@ -40,6 +49,7 @@ ACTIVE = "/dhwCircuits/dhw1/extraDhw/activationStatus"
 STOP = "/dhwCircuits/dhw1/extraDhw/stopTemp"
 HOURS = "/dhwCircuits/dhw1/extraDhw/time"
 PROGRAM = "/dhwCircuits/dhw1/activeDhwTimeProgram"
+DHW_PROGRAM = "/dhwCircuits/dhw1/dhwTimePrograms/A"
 PERIOD = "/heatingCircuits/hc1/holidayMode/startStop"
 ACTIVATED = "/heatingCircuits/hc1/holidayMode/activated"
 EXTRA_ID = "dhwCircuits:dhw1:extraDhw:activationStatus"
@@ -96,6 +106,19 @@ def plant(bus: str = "CAN", **kwargs: Any) -> tuple[dict[str, Resource], set[str
     tree, forbidden = _icom_tree()
     tree["/system/bus"] = replace(tree["/system/bus"], value=bus)
     tree.update(can_readings(**kwargs))
+    tree[DHW_PROGRAM] = parse_resource(
+        {
+            "id": DHW_PROGRAM,
+            "type": "switchProgram",
+            "writeable": 1,
+            "switchPoints": [
+                {"dayOfWeek": day, "setpoint": setpoint, "time": time}
+                for day in ("Mo", "Tu", "We", "Th", "Fr", "Sa", "Su")
+                for setpoint, time in (("on", 360), ("off", 480))
+            ],
+        },
+        path=DHW_PROGRAM,
+    )
     forbidden.discard("/heatingCircuits/hc1/holidayMode")
     return tree, forbidden
 
@@ -304,3 +327,27 @@ def test_the_discovery_reads_follow_the_circuits() -> None:
     assert not any(
         "/dhwTimePrograms/" in path for path in legacy.can_discovery_reads(resources)
     )
+
+
+async def test_the_hot_water_program_is_shown_only(hass: HomeAssistant) -> None:
+    """P17.2 j: the program the gateway names as active, read only."""
+    async with Run(hass, *plant()) as run:
+        assert run.cloud.requested(DHW_PROGRAM)
+        entry = run.entity("dhwCircuits:dhw1:dhwTimePrograms:A")
+        assert entry.translation_key == "legacy_bus_dhw_switch_program"
+        assert entry.entity_category is not None
+        state = run.state("dhwCircuits:dhw1:dhwTimePrograms:A")
+        assert state.state in ("on", "off")
+        assert state.attributes["switch_points"]["Mo"] == ["06:00 on", "08:00 off"]
+        program = run.coordinator.resources[DHW_PROGRAM]
+        resources = dict(run.coordinator.resources)
+        assert edit_issue(program, resources) == LEGACY_BUS_PROGRAM_READ_ONLY
+        assert editable_program(program, resources) is None
+    kind = program_kind(DHW_PROGRAM)
+    assert kind is not None and kind.key == "legacy_bus_dhw"
+    assert not kind.carry_over
+    assessment = assess_switch_program(program)
+    assert assessment.supported and assessment.value_type == "level"
+    # Only a name the gateway can report; no other path is a CAN program.
+    assert program_kind("/dhwCircuits/dhw1/dhwTimePrograms/../A") is None
+    assert program_kind("/dhwCircuits/dhw1/switchPrograms/A").key == "dhw"
