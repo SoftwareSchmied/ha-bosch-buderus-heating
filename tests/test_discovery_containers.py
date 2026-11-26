@@ -557,6 +557,9 @@ def test_every_program_kind_below_a_circuit_is_a_known_child():
     for kind in KINDS:
         if kind.key == "aircon":
             continue  # not below a circuit
+        if kind.key == "legacy_bus_dhw":
+            # P17b: read by the name the gateway reports, never guessed.
+            continue
         for program in programs[kind.key]:
             path = examples[kind.key].format(p=program)
             assert kind.pattern.fullmatch(path), path
