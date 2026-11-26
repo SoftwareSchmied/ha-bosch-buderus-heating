@@ -57,7 +57,7 @@ seven Air purifier families, Dry 4000i/6000i/8000i, read-only PointT wallboxes,
 zone controls, RRC editing of existing weekly-program points and additional
 holiday formats introduced in Beta.6. These new families still need physical-device confirmation.
 Consumption history came later: plant recordings, the water consumption of a
-softener, the wallbox history and the regeneration log of a softener (0.9.3).
+softener, the wallbox history and the regeneration log of a softener (0.9.3-beta.7).
 
 ## Added in Beta.7
 
@@ -118,7 +118,7 @@ non-functional entities.
    additionally available as strictly capability-gated controls.
 2. Tariff offers and prices from the separate shared-energy service. This is
    distinct from the variable-tariff state already exposed by the gateway and
-   from the optimised hours of an iCom heat pump, which are read since 0.9.3.
+   from the optimised hours of an iCom heat pump, which are read since 0.9.3-beta.7.
 3. Promote optional resources from understood diagnostics to normal entities
    as their schemas and semantics are confirmed on real installations.
 4. Additional schedule schemas, new programs and new switch points only after

@@ -127,7 +127,7 @@ inventory), I read a few known paths of such an area, by fixed rules:
 | R3 ventilation | a component at place 81, `/ventilation` not readable or without `zone1` | nine values of `/ventilation/zone1` |
 | R4 solar | a component at place 48, `/solarCircuits` not readable or without `sc1` | six values of `/solarCircuits/sc1` (with the solar tank temperature) |
 | R5 hot water | a heat source or heating circuit is listed, the hot water list names no circuit (empty, refused or missing) | `/dhwCircuits/dhw1/operationMode` and `dhw2/operationMode`; a circuit that answers is then read like a refused circuit |
-| R6 cascade | the system type `heatpump_cascade` with 2 or more refrigerant circuits | refrigerant status, compressor speed, starts and working time of each `hs1` to `hsN` the gateway does not list, at most up to `hs6` (since 0.9.3 a larger cascade reads its first six, evidence `capped_at:6`) |
+| R6 cascade | the system type `heatpump_cascade` with 2 or more refrigerant circuits | refrigerant status, compressor speed, starts and working time of each `hs1` to `hsN` the gateway does not list, at most up to `hs6` (since 0.9.3-beta.7 a larger cascade reads its first six, evidence `capped_at:6`) |
 
 - Only components whose place or role in the [component table](system-components.md)
   has a basis other than a name count. Remote controls (places 56 to 59)

@@ -180,7 +180,7 @@ and Eco+, like the app (expected, untested); the dialog then names the levels
 Off, Eco (`low`), Eco+ (`eco`) and Comfort (`high`). With a hybrid system, a
 boiler or an unknown heat source the levels stay as before. A
 level as read is kept as read (`Off` stays `Off`). Six points per day (fixed
-limit) and five-minute times. Since 0.9.3 a hot water day may be left
+limit) and five-minute times. Since 0.9.3-beta.7 a hot water day may be left
 without switch points as well, like the heating schedules: the whole week is
 sent once and read back, and the week view shows such a day with the level of
 the day before, as the app does (expected, untested). A week without any

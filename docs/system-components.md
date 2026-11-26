@@ -308,7 +308,7 @@ answers.
 | `heat_pump` | The plant reports a heat pump (heat source type `Heatpump`, a heat pump type such as `air_water`, or the system type `heatpump_single`/`heatpump_cascade`). |
 | `hybrid` | A heat pump and a boiler work together (see the evidence below). |
 | `boiler` | The plant reports a gas, oil or other boiler only (`GasBoiler`, `OilBoiler`, `unknownBoiler`, or `Boiler` of a room controller), or a boiler at the first heat source whose hybrid control reports the outdoor unit as not connected. |
-| `ventilation` | No heat appliance; a ventilation unit (Modbus bus, a component at the ventilation place 81 or, since 0.9.3, an EMS 2 bus with a read ventilation value: the exhaust fan level or the operation mode of `/ventilation/zone1`). |
+| `ventilation` | No heat appliance; a ventilation unit (Modbus bus, a component at the ventilation place 81 or, since 0.9.3-beta.7, an EMS 2 bus with a read ventilation value: the exhaust fan level or the operation mode of `/ventilation/zone1`). |
 | `none` | No heat appliance and no ventilation unit (`No_Appliance`, or `No_Applicance` of a room controller). |
 | `null` | Not known; everything behaves as before. |
 
@@ -346,7 +346,7 @@ Evidence (why the plant has this kind):
 | `heat_source_types_combined` | One heat source reports a heat pump and another one a boiler. |
 | `hybrid_resources` | The resources of a hybrid control are present. |
 | `hybrid_manager_signals` | The signals of a hybrid manager are present. |
-| `ventilation_values` | A ventilation value (exhaust fan level or operation mode of `/ventilation/zone1`) was read on an EMS 2 bus without a heat appliance (since 0.9.3; no further request is made for it). |
+| `ventilation_values` | A ventilation value (exhaust fan level or operation mode of `/ventilation/zone1`) was read on an EMS 2 bus without a heat appliance (since 0.9.3-beta.7; no further request is made for it). |
 | `stored` | The result rests on a value kept from an earlier reading, for example after a restart before the component list is read again. |
 
 Conflicts (shown in the diagnostics only):
@@ -383,7 +383,7 @@ list, for example an iCom heat pump, gets the sensor too, with the name of
 the component at the heat generator's place as its state. The attributes are
 a versioned interface for cards, see
 [interface for cards (contract 1)](entities.md#interface-for-cards-contract-1).
-Since 0.9.3 the attribute `heat_pump_type` names the heat pump type the
+Since 0.9.3-beta.7 the attribute `heat_pump_type` names the heat pump type the
 heat sources report (`air_water`, `exhaust_air_water`, `brine_water` or
 `water_water`), so an exhaust air heat pump is told apart from an outdoor
 air unit; `heat_source_type` stays `air` for both.
@@ -403,7 +403,7 @@ other path and at most 48 per discovery:
 - no hot water circuit listed on a heating plant: the operation mode of
   `dhw1` and `dhw2`, and the circuit that answers;
 - the system type `heatpump_cascade` with 2 or more refrigerant circuits:
-  the heat pumps `hs1` to `hsN` the gateway does not list, since 0.9.3 at
+  the heat pumps `hs1` to `hsN` the gateway does not list, since 0.9.3-beta.7 at
   most up to `hs6` (a larger cascade reads its first six; the heat pumps
   the gateway lists are read as before, whatever their number).
 
@@ -626,7 +626,7 @@ Entitäten entstehen nur aus Daten, die die Anlage beantwortet.
 | `heat_pump` | Die Anlage meldet eine Wärmepumpe (Wärmequellentyp `Heatpump`, einen Wärmepumpentyp wie `air_water` oder den Systemtyp `heatpump_single`/`heatpump_cascade`). |
 | `hybrid` | Wärmepumpe und Kessel arbeiten zusammen (siehe Belege unten). |
 | `boiler` | Die Anlage meldet nur einen Gas-, Öl- oder sonstigen Kessel (`GasBoiler`, `OilBoiler`, `unknownBoiler` oder `Boiler` eines Raumreglers), oder einen Kessel an der ersten Wärmequelle, dessen Hybridsteuerung die Außeneinheit als nicht verbunden meldet. |
-| `ventilation` | Kein Wärmeerzeuger; ein Lüftungsgerät (Modbus-Bus, eine Komponente am Lüftungsplatz 81 oder, seit 0.9.3, ein EMS-2-Bus mit einem gelesenen Lüftungswert: Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`). |
+| `ventilation` | Kein Wärmeerzeuger; ein Lüftungsgerät (Modbus-Bus, eine Komponente am Lüftungsplatz 81 oder, seit 0.9.3-beta.7, ein EMS-2-Bus mit einem gelesenen Lüftungswert: Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`). |
 | `none` | Weder Wärmeerzeuger noch Lüftungsgerät (`No_Appliance` oder `No_Applicance` eines Raumreglers). |
 | `null` | Nicht bekannt; alles verhält sich wie bisher. |
 
@@ -664,7 +664,7 @@ Belege (warum die Anlage diese Art hat):
 | `heat_source_types_combined` | Eine Wärmequelle meldet eine Wärmepumpe, eine andere einen Kessel. |
 | `hybrid_resources` | Die Ressourcen einer Hybridsteuerung sind vorhanden. |
 | `hybrid_manager_signals` | Die Signale eines Hybrid-Managers sind vorhanden. |
-| `ventilation_values` | Ein Lüftungswert (Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`) wurde an einem EMS-2-Bus ohne Wärmeerzeuger gelesen (seit 0.9.3; dafür gibt es keine zusätzliche Anfrage). |
+| `ventilation_values` | Ein Lüftungswert (Abluft-Lüfterstufe oder Betriebsart von `/ventilation/zone1`) wurde an einem EMS-2-Bus ohne Wärmeerzeuger gelesen (seit 0.9.3-beta.7; dafür gibt es keine zusätzliche Anfrage). |
 | `stored` | Das Ergebnis stützt sich auf einen Wert aus einer früheren Lesung, zum Beispiel nach einem Neustart, bevor die Komponentenliste wieder gelesen ist. |
 
 Widersprüche (nur in der Diagnose):
@@ -701,7 +701,7 @@ in ihrer Liste, zum Beispiel eine iCom-Wärmepumpe, erhält den Sensor ebenfalls
 mit dem Namen der Komponente am Platz des Wärmeerzeugers als Zustand. Die
 Attribute sind eine versionierte Schnittstelle für Karten, siehe
 [Interface for cards (contract 1)](entities.md#interface-for-cards-contract-1)
-(englisch). Seit 0.9.3 nennt das Attribut `heat_pump_type` den gemeldeten
+(englisch). Seit 0.9.3-beta.7 nennt das Attribut `heat_pump_type` den gemeldeten
 Wärmepumpentyp (`air_water`, `exhaust_air_water`, `brine_water` oder
 `water_water`), sodass eine Abluft-Wärmepumpe von einer
 Außenluft-Wärmepumpe unterscheidbar ist; `heat_source_type` bleibt für beide
@@ -722,7 +722,7 @@ Bereichs, nach allen anderen Pfaden und höchstens 48 je Discovery:
 - kein Warmwasserkreis gelistet bei einer Heizungsanlage: die Betriebsart
   von `dhw1` und `dhw2` und der Kreis, der antwortet;
 - der Systemtyp `heatpump_cascade` mit 2 oder mehr Kältekreisen: die
-  Wärmepumpen `hs1` bis `hsN`, die das Gateway nicht listet, seit 0.9.3
+  Wärmepumpen `hs1` bis `hsN`, die das Gateway nicht listet, seit 0.9.3-beta.7
   höchstens bis `hs6` (eine größere Kaskade liest ihre ersten sechs; die
   vom Gateway gelisteten Wärmepumpen werden wie bisher gelesen, gleich wie
   viele).

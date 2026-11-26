@@ -140,7 +140,7 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   [heating controls](heating-controls.md#boost-cooling-mode-and-further-circuit-settings)),
   `variable_tariff`, for the two tariff paths of an iCom
   gateway only their type, `missing` or `not_probed` (no values), and
-  `optimised_hours` (iCom only, since 0.9.3), the last request for the
+  `optimised_hours` (iCom only, since 0.9.3-beta.7), the last request for the
   optimised hours of the tariff: `outcome` (`ok`, `refused`,
   `sign_in_required`, `rate_limited`, `no_answer`, `server_error`,
   `unexpected_status`, `unexpected_form` or `error`), `status` (the HTTP
@@ -936,7 +936,7 @@ without any price or the current strategy. For a price it holds `unit_class`
 `step_size_valid` as reported, and `minimum` and `maximum`. For the strategy it
 holds `advertised_options` (the reported values that are plain tokens, at most
 16), `advertised_option_count` and `known_strategies`. The schema number stays 48.
-Since 0.9.3 the block also holds `gateway_update_required`: `true` for an XCU
+Since 0.9.3-beta.7 the block also holds `gateway_update_required`: `true` for an XCU
 hybrid manager on a K30/K40 with a gateway firmware older than 14.00.00,
 `false` otherwise and `null` while the firmware is not known.
 
@@ -1098,7 +1098,7 @@ rest of the report stays complete.
   `gates`), `heat_source_types_combined` (a heat pump type and a boiler type
   in the same plant), `hybrid_resources` and `hybrid_manager_signals` (the
   resources of a hybrid control or the signals of a hybrid manager are
-  present), `ventilation_values` (since 0.9.3: a ventilation value read on
+  present), `ventilation_values` (since 0.9.3-beta.7: a ventilation value read on
   an EMS 2 bus without a heat appliance; `inputs.ventilation_values` shows
   whether one was read), `stored` (the result rests on a value kept from an
   earlier reading);
@@ -1349,7 +1349,7 @@ It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
 | `circuit` | `circuits` and per setting `present`, `writable`, `unavailable`, `with_limits` (and `offered_modes` for the season mode) |
 | `system` | no counts of its own, only `confirmation` and `writes` |
 | `devices` | `device_settings_read`, `leaves`, `settings_not_offered`, `valve_status_shapes`, `valves_with_problem`, `unknown_valve_states`, `window_sensitivity_levels` |
-| `hybrid_low_noise` | `low_noise`: `present`, `shape` (`ok`, `other_mode`, `missing`, `no_list`, `empty_list`, `no_object`, `no_mode` or `no_whole_duration`) and `writable` (since 0.9.3; see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) |
+| `hybrid_low_noise` | `low_noise`: `present`, `shape` (`ok`, `other_mode`, `missing`, `no_list`, `empty_list`, `no_object`, `no_mode` or `no_whole_duration`) and `writable` (since 0.9.3-beta.7; see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) |
 
 ## Fault parser status
 

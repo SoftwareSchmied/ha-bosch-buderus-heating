@@ -16,12 +16,12 @@ The readings come from that circuit's `actualTemp` and `currentSetpoint`.
 Missing or invalid readings remain unknown. I do not substitute the extra
 hot-water target, an Eco/Comfort start temperature or another circuit's reading.
 Reported Celsius, Fahrenheit and Kelvin values are converted to Home
-Assistant's display unit. Since 0.9.3 the current temperature follows the
+Assistant's display unit. Since 0.9.3-beta.7 the current temperature follows the
 rules of the temperature sensors: a placeholder value is unknown on every
 gateway, and on an iCom gateway a value outside -100 to 200 °C is unknown as
 well.
 
-Since 0.9.3 the readings follow the kind of hot water, named in the
+Since 0.9.3-beta.7 the readings follow the kind of hot water, named in the
 attribute `hot_water_type` (`cylinder`, `friwa` or `combi`). The first
 circuit (`dhw1`) is a fresh water station when the component list
 (`/system/info`) has a component at place 42; otherwise the circuit's
@@ -36,7 +36,7 @@ on a real installation.
 
 ### Temperature control
 
-Since 0.9.3 the entity has a temperature control. It changes the level that
+Since 0.9.3-beta.7 the entity has a temperature control. It changes the level that
 is active now: Comfort, Eco or Eco+ by the mode, in Auto or Follow heating
 schedule the level of the current schedule point (`currentTemperatureLevel`),
 and on a combination boiler always Comfort. It works in whole degrees within
@@ -99,7 +99,7 @@ next regular reading. A confirmed mode does not yet confirm a new target.
 
 Only understood codes actually offered by the circuit are selectable. The
 labels follow the existing PointT selectors and the user's profile language.
-Since 0.9.3 a mode read as `off` is Off on every gateway, so the entity
+Since 0.9.3-beta.7 a mode read as `off` is Off on every gateway, so the entity
 offers the listed modes again; Off is written as the gateway lists it (`Off`
 before `off`), and a reading of either confirms it.
 
@@ -175,11 +175,11 @@ Die Temperaturen stammen aus `actualTemp` und `currentSetpoint` desselben
 Warmwasserkreises. Fehlende oder ungültige Werte bleiben unbekannt.
 Extra-Warmwasser-Sollwert, Starttemperaturen und Werte anderer Kreise dienen
 nicht als Ersatz. Die Anzeige berücksichtigt die eingestellte Temperatureinheit.
-Seit 0.9.3 gelten für die Isttemperatur die Regeln der Temperatursensoren: Ein
+Seit 0.9.3-beta.7 gelten für die Isttemperatur die Regeln der Temperatursensoren: Ein
 Platzhalterwert ist auf jedem Gateway unbekannt, auf einem iCom-Gateway auch
 ein Wert außerhalb von -100 bis 200 °C.
 
-Seit 0.9.3 richten sich die Werte nach der Art der Warmwasserbereitung, die
+Seit 0.9.3-beta.7 richten sich die Werte nach der Art der Warmwasserbereitung, die
 das Attribut `hot_water_type` nennt (`cylinder`, `friwa` oder `combi`). Der
 erste Kreis (`dhw1`) ist eine Frischwasserstation, wenn die Komponentenliste
 (`/system/info`) eine Komponente an Platz 42 hat; sonst entscheidet
@@ -194,7 +194,7 @@ getestet.
 
 ### Temperaturregler
 
-Seit 0.9.3 hat die Entität einen Temperaturregler. Er ändert die Stufe, die
+Seit 0.9.3-beta.7 hat die Entität einen Temperaturregler. Er ändert die Stufe, die
 gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
 „Heizungszeitprogramm folgen“ die Stufe des aktuellen Schaltpunkts
 (`currentTemperatureLevel`), bei einem Kombigerät immer Komfort. Er arbeitet
@@ -250,7 +250,7 @@ bestätigt noch keinen neuen Sollwert.
 
 Die Tabelle oben zeigt die Betriebsarten und ihre deutschen Beschriftungen.
 Auswählbar sind nur bekannte Optionen, die der jeweilige Kreis tatsächlich
-anbietet und schreiben lässt. Seit 0.9.3 ist eine als `off` gelesene
+anbietet und schreiben lässt. Seit 0.9.3-beta.7 ist eine als `off` gelesene
 Betriebsart auf jedem Gateway Aus, sodass die Entität die gemeldeten
 Betriebsarten wieder anbietet; Aus wird so geschrieben, wie das Gateway es
 auflistet (`Off` vor `off`), und eine Lesung in beiden Schreibweisen
