@@ -12,11 +12,14 @@ from __future__ import annotations
 
 from contextlib import ExitStack
 from dataclasses import replace
+from datetime import datetime
 from typing import Any
 
 import pytest
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import legacy_bus_controls as legacy
 from custom_components.bosch_buderus_heating.pointt import Resource
@@ -335,15 +338,23 @@ def test_the_discovery_reads_follow_the_circuits() -> None:
     )
 
 
-async def test_the_hot_water_program_is_shown_only(hass: HomeAssistant) -> None:
-    """P17.2 j: the program the gateway names as active, read only."""
+async def test_the_hot_water_program_is_shown_only(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """P17.2 j: the program the gateway names as active, read only.
+
+    A CAN program has no carry-over, so before the day's first point it has
+    no level: the test runs at 07:00 on a Monday, inside the "on" window.
+    """
+    zone = dt_util.get_time_zone(hass.config.time_zone)
+    freezer.move_to(datetime(2026, 11, 23, 7, 0, tzinfo=zone))
     async with Run(hass, *plant()) as run:
         assert run.cloud.requested(DHW_PROGRAM)
         entry = run.entity("dhwCircuits:dhw1:dhwTimePrograms:A")
         assert entry.translation_key == "legacy_bus_dhw_switch_program"
         assert entry.entity_category is not None
         state = run.state("dhwCircuits:dhw1:dhwTimePrograms:A")
-        assert state.state in ("on", "off")
+        assert state.state == "on"
         assert state.attributes["switch_points"]["Mo"] == ["06:00 on", "08:00 off"]
         program = run.coordinator.resources[DHW_PROGRAM]
         resources = dict(run.coordinator.resources)
