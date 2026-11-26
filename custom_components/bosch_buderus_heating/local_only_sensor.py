@@ -92,6 +92,8 @@ _PRECISION = {
 }
 # #73: translates the measuring range attribute of the volume flows.
 FLOW_TRANSLATION_KEY = "volume_flow"
+# Value, unit and device class of a shown reading.
+type _Shape = tuple[int | float | str | None, str | None, SensorDeviceClass | None]
 
 
 def local_only_suffix(path: str) -> str:
@@ -165,13 +167,27 @@ class BoschBuderusLocalOnlySensor(
         return self._sourced_reading()[0]
 
     def _sourced_reading(self) -> tuple[Observation | None, str | None]:
-        """The shown reading and where it came from (``local``/``cloud``)."""
+        """The shown reading and where it came from (``local``/``cloud``).
+
+        Within an update pass worked out once: one state write reads the
+        availability, value, unit, class, options and attributes from it.
+        """
         if (plant := _plant_view(self.coordinator)) is not None:
             # P49b: the local plant view also offers documented readings
             # without a reviewed entry.
             reading = plant.local_only_reading(self._path)
             return reading, "local" if reading is not None else None
         selection = self.coordinator.local_selection
+        if selection is None:
+            return self._selected_reading(None)
+        return selection._cached(
+            ("local_only_sourced", id(self)),
+            partial(self._selected_reading, selection),
+        )
+
+    def _selected_reading(
+        self, selection: LocalSelection | None
+    ) -> tuple[Observation | None, str | None]:
         local = selection.local_only_reading(self._path) if selection else None
         if self._path in self.coordinator.resources:
             # The cloud offers this reading as well: its second source; the
@@ -195,10 +211,17 @@ class BoschBuderusLocalOnlySensor(
     def device_info(self) -> DeviceInfo:
         return device_info_for_resource(self.coordinator, self._path)
 
-    def _shape(
-        self,
-    ) -> tuple[int | float | str | None, str | None, SensorDeviceClass | None] | None:
-        """Value, unit and device class of the current reading; None without one."""
+    def _shape(self) -> _Shape | None:
+        """Value, unit and device class of the current reading; None without one.
+
+        Within an update pass worked out once, like the reading it follows from.
+        """
+        selection = self.coordinator.local_selection
+        if selection is None or _plant_view(self.coordinator) is not None:
+            return self._current_shape()
+        return selection._cached(("local_only_shape", id(self)), self._current_shape)
+
+    def _current_shape(self) -> _Shape | None:
         reading = self._reading()
         if reading is None:
             return None
