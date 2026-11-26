@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import math
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
@@ -23,6 +23,7 @@ from .const import DOMAIN
 from .control import HeldCapabilities, async_set_control, track_control_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, SnapshotSource
 from .device import device_info_for_resource, grouped_entity_name
+from .device_family import FAMILY_WDDW2
 from .dhw_instant import is_instant_zero
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members
@@ -39,6 +40,7 @@ from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
 from .rrc_service_values import appliance_hot_water_state
 from .unit_contracts import TEMPERATURE_UNITS
+from .wddw2_controls import WDDW2_MANUAL_SETPOINT_POLICY, WDDW2_OPERATION_MODE_POLICY
 from .writes import (
     DHW_CURRENT_SETPOINT_POLICY,
     DHW_LEVEL_POLICY,
@@ -69,7 +71,19 @@ _OPERATIONS = {
     "eco": "eco",
     "HCprogram": "follow_heating_program",
 }
-_POLICIES = (DHW_OPERATION_MODE_POLICY, RRC_OPERATION_MODE_POLICY)
+# P17.3: the modes of a WDDW2 electric water heater, each with a state of
+# its own ("eco" there is not the Eco+ of the other gateways).
+_WDDW2_OPERATIONS = {
+    "eco": "wddw2_eco",
+    "manual": "wddw2_manual",
+    "smart": "wddw2_smart",
+    "scheduling": "wddw2_scheduling",
+}
+_POLICIES = (
+    DHW_OPERATION_MODE_POLICY,
+    RRC_OPERATION_MODE_POLICY,
+    WDDW2_OPERATION_MODE_POLICY,
+)
 _SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
 # P09.1: the levels a temperature control may change, by their wire code.
 _LEVELS = ("high", "low", "eco")
@@ -181,9 +195,15 @@ class PointTWaterHeater(
         return resource if resource is not None and not resource.references else None
 
     @property
+    def _wddw2(self) -> bool:
+        """P17.3: a WDDW2 electric water heater (its reported device type)."""
+        return context_of(self.coordinator).family == FAMILY_WDDW2
+
+    @property
     def _operations(self) -> dict[str, str]:
-        """Wire codes and their operations, the same on every gateway."""
-        return _OPERATIONS
+        """Wire codes and their operations, the same on every gateway except
+        a WDDW2, which has modes of its own."""
+        return _WDDW2_OPERATIONS if self._wddw2 else _OPERATIONS
 
     def _mode_reading(self) -> Resource | None:
         """The mode reading; on a room controller also one it does not use
@@ -300,6 +320,9 @@ class PointTWaterHeater(
 
     @property
     def native_target_temperature(self) -> float | None:
+        if self._wddw2 and (control := self._target_control()) is not None:
+            # P17.3: the manual setpoint of a WDDW2 in its manual mode.
+            return temperature(control.resource)
         if self._hot_water_type == COMBINATION_BOILER:
             # A combination boiler heats to its comfort level; without one
             # the reported setpoint.
@@ -366,6 +389,9 @@ class PointTWaterHeater(
                 resource if resource is not None and not resource.references else None
             )
 
+        if self._wddw2:
+            # P17.3: a WDDW2 sets the temperature of its manual mode.
+            return self._wddw2_target(read, context)
         level = self._active_level(read)
         if level is None:
             return None
@@ -379,6 +405,17 @@ class PointTWaterHeater(
         return _settable(
             read(f"temperatureLevels/{level[0]}"), DHW_LEVEL_POLICY, context, level[1]
         )
+
+    def _wddw2_target(
+        self, read: Callable[[str], Resource | None], context: ControlContext
+    ) -> TargetControl | None:
+        """P17.3: the manual setpoint of a WDDW2, in its manual mode only
+        (both spellings of the path). Expected, untested on a real device."""
+        mode = self._mode
+        if mode is None or mode.value != "manual":
+            return None
+        setpoint = read("manualsetpoint") or read("manualSetpoint")
+        return _settable(setpoint, WDDW2_MANUAL_SETPOINT_POLICY, context, (mode,))
 
     def _writable(self) -> tuple[EnumWritePolicy, dict[str, str]] | None:
         """The mode's write policy and each offered operation's wire code.
@@ -411,7 +448,7 @@ class PointTWaterHeater(
             return []
         _policy, codes = writable
         # In the order of the operations, not of the codes.
-        order = list(dict.fromkeys(_OPERATIONS.values()))
+        order = list(dict.fromkeys(self._operations.values()))
         return sorted(codes, key=order.index)
 
     @property

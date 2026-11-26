@@ -2701,6 +2701,9 @@
       },
       "vtn_high_price_setpoint": {
         "name": "Variable tariff: high-price setpoint"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Manual temperature"
       }
     },
     "select": {
@@ -2958,6 +2961,21 @@
       },
       "vtn_tariff_id": {
         "name": "Variable tariff: tariff"
+      },
+      "wddw2_operation_mode": {
+        "name": "Water heater mode",
+        "state": {
+          "eco": "Eco",
+          "manual": "Manual",
+          "smart": "Smart",
+          "scheduling": "Schedule"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Unit system"
       }
     },
     "switch": {
@@ -3110,6 +3128,15 @@
       },
       "aircon_solar_switch": {
         "name": "Solar operation"
+      },
+      "wddw2_appliance_power": {
+        "name": "Water heater power"
+      },
+      "wddw2_recirculation": {
+        "name": "Recirculation"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Safety temperature"
       }
     },
     "sensor": {
@@ -4798,7 +4825,11 @@
           "high": "Comfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Follow heating schedule"
+          "follow_heating_program": "Follow heating schedule",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Manual",
+          "wddw2_smart": "Smart",
+          "wddw2_scheduling": "Schedule"
         },
         "state_attributes": {
           "operation_mode": {
@@ -4808,7 +4839,11 @@
               "high": "Comfort",
               "ownprogram": "Auto",
               "eco": "Eco+",
-              "follow_heating_program": "Follow heating schedule"
+              "follow_heating_program": "Follow heating schedule",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Manual",
+              "wddw2_smart": "Smart",
+              "wddw2_scheduling": "Schedule"
             }
           }
         }

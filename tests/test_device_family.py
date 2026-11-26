@@ -165,9 +165,9 @@ _LEGACY = EnumWritePolicy(
 def legacy_rule(monkeypatch):
     rule = FamilyRule(_LEGACY, frozenset({"icom"}), frozenset({"CAN"}))
     monkeypatch.setattr(family_controls, "RULES", (rule,))
-    family_controls._policy_for.cache_clear()
+    family_controls._rule_for.cache_clear()
     yield rule
-    family_controls._policy_for.cache_clear()
+    family_controls._rule_for.cache_clear()
 
 
 @pytest.mark.parametrize(
