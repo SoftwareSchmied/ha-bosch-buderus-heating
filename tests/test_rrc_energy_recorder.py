@@ -248,7 +248,8 @@ async def test_an_empty_import_state_continues_then_rewrites_the_sums(
         assert [row["mean"] for row in rows[temperature]] == [-1.0, 2.0]
         history = history_of(entry.runtime_data.coordinators[0])
         state = history.state
-        assert state.reason == "http_503"
+        assert state.reason == "reload_http_503"
+        assert state.mode == "date" and state.server_errors == 0
         assert state.floor == date(2026, 10, 25)
         assert state.last_day == date(2026, 10, 27)
         assert state.rebuild is not None and not state.reloaded
