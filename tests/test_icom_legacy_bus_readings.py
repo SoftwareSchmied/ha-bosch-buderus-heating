@@ -40,6 +40,9 @@ from tests.test_x40_golden import (
     source_of,
 )
 
+# The managed entry loads this integration from custom_components.
+pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
+
 GATEWAY = "gateway-one"
 OUTDOOR = "/system/sensors/outdoorTemperatures/t1"
 COMPRESSOR = "/systemStates/compressor"
@@ -137,9 +140,13 @@ class Run:
         self._stack.enter_context(
             cloud_patches(self.cloud, self.clock, PLANTS["icom_gateway"].gateway)
         )
-        assert await self.hass.config_entries.async_setup(self.entry.entry_id)
-        await wait_for_sources(self.hass, self.entry, 1)
-        await self.hass.async_block_till_done()
+        try:
+            assert await self.hass.config_entries.async_setup(self.entry.entry_id)
+            await wait_for_sources(self.hass, self.entry, 1)
+            await self.hass.async_block_till_done()
+        except BaseException:
+            self._stack.close()
+            raise
         return self
 
     async def __aexit__(self, *_exc: object) -> None:
