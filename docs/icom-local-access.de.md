@@ -215,6 +215,12 @@ Beta: erwartet, an keinem echten Gateway getestet. Öffne unter
 - **Immer lokal**: Jede Änderung geht über den lokalen Zugang, auch bei
   funktionierender Cloud.
 
+Antwortet ein Cloud-Zugang nicht, bleiben die Bedienelemente in den ersten
+Minuten und während Cloud-Pausen nutzbar; danach erscheinen sie als nicht
+verfügbar, bis die Cloud wieder antwortet, und ein Heizkreis-Klima nimmt keine
+Änderung an, solange die Cloud nicht antwortet. Eine volle Übernahme bei einem
+längeren Ausfall gehört nicht zu dieser Version.
+
 Eine lokale Änderung wird direkt vorher vom Gateway gelesen, gegen das geprüft,
 was das Gateway dafür meldet (beschreibbar, Optionen, Grenzen), einmal über das
 Heimnetz gesendet und erst als erledigt gemeldet, wenn eine spätere Lesung den
