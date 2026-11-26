@@ -111,6 +111,9 @@ _KNOWN_CHILDREN: dict[str, tuple[str, ...]] = {
         "/temperatureLevels/low",
         "/temperatureLevels/eco",
         "/temperatureLevels/off",
+        # P17.3: the fixed level temperatures of a WDDW2 (shown only).
+        "/temperatureLevels/manual",
+        "/temperatureLevels/bath",
         "/ecoChargingDelta",
         "/ecoStop",
         "/highChargingDelta",

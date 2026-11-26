@@ -15,6 +15,9 @@ from homeassistant.components.sensor import SensorDeviceClass
 from homeassistant.const import EntityCategory
 from homeassistant.exceptions import ServiceValidationError
 
+from custom_components.bosch_buderus_heating.discovery_containers import (
+    _KNOWN_CHILDREN,
+)
 from custom_components.bosch_buderus_heating.family_controls import (
     owns,
     select_spec,
@@ -368,3 +371,56 @@ def test_a_unit_switch_keeps_the_statistics_of_a_temperature():
         "°C",
         "°F",
     )
+
+
+# --- P17.3 addendum: modes and level temperatures that are shown only ----------------
+
+
+def shown_only_mode(value):
+    # As a Tronic TR4001 reports it: not writable, without a list of values.
+    return Resource(
+        MODE,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="stringValue", writable=False),
+    )
+
+
+@pytest.mark.parametrize(
+    ("code", "operation"), [("bath", "wddw2_bath"), ("manual", "wddw2_manual")]
+)
+async def test_a_read_only_mode_is_shown_without_a_change(hass, code, operation):
+    entity, gateway = heater(hass, **{MODE: shown_only_mode(code)})
+    assert entity.available
+    assert entity.current_operation == operation
+    assert entity.operation_list == []
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_operation_mode("wddw2_eco")
+    assert gateway.write_count() == 0
+    assert MODE not in by_path(
+        build_select_descriptions({MODE: shown_only_mode(code)}, WDDW2)
+    )
+
+
+async def test_bath_is_never_offered(hass):
+    listed = mode("manual", ("manual", "bath", "eco"))
+    entity, _ = heater(hass, **{MODE: listed})
+    assert "wddw2_bath" not in entity.operation_list
+    (select,) = [
+        item
+        for item in build_select_descriptions({MODE: listed}, WDDW2)
+        if item.resource_path == MODE
+    ]
+    assert select.options == ["eco", "manual"]
+    assert not assess_control(mode("bath", ("bath",)), WDDW2).eligible
+
+
+@pytest.mark.parametrize("name", ["manual", "bath"])
+def test_the_level_temperatures_are_readings_only(name):
+    path = f"{ROOT}/temperatureLevels/{name}"
+    reading = number(path, 57.0, writable=False)
+    assert [item.resource_path for item in build_sensor_descriptions({path: reading})]
+    writable = number(path, 57.0)
+    for context in (WDDW2, None):
+        assert not by_path(build_number_descriptions({path: writable}, context))
+    assert f"/temperatureLevels/{name}" in _KNOWN_CHILDREN["dhwCircuits"]
