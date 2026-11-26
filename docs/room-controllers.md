@@ -617,7 +617,10 @@ and hot water and the daily mean outdoor temperature.
   for the last days get completed days written hour by hour into the same
   statistics. A day is only taken hour by hour when its hours add up to its
   daily value (within 0.05 kWh); otherwise it stays one daily row. Daily
-  and monthly totals stay the same. If the controller refuses the hourly
+  and monthly totals stay the same. When the whole history is read again
+  (once after the update, and after a new correction factor), days older
+  than 31 days are written as one daily row each, so their hourly values
+  are no longer shown. If the controller refuses the hourly
   values (HTTP 400 or 404), they are not asked again until its firmware
   changes.
 - **Costs (calculated):** for the electricity and gas values a cost
@@ -1057,7 +1060,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   wird die ganze Historie mit dem neuen Faktor neu eingelesen. Ab Firmware
   5.3.0 kommen abgeschlossene Tage mit Stundenwerten stündlich in dieselben
   Statistiken, nur wenn die Stunden die Tagessumme ergeben (0,05 kWh
-  Toleranz). Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
+  Toleranz); nach einem erneuten Lesen der ganzen Historie stehen Tage, die
+  älter als 31 Tage sind, wieder als eine Tageszeile da. Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
   den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
   Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
   neuen Tag; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
