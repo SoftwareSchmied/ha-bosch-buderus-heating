@@ -99,7 +99,6 @@ CAN_EXTRA_DHW_POLICY: Final = NumberWritePolicy(
     "h",
     1.0,
     enabled_by_default=False,
-    strict_grid=True,
     wire_integer=True,
     accepted_units=EXTRA_DHW_HOURS,
     ui_unit_override="h",
