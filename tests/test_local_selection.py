@@ -48,11 +48,17 @@ class FakeSnapshot:
     binding_enabled: bool = True
     target: str = TARGET
     bindings: dict = field(default_factory=dict)
+    # A K40 access: no iCom connection, so no default for other targets.
+    connections: dict = field(default_factory=dict)
 
     def __post_init__(self):
         self.bindings = {
-            LOCAL_BINDING: SimpleNamespace(target_id=self.target, adapter=LOCAL_KIND),
-            "binding-cloud": SimpleNamespace(target_id=TARGET, adapter="pointt"),
+            LOCAL_BINDING: SimpleNamespace(
+                target_id=self.target, adapter=LOCAL_KIND, connection_id="local"
+            ),
+            "binding-cloud": SimpleNamespace(
+                target_id=TARGET, adapter="pointt", connection_id="cloud"
+            ),
         }
 
     def to_options(self):

@@ -35,11 +35,10 @@ diagnostics name no value, path, address or ID.
 from __future__ import annotations
 
 from collections import deque
-from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
-from .configuration import LOCAL_KIND
+from .configuration import LOCAL_KIND, local_values_enabled
 from .icom_access import is_icom_connection
 from .icom_client import IcomClient, IcomError, IcomProblem
 from .pointt.exceptions import (
@@ -376,11 +375,10 @@ def _icom_access(runtime: object, target_id: str) -> tuple[str, str] | None:
 
 
 def _local_values(runtime: object, target_id: str) -> bool:
-    """The target's option "local values for existing entities"."""
+    """The target's option "local values for existing entities"; on for a
+    system with an iCom access unless a choice was saved."""
     snapshot = getattr(runtime, "snapshot", None)
-    targets = snapshot.to_options().get("targets") if snapshot is not None else None
-    target = targets.get(target_id) if isinstance(targets, Mapping) else None
-    return isinstance(target, Mapping) and target.get("local_values") is True
+    return snapshot is not None and local_values_enabled(snapshot, target_id)
 
 
 def write_route(

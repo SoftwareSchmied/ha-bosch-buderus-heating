@@ -14,7 +14,12 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
-from .configuration import CLOUD_KIND, LOCAL_KIND, ConfigurationError
+from .configuration import (
+    CLOUD_KIND,
+    LOCAL_KIND,
+    ConfigurationError,
+    local_values_enabled,
+)
 from .configuration_management import ConfigurationManagement, ConnectionEdit, section
 from .const import PollingProfile
 from .ha_schema import validation as vol
@@ -459,10 +464,9 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 for binding in snapshot.bindings.values()
                 if binding.connection_id == edit.connection_id
             }
-            target_options = section(snapshot.to_options(), "targets")
+            options = snapshot.to_options()
             current = any(
-                target_options[target].get("local_values", False) is True
-                for target in targets
+                local_values_enabled(snapshot, target, options) for target in targets
             )
             if user_input is not None:
                 self._management().set_local_values(

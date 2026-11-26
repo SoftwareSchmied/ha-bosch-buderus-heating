@@ -12,6 +12,7 @@ from custom_components.bosch_buderus_heating import icom_setup
 from custom_components.bosch_buderus_heating.configuration import (
     ConfigurationError,
     load_configuration,
+    local_values_enabled,
 )
 from custom_components.bosch_buderus_heating.icom_access import (
     ICOM_CONTRACT,
@@ -201,8 +202,11 @@ def test_the_access_is_added_to_the_plant_of_the_cloud():
     assert identity["comparison_contract"] == ICOM_CONTRACT
     options = after.to_options()
     assert options["targets"][target]["read_order"][-1] in after.bindings
-    # Local values stay off until the user switches them on.
+    # No choice is saved: an iCom access uses its local values (beta.7) until
+    # a choice is saved in the options dialog.
     assert "local_values" not in options["targets"][target]
+    assert local_values_enabled(after, target) is True
+    assert local_values_enabled(before, target) is False
     # The cloud connection is untouched.
     assert after.connections[cloud] == before.connections[cloud]
     assert after.revision == before.revision + 1

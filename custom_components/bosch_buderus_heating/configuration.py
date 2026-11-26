@@ -176,6 +176,8 @@ class StoredConnection:
     auth_epoch: int
     config_revision: int
     _json: str = field(repr=False)
+    # A local access to an iCom gateway (encrypted local HTTP).
+    icom: bool = field(default=False, repr=False)
 
     def to_data(self) -> JsonObject:
         """Return a detached copy, never a public diagnostic representation."""
@@ -227,6 +229,32 @@ class ConfigurationSnapshot:
         return cast(JsonObject, json.loads(self._options_json))
 
 
+def local_values_enabled(
+    snapshot: ConfigurationSnapshot,
+    target_id: str,
+    options: Mapping[str, object] | None = None,
+) -> bool:
+    """The target's option "Use local values for existing entities".
+
+    A saved choice stays. Without one, a system with an iCom access uses its
+    local values (and writes through its local access first); every other
+    system keeps the cloud values, as before. ``options``: the snapshot's
+    options when the caller already has them.
+    """
+    targets = (snapshot.to_options() if options is None else options).get("targets")
+    target = targets.get(target_id) if isinstance(targets, Mapping) else None
+    saved = target.get("local_values") if isinstance(target, Mapping) else None
+    if isinstance(saved, bool):
+        return saved
+    return any(
+        binding.target_id == target_id
+        and binding.adapter == LOCAL_KIND
+        and (connection := snapshot.connections.get(binding.connection_id)) is not None
+        and connection.icom
+        for binding in snapshot.bindings.values()
+    )
+
+
 def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
     kind = require_identifier(raw.get("kind"))
     epoch = _counter(raw.get("auth_epoch"))
@@ -270,7 +298,13 @@ def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
             raise ConfigurationError("invalid_endpoint")
         if endpoint.get("transport") != "https_local_api":
             raise ConfigurationError("invalid_endpoint")
-    return StoredConnection(kind, epoch, revision, _encoded(raw))
+    return StoredConnection(
+        kind,
+        epoch,
+        revision,
+        _encoded(raw),
+        icom=kind == LOCAL_KIND and ICOM_ACCESS_KEY in raw,
+    )
 
 
 def _target(raw: JsonObject) -> tuple[StoredTarget, set[tuple[str, str, str]]]:
