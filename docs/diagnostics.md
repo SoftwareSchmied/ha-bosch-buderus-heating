@@ -1031,6 +1031,12 @@ tokens and component type numbers only:
   `bus_possibly_unsupported_reported_values_only`: the bus is possibly not
   supported by the cloud access (expected, untested), and the integration
   shows only the values the cloud reports. Otherwise `bus_hint` is `null`;
+- `can_parts` (only on a CAN bus): per part of such a system
+  (`outdoor_temperature`, `compressor`, `appliance_type`, `summary_alarm`,
+  `extra_hot_water`, `active_program`, `program`, `holiday`) the paths read
+  for it (`expected`), those the gateway answered (`read`) and did not
+  (`missing`), and the entities registered for them (`entities`). Counts
+  only (see [heating controls](heating-controls.md#icom-systems-on-an-ems1-or-can-bus));
 - `holiday_rules`: whether the HMI800 HP Light rule applies and which heating
   circuits token 16 hides, with `status: expected_untested`
   (see [older holiday formats](legacy-holidays.md)).

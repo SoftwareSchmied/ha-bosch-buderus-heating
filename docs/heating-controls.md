@@ -719,9 +719,39 @@ installation):
 
 Every change reads the setting fresh, sends exactly one request and reads it
 back on the iCom schedule; nothing is sent again. EMS2 systems and other
-gateways are unchanged. The further readings of these systems (outdoor
-temperature, summary alarm, compressor, the extra hot water state, the hot
-water program and the holiday of a CAN system) are not included yet.
+gateways are unchanged.
+
+A CAN system also shows these readings (expected, untested on a real
+installation); on any other bus none of them is read:
+
+- the **outdoor temperature** (`/system/sensors/outdoorTemperatures/t1`, in
+  °C also without a unit) and the **compressor** (`/systemStates/compressor`,
+  as reported), both enabled;
+- the **summary alarm** (`/systemStates/summaryAlarm`): only the exact value
+  `ON` is an active fault, one without a code, in the usual fault entities
+  (see [faults](faults.md)); it ends after two readings without it;
+- **extra hot water active** (`extraDhw/activationStatus`, `ON`/`OFF` in any
+  case, enabled) and, disabled, its **stop temperature** and **duration**;
+- the **active hot water program** (`activeDhwTimeProgram`) and that program
+  itself (`dhwTimePrograms/<name>`, one segment a day). The program is only
+  shown: the form of its setpoints is not known yet, so it cannot be changed
+  here;
+- the **appliance type** (`/system/appliance/type`, disabled), which is the
+  plant kind of such a system; the heat source types of the EMS paths are not
+  used for it.
+
+The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
+and `holidayMode/activated`) shows in the circuit's holiday state: on while
+the holiday is switched on (`ON`) and the gateway's date lies within the
+period; the last day is not extended to its end. The action
+`bosch_buderus_heating.set_can_bus_holiday` (gateway device, circuit such as
+`hc1`, first and last day) sets it in two steps, one after the other: first
+the period, read back, and only once it is confirmed the switch `ON`, read
+back. If the first step fails, nothing else is sent. If the second fails, the
+period stays as written and the action says that the holiday is not switched
+on. With `active: false` the action only switches the holiday off. It is
+refused unless the gateway reports the bus CAN and both values as writable
+(expected, untested on a real installation).
 
 ### Hybrid systems: strategy and energy prices
 
@@ -1720,9 +1750,42 @@ echten Anlage getestet):
 
 Jede Änderung liest die Einstellung frisch, sendet genau eine Anfrage und liest
 sie nach dem iCom-Plan zurück; nichts wird wiederholt. EMS2-Anlagen und andere
-Gateways bleiben unverändert. Die weiteren Werte dieser Anlagen
-(Außentemperatur, Sammelalarm, Verdichter, Status des Extra-Warmwassers,
-Warmwasserprogramm und Urlaub einer CAN-Anlage) sind noch nicht enthalten.
+Gateways bleiben unverändert.
+
+Eine CAN-Anlage zeigt außerdem diese Werte (erwartet, an keiner echten Anlage
+getestet); an jedem anderen Bus wird keiner davon gelesen:
+
+- die **Außentemperatur** (`/system/sensors/outdoorTemperatures/t1`, auch
+  ohne Einheit in °C) und den **Verdichter** (`/systemStates/compressor`, wie
+  gemeldet), beide aktiv;
+- den **Sammelalarm** (`/systemStates/summaryAlarm`): nur der exakte Wert
+  `ON` ist eine aktive Störung, eine ohne Code, in den üblichen
+  Störungs-Entitäten (siehe [Störungen](faults.md)); sie endet nach zwei
+  Lesungen ohne Alarm;
+- **Extra-Warmwasser aktiv** (`extraDhw/activationStatus`, `ON`/`OFF` in
+  beliebiger Schreibweise, aktiv) und, deaktiviert, dessen
+  **Stopptemperatur** und **Dauer**;
+- das **aktive Warmwasserprogramm** (`activeDhwTimeProgram`) und dieses
+  Programm selbst (`dhwTimePrograms/<Name>`, ein Abschnitt je Tag). Das
+  Programm wird nur angezeigt: Die Form seiner Sollwerte ist noch nicht
+  bekannt, deshalb lässt es sich hier nicht ändern;
+- die **Anlagenart** (`/system/appliance/type`, deaktiviert); sie ist die
+  Anlagenart einer solchen Anlage, die Wärmeerzeugerarten der EMS-Pfade
+  zählen dafür nicht.
+
+Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
+und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
+ein, solange der Urlaub eingeschaltet ist (`ON`) und das Datum des Gateways
+im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert.
+Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
+Heizkreis wie `hc1`, erster und letzter Tag) setzt ihn in zwei Schritten
+nacheinander: zuerst den Zeitraum, zurückgelesen, und erst wenn er bestätigt
+ist den Schalter `ON`, zurückgelesen. Scheitert der erste Schritt, wird
+nichts weiter gesendet. Scheitert der zweite, bleibt der Zeitraum wie
+geschrieben, und die Aktion meldet, dass der Urlaub nicht eingeschaltet ist.
+Mit `active: false` schaltet die Aktion den Urlaub nur aus. Sie wird
+abgelehnt, solange das Gateway nicht den Bus CAN und beide Werte als
+beschreibbar meldet (erwartet, an keiner echten Anlage getestet).
 
 ### Hybridanlagen: Strategie und Energiepreise
 

@@ -97,6 +97,17 @@ notification. The diagnostics count the history entries under `history` and
 the current notifications below the user's level under
 `below_user_display_level`, on every gateway.
 
+### Summary alarm of an iCom system on a CAN bus
+
+An iCom gateway that reports the bus CAN has no notification list; its
+system reports a summary alarm (`/systemStates/summaryAlarm`). Only the
+exact value `ON` is an active fault: one fault without a code, with the
+summary "Summary alarm of the system: the details are on the controller's
+display". Any other value (also `on` or `OFF`), an empty one or a
+missing reading is no fault, and two readings without the alarm end it.
+There is nothing to acknowledge. No other gateway reads this path (expected,
+untested on a real installation).
+
 ### Display levels on room controllers
 
 *Expected, untested.* A notification carries a display level: 8 is meant for

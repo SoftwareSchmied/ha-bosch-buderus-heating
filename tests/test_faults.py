@@ -1266,10 +1266,10 @@ def test_only_an_exact_on_of_the_summary_alarm_is_one_fault() -> None:
     assert fault.family is FaultFamily.ICOM
     assert fault.source_resources == (_ALARM,)
     assert fault_summary(fault, "de") == (
-        "Sammelalarm der Anlage: die Details zeigt das Display der Wärmepumpe"
+        "Sammelalarm der Anlage: die Details zeigt das Display des Reglers"
     )
     assert fault_summary(fault, None) == (
-        "Summary alarm of the system: the details are shown on the heat pump's display"
+        "Summary alarm of the system: the details are on the controller's display"
     )
     for value in ("on", "On", "OFF", "", " ON", None, 1, True):
         assert parse_fault_resource(_alarm(value), observed_at=NOW).faults == ()
