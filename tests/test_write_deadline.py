@@ -655,6 +655,63 @@ async def test_a_write_never_waits_for_the_whole_cycle(hass):
     assert coordinator.data[TARGET].resource.value == 20.5
 
 
+async def test_a_refresh_asked_for_during_a_cycle_leaves_the_gap_to_writes(hass):
+    """A refresh asked for while a cycle runs (the read soon after a
+    confirmed change) starts only after that cycle: Home Assistant runs the
+    refreshes of a coordinator one after the other. In the gap of a cycle
+    only writes go first, and a write that comes during the second cycle
+    still waits for one batch only, not for the rest of that cycle."""
+    coordinator, entity, cloud, log, entered, release = _polling_write_plant(hass)
+    bulk = coordinator.client.get_resources_bulk.side_effect
+    later: list[asyncio.Task] = []
+
+    async def bulk_with_a_later_write(gateway, paths, **kwargs):
+        if paths[0] == POLLED[0] and len(later) == 0 and release.is_set():
+            # The first batch of the second cycle: another change comes.
+            later.append(
+                asyncio.create_task(entity.async_set_temperature(temperature=21.0))
+            )
+            await _settle()
+        return await bulk(gateway, paths, **kwargs)
+
+    coordinator.client.get_resources_bulk.side_effect = bulk_with_a_later_write
+    locked = coordinator._async_update_data_locked
+
+    async def always_due():
+        # The second refresh reads every reading again, like a cycle due
+        # right after the first one.
+        coordinator._next_update.clear()
+        return await locked()
+
+    coordinator._async_update_data_locked = always_due
+    first = asyncio.create_task(coordinator.async_refresh())
+    await entered.wait()
+    second = asyncio.create_task(coordinator.async_refresh())
+    await _settle()
+    write = asyncio.create_task(entity.async_set_temperature(temperature=20.5))
+    await _settle()
+    release.set()
+    await write
+    await asyncio.gather(first, second)
+    assert len(later) == 1
+    await later[0]
+    assert cloud.puts == [(TARGET, 20.5), (TARGET, 21.0)]
+    batches = [
+        index
+        for index, (kind, paths) in enumerate(log)
+        if kind == "bulk" and paths[0] in POLLED
+    ]
+    # Both cycles read both batches; each change went out right after the
+    # batch on its way, the later one before the last batch of the second
+    # cycle.
+    assert len(batches) == 4
+    puts = [index for index, (kind, _paths) in enumerate(log) if kind == "put"]
+    assert batches[0] < puts[0] < batches[1]
+    assert batches[2] < puts[1] < batches[3]
+    assert coordinator.data[TARGET].resource.value == 21.0
+    assert not coordinator._update_lock.locked()
+
+
 async def test_a_reading_requested_before_a_write_is_not_published_over_it(hass):
     """The write runs before the cycle reads a failed item of a batch again;
     the batch's older reading of the written setting is not shown."""
