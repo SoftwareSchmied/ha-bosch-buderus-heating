@@ -674,6 +674,18 @@ Where the gateway reports a ventilation unit (`/ventilation/{zone}`), since
   (in months), disabled by default and only with the limits the unit reports.
   The integration does not reset the filter: that takes a separate command,
   which is not read or written here.
+- Since 0.9.3 a switch **Summer bypass release** on
+  `/ventilation/{zone}/summerBypass/enable` (the unit's values `yes` and
+  `no`) and a number **Summer bypass duration** on
+  `/ventilation/{zone}/summerBypass/duration` (in the unit the device
+  reports, hours on the known units, in whole steps within the reported
+  limits, for example 1 to 12), both disabled by default and only where the
+  unit lists exactly `yes` and `no` or reports both limits and allows
+  writing. The switch is the manual release of the bypass, not the position
+  of its flap: the flap can stand open while the release reads `no`. The
+  flap position is a reading of the local access (*summer bypass flap*,
+  `summerBypass/flapPower`). Both readings also stay as disabled sensors.
+  Expected, untested on a real installation.
 
 Every change reads the setting from the gateway first, sends exactly one
 request and reads it back; a change is not sent again. Nothing is created
@@ -686,8 +698,8 @@ available as disabled diagnostic sensors. Expected, untested on a real plant.
 
 A ventilation unit on an iCom gateway, or on a system whose bus is ModBus
 (`/system/bus` = `MODBUS`), is read only: its readings and its program are
-shown, but there is no mode selection, no filter run time and no editing of
-the ventilation program, and a call of an action on such a setting is refused
+shown, but there is no mode selection, no filter run time, no summer bypass
+control and no editing of the ventilation program, and a call of an action on such a setting is refused
 before anything is sent (diagnostics name the reason
 `icom_ventilation_read_only`). Ventilation on K30/K40 gateways is unchanged.
 
@@ -1702,6 +1714,19 @@ Integration seit 0.9.2-beta.3 an:
   Einheit meldet. Der Filter wird von der Integration nicht zurückgesetzt:
   Dafür gibt es einen eigenen Befehl, der hier weder gelesen noch
   geschrieben wird.
+- Seit 0.9.3 ein Schalter **Sommer-Bypass-Freigabe** auf
+  `/ventilation/{zone}/summerBypass/enable` (die Werte `yes` und `no` der
+  Einheit) und eine Zahl **Dauer Sommer-Bypass** auf
+  `/ventilation/{zone}/summerBypass/duration` (in der Einheit, die das Gerät
+  meldet, bei den bekannten Geräten Stunden, in ganzen Schritten innerhalb
+  der gemeldeten Grenzen, zum Beispiel 1 bis 12), beide standardmäßig
+  deaktiviert und nur, wenn die Einheit genau `yes` und `no` auflistet bzw.
+  beide Grenzen meldet und das Schreiben erlaubt. Der Schalter ist die
+  manuelle Freigabe des Bypasses, nicht die Stellung seiner Klappe: Die
+  Klappe kann offen stehen, während die Freigabe `no` zeigt. Die
+  Klappenstellung ist ein Messwert des lokalen Zugangs
+  (`summerBypass/flapPower`). Beide Werte bleiben zusätzlich als deaktivierte
+  Sensoren. Erwartet, an keiner echten Anlage getestet.
 
 Jede Änderung liest die Einstellung zuerst vom Gateway, sendet genau eine
 Anfrage und liest sie zurück; eine Änderung wird nicht erneut gesendet. Es
@@ -1717,7 +1742,8 @@ ungetestet.
 Eine Lüftungseinheit an einem iCom-Gateway oder an einer Anlage mit
 ModBus-Bus (`/system/bus` = `MODBUS`) ist nur lesbar: Messwerte und
 Programm werden angezeigt, aber es gibt keine Betriebsartauswahl, keine
-Filterlaufzeit und keine Bearbeitung des Lüftungsprogramms; ein Aktionsaufruf
+Filterlaufzeit, keine Sommer-Bypass-Steuerung und keine Bearbeitung des
+Lüftungsprogramms; ein Aktionsaufruf
 auf eine solche Einstellung wird abgewiesen, bevor etwas gesendet wird (die
 Diagnose nennt den Grund `icom_ventilation_read_only`). Lüftung an
 K30/K40-Gateways bleibt unverändert.

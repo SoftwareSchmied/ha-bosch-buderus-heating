@@ -2520,6 +2520,9 @@
       "filter_maximum_run_time": {
         "name": "Maximale Filterlaufzeit"
       },
+      "ventilation_summer_bypass_duration": {
+        "name": "Dauer Sommer-Bypass"
+      },
       "heating_temperature": {
         "name": "Heiztemperatur"
       },
@@ -3081,6 +3084,9 @@
       },
       "heating_circuit_boost": {
         "name": "Boost"
+      },
+      "ventilation_summer_bypass": {
+        "name": "Sommer-Bypass-Freigabe"
       },
       "zone_child_lock": {
         "name": "Kindersicherung"

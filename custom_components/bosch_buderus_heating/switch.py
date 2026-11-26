@@ -19,6 +19,7 @@ from . import (
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
+    ventilation_controls,
     zone_child_lock,
 )
 from .aircon_entities import track_aircon_switches
@@ -158,6 +159,8 @@ def build_switch_descriptions(
                 key := switch_key(policy)
                 or zone_child_lock.switch_key(policy)
                 or variable_tariff_controls.switch_key(policy)
+                # P22.2: the summer bypass release of a ventilation unit.
+                or ventilation_controls.switch_key(policy)
             )
             is not None
             and assess_control(resource, context).supports_switch

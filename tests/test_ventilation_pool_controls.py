@@ -460,11 +460,12 @@ async def test_pool_switch_needs_exactly_on_and_off(
     assert await added_entities(hass, entry, setup_selects) == []
 
 
-def test_no_summer_bypass_control():
-    # The pool mode of the auxiliary heater is a selection over the values the
-    # gateway advertises since 0.9.2 (``system_controls_extra``).
+def test_no_summer_bypass_control_without_yes_and_no():
+    # P22.2: the summer bypass release is a switch only over exactly "yes"
+    # and "no" (tests/test_ventilation_summer_bypass.py); other values give
+    # no control.
     for path, options in (("/ventilation/zone1/summerBypass/enable", ("on", "off")),):
-        assert assess_control(text(path, options, options[0])).policy is None
+        assert not assess_control(text(path, options, options[0])).eligible
     # A ventilation mode list without any known mode gives no control.
     assert not assess_control(
         text("/ventilation/zone1/operationMode", ("auto", "manual"), "auto")

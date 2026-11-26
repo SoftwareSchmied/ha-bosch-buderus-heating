@@ -562,6 +562,9 @@
       }
     },
     "switch": {
+      "ventilation_summer_bypass": {
+        "default": "mdi:weather-sunny"
+      },
       "wallbox_boost": {
         "default": "mdi:rocket-launch"
       },
