@@ -1,8 +1,0 @@
-{
-  "package": "P16b",
-  "keys": [
-    "config.step.p16_icom_local.data.p16b_local_control",
-    "config.step.p16_icom_local.data_description.p16b_local_control"
-  ],
-  "texts": []
-}

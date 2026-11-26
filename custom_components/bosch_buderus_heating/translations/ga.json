@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Ceangail Home Comfort",
-        "description": "Roghnaigh conas a nascann Home Assistant le do chóras.\n\nSíníonn **rochtain néil** isteach i do chuntas. Cuireann sí rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras ar fáil.\n\nNascann **rochtain áitiúil** leis an ngeata i do líonra baile. Ní dhéanann sí ach léamh: gan rialuithe agus gan socruithe. Nuashonraíonn sí a lán léamh níos minice agus is féidir léi léamh teicniúla nach gcuireann an néal ar fáil a chur leis, mar shampla ciorcad an chuisneáin, caidéil agus comharthaí inmheánacha.\n\nTá léamh ag gach rochtain nach bhfuil ag an rochtain eile. Más féidir an dá cheann, moltar **rochtain néil agus áitiúil**.",
+        "description": "Roghnaigh conas a nascann Home Assistant le do chóras.\n\nSíníonn **rochtain néil** isteach i do chuntas. Cuireann sí rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras ar fáil.\n\nNascann **rochtain áitiúil** leis an ngeata i do líonra baile. Ní dhéanann sí ach léamh: gan rialuithe agus gan socruithe. Nuashonraíonn sí a lán léamh níos minice agus is féidir léi léamh teicniúla nach gcuireann an néal ar fáil a chur leis, mar shampla ciorcad an chuisneáin, caidéil agus comharthaí inmheánacha.\n\nTá léamh ag gach rochtain nach bhfuil ag an rochtain eile. Más féidir an dá cheann, moltar **rochtain néil agus áitiúil**. Is féidir geata iCom a shocrú go háitiúil freisin gan chuntas néil (béite) agus, má chuireann tú ar siúl é, é a rialú trína rochtain áitiúil.",
         "menu_options": {
           "cloud": "Rochtain néil",
           "cloud_local": "Rochtain néil agus áitiúil (molta)",
           "local_only": "Rochtain áitiúil amháin"
+        }
+      },
+      "local_only": {
+        "title": "Rochtain áitiúil amháin",
+        "description": "Cén geata atá i do líonra baile?",
+        "menu_options": {
+          "local_only_k40": "K40 nó MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "Geata iCom (mar shampla KM200, IP inside, MB LAN 2 nó modúl IP, béite)"
         }
       },
       "cloud": {
@@ -20,6 +28,7 @@
       },
       "auth": {
         "title": "Sínigh isteach le SingleKey ID",
+        "description": "Is é SingleKey ID an síniú isteach céanna a úsáideann d'aip Bosch nó Buderus. Úsáid an seoladh ríomhphoist nó an uimhir fóin phóca agus an pasfhocal céanna. Ní theastaíonn cuntas nua uait, agus **ní** chuireann tú do phasfhocal isteach in Home Assistant.\n\nÚsáid Chrome ar ríomhaire: [ní oibríonn síniú isteach le táibléad ná le fón]({phone_help_url}). Taispeánann an [treoir léaráidithe]({guide_url}) gach céim.\n\n1. Coinnigh an dialóg seo oscailte. Oscail [SingleKey ID]({authorization_url}) i gcluaisín nua Chrome agus úsáid an nasc nuaghinte seo i gcónaí.\n   ![Sceitse: oscail nasc na dialóige seo i gcluaisín nua](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Sa chluaisín sin, brúigh `F12` agus oscail **Console** sna huirlisí forbróra.\n3. Oscail socruithe an chonsóil leis an deilbhín fearais, cuir **Preserve log** ar siúl agus glan an réimse **Filter**.\n   ![Sceitse: an deilbhín fearais, Preserve log ar siúl agus scagaire folamh](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Sínigh isteach le cuntas SingleKey ID d'aipe téimh. Má thagann teachtaireacht faoi fhadhbanna líonra ina dhiaidh sin, ní chiallaíonn sí ach nárbh fhéidir le Chrome seoladh na haipe `{redirect_scheme}://` a oscailt. Má fhógraíonn leathanach atreorú agus nach dtarlaíonn aon rud, roghnaigh a nasc nó a chnaipe.\n5. Sa chonsól, aimsigh an teachtaireacht dhearg **Failed to launch** nó **Connecting to**. Deaschliceáil ar an seoladh gorm `{redirect_scheme}://` inti agus roghnaigh **Copy link address**. Mura dtaispeántar an teachtaireacht, sínigh isteach arís le nasc nua ón dialóg seo; uaireanta ní thaispeánann brabhsálaithe eile a leithéid de theachtaireacht, ach taispeánann Chrome í.\n   ![Sceitse: deaschliceáil ar an seoladh gorm agus cóipeáil seoladh an naisc](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Greamaigh an seoladh iomlán thíos agus roghnaigh **OK**. Is féidir leat líne iomlán an chonsóil a ghreamú freisin; tógann Home Assistant an seoladh aisti. D'fhéadfadh poncanna a bheith le feiceáil sa réimse ar mhaithe le slándáil.\n   ![Sceitse: greamaigh an seoladh sa dialóg seo agus deimhnigh](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nÚsáid an seoladh ón iarracht shínithe isteach áirithe seo agus ná cóipeáil an paraiméadar `code` amháin. Tá cód aonuaire gearrshaolach sa seoladh iomlán. Ná roinn é riamh i dtuairisc fadhbanna (issue), i gcomhrá, i ngabháil scáileáin ná i loga.",
         "data": {
           "redirect_url": "An seoladh athsheolta iomlán"
         }
@@ -146,6 +155,24 @@
       "local_retry": {
         "title": "Níorbh fhéidir an tseiceáil áitiúil a chríochnú",
         "description": "Seiceáil an teachtaireacht thíos agus déan iarracht arís nuair a bheidh tú réidh. Ní chruthaítear ná ní athraítear aon chomhartha go huathoibríoch."
+      },
+      "p16_icom_local": {
+        "title": "Geata iCom gan chuntas néil (béite)",
+        "description": "Béite: tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor. Ní léann Home Assistant an geata ach thar do líonra baile; ní úsáidtear aon chuntas néil. Faigheann an córas na gléasanna agus na heintitis chéanna agus a gheobhadh sé le rochtain néil; teastaíonn an néal le haghaidh taifeadtaí, liosta nuashonruithe na dochtearraí agus uaireanta optamaithe na taraife. Ní thairgtear rialuithe ach nuair a chuireann tú an rialú áitiúil ar siúl. Cuir isteach seoladh an gheata, a ID geata agus an dá phasfhocal. Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad.",
+        "data": {
+          "host": "Seoladh",
+          "gateway_id": "ID an gheata",
+          "gateway_password": "Pasfhocal an gheata",
+          "private_password": "Pasfhocal príobháideach",
+          "p16b_local_control": "Rialú tríd an rochtain áitiúil (béite)"
+        },
+        "data_description": {
+          "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin.",
+          "gateway_id": "ID an gheata ón lipéad ar an ngeata (mar shampla mar a thaispeántar faoi Login nó ID). Ní áirítear spásanna ná dashanna.",
+          "gateway_password": "Pasfhocal an gheata ón lipéad ar an ngléas; déantar neamhaird de dhashanna agus de spásanna.",
+          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é.",
+          "p16b_local_control": "As: ní thaispeántar an córas ach amháin. Ar siúl: is féidir a shocruithe a athrú. Seiceáiltear gach athrú i gcoinne léamh úr den gheata, seoltar é uair amháin thar do líonra baile agus ní thuairiscítear go bhfuil sé déanta go dtí go dtaispeánann an geata an luach nua. Ní scríobhtar tréimhsí saoire, cláir ama ná socruithe an gheata féin. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor. Is féidir leat é seo a athrú níos déanaí faoi Scríobh áitiúil (béite) na rochtana."
+        }
       }
     },
     "error": {
@@ -153,6 +180,8 @@
       "auth_restart": "Ní féidir an iarracht shínithe isteach seo a úsáid a thuilleadh. Oscail an nasc nua SingleKey ID a thaispeántar thuas agus sínigh isteach arís.",
       "cannot_connect": "Ní féidir an rochtain néil a bhaint amach. Seiceáil an nasc idirlín, fan nóiméad, agus déan iarracht arís.",
       "invalid_auth": "Dhiúltaigh SingleKey ID don údarú nó chuir sé in éag é. Úsáid an nasc nua SingleKey ID a thaispeántar thuas agus déan an síniú isteach arís.",
+      "invalid_redirect": "Níorbh fhéidir le Home Assistant an seoladh seo a úsáid. Cóipeáil seoladh iomlán na haipe ón teachtaireacht dhearg **Failed to launch** nó **Connecting to** i gconsól Chrome. Caithfidh sé tosú leis an scéim a thaispeántar thuas agus baint leis an iarracht shínithe isteach reatha.",
+      "code_without_address": "Níl anseo ach an cód. Teastaíonn staid na hiarrachta sínithe isteach seo ó Home Assistant freisin, agus is cuid de sheoladh na haipe í. Cóipeáil an seoladh iomlán `{redirect_scheme}://` ón teachtaireacht dhearg **Failed to launch** nó **Connecting to** i gconsól Chrome, nó líne iomlán na teachtaireachta, agus greamaigh anseo é.",
       "singlekey_page": "Is é seo seoladh leathanach SingleKey ID, ní seoladh na haipe. Má deir an leathanach sin go n-atreorófar thú agus nach dtarlaíonn aon rud, roghnaigh a nasc nó a chnaipe. Ansin cóipeáil i gconsól Chrome an seoladh `{redirect_scheme}://` ón teachtaireacht dhearg **Failed to launch**.",
       "gateway_changed": "Athraíodh liosta na ngeataí cé go raibh an dialóg seo oscailte. Dún an dialóg agus oscail Athchumraigh arís.",
       "select_gateway": "Roghnaigh gléas amháin ar a laghad ón liosta sula leanann tú ar aghaidh.",
@@ -198,7 +227,18 @@
       "local_cloud_unavailable": "Níorbh fhéidir eolas córais an néil a léamh. Seiceáil an rochtain néil agus déan an chomparáid féiniúlachta arís.",
       "local_auth_forbidden": "Dhiúltaigh seirbhís shínithe isteach an gheata don iarratas. Seiceáil go bhfuil rochtain áitiúil ceadaithe ar an ngeata, ansin déan iarracht arís.",
       "local_creation_uncertain": "Níl sé soiléir ar chruthaigh an geata comhartha, mar go raibh a fhreagra neamhiomlán. Lean ar aghaidh leis an iarracht atá ar feitheamh; ní chruthaítear comhartha nua go huathoibríoch.",
-      "local_plant_known": "Baineann an geata seo le córas cumraithe cheana. Roghnaigh an córas sin in ionad ceann nua."
+      "local_plant_known": "Baineann an geata seo le córas cumraithe cheana. Roghnaigh an córas sin in ionad ceann nua.",
+      "p16_icom_cannot_connect": "Níor fhreagair an geata. Seiceáil an seoladh agus gur féidir teacht ar an ngeata ar phort 80.",
+      "p16_icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá cás na litreacha tábhachtach. Is é an pasfhocal príobháideach pasfhocal pearsanta an gheata (4 go 16 charachtar), a shocraítear san aip reatha agus an geata á phéireáil nó sa sean-aip ghléis.",
+      "p16_icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua: iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
+      "p16_icom_busy": "Tá an geata gnóthach. Bain triail eile as i gceann cúpla nóiméad.",
+      "p16_icom_invalid_host": "Cuir isteach seoladh IP nó óstainm ó do líonra baile.",
+      "p16_icom_invalid_gateway_password": "Cuir isteach pasfhocal an gheata ó lipéad an ghléis.",
+      "p16_icom_invalid_private_password": "Cuir isteach an pasfhocal príobháideach (4 go 16 charachtar).",
+      "p16_icom_other_id": "Tuairiscíonn an geata ag an seoladh seo ID geata eile seachas an ceann a cuireadh isteach. Seiceáil ID an gheata agus an seoladh. Níor sábháladh aon rud.",
+      "p16_icom_invalid_id": "Cuir isteach ID an gheata ón lipéad ar an ngeata (trí litir nó digit ar a laghad).",
+      "p16_icom_not_found": "Níor fhreagair aon gheata sa líonra baile leis na pasfhocail seo. Seiceáil an dá phasfhocal, nó cuir isteach seoladh an gheata.",
+      "p16_icom_several_found": "D'fhreagair níos mó ná geata amháin leis na pasfhocail seo: {found}. Cuir isteach seoladh an chinn atá uait."
     },
     "abort": {
       "configuration_changed": "Athraíodh na socruithe nasctha cé go raibh an dialóg seo oscailte. Dún í agus déan iarracht arís.",
@@ -232,7 +272,8 @@
       "local_storage_failed": "Níorbh fhéidir an taifead socraithe príobháideach a léamh ná a shábháil. Seiceáil stóras Home Assistant sula leanann tú ar aghaidh.",
       "already_in_progress": "Tá socrú don gheata áitiúil seo ar siúl cheana.",
       "cloud_local_first_other_entry": "Tá an córas seo socraithe cheana trína rochtain áitiúil in iontráil eile den chomhtháthú seo. Cuir an rochtain néil leis san iontráil sin ina áit.",
-      "local_entry_not_updated": "Níorbh fhéidir iontráil atá ann cheana den chomhtháthú seo a nuashonrú go dtí an leagan reatha. Deisigh nó bain an iontráil sin ar dtús; ansin is féidir an geata seo a chur leis."
+      "local_entry_not_updated": "Níorbh fhéidir iontráil atá ann cheana den chomhtháthú seo a nuashonrú go dtí an leagan reatha. Deisigh nó bain an iontráil sin ar dtús; ansin is féidir an geata seo a chur leis.",
+      "p16_icom_already_configured": "Tá an geata seo socraithe in Home Assistant cheana."
     },
     "progress": {
       "local_work": "Ag seiceáil an naisc áitiúil. Fan, le do thoil."
@@ -271,6 +312,9 @@
         "description": "Cruthaigh saoire nó roghnaigh ceann atá ann cheana chun a ainm, a dhátaí agus a shocruithe téimh a athrú, nó chun é a scriosadh. Tá féilire na dtréimhsí saoire ar fáil freisin.",
         "data": {
           "holiday_period": "Saoire"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
@@ -294,6 +338,9 @@
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
           "holiday_fix_temperature": "Teocht sheasmhach",
           "holiday_delete": "Scrios an tréimhse saoire go hiomlán"
+        },
+        "data_description": {
+          "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid."
         }
       },
       "holiday_gateway": {
@@ -316,6 +363,9 @@
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
           "holiday_fix_temperature": "Teocht sheasmhach"
+        },
+        "data_description": {
+          "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid."
         }
       },
       "legacy_holiday": {
@@ -365,13 +415,16 @@
       },
       "rrc_schedule": {
         "title": "Féach ar an sceideal téimh",
+        "description": "**{program}**\n\n**Luan:** {mo}\n\n**Máirt:** {tu}\n\n**Céadaoin:** {we}\n\n**Déardaoin:** {th}\n\n**Aoine:** {fr}\n\n**Satharn:** {sa}\n\n**Domhnach:** {su}\n\nRoghnaigh lá den tseachtain agus cad atá le déanamh: a phointí lasctha a chur in eagar nó iad a chóipeáil chuig laethanta eile. Athdhéantar na hamanna gach seachtain in am áitiúil an chórais téimh. Ciallaíonn ∅ nach bhfuil aon phointe lasctha stóráilte don lá sin. Bíonn tionchar ag athruithe ar gach crios a úsáideann an sceideal seo.\n\n{note}",
         "data": {
           "day": "Lá den tseachtain",
-          "week_view": "Amharc seachtainiúil"
+          "week_view": "Amharc seachtainiúil",
+          "action": "Gníomh"
         }
       },
       "rrc_readonly": {
         "title": "Féach ar an sceideal téimh",
+        "description": "**{program}**\n\n**Luan:** {mo}\n\n**Máirt:** {tu}\n\n**Céadaoin:** {we}\n\n**Déardaoin:** {th}\n\n**Aoine:** {fr}\n\n**Satharn:** {sa}\n\n**Domhnach:** {su}\n\nNí féidir an sceideal seo a fheiceáil ach anseo. Ní thuairiscíonn an rialaitheoir go bhfuil sé inathraithe, nó tá socruithe ann nach dtacaítear leo. Ciallaíonn ∅ nach bhfuil aon phointe lasctha stóráilte. Is féidir leat athruithe a dhéanamh in aip an mhonaróra.",
         "data": {
           "week_view": "Amharc seachtainiúil"
         }
@@ -386,13 +439,33 @@
         }
       },
       "rrc_confirm": {
-        "title": "Sábháil an pointe lasctha"
+        "title": "Sábháil an pointe lasctha",
+        "description": "**{program}**\n\n**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an t-athrú uair amháin agus léitear arís é ina dhiaidh sin. Bíonn feidhm aige ar gach crios sannta.\n\n{note}"
       },
       "rrc_day": {
         "title": "Roghnaigh pointe lasctha",
+        "description": "**{program}**\n\n{points}\n\nRoghnaigh pointe lasctha chun é a athrú nó a scriosadh, cuir ceann leis (+), nó scrios roinnt acu in éineacht (-). Is é {per_day} an líon uasta pointí lasctha in aghaidh an lae (teorainn sheasta, ní thuairiscíonn an rialaitheoir í). Is féidir lá a fhágáil gan phointí lasctha freisin.",
         "data": {
           "point": "Pointe lasctha"
         }
+      },
+      "rrc_delete": {
+        "title": "Scrios pointí lasctha",
+        "description": "**{program}**\n\n{points}\n\nRoghnaigh na pointí lasctha atá le scriosadh; is féidir iad uile a scriosadh. Taispeántar an lá roimh agus i ndiaidh an athraithe sa chéad chéim eile; ní sheoltar aon rud roimhe sin.",
+        "data": {
+          "points": "Pointí lasctha"
+        }
+      },
+      "rrc_copy": {
+        "title": "Cóipeáil lá",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nRoghnaigh na laethanta a gheobhaidh pointí lasctha {day}; cuirtear iad seo in ionad a bpointí lasctha féin. Taispeántar na laethanta athraithe roimh agus i ndiaidh an athraithe sa chéad chéim eile; ní sheoltar aon rud roimhe sin.",
+        "data": {
+          "days": "Laethanta"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Sábháil na laethanta cóipeáilte",
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Bíonn feidhm aici ar gach crios sannta.\n\n{note}"
       },
       "switch_programs": {
         "title": "Roghnaigh sceideal",
@@ -428,6 +501,22 @@
           "week_view": "Amharc seachtainiúil"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Athraigh an sceideal",
+        "description": "**{program}**\n\n{week}\n\n{per_day} pointe lasctha ar a mhéad in aghaidh an lae agus {total} in aghaidh na seachtaine, amanna i gcéimeanna {raster} nóiméad. Bíonn feidhm ag gach pointe lasctha go dtí an chéad cheann eile; athdhéantar na hamanna gach seachtain in am áitiúil an chórais téimh. Tá athruithe nach bhfuil sábháilte fós ar na laethanta atá marcáilte le *. Ní sheoltar aon rud roimh an gcéim dheireanach.\n\nNí bhíonn feidhm ag sceideal an uisce te ach amháin fad is atá mód oibríochta an uisce te socraithe ar Uathoibríoch.\n\nNí hé an sceideal seo an ceann gníomhach don chiorcad uisce te. Tiocfaidh athruithe i bhfeidhm a luaithe a roghnófar é.",
+        "data": {
+          "action": "An chéad chéim eile",
+          "day": "Lá den tseachtain",
+          "week_view": "Amharc seachtainiúil"
+        }
+      },
+      "switch_program_week_read_only": {
+        "title": "Féach ar an sceideal",
+        "description": "**{program}**\n\n{week}\n\nNí thaispeántar an sceideal seo ach anseo, ní athraítear é: {reason}. Lean ar aghaidh chun filleadh ar an liosta.",
+        "data": {
+          "week_view": "Amharc seachtainiúil"
+        }
+      },
       "switch_program_day": {
         "title": "Roghnaigh pointe lasctha",
         "description": "**{program}**\n\n**{day}:** {points}\n\nRoghnaigh pointe lasctha chun é a athrú nó a scriosadh, cuir ceann nua leis, nó fill ar an tseachtain.",
@@ -454,6 +543,24 @@
       "switch_program_confirm": {
         "title": "Sábháil an sceideal",
         "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais."
+      },
+      "switch_program_confirm_notes": {
+        "title": "Sábháil an sceideal",
+        "description": "**{program}**\n\n**Roimhe:**\n\n{before}\n\n**Ina dhiaidh:**\n\n{after}\n\n**Agus á shábháil:**\n\n{notes}\n\nSeoltar an tseachtain ar fad uair amháin agus léitear arís í ina dhiaidh sin. Breac síos na pointí lasctha roimhe seo ar eagla gur mhaith leat iad a chur ar ais."
+      },
+      "switch_program_mode": {
+        "title": "Athraigh cineál an chláir",
+        "description": "**{circuit}**\n\nCineál reatha an chláir: {current}. Roghnaigh cineál nua an chláir don chiorcad téimh seo. Míníonn an chéad chéim eile cad is brí leis an athrú sula seoltar aon rud.",
+        "data": {
+          "target": "Cineál nua an chláir"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Deimhnigh cineál an chláir",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nLéann an córas téimh ansin gach pointe lasctha de chláir A agus B leis an gcineál nua; ní thiontaítear na pointí lasctha. Go dtí go socraíonn tú na cláir as an nua, féadfaidh an ciorcad téamh de réir pointí lasctha a léitear ar an mbealach nua seo. Ní sheoltar ach cineál an chláir, uair amháin, agus léitear arís é ina dhiaidh sin; ansin taispeántar clár A mar a thuairiscíonn an córas téimh é. Tá súil leis go n-oibreoidh an t-athrú seo, ach níor tástáladh é ar shuiteáil fhíor.",
+        "data": {
+          "confirm": "Tuigim go léitear na pointí lasctha leis an gcineál nua"
+        }
       },
       "controls": {
         "title": "Roghnaigh trealamh",
@@ -512,11 +619,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Tástáil naisc",
-        "description": "Theip ar an síniú isteach: ní oireann na pasfhocail don gheata. Seiceáil iad trí “Athraigh sonraí rochtana iCom”. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó má athshocraíodh é, socraigh arís é sa sean-aip ghléis agus an fón ar an Wi-Fi céanna leis an ngeata, agus cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghaireas téimh an pasfhocal seo."
+        "description": "Theip ar an síniú isteach: ní oireann na pasfhocail don gheata. Seiceáil iad trí “Athraigh sonraí rochtana iCom”. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghaireas téimh an pasfhocal seo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Tástáil naisc",
-        "description": "Theip ar an síniú isteach: níl aon phasfhocal príobháideach stóráilte ar an ngeata a thuilleadh, mar shampla tar éis athshocrú. Socraigh é uair amháin sa sean-aip ghléis agus an fón ar an Wi-Fi céanna leis an ngeata, ansin cuir an ceann céanna isteach trí “Athraigh sonraí rochtana iCom”."
+        "description": "Theip ar an síniú isteach: níl aon phasfhocal príobháideach stóráilte ar an ngeata a thuilleadh, mar shampla tar éis athshocrú. Socraigh ceann nua. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach trí “Athraigh sonraí rochtana iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Tástáil naisc",
@@ -571,6 +678,7 @@
           "local_polling": "Minicíocht fiosraithe áitiúil agus stádas",
           "local_values": "Úsáid luachanna áitiúla d'aonáin atá ann cheana",
           "icom_setup": "Athraigh sonraí rochtana iCom",
+          "p16_icom_write": "Scríobh áitiúil (béite)",
           "back": "← Siar"
         }
       },
@@ -626,6 +734,7 @@
       },
       "cloud_auth": {
         "title": "Sínigh isteach le SingleKey ID",
+        "description": "Is é SingleKey ID an síniú isteach céanna a úsáideann d'aip Bosch nó Buderus. Úsáid an seoladh ríomhphoist nó an uimhir fóin phóca agus an pasfhocal céanna. Ní theastaíonn cuntas nua uait, agus **ní** chuireann tú do phasfhocal isteach in Home Assistant.\n\nÚsáid Chrome ar ríomhaire: [ní oibríonn síniú isteach le táibléad ná le fón]({phone_help_url}). Taispeánann an [treoir léaráidithe]({guide_url}) gach céim.\n\n1. Coinnigh an dialóg seo oscailte. Oscail [SingleKey ID]({authorization_url}) i gcluaisín nua Chrome agus úsáid an nasc nuaghinte seo i gcónaí.\n   ![Sceitse: oscail nasc na dialóige seo i gcluaisín nua](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Sa chluaisín sin, brúigh `F12` agus oscail **Console** sna huirlisí forbróra.\n3. Oscail socruithe an chonsóil leis an deilbhín fearais, cuir **Preserve log** ar siúl agus glan an réimse **Filter**.\n   ![Sceitse: an deilbhín fearais, Preserve log ar siúl agus scagaire folamh](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Sínigh isteach le cuntas SingleKey ID d'aipe téimh. Má thagann teachtaireacht faoi fhadhbanna líonra ina dhiaidh sin, ní chiallaíonn sí ach nárbh fhéidir le Chrome seoladh na haipe `{redirect_scheme}://` a oscailt. Má fhógraíonn leathanach atreorú agus nach dtarlaíonn aon rud, roghnaigh a nasc nó a chnaipe.\n5. Sa chonsól, aimsigh an teachtaireacht dhearg **Failed to launch** nó **Connecting to**. Deaschliceáil ar an seoladh gorm `{redirect_scheme}://` inti agus roghnaigh **Copy link address**. Mura dtaispeántar an teachtaireacht, sínigh isteach arís le nasc nua ón dialóg seo; uaireanta ní thaispeánann brabhsálaithe eile a leithéid de theachtaireacht, ach taispeánann Chrome í.\n   ![Sceitse: deaschliceáil ar an seoladh gorm agus cóipeáil seoladh an naisc](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Greamaigh an seoladh iomlán thíos agus roghnaigh **OK**. Is féidir leat líne iomlán an chonsóil a ghreamú freisin; tógann Home Assistant an seoladh aisti. D'fhéadfadh poncanna a bheith le feiceáil sa réimse ar mhaithe le slándáil.\n   ![Sceitse: greamaigh an seoladh sa dialóg seo agus deimhnigh](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nÚsáid an seoladh ón iarracht shínithe isteach áirithe seo agus ná cóipeáil an paraiméadar `code` amháin. Tá cód aonuaire gearrshaolach sa seoladh iomlán. Ná roinn é riamh i dtuairisc fadhbanna (issue), i gcomhrá, i ngabháil scáileáin ná i loga.",
         "data": {
           "redirect_url": "An seoladh athsheolta iomlán"
         }
@@ -740,6 +849,16 @@
         "description": "Acmhainní deimhnithe: {known}, ar fáil anois: {available}. Is é an t-eatramh an sprioc do luachanna beo; léitear luachanna níos moille níos annaimhe. Déanann an doiciméadú cur síos ar na heatraimh bheachta.",
         "data": {
           "interval": "Eatramh sprice do luachanna beo"
+        }
+      },
+      "p16_icom_write": {
+        "title": "Scríobh áitiúil (béite)",
+        "description": "Béite: tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor. Nuair atá sé ar siúl, seiceáiltear athrú i gcoinne léamh úr den gheata, seoltar é uair amháin thar do líonra baile agus ní thuairiscítear go bhfuil sé déanta go dtí go dtaispeánann an geata an luach nua. Ní scríobhtar tréimhsí saoire, cláir ama ná socruithe an gheata féin (pasfhocail, dochtearraí, líonra, clog) riamh ar an mbealach seo; le rochtain néil, téann tréimhsí saoire agus cláir ama tríd an néal i gcónaí. I gcás córais gan rochtain néil, scríobhann an dá rogha seachas As go háitiúil agus cuireann siad rialuithe an chórais leis. Tá an geata mall agus d'fhéadfadh sé crochadh tar éis go leor iarratas; cuir as arís é má stopann sé ag freagairt.",
+        "data": {
+          "mode": "Scríobh tríd an rochtain áitiúil"
+        },
+        "data_description": {
+          "mode": "As: téann gach athrú tríd an néal. Ach amháin nuair nach féidir an néal a úsáid: glacann an rochtain áitiúil seilbh fad atá an néal ar sos, nuair a theastaíonn síniú isteach nua uaidh nó nuair nach bhfreagraíonn sé. Áitiúil i gcónaí: téann gach athrú tríd an rochtain áitiúil, fiú nuair atá an néal ag obair. Ní théann athrú riamh an dá bhealach."
         }
       },
       "local_values": {
@@ -907,6 +1026,18 @@
         "title": "Toradh",
         "description": "Sábháladh an pointe aistrithe agus deimhníodh é trína léamh ar ais."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Toradh",
+        "description": "Athshocraíodh sceideal an uisce te {program} go clár réamhshocraithe an rialaitheora; léadh an sceideal nua arís."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Toradh",
+        "description": "Níl sceideal an uisce te {program} athraithe tar éis an athshocraithe; is dócha gurbh é an clár réamhshocraithe é cheana féin."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Toradh",
+        "description": "Sábháladh an sceideal {program} agus deimhníodh é trína léamh arís."
+      },
       "result_switch_program_saved": {
         "title": "Toradh",
         "description": "Sábháladh an sceideal {program} agus deimhníodh é trína léamh arís.\n\nPointí lasctha roimhe seo na laethanta a athraíodh:\n\n{before}"
@@ -950,6 +1081,13 @@
           "action": "An chéad chéim eile",
           "day": "Lá na seachtaine",
           "week_view": "Amharc seachtainiúil"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Athshocraigh sceideal an uisce te",
+        "description": "**{program}**\n\nCuirtear clár réamhshocraithe an rialaitheora seomra in ionad sceideal an uisce te; is é an rialaitheoir a chinneann cad atá ann. Caitear amach athruithe nach bhfuil sábháilte fós. Seoltar an t-iarratas uair amháin, ansin léitear an sceideal arís.",
+        "data": {
+          "confirm": "Cuir an clár réamhshocraithe in ionad an sceidil"
         }
       },
       "switch_program_point_value": {
@@ -1026,7 +1164,7 @@
       },
       "icom_access": {
         "title": "Rochtain áitiúil ar gheata iCom",
-        "description": "Léann sé luachanna geata iCom (mar shampla KM200, IP inside, MB LAN 2 nó modúl IP) ó do líonra baile. Fanann scríobh tríd an scamall. Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor.",
+        "description": "Léann sé luachanna geata iCom (mar shampla KM200, IP inside, MB LAN 2 nó modúl IP) ó do líonra baile. Fanann scríobh tríd an scamall mura gcuireann tú scríobh áitiúil (béite) ar siúl i roghchlár na rochtana seo. Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor.",
         "data": {
           "host": "Seoladh IP nó óstainm",
           "gateway_password": "Pasfhocal an gheata (lipéad an ghléis)",
@@ -1034,16 +1172,83 @@
         },
         "data_description": {
           "gateway_password": "An pasfhocal ar lipéad an ghléis; déantar neamhaird de dhashanna agus de spásanna.",
-          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é."
+          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é.",
+          "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin."
         }
       },
       "result_icom_connected": {
         "title": "Toradh",
         "description": "Sábháladh an rochtain áitiúil. Léann sí go réidh, thart ar gach dhá nóiméad. Chun a luachanna a thaispeáint sna heintitis atá ann cheana, cuir luachanna áitiúla an chórais seo ar siúl faoin nasc. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor."
+      },
+      "rrc_special_days": {
+        "title": "Laethanta speisialta",
+        "description": "Roghnaigh lá speisialta de chuid an rialaitheora seomra chun é a athrú, nó cruthaigh ceann nua. Is éard is lá speisialta ann ná tréimhse as baile nó lá a ritheann cosúil le lá eile den tseachtain (mar shampla lá saoire a ritheann cosúil leis an Domhnach). Chun ceann a scriosadh, úsáid féilire an rialaitheora seomra.",
+        "data": {
+          "event": "Lá speisialta"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Lá speisialta",
+        "description": "Roghnaigh conas a ritheann an lá, ainm de 32 beart ar a mhéad (níos lú carachtar má bhíonn umlaut nó emoji ann) agus an chéad lá agus an lá deireanach. Ní cheadaítear do laethanta speisialta forluí, fiú ar a gcéad lá nó ar a lá deireanach, agus ní cheadaítear an lá deireanach a bheith san am atá caite.",
+        "data": {
+          "type": "Ritheann sé cosúil le",
+          "name": "Ainm",
+          "start": "An chéad lá",
+          "end": "An lá deireanach"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Sábháil an lá speisialta",
+        "description": "**Roimhe:** {before}\n\n**Ina dhiaidh:** {after}\n\nSeoltar an lá speisialta uair amháin agus léitear arís é ina dhiaidh sin ó liostaí imeachtaí an rialaitheora seomra."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Toradh",
+        "description": "Sábháladh an lá speisialta agus deimhníodh é trína léamh arís."
+      },
+      "rrc_program_new": {
+        "title": "Sceideal téimh nua",
+        "description": "Cuir isteach ainm don sceideal téimh nua. Giorraítear ainm atá níos faide ná 32 beart mar a dhéantar san aip, ach ní riamh i lár carachtair (níos lú carachtar má bhíonn umlaut nó emoji ann); taispeántar an t-ainm stóráilte ina dhiaidh sin. Cruthaítear an sceideal uair amháin agus deimhnítear é trí liosta na sceideal a léamh.",
+        "data": {
+          "name": "Ainm"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Athainmnigh an sceideal téimh",
+        "description": "**{program}**\n\nCuir isteach an t-ainm nua. Giorraítear ainm atá níos faide ná 32 beart mar a dhéantar san aip, ach ní riamh i lár carachtair. Seoltar an t-ainm uair amháin agus léitear arís é.",
+        "data": {
+          "name": "Ainm"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Cóipeáil an sceideal téimh",
+        "description": "**{program}**\n\nCruthaítear sceideal téimh nua le pointí lasctha an sceidil seo. Cuir isteach a ainm; giorraítear ainm atá níos faide ná 32 beart mar a dhéantar san aip. Murar féidir na pointí lasctha a chóipeáil, fanann an sceideal nua folamh; ní scriostar aon rud agus ní sheoltar aon rud arís.",
+        "data": {
+          "name": "Ainm"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Scrios an sceideal téimh",
+        "description": "**{program}**\n\nCriosanna a úsáideann an sceideal seo: {zones}\n\nScriostar an sceideal ar an rialaitheoir seomra. Ní athraítear sannadh na gcriosanna seo; ní dheimhnítear cad a dhéanann an rialaitheoir leo ina dhiaidh sin. Seoltar an t-iarratas uair amháin agus léitear liosta na sceideal arís.",
+        "data": {
+          "confirm": "Scrios an sceideal seo"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Toradh",
+        "description": "Cruthaíodh an sceideal téimh {name} agus deimhníodh é trí liosta na sceideal a léamh. Cuardófar an córas ina dhiaidh seo, ionas gur féidir é a chur in eagar agus a roghnú."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Toradh",
+        "description": "Is é {name} ainm an sceidil téimh anois; deimhníodh an t-ainm trína léamh arís."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Toradh",
+        "description": "Scriosadh an sceideal téimh {program}; ní thaispeánann liosta na sceideal é a thuilleadh."
       }
     },
     "error": {
       "holiday_changed": "Athraíodh an tsaoire roghnaithe cé go raibh an dialóg seo oscailte. Dún an dialóg agus déan iarracht arís.",
+      "holiday_limit_reached": "Stórálann an córas téimh suas le {holiday_limit} saoire, agus níl aon cheann acu saor. Scrios saoire ar dtús.",
       "invalid_holiday_details": "Seiceáil an t-ainm, na dátaí agus na hamanna a chuir tú isteach.",
       "delete_failed": "Níorbh fhéidir an tsaoire a scriosadh. Seiceáil an nasc agus oscail an tsaoire arís sula ndéanann tú iarracht í a scriosadh.",
       "delete_not_confirmed": "Níorbh fhéidir an scriosadh a dheimhniú. Seiceáil an bhfuil an tsaoire ann fós sula ndéanann tú iarracht arís.",
@@ -1078,6 +1283,10 @@
       "switch_program_unused": "Ní úsáideann an córas téimh an sceideal seo faoi láthair. Níor seoladh aon rud.",
       "switch_program_paused": "Tá scríobh chuig an gcóras téimh ar sos ar feadh cúpla nóiméad tar éis léamha teipthe arís agus arís eile. Níor seoladh aon rud. Déan iarracht arís níos déanaí.",
       "switch_program_mode": "Ní clár leibhéal é an sceideal a thuilleadh, nó níorbh fhéidir a chineál cláir a léamh. Níor seoladh aon rud. Oscail an sceideal arís.",
+      "switch_program_mode_changed": "Athraíodh cineál cláir an chiorcaid téimh idir an dá linn. Níor seoladh aon rud. Oscail an sceideal arís.",
+      "switch_program_mode_not_confirmed": "Seoladh cineál an chláir ach níorbh fhéidir é a dheimhniú trína léamh arís. D'fhéadfadh sé a bheith curtha i bhfeidhm fós; ní sheoltar arís é.",
+      "switch_program_mode_confirm_required": "Deimhnigh go léitear na pointí lasctha leis an gcineál nua chun leanúint ar aghaidh.",
+      "switch_program_reset_confirm_required": "Cuir an lasc ar siúl chun an t-athshocrú a dheimhniú. Níor seoladh aon rud.",
       "switch_program_failed": "Níorbh fhéidir an sceideal a athrú. Seiceáil an nasc agus oscail an sceideal arís.",
       "controls_invalid": "Tá ionchur neamhbhailí nó athraíodh na luachanna a thaispeántar. Seiceáil d'ionchuir nó athlódáil na luachanna. Níor scríobhadh aon rud.",
       "controls_changed": "Athraíodh socrú nó níl sé ar fáil a thuilleadh. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Athlódáil na luachanna sula ndéanann tú iarracht arís.",
@@ -1091,6 +1300,7 @@
       "controls_curve_order": "Ní mór don chuar téimh agus do theorainneacha an tsreafa fanacht in ord: an bunphointe agus an íosteocht sreafa nach mó ná an críochphointe ná an uasteocht sreafa. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_weather_control_off": "Ní oibríonn an socrú seo den chiorcad téimh ach le rialú de réir teochta lasmuigh, agus tá rialú eile in úsáid ag an gciorcad faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_extra_dhw_duration_zero": "Teastaíonn fad níos mó ná 0 nóiméad ón uisce te breise. Socraigh an fad ar dtús. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "extra_hot_water_full_hours": "Socraíonn an córas seo fad an uisce te bhreise in uaireanta iomlána. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_rejected": "Ní ghlacann an trealamh leis an luach seo faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Seiceáil an luach nó athlódáil na luachanna.",
       "cloud_already_connected": "Tá nasc néil cumraithe cheana. Úsáid a shocruithe nasctha chun tuilleadh gléasanna a roghnú nó chun síniú isteach arís. Ní thacaítear go fóill le dara síniú isteach néil comhthreomhar.",
       "cloud_setup_in_progress": "Tá socrú néil eile oscailte cheana. Críochnaigh nó dún an dialóg sin ar dtús.",
@@ -1101,6 +1311,8 @@
       "cloud_rate_limited": "D'iarr an néal sos. Fan sula ndéanann tú iarracht arís.",
       "invalid_auth": "Dhiúltaigh SingleKey ID don údarú nó chuir sé in éag é. Úsáid an nasc nua SingleKey ID a thaispeántar thuas agus déan an síniú isteach arís.",
       "reauth_targets_missing": "Ní bhfuair an síniú isteach seo aon cheann de na córais ná de na gléasanna atá casta air. Coinnítear na dintiúir roimhe seo. Seiceáil gur shínigh tú isteach leis an gcuntas céanna agus a bhí roimhe. Má baineadh na córais den chuntas, oscail Cumraigh → Naisc → an rochtain néil: cas air córas atá fós sa chuntas faoi **Úsáid do chórais agus do ghléasanna**, nó cas as iad siúd a baineadh agus bain iad le **Déan dearmad ar chórais dhíroghnaithe**. Mura bhfuil aon cheann fágtha, bain an rochtain néil agus ceangail arís í.",
+      "invalid_redirect": "Níorbh fhéidir le Home Assistant an seoladh seo a úsáid. Cóipeáil seoladh iomlán na haipe ón teachtaireacht dhearg **Failed to launch** nó **Connecting to** i gconsól Chrome. Caithfidh sé tosú leis an scéim a thaispeántar thuas agus baint leis an iarracht shínithe isteach reatha.",
+      "code_without_address": "Níl anseo ach an cód. Teastaíonn staid na hiarrachta sínithe isteach seo ó Home Assistant freisin, agus is cuid de sheoladh na haipe í. Cóipeáil an seoladh iomlán `{redirect_scheme}://` ón teachtaireacht dhearg **Failed to launch** nó **Connecting to** i gconsól Chrome, nó líne iomlán na teachtaireachta, agus greamaigh anseo é.",
       "singlekey_page": "Is é seo seoladh leathanach SingleKey ID, ní seoladh na haipe. Má deir an leathanach sin go n-atreorófar thú agus nach dtarlaíonn aon rud, roghnaigh a nasc nó a chnaipe. Ansin cóipeáil i gconsól Chrome an seoladh `{redirect_scheme}://` ón teachtaireacht dhearg **Failed to launch**.",
       "cannot_connect": "Ní féidir an rochtain néil a bhaint amach. Seiceáil an nasc idirlín, fan nóiméad, agus déan iarracht arís.",
       "select_gateway": "Roghnaigh gléas amháin ar a laghad ón liosta sula leanann tú ar aghaidh.",
@@ -1162,17 +1374,33 @@
       "switch_program_day_emptied": "Coinníonn lá a bhfuil pointí lasctha aige ceann amháin ar a laghad; ní fios cad is brí le lá folamh don rialaitheoir.",
       "rrc_point_limit": "Tá an líon is mó pointí lasctha a cheadaítear ag an lá seo cheana ({per_day}).",
       "rrc_point_duplicate": "Tá pointe lasctha ag an lá seo cheana ag an am seo.",
+      "rrc_points_required": "Roghnaigh pointe lasctha amháin ar a laghad.",
       "wallbox_name_invalid": "Féadfaidh suas le 64 carachtar inphriontáilte a bheith san ainm.",
       "switch_program_aircon_setting": "Roghnaigh modh a thairgeann an t-aerchóiritheoir agus, dó sin, teocht laistigh dá raon agus dá chéimeanna agus ceann dá luasanna lucht aeraithe.",
       "icom_cannot_connect": "Níor fhreagair an geata. Seiceáil an seoladh agus an féidir teacht ar an ngeata ar chalafort 80.",
-      "icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá difríocht idir cás uachtair agus íochtair. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó má athshocraíodh é, socraigh arís é sa sean-aip ghléis agus an fón ar an Wi-Fi céanna leis an ngeata, agus cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghaireas téimh an pasfhocal seo.",
-      "icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh é uair amháin sa sean-aip ghléis agus an fón ar an Wi-Fi céanna leis an ngeata, ansin bain triail eile as anseo leis an bpasfhocal céanna.",
+      "icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá difríocht idir cás uachtair agus íochtair. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghaireas téimh an pasfhocal seo.",
+      "icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
       "icom_busy": "Tá an geata gnóthach. Bain triail eile as i gceann cúpla nóiméad.",
+      "p16_icom_not_found": "Níor fhreagair aon gheata sa líonra baile leis na pasfhocail seo. Seiceáil an dá phasfhocal, nó cuir isteach seoladh an gheata.",
+      "p16_icom_several_found": "D'fhreagair níos mó ná geata amháin leis na pasfhocail seo: {found}. Cuir isteach seoladh an chinn atá uait.",
       "icom_other_gateway": "Ní hé seo geata an chórais roghnaithe. Seiceáil an seoladh.",
       "invalid_icom_identity": "Aithníodh an geata, ach níorbh fhéidir an t-aitheantas a thuairiscíonn sé a shábháil i bhfoirm inúsáidte. Níor athraíodh aon rud. Bain triail eile as; má fhanann an teachtaireacht, tuairiscigh an fhadhb le do thoil.",
       "icom_invalid_host": "Cuir isteach seoladh IP nó óstainm de do líonra baile.",
       "invalid_gateway_password": "Cuir isteach pasfhocal an gheata ó lipéad an ghléis.",
-      "invalid_private_password": "Cuir isteach an pasfhocal príobháideach ó aip an ghléis."
+      "invalid_private_password": "Cuir isteach an pasfhocal príobháideach ó aip an ghléis.",
+      "controls_tbso_active": "Tá taraif SmartGrid (TBSO) gníomhach. Cuir as í faoi SmartGrid san aip EasyRemote nó IVT Anywhere. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "rrc_event_invalid_name": "Cuir isteach ainm de 1 go 32 beart de théacs inphriontáilte (níos lú carachtar má bhíonn umlaut nó emoji ann).",
+      "rrc_event_invalid_dates": "Teastaíonn laethanta iomlána ó 2016 go 2099 ón imeacht: tús ar an lá deiridh nó roimhe, agus deireadh nach bhfuil san am atá caite.",
+      "rrc_event_overlap": "Tá lá i gcoiteann ag an imeacht le himeacht eile de chuid an rialaitheora seomra. Ní cheadaítear d'imeachtaí forluí, fiú ar a gcéad lá nó ar a lá deireanach.",
+      "rrc_event_rejected": "Dhiúltaigh an rialaitheoir seomra don imeacht, mar shampla toisc go bhfuil a fhéilire lán. Níor athraíodh aon rud.",
+      "rrc_event_pending": "Níl athrú níos luaithe ar na himeachtaí deimhnithe fós. Níor seoladh aon rud; fan go dtaispeánfar san fhéilire é nó bain triail eile as i gceann deich nóiméad.",
+      "rrc_event_lists_unreadable": "Ní féidir gach liosta imeachtaí den rialaitheoir seomra a léamh faoi láthair, mar sin ní féidir na himeachtaí a sheiceáil go hiomlán. Níor seoladh aon rud; bain triail eile as níos déanaí.",
+      "rrc_event_type_invalid": "Roghnaigh ceann de na cineálacha a thairgtear.",
+      "rrc_program_limit": "Tá 24 sceideal téimh ag an rialaitheoir seomra cheana, an líon is mó a chruthaíonn an aip.",
+      "rrc_program_name_invalid": "Cuir isteach ainm de théacs inphriontáilte.",
+      "rrc_program_copy_partial": "Cruthaíodh an sceideal téimh nua, ach níor cóipeáladh a phointí lasctha nó níor deimhníodh iad. Ní scriostar é agus ní sheoltar arís é; seiceáil é i liosta na sceideal.",
+      "rrc_program_pending": "Níl sceideal téimh nua níos luaithe deimhnithe fós. Níor seoladh aon rud; fan go dtaispeánfar sa liosta é nó bain triail eile as i gceann deich nóiméad.",
+      "rrc_program_delete_confirm_required": "Cuir an lasc ar siúl chun an scriosadh a dheimhniú. Níor seoladh aon rud."
     },
     "abort": {
       "no_notification_gateways": "Níl aon chóras téimh cumraithe.",
@@ -1380,6 +1608,27 @@
         }
       }
     },
+    "p16_icom_address_moved": {
+      "title": "Geata iCom aimsithe ag seoladh nua",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Úsáid seoladh nua an gheata",
+            "description": "Ní féidir leis an rochtain áitiúil teacht ar a geata iCom. Tá geata a ndéantar a fhreagraí a dhíchriptiú leis na pasfhocail stóráilte ag freagairt anois ag {address}.\n\nDeimhnigh thíos chun an seoladh nua a shábháil; seiceáiltear an geata ansin uair amháin eile ar dtús. Ní athraítear na pasfhocail. Chun é seo a sheachaint amach anseo, cuir seoladh an gheata in áirithe sa ródaire (áirithint DHCP).\n\nMura dteastaíonn uait an seoladh a úsáid, dún an dialóg nó roghnaigh **Déan neamhaird de**.",
+            "data": {
+              "confirm": "Úsáid an seoladh nua"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Deimhnigh chun leanúint ar aghaidh, le do thoil."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Níl an fógra seo reatha a thuilleadh, mar shampla tar éis atosú. Níor athraíodh aon rud.",
+          "p16_icom_address_not_proved": "Níorbh fhéidir an geata ag an seoladh nua a dheimhniú arís. Níor athraíodh aon rud."
+        }
+      }
+    },
     "recordings_statistics_left": {
       "title": "Fanann na taifeadtaí iompórtáilte sna staitisticí",
       "fix_flow": {
@@ -1466,7 +1715,24 @@
       }
     },
     "gateway_precondition": {
-      "title": "Ní thugann an scamall sonraí an gheata seo"
+      "title": "Ní thugann an scamall sonraí an gheata seo",
+      "description": "Freagraíonn an néal iarratais sonraí an gheata seo le “precondition required” (HTTP 428), mar sin ní thagann aon léamh. Cúiseanna féideartha: níl péireáil néil an gheata críochnaithe, níor deimhníodh téarmaí úsáide san aip fós, nó athshocraíodh rialaitheoir seomra go dtí socruithe na monarchan nó athraíodh a phasfhocal. Oscail an geata in {app}, deimhnigh aon téarmaí atá ar feitheamh, socraigh nó deimhnigh a phasfhocal pearsanta agus, má thairgeann an aip é, bain an geata agus cuir leis arís é. Fiafraíonn an comhtháthú arís tar éis sosanna atá ag dul i bhfad (5, 15 agus 30 nóiméad, ansin gach uair an chloig) agus baineann sé an fógra seo leis féin a luaithe a thagann sonraí. Chun fiafraí arís láithreach, athlódáil an comhtháthú."
+    },
+    "gateway_password_changed": {
+      "title": "Athraíodh pasfhocal gléis an gheata seo",
+      "description": "Freagraíonn an néal iarratais sonraí an gheata seo le “locked” (HTTP 423), mar sin ní thagann aon léamh: athraíodh pasfhocal an ghléis. Ceangail an gléas arís in {app}. Ní sheolann an comhtháthú pasfhocal gléis riamh é féin. Fiafraíonn sé arís tar éis sosanna atá ag dul i bhfad (5, 15 agus 30 nóiméad, ansin gach uair an chloig) agus baineann sé an fógra seo leis féin a luaithe a thagann sonraí. Chun fiafraí arís láithreach, athlódáil an comhtháthú."
+    },
+    "system_loading": {
+      "title": "Tá an córas téimh fós á lódáil",
+      "description": "Tuairiscíonn an geata go bhfuil sé fós ag lódáil shonraí an chórais téimh, mar sin d'fhéadfadh roinnt luachanna agus rialuithe a bheith in easnamh faoi láthair. Léann an comhtháthú an stádas arís le gach gnáthnuashonrú agus baineann sé an fógra seo leis féin nuair a bhíonn an lódáil críochnaithe; cuardaíonn sé an córas téimh uair amháin eile ansin le haghaidh codanna a bhí in easnamh."
+    },
+    "system_not_detected": {
+      "title": "Níor aimsíodh an córas téimh",
+      "description": "Tuairiscíonn an geata nár aimsigh sé córas téimh: tá sé fós ag cuardach ceann, nó níl aon bhus ceangailte. D'fhéadfadh luachanna agus rialuithe a bheith in easnamh go dtí sin. Seiceáil an ceangal idir an geata agus an córas téimh. Léann an comhtháthú an stádas arís le gach gnáthnuashonrú agus baineann sé an fógra seo leis féin a luaithe a aimsítear córas téimh."
+    },
+    "room_controller_not_supported": {
+      "title": "Tuairiscíonn an néal nach dtacaítear leis an rialaitheoir seomra seo",
+      "description": "Freagraíonn an néal cineál táirge an rialaitheora seomra seo le “bad request” (HTTP 400), cé go dtagann a shonraí eile. Tuairiscíonn an néal nach dtacaítear le gléas den sórt sin, mar sin b'fhéidir nach dtaispeánfaidh an comhtháthú ach cuid de. Seiceáil san aip an dtaispeántar an rialaitheoir seomra agus an dtacaítear leis ansin. Imíonn an fógra leis féin a luaithe a thuairiscíonn an néal cineál an táirge, nó nuair a athlódáiltear an comhtháthú."
     },
     "setup_unfinished": {
       "title": "Níl an socrú críochnaithe",
@@ -1483,6 +1749,10 @@
     "sign_in_answer_lost": {
       "title": "Sínigh isteach arís: cailleadh freagra ó SingleKey ID",
       "description": "Agus an comhtháthú ag athnuachan a shínithe isteach, níor thug SingleKey ID freagra in am, nó briseadh an ceangal tar éis an t-iarratas a sheoladh. Ina dhiaidh sin, níor ghlac SingleKey ID leis an síniú isteach sábháilte a thuilleadh: is dócha gur chuir sé ceann nua ina áit cheana féin sa fhreagra nár tháinig riamh. Ní do shocruithe ná an geata is cúis leis seo, agus ní féidir leis an gcomhtháthú an síniú isteach a athbhunú as a stuaim féin. Sínigh isteach arís uair amháin, le do thoil: roghnaigh **Athchumraigh** don chomhtháthú seo faoi Socruithe → Feistí & seirbhísí. Coinnítear na gléasanna agus rogha na ngeataí. Imeoidh an fógra seo tar éis an tsínithe isteach nua."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Nuashonrú geata ag teastáil do na socruithe hibrideacha",
+      "description": "Teastaíonn dochtearraí geata {minimum} nó níos nuaí ó bhainisteoir hibrideach (XCU) an chórais seo; tuairiscíonn an geata {firmware}. Go dtí go nuashonraítear an geata, ní féidir an straitéis rialaithe hibrideach ná na praghsanna fuinnimh a athrú ó Home Assistant, mar atá san aip HomeCom Easy. Fanann na léamha ar fáil. Nuashonraigh an geata, le do thoil, mar shampla san aip HomeCom Easy nó MyBuderus."
     }
   },
   "exceptions": {
@@ -1494,6 +1764,9 @@
     },
     "holiday_already_exists": {
       "message": "Tá saoire leis an tosú agus an rogha ciorcad seo ann cheana. Cuir an iontráil sin in eagar faoi Cumraigh → Bainistigh tréimhsí saoire."
+    },
+    "holiday_limit_reached": {
+      "message": "Stórálann an córas téimh suas le {holiday_limit} saoire, agus níl aon cheann acu saor. Scrios saoire ar dtús."
     },
     "holiday_create_unconfirmed": {
       "message": "Níorbh fhéidir an cruthú a dheimhniú. B'fhéidir go bhfuil an tsaoire ann cheana. Seiceáil Bainistigh tréimhsí saoire nó aip an déantóra. Ar feadh na 10 nóiméad eile, seiceálann iarracht eile an t-iarratas gan réiteach gan an dara saoire a chruthú."
@@ -1579,6 +1852,15 @@
     "write_busy": {
       "message": "Tá an córas téimh á léamh nó tá athrú eile fós ar siúl. Níor seoladh aon rud. Déan iarracht arís i gceann tamaill."
     },
+    "write_refused": {
+      "message": "Dhiúltaigh an córas téimh don athrú. Níor athraíodh aon rud; fanann an luach reatha á thaispeáint."
+    },
+    "p16_local_write_failed": {
+      "message": "Níor seoladh an t-athrú: ní féidir le rochtain áitiúil an gheata scríobh faoi láthair (ar sos, gan aithint fós nó ag fanacht le pasfhocail nua). Níor seoladh aon rud tríd an néal ach oiread."
+    },
+    "write_refused_precondition": {
+      "message": "Dhiúltaigh an córas téimh don athrú toisc go bhfuil réamhchoinníoll in easnamh. I gcás na straitéise rialaithe hibrideach, is iad na praghsanna fuinnimh atá in easnamh de ghnáth; cuir isteach san aip iad ar dtús. Níor athraíodh aon rud; fanann an luach reatha á thaispeáint."
+    },
     "command_cloud_auth_required": {
       "message": "Ní féidir anois: teastaíonn síniú isteach nua don rochtain néil. Níor seoladh aon rud."
     },
@@ -1603,6 +1885,9 @@
     "bacon_command_failed": {
       "message": "Níorbh fhéidir leis an ngléas an t-athrú a dheimhniú. Níor seoladh arís é. Seiceáil an staid thuairiscithe sula ndéanann tú iarracht arís."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "Tuairiscíonn an t-aerchóiritheoir nach féidir an fheidhm seo a athrú faoi láthair, mar shampla fad atá sé múchta nó le linn an chéad nóiméad tar éis é a chur ar siúl. Níor sheol mé an t-athrú."
+    },
     "bacon_separate_settings": {
       "message": "Athraigh teocht agus mód oibríochta ar leithligh le do thoil ionas gur féidir gach athrú a dheimhniú."
     },
@@ -1611,6 +1896,15 @@
     },
     "heating_climate_command": {
       "message": "Níl an t-ordú teirmeastait seo ar fáil faoi láthair. Ní féidir teochtaí a athrú ach amháin sa mhód téimh láimhe, nó sa mhód uathoibríoch nuair a thairgeann an ciorcad téimh socphointe sealadach. Roghnaigh an mód ar leithligh agus seiceáil go bhfuil an trealamh ag soláthar luachanna reatha."
+    },
+    "hc_climate_cooling_command": {
+      "message": "Agus fuarú ar siúl, ní féidir an teocht a athrú ach amháin i bhfuarú láimhe le rialú teochta seomra, nó sa mhód uathoibríoch nuair is féidir an leibhéal fuaraithe a athrú. Níor seoladh aon rud."
+    },
+    "hc_climate_external_control": {
+      "message": "Rialaítear an ciorcad téimh seo go seachtrach. Ní féidir é a athrú anseo. Níor seoladh an t-athrú seo."
+    },
+    "hc_climate_off_needs_target": {
+      "message": "Múchadh an ciorcad téimh seo le socphointe 0. Socraigh sprioctheocht chun é a chur ar siúl arís."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Níl aon socphointe sealadach ag an gciorcad téimh seo faoi láthair le glanadh."
@@ -1622,7 +1916,7 @@
       "message": "Níl aon socrú sealadach le cealú ag an gcrios seo faoi láthair."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Socraíonn an trealamh socphointe reatha an uisce the. Is féidir leat teochtaí tosaithe na modhanna ar leith a choigeartú faoi Oibrigh an trealamh."
+      "message": "Níl teocht inchoigeartaithe ag mód reatha an uisce te ná ag leibhéal reatha an sceidil (mar shampla As). Níor seoladh aon rud."
     },
     "gateway_exchange_incomplete": {
       "message": "Níorbh fhéidir malartú geata a cuireadh isteach a chríochnú, mar sin ní thosaíonn an comhtháthú. Tá sonraí sa logchomhad; bain an rud a chuireann bac ar an malartú (mar shampla aonáin an gheata nua) agus atosaigh Home Assistant."
@@ -1702,6 +1996,9 @@
     "rrc_extra_dhw_duration_zero": {
       "message": "Teastaíonn fad níos mó ná 0 nóiméad ón uisce te breise. Socraigh an fad ar dtús. Níor seoladh aon rud."
     },
+    "extra_hot_water_full_hours": {
+      "message": "Socraíonn an córas seo fad an uisce te bhreise in uaireanta iomlána. Níor seoladh aon rud."
+    },
     "rrc_event_invalid_name": {
       "message": "Cuir isteach ainm 1 go 32 beart de théacs infhoilsithe (níos lú carachtar le séimhiú, sínte fada nó emoji)."
     },
@@ -1734,6 +2031,27 @@
     },
     "rrc_boost_running": {
       "message": "Tá Boost ar siúl. Ní féidir a theocht ná a fhad a athrú ach amháin nuair atá sé múchta; beidh feidhm acu ansin ón gcéad tosú eile. Níor athraíodh aon rud."
+    },
+    "rrc_boost_action_target": {
+      "message": "Roghnaigh lasc Boost de rialaitheoir seomra an chomhtháthaithe seo mar sprioc."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "Ní seomra den rialaitheoir seomra seo é {entity}. Roghnaigh eintitis aeráide seomra an rialaitheora seomra céanna."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Roghnaigh seomra amháin ar a laghad do Boost. Níor seoladh aon rud."
+    },
+    "rrc_boost_action_running": {
+      "message": "Tá Boost ar siúl cheana. Stop é ar dtús, ansin tosaigh é do na seomraí roghnaithe. Níor seoladh aon rud."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "Ní cheadaíonn an rialaitheoir seomra Boost do sheomra amháin nó níos mó díobh seo: {zones}. Níor athraíodh aon rud."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Roghnaigh teocht Boost ó {minimum} go {maximum} °C i gcéimeanna de {step}. Níor seoladh aon rud."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Roghnaigh fad Boost ó {minimum} go {maximum} uair an chloig i gcéimeanna de {step}. Níor seoladh aon rud."
     },
     "switch_program_not_readable": {
       "message": "Ní féidir an sceideal roghnaithe a léamh faoi láthair. Níor seoladh aon rud."
@@ -1846,6 +2164,24 @@
     "wallbox_not_offered": {
       "message": "Ní thairgtear an fheidhm seo don luchtaire balla seo. Níor seoladh an t-athrú seo."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "Stop athrú an mhód luchtaithe leath bealaigh: deimhníodh an chéad chéim, mar sin luchtaíonn an luchtaire balla sa mhód láimhe anois, ach theip ar an gcéad chéim eile. Níor cealaíodh aon rud; seiceáil an mód luchtaithe agus an sruth luchtaithe."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "Tá an mód luchtaithe ar láimh anois, ach níor socraíodh an sruth luchtaithe arís: níor thuairiscigh an luchtaire balla sruth iomlán idir 6 agus 63 A. Seiceáil an sruth luchtaithe."
+    },
+    "wallbox_history_disabled": {
+      "message": "Ní léitear loga an luchtaithe ach amháin fad atá an rogha “Léigh stair an luchtaithe” den luchtaire balla ar siúl (Socruithe → Luchtaire balla). Níor iarradh aon rud."
+    },
+    "wallbox_charge_log_range": {
+      "message": "Ní cheadaítear don tréimhse críochnú sula dtosaíonn sí agus ní féidir léi níos mó ná sé mhí a chlúdach. Níor iarradh aon rud."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Roghnaigh gléas luchtaire balla den chomhtháthú seo."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Níorbh fhéidir loga an luchtaithe a léamh. Bain triail eile as níos déanaí."
+    },
     "wallbox_not_solar": {
       "message": "Ní bhaineann an socrú seo ach le luchtú gréine. Athraigh an mód luchtaithe go gréine ar dtús. Níor seoladh an t-athrú seo."
     },
@@ -1853,7 +2189,7 @@
       "message": "Tá an t-aerchóiritheoir múchta. Las ar dtús é, ansin athraigh an mód. Níor seoladh aon rud."
     },
     "aircon_pv_mode_blocked": {
-      "message": "Tá an t-aerchóiritheoir ag oibriú ar chumhacht gréine, mar sin níl na móid uathoibríoch agus téamh ar fáil. Níor seoladh aon rud."
+      "message": "Tá an t-aerchóiritheoir ag oibriú ar chumhacht gréine, mar sin níl na móid uathoibríoch agus téamh ar fáil. Cuir an t-oibriú gréine as ar dtús (an lasc “Oibriú gréine”, más ann di). Níor seoladh aon rud."
     },
     "aircon_value_not_allowed": {
       "message": "Ní cheadaítear an luach seo don aerchóiritheoir. Níor seoladh aon rud."
@@ -1866,6 +2202,72 @@
     },
     "switch_points_unit_not_ready": {
       "message": "Ní ghlacann an téitheoir uisce le hathruithe ar an gclár ama seo ach amháin nuair atá sé ar siúl, ag rith i mód cláir agus crios ama aige. Níor seoladh aon rud."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "Tá calabrú na comhla fós á sheiceáil (suas le nóiméad amháin). Níor seoladh aon rud."
+    },
+    "tbso_active": {
+      "message": "Tá taraif SmartGrid (TBSO) gníomhach. Cuir as í faoi SmartGrid san aip EasyRemote nó IVT Anywhere."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "Teastaíonn nuashonrú dochtearraí ón ngeata sular féidir na socruithe hibrideacha a athrú. Níor seoladh aon rud."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "Ní mheaitseálann socphointí na taraife athraithí a léadh arís tar éis an athraithe leis an ionchur (ní oireann an tiontú). Scríobhadh siar na luachanna ó roimh an athrú."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "Ní mheaitseálann socphointí na taraife athraithí a léadh arís tar éis an athraithe leis an ionchur, agus níor deimhníodh gur scríobhadh siar na luachanna ó roimh an athrú. Níor seoladh aon rud eile; seiceáil na socphointí san aip, le do thoil."
+    },
+    "vtn_result_unknown": {
+      "message": "Níorbh fhéidir socphointí na taraife athraithí a léamh arís tar éis an athraithe. Níor seoladh aon rud eile; seiceáil na socphointí san aip, le do thoil."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "Tá foirm ar mhód ísealtorainn an chórais hibrideach seo nach féidir a athrú anseo. Níor seoladh aon rud."
+    },
+    "gateway_clock_no_target": {
+      "message": "Roghnaigh gléas geata den chomhtháthú seo."
+    },
+    "gateway_clock_not_supported": {
+      "message": "Ní féidir clog an chórais seo a shocrú anseo. Coinníonn rialaitheoir seomra a chlog féin; socraigh é ar an rialaitheoir nó san aip. Níor seoladh aon rud."
+    },
+    "gateway_clock_not_writable": {
+      "message": "Ní thuairiscíonn an geata go bhfuil a chlog inscríofa. Níor seoladh aon rud; socraigh an clog san aip nó ar an rialaitheoir."
+    },
+    "gateway_clock_not_readable": {
+      "message": "Ní féidir clog an gheata a léamh faoi láthair. Níor seoladh aon rud; bain triail eile as tar éis an chéad nuashonraithe eile."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "Tuairiscíonn an geata a am i bhfoirm eile seachas dáta agus am gan chrios ama. Níor seoladh aon rud, ionas nach mbogfar aon chlár ama; socraigh an clog san aip nó ar an rialaitheoir."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Níl crios ama bailí ag Home Assistant. Socraigh é i socruithe ginearálta an chórais ar dtús. Níor seoladh aon rud."
+    },
+    "gateway_clock_convention": {
+      "message": "Tá clog an gheata as a riocht beagnach uaireanta iomlána, mar sin is dócha go n-úsáideann an geata coinbhinsiún ama eile. Níor seoladh aon rud; socraigh an clog san aip nó ar an rialaitheoir."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Cuir Deimhnigh ar siúl chun an clog a shocrú. Níor seoladh aon rud."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Roghnaigh gléas geata den chomhtháthú seo."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Níl saoire in aghaidh an chiorcaid téimh ach ag córas iCom ar bhus CAN. Níor seoladh aon rud; úsáid féilire saoire an gheata."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "Ní thuairiscíonn an geata aon saoire don chiorcad téimh seo. Níor seoladh aon rud."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "Ní thuairiscíonn an geata go bhfuil saoire an chiorcaid téimh seo inscríofa. Níor seoladh aon rud."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Tabhair an chéad lá agus an lá deireanach den tsaoire. Níor seoladh aon rud."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "Níl an tréimhse saoire bailí: ní cheadaítear an lá deireanach a bheith roimh an gcéad lá, agus caithfidh an dá lá a bheith idir 2012 agus 2100. Níor seoladh aon rud."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "Tá an tréimhse saoire socraithe, ach níorbh fhéidir an tsaoire a chur ar siúl. Cuir ar siúl arís í nó seiceáil san aip í."
     }
   },
   "selector": {
@@ -1879,6 +2281,13 @@
       "options": {
         "standard": "Caighdeánach",
         "cloud_friendly": "Spárálach leis an néal"
+      }
+    },
+    "p16_local_writes": {
+      "options": {
+        "off": "As (néal amháin)",
+        "cloud_outage": "Ach amháin nuair nach féidir an néal a úsáid",
+        "local_only": "Áitiúil i gcónaí"
       }
     },
     "holiday_heating_mode": {
@@ -1941,13 +2350,42 @@
       "options": {
         "edit": "Cuir lá in eagar",
         "copy": "Cóipeáil lá chuig laethanta eile",
-        "review": "Athbhreithnigh agus sábháil na hathruithe"
+        "review": "Athbhreithnigh agus sábháil na hathruithe",
+        "reset": "Athshocraigh go clár réamhshocraithe an rialaitheora"
       }
     },
     "switch_program_point": {
       "options": {
         "add": "Cuir pointe lasctha leis",
         "done": "Ar ais chuig an tseachtain"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "léamh amháin",
+        "program_mode": "athraigh cineál an chláir"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "ní thuairiscíonn an geata aon teorainneacha dá phointí lasctha (in aghaidh an lae, in aghaidh na seachtaine, greille ama)",
+        "point_off_raster": "tá pointe lasctha lasmuigh den ghreille ama tuairiscithe",
+        "point_at_end_of_day": "tá pointe lasctha ag 24:00",
+        "unknown_fields": "tá réimsí breise sa chlár a chaillfí le hathrú",
+        "point_extra_keys": "tá iontrálacha breise ag pointí lasctha",
+        "time_as_number": "tuairiscítear am i bhfoirm uimhriúil eile",
+        "setpoint_form_other": "tuairiscítear teocht i bhfoirm eile",
+        "mixed_setpoints": "tuairiscítear teochtaí mar théacs agus mar uimhreacha araon",
+        "unsupported_setpoint_property": "ní thagraíonn an clár do leibhéil teochta a chiorcaid",
+        "unsupported_schema": "tuairiscíonn an clár foirm nach n-athraítear anseo",
+        "program_over_limit": "tá níos mó pointí lasctha sa chlár ná mar a choinníonn athrú"
+      }
+    },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Cumasctar pointí lasctha a bhfuil an luach céanna acu leis an gceann roimhe: {count}.",
+        "duplicates": "Glantar pointí lasctha a athdhéantar ag an am céanna; coinnítear an iontráil is déanaí.",
+        "mixed": "Measctar leibhéil teochta agus teochtaí sa sceideal seo."
       }
     },
     "local_method": {
@@ -2001,7 +2439,8 @@
     "switch_program_value": {
       "options": {
         "off": "As",
-        "decimal_sign": "."
+        "decimal_sign": ".",
+        "temperature": "Teocht …"
       }
     },
     "rrc_dhw_level": {
@@ -2012,14 +2451,66 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "As",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Compord"
+      }
+    },
     "rrc_point_choice": {
       "options": {
-        "add": "Cuir pointe lasctha leis"
+        "add": "Cuir pointe lasctha leis",
+        "delete": "Scrios roinnt pointí lasctha"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Cuir an lá in eagar",
+        "copy": "Cóipeáil an lá chuig laethanta eile",
+        "rename": "Athainmnigh an sceideal",
+        "copy_program": "Cóipeáil an sceideal chuig ceann nua",
+        "delete": "Scrios an sceideal"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "As baile",
+        "mo": "Cosúil leis an Luan",
+        "tu": "Cosúil leis an Máirt",
+        "we": "Cosúil leis an gCéadaoin",
+        "th": "Cosúil leis an Déardaoin",
+        "fr": "Cosúil leis an Aoine",
+        "sa": "Cosúil leis an Satharn",
+        "su": "Cosúil leis an Domhnach"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Siar",
+        "new": "Lá speisialta nua",
+        "list": "Laethanta speisialta"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Sceideal téimh nua",
+        "suggestion": "Sceideal nua"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Ní dheimhnítear cad a dhéanann an rialaitheoir ar lá gan phointí lasctha.",
+        "heat_pump_setback": "Tá difríocht 2 K nó níos mó idir pointe lasctha agus an chéad phointe lasctha den tseachtain. Le caidéal teasa, féadfaidh íslithe móra éifeachtúlacht a chostas."
       }
     }
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Fad an mhóid ísealtorainn hibrideach"
+      },
       "manual_room_setpoint": {
         "name": "Socphointe láimhe"
       },
@@ -2028,6 +2519,9 @@
       },
       "filter_maximum_run_time": {
         "name": "Uasmhéid ama oibre an scagaire"
+      },
+      "ventilation_summer_bypass_duration": {
+        "name": "Fad an tseachbhealaigh samhraidh"
       },
       "heating_temperature": {
         "name": "Teocht téimh"
@@ -2095,6 +2589,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Gile an tsolais thimpeallaigh"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Amadóir lasctha air"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Amadóir lasctha as"
+      },
       "bacon_rac_timer_on": {
         "name": "Lasc ama chun lasadh"
       },
@@ -2109,6 +2609,9 @@
       },
       "rrc_temperature_offset": {
         "name": "Fritháireamh teochta"
+      },
+      "rrc_controller_temperature_offset": {
+        "name": "Fritháireamh teochta an rialaitheora"
       },
       "rrc_extra_dhw_duration": {
         "name": "Fad an uisce te bhreise"
@@ -2194,6 +2697,24 @@
       "hybrid_feed_in_price": {
         "name": "Taraif bheathaithe isteach"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Praghas leictreachais"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Praghas breosla"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Sprioc bhliantúil leictreachais"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Sprioc bhliantúil gháis"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Sprioc bhliantúil ola"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Praghas na taraife oíche"
+      },
       "silent_mode_power_reduction": {
         "name": "Mód ciúin: laghdú cumhachta"
       },
@@ -2208,9 +2729,47 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Teocht sprice an linn snámha"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Taraif athraitheach: socphointe ag meánphraghas"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Taraif athraitheach: socphointe ag praghas íseal"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Taraif athraitheach: socphointe ag praghas ard"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Teocht láimhe"
+      },
+      "legacy_bus_level_day": {
+        "name": "Teocht lae"
+      },
+      "legacy_bus_level_night": {
+        "name": "Teocht oíche"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Gnáth-theocht"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Teocht eisceachta"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Leibhéal an uisce te"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Uisce te breise (uaireanta)"
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Mód ísealtorainn hibrideach",
+        "state": {
+          "inactive": "As",
+          "active_low": "Laghdú torainn",
+          "active_off": "Caidéal teasa as"
+        }
+      },
       "zone_operation_mode": {
         "name": "Socraigh mód oibríochta an chriosa",
         "state": {
@@ -2335,6 +2894,25 @@
           "daily": "Gach lá"
         }
       },
+      "rrc_energy_currency": {
+        "name": "Airgeadra"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Aonad taispeána gáis",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Cineál gáis",
+        "state": {
+          "natural": "Gás nádúrtha",
+          "lpg": "Gás peitriliam leachtaithe"
+        }
+      },
       "rrc_summer_winter_mode": {
         "name": "Aistriú samhraidh/geimhridh",
         "state": {
@@ -2361,7 +2939,16 @@
         "name": "Sceideal gníomhach",
         "state": {
           "a": "Clár A",
-          "b": "Clár B"
+          "b": "Clár B",
+          "hp_optimized": "Gan chlár ama"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Mód luchtaithe",
+        "state": {
+          "manual": "Láimhe",
+          "boost": "Boost",
+          "solar": "Gréine (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -2410,10 +2997,73 @@
         }
       },
       "low_noise_mode": {
-        "name": "Mód oibriúcháin ísealtorainn"
+        "name": "Mód oibriúcháin ísealtorainn",
+        "state": {
+          "inactive": "Neamhghníomhach",
+          "active_off": "Gníomhach (as)",
+          "active_low": "Gníomhach (laghdaithe)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Mód linn snámha"
+      },
+      "rrc_control_strategy": {
+        "name": "Straitéis rialaithe",
+        "state": {
+          "weather": "Cúitithe ag aimsir",
+          "room": "Rialaithe ag an seomra"
+        }
+      },
+      "vtn_tariff_id": {
+        "name": "Taraif athraitheach: taraif"
+      },
+      "wddw2_operation_mode": {
+        "name": "Mód an téitheora uisce",
+        "state": {
+          "eco": "Eco",
+          "manual": "Láimhe",
+          "smart": "Cliste",
+          "scheduling": "Sceideal"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Córas aonad"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Mód an chiorcaid téimh",
+        "state": {
+          "night": "Oíche",
+          "day": "Lá",
+          "auto": "Uathoibríoch",
+          "permanently_frost": "Cosaint ar shioc",
+          "permanently_low": "Íseal go buan",
+          "permanently_high": "Ard go buan",
+          "exception": "Eisceacht",
+          "normal": "Gnáth",
+          "automatic": "Uathoibríoch"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Mód an uisce te",
+        "state": {
+          "off": "As",
+          "on": "Ar siúl",
+          "auto": "Uathoibríoch",
+          "always_off": "As i gcónaí",
+          "always_on": "Ar siúl i gcónaí",
+          "automatic": "Uathoibríoch"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Leibhéal gníomhach an uisce te",
+        "state": {
+          "supersaver": "Sárshábháil",
+          "eco": "Eco",
+          "comfort": "Compord"
+        }
       }
     },
     "switch": {
@@ -2435,6 +3085,9 @@
       "heating_circuit_boost": {
         "name": "Boost"
       },
+      "ventilation_summer_bypass": {
+        "name": "Scaoileadh an tseachbhealaigh samhraidh"
+      },
       "zone_child_lock": {
         "name": "Glas leanaí"
       },
@@ -2446,6 +3099,9 @@
       },
       "pool_enabled": {
         "name": "Linn snámha"
+      },
+      "smart_function_enabled": {
+        "name": "Neamhláithreacht uathoibríoch"
       },
       "bacon_purifier_child_lock": {
         "name": "Glas leanaí"
@@ -2461,6 +3117,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Solas timpeallach sa mhód ciúin"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Ianaitheoir ardleibhéil"
+      },
+      "bacon_rac_sleep": {
+        "name": "Codladh"
+      },
+      "bacon_rac_setback": {
+        "name": "Téamh 8°"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Seachain mé leis an ngaoth"
+      },
+      "bacon_rac_display": {
+        "name": "Taispeántas"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Glas leanaí"
       },
       "bacon_dry_child_lock": {
         "name": "Glas leanaí"
@@ -2498,6 +3181,9 @@
       "rrc_fireplace": {
         "name": "Feidhm teallaigh"
       },
+      "rrc_energy_night_tariff": {
+        "name": "Taraif oíche"
+      },
       "wallbox_boost": {
         "name": "Boost"
       },
@@ -2533,9 +3219,53 @@
       },
       "aircon_schedule_enabled": {
         "name": "Sceideal gníomhach"
+      },
+      "rrc_repeater": {
+        "name": "Feidhm athsheoltóra"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Cothromú hiodrálach"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Sioncrónú taise le linn fuaraithe"
+      },
+      "vtn_ch_optimization": {
+        "name": "Taraif athraitheach: optamú téimh"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Taraif athraitheach: optamú an uisce te"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Taraif athraitheach: uisce te ag praghas ard"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Taraif athraitheach: uisce te ag praghas íseal"
+      },
+      "icom_pool_status": {
+        "name": "Téamh na linne snámha"
+      },
+      "aircon_solar_switch": {
+        "name": "Oibriú gréine"
+      },
+      "wddw2_appliance_power": {
+        "name": "Cumhacht an téitheora uisce"
+      },
+      "wddw2_recirculation": {
+        "name": "Athchúrsáil"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Teocht sábháilteachta"
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Ísealtorann hibrideach",
+        "state": {
+          "inactive": "As",
+          "active_low": "Laghdú torainn",
+          "active_off": "Caidéal teasa as"
+        }
+      },
       "outdoor_temperature": {
         "name": "Teocht lasmuigh"
       },
@@ -2630,6 +3360,9 @@
       "calculated_performance_factor": {
         "name": "Fachtóir feidhmíochta (ríofa)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Éifeachtúlacht an choire (ríofa)"
+      },
       "calculated_primary_spread": {
         "name": "Difríocht teochta an phríomhchiorcaid (ríofa)"
       },
@@ -2696,7 +3429,8 @@
         "state": {
           "off": "Díomhaoin",
           "forced": "Téamh",
-          "cooling": "Fuarú"
+          "cooling": "Fuarú",
+          "idle": "Mód samhraidh"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
@@ -3124,6 +3858,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Aschur teasa iomlán (fuaraithe)"
       },
+      "bacon_rac_live_power": {
+        "name": "Cumhacht leictreach"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Teocht lasmuigh"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Minicíocht an chomhbhrúiteora"
+      },
       "bacon_purifier_tvoc": {
         "name": "Luach TVOC"
       },
@@ -3132,6 +3875,51 @@
       },
       "bacon_purifier_humidity": {
         "name": "Taise choibhneasta"
+      },
+      "bacon_softener_salt_level": {
+        "name": "Leibhéal salainn"
+      },
+      "bacon_softener_available_water": {
+        "name": "Uisce bog ar fáil"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Sreabhadh uisce"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Úsáid iomlán uisce"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Laethanta go dtí an athghiniúint"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Céim na hathghiniúna",
+        "state": {
+          "normal": "Gnáthoibriú",
+          "refill": "Athlíonadh",
+          "brine_preparation": "Ullmhú sáile",
+          "brine_draw": "Tarraingt sáile",
+          "backwash": "Aisníochán",
+          "rinse": "Sruthlú",
+          "end": "Deireadh"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Dul chun cinn na hathghiniúna"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Deireadh na hathghiniúna"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Tairseach rabhaidh salainn"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Am den lá don athghiniúint"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Laethanta go dtí an athghiniúint sceidealaithe"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Athghiniúint (luach amh)"
       },
       "bacon_purifier_filter_life": {
         "name": "Fad saoil fágtha na scagaire"
@@ -3375,6 +4163,16 @@
       "rrc_hot_water_system": {
         "name": "Córas uisce te"
       },
+      "rrc_appliance_hot_water_state": {
+        "name": "Uisce te ag an trealamh",
+        "state": {
+          "off": "As",
+          "eco": "ECO",
+          "intelli": "Cliste",
+          "comfort": "Compord",
+          "unknown": "Anaithnid"
+        }
+      },
       "rrc_thermal_disinfection_result": {
         "name": "Toradh an díghalrúcháin theirmigh"
       },
@@ -3394,6 +4192,15 @@
           "cooling": "Fuarú",
           "idle": "Díomhaoin"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Éileamh cumhachta"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Socphointe theocht an tsreafa"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Teocht lasmuigh deartha"
       },
       "rrc_display_code": {
         "name": "Cód taispeána"
@@ -3421,6 +4228,51 @@
       },
       "rrc_update_state": {
         "name": "Stádas nuashonraithe dochtearraí"
+      },
+      "rrc_appliance_connection": {
+        "name": "Nasc na foinse teasa",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "Ar siúl/As",
+          "hiu": "Aonad comhéadain teasa"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Trealamh",
+            "state": {
+              "no_appliance": "Gan trealamh",
+              "heat_pump": "Caidéal teasa",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "Ar siúl/As",
+              "hiu": "Aonad comhéadain teasa"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Nasc bus",
+        "state": {
+          "wired": "Sreangaithe",
+          "wireless": "Gan sreang",
+          "none": "Ceann ar bith"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Stádas an chomhbhrúiteora (hibrideach)",
+        "state": {
+          "low_outd_temp": "Teocht lasmuigh ró-íseal",
+          "high_outd_temp": "Teocht lasmuigh ró-ard",
+          "highest_permitted_temp": "An teocht is airde a cheadaítear bainte amach",
+          "heat_up": "Ag téamh",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Uasteocht an tsreafa (hibrideach)"
       },
       "name_part_rrc_room_temperature": {
         "name": "Teocht an tseomra"
@@ -3498,13 +4350,31 @@
         "name": "Teas an choire – uisce te (kWh, gan deimhniú)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Gás – téamh (kWh)"
+        "name": "Gás – téamh (kWh, gan deimhniú)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Gás – uisce te (kWh)"
+        "name": "Gás – uisce te (kWh, gan deimhniú)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Meán laethúil na teochta lasmuigh (gan deimhniú)"
+      },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "Leictreachas – téamh (kWh, gan deimhniú)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "Leictreachas – fuarú (kWh, gan deimhniú)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "Leictreachas – dí-taisiú (kWh, gan deimhniú)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "Leictreachas – gaothrán amháin (kWh, gan deimhniú)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "Leictreachas – uisce te (kWh, gan deimhniú)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Úsáid fuinnimh – uisce te (kWh, gan deimhniú)"
       },
       "name_part_low_salt": {
         "name": "Salann íseal"
@@ -3605,6 +4475,15 @@
       "name_part_program_hot_water": {
         "name": "Clár ama an uisce the"
       },
+      "wallbox_last_session_cost": {
+        "name": "Costas an luchtaithe dheiridh"
+      },
+      "wallbox_wifi_state": {
+        "name": "Stádas Wi-Fi"
+      },
+      "wallbox_lan_state": {
+        "name": "Stádas LAN"
+      },
       "wallbox_external_meter": {
         "name": "Méadar seachtrach",
         "state": {
@@ -3677,6 +4556,105 @@
       },
       "gateway_clock_deviation": {
         "name": "Diall chlog na geata (ríofa)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Foinse teasa ghníomhach",
+        "state": {
+          "heatpump_only": "Caidéal teasa",
+          "appliance_only": "Coire",
+          "both": "Caidéal teasa agus coire",
+          "none": "Ceann ar bith",
+          "unknown": "Anaithnid",
+          "additional_heater_only": "Téitheoir cúnta",
+          "heatpump_and_additional_heater": "Caidéal teasa agus téitheoir cúnta"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Mód oibriúcháin ísealtorainn",
+        "state": {
+          "inactive": "Neamhghníomhach",
+          "active_off": "Gníomhach (as)",
+          "active_low": "Gníomhach (laghdaithe)"
+        }
+      },
+      "power_constraint_domain": {
+        "name": "Teorannú cumhachta",
+        "state": {
+          "power_elec_limitation": "Teorannú cumhachta leictrí",
+          "power_guard": "Garda cumhachta",
+          "power_peak_shaving": "Bearradh buaicphointí"
+        }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (ríofa)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Éifeachtúlacht an choire (ríofa)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Sciar an chaidéil teasa den teas (ríofa)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "Leictreachas le 24 uair an chloig anuas"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "Meán laethúil leictreachais 30 lá"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Fachtóir ceartúcháin luachanna an choire"
+      },
+      "rrc_energy_currency": {
+        "name": "Airgeadra"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Fuinneamh comhshaoil – téamh (ríofa, kWh, gan deimhniú)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Fuinneamh comhshaoil – uisce te (ríofa, kWh, gan deimhniú)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Fuinneamh comhshaoil – fuarú (ríofa, kWh, gan deimhniú)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Fuinneamh comhshaoil – iomlán (ríofa, kWh, gan deimhniú)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Costas leictreachais an chaidéil teasa – téamh (ríofa)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Costas leictreachais an chaidéil teasa – uisce te (ríofa)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Costas leictreachais an chaidéil teasa – fuarú (ríofa)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Costas leictreachais an choire – téamh (ríofa)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Costas leictreachais an choire – uisce te (ríofa)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Costas an téitheora leictrigh – téamh (ríofa)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Costas an téitheora leictrigh – uisce te (ríofa)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Costas gáis – téamh (ríofa)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Costas gáis – uisce te (ríofa)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "An athghiniúint dheireanach",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Athghiniúintí"
+          }
+        }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Clár ama an uisce te (bus CAN)"
       }
     },
     "binary_sensor": {
@@ -3753,6 +4731,12 @@
       "bacon_connectivity": {
         "name": "Nasc an ghléis"
       },
+      "bacon_softener_holiday": {
+        "name": "Mód saoire"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Salann íseal"
+      },
       "bacon_dhw_energy_saving": {
         "name": "Sábháil fuinnimh gníomhach"
       },
@@ -3798,6 +4782,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Cothromú hiodrálach"
       },
+      "rrc_heat_source_connected": {
+        "name": "Foinse teasa ceangailte"
+      },
       "rrc_locking_error": {
         "name": "Locht a éilíonn athshocrú"
       },
@@ -3810,6 +4797,15 @@
       "rrc_refill_needed": {
         "name": "Athlíonadh de dhíth"
       },
+      "rrc_heating_active": {
+        "name": "Oibriú téimh"
+      },
+      "rrc_hot_water_active": {
+        "name": "Ullmhú uisce te"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Téitheoir leictreach"
+      },
       "primary_flow_below_range": {
         "name": "Príomhshreabhadh faoi bhun an raoin tomhais"
       },
@@ -3818,6 +4814,9 @@
       },
       "variable_tariff_active": {
         "name": "Taraif athraitheach gníomhach"
+      },
+      "tbso_optimised_hour": {
+        "name": "Uair optamaithe SmartGrid"
       },
       "wallbox_boost_active": {
         "name": "Boost gníomhach"
@@ -3887,6 +4886,9 @@
       "heating_temporary_setpoint_clear": {
         "name": "Glan an socphointe sealadach"
       },
+      "dhw_setpoint_reset": {
+        "name": "Athshocraigh socphointe an uisce te"
+      },
       "rrc_override_advance": {
         "name": "Tabhair an chéad phointe lasctha eile chun tosaigh"
       },
@@ -3898,6 +4900,26 @@
       },
       "aircon_end_temporary": {
         "name": "Cuir deireadh leis an athrú sealadach"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Athshocraigh an scagaire (éifeacht gan deimhniú)"
+      },
+      "rrc_valve_calibration": {
+        "name": "Calabraigh an chomhla",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Toradh an chalabraithe",
+            "state": {
+              "running": "Á sheiceáil",
+              "confirmed": "Deimhnithe",
+              "problem": "Fadhb comhla",
+              "sent_not_confirmed": "Seolta, gan deimhniú"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Calabrú seiceáilte ag"
+          }
+        }
       }
     },
     "water_heater": {
@@ -3936,7 +4958,14 @@
           "high": "Compord",
           "ownprogram": "Uathoibríoch",
           "eco": "Eco+",
-          "follow_heating_program": "Lean an sceideal téimh"
+          "follow_heating_program": "Lean an sceideal téimh",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Láimhe",
+          "wddw2_smart": "Cliste",
+          "wddw2_scheduling": "Sceideal",
+          "legacy_bus_on": "Ar siúl",
+          "legacy_bus_auto": "Uathoibríoch",
+          "wddw2_bath": "Folcadh"
         },
         "state_attributes": {
           "operation_mode": {
@@ -3946,7 +4975,14 @@
               "high": "Compord",
               "ownprogram": "Uathoibríoch",
               "eco": "Eco+",
-              "follow_heating_program": "Lean an sceideal téimh"
+              "follow_heating_program": "Lean an sceideal téimh",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Láimhe",
+              "wddw2_smart": "Cliste",
+              "wddw2_scheduling": "Sceideal",
+              "legacy_bus_on": "Ar siúl",
+              "legacy_bus_auto": "Uathoibríoch",
+              "wddw2_bath": "Folcadh"
             }
           }
         }
@@ -4088,6 +5124,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Am tosaithe an díghalrúcháin theirmigh"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Tús na taraife oíche"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Deireadh na taraife oíche"
       }
     },
     "update": {
@@ -4117,6 +5159,9 @@
       "switch_program_name": {
         "name": "Ainm an chláir ama"
       },
+      "circuit_name": {
+        "name": "Ainm an chiorcaid"
+      },
       "wallbox_label": {
         "name": "Ainm taispeána"
       }
@@ -4132,7 +5177,7 @@
   "services": {
     "set_switch_points": {
       "name": "Socraigh pointí lasctha clár ama",
-      "description": "Socraíonn sé pointí lasctha clár ama seachtainiúil amháin nó níos mó den chóras téimh, léite as an nua agus seiceáilte i gcomparáid leis na teorainneacha a thuairiscíonn an córas. Seoltar gach clár uair amháin agus léitear ar ais é; ní athdhéantar tada go huathoibríoch.",
+      "description": "Socraíonn sé pointí lasctha clár ama seachtainiúil amháin nó níos mó den chóras téimh, léite as an nua agus seiceáilte i gcomparáid leis na teorainneacha a thuairiscíonn an córas. Seoltar gach clár uair amháin agus léitear ar ais é; ní athdhéantar tada go huathoibríoch. Scríobhtar seachtain téimh nó uisce te gan luachanna athdhéanta: cumasctar pointe lasctha a bhfuil an luach céanna aige leis an gceann roimhe, agus luann an freagra líon na bpointí cumaiscthe (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Modh",
@@ -4149,6 +5194,78 @@
         "validate_only": {
           "name": "Seiceáil amháin",
           "description": "Seiceálann sé na pointí lasctha agus freagraíonn sé gan aon rud a sheoladh."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Tosaigh Boost seomra",
+      "description": "Tosaíonn sé Boost rialaitheora seomra do na seomraí roghnaithe, le fad agus teocht roghnacha. Léitear Boost, a sheomraí agus a theorainneacha as an nua ar dtús; seoltar Boost uair amháin agus léitear ar ais é. Ní athraítear Boost atá ar siúl.",
+      "fields": {
+        "zones": {
+          "name": "Seomraí",
+          "description": "Eintitis aeráide seomra an rialaitheora seomra céanna a théann Boost. Caithfidh gach seomra a bheith ina sheomra a cheadaíonn an rialaitheoir Boost dó."
+        },
+        "duration": {
+          "name": "Fad",
+          "description": "Roghnach: an fad in uaireanta iomlána, laistigh de na teorainneacha a thuairiscíonn an rialaitheoir (1 go 8 n-uaire an chloig gan iad). Gan é, ritheann Boost ar feadh 8 n-uaire an chloig nuair a cheadaíonn na teorainneacha é, nó ar feadh fhad an rialaitheora ar shlí eile."
+        },
+        "temperature": {
+          "name": "Teocht",
+          "description": "Roghnach: teocht Boost in °C, laistigh de na teorainneacha a thuairiscíonn an rialaitheoir (5 go 30 °C i gcéimeanna 0.5 gan iad). Gan í, bíonn feidhm ag teocht Boost an rialaitheora."
+        },
+        "validate_only": {
+          "name": "Seiceáil amháin",
+          "description": "Seiceálann sé na seomraí agus na luachanna agus freagraíonn sé gan aon rud a sheoladh."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Socraigh clog an gheata",
+      "description": "Socraíonn sé dáta agus am an gheata go dtí am reatha Home Assistant; do gheata a thuairiscíonn go bhfuil a chlog inscríofa. Léitear an clog as an nua ar dtús. Diúltaítear don athrú nuair a thuairiscíonn an geata a am i bhfoirm doiléir nó nuair atá sé as a riocht beagnach uaireanta iomlána (coinbhinsiún ama eile, is dócha), mar go mbogann clog mícheart gach clár ama. Seoltar an t-am uair amháin agus léitear ar ais é. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
+      "fields": {
+        "confirm": {
+          "name": "Deimhnigh",
+          "description": "Caithfidh sé a bheith ar siúl: bogann am mícheart gach clár ama den chóras téimh."
+        },
+        "validate_only": {
+          "name": "Seiceáil amháin",
+          "description": "Léann agus seiceálann sé an clog agus freagraíonn sé leis an am atá le socrú agus leis an diall reatha, gan aon rud a sheoladh."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Faigh loga luchtaithe an luchtaire balla",
+      "description": "Freagraíonn sé le seisiúin luchtaithe luchtaire balla i dtréimhse roghnaithe (sé mhí ar a mhéad; gan dátaí, na 30 lá deireanacha): tús, deireadh, am luchtaithe, fuinneamh agus meánchumhacht ríofa gach seisiúin. Ní chuirtear sonraí cárta, úsáideora ná fíordheimhnithe san áireamh riamh. Ní oibríonn sé ach nuair atá rogha an luchtaire balla “Léigh stair an luchtaithe” ar siúl; iarratas amháin in aghaidh an ghlao.",
+      "fields": {
+        "start": {
+          "name": "Dáta tosaigh",
+          "description": "An chéad lá den tréimhse (am áitiúil). Gan é: 30 lá roimh an dáta deiridh."
+        },
+        "end": {
+          "name": "Dáta deiridh",
+          "description": "An lá deireanach den tréimhse (am áitiúil). Gan é: inniu."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Socraigh saoire bhus CAN",
+      "description": "Socraíonn nó críochnaíonn sé saoire chiorcad téimh amháin de chóras iCom ar bhus CAN. Scríobhtar an tréimhse ar dtús agus léitear ar ais í; ansin amháin a chuirtear an tsaoire ar siúl agus a léitear ar ais í. Má theipeann ar í a chur ar siúl, fanann an tréimhse socraithe. Ní dhéanann críochnú saoire ach í a chur as. Ach amháin do gheata a thuairiscíonn go bhfuil an dá luach saoire den chiorcad inscríofa. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
+      "fields": {
+        "circuit": {
+          "name": "Ciorcad téimh",
+          "description": "An ciorcad téimh, mar shampla hc1."
+        },
+        "start_date": {
+          "name": "An chéad lá",
+          "description": "An chéad lá den tsaoire (ag teastáil chun saoire a shocrú)."
+        },
+        "end_date": {
+          "name": "An lá deireanach",
+          "description": "An lá deireanach den tsaoire (ag teastáil chun saoire a shocrú)."
+        },
+        "active": {
+          "name": "Saoire ar siúl",
+          "description": "Socraíonn Ar siúl an tréimhse agus cuireann sé an tsaoire ar siúl; críochnaíonn As an tsaoire agus coinníonn sé an tréimhse."
         }
       }
     }

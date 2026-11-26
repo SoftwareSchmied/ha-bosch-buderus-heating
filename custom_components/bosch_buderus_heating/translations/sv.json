@@ -4,11 +4,19 @@
     "step": {
       "user": {
         "title": "Anslut Home Comfort",
-        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den kan bara läsa: ingen styrning och inga inställningar. Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**.",
+        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den kan bara läsa: ingen styrning och inga inställningar. Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto (beta) och, om du slår på det, styras via sin lokala åtkomst.",
         "menu_options": {
           "cloud": "Molnåtkomst",
           "cloud_local": "Moln och lokal åtkomst (rekommenderas)",
           "local_only": "Endast lokal åtkomst"
+        }
+      },
+      "local_only": {
+        "title": "Endast lokal åtkomst",
+        "description": "Vilken gateway finns i ditt hemnätverk?",
+        "menu_options": {
+          "local_only_k40": "K40 eller MX400 (EasyControl, HomeCom Easy, MyBuderus)",
+          "p16_icom_local": "iCom-gateway (till exempel KM200, IP inside, MB LAN 2 eller en IP-modul, beta)"
         }
       },
       "cloud": {
@@ -20,6 +28,7 @@
       },
       "auth": {
         "title": "Logga in med SingleKey ID",
+        "description": "SingleKey ID är samma inloggning som din Bosch- eller Buderus-app använder. Använd samma e-postadress eller mobilnummer och lösenord. Du behöver inget nytt konto, och du anger **inte** ditt lösenord i Home Assistant.\n\nAnvänd Chrome på en dator: [inloggning med surfplatta eller telefon fungerar inte]({phone_help_url}). Den [illustrerade guiden]({guide_url}) visar varje steg.\n\n1. Låt den här dialogrutan vara öppen. Öppna [SingleKey ID]({authorization_url}) i en ny Chrome-flik och använd alltid den här nyskapade länken.\n   ![Skiss: öppna länken från den här dialogrutan i en ny flik](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Tryck på `F12` i den fliken och öppna **Console** i utvecklarverktygen.\n3. Öppna konsolinställningarna med kugghjulsikonen, slå på **Preserve log** och töm fältet **Filter**.\n   ![Skiss: kugghjulsikonen, Preserve log påslaget och ett tomt filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Logga in med SingleKey ID-kontot för din värmeapp. Ett meddelande om nätverksproblem efteråt betyder bara att Chrome inte kunde öppna appadressen `{redirect_scheme}://`. Om en sida meddelar en omdirigering och ingenting händer väljer du sidans länk eller knapp.\n5. Leta i konsolen upp det röda meddelandet **Failed to launch** eller **Connecting to**. Högerklicka på den blå adressen `{redirect_scheme}://` i det och välj **Copy link address**. Om meddelandet inte visas loggar du in igen med en ny länk från den här dialogrutan; andra webbläsare visar ibland inget sådant meddelande, men Chrome gör det.\n   ![Skiss: högerklicka på den blå adressen och kopiera länkadressen](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Klistra in hela adressen nedan och välj **OK**. Du kan också klistra in hela konsolraden; Home Assistant hämtar adressen ur den. Fältet kan visa punkter av säkerhetsskäl.\n   ![Skiss: klistra in adressen i den här dialogrutan och bekräfta](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nAnvänd adressen från exakt det här inloggningsförsöket och kopiera inte bara parametern `code`. Den fullständiga adressen innehåller en kortlivad engångskod. Dela den aldrig i ett ärende, en chatt, en skärmbild eller en logg.",
         "data": {
           "redirect_url": "Fullständig omdirigeringsadress"
         }
@@ -146,6 +155,24 @@
       "local_retry": {
         "title": "Den lokala kontrollen kunde inte slutföras",
         "description": "Läs meddelandet nedan och försök igen när du är redo. Ingen token skapas eller ersätts automatiskt."
+      },
+      "p16_icom_local": {
+        "title": "iCom-gateway utan molnkonto (beta)",
+        "description": "Beta: förväntas fungera, ännu inte testat på en riktig gateway. Home Assistant läser gatewayen enbart via ditt hemnätverk; inget molnkonto används. Anläggningen får samma enheter och entiteter som med en molnåtkomst; anläggningens registrering, listan över firmwareuppdateringar och de optimerade tarifftimmarna kräver molnet. Styrning erbjuds bara när du slår på lokal styrning. Ange gatewayens adress, dess gateway-ID och båda lösenorden. Lösenorden stannar i den här posten och skickas aldrig någon annanstans.",
+        "data": {
+          "host": "Adress",
+          "gateway_id": "Gateway-ID",
+          "gateway_password": "Gatewaylösenord",
+          "private_password": "Privat lösenord",
+          "p16b_local_control": "Styrning via den lokala åtkomsten (beta)"
+        },
+        "data_description": {
+          "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå.",
+          "gateway_id": "Gateway-ID från etiketten på gatewayen (till exempel som det visas under Login eller ID). Mellanslag och bindestreck räknas inte.",
+          "gateway_password": "Gatewaylösenordet från etiketten på enheten; bindestreck och mellanslag ignoreras.",
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen.",
+          "p16b_local_control": "Av: anläggningen visas bara. På: dess inställningar kan ändras. Varje ändring kontrolleras mot en ny avläsning av gatewayen, skickas en gång via ditt hemnätverk och rapporteras som utförd först när gatewayen visar det nya värdet. Semesterperioder, tidsprogram och gatewayens egna inställningar skrivs inte. Förväntas fungera, ännu inte testat på en riktig gateway. Du kan ändra detta senare under Lokal skrivning (beta) för åtkomsten."
+        }
       }
     },
     "error": {
@@ -153,6 +180,8 @@
       "auth_restart": "Det här inloggningsförsöket kan inte längre användas. Öppna den nya SingleKey ID-länken som visas ovan och logga in igen.",
       "cannot_connect": "Molnåtkomsten kan inte nås. Kontrollera internetanslutningen, vänta en stund och försök igen.",
       "invalid_auth": "SingleKey ID avvisade auktoriseringen eller lät den gå ut. Använd den nya SingleKey ID-länken som visas ovan och upprepa inloggningen.",
+      "invalid_redirect": "Home Assistant kunde inte använda den här adressen. Kopiera hela appadressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol. Den måste börja med schemat som visas ovan och höra till det aktuella inloggningsförsöket.",
+      "code_without_address": "Det här är bara koden. Home Assistant behöver också tillståndsvärdet för det här inloggningsförsöket, som ingår i appadressen. Kopiera hela `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol, eller hela meddelanderaden, och klistra in den här.",
       "singlekey_page": "Det här är adressen till SingleKey ID-sidan, inte appadressen. Om sidan säger att du omdirigeras och ingenting händer väljer du sidans länk eller knapp. Kopiera sedan `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** i Chromes konsol.",
       "gateway_changed": "Gatewaylistan ändrades medan den här dialogrutan var öppen. Stäng dialogrutan och öppna Konfigurera om igen.",
       "select_gateway": "Välj minst en enhet i listan innan du fortsätter.",
@@ -198,7 +227,18 @@
       "local_cloud_unavailable": "Molnets anläggningsinformation kunde inte läsas. Kontrollera molnåtkomsten och försök med identitetsjämförelsen igen.",
       "local_auth_forbidden": "Gatewayens inloggningstjänst avvisade förfrågan. Kontrollera att lokal åtkomst är tillåten på gatewayen och försök igen.",
       "local_creation_uncertain": "Det är oklart om gatewayen skapade en token, eftersom svaret var ofullständigt. Fortsätt med det väntande försöket. En ny token skapas inte automatiskt.",
-      "local_plant_known": "Den här gatewayen tillhör redan en konfigurerad anläggning. Välj den anläggningen i stället för en ny."
+      "local_plant_known": "Den här gatewayen tillhör redan en konfigurerad anläggning. Välj den anläggningen i stället för en ny.",
+      "p16_icom_cannot_connect": "Gatewayen svarade inte. Kontrollera adressen och att gatewayen går att nå på port 80.",
+      "p16_icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Det privata lösenordet är gatewayens personliga lösenord (4 till 16 tecken), som anges i den aktuella appen vid parkoppling av gatewayen eller i den gamla enhetsappen.",
+      "p16_icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange ett nytt: den aktuella appen (HomeCom Easy, MyBuderus) ber om ett när du parkopplar gatewayen; alternativt kan du använda den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Försök sedan igen här med samma lösenord.",
+      "p16_icom_busy": "Gatewayen är upptagen. Försök igen om några minuter.",
+      "p16_icom_invalid_host": "Ange en IP-adress eller ett värdnamn i ditt hemnätverk.",
+      "p16_icom_invalid_gateway_password": "Ange gatewaylösenordet från enhetens etikett.",
+      "p16_icom_invalid_private_password": "Ange det privata lösenordet (4 till 16 tecken).",
+      "p16_icom_other_id": "Gatewayen på den här adressen rapporterar ett annat gateway-ID än det som angavs. Kontrollera gateway-ID:t och adressen. Inget sparades.",
+      "p16_icom_invalid_id": "Ange gateway-ID:t från etiketten på gatewayen (minst tre bokstäver eller siffror).",
+      "p16_icom_not_found": "Ingen gateway i hemnätverket svarade med dessa lösenord. Kontrollera båda lösenorden eller ange gatewayens adress.",
+      "p16_icom_several_found": "Mer än en gateway svarade med dessa lösenord: {found}. Ange adressen till den du vill använda."
     },
     "abort": {
       "configuration_changed": "Anslutningsinställningarna ändrades medan den här dialogrutan var öppen. Stäng den och försök igen.",
@@ -232,7 +272,8 @@
       "local_storage_failed": "Den privata konfigurationsposten kunde inte läsas eller sparas. Kontrollera Home Assistants lagring innan du fortsätter.",
       "already_in_progress": "Konfigurationen av den här lokala gatewayen pågår redan.",
       "cloud_local_first_other_entry": "Den här anläggningen är redan konfigurerad via sin lokala åtkomst i en annan post för den här integrationen. Lägg till molnåtkomsten i den posten i stället.",
-      "local_entry_not_updated": "En befintlig post för den här integrationen kunde inte uppdateras till den aktuella versionen. Reparera eller ta bort den posten först; därefter kan den här gatewayen läggas till."
+      "local_entry_not_updated": "En befintlig post för den här integrationen kunde inte uppdateras till den aktuella versionen. Reparera eller ta bort den posten först; därefter kan den här gatewayen läggas till.",
+      "p16_icom_already_configured": "Den här gatewayen är redan konfigurerad i Home Assistant."
     },
     "progress": {
       "local_work": "Kontrollerar den lokala anslutningen. Vänta."
@@ -271,6 +312,9 @@
         "description": "Skapa en semester eller välj en befintlig för att ändra dess namn, datum och värmeinställningar, eller ta bort den. Kalendern Semesterperioder finns också kvar.",
         "data": {
           "holiday_period": "Semester"
+        },
+        "data_description": {
+          "holiday_period": "{holiday_limit_notice}"
         }
       },
       "delete_holiday": {
@@ -294,6 +338,9 @@
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur",
           "holiday_delete": "Ta bort semesterperioden helt"
+        },
+        "data_description": {
+          "holiday_name": "Lämna tomt för att använda standardnamnet."
         }
       },
       "holiday_gateway": {
@@ -316,6 +363,9 @@
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
           "holiday_fix_temperature": "Konstant temperatur"
+        },
+        "data_description": {
+          "holiday_name": "Lämna tomt för att använda standardnamnet."
         }
       },
       "legacy_holiday": {
@@ -365,13 +415,16 @@
       },
       "rrc_schedule": {
         "title": "Visa värmeprogram",
+        "description": "**{program}**\n\n**Måndag:** {mo}\n\n**Tisdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lördag:** {sa}\n\n**Söndag:** {su}\n\nVälj en veckodag och vad du vill göra: redigera dess växlingspunkter eller kopiera dem till andra dagar. Tiderna upprepas varje vecka i värmesystemets lokala tid. ∅ betyder att ingen växlingspunkt är sparad för den dagen. Ändringar påverkar alla zoner som använder det här programmet.\n\n{note}",
         "data": {
           "day": "Veckodag",
-          "week_view": "Veckovy"
+          "week_view": "Veckovy",
+          "action": "Åtgärd"
         }
       },
       "rrc_readonly": {
         "title": "Visa värmeprogram",
+        "description": "**{program}**\n\n**Måndag:** {mo}\n\n**Tisdag:** {tu}\n\n**Onsdag:** {we}\n\n**Torsdag:** {th}\n\n**Fredag:** {fr}\n\n**Lördag:** {sa}\n\n**Söndag:** {su}\n\nDet här programmet kan bara visas här. Regulatorn rapporterar det inte som ändringsbart, eller så innehåller det inställningar som inte stöds. ∅ betyder att ingen växlingspunkt är sparad. Du kan göra ändringar i tillverkarens app.",
         "data": {
           "week_view": "Veckovy"
         }
@@ -386,13 +439,33 @@
         }
       },
       "rrc_confirm": {
-        "title": "Spara kopplingspunkt"
+        "title": "Spara kopplingspunkt",
+        "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
       },
       "rrc_day": {
         "title": "Välj växlingspunkt",
+        "description": "**{program}**\n\n{points}\n\nVälj en växlingspunkt för att ändra eller ta bort den, lägg till en (+) eller ta bort flera på en gång (-). En dag rymmer högst {per_day} växlingspunkter (en fast gräns som inte rapporteras av regulatorn). En dag kan också lämnas utan växlingspunkter.",
         "data": {
           "point": "Växlingspunkt"
         }
+      },
+      "rrc_delete": {
+        "title": "Ta bort växlingspunkter",
+        "description": "**{program}**\n\n{points}\n\nVälj de växlingspunkter som ska tas bort; alla får tas bort. Dagen före och efter visas sedan; inget skickas innan dess.",
+        "data": {
+          "points": "Växlingspunkter"
+        }
+      },
+      "rrc_copy": {
+        "title": "Kopiera en dag",
+        "description": "**{program}**\n\n**{day}:** {points}\n\nVälj de dagar som ska få växlingspunkterna från {day}; deras egna växlingspunkter ersätts. De ändrade dagarna visas sedan före och efter; inget skickas innan dess.",
+        "data": {
+          "days": "Dagar"
+        }
+      },
+      "rrc_copy_confirm": {
+        "title": "Spara de kopierade dagarna",
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
       },
       "switch_programs": {
         "title": "Välj tidsprogram",
@@ -428,6 +501,22 @@
           "week_view": "Veckovy"
         }
       },
+      "switch_program_week_dhw_inactive": {
+        "title": "Ändra tidsprogram",
+        "description": "**{program}**\n\n{week}\n\nHögst {per_day} växlingspunkter per dag och {total} per vecka, tider i steg om {raster} minuter. Varje växlingspunkt gäller till nästa; tiderna upprepas varje vecka i värmesystemets lokala tid. Dagar markerade med * har ändringar som ännu inte sparats. Inget skickas före sista steget.\n\nVarmvattenprogrammet gäller bara så länge varmvattnets driftläge står på Auto.\n\nDet här programmet är inte varmvattenkretsens aktiva program. Ändringar får verkan när det väljs.",
+        "data": {
+          "action": "Nästa steg",
+          "day": "Veckodag",
+          "week_view": "Veckovy"
+        }
+      },
+      "switch_program_week_read_only": {
+        "title": "Visa tidsprogram",
+        "description": "**{program}**\n\n{week}\n\nDet här tidsprogrammet visas bara här och ändras inte: {reason}. Fortsätt för att gå tillbaka till listan.",
+        "data": {
+          "week_view": "Veckovy"
+        }
+      },
       "switch_program_day": {
         "title": "Välj växlingspunkt",
         "description": "**{program}**\n\n**{day}:** {points}\n\nVälj en växlingspunkt för att ändra eller ta bort den, lägg till en ny eller gå tillbaka till veckan.",
@@ -454,6 +543,24 @@
       "switch_program_confirm": {
         "title": "Spara tidsprogram",
         "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem."
+      },
+      "switch_program_confirm_notes": {
+        "title": "Spara tidsprogram",
+        "description": "**{program}**\n\n**Före:**\n\n{before}\n\n**Efter:**\n\n{after}\n\n**Vid sparande:**\n\n{notes}\n\nHela veckan skickas en gång och läses sedan tillbaka. Anteckna de tidigare växlingspunkterna ifall du vill återställa dem."
+      },
+      "switch_program_mode": {
+        "title": "Ändra programtyp",
+        "description": "**{circuit}**\n\nAktuell programtyp: {current}. Välj den nya programtypen för den här värmekretsen. Nästa steg förklarar vad ändringen innebär innan något skickas.",
+        "data": {
+          "target": "Ny programtyp"
+        }
+      },
+      "switch_program_mode_confirm": {
+        "title": "Bekräfta programtyp",
+        "description": "**{circuit}**\n\n{current} → {target}\n\nVärmesystemet läser därefter alla växlingspunkter i program A och B med den nya typen; växlingspunkterna konverteras inte. Tills du ställer in programmen på nytt kan kretsen värma enligt växlingspunkter som tolkas på det nya sättet. Endast programtypen skickas, en gång, och läses sedan tillbaka; därefter visas program A så som värmesystemet rapporterar det. Den här ändringen förväntas fungera men har inte testats på en riktig anläggning.",
+        "data": {
+          "confirm": "Jag förstår att växlingspunkterna läses med den nya typen"
+        }
       },
       "controls": {
         "title": "Välj apparat",
@@ -512,11 +619,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Anslutningstest",
-        "description": "Inloggningen misslyckades: lösenorden passar inte till gatewayen. Kontrollera dem via “Ändra iCom-åtkomstuppgifter”. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt i den gamla enhetsappen med telefonen i samma Wi-Fi som gatewayen och skriv in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet."
+        "description": "Inloggningen misslyckades: lösenorden passar inte till gatewayen. Kontrollera dem via “Ändra iCom-åtkomstuppgifter”. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt. Den aktuella appen (HomeCom Easy, MyBuderus) ber om ett nytt när du parkopplar gatewayen, om inget finns sparat. Alternativt kan du ange det i den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Skriv sedan in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet."
       },
       "connection_test_auth_icom_reset": {
         "title": "Anslutningstest",
-        "description": "Inloggningen misslyckades: gatewayen har inte längre något privat lösenord sparat, till exempel efter en återställning. Ange det en gång i den gamla enhetsappen med telefonen i samma Wi-Fi som gatewayen och skriv sedan in samma via “Ändra iCom-åtkomstuppgifter”."
+        "description": "Inloggningen misslyckades: gatewayen har inte längre något privat lösenord sparat, till exempel efter en återställning. Ange ett nytt. Den aktuella appen (HomeCom Easy, MyBuderus) ber om ett när du parkopplar gatewayen; alternativt kan du använda den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Skriv sedan in samma via “Ändra iCom-åtkomstuppgifter”."
       },
       "connection_test_certificate_changed": {
         "title": "Anslutningstest",
@@ -571,6 +678,7 @@
           "local_polling": "Lokal förfrågningsfrekvens och status",
           "local_values": "Använd lokala värden för befintliga entiteter",
           "icom_setup": "Ändra iCom-åtkomstuppgifter",
+          "p16_icom_write": "Lokal skrivning (beta)",
           "back": "← Tillbaka"
         }
       },
@@ -626,6 +734,7 @@
       },
       "cloud_auth": {
         "title": "Logga in med SingleKey ID",
+        "description": "SingleKey ID är samma inloggning som din Bosch- eller Buderus-app använder. Använd samma e-postadress eller mobilnummer och lösenord. Du behöver inget nytt konto, och du anger **inte** ditt lösenord i Home Assistant.\n\nAnvänd Chrome på en dator: [inloggning med surfplatta eller telefon fungerar inte]({phone_help_url}). Den [illustrerade guiden]({guide_url}) visar varje steg.\n\n1. Låt den här dialogrutan vara öppen. Öppna [SingleKey ID]({authorization_url}) i en ny Chrome-flik och använd alltid den här nyskapade länken.\n   ![Skiss: öppna länken från den här dialogrutan i en ny flik](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. Tryck på `F12` i den fliken och öppna **Console** i utvecklarverktygen.\n3. Öppna konsolinställningarna med kugghjulsikonen, slå på **Preserve log** och töm fältet **Filter**.\n   ![Skiss: kugghjulsikonen, Preserve log påslaget och ett tomt filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Logga in med SingleKey ID-kontot för din värmeapp. Ett meddelande om nätverksproblem efteråt betyder bara att Chrome inte kunde öppna appadressen `{redirect_scheme}://`. Om en sida meddelar en omdirigering och ingenting händer väljer du sidans länk eller knapp.\n5. Leta i konsolen upp det röda meddelandet **Failed to launch** eller **Connecting to**. Högerklicka på den blå adressen `{redirect_scheme}://` i det och välj **Copy link address**. Om meddelandet inte visas loggar du in igen med en ny länk från den här dialogrutan; andra webbläsare visar ibland inget sådant meddelande, men Chrome gör det.\n   ![Skiss: högerklicka på den blå adressen och kopiera länkadressen](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Klistra in hela adressen nedan och välj **OK**. Du kan också klistra in hela konsolraden; Home Assistant hämtar adressen ur den. Fältet kan visa punkter av säkerhetsskäl.\n   ![Skiss: klistra in adressen i den här dialogrutan och bekräfta](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nAnvänd adressen från exakt det här inloggningsförsöket och kopiera inte bara parametern `code`. Den fullständiga adressen innehåller en kortlivad engångskod. Dela den aldrig i ett ärende, en chatt, en skärmbild eller en logg.",
         "data": {
           "redirect_url": "Fullständig omdirigeringsadress"
         }
@@ -740,6 +849,16 @@
         "description": "Bekräftade resurser: {known}, tillgängliga nu: {available}. Intervallet är målet för livevärden; långsammare värden läses mer sällan. Dokumentationen beskriver de exakta intervallen.",
         "data": {
           "interval": "Målintervall för livevärden"
+        }
+      },
+      "p16_icom_write": {
+        "title": "Lokal skrivning (beta)",
+        "description": "Beta: förväntas fungera, ännu inte testat på en riktig gateway. När det är påslaget kontrolleras en ändring mot en ny avläsning av gatewayen, skickas en gång via ditt hemnätverk och rapporteras som utförd först när gatewayen visar det nya värdet. Semesterperioder, tidsprogram och gatewayens egna inställningar (lösenord, firmware, nätverk, klocka) skrivs aldrig på det här sättet; med en molnåtkomst går semesterperioder och tidsprogram fortfarande via molnet. För en anläggning utan molnåtkomst skriver båda valen utom Av lokalt och lägger till anläggningens styrning. Gatewayen är långsam och kan hänga sig efter många förfrågningar; stäng av det igen om den slutar svara.",
+        "data": {
+          "mode": "Skriv via den lokala åtkomsten"
+        },
+        "data_description": {
+          "mode": "Av: varje ändring går via molnet. Bara när molnet inte kan användas: den lokala åtkomsten tar över medan molnet är pausat, kräver en ny inloggning eller inte svarar. Alltid lokalt: varje ändring går via den lokala åtkomsten, även när molnet fungerar. En ändring tar aldrig båda vägarna."
         }
       },
       "local_values": {
@@ -907,6 +1026,18 @@
         "title": "Resultat",
         "description": "Kopplingspunkten sparades och bekräftades genom återläsning."
       },
+      "result_rrc_dhw_program_reset": {
+        "title": "Resultat",
+        "description": "Varmvattenprogrammet {program} återställdes till regulatorns standardprogram; det nya programmet lästes tillbaka."
+      },
+      "result_rrc_dhw_program_unchanged": {
+        "title": "Resultat",
+        "description": "Varmvattenprogrammet {program} är oförändrat efter återställningen; det var troligen redan standardprogrammet."
+      },
+      "result_rrc_schedule_saved": {
+        "title": "Resultat",
+        "description": "Tidsprogrammet {program} sparades och bekräftades genom att läsas tillbaka."
+      },
       "result_switch_program_saved": {
         "title": "Resultat",
         "description": "Tidsprogrammet {program} sparades och bekräftades genom att läsas tillbaka.\n\nTidigare växlingspunkter för de ändrade dagarna:\n\n{before}"
@@ -950,6 +1081,13 @@
           "action": "Nästa steg",
           "day": "Veckodag",
           "week_view": "Veckovy"
+        }
+      },
+      "switch_program_reset_rrc_dhw": {
+        "title": "Återställ varmvattenprogram",
+        "description": "**{program}**\n\nVarmvattenprogrammet ersätts med rumsregulatorns standardprogram; regulatorn bestämmer vad det innehåller. Ändringar som ännu inte sparats förkastas. Begäran skickas en gång, sedan läses programmet tillbaka.",
+        "data": {
+          "confirm": "Ersätt programmet med standardprogrammet"
         }
       },
       "switch_program_point_value": {
@@ -1026,7 +1164,7 @@
       },
       "icom_access": {
         "title": "Lokal åtkomst till en iCom-gateway",
-        "description": "Läser värdena från en iCom-gateway (till exempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hemnätverket. Skrivning sker fortfarande via molnet. Ange gatewayens adress, gatewaylösenordet från etiketten och det privata lösenordet (gatewayens personliga lösenord, som anges vid parkoppling i appen eller i den gamla enhetsappen). Lösenorden stannar i den här posten och skickas aldrig någon annanstans. Förväntas fungera, men har ännu inte testats på en riktig gateway.",
+        "description": "Läser värdena från en iCom-gateway (till exempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hemnätverket. Skrivning sker fortfarande via molnet, om du inte slår på lokal skrivning (beta) i menyn för den här åtkomsten. Ange gatewayens adress, gatewaylösenordet från etiketten och det privata lösenordet (gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen eller i den gamla enhetsappen). Lösenorden stannar i den här posten och skickas aldrig någon annanstans. Förväntas fungera, men har ännu inte testats på en riktig gateway.",
         "data": {
           "host": "IP-adress eller värdnamn",
           "gateway_password": "Gatewaylösenord (etikett på enheten)",
@@ -1034,16 +1172,83 @@
         },
         "data_description": {
           "gateway_password": "Lösenordet på enhetens etikett; bindestreck och mellanslag ignoreras.",
-          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i appen eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen."
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen.",
+          "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå."
         }
       },
       "result_icom_connected": {
         "title": "Resultat",
         "description": "Den lokala åtkomsten sparades. Den läser i lugn takt, ungefär var andra minut. Om du vill visa dess värden i dina befintliga entiteter slår du på lokala värden för anläggningen under anslutningen. Förväntas fungera, men har ännu inte testats på en riktig gateway."
+      },
+      "rrc_special_days": {
+        "title": "Specialdagar",
+        "description": "Välj en specialdag i rumsregulatorn för att ändra den, eller skapa en ny. En specialdag är en frånvaro eller en dag som körs som en annan veckodag (till exempel en helgdag som körs som söndag). Använd rumsregulatorns kalender för att ta bort en.",
+        "data": {
+          "event": "Specialdag"
+        }
+      },
+      "rrc_special_day": {
+        "title": "Specialdag",
+        "description": "Välj hur dagen körs, ett namn på högst 32 byte (färre tecken med å, ä, ö eller emoji) samt första och sista dagen. Specialdagar får inte överlappa varandra, inte ens på första eller sista dagen, och sista dagen får inte ligga i det förflutna.",
+        "data": {
+          "type": "Körs som",
+          "name": "Namn",
+          "start": "Första dagen",
+          "end": "Sista dagen"
+        }
+      },
+      "rrc_special_day_confirm": {
+        "title": "Spara specialdag",
+        "description": "**Före:** {before}\n\n**Efter:** {after}\n\nSpecialdagen skickas en gång och läses sedan tillbaka från rumsregulatorns händelselistor."
+      },
+      "result_rrc_special_day_saved": {
+        "title": "Resultat",
+        "description": "Specialdagen sparades och bekräftades genom att läsas tillbaka."
+      },
+      "rrc_program_new": {
+        "title": "Nytt värmeprogram",
+        "description": "Ange ett namn för det nya värmeprogrammet. Ett namn längre än 32 byte (färre tecken med å, ä, ö eller emoji) kortas som i appen, aldrig mitt i ett tecken; det sparade namnet visas efteråt. Programmet skapas en gång och bekräftas genom att listan över program läses.",
+        "data": {
+          "name": "Namn"
+        }
+      },
+      "rrc_program_rename": {
+        "title": "Byt namn på värmeprogram",
+        "description": "**{program}**\n\nAnge det nya namnet. Ett namn längre än 32 byte kortas som i appen, aldrig mitt i ett tecken. Namnet skickas en gång och läses tillbaka.",
+        "data": {
+          "name": "Namn"
+        }
+      },
+      "rrc_program_copy": {
+        "title": "Kopiera värmeprogram",
+        "description": "**{program}**\n\nEtt nytt värmeprogram med växlingspunkterna från det här skapas. Ange dess namn; ett namn längre än 32 byte kortas som i appen. Om växlingspunkterna inte kan kopieras förblir det nya programmet tomt; inget tas bort eller skickas igen.",
+        "data": {
+          "name": "Namn"
+        }
+      },
+      "rrc_program_delete": {
+        "title": "Ta bort värmeprogram",
+        "description": "**{program}**\n\nZoner som använder det här programmet: {zones}\n\nProgrammet tas bort i rumsregulatorn. Tilldelningen av dessa zoner ändras inte; vad regulatorn gör med dem efteråt är inte bekräftat. Begäran skickas en gång och listan över program läses tillbaka.",
+        "data": {
+          "confirm": "Ta bort det här programmet"
+        }
+      },
+      "result_rrc_program_created": {
+        "title": "Resultat",
+        "description": "Värmeprogrammet {name} skapades och bekräftades genom att listan över program lästes. Därefter följer en sökning i anläggningen, så att det kan redigeras och väljas."
+      },
+      "result_rrc_program_renamed": {
+        "title": "Resultat",
+        "description": "Värmeprogrammet heter nu {name}; namnet bekräftades genom att läsas tillbaka."
+      },
+      "result_rrc_program_deleted": {
+        "title": "Resultat",
+        "description": "Värmeprogrammet {program} togs bort; listan över program visar det inte längre."
       }
     },
     "error": {
       "holiday_changed": "Den valda semestern ändrades medan den här dialogrutan var öppen. Stäng dialogrutan och försök igen.",
+      "holiday_limit_reached": "Värmesystemets semesterplatser ({holiday_limit}) är alla upptagna. Ta först bort en semester.",
       "invalid_holiday_details": "Kontrollera namnet, datumen och tiderna du angav.",
       "delete_failed": "Semestern kunde inte tas bort. Kontrollera anslutningen och öppna semestern igen innan du försöker ta bort den.",
       "delete_not_confirmed": "Borttagningen kunde inte bekräftas. Kontrollera om semestern fortfarande finns innan du försöker igen.",
@@ -1078,6 +1283,10 @@
       "switch_program_unused": "Värmesystemet använder inte det här tidsprogrammet för närvarande. Inget skickades.",
       "switch_program_paused": "Skrivning till värmesystemet är pausad i några minuter efter upprepade misslyckade avläsningar. Inget skickades. Försök igen senare.",
       "switch_program_mode": "Tidsprogrammet är inte längre ett nivåprogram, eller så kunde dess programtyp inte läsas. Inget skickades. Öppna tidsprogrammet igen.",
+      "switch_program_mode_changed": "Värmekretsens programtyp har ändrats under tiden. Inget skickades. Öppna tidsprogrammet igen.",
+      "switch_program_mode_not_confirmed": "Programtypen skickades men kunde inte bekräftas genom återläsning. Den kan ändå ha tillämpats; den skickas inte igen.",
+      "switch_program_mode_confirm_required": "Bekräfta att växlingspunkterna läses med den nya typen för att fortsätta.",
+      "switch_program_reset_confirm_required": "Slå på omkopplaren för att bekräfta återställningen. Inget skickades.",
       "switch_program_failed": "Tidsprogrammet kunde inte ändras. Kontrollera anslutningen och öppna tidsprogrammet igen.",
       "controls_invalid": "En inmatning är ogiltig eller så har de visade värdena ändrats. Kontrollera dina inmatningar eller läs in värdena igen. Inget skrevs.",
       "controls_changed": "En inställning har ändrats eller är inte längre tillgänglig. Tidigare bekräftade ändringar förblir tillämpade. Läs in värdena igen innan du försöker på nytt.",
@@ -1091,6 +1300,7 @@
       "controls_curve_order": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_weather_control_off": "Den här inställningen för värmekretsen fungerar bara med utetemperaturstyrd reglering, och kretsen använder just nu en annan reglering. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_extra_dhw_duration_zero": "Extra varmvatten behöver en varaktighet på mer än 0 minuter. Ställ först in varaktigheten. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "extra_hot_water_full_hours": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
       "controls_rejected": "Apparaten godtar inte det här värdet just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Kontrollera värdet eller läs in värdena igen.",
       "cloud_already_connected": "En molnanslutning är redan konfigurerad. Använd dess anslutningsinställningar för att välja fler enheter eller logga in igen. En andra parallell molninloggning stöds inte ännu.",
       "cloud_setup_in_progress": "En annan molnkonfiguration är redan öppen. Slutför eller stäng den dialogrutan först.",
@@ -1101,6 +1311,8 @@
       "cloud_rate_limited": "Molnet har begärt en paus. Vänta innan du försöker igen.",
       "invalid_auth": "SingleKey ID avvisade auktoriseringen eller lät den gå ut. Använd den nya SingleKey ID-länken som visas ovan och upprepa inloggningen.",
       "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten: aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort molnåtkomsten och anslut den igen.",
+      "invalid_redirect": "Home Assistant kunde inte använda den här adressen. Kopiera hela appadressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol. Den måste börja med schemat som visas ovan och höra till det aktuella inloggningsförsöket.",
+      "code_without_address": "Det här är bara koden. Home Assistant behöver också tillståndsvärdet för det här inloggningsförsöket, som ingår i appadressen. Kopiera hela `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol, eller hela meddelanderaden, och klistra in den här.",
       "singlekey_page": "Det här är adressen till SingleKey ID-sidan, inte appadressen. Om sidan säger att du omdirigeras och ingenting händer väljer du sidans länk eller knapp. Kopiera sedan `{redirect_scheme}://`-adressen från det röda meddelandet **Failed to launch** i Chromes konsol.",
       "cannot_connect": "Molnåtkomsten kan inte nås. Kontrollera internetanslutningen, vänta en stund och försök igen.",
       "select_gateway": "Välj minst en enhet i listan innan du fortsätter.",
@@ -1162,17 +1374,33 @@
       "switch_program_day_emptied": "En dag som har växlingspunkter behåller minst en; vad en tom dag betyder för regulatorn är inte känt.",
       "rrc_point_limit": "Den här dagen har redan det högsta tillåtna antalet växlingspunkter ({per_day}).",
       "rrc_point_duplicate": "Den här dagen har redan en växlingspunkt vid den här tiden.",
+      "rrc_points_required": "Välj minst en växlingspunkt.",
       "wallbox_name_invalid": "Namnet får innehålla högst 64 utskrivbara tecken.",
       "switch_program_aircon_setting": "Välj ett läge som luftkonditioneringen erbjuder och för det en temperatur inom dess intervall och steg samt en av dess fläkthastigheter.",
       "icom_cannot_connect": "Gatewayen svarade inte. Kontrollera adressen och att gatewayen går att nå på port 80.",
-      "icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt i den gamla enhetsappen med telefonen i samma Wi-Fi som gatewayen och skriv in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet.",
-      "icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange det en gång i den gamla enhetsappen med telefonen i samma Wi-Fi som gatewayen och försök sedan igen här med samma lösenord.",
+      "icom_invalid_auth": "Gatewayens svar gick inte att dekryptera. Kontrollera båda lösenorden; stora och små bokstäver räknas. Vanligaste orsaken: det privata lösenordet skiljer sig från det som gatewayen har. Det är gatewayens personliga lösenord (4 till 16 tecken), som anges vid parkoppling av gatewayen i appen eller i den gamla enhetsappen. Om du är osäker på vilket det är, eller om det har återställts, ange det på nytt. Den aktuella appen (HomeCom Easy, MyBuderus) ber om ett nytt när du parkopplar gatewayen, om inget finns sparat. Alternativt kan du ange det i den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Skriv sedan in samma här. Ett lösenord på värmeenhetens display är inte det här lösenordet.",
+      "icom_no_private_password": "Gatewayen har inget privat lösenord sparat, till exempel efter en återställning. Ange ett nytt: den aktuella appen (HomeCom Easy, MyBuderus) ber om ett när du parkopplar gatewayen; alternativt kan du använda den gamla enhetsappen (MyDevice, EasyRemote, IVT Anywhere) med telefonen i samma Wi-Fi som gatewayen. Försök sedan igen här med samma lösenord.",
       "icom_busy": "Gatewayen är upptagen. Försök igen om några minuter.",
+      "p16_icom_not_found": "Ingen gateway i hemnätverket svarade med dessa lösenord. Kontrollera båda lösenorden eller ange gatewayens adress.",
+      "p16_icom_several_found": "Mer än en gateway svarade med dessa lösenord: {found}. Ange adressen till den du vill använda.",
       "icom_other_gateway": "Det här är inte gatewayen för den valda anläggningen. Kontrollera adressen.",
       "invalid_icom_identity": "Gatewayen kändes igen, men det ID den rapporterar kunde inte sparas i en användbar form. Inget ändrades. Försök igen; om meddelandet finns kvar, rapportera problemet.",
       "icom_invalid_host": "Ange en IP-adress eller ett värdnamn i ditt hemnätverk.",
       "invalid_gateway_password": "Ange gatewaylösenordet från enhetens etikett.",
-      "invalid_private_password": "Ange det privata lösenordet från enhetsappen."
+      "invalid_private_password": "Ange det privata lösenordet från enhetsappen.",
+      "controls_tbso_active": "SmartGrid-tariffen (TBSO) är aktiv. Stäng av den under SmartGrid i appen EasyRemote eller IVT Anywhere. Den här ändringen skickades inte. Tidigare bekräftade ändringar gäller fortfarande.",
+      "rrc_event_invalid_name": "Ange ett namn med 1 till 32 byte utskrivbar text (färre tecken med å, ä, ö eller emoji).",
+      "rrc_event_invalid_dates": "Händelsen kräver hela dagar från 2016 till 2099: en start på eller före slutet och ett slut som inte ligger i det förflutna.",
+      "rrc_event_overlap": "Händelsen delar en dag med en annan händelse i rumsregulatorn. Händelser får inte överlappa varandra, inte ens på första eller sista dagen.",
+      "rrc_event_rejected": "Rumsregulatorn avvisade händelsen, till exempel för att dess kalender är full. Inget har ändrats.",
+      "rrc_event_pending": "En tidigare ändring av händelserna är ännu inte bekräftad. Inget skickades; vänta tills den syns i kalendern eller försök igen om tio minuter.",
+      "rrc_event_lists_unreadable": "Alla händelselistor i rumsregulatorn kan inte läsas just nu, så händelserna kan inte kontrolleras helt. Inget skickades; försök igen senare.",
+      "rrc_event_type_invalid": "Välj en av de erbjudna typerna.",
+      "rrc_program_limit": "Rumsregulatorn har redan 24 värmeprogram, det största antal som appen skapar.",
+      "rrc_program_name_invalid": "Ange ett namn med utskrivbar text.",
+      "rrc_program_copy_partial": "Det nya värmeprogrammet skapades, men dess växlingspunkter kopierades inte eller bekräftades inte. Det tas inte bort och skickas inte igen; kontrollera det i listan över program.",
+      "rrc_program_pending": "Ett tidigare nytt värmeprogram är ännu inte bekräftat. Inget skickades; vänta tills det syns i listan eller försök igen om tio minuter.",
+      "rrc_program_delete_confirm_required": "Slå på omkopplaren för att bekräfta borttagningen. Inget skickades."
     },
     "abort": {
       "no_notification_gateways": "Inget värmesystem är konfigurerat.",
@@ -1380,6 +1608,27 @@
         }
       }
     },
+    "p16_icom_address_moved": {
+      "title": "iCom-gateway hittad på en ny adress",
+      "fix_flow": {
+        "step": {
+          "confirm": {
+            "title": "Använd gatewayens nya adress",
+            "description": "Den lokala åtkomsten kan inte nå sin iCom-gateway. En gateway vars svar kan dekrypteras med de sparade lösenorden svarar nu på {address}.\n\nBekräfta nedan för att spara den nya adressen; gatewayen kontrolleras där en gång till först. Lösenorden förblir oförändrade. För att undvika detta i framtiden kan du reservera gatewayens adress i routern (DHCP-reservation).\n\nOm du inte vill använda adressen, stäng dialogrutan eller välj **Ignorera**.",
+            "data": {
+              "confirm": "Använd den nya adressen"
+            }
+          }
+        },
+        "error": {
+          "confirmation_required": "Bekräfta för att fortsätta."
+        },
+        "abort": {
+          "p16_icom_address_expired": "Den här notisen är inte längre aktuell, till exempel efter en omstart. Inget ändrades.",
+          "p16_icom_address_not_proved": "Gatewayen på den nya adressen kunde inte bekräftas igen. Inget ändrades."
+        }
+      }
+    },
     "recordings_statistics_left": {
       "title": "Överförd registrering finns kvar i statistiken",
       "fix_flow": {
@@ -1466,7 +1715,24 @@
       }
     },
     "gateway_precondition": {
-      "title": "Molnet lämnar inte ut data från den här gatewayen"
+      "title": "Molnet lämnar inte ut data från den här gatewayen",
+      "description": "Molnet besvarar den här gatewayens dataförfrågningar med \"precondition required\" (HTTP 428), så inga mätvärden kommer fram. Möjliga orsaker: gatewayens molnparkoppling är ofullständig, användarvillkor i appen har ännu inte bekräftats, eller en rumsregulator har återställts till fabriksinställningarna eller fått sitt lösenord ändrat. Öppna gatewayen i {app}, bekräfta eventuella väntande villkor, ange eller bekräfta dess personliga lösenord och, om appen erbjuder det, ta bort gatewayen och lägg till den igen. Integrationen frågar igen efter allt längre pauser (5, 15 och 30 minuter, sedan varje timme) och tar själv bort den här notisen så snart data kommer fram. Om du vill fråga igen direkt laddar du om integrationen."
+    },
+    "gateway_password_changed": {
+      "title": "Enhetslösenordet för den här gatewayen har ändrats",
+      "description": "Molnet besvarar den här gatewayens dataförfrågningar med \"locked\" (HTTP 423), så inga mätvärden kommer fram: enhetens lösenord har ändrats. Anslut enheten igen i {app}. Integrationen skickar aldrig själv något enhetslösenord. Den frågar igen efter allt längre pauser (5, 15 och 30 minuter, sedan varje timme) och tar själv bort den här notisen så snart data kommer fram. Om du vill fråga igen direkt laddar du om integrationen."
+    },
+    "system_loading": {
+      "title": "Värmesystemet laddas fortfarande",
+      "description": "Gatewayen rapporterar att den fortfarande laddar värmesystemets data, så vissa värden och styrfunktioner kan saknas tills vidare. Integrationen läser statusen igen vid varje regelbunden uppdatering och tar själv bort den här notisen när laddningen är klar; därefter söker den igenom värmesystemet en gång till efter delar som saknades."
+    },
+    "system_not_detected": {
+      "title": "Värmesystemet identifierades inte",
+      "description": "Gatewayen rapporterar att den inte har identifierat något värmesystem: den söker fortfarande efter ett, eller så är ingen buss ansluten. Värden och styrfunktioner kan saknas tills dess. Kontrollera anslutningen mellan gatewayen och värmesystemet. Integrationen läser statusen igen vid varje regelbunden uppdatering och tar själv bort den här notisen när ett värmesystem har identifierats."
+    },
+    "room_controller_not_supported": {
+      "title": "Molnet rapporterar att den här rumsregulatorn inte stöds",
+      "description": "Molnet besvarar den här rumsregulatorns produkttyp med \"bad request\" (HTTP 400) medan dess övriga data kommer fram. Molnet rapporterar en sådan enhet som att den inte stöds, så integrationen kan visa bara en del av den. Kontrollera i appen om rumsregulatorn visas och stöds där. Notisen försvinner av sig själv så snart molnet rapporterar produkttypen, eller när integrationen laddas om."
     },
     "setup_unfinished": {
       "title": "Konfigurationen är inte klar",
@@ -1483,6 +1749,10 @@
     "sign_in_answer_lost": {
       "title": "Logga in igen: ett svar från SingleKey ID gick förlorat",
       "description": "Medan integrationen förnyade sin inloggning svarade SingleKey ID inte i tid, eller så bröts anslutningen efter att begäran hade skickats. Därefter accepterade SingleKey ID inte längre den sparade inloggningen: den hade med största sannolikhet redan ersatts i svaret som aldrig kom fram. Det beror varken på dina inställningar eller på gatewayen, och integrationen kan inte återställa inloggningen på egen hand. Logga in igen en gång: välj **Konfigurera om** för den här integrationen under Inställningar → Enheter och tjänster. Enheterna och valet av gatewayer behålls. Det här meddelandet försvinner efter den nya inloggningen."
+    },
+    "hybrid_gateway_update_required": {
+      "title": "Gatewayuppdatering krävs för hybridinställningarna",
+      "description": "Hybridstyrningen (XCU) i den här anläggningen kräver gatewayfirmware {minimum} eller nyare; gatewayen rapporterar {firmware}. Tills gatewayen har uppdaterats kan hybridregleringsstrategin och energipriserna inte ändras från Home Assistant, precis som i appen HomeCom Easy. Mätvärdena förblir tillgängliga. Uppdatera gatewayen, till exempel i appen HomeCom Easy eller MyBuderus."
     }
   },
   "exceptions": {
@@ -1494,6 +1764,9 @@
     },
     "holiday_already_exists": {
       "message": "Det finns redan en semester med den här starten och kretsvalet. Redigera den posten under Konfigurera → Hantera semesterperioder."
+    },
+    "holiday_limit_reached": {
+      "message": "Värmesystemets semesterplatser ({holiday_limit}) är alla upptagna. Ta först bort en semester."
     },
     "holiday_create_unconfirmed": {
       "message": "Skapandet kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app. Under de närmaste 10 minuterna kontrollerar ett nytt försök den olösta förfrågan utan att skapa en andra semester."
@@ -1579,6 +1852,15 @@
     "write_busy": {
       "message": "Värmesystemet läses av eller en annan ändring pågår fortfarande. Inget skickades. Försök igen om en stund."
     },
+    "write_refused": {
+      "message": "Värmesystemet avvisade ändringen. Inget ändrades; det aktuella värdet visas fortfarande."
+    },
+    "p16_local_write_failed": {
+      "message": "Ändringen skickades inte: gatewayens lokala åtkomst kan inte skriva just nu (pausad, ännu inte identifierad eller väntar på nya lösenord). Inget skickades heller via molnet."
+    },
+    "write_refused_precondition": {
+      "message": "Värmesystemet avvisade ändringen eftersom ett villkor saknas. För hybridregleringsstrategin är det oftast energipriser som saknas; ange dem först i appen. Inget ändrades; det aktuella värdet visas fortfarande."
+    },
     "command_cloud_auth_required": {
       "message": "Inte möjligt just nu: molnåtkomsten behöver en ny inloggning. Inget skickades."
     },
@@ -1603,6 +1885,9 @@
     "bacon_command_failed": {
       "message": "Ändringen kunde inte bekräftas av enheten. Jag har inte skickat den igen. Kontrollera den rapporterade statusen innan du försöker igen."
     },
+    "bacon_rac_feature_read_only": {
+      "message": "Luftkonditioneringen rapporterar att den här funktionen inte kan ändras just nu, till exempel när den är avstängd eller under den första minuten efter påslag. Jag har inte skickat ändringen."
+    },
     "bacon_separate_settings": {
       "message": "Ändra temperatur och driftläge var för sig så att varje ändring kan bekräftas."
     },
@@ -1611,6 +1896,15 @@
     },
     "heating_climate_command": {
       "message": "Det här termostatkommandot är inte tillgängligt just nu. Temperaturer kan bara ändras i manuellt värmeläge, eller i automatiskt läge när värmekretsen erbjuder ett tillfälligt börvärde. Välj läget separat och kontrollera att apparaten levererar aktuella värden."
+    },
+    "hc_climate_cooling_command": {
+      "message": "Vid kyla kan temperaturen bara ändras vid manuell kyla med rumstemperaturstyrning, eller i automatiskt läge när kylnivån kan ändras. Inget skickades."
+    },
+    "hc_climate_external_control": {
+      "message": "Den här värmekretsen styrs externt. Den kan inte ändras här. Den här ändringen skickades inte."
+    },
+    "hc_climate_off_needs_target": {
+      "message": "Den här värmekretsen stängdes av med börvärdet 0. Ställ in en måltemperatur för att slå på den igen."
     },
     "heating_temporary_setpoint_not_active": {
       "message": "Den här värmekretsen har just nu inget tillfälligt börvärde som kan tas bort."
@@ -1622,7 +1916,7 @@
       "message": "Den här zonen har inget tillfälligt börvärde att häva just nu."
     },
     "pointt_dhw_temperature_read_only": {
-      "message": "Apparaten bestämmer det aktuella börvärdet för varmvatten. Du kan justera de separata starttemperaturerna för lägena under Styr apparaten."
+      "message": "Det aktuella varmvattenläget eller programnivån har ingen justerbar temperatur (till exempel Av). Inget skickades."
     },
     "gateway_exchange_incomplete": {
       "message": "Ett avbrutet gatewaybyte kunde inte slutföras, så integrationen startar inte. Detaljer finns i loggen. Ta bort det som blockerar bytet (till exempel entiteter från den nya gatewayen) och starta om Home Assistant."
@@ -1702,6 +1996,9 @@
     "rrc_extra_dhw_duration_zero": {
       "message": "Extra varmvatten behöver en varaktighet på mer än 0 minuter. Ställ först in varaktigheten. Inget skickades."
     },
+    "extra_hot_water_full_hours": {
+      "message": "Den här anläggningen ställer in varaktigheten för extra varmvatten i hela timmar. Inget skickades."
+    },
     "rrc_event_invalid_name": {
       "message": "Ange ett namn med 1 till 32 byte utskrivbar text (färre tecken med å, ä, ö eller emoji)."
     },
@@ -1734,6 +2031,27 @@
     },
     "rrc_boost_running": {
       "message": "Boosten är igång. Dess temperatur och varaktighet kan bara ändras medan den är avstängd; de gäller då från nästa start. Ingenting ändrades."
+    },
+    "rrc_boost_action_target": {
+      "message": "Välj boostomkopplaren för en rumsregulator i den här integrationen som mål."
+    },
+    "rrc_boost_not_a_zone": {
+      "message": "{entity} är inte ett rum i den här rumsregulatorn. Välj rumsklimatentiteterna för samma rumsregulator."
+    },
+    "rrc_boost_action_no_zones": {
+      "message": "Välj minst ett rum för boosten. Inget skickades."
+    },
+    "rrc_boost_action_running": {
+      "message": "Boosten pågår redan. Stoppa den först och starta den sedan för de valda rummen. Inget skickades."
+    },
+    "rrc_boost_zone_not_allowed": {
+      "message": "Rumsregulatorn tillåter inte boost för ett eller flera av dessa rum: {zones}. Inget ändrades."
+    },
+    "rrc_boost_temperature_not_allowed": {
+      "message": "Välj en boosttemperatur från {minimum} till {maximum} °C i steg om {step}. Inget skickades."
+    },
+    "rrc_boost_duration_not_allowed": {
+      "message": "Välj en varaktighet för boosten från {minimum} till {maximum} timmar i steg om {step}. Inget skickades."
     },
     "switch_program_not_readable": {
       "message": "Det valda tidsprogrammet kan inte läsas just nu. Inget skickades."
@@ -1846,6 +2164,24 @@
     "wallbox_not_offered": {
       "message": "Den här funktionen erbjuds inte för den här laddboxen. Den här ändringen skickades inte."
     },
+    "wallbox_charging_mode_incomplete": {
+      "message": "Bytet av laddläge avbröts halvvägs: det första steget bekräftades, så laddboxen laddar nu i manuellt läge, men nästa steg misslyckades. Inget har ångrats; kontrollera laddläget och laddströmmen."
+    },
+    "wallbox_charging_mode_limit_skipped": {
+      "message": "Laddläget är nu manuellt, men laddströmmen ställdes inte in igen: laddboxen rapporterade ingen hel ström mellan 6 och 63 A. Kontrollera laddströmmen."
+    },
+    "wallbox_history_disabled": {
+      "message": "Laddloggen läses bara medan alternativet Läs laddhistorik för laddboxen är påslaget (Inställningar → Laddbox). Inget begärdes."
+    },
+    "wallbox_charge_log_range": {
+      "message": "Perioden får inte sluta innan den börjar och får omfatta högst sex månader. Inget begärdes."
+    },
+    "wallbox_charge_log_no_target": {
+      "message": "Välj enheten för en laddbox i den här integrationen."
+    },
+    "wallbox_charge_log_failed": {
+      "message": "Laddloggen kunde inte läsas. Försök igen senare."
+    },
     "wallbox_not_solar": {
       "message": "Den här inställningen gäller bara solladdning. Byt först laddläget till sol. Den här ändringen skickades inte."
     },
@@ -1853,7 +2189,7 @@
       "message": "Luftkonditioneringen är avstängd. Slå på den först och byt sedan läge. Inget skickades."
     },
     "aircon_pv_mode_blocked": {
-      "message": "Luftkonditioneringen går i soldrift, därför är lägena auto och värme inte tillgängliga. Inget skickades."
+      "message": "Luftkonditioneringen går i soldrift, därför är lägena auto och värme inte tillgängliga. Stäng först av soldriften (omkopplaren \"Soldrift\", där den finns). Inget skickades."
     },
     "aircon_value_not_allowed": {
       "message": "Värdet är inte tillåtet för luftkonditioneringen. Inget skickades."
@@ -1866,6 +2202,72 @@
     },
     "switch_points_unit_not_ready": {
       "message": "Varmvattenberedaren tar bara emot ändringar av det här tidsprogrammet när den är påslagen, går i tidsprogramdrift och har en tidszon. Inget skickades."
+    },
+    "rrc_valve_calibration_running": {
+      "message": "Ventilkalibreringen kontrolleras fortfarande (upp till en minut). Inget skickades."
+    },
+    "tbso_active": {
+      "message": "SmartGrid-tariffen (TBSO) är aktiv. Stäng av den under SmartGrid i appen EasyRemote eller IVT Anywhere."
+    },
+    "hybrid_gateway_update_required": {
+      "message": "Gatewayen behöver en firmwareuppdatering innan hybridinställningarna kan ändras. Inget skickades."
+    },
+    "vtn_conversion_mismatch": {
+      "message": "De börvärden för rörlig tariff som lästes tillbaka efter ändringen stämmer inte med inmatningen (omräkningen passar inte). Värdena från före ändringen skrevs tillbaka."
+    },
+    "vtn_restore_not_confirmed": {
+      "message": "De börvärden för rörlig tariff som lästes tillbaka efter ändringen stämmer inte med inmatningen, och återskrivningen av värdena från före ändringen bekräftades inte. Inget mer skickades; kontrollera börvärdena i appen."
+    },
+    "vtn_result_unknown": {
+      "message": "Börvärdena för rörlig tariff kunde inte läsas igen efter ändringen. Inget mer skickades; kontrollera börvärdena i appen."
+    },
+    "hybrid_low_noise_unsupported_shape": {
+      "message": "Det tysta driftläget i det här hybridsystemet har en form som inte kan ändras här. Inget skickades."
+    },
+    "gateway_clock_no_target": {
+      "message": "Välj enheten för en gateway i den här integrationen."
+    },
+    "gateway_clock_not_supported": {
+      "message": "Klockan i den här anläggningen kan inte ställas in här. En rumsregulator har sin egen klocka; ställ in den på regulatorn eller i appen. Inget skickades."
+    },
+    "gateway_clock_not_writable": {
+      "message": "Gatewayen rapporterar inte att dess klocka är skrivbar. Inget skickades; ställ in klockan i appen eller på regulatorn."
+    },
+    "gateway_clock_not_readable": {
+      "message": "Gatewayens klocka kan inte läsas just nu. Inget skickades; försök igen efter nästa uppdatering."
+    },
+    "gateway_clock_format_unknown": {
+      "message": "Gatewayen rapporterar sin tid i en annan form än datum och tid utan tidszon. Inget skickades, så att inget tidsprogram förskjuts; ställ in klockan i appen eller på regulatorn."
+    },
+    "gateway_clock_no_time_zone": {
+      "message": "Home Assistant har ingen giltig tidszon. Ställ först in den i systemets allmänna inställningar. Inget skickades."
+    },
+    "gateway_clock_convention": {
+      "message": "Gatewayens klocka avviker med nästan hela timmar, så gatewayen använder troligen en annan tidskonvention. Inget skickades; ställ in klockan i appen eller på regulatorn."
+    },
+    "gateway_clock_confirm_required": {
+      "message": "Slå på Bekräfta för att ställa in klockan. Inget skickades."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Välj enheten för en gateway i den här integrationen."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Endast en iCom-anläggning på en CAN-buss har en semester per värmekrets. Inget skickades; använd gatewayens semesterkalender."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "Gatewayen rapporterar ingen semester för den här värmekretsen. Inget skickades."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "Gatewayen rapporterar inte att semestern för den här värmekretsen är skrivbar. Inget skickades."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Ange semesterns första och sista dag. Inget skickades."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "Semesterperioden är inte giltig: sista dagen får inte ligga före första dagen, och båda dagarna måste ligga mellan 2012 och 2100. Inget skickades."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "Semesterperioden är inställd, men semestern kunde inte slås på. Slå på den igen eller kontrollera den i appen."
     }
   },
   "selector": {
@@ -1879,6 +2281,13 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Molnvänlig"
+      }
+    },
+    "p16_local_writes": {
+      "options": {
+        "off": "Av (endast moln)",
+        "cloud_outage": "Bara när molnet inte kan användas",
+        "local_only": "Alltid lokalt"
       }
     },
     "holiday_heating_mode": {
@@ -1941,13 +2350,42 @@
       "options": {
         "edit": "Redigera en dag",
         "copy": "Kopiera en dag till andra dagar",
-        "review": "Granska och spara ändringarna"
+        "review": "Granska och spara ändringarna",
+        "reset": "Återställ till regulatorns standardprogram"
       }
     },
     "switch_program_point": {
       "options": {
         "add": "Lägg till en växlingspunkt",
         "done": "Tillbaka till veckan"
+      }
+    },
+    "switch_program_list": {
+      "options": {
+        "read_only": "endast läsbart",
+        "program_mode": "ändra programtyp"
+      }
+    },
+    "switch_program_read_only_reason": {
+      "options": {
+        "program_limits_missing": "gatewayen rapporterar inga gränser för sina växlingspunkter (per dag, per vecka, tidsraster)",
+        "point_off_raster": "en växlingspunkt ligger utanför det rapporterade tidsrastret",
+        "point_at_end_of_day": "en växlingspunkt ligger på 24:00",
+        "unknown_fields": "programmet har ytterligare fält som skulle gå förlorade vid en ändring",
+        "point_extra_keys": "växlingspunkter har ytterligare poster",
+        "time_as_number": "en tid rapporteras i en annan talform",
+        "setpoint_form_other": "en temperatur rapporteras i en annan form",
+        "mixed_setpoints": "temperaturer rapporteras både som text och som tal",
+        "unsupported_setpoint_property": "programmet hänvisar inte till kretsens temperaturnivåer",
+        "unsupported_schema": "programmet rapporterar en form som inte ändras här",
+        "program_over_limit": "programmet innehåller fler växlingspunkter än en ändring kan behålla"
+      }
+    },
+    "switch_program_save_note": {
+      "options": {
+        "merged": "Växlingspunkter med samma värde som den föregående slås ihop: {count}.",
+        "duplicates": "Växlingspunkter som upprepas vid samma tid rensas; den senare posten behålls.",
+        "mixed": "Det här tidsprogrammet blandar temperaturnivåer och temperaturer."
       }
     },
     "local_method": {
@@ -2001,7 +2439,8 @@
     "switch_program_value": {
       "options": {
         "off": "Av",
-        "decimal_sign": ","
+        "decimal_sign": ",",
+        "temperature": "Temperatur …"
       }
     },
     "rrc_dhw_level": {
@@ -2012,14 +2451,66 @@
         "eco": "Eco"
       }
     },
+    "rrc_dhw_level_heat_pump": {
+      "options": {
+        "off": "Av",
+        "low": "Eco",
+        "eco": "Eco+",
+        "high": "Komfort"
+      }
+    },
     "rrc_point_choice": {
       "options": {
-        "add": "Lägg till en växlingspunkt"
+        "add": "Lägg till en växlingspunkt",
+        "delete": "Ta bort flera växlingspunkter"
+      }
+    },
+    "rrc_schedule_action": {
+      "options": {
+        "edit": "Redigera dagen",
+        "copy": "Kopiera dagen till andra dagar",
+        "rename": "Byt namn på programmet",
+        "copy_program": "Kopiera programmet till ett nytt",
+        "delete": "Ta bort programmet"
+      }
+    },
+    "rrc_event_type": {
+      "options": {
+        "away": "Borta",
+        "mo": "Som måndag",
+        "tu": "Som tisdag",
+        "we": "Som onsdag",
+        "th": "Som torsdag",
+        "fr": "Som fredag",
+        "sa": "Som lördag",
+        "su": "Som söndag"
+      }
+    },
+    "rrc_special_day_choice": {
+      "options": {
+        "back": "← Tillbaka",
+        "new": "Ny specialdag",
+        "list": "Specialdagar"
+      }
+    },
+    "rrc_program_admin": {
+      "options": {
+        "new": "Nytt värmeprogram",
+        "suggestion": "Nytt program"
+      }
+    },
+    "rrc_notes": {
+      "options": {
+        "empty_day": "Vad regulatorn gör en dag utan växlingspunkter är inte bekräftat.",
+        "heat_pump_setback": "En växlingspunkt skiljer sig med 2 K eller mer från veckans första växlingspunkt. Med en värmepump kan stora sänkningar försämra verkningsgraden."
       }
     }
   },
   "entity": {
     "number": {
+      "hybrid_low_noise_duration": {
+        "name": "Hybrid: varaktighet tyst drift"
+      },
       "manual_room_setpoint": {
         "name": "Manuellt börvärde"
       },
@@ -2028,6 +2519,9 @@
       },
       "filter_maximum_run_time": {
         "name": "Maximal filterdrifttid"
+      },
+      "ventilation_summer_bypass_duration": {
+        "name": "Varaktighet sommarbypass"
       },
       "heating_temperature": {
         "name": "Värmetemperatur"
@@ -2095,6 +2589,12 @@
       "bacon_purifier_light_intensity": {
         "name": "Ljusstyrka stämningsbelysning"
       },
+      "bacon_purifier_timer_on": {
+        "name": "Tillslagstimer"
+      },
+      "bacon_purifier_timer_off": {
+        "name": "Frånslagstimer"
+      },
       "bacon_rac_timer_on": {
         "name": "Tillslagstimer"
       },
@@ -2109,6 +2609,9 @@
       },
       "rrc_temperature_offset": {
         "name": "Temperaturjustering"
+      },
+      "rrc_controller_temperature_offset": {
+        "name": "Regulatorns temperaturjustering"
       },
       "rrc_extra_dhw_duration": {
         "name": "Varaktighet extra varmvatten"
@@ -2194,6 +2697,24 @@
       "hybrid_feed_in_price": {
         "name": "Ersättning för inmatad el"
       },
+      "rrc_energy_price_electricity": {
+        "name": "Elpris"
+      },
+      "rrc_energy_price_gas": {
+        "name": "Bränslepris"
+      },
+      "rrc_energy_annual_goal_electricity": {
+        "name": "Årsmål el"
+      },
+      "rrc_energy_annual_goal_gas": {
+        "name": "Årsmål gas"
+      },
+      "rrc_energy_annual_goal_oil": {
+        "name": "Årsmål olja"
+      },
+      "rrc_energy_night_tariff_price": {
+        "name": "Pris nattariff"
+      },
       "silent_mode_power_reduction": {
         "name": "Tyst läge: effektreducering"
       },
@@ -2208,9 +2729,47 @@
       },
       "pool_heat_source_setpoint": {
         "name": "Önskad temperatur pool"
+      },
+      "vtn_mid_price_setpoint": {
+        "name": "Rörlig tariff: börvärde vid mellanpris"
+      },
+      "vtn_low_price_setpoint": {
+        "name": "Rörlig tariff: börvärde vid lågt pris"
+      },
+      "vtn_high_price_setpoint": {
+        "name": "Rörlig tariff: börvärde vid högt pris"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Manuell temperatur"
+      },
+      "legacy_bus_level_day": {
+        "name": "Dagtemperatur"
+      },
+      "legacy_bus_level_night": {
+        "name": "Nattemperatur"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Normaltemperatur"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Undantagstemperatur"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Nivå varmvatten"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Extra varmvatten (timmar)"
       }
     },
     "select": {
+      "hybrid_low_noise_mode": {
+        "name": "Hybrid: tyst driftläge",
+        "state": {
+          "inactive": "Av",
+          "active_low": "Ljudreducering",
+          "active_off": "Värmepump av"
+        }
+      },
       "zone_operation_mode": {
         "name": "Ställ in zonens driftläge",
         "state": {
@@ -2335,6 +2894,25 @@
           "daily": "Varje dag"
         }
       },
+      "rrc_energy_currency": {
+        "name": "Valuta"
+      },
+      "rrc_energy_gas_unit": {
+        "name": "Visningsenhet för gas",
+        "state": {
+          "m3": "m³",
+          "mbtu": "MBtu",
+          "kwh": "kWh",
+          "l": "L"
+        }
+      },
+      "rrc_energy_gas_type": {
+        "name": "Gastyp",
+        "state": {
+          "natural": "Naturgas",
+          "lpg": "Gasol"
+        }
+      },
       "rrc_summer_winter_mode": {
         "name": "Sommar-/vinteromkoppling",
         "state": {
@@ -2361,7 +2939,16 @@
         "name": "Aktivt tidsprogram",
         "state": {
           "a": "Program A",
-          "b": "Program B"
+          "b": "Program B",
+          "hp_optimized": "Inget tidsprogram"
+        }
+      },
+      "wallbox_charging_mode": {
+        "name": "Laddläge",
+        "state": {
+          "manual": "Manuell",
+          "boost": "Boost",
+          "solar": "Sol (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -2410,10 +2997,73 @@
         }
       },
       "low_noise_mode": {
-        "name": "Tyst driftläge"
+        "name": "Tyst driftläge",
+        "state": {
+          "inactive": "Inaktiv",
+          "active_off": "Aktiv (av)",
+          "active_low": "Aktiv (reducerad)"
+        }
       },
       "pool_additional_heater_mode": {
         "name": "Poolläge"
+      },
+      "rrc_control_strategy": {
+        "name": "Regleringsstrategi",
+        "state": {
+          "weather": "Väderstyrd",
+          "room": "Rumsstyrd"
+        }
+      },
+      "vtn_tariff_id": {
+        "name": "Rörlig tariff: tariff"
+      },
+      "wddw2_operation_mode": {
+        "name": "Varmvattenberedarens läge",
+        "state": {
+          "eco": "Eco",
+          "manual": "Manuell",
+          "smart": "Smart",
+          "scheduling": "Tidsprogram"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Måttsystem"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Värmekretsens läge",
+        "state": {
+          "night": "Natt",
+          "day": "Dag",
+          "auto": "Automatisk",
+          "permanently_frost": "Frostskydd",
+          "permanently_low": "Permanent låg",
+          "permanently_high": "Permanent hög",
+          "exception": "Undantag",
+          "normal": "Normal",
+          "automatic": "Automatisk"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Varmvattenläge",
+        "state": {
+          "off": "Av",
+          "on": "På",
+          "auto": "Automatisk",
+          "always_off": "Alltid av",
+          "always_on": "Alltid på",
+          "automatic": "Automatisk"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Aktiv varmvattennivå",
+        "state": {
+          "supersaver": "Superspar",
+          "eco": "Eco",
+          "comfort": "Komfort"
+        }
       }
     },
     "switch": {
@@ -2435,6 +3085,9 @@
       "heating_circuit_boost": {
         "name": "Boost"
       },
+      "ventilation_summer_bypass": {
+        "name": "Frigivning sommarbypass"
+      },
       "zone_child_lock": {
         "name": "Barnlås"
       },
@@ -2446,6 +3099,9 @@
       },
       "pool_enabled": {
         "name": "Pool"
+      },
+      "smart_function_enabled": {
+        "name": "Automatiskt bortaläge"
       },
       "bacon_purifier_child_lock": {
         "name": "Barnlås"
@@ -2461,6 +3117,33 @@
       },
       "bacon_purifier_light_in_sleep": {
         "name": "Stämningsbelysning i tyst läge"
+      },
+      "bacon_rac_full_power": {
+        "name": "Turbo"
+      },
+      "bacon_rac_ionizer": {
+        "name": "Avancerad jonisator"
+      },
+      "bacon_rac_sleep": {
+        "name": "Nattläge"
+      },
+      "bacon_rac_setback": {
+        "name": "8°-värme"
+      },
+      "bacon_rac_eco": {
+        "name": "Eco"
+      },
+      "bacon_rac_save_plus": {
+        "name": "Save +"
+      },
+      "bacon_rac_breeze_away": {
+        "name": "Undvik direkt luftflöde"
+      },
+      "bacon_rac_display": {
+        "name": "Display"
+      },
+      "bacon_rac_child_lock": {
+        "name": "Barnlås"
       },
       "bacon_dry_child_lock": {
         "name": "Barnlås"
@@ -2498,6 +3181,9 @@
       "rrc_fireplace": {
         "name": "Eldstadsfunktion"
       },
+      "rrc_energy_night_tariff": {
+        "name": "Nattariff"
+      },
       "wallbox_boost": {
         "name": "Boost"
       },
@@ -2533,9 +3219,53 @@
       },
       "aircon_schedule_enabled": {
         "name": "Tidsprogram aktivt"
+      },
+      "rrc_repeater": {
+        "name": "Repeaterfunktion"
+      },
+      "rrc_hydraulic_balancing": {
+        "name": "Hydraulisk injustering"
+      },
+      "rrc_cooling_humidity_sync": {
+        "name": "Fuktsynkronisering vid kyla"
+      },
+      "vtn_ch_optimization": {
+        "name": "Rörlig tariff: värmeoptimering"
+      },
+      "vtn_dhw_optimization": {
+        "name": "Rörlig tariff: varmvattenoptimering"
+      },
+      "vtn_dhw_high_price_enable": {
+        "name": "Rörlig tariff: varmvatten vid högt pris"
+      },
+      "vtn_dhw_low_price_enable": {
+        "name": "Rörlig tariff: varmvatten vid lågt pris"
+      },
+      "icom_pool_status": {
+        "name": "Poolvärme"
+      },
+      "aircon_solar_switch": {
+        "name": "Soldrift"
+      },
+      "wddw2_appliance_power": {
+        "name": "Varmvattenberedare på/av"
+      },
+      "wddw2_recirculation": {
+        "name": "Cirkulation"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Säkerhetstemperatur"
       }
     },
     "sensor": {
+      "hybrid_low_noise": {
+        "name": "Hybrid: tyst drift",
+        "state": {
+          "inactive": "Av",
+          "active_low": "Ljudreducering",
+          "active_off": "Värmepump av"
+        }
+      },
       "outdoor_temperature": {
         "name": "Utomhustemperatur"
       },
@@ -2630,6 +3360,9 @@
       "calculated_performance_factor": {
         "name": "Värmefaktor (beräknad)"
       },
+      "calculated_boiler_efficiency": {
+        "name": "Pannverkningsgrad (beräknad)"
+      },
       "calculated_primary_spread": {
         "name": "Temperaturdifferens primärkrets (beräknad)"
       },
@@ -2696,7 +3429,8 @@
         "state": {
           "off": "Inaktiv",
           "forced": "Värme",
-          "cooling": "Kyla"
+          "cooling": "Kyla",
+          "idle": "Sommarläge"
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
@@ -3124,6 +3858,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Avgiven värmeenergi totalt (kyla)"
       },
+      "bacon_rac_live_power": {
+        "name": "Eleffekt"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Utomhustemperatur"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Kompressorfrekvens"
+      },
       "bacon_purifier_tvoc": {
         "name": "TVOC-värde"
       },
@@ -3132,6 +3875,51 @@
       },
       "bacon_purifier_humidity": {
         "name": "Relativ luftfuktighet"
+      },
+      "bacon_softener_salt_level": {
+        "name": "Saltnivå"
+      },
+      "bacon_softener_available_water": {
+        "name": "Tillgängligt mjukt vatten"
+      },
+      "bacon_softener_water_flow": {
+        "name": "Vattenflöde"
+      },
+      "bacon_softener_total_water_consumption": {
+        "name": "Total vattenförbrukning"
+      },
+      "bacon_softener_days_until_regeneration": {
+        "name": "Dagar till regenerering"
+      },
+      "bacon_softener_regeneration_phase": {
+        "name": "Regenereringsfas",
+        "state": {
+          "normal": "Normal drift",
+          "refill": "Påfyllning",
+          "brine_preparation": "Beredning av saltlösning",
+          "brine_draw": "Saltlösningsuttag",
+          "backwash": "Backspolning",
+          "rinse": "Sköljning",
+          "end": "Slut"
+        }
+      },
+      "bacon_softener_regeneration_progress": {
+        "name": "Regenereringsförlopp"
+      },
+      "bacon_softener_regeneration_end": {
+        "name": "Slut på regenerering"
+      },
+      "bacon_softener_salt_alarm_level": {
+        "name": "Tröskel för saltlarm"
+      },
+      "bacon_softener_regeneration_time_of_day": {
+        "name": "Klockslag för regenerering"
+      },
+      "bacon_softener_single_regeneration_days": {
+        "name": "Dagar till schemalagd regenerering"
+      },
+      "bacon_softener_regeneration_enabled": {
+        "name": "Regenerering (råvärde)"
       },
       "bacon_purifier_filter_life": {
         "name": "Återstående filterlivslängd"
@@ -3375,6 +4163,16 @@
       "rrc_hot_water_system": {
         "name": "Varmvattensystem"
       },
+      "rrc_appliance_hot_water_state": {
+        "name": "Varmvatten vid apparaten",
+        "state": {
+          "off": "Av",
+          "eco": "ECO",
+          "intelli": "Intelligent",
+          "comfort": "Komfort",
+          "unknown": "Okänd"
+        }
+      },
       "rrc_thermal_disinfection_result": {
         "name": "Resultat av termisk desinfektion"
       },
@@ -3394,6 +4192,15 @@
           "cooling": "Kyla",
           "idle": "Viloläge"
         }
+      },
+      "rrc_power_setpoint": {
+        "name": "Effektbehov"
+      },
+      "rrc_supply_temperature_setpoint": {
+        "name": "Börvärde framledningstemperatur"
+      },
+      "rrc_min_outdoor_temperature": {
+        "name": "Dimensionerande utomhustemperatur"
       },
       "rrc_display_code": {
         "name": "Visningskod"
@@ -3421,6 +4228,51 @@
       },
       "rrc_update_state": {
         "name": "Status för firmwareuppdatering"
+      },
+      "rrc_appliance_connection": {
+        "name": "Anslutning till värmekälla",
+        "state": {
+          "ems": "EMS",
+          "opentherm": "OpenTherm",
+          "irts": "IRTS",
+          "on_off": "På/av",
+          "hiu": "Fjärrvärmecentral"
+        },
+        "state_attributes": {
+          "appliance": {
+            "name": "Apparat",
+            "state": {
+              "no_appliance": "Ingen apparat",
+              "heat_pump": "Värmepump",
+              "ems": "EMS",
+              "opentherm": "OpenTherm",
+              "irts": "IRTS",
+              "on_off": "På/av",
+              "hiu": "Fjärrvärmecentral"
+            }
+          }
+        }
+      },
+      "rrc_ems_connection_type": {
+        "name": "Bussanslutning",
+        "state": {
+          "wired": "Trådbunden",
+          "wireless": "Trådlös",
+          "none": "Ingen"
+        }
+      },
+      "rrc_hybrid_compressor_status": {
+        "name": "Kompressorstatus (hybrid)",
+        "state": {
+          "low_outd_temp": "Utomhustemperaturen för låg",
+          "high_outd_temp": "Utomhustemperaturen för hög",
+          "highest_permitted_temp": "Högsta tillåtna temperatur nådd",
+          "heat_up": "Värmer upp",
+          "ok": "OK"
+        }
+      },
+      "rrc_hybrid_max_supply_temperature": {
+        "name": "Maximal framledningstemperatur (hybrid)"
       },
       "name_part_rrc_room_temperature": {
         "name": "Rumstemperatur"
@@ -3498,13 +4350,31 @@
         "name": "Panna: värme till varmvatten (kWh, ej bekräftat)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Gas: till värme (kWh)"
+        "name": "Gas: till värme (kWh, ej bekräftat)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Gas: till varmvatten (kWh)"
+        "name": "Gas: till varmvatten (kWh, ej bekräftat)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Utomhustemperatur, dygnsmedel (ej bekräftat)"
+      },
+      "name_part_bacon_history_rac_electricity_heating": {
+        "name": "El till värme (kWh, ej bekräftat)"
+      },
+      "name_part_bacon_history_rac_electricity_cooling": {
+        "name": "El till kyla (kWh, ej bekräftat)"
+      },
+      "name_part_bacon_history_rac_electricity_dry": {
+        "name": "El till avfuktning (kWh, ej bekräftat)"
+      },
+      "name_part_bacon_history_rac_electricity_fan": {
+        "name": "El, endast fläkt (kWh, ej bekräftat)"
+      },
+      "name_part_bacon_history_hpwh_electricity": {
+        "name": "El till varmvatten (kWh, ej bekräftat)"
+      },
+      "name_part_bacon_history_dhw_energy": {
+        "name": "Energiförbrukning varmvatten (kWh, ej bekräftat)"
       },
       "name_part_low_salt": {
         "name": "Lågt saltinnehåll"
@@ -3605,6 +4475,15 @@
       "name_part_program_hot_water": {
         "name": "Tidsprogram varmvatten"
       },
+      "wallbox_last_session_cost": {
+        "name": "Kostnad för senaste laddning"
+      },
+      "wallbox_wifi_state": {
+        "name": "Wi-Fi-status"
+      },
+      "wallbox_lan_state": {
+        "name": "LAN-status"
+      },
       "wallbox_external_meter": {
         "name": "Extern mätare",
         "state": {
@@ -3677,6 +4556,105 @@
       },
       "gateway_clock_deviation": {
         "name": "Avvikelse för gatewayens klocka (beräknad)"
+      },
+      "hybrid_active_heat_source": {
+        "name": "Aktiv värmekälla",
+        "state": {
+          "heatpump_only": "Värmepump",
+          "appliance_only": "Panna",
+          "both": "Värmepump och panna",
+          "none": "Ingen",
+          "unknown": "Okänd",
+          "additional_heater_only": "Tillsatsvärme",
+          "heatpump_and_additional_heater": "Värmepump och tillsatsvärme"
+        }
+      },
+      "low_noise_mode": {
+        "name": "Tyst driftläge",
+        "state": {
+          "inactive": "Inaktiv",
+          "active_off": "Aktiv (av)",
+          "active_low": "Aktiv (reducerad)"
+        }
+      },
+      "power_constraint_domain": {
+        "name": "Effektbegränsning",
+        "state": {
+          "power_elec_limitation": "Begränsning av eleffekt",
+          "power_guard": "Effektvakt",
+          "power_peak_shaving": "Toppkapning"
+        }
+      },
+      "rrc_energy_cop": {
+        "name": "COP (beräknad)"
+      },
+      "rrc_energy_boiler_efficiency": {
+        "name": "Pannverkningsgrad (beräknad)"
+      },
+      "rrc_energy_heat_split": {
+        "name": "Värmepumpens andel av värmen (beräknad)"
+      },
+      "rrc_energy_electricity_last_24h": {
+        "name": "El senaste 24 h"
+      },
+      "rrc_energy_electricity_daily_average_30d": {
+        "name": "El, dygnsmedel 30 dagar"
+      },
+      "rrc_energy_correction_factor": {
+        "name": "Korrektionsfaktor pannvärden"
+      },
+      "rrc_energy_currency": {
+        "name": "Valuta"
+      },
+      "name_part_energy_history_environmental_energy_heating": {
+        "name": "Miljöenergi: värme (beräknad, kWh, ej bekräftat)"
+      },
+      "name_part_energy_history_environmental_energy_hot_water": {
+        "name": "Miljöenergi: varmvatten (beräknad, kWh, ej bekräftat)"
+      },
+      "name_part_energy_history_environmental_energy_cooling": {
+        "name": "Miljöenergi: kyla (beräknad, kWh, ej bekräftat)"
+      },
+      "name_part_energy_history_environmental_energy_total": {
+        "name": "Miljöenergi: totalt (beräknad, kWh, ej bekräftat)"
+      },
+      "name_part_energy_history_heat_pump_electricity_heating_cost": {
+        "name": "Värmepump: elkostnad värme (beräknad)"
+      },
+      "name_part_energy_history_heat_pump_electricity_hot_water_cost": {
+        "name": "Värmepump: elkostnad varmvatten (beräknad)"
+      },
+      "name_part_energy_history_heat_pump_electricity_cooling_cost": {
+        "name": "Värmepump: elkostnad kyla (beräknad)"
+      },
+      "name_part_energy_history_boiler_electricity_heating_cost": {
+        "name": "Panna: elkostnad värme (beräknad)"
+      },
+      "name_part_energy_history_boiler_electricity_hot_water_cost": {
+        "name": "Panna: elkostnad varmvatten (beräknad)"
+      },
+      "name_part_energy_history_electric_heater_heating_cost": {
+        "name": "Elpatron: kostnad värme (beräknad)"
+      },
+      "name_part_energy_history_electric_heater_hot_water_cost": {
+        "name": "Elpatron: kostnad varmvatten (beräknad)"
+      },
+      "name_part_energy_history_gas_heating_cost": {
+        "name": "Gas: kostnad värme (beräknad)"
+      },
+      "name_part_energy_history_gas_hot_water_cost": {
+        "name": "Gas: kostnad varmvatten (beräknad)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "Senaste regenerering",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Regenereringar"
+          }
+        }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Tidsprogram varmvatten (CAN-buss)"
       }
     },
     "binary_sensor": {
@@ -3753,6 +4731,12 @@
       "bacon_connectivity": {
         "name": "Enhetsanslutning"
       },
+      "bacon_softener_holiday": {
+        "name": "Semesterläge"
+      },
+      "bacon_softener_low_salt": {
+        "name": "Lågt saltinnehåll"
+      },
       "bacon_dhw_energy_saving": {
         "name": "Energispar aktivt"
       },
@@ -3798,6 +4782,9 @@
       "rrc_hydraulic_balancing": {
         "name": "Hydraulisk injustering"
       },
+      "rrc_heat_source_connected": {
+        "name": "Värmekälla ansluten"
+      },
       "rrc_locking_error": {
         "name": "Fel som kräver återställning"
       },
@@ -3810,6 +4797,15 @@
       "rrc_refill_needed": {
         "name": "Påfyllning behövs"
       },
+      "rrc_heating_active": {
+        "name": "Värmedrift"
+      },
+      "rrc_hot_water_active": {
+        "name": "Varmvattenberedning"
+      },
+      "rrc_electric_heater_active": {
+        "name": "Elpatron"
+      },
       "primary_flow_below_range": {
         "name": "Primärflöde under mätområdet"
       },
@@ -3818,6 +4814,9 @@
       },
       "variable_tariff_active": {
         "name": "Rörlig tariff aktiv"
+      },
+      "tbso_optimised_hour": {
+        "name": "SmartGrid-optimerad timme"
       },
       "wallbox_boost_active": {
         "name": "Boost aktiv"
@@ -3887,6 +4886,9 @@
       "heating_temporary_setpoint_clear": {
         "name": "Ta bort tillfälligt börvärde"
       },
+      "dhw_setpoint_reset": {
+        "name": "Återställ börvärde varmvatten"
+      },
       "rrc_override_advance": {
         "name": "Tidigarelägg nästa växlingspunkt"
       },
@@ -3898,6 +4900,26 @@
       },
       "aircon_end_temporary": {
         "name": "Avsluta tillfällig ändring"
+      },
+      "bacon_purifier_filter_reset": {
+        "name": "Återställ filter (effekt ej bekräftad)"
+      },
+      "rrc_valve_calibration": {
+        "name": "Kalibrera ventil",
+        "state_attributes": {
+          "calibration_result": {
+            "name": "Kalibreringsresultat",
+            "state": {
+              "running": "Kontrolleras",
+              "confirmed": "Bekräftad",
+              "problem": "Ventilproblem",
+              "sent_not_confirmed": "Skickad, ej bekräftad"
+            }
+          },
+          "calibration_finished_at": {
+            "name": "Kalibrering kontrollerad"
+          }
+        }
       }
     },
     "water_heater": {
@@ -3936,7 +4958,14 @@
           "high": "Komfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Följ värmeprogrammet"
+          "follow_heating_program": "Följ värmeprogrammet",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Manuell",
+          "wddw2_smart": "Smart",
+          "wddw2_scheduling": "Tidsprogram",
+          "legacy_bus_on": "På",
+          "legacy_bus_auto": "Automatisk",
+          "wddw2_bath": "Bad"
         },
         "state_attributes": {
           "operation_mode": {
@@ -3946,7 +4975,14 @@
               "high": "Komfort",
               "ownprogram": "Auto",
               "eco": "Eco+",
-              "follow_heating_program": "Följ värmeprogrammet"
+              "follow_heating_program": "Följ värmeprogrammet",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Manuell",
+              "wddw2_smart": "Smart",
+              "wddw2_scheduling": "Tidsprogram",
+              "legacy_bus_on": "På",
+              "legacy_bus_auto": "Automatisk",
+              "wddw2_bath": "Bad"
             }
           }
         }
@@ -4088,6 +5124,12 @@
     "time": {
       "rrc_thermal_disinfection_time": {
         "name": "Starttid för termisk desinfektion"
+      },
+      "rrc_energy_night_tariff_start": {
+        "name": "Start nattariff"
+      },
+      "rrc_energy_night_tariff_end": {
+        "name": "Slut nattariff"
       }
     },
     "update": {
@@ -4117,6 +5159,9 @@
       "switch_program_name": {
         "name": "Tidsprogrammets namn"
       },
+      "circuit_name": {
+        "name": "Kretsens namn"
+      },
       "wallbox_label": {
         "name": "Visningsnamn"
       }
@@ -4132,7 +5177,7 @@
   "services": {
     "set_switch_points": {
       "name": "Ange växlingspunkterna för ett tidsprogram",
-      "description": "Anger växlingspunkterna för ett eller flera veckovisa tidsprogram i värmesystemet, nyligen lästa och kontrollerade mot de gränser systemet rapporterar. Varje program skickas en gång och läses tillbaka; inget upprepas automatiskt.",
+      "description": "Anger växlingspunkterna för ett eller flera veckovisa tidsprogram i värmesystemet, nyligen lästa och kontrollerade mot de gränser systemet rapporterar. Varje program skickas en gång och läses tillbaka; inget upprepas automatiskt. En värme- eller varmvattenvecka skrivs utan upprepade värden: en växlingspunkt med samma värde som den föregående slås ihop, och svaret anger antalet sammanslagna punkter (merged_switch_points).",
       "fields": {
         "mode": {
           "name": "Läge",
@@ -4149,6 +5194,78 @@
         "validate_only": {
           "name": "Endast kontrollera",
           "description": "Kontrollerar växlingspunkterna och svarar utan att skicka."
+        }
+      }
+    },
+    "start_room_boost": {
+      "name": "Starta rumsboost",
+      "description": "Startar boosten för en rumsregulator för de valda rummen, med valfri varaktighet och temperatur. Boosten, dess rum och dess gränser läses först på nytt; boosten skickas en gång och läses tillbaka. En pågående boost ändras inte.",
+      "fields": {
+        "zones": {
+          "name": "Rum",
+          "description": "Rumsklimatentiteterna för samma rumsregulator som boosten ska värma. Varje rum måste vara ett som regulatorn tillåter boost för."
+        },
+        "duration": {
+          "name": "Varaktighet",
+          "description": "Valfritt: varaktigheten i hela timmar, inom de gränser regulatorn rapporterar (1 till 8 timmar utan sådana). Utan värde pågår boosten 8 timmar där gränserna tillåter det, annars under regulatorns varaktighet."
+        },
+        "temperature": {
+          "name": "Temperatur",
+          "description": "Valfritt: boosttemperaturen i °C, inom de gränser regulatorn rapporterar (5 till 30 °C i steg om 0,5 utan sådana). Utan värde gäller regulatorns boosttemperatur."
+        },
+        "validate_only": {
+          "name": "Endast kontrollera",
+          "description": "Kontrollera rummen och värdena och svara, utan att skicka."
+        }
+      }
+    },
+    "set_gateway_clock": {
+      "name": "Ställ in gatewayens klocka",
+      "description": "Ställer in gatewayens datum och tid till Home Assistants aktuella tid; för en gateway som rapporterar sin klocka som skrivbar. Klockan läses först på nytt. Ändringen avvisas när gatewayen rapporterar sin tid i en oklar form eller avviker med nästan hela timmar (troligen en annan tidskonvention), eftersom en felaktig klocka förskjuter alla tidsprogram. Tiden skickas en gång och läses tillbaka. Förväntas fungera, ej testat på en riktig anläggning.",
+      "fields": {
+        "confirm": {
+          "name": "Bekräfta",
+          "description": "Måste vara på: en felaktig tid förskjuter alla tidsprogram i värmesystemet."
+        },
+        "validate_only": {
+          "name": "Endast kontrollera",
+          "description": "Läs och kontrollera klockan och svara med den tid som ska ställas in och den aktuella avvikelsen, utan att skicka."
+        }
+      }
+    },
+    "get_wallbox_charge_log": {
+      "name": "Hämta laddboxens laddlogg",
+      "description": "Svarar med laddningarna för en laddbox under en vald period (högst sex månader; utan datum de senaste 30 dagarna): start, slut, laddtid, energi och den beräknade medeleffekten för varje laddning. Kort-, användar- och autentiseringsdata ingår aldrig. Fungerar bara när laddboxalternativet Läs laddhistorik är påslaget; en förfrågan per anrop.",
+      "fields": {
+        "start": {
+          "name": "Startdatum",
+          "description": "Periodens första dag (lokal tid). Utan värde: 30 dagar före slutdatumet."
+        },
+        "end": {
+          "name": "Slutdatum",
+          "description": "Periodens sista dag (lokal tid). Utan värde: i dag."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Ställ in semester via CAN-buss",
+      "description": "Ställer in eller avslutar semestern för en värmekrets i en iCom-anläggning på en CAN-buss. Perioden skrivs först och läses tillbaka; först därefter slås semestern på och läses tillbaka. Om påslaget misslyckas förblir perioden inställd. Att avsluta en semester stänger bara av den. Endast för en gateway som rapporterar båda semestervärdena för kretsen som skrivbara. Förväntas fungera, ej testat på en riktig anläggning.",
+      "fields": {
+        "circuit": {
+          "name": "Värmekrets",
+          "description": "Värmekretsen, till exempel hc1."
+        },
+        "start_date": {
+          "name": "Första dagen",
+          "description": "Semesterns första dag (krävs för att ställa in en semester)."
+        },
+        "end_date": {
+          "name": "Sista dagen",
+          "description": "Semesterns sista dag (krävs för att ställa in en semester)."
+        },
+        "active": {
+          "name": "Semester på",
+          "description": "På ställer in perioden och slår på semestern; av avslutar semestern och behåller perioden."
         }
       }
     }
