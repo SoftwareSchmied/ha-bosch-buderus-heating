@@ -218,7 +218,9 @@ async def test_a_former_choice_of_the_way_changes_nothing(hass, gateway):
         assert entry.state is ConfigEntryState.LOADED
         assert view_of(entry) is view
         assert view.local_control and view.offers_controls
-        assert view.write_route().local_first is True
-        assert view.write_route().cloud is False
+        route = view.write_route()
+        assert route.local_first is True and route.cloud is False
+        # Only the local way: there is no other to take a change over.
+        assert route.ways() == (route.local,)
     assert CLIMATE in registered(hass, entry)
     await hass.config_entries.async_unload(entry.entry_id)
