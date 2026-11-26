@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating.icom_write import (
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
+    WriteNotConfirmed,
     WriteValidationError,
 )
 from tests.test_icom_local_write import (
@@ -156,3 +157,65 @@ async def test_the_cloud_way_still_refuses_without_a_current_cloud_reading(
     assert raised.value.translation_key == "command_cloud_unreachable"
     assert posts(gateway) == [] and cloud.sent == []
     assert coordinator.last_write_route == "cloud"
+
+
+# --------------------------------------- M2: a local change and the cloud state
+
+
+async def test_a_local_change_does_not_report_the_cloud_as_back(hass, gateway, ready):
+    coordinator, cloud = await outage(hass, ready, gateway, "cloud_outage")
+    before = cloud_requests(cloud)
+    await coordinator.async_write_control(
+        LEVEL, 62, policy(resource_of(gateway, LEVEL))
+    )
+    assert not coordinator.last_update_success
+    assert coordinator.cloud_down_reason() == "cloud_unreachable"
+    assert coordinator.control_status()[0] == "cloud_unreachable"
+    # The next change takes the local way as well, never the cloud.
+    await coordinator.async_write_control(
+        LEVEL, 61, policy(resource_of(gateway, LEVEL))
+    )
+    assert posts(gateway) == [("POST", LEVEL, 62), ("POST", LEVEL, 61)]
+    assert cloud_requests(cloud) == before
+    assert not coordinator.last_update_success
+
+
+async def test_a_setting_that_changed_on_the_gateway_is_shown_without_the_cloud(
+    hass, gateway, ready
+):
+    coordinator, _cloud = await outage(hass, ready, gateway, "cloud_outage")
+    shown = resource_of(gateway, LEVEL)
+    gateway.documents[LEVEL] = {
+        **gateway.documents[LEVEL],
+        "value": shown.value + 2,
+    }
+    await coordinator.async_write_control(LEVEL, 62, policy(shown))
+    assert posts(gateway) == [("POST", LEVEL, 62)]
+    assert not coordinator.last_update_success
+    assert coordinator.cloud_down_reason() == "cloud_unreachable"
+
+
+async def test_an_unconfirmed_local_change_does_not_report_the_cloud_as_back(
+    hass, gateway, ready
+):
+    coordinator, _cloud = await outage(hass, ready, gateway, "cloud_outage")
+    gateway.ignore_writes = True
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_write_control(
+            MODE, other_mode(gateway), policy(resource_of(gateway, MODE))
+        )
+    assert len(posts(gateway)) == 1
+    assert not coordinator.last_update_success
+    assert coordinator.cloud_down_reason() == "cloud_unreachable"
+
+
+async def test_a_local_change_with_a_working_cloud_keeps_it_working(
+    hass, gateway, ready
+):
+    coordinator, cloud = plant(hass, ready, gateway)
+    await coordinator.async_write_control(
+        LEVEL, 62, policy(resource_of(gateway, LEVEL))
+    )
+    assert coordinator.last_update_success
+    assert coordinator.cloud_down_reason() is None
+    assert posts(gateway) == [("POST", LEVEL, 62)] and cloud.sent == []
