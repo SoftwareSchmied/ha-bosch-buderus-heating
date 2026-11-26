@@ -1367,7 +1367,7 @@ async def test_a_new_factor_keeps_a_recorded_cost_the_history_no_longer_has() ->
     ("error", "reason"),
     [
         (RateLimited(retry_after=600), "rate_limited"),
-        (ServiceUnavailable(503), "http_503"),
+        (ServiceUnavailable(503), "reload_http_503"),
         (RequestTimeout("timeout"), "request_timeout"),
     ],
 )
@@ -1389,6 +1389,8 @@ async def test_a_failure_in_the_second_reading_rewrites_nothing_and_goes_on(
     source.errors[4] = error
     result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, replace=replace)
     assert result.reason == reason
+    # Only the second reading failed: the running import keeps its form.
+    assert state.mode == "date" and not state.switched and state.server_errors == 0
     assert replace.calls == []
     assert not state.reloaded
     assert state.rebuild is not None
@@ -1401,6 +1403,168 @@ async def test_a_failure_in_the_second_reading_rewrites_nothing_and_goes_on(
     assert queries[1] == {"date": cursor.isoformat()}
     assert replace.calls == undisturbed.calls
     assert state.reloaded and state.rebuilds == 1
+
+
+class PlainRefused(Source):
+    """Answers by date and by entry; the query without a date (the start of
+    a second reading by date) fails with ``plain_error``, and the entry
+    query ``refused_entry`` is refused (HTTP 400)."""
+
+    def __init__(self, *args: object, **kwargs: object) -> None:
+        super().__init__(*args, **kwargs)  # type: ignore[arg-type]
+        self.plain_error: Exception | None = HistoryRefused("HTTP 400")
+        self.refused_entry: int | None = None
+
+    async def page(self, query: Mapping[str, str | int]) -> list[object]:
+        if not query and self.plain_error is not None:
+            self._call("page", {})
+            raise self.plain_error
+        if self.refused_entry is not None and query.get("entry") == self.refused_entry:
+            self._call("page", dict(query))
+            raise HistoryRefused("HTTP 400")
+        return await super().page(query)
+
+
+async def test_a_refused_second_reading_switches_its_own_form_only() -> None:
+    """A refusal of the second reading's first query switches the second
+    reading to the other form; the running import keeps reading by date,
+    from its own day, and the second reading is written once."""
+    items = history(60)
+    state = beta6_state(items, gas=True)
+    source = PlainRefused(items, page=50)
+    replace, sink = Replace(), Sink()
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+    assert result.reason == "reload_form_switched"
+    assert state.mode == "date" and not state.switched and state.server_errors == 0
+    assert state.rebuild is not None and state.rebuild.mode == "entry"
+    assert result.defer is None
+    state = roundtrip(state)
+    state, queries = await reload(state, source, sink, replace)
+    assert {} not in queries and {"entry": 0} in queries
+    (rows,) = replace.calls
+    assert [value for _, value in rows["heat_pump_electricity_heating"]] == (
+        pytest.approx([float(n + 1) for n in range(60)])
+    )
+    assert state.mode == "date" and not state.switched and state.reloaded
+    source.items = [*items, day_record(TODAY)]
+    source.calls.clear()
+    await cycle(
+        state,
+        source,
+        sink,
+        firmware=NEW_FIRMWARE,
+        replace=replace,
+        today=TODAY + timedelta(days=1),
+        now=NOW + timedelta(days=1),
+    )
+    assert source.queries()[0] == {"date": YESTERDAY.isoformat()}
+    assert {} not in source.queries()
+    assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(61.0)
+
+
+async def test_a_second_reading_by_date_leaves_the_entry_import_its_place() -> None:
+    """An import by entry whose second reading had to switch to the dates
+    goes on at its own entry afterwards, never from the first one again."""
+    items = history(60)
+    state = HistoryState(mode="entry", firmware=OLD_FIRMWARE, statistics_checked=True)
+    merge(state, parse_records(items, "electricity")[0], TODAY)
+    state.position = state.entries = 60
+    state = roundtrip(state)
+    source = PlainRefused(items, page=50)
+    source.plain_error = None
+    source.refused_entry = 0
+    replace, sink = Replace(), Sink()
+    result = await cycle(state, source, sink, firmware=OLD_FIRMWARE, replace=replace)
+    assert result.reason == "reload_form_switched"
+    assert state.rebuild is not None and state.rebuild.mode == "date"
+    state, _ = await reload(state, source, sink, replace, firmware=OLD_FIRMWARE)
+    assert state.reloaded and state.mode == "entry" and state.position == 60
+    source.items = [*items, day_record(TODAY)]
+    source.calls.clear()
+    result = await cycle(
+        state,
+        source,
+        sink,
+        firmware=OLD_FIRMWARE,
+        replace=replace,
+        today=TODAY + timedelta(days=1),
+        now=NOW + timedelta(days=1),
+    )
+    assert result.reason is None
+    assert source.queries() == [{"entry": 59}]
+    assert state.mode == "entry" and not state.switched
+    assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(61.0)
+
+
+async def test_server_errors_of_the_second_reading_never_switch_the_import() -> None:
+    """Server errors of the second reading in three cycles count against the
+    second reading only: it switches its form, then waits for another
+    firmware when that is refused too. The running import goes on by date,
+    without a pause, and a firmware update reads the history again."""
+    items = history(30)
+    state = beta6_state(items, gas=True)
+    source = PlainRefused(items, page=50)
+    source.plain_error = ServiceUnavailable(503)
+    replace, sink = Replace(), Sink()
+    reasons = []
+    for _ in range(3):
+        result = await cycle(
+            state, source, sink, firmware=NEW_FIRMWARE, replace=replace
+        )
+        reasons.append(result.reason)
+        assert result.defer is None
+        assert state.mode == "date" and not state.switched
+        assert state.server_errors == 0
+        state = roundtrip(state)
+    assert reasons == ["reload_http_503", "reload_http_503", "reload_form_switched"]
+    assert state.rebuild is not None and state.rebuild.mode == "entry"
+    # The other form is refused as well: the second reading waits.
+    source.refused_entry = 0
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+    assert result.reason == "reload_unsupported" and result.defer is None
+    source.calls.clear()
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+    assert result.reason == "reload_unsupported"
+    assert source.queries() == [{"date": YESTERDAY.isoformat()}]
+    assert replace.calls == [] and not state.reloaded
+    assert state.mode == "date" and not state.switched and not state.unsupported
+    # Another firmware: the second reading starts again and is written.
+    source.plain_error = None
+    source.refused_entry = None
+    state, queries = await reload(state, source, sink, replace, firmware="05.05.00")
+    assert {} in queries and state.reloaded and len(replace.calls) == 1
+
+
+async def test_server_errors_of_the_second_reading_count_in_cycles_in_a_row() -> None:
+    """A cycle in which the second reading goes on until the request budget
+    ends starts its count of server errors anew."""
+    items = history(600)
+    state = beta6_state(items, gas=True)
+    source = PlainRefused(items, page=50)
+    source.plain_error = ServiceUnavailable(503)
+    replace, sink = Replace(), Sink()
+    reasons = []
+    for round_ in range(4):
+        source.calls.clear()
+        source.errors.clear()
+        if round_ == 1:
+            source.plain_error = None
+        if round_ >= 2:
+            # The known day of the import, then the second reading's page.
+            source.errors[2] = ServiceUnavailable(503)
+        result = await cycle(
+            state, source, sink, firmware=NEW_FIRMWARE, replace=replace
+        )
+        reasons.append(result.reason)
+        state = roundtrip(state)
+    assert reasons == [
+        "reload_http_503",
+        "request_budget_reached",
+        "reload_http_503",
+        "reload_http_503",
+    ]
+    assert state.rebuild is not None and state.rebuild.mode == "date"
+    assert state.rebuild.server_errors == 2
 
 
 async def test_the_second_reading_keeps_its_rows_only_until_they_are_written() -> None:

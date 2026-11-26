@@ -1275,9 +1275,7 @@ async def run_cycle(
         await pages(state, source, call, legacy_for, today, hourly_write, current)
         if state.reason is None:
             state.caught_up = True
-        await _rebuild_pages(
-            state, source, call, legacy_for, today, write, current, replace
-        )
+        await _reload(state, source, call, legacy_for, today, write, current, replace)
         await _hourly_pages(state, source, call, legacy_for, today, hourly_write)
         state.unsupported = False
         state.server_errors = 0
@@ -1369,6 +1367,66 @@ def start_rebuild(state: HistoryState, reason: str) -> HistoryState:
     return shadow
 
 
+async def _reload(
+    state: HistoryState,
+    source: HistorySource,
+    call: _Call,
+    legacy_for: _Legacy,
+    today: date,
+    write: _Write,
+    prices: Prices | None,
+    replace: _Replace | None,
+) -> None:
+    """The second reading of this cycle; its own refusals and server errors
+    end only the second reading and never change the running import.
+
+    A refused form switches the second reading to the other form once; when
+    that is refused too (also after server errors in
+    ``MAX_SERVER_ERROR_CYCLES`` cycles in a row) it waits for another
+    firmware. A rate limit and the request budget end the cycle as before.
+    """
+    try:
+        await _rebuild_pages(
+            state, source, call, legacy_for, today, write, prices, replace
+        )
+    except HistoryRefused, ResourceError:
+        # Refused, also the number of entries of the other form: only the
+        # second reading is concerned.
+        _reload_refused(state)
+        return
+    except ServiceUnavailable as err:
+        shadow = state.rebuild
+        assert shadow is not None
+        shadow.server_errors += 1
+        if shadow.server_errors >= MAX_SERVER_ERROR_CYCLES:
+            _reload_refused(state)
+        else:
+            status = err.status
+            state.reason = (
+                f"reload_http_{status}" if status else "reload_service_unavailable"
+            )
+        return
+    except _BudgetSpent:
+        # The second reading went on: its server errors start anew.
+        if state.rebuild is not None:
+            state.rebuild.server_errors = 0
+        raise
+
+
+def _reload_refused(state: HistoryState) -> None:
+    """The second reading's form was refused: switch it once, then wait."""
+    shadow = state.rebuild
+    assert shadow is not None
+    shadow.server_errors = 0
+    if shadow.switched or shadow.mode is None:
+        shadow.unsupported = True
+        state.reason = "reload_unsupported"
+    else:
+        shadow.mode = _other(shadow.mode)
+        shadow.switched = True
+        state.reason = "reload_form_switched"
+
+
 async def _rebuild_pages(
     state: HistoryState,
     source: HistorySource,
@@ -1383,9 +1441,17 @@ async def _rebuild_pages(
     shadow = state.rebuild
     if shadow is None:
         return
-    if shadow.mode != state.mode or shadow.offset_percent != state.offset_percent:
-        # Another query form or factor: what was read so far no longer fits.
+    if (
+        shadow.firmware != state.firmware
+        or shadow.offset_percent != state.offset_percent
+    ):
+        # Another firmware or factor: what was read so far no longer fits.
         shadow = start_rebuild(state, state.rebuild_reason or "history")
+    if shadow.unsupported:
+        # Neither form answered the second reading on this firmware.
+        if state.reason is None:
+            state.reason = "reload_unsupported"
+        return
     staged = state.rebuild_rows
 
     def stage(rows: Rows) -> None:
@@ -1446,9 +1512,11 @@ def _adopt(state: HistoryState, shadow: HistoryState) -> None:
     state.cost_active = shadow.cost_active
     state.last_day = shadow.last_day
     state.first_day = shadow.first_day
-    state.cursor = shadow.cursor
-    state.position = shadow.position
-    state.entries = shadow.entries
+    if shadow.mode == state.mode:
+        # In another form the import keeps its own place in the history.
+        state.cursor = shadow.cursor
+        state.position = shadow.position
+        state.entries = shadow.entries
     state.imported_days = shadow.imported_days
     state.gas_seen = state.gas_seen or shadow.gas_seen
     state.floor = None
