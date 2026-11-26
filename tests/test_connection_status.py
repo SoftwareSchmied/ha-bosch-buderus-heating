@@ -50,16 +50,23 @@ class Runtime:
         self.snapshot = SimpleNamespace(
             connections={
                 CLOUD: SimpleNamespace(
-                    kind="singlekey_cloud", to_data=lambda: {"brand": "bosch"}
+                    kind="singlekey_cloud",
+                    icom=False,
+                    to_data=lambda: {"brand": "bosch"},
                 ),
                 LAN: SimpleNamespace(
                     kind="k40_local",
+                    icom=False,
                     to_data=lambda: {"endpoint": {"host": "192.0.2.10"}},
                 ),
             },
             bindings={
-                "b-cloud": SimpleNamespace(connection_id=CLOUD, target_id="t"),
-                "b-lan": SimpleNamespace(connection_id=LAN, target_id="t"),
+                "b-cloud": SimpleNamespace(
+                    connection_id=CLOUD, target_id="t", adapter="pointt"
+                ),
+                "b-lan": SimpleNamespace(
+                    connection_id=LAN, target_id="t", adapter="k40_local"
+                ),
             },
         )
         self.phases = {CLOUD: cloud_phase, LAN: ConnectionPhase.READY}

@@ -34,7 +34,7 @@ from itertools import compress
 from operator import is_not
 from typing import TYPE_CHECKING, Any, TypeVar, cast
 
-from .configuration import CLOUD_KIND, LOCAL_KIND
+from .configuration import CLOUD_KIND, LOCAL_KIND, local_values_enabled
 from .configuration_management import section
 from .observations import (
     Observation,
@@ -487,9 +487,7 @@ class LocalSelection:
         return self._cached("enabled", self._compute_enabled)
 
     def _compute_enabled(self) -> bool:
-        options = self._runtime.snapshot.to_options()
-        target = section(options, "targets").get(self._target_id, {})
-        return target.get("local_values", False) is True
+        return local_values_enabled(self._runtime.snapshot, self._target_id)
 
     def uses_local(
         self,
@@ -1169,8 +1167,7 @@ def paired_cloud_interval(
     from .resource_catalog import PollGroup
 
     options = options if options is not None else snapshot.to_options()
-    target = section(options, "targets").get(target_id, {})
-    if target.get("local_values", False) is not True:
+    if not local_values_enabled(snapshot, target_id, options):
         return None  # nothing uses the local value: no extra local load
     binding_options = section(options, "bindings")
     connection_options = section(options, "connections")
