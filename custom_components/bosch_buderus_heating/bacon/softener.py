@@ -232,13 +232,20 @@ def _float32(value: float) -> int:
     return int(struct.unpack("f", struct.pack("f", float(value)))[0])
 
 
-def low_salt(device: Device) -> bool | None:
-    """The salt level at or below the alert threshold, both valid in %.
+# The alert threshold assumed when the device reports none, like the
+# softeners on the other cloud (see water_softener.low_salt).
+DEFAULT_SALT_ALARM_LEVEL: Final = 20.0
 
-    Without a valid threshold there is no result (no substitute value).
+
+def low_salt(device: Device) -> bool | None:
+    """The salt level at or below the alert threshold, both in %.
+
+    Without a valid reported threshold 20 % is assumed; without a valid salt
+    level there is no result.
     """
     level = reading(device, "salt_level")
-    threshold = reading(device, "salt_alarm_level")
-    if level is None or threshold is None:
+    if level is None:
         return None
-    return _float32(level[0]) <= _float32(threshold[0])
+    threshold = reading(device, "salt_alarm_level")
+    limit = DEFAULT_SALT_ALARM_LEVEL if threshold is None else threshold[0]
+    return _float32(level[0]) <= _float32(limit)

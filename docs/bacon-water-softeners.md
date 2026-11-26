@@ -30,7 +30,7 @@ A custom device name does not count; "Aqua" alone is no water softener.
 | Entity | Field | Shown as |
 | --- | --- | --- |
 | Salt level | `saltLevel` (measured value) | % from 0 to 100 |
-| Low salt | derived | On when the salt level is at or below the salt alert threshold, both compared as whole percent; unknown without a valid threshold (no default) |
+| Low salt | derived | On when the salt level is at or below the salt alert threshold, both compared as whole percent; without a valid reported threshold 20 % is assumed, as for the softeners of the other cloud (since 0.9.3-beta.7); unknown without a valid salt level |
 | Available soft water | `availableWater` (measured value) | Volume in L or m³ |
 | Water flow | `waterFlow` (measured value) | Flow in L/min, L/h or m³/h |
 | Total water use | `totalWaterConsumption` (measured value) | Water volume in L or m³, without a state class: how the total resets is not known |
