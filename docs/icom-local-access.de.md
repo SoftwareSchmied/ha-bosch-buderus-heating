@@ -9,7 +9,8 @@ Der lokale Zugang liest über die verschlüsselte Weboberfläche des Gateways au
 Port 80 und liefert Werte wie jeder andere lokale Zugang; er ersetzt die Cloud
 nicht. Geschrieben wird über die Cloud, außer du schaltest lokales Schreiben ein
 (Beta, siehe unten). Ohne Cloud-Konto lässt sich ein iCom-Gateway auch allein
-einrichten (Beta). Englische Fassung: [icom-local-access.md](icom-local-access.md).
+einrichten (Beta); die Anlage wird dann vollständig vom Gateway gelesen und lässt
+sich lokal bedienen, wenn du das einschaltest. Englische Fassung: [icom-local-access.md](icom-local-access.md).
 
 ## Voraussetzungen
 
@@ -89,7 +90,7 @@ verwendet (siehe [Quellenwahl](source-selection.md)).
 
 ## Was gelesen wird
 
-Nur die Werte des [Paarkatalogs](observation-pairs.md): dieselben Pfade, die auch die
+Neben einer Cloud-Verbindung nur die Werte des [Paarkatalogs](observation-pairs.md): dieselben Pfade, die auch die
 Cloud für Außentemperatur, Kreis- und Warmwasserstatus, Sollwerte, Modulation,
 Flamme, Druck, Vor- und Rücklauftemperatur sowie Energie- und Betriebszähler
 bietet. Die Kreise (Heizkreise, Warmwasserkreise, Wärmeerzeuger) stammen aus den
@@ -101,6 +102,9 @@ Aufzeichnungen. Er liest auch die Störungsliste des Gateways (siehe
 
 Ein lokal gelesener Wert ersetzt den Cloud-Wert nur, wenn Typ und Einheit mit
 dem der Cloud übereinstimmen, und nur bei Werten, die der Paarkatalog aufführt.
+
+Bei einer Anlage ohne Cloud-Konto wird stattdessen der ganze Baum gelesen (siehe
+[Ohne Cloud-Konto](#ohne-cloud-konto-beta)).
 
 ## Schonender Zugriff
 
@@ -168,12 +172,35 @@ sonst wird nichts gespeichert; meldet es keine, wird die eingegebene ID
 übernommen (`identity_method: entered` in der Diagnose). Ein bereits
 eingerichtetes Gateway wird nicht ein zweites Mal hinzugefügt.
 
-Die Anlage wird dann aus ihren lokalen Lesungen angezeigt, wie eine lokal
-eingerichtete K40-Anlage: die Werte des Paarkatalogs unter denselben
-Entitäts-IDs, die auch die Cloud verwenden würde, und die Störungen aus der
-eigenen Liste des Gateways. In dieser Version lässt sie sich nicht aus Home
-Assistant steuern. Wird die Cloud-Verbindung einer Anlage mit iCom-Zugang
-entfernt, bleibt die Anlage auf dieselbe Weise erhalten.
+Die Anlage bekommt dann dieselben Geräte und Entitäten wie mit einem
+Cloud-Zugang, mit denselben Namen und IDs, sodass ein später hinzugefügter
+Cloud-Zugang sie fortführt. Die Integration lässt ihre normale Erkennung und
+Abfrage über den lokalen Zugang auf den eigenen Baum des Gateways laufen: immer
+nur eine Anfrage, mit der Pause, den Pausen und dem Anhalten aus
+[Schonender Zugriff](#schonender-zugriff); der Zugang selbst liest dann nur noch
+die Kennung des Gateways. Die Werte folgen dem cloudschonenden Abfrageprofil
+(Livewerte alle zwei Minuten, Einstellungen und Bedienelemente alle zehn
+Minuten, langsamere Werte alle 30 Minuten oder stündlich), denselben Takten, mit
+denen auch der Cloud-Zugang ein iCom-Gateway standardmäßig abfragt. Die erste Erkennung liest den
+Baum Pfad für Pfad und kann einige Minuten dauern; die Entitäten erscheinen
+nach und nach. Störungen kommen aus der eigenen Liste des Gateways, nach
+denselben Regeln wie mit der Cloud. Es fehlt, was nur die Cloud bietet:
+Aufzeichnungen (Energieverlauf), die Liste der Firmware-Updates, die optimierten
+Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
+Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt, läuft die Anlage auf
+dieselbe Weise weiter.
+
+**Lokale Bedienung (Beta, standardmäßig aus).** Schalte sie bei der Einrichtung
+ein oder später mit **Lokales Schreiben (Beta)** des Zugangs (bei einer Anlage
+ohne Cloud-Zugang bedeuten beide Einstellungen außer **Aus** lokale Bedienung).
+Ohne sie wird die Anlage nur angezeigt und bietet keine Bedienelemente. Mit ihr
+bekommt die Anlage die Bedienelemente einer Cloud-Anlage (Heizkreis,
+Warmwasser, Zahlen, Auswahlen und Schalter), und jede Änderung nimmt den
+lokalen Weg aus [Schreiben](#schreiben-beta-standardmäßig-aus): direkt vorher
+gelesen, einmal gesendet, erst erledigt, wenn eine spätere Lesung den neuen
+Wert zeigt, nie über die Cloud. Urlaubszeiten, Zeitprogramme und die eigenen
+Einstellungen des Gateways werden nicht geschrieben. Erwartet, an keinem echten
+Gateway getestet.
 
 ## Schreiben (Beta, standardmäßig aus)
 
@@ -194,8 +221,9 @@ ausbleibende Antwort wird durch Lesen entschieden, nie durch erneutes Senden.
 Solange der Zugang pausiert, noch nicht erkannt ist oder auf neue Passwörter
 wartet, wird eine Änderung sofort ohne Anfrage abgelehnt. Eine Änderung nimmt
 nie beide Wege: Scheitert der lokale Weg, wird nichts über die Cloud gesendet.
-Urlaubszeiten und Zeitprogramme gehen weiter über die Cloud; die eigenen
-Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie
+Mit einem Cloud-Zugang gehen Urlaubszeiten und Zeitprogramme weiter über die
+Cloud (ohne einen werden sie nicht geschrieben); die eigenen Einstellungen des
+Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie
 über den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen
 Schreibvorgänge (gesendet, bestätigt, nicht bestätigt, abgelehnt), nie einen
 Wert.
@@ -266,11 +294,14 @@ oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-b
 was passiert ist, mit der Diagnose der Integration im Anhang. Besonders
 interessant: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
 `identity_method` in der Diagnose), welche Werte
-erscheinen und wie lange das Gateway ohne Hänger läuft.
+erscheinen und wie lange das Gateway ohne Hänger läuft; bei einer Anlage ohne
+Cloud-Konto auch, wie lange die erste Erkennung dauert und ob eine lokale
+Änderung klappt.
 
 ## Nicht enthalten
 
-Steuerung einer Anlage ohne Cloud-Konto, Zeitprogramme, Urlaubseinstellungen
-und Aufzeichnungen aus dem lokalen Zugang, das Setzen des privaten Passworts,
+Das Schreiben von Urlaubszeiten und Zeitprogrammen über den lokalen Zugang,
+Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, das Setzen des
+privaten Passworts,
 die Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale
 Schnittstelle.

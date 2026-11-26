@@ -9,7 +9,8 @@ the cloud. The local access reads over the gateway's own encrypted web
 interface on port 80 and supplies readings like any other local access; it
 does not replace the cloud. Writing stays with the cloud unless you switch on
 local writing (beta, see below). Without a cloud account, an iCom gateway can
-also be set up on its own (beta). German version: [icom-local-access.de.md](icom-local-access.de.md).
+also be set up on its own (beta); the system is then read in full from the
+gateway and can be controlled locally if you switch that on. German version: [icom-local-access.de.md](icom-local-access.de.md).
 
 ## What it needs
 
@@ -85,7 +86,7 @@ cloud, local values are used anyway (see [source selection](source-selection.md)
 
 ## What it reads
 
-Only the readings of the [pair catalog](observation-pairs.md): the same paths the
+Alongside a cloud connection, only the readings of the [pair catalog](observation-pairs.md): the same paths the
 cloud offers for outdoor temperature, circuit and hot water status, setpoints,
 modulation, flame, pressure, supply and return temperature, energy and operating
 counters. The circuits (heating circuits, hot water circuits, heat sources) come
@@ -96,6 +97,9 @@ reads the gateway's fault list (see [Faults](#faults)).
 
 A value read locally replaces the cloud value only when its type and unit
 agree with the cloud's, and only for readings the pair catalog lists.
+
+For a system without a cloud account the whole tree is read instead (see
+[Without a cloud account](#without-a-cloud-account-beta)).
 
 ## Gentle access
 
@@ -157,11 +161,32 @@ must be the entered one, otherwise nothing is saved; if it reports none, the
 entered ID is kept (`identity_method: entered` in the diagnostics). A gateway
 that is set up already is not added a second time.
 
-The system is then shown from its local readings, like a K40 system set up
-locally: the readings of the pair catalog under the same entity IDs the cloud
-would use, and the faults from the gateway's own list. In this version it
-cannot be controlled from Home Assistant. If the cloud connection of a system
-with an iCom access is removed, the system stays in the same way.
+The system then gets the same devices and entities as with a cloud access,
+with the same names and IDs, so a cloud access added later continues them. The
+integration runs its normal discovery and polling against the gateway's own
+tree, through the local access: one request at a time, with the gap, the pauses
+and the stop described in [Gentle access](#gentle-access); the access itself
+then reads only the gateway's ID. The readings follow the cloud-friendly
+polling profile (live values every two minutes, settings and controls every
+ten minutes, slower values every 30 minutes or hourly), the default rates of
+the cloud access for an iCom gateway as well. The first discovery reads the tree one path
+after the other and can take several minutes; the entities appear step by
+step. Faults come from the gateway's own list, by the same rules as with the
+cloud. What only the cloud offers is missing: recordings (energy history), the
+firmware update list, the optimised tariff hours of a heat pump and the cloud's
+request counters. If the cloud connection of a system with an iCom access is
+removed, the system continues in the same way.
+
+**Local control (beta, off by default).** Switch it on in the setup, or later
+with **Local writing (beta)** of the access (for a system without a cloud
+access both choices other than **Off** mean local control). Without it the
+system is only shown and offers no controls. With it, the system gets the
+controls a cloud system has (heating circuit, hot water, numbers, selections
+and switches), and every change takes the local way described in
+[Writing](#writing-beta-off-by-default): read right before, sent once, done only
+when a later reading shows the new value, never through the cloud. Holiday
+periods, time programs and the gateway's own settings are not written. Expected
+to work, not yet tested on a real gateway.
 
 ## Writing (beta, off by default)
 
@@ -181,8 +206,9 @@ refusal of the gateway is shown as a refusal; an answer that does not arrive is
 decided by reading, never by sending again. While the access is paused, not
 recognised yet or waiting for new passwords, a change is refused at once
 without a request. One change never takes both ways: if the local way fails,
-nothing is sent through the cloud. Holiday periods and time programs still go
-through the cloud; the gateway's own settings (passwords, firmware, network,
+nothing is sent through the cloud. With a cloud access, holiday periods and
+time programs still go through the cloud (without one they are not written);
+the gateway's own settings (passwords, firmware, network,
 clock) are never written through the local access. The diagnostics count the
 local writes (sent, confirmed, not confirmed, refused), never a value.
 
@@ -247,10 +273,11 @@ or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-bude
 what happened, with the diagnostics of the integration attached. Of particular
 interest: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
-long the gateway runs without a hang.
+long the gateway runs without a hang; for a system without a cloud account
+also how long the first discovery takes and whether a local change works.
 
 ## Not included
 
-Controls of a system without a cloud account, schedules, holiday settings and
-recordings from the local access, setting the private password, the gateway's
-cloud (XMPP) connection and gateways without a local interface.
+Writing holiday periods and time programs through the local access, recordings
+and the firmware update list without the cloud, setting the private password,
+the gateway's cloud (XMPP) connection and gateways without a local interface.
