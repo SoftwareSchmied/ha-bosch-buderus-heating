@@ -273,6 +273,9 @@ class IcomPlantHost(TargetHost):
 class IcomPlantCoordinator(ManagedPointTCoordinator):
     """The coordinator of a system without a cloud, reading its gateway."""
 
+    # Reported in the diagnostics like a gateway of a binding.
+    reads_gateway_tree = True
+
     def __init__(
         self,
         host: IcomPlantHost,

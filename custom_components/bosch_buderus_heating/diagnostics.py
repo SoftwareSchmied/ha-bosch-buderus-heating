@@ -374,6 +374,20 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             wallboxes.append({**value.diagnostics(), **relationship})
         elif isinstance(value, AirconCoordinator):
             aircons.append({**value.diagnostics(), **relationship})
+    # P16b.1: an iCom system without a cloud runs the same coordinator on
+    # its gateway's tree; reported like a gateway of a binding.
+    for target_id, view in state.target_views().items():
+        if getattr(view, "reads_gateway_tree", False) is True and isinstance(
+            view, BoschBuderusDataUpdateCoordinator
+        ):
+            gateways.append(
+                {
+                    **_gateway_diagnostics(len(gateways) + 1, view),
+                    "target": targets.get(target_id),
+                    "local_tree": True,
+                    "local_control": getattr(view, "local_control", False) is True,
+                }
+            )
     base["config"].pop("brand", None)
     base["config"]["configured_gateway_count"] = sum(
         target.kind == "pointt_object" for target in snapshot.targets.values()
