@@ -81,7 +81,9 @@ def _setup_entities(
     track_wallbox_entities(Platform.TEXT, entry, async_add_entities)
     for coordinator in entry.coordinators:
         if is_icom_gateway(coordinator.gateway):
-            # KC2: no name control on an iCom gateway.
+            # KC2: no name control (programs, circuits) on an iCom gateway;
+            # the HomeCom Easy and MyBuderus apps do not rename programs
+            # there either.
             continue
         track_control_entities(
             entry,

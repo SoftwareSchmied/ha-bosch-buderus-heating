@@ -2475,7 +2475,11 @@ class BoschBuderusSensor(
         return self._validated_enum_state(level)
 
     def _program_clock(self) -> datetime:
-        """Now, by the gateway's clock (its time zone when reported)."""
+        """Now: Home Assistant's clock in the gateway's time zone when reported.
+
+        Else in Home Assistant's time zone. The gateway's own clock is not
+        used; its deviation is the separate gateway clock sensor.
+        """
         zone = holiday_timezone(
             self.coordinator.resources,
             dt_util.get_default_time_zone(),
