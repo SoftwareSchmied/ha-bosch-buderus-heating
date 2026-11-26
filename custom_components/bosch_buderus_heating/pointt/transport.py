@@ -146,6 +146,19 @@ def reset_between_attempts(token: BetweenAttemptsToken) -> None:
         _BETWEEN_ATTEMPTS.set(None)
 
 
+async def between_requests() -> None:
+    """Await the hook of ``set_between_attempts`` now, if there is one.
+
+    For a client that reads one path after the other itself (the gateway
+    tree of a system without a cloud): a waiting write goes first between
+    two of its reads, as between two attempts. Nothing happens outside a
+    polling cycle.
+    """
+    hook = _BETWEEN_ATTEMPTS.get()
+    if hook is not None:
+        await hook()
+
+
 @contextmanager
 def between_attempts(hook: Callable[[], Awaitable[None]]) -> Iterator[None]:
     """``set_between_attempts`` for a block."""

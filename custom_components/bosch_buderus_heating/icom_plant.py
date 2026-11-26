@@ -56,6 +56,7 @@ from .pointt.exceptions import (
 )
 from .pointt.models import BatchItemResult, JsonValue, Resource
 from .pointt.parsers import parse_resource
+from .pointt.transport import between_requests
 
 if TYPE_CHECKING:
     from .connection_runtime import ConnectionRuntime
@@ -172,18 +173,24 @@ class IcomTreeClient(PointTClient):
         request_type: str | None = None,
     ) -> tuple[BatchItemResult, ...]:
         """One read after the other; a path the gateway does not offer ends
-        alone. Without any answer of the gateway the whole request failed."""
+        alone. Without any answer of the gateway the whole request failed.
+
+        Within a polling cycle a waiting change goes first between two reads
+        (each takes a second or more on the gateway), not only between two
+        blocks."""
         self._encode_gateway(gateway_id)
         results: list[BatchItemResult] = []
         answered = False
         gone: PointTError | None = None
         first: PointTError | None = None
-        for raw in paths:
+        for index, raw in enumerate(paths):
             path = normalize_resource_path(raw)
             if gone is not None:
                 # The access stopped or paused: no further request.
                 results.append(BatchItemResult(gateway_id, path, None, error=gone))
                 continue
+            if index:
+                await between_requests()
             try:
                 reply = await self._read(path)
             except icom_source.IcomTreeUnavailable:

@@ -9,6 +9,7 @@ the cloud cannot be used, ``local_only`` always. The last tests run a system
 without a cloud account through Home Assistant (P16b).
 """
 
+import asyncio
 from dataclasses import replace
 
 import pytest
@@ -29,6 +30,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     WriteValidationError,
 )
 from tests.test_icom_local_plant import cycle, cycles_until, source_of, started
+from tests.test_icom_local_plant_control import ECO, quick_read_back, set_eco
 from tests.test_icom_local_write import (
     LEVEL,
     MODE,
@@ -41,7 +43,7 @@ from tests.test_icom_local_write import (
 )
 from tests.test_icom_source import fast, gateway, source, until
 
-__all__ = ("fast", "gateway", "ready")
+__all__ = ("fast", "gateway", "quick_read_back", "ready")
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 
 
@@ -263,4 +265,30 @@ async def test_a_system_without_a_cloud_names_its_local_access(hass, gateway):
     down = cloud_down_error(view)
     assert down is not None
     assert down.translation_key == "p16_local_write_failed"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.usefixtures("fast", "quick_read_back")
+async def test_a_change_goes_first_between_two_reads_of_a_cycle(hass, gateway):
+    entry, view = await started(hass, gateway, local_control=True)
+    gateway.delay = 0.03
+    start = len(gateway.handled)
+    view._next_update = {}
+    polling = asyncio.create_task(view.async_refresh())
+    for _ in range(1000):
+        if len(gateway.handled) >= start + 3:
+            break
+        await asyncio.sleep(0.01)
+    asked = len(gateway.handled)
+    assert asked >= start + 3
+    await set_eco(hass, entry, 18.5)
+    sent = gateway.handled.index(("POST", ECO))
+    # At most the reads that had started (a block has up to 30 paths), then
+    # the change's own reading.
+    others = [item for item in gateway.handled[asked:sent] if item != ("GET", ECO)]
+    assert len(others) <= 2
+    assert not polling.done()
+    await polling
+    assert view.last_update_success
+    assert gateway.writes == [("POST", ECO, 18.5)]
     await hass.config_entries.async_unload(entry.entry_id)

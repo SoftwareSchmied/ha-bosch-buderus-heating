@@ -171,7 +171,9 @@ polling profile (live values every two minutes, settings and controls every
 ten minutes, slower values every 30 minutes or hourly), the default rates of
 the cloud access for an iCom gateway as well. The first discovery reads the tree one path
 after the other and can take several minutes; the entities appear step by
-step. Faults come from the gateway's own list, by the same rules as with the
+step. While the tree is being discovered, a change can be refused as busy; try
+again later. During the regular readings a change goes first between two
+reads. Faults come from the gateway's own list, by the same rules as with the
 cloud. What only the cloud offers is missing: recordings (energy history), the
 firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
