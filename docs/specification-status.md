@@ -101,7 +101,10 @@ Issue #49 and the WE800i field checks in issue #60 retain their separate scope.
 - I retained one device per existing PointT heating gateway. Separate cloud
   appliances and wallboxes keep their own identities. See
   [device presentation](device-presentation.md).
-- I cancelled P15. Consumption history and regeneration logs are not included.
+- Consumption history is part of the integration: plant recordings (see
+  [recordings](recordings.md)), the water consumption of a softener and the
+  wallbox history; the regeneration log of a softener is read for a disabled
+  sensor (expected, untested).
 
 Physical checks of the new families, reconnection and real write effects are
 outstanding. Wallbox controls, additional device actions and new RRC schedule

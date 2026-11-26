@@ -56,7 +56,8 @@ Stable 0.8.2 includes the Midea/RWH water heaters, Midea Climate Series,
 seven Air purifier families, Dry 4000i/6000i/8000i, read-only PointT wallboxes,
 zone controls, RRC editing of existing weekly-program points and additional
 holiday formats introduced in Beta.6. These new families still need physical-device confirmation.
-P15, consumption history and regeneration logs, was cancelled.
+Consumption history came later: plant recordings, the water consumption of a
+softener, the wallbox history and the regeneration log of a softener (0.9.3).
 
 ## Added in Beta.7
 
@@ -124,8 +125,9 @@ non-functional entities.
    their contracts and safe round trips have been verified. Editing existing
    supported RRC weekly-program points is already included in Beta.6.
 
-Consumption history, historical `/recordings` imports and regeneration logs
-are not planned under the current scope because P15 was cancelled. Wallbox
+Consumption history is included: plant recordings with their import into the
+statistics, the water consumption and the regeneration log of a softener and
+the wallbox history. Wallbox
 controls (start, pause, charging current, boost, charging mode, solar,
 overload and price settings) follow in 0.9.2-beta.2, expected but untested on
 a real wallbox; access control, RFID, charge logs and energy history stay
