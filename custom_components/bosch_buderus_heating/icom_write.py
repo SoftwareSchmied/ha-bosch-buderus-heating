@@ -63,9 +63,6 @@ from .pointt.parsers import parse_resource
 if TYPE_CHECKING:
     from .icom_source import IcomSource
 
-# P16c: the former choice of the way (beta.7 only, never published). A stored
-# value is ignored and dropped when the configuration is loaded.
-LOCAL_WRITES_KEY: Final = "p16_local_writes"
 # The gateway's own settings are never written through the local access.
 _FORBIDDEN_PREFIX: Final = "/gateway"
 
@@ -244,6 +241,26 @@ class IcomWriteClient:
         client = self._client()
         try:
             reply = await client.get(path)
+        except IcomError as error:
+            raise _error(path, error) from None
+        return parse_resource(reply.document, path=path)
+
+    async def read_control(self, gateway_id: str, path: str) -> Resource:
+        """P16c.3: a reading of a control while the cloud cannot be used.
+
+        Through the access like one of its own reads: a failure counts for
+        its pauses and its stop (review 6, H1). Raises LocalWriteUnavailable
+        without a request while the access cannot read for it.
+        """
+        from .icom_source import IcomTreeUnavailable
+
+        source = self._source
+        if source is None:
+            raise LocalWriteUnavailable("The local access cannot read now")
+        try:
+            reply = await source.control_read(path)
+        except IcomTreeUnavailable:
+            raise LocalWriteUnavailable("The local access cannot read now") from None
         except IcomError as error:
             raise _error(path, error) from None
         return parse_resource(reply.document, path=path)

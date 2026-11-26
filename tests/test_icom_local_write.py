@@ -25,7 +25,6 @@ from custom_components.bosch_buderus_heating.icom_client import (
 )
 from custom_components.bosch_buderus_heating.icom_crypto import derive_key
 from custom_components.bosch_buderus_heating.icom_write import (
-    LOCAL_WRITES_KEY,
     IcomWriteClient,
     LocalWriteUnavailable,
 )
@@ -52,6 +51,8 @@ from tests.test_icom_source import (
 from tests.test_local_flow import supported as supported
 
 __all__ = ("fast", "gateway")
+# The former choice of the way (beta.7 only), now ignored (P16c).
+LOCAL_WRITES_KEY = "p16_local_writes"
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 LEVEL = "/dhwCircuits/dhw1/temperatureLevels/high"
 MODE = "/dhwCircuits/dhw1/operationMode"

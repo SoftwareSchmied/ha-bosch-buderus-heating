@@ -915,6 +915,8 @@ class ManagedPointTCoordinator(
         if not self.local_retained:
             return
         self.local_retained = False
+        # P16c.3: the view ends; no local reading of its controls any more.
+        self.close_local_controls()
         if self._remove_local_listener is not None:
             self._remove_local_listener()
             self._remove_local_listener = None
@@ -955,6 +957,11 @@ class ManagedPointTCoordinator(
         self.last_exception = UpdateFailed("The cloud source is unavailable")
         if retain and not self.local_retained:
             return  # released while stopping; the release closed everything
+        if retain:
+            # P16c.3 (review 6, M2): kept for local readings, for example
+            # while the cloud needs a new sign-in: the controls of an iCom
+            # gateway go on through its local access.
+            self.open_local_controls()
         DataUpdateCoordinator.async_update_listeners(self)
         if not retain:
             await self.faults.async_close()
