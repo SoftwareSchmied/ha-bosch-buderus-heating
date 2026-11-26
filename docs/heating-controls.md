@@ -691,6 +691,38 @@ the ventilation program, and a call of an action on such a setting is refused
 before anything is sent (diagnostics name the reason
 `icom_ventilation_read_only`). Ventilation on K30/K40 gateways is unchanged.
 
+### iCom systems on an EMS1 or CAN bus
+
+Older boilers and heat pumps behind an iCom gateway report the bus `EMS1_0`
+or `CAN` (`/system/bus`) and use paths and codes of their own. On such a
+system the integration offers these controls instead of the usual ones, all
+disabled by default and each only where the gateway reports the path as
+writable with matching values or limits (expected, untested on a real
+installation):
+
+- **Heating circuit mode** (`operationMode`): EMS1 `night`, `day`, `auto`
+  and the permanent modes (`permanentlyFrost`, `permanentlyLow`,
+  `permanentlyHigh`); CAN `exception`, `normal`, `automatic`. A reading of
+  `heating_off` is shown, never offered. The climate entity only shows these
+  modes.
+- **Temperature levels** of a heating circuit (`temperatureLevels/day` and
+  `night` on EMS1, `normal` and `exception` on CAN) with the gateway's
+  limits and step. Changing a level changes the stored level permanently;
+  it is no temporary override.
+- **Hot water mode**: EMS1 `off`, `on`, `auto`; CAN `Always_Off`,
+  `Always_On`, `Automatic`. The water heater shows them as off, on and
+  automatic.
+- CAN only: the **hot water levels** (`dhwSpLevels/…`), the **active hot water
+  level** (`activatedTemperatureLevel`: super saver, eco or comfort, as far as
+  listed) and **Extra hot water (hours)** (`extraDhw/time`, in whole hours,
+  0 ends it).
+
+Every change reads the setting fresh, sends exactly one request and reads it
+back on the iCom schedule; nothing is sent again. EMS2 systems and other
+gateways are unchanged. The further readings of these systems (outdoor
+temperature, summary alarm, compressor, the extra hot water state, the hot
+water program and the holiday of a CAN system) are not included yet.
+
 ### Hybrid systems: strategy and energy prices
 
 On a hybrid system (a heat pump with a gas or oil boiler) that reports the
@@ -1659,6 +1691,38 @@ Filterlaufzeit und keine Bearbeitung des Lüftungsprogramms; ein Aktionsaufruf
 auf eine solche Einstellung wird abgewiesen, bevor etwas gesendet wird (die
 Diagnose nennt den Grund `icom_ventilation_read_only`). Lüftung an
 K30/K40-Gateways bleibt unverändert.
+
+### iCom-Anlagen an einem EMS1- oder CAN-Bus
+
+Ältere Kessel und Wärmepumpen hinter einem iCom-Gateway melden den Bus
+`EMS1_0` oder `CAN` (`/system/bus`) und haben eigene Pfade und Codes. Dort
+bietet die Integration statt der üblichen diese Steuerungen an, alle
+standardmäßig deaktiviert und jeweils nur, wenn das Gateway den Pfad als
+beschreibbar mit passenden Werten oder Grenzen meldet (erwartet, an keiner
+echten Anlage getestet):
+
+- **Heizkreis-Betriebsart** (`operationMode`): EMS1 `night`, `day`, `auto`
+  und die Dauerbetriebsarten (`permanentlyFrost`, `permanentlyLow`,
+  `permanentlyHigh`); CAN `exception`, `normal`, `automatic`. Ein Messwert
+  `heating_off` wird angezeigt, aber nie angeboten. Die Klima-Entität zeigt
+  diese Betriebsarten nur an.
+- **Temperaturstufen** eines Heizkreises (`temperatureLevels/day` und
+  `night` bei EMS1, `normal` und `exception` bei CAN) mit Grenzen und
+  Schritt des Gateways. Eine Änderung ändert die gespeicherte Stufe dauerhaft,
+  sie ist keine vorübergehende Übersteuerung.
+- **Warmwasser-Betriebsart**: EMS1 `off`, `on`, `auto`; CAN `Always_Off`,
+  `Always_On`, `Automatic`. Der Warmwasserbereiter zeigt sie als Aus, Ein
+  und Automatik.
+- Nur CAN: die **Warmwasserstufen** (`dhwSpLevels/…`), die **aktive
+  Warmwasserstufe** (`activatedTemperatureLevel`: Supersparen, Eco oder
+  Komfort, soweit gemeldet) und **Extra-Warmwasser (Stunden)**
+  (`extraDhw/time`, in ganzen Stunden, 0 beendet es).
+
+Jede Änderung liest die Einstellung frisch, sendet genau eine Anfrage und liest
+sie nach dem iCom-Plan zurück; nichts wird wiederholt. EMS2-Anlagen und andere
+Gateways bleiben unverändert. Die weiteren Werte dieser Anlagen
+(Außentemperatur, Sammelalarm, Verdichter, Status des Extra-Warmwassers,
+Warmwasserprogramm und Urlaub einer CAN-Anlage) sind noch nicht enthalten.
 
 ### Hybridanlagen: Strategie und Energiepreise
 

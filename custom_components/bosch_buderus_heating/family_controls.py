@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from typing import Final
 
+from . import legacy_bus_controls as legacy
 from .aircon_policies import AIRCON_PV_POLICY
 from .pointt import Resource
 from .wddw2_controls import (
@@ -83,6 +84,8 @@ ICOM_POOL_STATUS_POLICY: Final = EnumWritePolicy(
 
 _ICOM: Final = frozenset({FAMILY_ICOM})
 _WDDW2: Final = frozenset({FAMILY_WDDW2})
+_EMS1: Final = frozenset({"EMS1_0"})
+_CAN: Final = frozenset({"CAN"})
 
 # The rules in the order they are tried.
 RULES: Final[tuple[FamilyRule, ...]] = (
@@ -97,6 +100,22 @@ RULES: Final[tuple[FamilyRule, ...]] = (
     FamilyRule(WDDW2_RECIRCULATION_POLICY, _WDDW2),
     FamilyRule(WDDW2_SAFETY_TEMPERATURE_POLICY, _WDDW2),
     FamilyRule(WDDW2_SYSTEM_OF_UNITS_POLICY, _WDDW2),
+    # P17.2: an iCom system on an EMS1 or CAN bus.
+    FamilyRule(legacy.EMS1_HC_MODE_POLICY, _ICOM, _EMS1),
+    FamilyRule(legacy.CAN_HC_MODE_POLICY, _ICOM, _CAN),
+    FamilyRule(legacy.EMS1_DHW_MODE_POLICY, _ICOM, _EMS1),
+    FamilyRule(legacy.CAN_DHW_MODE_POLICY, _ICOM, _CAN),
+    FamilyRule(legacy.CAN_ACTIVATED_LEVEL_POLICY, _ICOM, _CAN),
+    *(
+        FamilyRule(legacy.HC_LEVEL_POLICIES[level], _ICOM, _EMS1)
+        for level in legacy.EMS1_HC_LEVELS
+    ),
+    *(
+        FamilyRule(legacy.HC_LEVEL_POLICIES[level], _ICOM, _CAN)
+        for level in legacy.CAN_HC_LEVELS
+    ),
+    FamilyRule(legacy.CAN_DHW_LEVEL_POLICY, _ICOM, _CAN),
+    FamilyRule(legacy.CAN_EXTRA_DHW_POLICY, _ICOM, _CAN),
 )
 
 # The entities of the family policies, by platform.
@@ -110,12 +129,26 @@ _SWITCHES: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
     ),
 )
 _SELECTS: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
+    (legacy.EMS1_HC_MODE_POLICY, EntitySpec("legacy_bus_hc_operation_mode")),
+    (legacy.CAN_HC_MODE_POLICY, EntitySpec("legacy_bus_hc_operation_mode")),
+    (legacy.EMS1_DHW_MODE_POLICY, EntitySpec("legacy_bus_dhw_operation_mode")),
+    (legacy.CAN_DHW_MODE_POLICY, EntitySpec("legacy_bus_dhw_operation_mode")),
+    (legacy.CAN_ACTIVATED_LEVEL_POLICY, EntitySpec("legacy_bus_activated_level")),
     (WDDW2_OPERATION_MODE_POLICY, EntitySpec("wddw2_operation_mode")),
     (WDDW2_BOOST_POLICY, EntitySpec("wddw2_boost")),
     (WDDW2_SYSTEM_OF_UNITS_POLICY, EntitySpec("wddw2_system_of_units", config=True)),
 )
 _NUMBERS: Final[tuple[tuple[FamilyPolicy, EntitySpec], ...]] = (
     (WDDW2_MANUAL_SETPOINT_POLICY, EntitySpec("wddw2_manual_setpoint")),
+    *(
+        (policy, EntitySpec(f"legacy_bus_level_{level}"))
+        for level, policy in legacy.HC_LEVEL_POLICIES.items()
+    ),
+    (legacy.CAN_DHW_LEVEL_POLICY, EntitySpec("legacy_bus_dhw_level")),
+    (
+        legacy.CAN_EXTRA_DHW_POLICY,
+        EntitySpec("legacy_bus_extra_dhw_hours", "mdi:timer-outline"),
+    ),
 )
 
 
