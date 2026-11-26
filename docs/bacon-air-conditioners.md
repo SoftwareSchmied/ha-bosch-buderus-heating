@@ -50,10 +50,43 @@ The chosen mode does not prove compressor activity. I do not publish
 Eco appears as the HA preset `eco` (with `none` for normal operation) only
 when the device declares `ecoEnabled` with `ro=false` and reports a boolean.
 A preset change sends only `ecoEnabled` and needs the usual reported
-confirmation. Other comfort functions such as sleep, turbo power, ionizer,
-setback and breeze away, as well as schedules, are not offered; timers,
-lifetime energy totals and daily statistics are described below. The fan speed named `turbo` is distinct from the advanced power
-mode and is never changed by the Eco preset.
+confirmation. The other comfort functions are switches (below); schedules are
+not offered; timers, lifetime energy totals and daily statistics are described
+below. The fan speed named `turbo` is distinct from the comfort function
+*Turbo* (`fullPowerEnabled`) and is never changed by the Eco preset.
+
+## Comfort functions (expected, untested on a real unit)
+
+Since 0.9.3-beta.7 each comfort function the unit reports as a boolean
+`*Enabled` field of its state becomes a switch, disabled by default, once the
+unit declares it writable (`ro=false`). Power and both swing directions stay
+part of the climate entity. Known functions carry the names of the app:
+
+| Field | Switch |
+| --- | --- |
+| `fullPowerEnabled` | Turbo |
+| `ionizerEnabled` | Advanced ionizer |
+| `sleepEnabled` | Sleep |
+| `setbackEnabled` | 8° heating |
+| `ecoEnabled` | Eco (the same field as the Eco preset of the climate entity) |
+| `savePlusEnabled` | Save + |
+| `breezeAwayEnabled` | Wind avoid me |
+| `displayEnabled` | Display (configuration) |
+| `childLockEnabled` | Child lock (configuration) |
+
+Another `*Enabled` field gets a neutral name from the field name, for example
+*Foo bar* for `fooBarEnabled`. While the unit is switched off, and for about
+5 to 60 seconds after switching it on, it declares these fields read-only.
+The switch then keeps showing the reported state with the attribute
+`writable: false`, and a change is refused with a message instead of being
+sent. Some units leave the fields out while off: the switch then stays
+registered and is unavailable until the unit reports the field again, also
+after a restart of Home Assistant. Functions that exclude each other (for
+example Turbo, Eco and Sleep) are left to the unit: a change counts only when
+the unit reports it, and a change the unit does not take is reported as not
+confirmed and never sent again. Every change reads the state fresh, sends only
+that field and waits for the reported value, like the other controls. I tested
+this with simulated messages only.
 
 ## Timers and energy totals (expected, untested on a real unit)
 
@@ -217,8 +250,27 @@ aus. Für einen anschließenden Temperaturwechsel ist zuerst die Betriebsart
 umzustellen. Meldet das Gerät `ecoEnabled` als beschreibbar und liefert einen
 Ein/Aus-Wert, kannst du Eco über die Voreinstellung `eco` oder `none` der
 Klimaentität schalten. Dabei sende ich nur dieses Feld; die Lüfterstufe Turbo
-bleibt unverändert. Weitere Sondermodi und Programme bietet die Integration
-nicht an; Timer, Gesamtverbrauch und Tages- und Monatsstatistik stehen unten.
+bleibt unverändert. Programme bietet die Integration nicht an; Timer,
+Gesamtverbrauch und Tages- und Monatsstatistik stehen unten.
+
+### Komfortfunktionen (erwartet, am echten Gerät ungetestet)
+
+Seit 0.9.3-beta.7 wird jede Komfortfunktion, die das Gerät als Ein/Aus-Feld
+`*Enabled` meldet, zu einem standardmäßig deaktivierten Schalter, sobald das
+Gerät sie als beschreibbar (`ro=false`) meldet: Turbo, Ionisator,
+Schlafmodus, 8° Heizen, Eco (dasselbe Feld wie die Voreinstellung der
+Klimaentität), Save +, Luftstrom weg von mir, Display und Kindersicherung;
+weitere Felder erhalten einen neutralen Namen aus dem Feldnamen. Ein/Aus und
+die Schwenkrichtungen bleiben in der Klimaentität. Im ausgeschalteten Zustand
+und etwa 5 bis 60 Sekunden nach dem Einschalten meldet das Gerät die Felder
+als nicht beschreibbar: Der Schalter zeigt dann weiter den Zustand mit dem
+Attribut `writable: false` und lehnt eine Änderung mit einer Meldung ab,
+statt sie zu senden. Lässt ein Gerät die Felder im ausgeschalteten Zustand
+weg, bleibt der Schalter bestehen und ist bis zur nächsten Meldung nicht
+verfügbar, auch nach einem Neustart. Gegenseitige Ausschlüsse (etwa Turbo,
+Eco, Schlafmodus) entscheidet das Gerät; eine Änderung gilt erst mit dem
+gemeldeten Zustand und wird nie erneut gesendet. Getestet habe ich das nur
+mit simulierten Nachrichten.
 
 ### Timer und Gesamtverbrauch (erwartet, am echten Gerät ungetestet)
 

@@ -2,7 +2,17 @@
   "package": "P21",
   "keys": [
     "config.error.code_without_address",
-    "options.error.code_without_address"
+    "options.error.code_without_address",
+    "entity.switch.bacon_rac_full_power.name",
+    "entity.switch.bacon_rac_ionizer.name",
+    "entity.switch.bacon_rac_sleep.name",
+    "entity.switch.bacon_rac_setback.name",
+    "entity.switch.bacon_rac_eco.name",
+    "entity.switch.bacon_rac_save_plus.name",
+    "entity.switch.bacon_rac_breeze_away.name",
+    "entity.switch.bacon_rac_display.name",
+    "entity.switch.bacon_rac_child_lock.name",
+    "exceptions.bacon_rac_feature_read_only.message"
   ],
   "texts": []
 }

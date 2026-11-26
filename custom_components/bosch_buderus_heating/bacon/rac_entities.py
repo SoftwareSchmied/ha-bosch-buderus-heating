@@ -13,18 +13,20 @@ from homeassistant.components.number import (
     NumberMode,
 )
 from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
-from homeassistant.const import UnitOfEnergy, UnitOfTime
-from homeassistant.core import callback
+from homeassistant.components.switch import SwitchEntity
+from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTime
+from homeassistant.core import async_get_hass, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
 
 from ..const import DOMAIN
 from ..platform_scope import DiscoveryLifecycle
-from . import rac, rac_energy, rac_timers
+from . import rac, rac_energy, rac_features, rac_timers
 from .access import BaconAccess
 from .entity import BaconEntity
-from .models import BaconError, Device
+from .models import BaconError, Device, device_key
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -155,6 +157,126 @@ class BaconRacEnergy(BaconEntity, SensorEntity):
     @property
     def native_value(self) -> float | None:
         return self.totals.current(self.key) if rac.supported(self.device) else None
+
+
+FEATURE_PREFIX = "rac_feature_"
+
+
+class BaconRacFeature(BaconEntity, SwitchEntity):
+    """One comfort function of the unit (P21.2); disabled by default.
+
+    The switch shows the reported state also while the unit declares the
+    function read-only (switched off, or just switched on); a change is then
+    refused with a message instead of being sent. Without a reported state
+    the switch is unavailable but stays registered.
+    """
+
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, account: BaconAccess, serial: str, field: str) -> None:
+        super().__init__(account, serial, FEATURE_PREFIX + field)
+        self.field = field
+        if (key := rac_features.KNOWN.get(field)) is not None:
+            self._attr_translation_key = "bacon_rac_" + key
+        else:
+            self._attr_name = rac_features.name(field)
+        if field in rac_features.SETTINGS:
+            self._attr_entity_category = EntityCategory.CONFIG
+
+    @property
+    def available(self) -> bool:
+        return (
+            rac.supported(self.device)
+            and self.metadata_current
+            and self.state_current
+            and rac_features.value(self.device, self.field) is not None
+        )
+
+    @property
+    def is_on(self) -> bool | None:
+        return rac_features.value(self.device, self.field) if self.available else None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if not self.available:
+            return None
+        return {"writable": rac_features.changeable(self.device, self.field)}
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        await self._write(True)
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        await self._write(False)
+
+    async def _write(self, wanted: bool) -> None:
+        model = self.device.model
+        if model is None or not self.available:
+            raise _invalid_command()
+        if not rac_features.changeable(self.device, self.field):
+            # Never sent while read-only: the unit would drop it silently.
+            raise ServiceValidationError(
+                translation_domain=DOMAIN,
+                translation_key="bacon_rac_feature_read_only",
+            )
+
+        def validate(device: Device, patch: dict[str, Any]) -> bool:
+            return self.available and rac_features.command_valid(device, patch, model)
+
+        try:
+            await self.account.write_state(self.serial, {self.field: wanted}, validate)
+        except BaconError as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key="bacon_command_failed"
+            ) from err
+
+
+def _registered_features(account: BaconAccess, serial: str) -> set[str]:
+    """Functions of this unit that had a switch before (P21.2)."""
+    subject = account.client.subject
+    if subject is None:
+        return set()
+    prefix = device_key(subject, serial) + ":" + FEATURE_PREFIX
+    registry = er.async_get(async_get_hass())
+    return {
+        field
+        for entity in registry.entities.values()
+        if entity.platform == DOMAIN
+        and entity.domain == "switch"
+        and entity.unique_id.startswith(prefix)
+        and rac_features.is_feature(field := entity.unique_id.removeprefix(prefix))
+    }
+
+
+def track_features(
+    entry: DiscoveryLifecycle,
+    account: BaconAccess,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+) -> None:
+    """A switch per function the unit declared writable, kept once created."""
+    seen: set[tuple[str, str]] = set()
+    restored: set[str] = set()
+
+    @callback
+    def discover() -> None:
+        additions: list[BaconEntity] = []
+        for serial, device in account.devices.items():
+            if not rac.supported(device) or account.client.subject is None:
+                continue
+            fields: set[str] = set()
+            if serial not in restored:
+                restored.add(serial)
+                fields |= _registered_features(account, serial)
+            if device.metadata_generation == account.generation:
+                fields.update(rac_features.offered(device))
+            for field in sorted(fields):
+                if (serial, field) not in seen:
+                    seen.add((serial, field))
+                    additions.append(BaconRacFeature(account, serial, field))
+        if additions:
+            async_add_entities(additions)
+
+    entry.async_on_unload(account.add_listener(discover))
+    discover()
 
 
 def track_entities(

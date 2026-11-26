@@ -30,6 +30,7 @@ from .bacon.purifier_entities import (
 from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
+from .bacon.rac_entities import track_features as track_rac_features
 from .control import async_set_control, track_control_entities
 from .control_presentation import control_category, control_icon, control_name
 from .coordinator import (
@@ -97,6 +98,7 @@ def _setup_entities(
         track_purifier_entities(
             entry, account, async_add_entities, BaconPurifierSwitch, purifier.SWITCHES
         )
+        track_rac_features(entry, account, async_add_entities)
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,
