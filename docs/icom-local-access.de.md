@@ -7,10 +7,11 @@ iCom-Gateways (KM200, KM100, KM50, IP inside, MB LAN 2 und MB LANi, das
 IVT/Bosch-IP-Modul) lassen sich neben der Cloud auch aus dem Heimnetz lesen.
 Der lokale Zugang liest über die verschlüsselte Weboberfläche des Gateways auf
 Port 80 und liefert Werte wie jeder andere lokale Zugang; er ersetzt die Cloud
-nicht. Geschrieben wird über die Cloud, außer du schaltest lokales Schreiben ein
-(Beta, siehe unten). Ohne Cloud-Konto lässt sich ein iCom-Gateway auch allein
-einrichten (Beta); die Anlage wird dann vollständig vom Gateway gelesen und lässt
-sich lokal bedienen, wenn du das einschaltest. Englische Fassung: [icom-local-access.md](icom-local-access.md).
+nicht. Änderungen nehmen denselben Weg wie die Werte, und der andere Weg
+übernimmt, wenn der erste sie nicht annehmen kann (Beta, siehe
+[Schreiben](#schreiben-beta)). Ohne Cloud-Konto lässt sich ein iCom-Gateway auch
+allein einrichten (Beta); die Anlage wird dann vollständig vom Gateway gelesen
+und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-access.md).
 
 ## Voraussetzungen
 
@@ -192,50 +193,75 @@ Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
 Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt, läuft die Anlage auf
 dieselbe Weise weiter.
 
-**Lokale Bedienung (Beta, standardmäßig aus).** Schalte sie bei der Einrichtung
-ein oder später mit **Lokales Schreiben (Beta)** des Zugangs (bei einer Anlage
-ohne Cloud-Zugang bedeuten beide Einstellungen außer **Aus** lokale Bedienung).
-Ohne sie wird die Anlage nur angezeigt und bietet keine Bedienelemente. Mit ihr
-bekommt die Anlage die Bedienelemente einer Cloud-Anlage (Heizkreis,
-Warmwasser, Zahlen, Auswahlen und Schalter), und jede Änderung nimmt den
-lokalen Weg aus [Schreiben](#schreiben-beta-standardmäßig-aus): direkt vorher
+**Lokale Bedienung (Beta).** Die Anlage bekommt die Bedienelemente einer
+Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede
+Änderung nimmt den lokalen Weg aus [Schreiben](#schreiben-beta): direkt vorher
 gelesen, einmal gesendet, erst erledigt, wenn eine spätere Lesung den neuen
-Wert zeigt, nie über die Cloud. Urlaubszeiten, Zeitprogramme und die eigenen
-Einstellungen des Gateways werden nicht geschrieben. Erwartet, an keinem echten
-Gateway getestet.
+Wert zeigt. Wie ihre Werte gehen auch ihre Änderungen nur über den lokalen
+Zugang; es gibt keine Cloud, die übernehmen könnte. Urlaubszeiten,
+Zeitprogramme und die eigenen Einstellungen des Gateways werden nicht
+geschrieben. Erwartet, an keinem echten Gateway getestet.
 
-## Schreiben (Beta, standardmäßig aus)
+## Schreiben (Beta)
 
-Beta: erwartet, an keinem echten Gateway getestet. Öffne unter
-**Verbindungen** den iCom-Zugang und wähle **Lokales Schreiben (Beta)**:
+Beta: erwartet, an keinem echten Gateway getestet. Eine Änderung nimmt
+denselben Weg wie die Werte:
 
-- **Aus** (Standard): Jede Änderung geht wie bisher über die Cloud.
-- **Nur bei Cloud-Ausfall**: Der lokale Zugang übernimmt, solange die Cloud
-  pausiert, eine neue Anmeldung braucht oder nicht antwortet.
-- **Immer lokal**: Jede Änderung geht über den lokalen Zugang, auch bei
-  funktionierender Cloud.
+- Ist **Lokale Werte für vorhandene Entitäten** eingeschaltet und der
+  lokale Zugang bereit (läuft, Gateway erkannt, keine Pause, keine neuen
+  Passwörter nötig), geht eine Änderung zuerst über den lokalen Zugang, sonst
+  zuerst über die Cloud.
+- Ist die Cloud beim Ändern schon bekannt nicht nutzbar (pausiert, im Limit,
+  wartet auf eine neue Anmeldung, gestoppt oder im letzten Zyklus ohne Antwort,
+  auch über Stunden), geht die Änderung direkt über den lokalen Zugang; die
+  Cloud wird nicht versucht.
+- Eine Anlage ohne Cloud-Konto schreibt nur über den lokalen Zugang.
 
-Antwortet ein Cloud-Zugang nicht, bleiben die Bedienelemente in den ersten
-Minuten und während Cloud-Pausen nutzbar; danach erscheinen sie als nicht
-verfügbar, bis die Cloud wieder antwortet, und ein Heizkreis-Klima nimmt keine
-Änderung an, solange die Cloud nicht antwortet. Eine volle Übernahme bei einem
-längeren Ausfall gehört nicht zu dieser Version.
+**Der andere Weg übernimmt.** Kann der erste Weg eine Änderung nicht annehmen,
+übernimmt der andere, höchstens einmal je Änderung und nur, wenn auf dem ersten
+Weg sicher nichts angekommen sein kann: Die Verbindung kam nicht zustande, die
+Änderung wurde vor dem Senden abgelehnt (lokaler Zugang pausiert oder noch
+nicht erkannt, Cloud-Anmeldung gescheitert), oder sie wurde eindeutig
+abgelehnt (HTTP 4xx wie 403, 404, 405 oder 412, ein Limit oder eine
+abgelehnte Anmeldung; nicht 408 oder 499). Der andere Weg liest die Einstellung
+selbst neu, prüft sie neu und sendet die Änderung einmal; zeigt die Einstellung
+schon den neuen Wert, wird nichts gesendet. Eine Änderung, die die Einstellung
+selbst nicht zulässt (nicht beschreibbar, außerhalb der Grenzen, ein
+geänderter Modus), wird auf dem ersten Weg abgelehnt und nie auf dem anderen
+versucht.
 
-Eine lokale Änderung wird direkt vorher vom Gateway gelesen, gegen das geprüft,
-was das Gateway dafür meldet (beschreibbar, Optionen, Grenzen), einmal über das
-Heimnetz gesendet und erst als erledigt gemeldet, wenn eine spätere Lesung den
-neuen Wert zeigt. Eine Ablehnung des Gateways wird als Ablehnung gezeigt; eine
-ausbleibende Antwort wird durch Lesen entschieden, nie durch erneutes Senden.
-Solange der Zugang pausiert, noch nicht erkannt ist oder auf neue Passwörter
-wartet, wird eine Änderung sofort ohne Anfrage abgelehnt. Eine Änderung nimmt
-nie beide Wege: Scheitert der lokale Weg, wird nichts über die Cloud gesendet.
-Mit einem Cloud-Zugang gehen Urlaubszeiten (auch der Urlaub eines Heizkreises
-an einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** weiter
-über die Cloud, auch mit **Immer lokal** (ohne einen werden sie nicht
-geschrieben); die eigenen Einstellungen des Gateways (Passwörter, Firmware,
-Netzwerk, Uhr) werden nie über den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen
-Schreibvorgänge (gesendet, bestätigt, nicht bestätigt, abgelehnt), nie einen
-Wert.
+**Nie doppelt gesendet.** Ist der Ausgang einer Änderung offen (keine Antwort
+nach dem Senden, Verbindung nach dem Senden abgebrochen, ein Serverfehler),
+wird sie nie über den anderen Weg gesendet; nur das Zurücklesen auf demselben
+Weg entscheidet, ob sie übernommen wurde. Eine Änderung wechselt nie hin und
+her zwischen den Wegen.
+
+**Längerer Cloud-Ausfall.** Solange die Cloud nicht antwortet und der lokale
+Zugang bereit ist, liest die Integration die Heiz- und Warmwasserkreise und
+jede beschreibbare Einstellung über den lokalen Zugang (höchstens alle zwei
+Minuten, eine Anfrage nach der anderen), damit die Bedienelemente nutzbar
+bleiben: Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter nehmen
+Änderungen über den lokalen Zugang an, auch über Stunden. Sind beide Wege nicht
+verfügbar, erscheinen die Bedienelemente als nicht verfügbar, und eine Änderung
+wird ohne Anfrage mit dem Grund der Cloud abgelehnt. Antwortet die Cloud
+wieder, entscheiden wieder ihre Werte.
+
+Eine Änderung über den lokalen Zugang wird direkt vorher vom Gateway gelesen,
+gegen das geprüft, was das Gateway dafür meldet (beschreibbar, Optionen,
+Grenzen), einmal über das Heimnetz gesendet und erst als erledigt gemeldet,
+wenn eine spätere Lesung den neuen Wert zeigt. Eine Ablehnung des Gateways wird
+als Ablehnung gezeigt; eine ausbleibende Antwort wird durch Lesen entschieden,
+nie durch erneutes Senden. Urlaubszeiten (auch der Urlaub eines Heizkreises an
+einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
+über die Cloud, auch solange die Cloud nicht antwortet (sie werden dann
+abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben. Die eigenen
+Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie über
+den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen Schreibvorgänge
+(gesendet, bestätigt, nicht bestätigt, abgelehnt), den ersten Weg jeder
+Änderung und warum er gewählt wurde, jede Änderung, die der andere Weg
+übernahm (nach Richtung und Grund), die lokalen Lesungen der Bedienelemente
+während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
+Änderungen; nie einen Wert, Pfad, eine Adresse oder Kennung.
 
 ## Gateway finden
 
@@ -275,8 +301,9 @@ nie eine Störung, die die Cloud noch meldet.
 - Die Diagnose der Integration nennt Zähler, Alter und feste Codes. Sie enthält nie
   ein Passwort, einen Schlüssel, eine Adresse oder eine Gateway-Kennung oder
   Seriennummer.
-- Der Zugang schreibt nur, wenn du lokales Schreiben einschaltest, und nie die
-  eigenen Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr).
+- Der Zugang schreibt nur Einstellungen der Anlage, wenn eine Änderung den
+  lokalen Weg nimmt (siehe [Schreiben](#schreiben-beta)), und nie die eigenen
+  Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr).
 
 ## Was Dialog und Status sagen
 
@@ -303,13 +330,14 @@ oder bei [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-b
 was passiert ist, mit der Diagnose der Integration im Anhang. Besonders
 interessant: ob die Kennungsprüfung der Einrichtung besteht (und auf welchem Weg, siehe
 `identity_method` in der Diagnose), welche Werte
-erscheinen und wie lange das Gateway ohne Hänger läuft; bei einer Anlage ohne
-Cloud-Konto auch, wie lange die erste Erkennung dauert und ob eine lokale
-Änderung klappt.
+erscheinen und wie lange das Gateway ohne Hänger läuft; ob eine Änderung den
+erwarteten Weg nimmt (siehe Diagnose); bei einer Anlage ohne Cloud-Konto auch,
+wie lange die erste Erkennung dauert und ob eine lokale Änderung klappt.
 
 ## Nicht enthalten
 
-Das Schreiben von Urlaubszeiten und Zeitprogrammen über den lokalen Zugang,
+Das Schreiben von Urlaubszeiten, Zeitprogrammen und der Gateway-Uhr über den
+lokalen Zugang, eine Wahl, Änderungen nur über einen Weg zu senden,
 Aufzeichnungen und die Liste der Firmware-Updates ohne Cloud, die
 Cloud-Verbindung des Gateways (XMPP) und Gateways ohne lokale Schnittstelle.
 

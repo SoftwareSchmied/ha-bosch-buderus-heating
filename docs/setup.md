@@ -557,9 +557,10 @@ Was das Entfernen bewirkt und was nicht:
 - **Controls need the cloud.** The local access of a K40 gateway only reads:
   it offers no controls and no settings. A change is sent only while the cloud
   answers, and it is read back; if that fails Home Assistant reports the change
-  as failed and nothing is sent again by itself. An iCom gateway can also take
-  changes locally when you switch local writing on (beta, see
-  [iCom local access](icom-local-access.md#writing-beta-off-by-default)).
+  as failed and nothing is sent again by itself. An iCom gateway takes changes
+  the same way as its readings and through the other way when the first cannot
+  take them, also during a cloud outage (beta, see
+  [iCom local access](icom-local-access.md#writing-beta)).
 - **Fixed polling.** The cloud is read at fixed intervals per group of values
   (a cloud-friendly profile slows them down) so that the cloud's request limit
   is not reached. After repeated errors or a limit the integration pauses on
@@ -581,9 +582,10 @@ Was das Entfernen bewirkt und was nicht:
   nur: Er bietet keine Bedienung und keine Einstellungen. Eine Änderung wird
   nur gesendet, solange die Cloud antwortet, und anschließend zurückgelesen;
   schlägt das fehl, meldet Home Assistant die Änderung als fehlgeschlagen und
-  es wird nichts von selbst erneut gesendet. Ein iCom-Gateway kann Änderungen
-  auch lokal übernehmen, wenn du lokales Schreiben einschaltest (Beta, siehe
-  [lokaler iCom-Zugang](icom-local-access.de.md#schreiben-beta-standardmäßig-aus)).
+  es wird nichts von selbst erneut gesendet. Ein iCom-Gateway nimmt Änderungen
+  auf demselben Weg wie seine Werte an und über den anderen Weg, wenn der erste
+  sie nicht annehmen kann, auch bei einem Cloud-Ausfall (Beta, siehe
+  [lokaler iCom-Zugang](icom-local-access.de.md#schreiben-beta)).
 - **Feste Abfrageintervalle.** Die Cloud wird je Wertegruppe in festen
   Intervallen gelesen (ein Cloud-schonendes Profil verlangsamt sie), damit das
   Anfragelimit der Cloud nicht erreicht wird. Nach wiederholten Fehlern oder
