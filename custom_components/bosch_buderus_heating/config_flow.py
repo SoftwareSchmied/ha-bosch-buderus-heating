@@ -1991,15 +1991,19 @@ class BoschBuderusOptionsFlow(
         mode_choices = self._holiday_mode_choices()
         # P08.8: how many holidays can be stored, when one number is known.
         limits = {capacity.limit for capacity in self._holiday_capacities().values()}
-        notice = (
-            localize(
+        notice = ""
+        if limits == {1}:
+            notice = localize(
+                self.hass.config.language,
+                "Du kannst nur einen Zeitraum anlegen.",
+                "You can add only one period.",
+            )
+        elif len(limits) == 1:
+            notice = localize(
                 self.hass.config.language,
                 "Du kannst bis zu {holiday_limit} verschiedene Zeiträume anlegen.",
                 "You can add up to {holiday_limit} different periods.",
             ).format(holiday_limit=next(iter(limits)))
-            if len(limits) == 1
-            else ""
-        )
         return self.async_show_form(
             step_id="holidays",
             data_schema=vol.Schema(

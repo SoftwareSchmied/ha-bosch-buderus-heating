@@ -9,6 +9,7 @@
   ],
   "texts": [
     "Holiday mode active",
-    "You can add up to {holiday_limit} different periods."
+    "You can add up to {holiday_limit} different periods.",
+    "You can add only one period."
   ]
 }
