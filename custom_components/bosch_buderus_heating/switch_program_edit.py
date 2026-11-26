@@ -105,6 +105,8 @@ LEVEL_MODES = frozenset({"level", "levels"})
 ABSOLUTE_MODES = frozenset({"absolute"})
 # The program kinds whose weeks are normalized when written (P06.5).
 NORMALIZED_KINDS = frozenset({"heating", "dhw"})
+# P17b (P17.2 j): why the hot water program of a CAN system is not edited.
+LEGACY_BUS_PROGRAM_READ_ONLY = "legacy_bus_program_read_only"
 # The setpoint "off" of an absolute program: always offered in a heating
 # circuit's program (P06.3, like the app), elsewhere only where the reading
 # has it.
@@ -411,6 +413,10 @@ def profile_issue(resource: Resource, resources: Mapping[str, Resource]) -> str 
         # P17.6: the ventilation of an iCom gateway or a ModBus bus is read
         # only; its program is shown, not edited.
         return VENTILATION_READ_ONLY
+    if kind is not None and kind.key == "legacy_bus_dhw":
+        # P17b (P17.2 j): the hot water program of a CAN system is shown
+        # only; the form of its setpoints is not known yet.
+        return LEGACY_BUS_PROGRAM_READ_ONLY
     return None
 
 

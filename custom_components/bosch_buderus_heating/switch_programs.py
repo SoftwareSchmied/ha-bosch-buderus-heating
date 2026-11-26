@@ -127,6 +127,17 @@ KINDS: Final[tuple[ProgramKind, ...]] = (
         False,
         False,
     ),
+    # P17b (P17.2 j): the hot water program of an iCom system on a CAN bus,
+    # under the name the gateway reports as active; one segment a day, no
+    # carry-over. Only shown, never written here (expected, untested).
+    _kind(
+        "legacy_bus_dhw",
+        r"^(?P<circuit>/dhwCircuits/dhw[1-9][0-9]?)/dhwTimePrograms/(?P<program>[A-Za-z0-9_]{1,32})$",
+        "level",
+        "array",
+        False,
+        False,
+    ),
     # An air conditioner's programs (``program1`` ... ``program9``, the
     # number is the last character of the ID): an object body,
     # no carry-over (the unit is off before the first point of a day).

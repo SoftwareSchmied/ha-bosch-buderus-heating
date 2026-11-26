@@ -4646,6 +4646,9 @@
             "name": "Regenerations"
           }
         }
+      },
+      "legacy_bus_dhw_switch_program": {
+        "name": "Hot-water time program (CAN bus)"
       }
     },
     "binary_sensor": {

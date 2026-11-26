@@ -47,6 +47,8 @@ KNOWN_LEVELS: dict[str, tuple[str, ...]] = {
     "dhw_switch_program": ("low", "eco", "high", "off"),
     "cooling_switch_program": ("on", "off"),
     "ventilation_switch_program": VENTILATION_LEVELS,
+    # P17b (P17.2 j): the levels a CAN system's hot water program uses.
+    "legacy_bus_dhw_switch_program": (),
 }
 _OFF = frozenset({"0.0", "off"})
 
