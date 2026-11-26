@@ -341,6 +341,69 @@ async def test_a_beta6_store_reads_the_whole_history_once_gas_in_m3(
         await stop(hass, entry, stack)
 
 
+async def test_a_recorded_sum_the_second_reading_does_not_find_goes_on(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+    hass_storage,
+) -> None:
+    """U-32: cooling recorded by an earlier import whose days the controller
+    no longer keeps is left as recorded by the second reading and goes on
+    from its sum on the next day with cooling, never from zero."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
+    today = date(2026, 10, 28)
+    days = [date(2026, 10, 20) + timedelta(days=n) for n in range(8)]
+    items = [
+        day_record(day, **({"eCo": 2.0} if n < 2 else {})) for n, day in enumerate(days)
+    ]
+    stored = HistoryState(mode="date", firmware="05.04.00", gas_unit_confirmed=True)
+    merge(stored, parse_records(items)[0], today)
+    stored.cursor = stored.last_day
+    stored.statistics_checked = True
+    data = {
+        key: value for key, value in stored.to_dict().items() if key in BETA6_FIELDS
+    }
+    heating = await record_sums(
+        hass,
+        "heat_pump_electricity_heating",
+        [(day, float(n + 1)) for n, day in enumerate(days)],
+    )
+    cooling = await record_sums(
+        hass,
+        "heat_pump_electricity_cooling",
+        [(days[0], 2.0), (days[1], 4.0)],
+    )
+    entry = _entry(hass)
+    key = await store_key(hass, entry.entry_id)
+    hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": data}
+    # The controller keeps its last five days only, without cooling.
+    kept = [day_record(day) for day in days[3:]]
+    cloud = history_cloud([*kept, day_record(today)], page=10)
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+    entry, stack = await start(hass, cloud, entry)
+    try:
+        await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        rows = await recorded_rows(hass, {heating, cooling}, since)
+        history = history_of(entry.runtime_data.coordinators[0])
+        assert history.state.reloaded, history.state.reason
+        assert [row["sum"] for row in rows[heating]] == [float(n) for n in range(1, 9)]
+        assert [row["sum"] for row in rows[cooling]] == [2.0, 4.0]
+        cloud.history = [  # type: ignore[attr-defined]
+            *kept,
+            day_record(today, eCo=1.0),
+            day_record(today + timedelta(days=1)),
+        ]
+        await advance(hass, freezer, timedelta(days=1))
+        rows = await recorded_rows(hass, {heating, cooling}, since)
+        assert [row["sum"] for row in rows[cooling]] == [2.0, 4.0, 5.0]
+        assert [row["sum"] for row in rows[heating]][-1] == 9.0
+    finally:
+        await stop(hass, entry, stack)
+
+
 @pytest.mark.parametrize(
     ("zone_name", "now", "day", "count"),
     [

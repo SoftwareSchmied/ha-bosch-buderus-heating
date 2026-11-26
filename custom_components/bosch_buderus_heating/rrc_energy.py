@@ -1411,7 +1411,28 @@ async def _rebuild_pages(
                 shadow.base[slug] = shadow.base.get(slug, 0.0) + baseline
         elif (name := slug.removesuffix(COST_SUFFIX)) in COST_GROUPS:
             shadow.cost_base[name] = shadow.cost_base.get(name, 0.0) + baseline
+    _keep_recorded_sums(state, shadow)
     _adopt(state, shadow)
+
+
+def _keep_recorded_sums(state: HistoryState, shadow: HistoryState) -> None:
+    """A statistic imported before that the second reading did not find (its
+    days are gone from the controller, or are zero there now) is not
+    rewritten: it goes on from its recorded sum, like ``continue_from``, so
+    it never runs backwards when it has a value again. The same for costs."""
+    for slug, offset in state.active.items():
+        kind = KEY_BY_SLUG[slug].kind
+        if slug in shadow.active or kind == "temperature":
+            continue
+        total = _sum_before(state, slug, date.max) - offset
+        shadow.base[slug] = total if kind == "derived" else max(0.0, total)
+        shadow.active[slug] = 0.0
+    for name, offset in state.cost_active.items():
+        if name in shadow.cost_active:
+            continue
+        total = _cost_before(state, name, date.max) - offset
+        shadow.cost_base[name] = max(0.0, total)
+        shadow.cost_active[name] = 0.0
 
 
 def _adopt(state: HistoryState, shadow: HistoryState) -> None:
