@@ -983,6 +983,10 @@ _APP_PATH_NAMES = {
         "Extra-Warmwasser Stopptemperatur",
         "Extra hot water stop temperature",
     ),
+    "/dhwCircuits/*/extraDhw/time": (
+        "Extra-Warmwasser Dauer",
+        "Extra hot water duration",
+    ),
     "/dhwCircuits/*/activeDhwTimeProgram": ("Aktives Zeitprogramm", "Active schedule"),
     "/heatingCircuits/*/switchPrograms/A": ("Zeitprogramm A", "Time program A"),
     "/heatingCircuits/*/switchPrograms/B": ("Zeitprogramm B", "Time program B"),

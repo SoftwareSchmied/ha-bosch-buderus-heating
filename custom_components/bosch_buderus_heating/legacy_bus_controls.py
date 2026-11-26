@@ -49,7 +49,9 @@ _HEATING_CIRCUIT: Final = re.compile(r"/heatingCircuits/hc[1-9][0-9]{0,2}")
 _DHW_CIRCUIT: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}")
 # A program name as the gateway lists it; never a guessed one.
 _PROGRAM_NAME: Final = re.compile(r"[A-Za-z0-9_]{1,32}")
-EXTRA_DHW_ACTIVE: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/activationStatus")
+EXTRA_DHW_ACTIVE: Final = re.compile(
+    r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/activationStatus"
+)
 EXTRA_DHW_STOP: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/stopTemp")
 CAN_DHW_PROGRAM: Final = re.compile(
     r"/dhwCircuits/dhw[1-9][0-9]{0,2}/dhwTimePrograms/[A-Za-z0-9_]{1,32}"
@@ -88,7 +90,10 @@ def can_discovery_reads(resources: Mapping[str, Resource]) -> tuple[str, ...]:
     paths: list[str] = [CAN_OUTDOOR_PATH, COMPRESSOR_PATH, APPLIANCE_TYPE_PATH]
     for path in sorted(resources):
         if _HEATING_CIRCUIT.fullmatch(path):
-            paths += (f"{path}{HOLIDAY_PERIOD_SUFFIX}", f"{path}{HOLIDAY_ACTIVATED_SUFFIX}")
+            paths += (
+                f"{path}{HOLIDAY_PERIOD_SUFFIX}",
+                f"{path}{HOLIDAY_ACTIVATED_SUFFIX}",
+            )
         elif _DHW_CIRCUIT.fullmatch(path):
             paths += (
                 f"{path}{EXTRA_DHW_ACTIVE_SUFFIX}",

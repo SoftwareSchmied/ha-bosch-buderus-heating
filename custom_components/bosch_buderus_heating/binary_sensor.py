@@ -21,6 +21,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
+from . import legacy_bus_controls as legacy_bus
 from .aircon_entities import track_aircon_binary_sensors
 from .aircon_faults import track_aircon_fault_sensor
 from .bacon.access import BaconAccess
@@ -585,6 +586,8 @@ def _description(
             EntityCategory.DIAGNOSTIC
             if capability_maturity(resource.path) is CapabilityMaturity.UNDERSTOOD
             and softener_capability(resource.path) is None
+            # P17b: extra hot water of a CAN system is shown like a state.
+            and not legacy_bus.EXTRA_DHW_ACTIVE.fullmatch(resource.path)
             else None
         ),
         device_class=BinarySensorDeviceClass.PROBLEM
@@ -673,6 +676,9 @@ class BoschBuderusBinarySensor(
                 )
             result = softener_value(resource)
             return result if isinstance(result, bool) else None
+        if legacy_bus.EXTRA_DHW_ACTIVE.fullmatch(resource.path):
+            # P17b (P17.2 i): "ON" while extra hot water runs, "OFF" not.
+            return legacy_bus.extra_dhw_active(resource)
         value = (
             _nested_value(resource, self.entity_description.value_key)
             if self.entity_description.value_key is not None
