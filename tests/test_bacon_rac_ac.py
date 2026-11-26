@@ -668,12 +668,13 @@ async def test_an_unavailable_device_is_not_asked(monkeypatch):
 # --- energy: entities ------------------------------------------------------
 
 
-def test_energy_entities_are_disabled_and_have_no_state_class():
+def test_energy_entities_are_disabled_and_count_as_totals():
     account, _, _ = configured()
     entities = [BaconRacEnergy(account, "serial-A", key) for key in rac_energy.TOTALS]
     for entity in entities:
         assert entity.entity_registry_enabled_default is False
-        assert entity.state_class is None
+        # P21.4: total, not total_increasing (a falling total is not ruled out).
+        assert entity.state_class == "total"
         assert entity.native_unit_of_measurement == "kWh"
         assert entity.device_class == "energy"
         assert entity.native_value is None and not entity.available
@@ -697,7 +698,8 @@ def test_energy_sensors_exist_for_climate_devices_only():
     account, _, _ = configured()
     configured("cl_7000i", "serial-B", account)
     added, _ = collected(account, "sensor")
-    assert len(added) == 12
+    # Six totals and three live values (P21.4) per device.
+    assert len(added) == 18
     other = Device("serial-C", model="hpwh_vw_v1")
     account.devices["serial-C"] = other
     added, _ = collected(account, "sensor")
@@ -843,7 +845,7 @@ async def test_enabled_entities_show_values_and_write_through_the_service(
         await hass.async_block_till_done()
         assert hass.states.get(heating).state == "1234.5"
         assert hass.states.get(heating).attributes["unit_of_measurement"] == "kWh"
-        assert "state_class" not in hass.states.get(heating).attributes
+        assert hass.states.get(heating).attributes["state_class"] == "total"
         assert hass.states.get(cooling).state == "unavailable"
         # Twelve entities (six per device kind) share one query per device.
         assert calls == ["serial-A"]
