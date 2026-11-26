@@ -133,6 +133,9 @@ _ADDRESS_END = re.compile(f"[\\s<>{re.escape(_QUOTES)}]")
 # Punctuation that follows an unquoted address in a sentence.
 _SENTENCE_END = ".,;:!?)"
 _LINE_BREAK = re.compile(r"[ \t]*[\r\n]+[ \t]*")
+# The codes of the sign-in service end in "-1". A code cut off before it while
+# copying (only hexadecimal digits, perhaps with the dash) is completed.
+_CUT_CODE = re.compile(r"[0-9A-Fa-f]{32,}-?")
 # A bare authorization code: one token of URL characters, no address.
 _BARE_CODE = re.compile(r"[A-Za-z0-9._~%+=-]{8,}")
 
@@ -185,6 +188,8 @@ def _parse_one_redirect(brand: Brand, redirect_url: str, *, expected_state: str)
     code = parameters.get("code", [None])[0]
     if not code:
         raise OAuthRedirectError("OAuth redirect did not contain a code")
+    if _CUT_CODE.fullmatch(code):
+        code = f"{code.removesuffix('-')}-1"
     return code
 
 

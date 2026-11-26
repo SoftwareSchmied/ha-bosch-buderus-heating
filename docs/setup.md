@@ -673,7 +673,10 @@ to open the app address. It is not enough to identify an expired token.
    `com.bosch...://` or `com.buderus...://` address. If it appears, use
    **Copy link address** and paste the full address into the still-open
    Home Assistant dialog.
-5. If no address appears, note the page displayed after sign-in. If it is the
+5. Other browsers, for example Firefox or Edge, sometimes show no such
+   message at all. Start a new attempt and sign in again with its new link in
+   Chrome.
+6. If no address appears, note the page displayed after sign-in. If it is the
    SingleKey ID account home page, follow
    [SingleKey ID home page appears after sign-in](#singlekey-id-home-page-appears-after-sign-in).
    Otherwise, [request help](#request-help) with your Chrome version, operating
@@ -718,7 +721,10 @@ oder der Browser versucht hat, die App-Adresse zu öffnen.
    `com.bosch...://`- beziehungsweise `com.buderus...://`-Adresse. Kopiere sie
    über **Link-Adresse kopieren** vollständig in den offenen HA-Dialog. Die
    ganze Meldungszeile geht auch; Home Assistant entnimmt ihr die Adresse.
-5. Bleibt die Adresse aus, nenne bei einer Rückfrage die Chrome-Version,
+5. Andere Browser, etwa Firefox oder Edge, zeigen diese Meldung manchmal gar
+   nicht. Starte einen neuen Anmeldeversuch und melde dich mit dessen neuem
+   Link in Chrome erneut an.
+6. Bleibt die Adresse aus, nenne bei einer Rückfrage die Chrome-Version,
    das Betriebssystem, die HA- und Integrationsversion sowie die nach der
    Anmeldung angezeigte Seite oder Fehlermeldung. Schreibe dazu, ob die
    Entwicklerwerkzeuge schon vor der Anmeldung geöffnet waren.
@@ -766,6 +772,8 @@ or `com.buderus...://` address from the console and paste it straight away.
   **Failed to launch** or **Connecting to** message in the Chrome console.
 - The whole message line, for example `Failed to launch '…' because …`, can
   be pasted as it is; Home Assistant takes the app address from it.
+- A code whose final `-1` was lost while copying is completed; the rest of
+  the address must be complete.
 - Only the code, without the address, is not enough: the address also carries
   the state of the current sign-in attempt, and Home Assistant checks it. The
   dialog says so if only a code is pasted.

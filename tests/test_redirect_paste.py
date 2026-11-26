@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from pathlib import Path
 
 import pytest
 from homeassistant import config_entries
@@ -248,3 +249,36 @@ async def test_the_sign_in_page_alone_still_gets_its_hint(hass, backend) -> None
         {CONF_REDIRECT_URL: "https://singlekey-id.com/redirection?f=1"},
     )
     assert result["errors"] == {"base": "singlekey_page"}
+
+
+HEX = "0123456789abcdef" * 4
+
+
+@pytest.mark.parametrize("cut", [HEX, f"{HEX}-", HEX.upper()])
+def test_a_code_cut_before_its_final_digit_is_completed(cut: str) -> None:
+    """The codes end in "-1"; a copy that lost it is completed (P21.1)."""
+    address = f"{Brand.BOSCH.redirect_uri}?code={cut}&state={STATE}"
+    code = parse_redirect_url(Brand.BOSCH, address, expected_state=STATE)
+    assert code == f"{cut.removesuffix('-')}-1"
+    # The state check still comes first.
+    with pytest.raises(OAuthStateMismatch):
+        parse_redirect_url(Brand.BOSCH, address, expected_state="other")
+
+
+@pytest.mark.parametrize(
+    "code", [f"{HEX}-1", f"{HEX}-2", "c0de.one", "0123456789abcdef", f"{HEX}x"]
+)
+def test_other_codes_stay_as_they_are(code: str) -> None:
+    address = f"{Brand.BOSCH.redirect_uri}?code={code}&state={STATE}"
+    assert parse_redirect_url(Brand.BOSCH, address, expected_state=STATE) == code
+
+
+def test_the_sign_in_dialog_names_another_browser() -> None:
+    package = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
+    for name, word in (
+        ("strings.json", "Chrome does"),
+        ("translations/de.json", "Chrome schon"),
+    ):
+        strings = json.loads((package / name).read_text("utf-8"))
+        assert word in strings["config"]["step"]["auth"]["description"]
+        assert word in strings["options"]["step"]["cloud_auth"]["description"]
