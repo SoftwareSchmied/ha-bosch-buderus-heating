@@ -418,7 +418,7 @@ and electrical power agree with the counters' increments of the day within
 3 % (about +1 % for the heat and −0.5 % for the electricity), and so does
 their ratio.
 
-Since 0.9.3, in a heat pump cascade (system type `heatpump_cascade`) whose
+Since 0.9.3-beta.7, in a heat pump cascade (system type `heatpump_cascade`) whose
 primary auxiliary heater is driven by a 0–10 V signal
 (`/heatSources/additionalHeater/primary/type` `electric_10v_xcu` or
 `fossil_10v_xcu`), the performance factors and the recorded produced heat
@@ -581,7 +581,7 @@ daher die Gesamt-Arbeitszahlen und die Umweltenergie der Wärmepumpe; die
 Arbeitszahlen für Heizung und Warmwasser bleiben unbekannt (`reason:
 burner_share`). Ein lokaler Zugang liest auch diese Zähler, sofern das Gateway sie anbietet.
 
-Seit 0.9.3 tragen in einer Wärmepumpenkaskade (Systemtyp `heatpump_cascade`)
+Seit 0.9.3-beta.7 tragen in einer Wärmepumpenkaskade (Systemtyp `heatpump_cascade`)
 mit einem über 0–10 V angesteuerten Zuheizer
 (`/heatSources/additionalHeater/primary/type` `electric_10v_xcu` oder
 `fossil_10v_xcu`) die Arbeitszahlen und die aufgezeichnete erzeugte Wärme und

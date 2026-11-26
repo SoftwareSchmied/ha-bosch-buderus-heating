@@ -17,7 +17,7 @@ static identifiers and the installation date signals use a day.
 The signal directory uses 900 seconds and participates in initial discovery.
 History and administration require explicit requests.
 The eight domains a power limitation affects
-(`/system/powerConstraints/affectedDomain/…`) are live values; since 0.9.3
+(`/system/powerConstraints/affectedDomain/…`) are live values; since 0.9.3-beta.7
 four of them have sensors of their own, created disabled (see
 [readings only the local access provides](entities.md#readings-only-the-local-access-provides)).
 No further request is made for them.

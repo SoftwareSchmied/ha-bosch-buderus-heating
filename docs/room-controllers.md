@@ -353,7 +353,7 @@ is expected, untested.*
   (eco or eco+, the levels of a heat pump), it offers these two as well.
   If the controller reports its heat source as a heat pump alone
   (`/heatSources/type`), all five modes are always offered, so eco can be
-  chosen again after comfort. Since 0.9.3 a hybrid system counts like a
+  chosen again after comfort. Since 0.9.3-beta.7 a hybrid system counts like a
   boiler here: off, comfort and own program, plus the eco levels while the
   controller reports one. On these systems, after you switch away from an
   eco level, it is offered again only once the controller reports it. A controller that sends an empty list of modes
@@ -365,7 +365,7 @@ is expected, untested.*
   0.9.0 it is named **Hot water temperature**; before it was called
   "Comfort start temperature", the name this level has on other gateways.
   Its entity ID stays; a name you set yourself stays as well. It follows the
-  step the controller reports; without one, since 0.9.3 it takes 0.5 °C
+  step the controller reports; without one, since 0.9.3-beta.7 it takes 0.5 °C
   steps from its minimum (expected, untested). Above 60 °C a notice about
   the risk of scalding follows a confirmed change.
 - **Extra hot water:** a switch and its duration in minutes. The switch does
@@ -373,7 +373,7 @@ is expected, untested.*
   **Operate appliance** the duration is written before the switch.
 - **Thermal disinfection:** a switch, the weekday, the start time (in
   five-minute steps, unless the controller reports another step) and the
-  result of the last run. Since 0.9.3 the switch, the day and the start time
+  result of the last run. Since 0.9.3-beta.7 the switch, the day and the start time
   are enabled by default for new installations, where the controller reports
   them as writable (a control reported as not writable is not created);
   entities you already have keep their state. Switching the disinfection off
@@ -956,7 +956,7 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   biete ich Aus, Komfort und
   Eigenes Programm an, solange der Regler Eco oder Eco+ meldet auch diese
   beiden; meldet der Regler als Wärmeerzeuger eine reine Wärmepumpe, immer
-  alle fünf, sodass Eco nach Komfort wieder wählbar ist (seit 0.9.3 zählt
+  alle fünf, sodass Eco nach Komfort wieder wählbar ist (seit 0.9.3-beta.7 zählt
   ein Hybridsystem hier wie ein Kessel); eine leere Liste lässt die
   Betriebsart nur lesbar. Extra-Warmwasser schaltet nicht mit der Dauer 0
   ein. Meldet der Regler für die Warmwassertemperatur keine Schrittweite,

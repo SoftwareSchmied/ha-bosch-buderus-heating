@@ -65,7 +65,7 @@ Ich habe keine realen Geräte-Schreibtests durchgeführt. Die Bestätigung der
 neuen Anzeigen auf einer WDDW2-Anlage steht aus. Discovery-Grenzen, reguläre
 Abfrageintervalle und vorhandene Schreibregeln bleiben erhalten.
 
-### Bedienung (0.9.3, erwartet, an keinem echten Gerät getestet)
+### Bedienung (0.9.3-beta.7, erwartet, an keinem echten Gerät getestet)
 
 Meldet die Cloud für das Gateway den Gerätetyp `wddw2`, gibt es zusätzlich
 diese Steuerungen, alle standardmäßig deaktiviert und jeweils nur, wenn das
@@ -159,7 +159,7 @@ I have not performed physical-device write tests. Confirmation of these new
 readings on a WDDW2 installation remains outstanding. Discovery limits,
 regular polling intervals and existing write policies are preserved.
 
-Controls (0.9.3, expected, untested on a real device): where the cloud
+Controls (0.9.3-beta.7, expected, untested on a real device): where the cloud
 reports the device type `wddw2`, these controls are added, all disabled by
 default and each only where the device reports its path as writable with
 matching values or limits. Every change reads the setting fresh, sends exactly

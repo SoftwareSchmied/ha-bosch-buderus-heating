@@ -229,9 +229,9 @@ PointT codes and app display names for operation mode:
 | `/heatSources/compressor/status` | Compressor status | R | Operating mode including heating, cooling, hot water, defrost, and alarm |
 | `/heatSources/Source/eHeater/status` | Auxiliary-heater status | R | Operating mode including heating, hot water, defrost, and blocked states |
 | `/heatSources/additionalHeater/operationMode` | Auxiliary-heater operation mode | R/W | Select: Off, On, Auto; only for the exact live capability |
-| `/heatSources/hybrid/controlStrategy` | Hybrid control strategy | R/W | Select over the reported values the integration knows (at least two); without a list the two basic strategies (0.9.3); created disabled, expected but untested on a real installation |
-| `/system/energyTariff/electricity`, `gas`, `oil`, `pv` | Electricity, gas, oil price and feed-in tariff | R/W | Numbers within the reported limits and step, in the reported unit; gas and oil on a K30/K40 each when reported, on a room controller after the heat source type, else both (0.9.3); created disabled, expected but untested on a real installation |
-| `/heatSources/hybrid/lowNoise/shortcut` | Hybrid low-noise mode (room controller) | R/W | Since 0.9.3, probed only on a room controller of a hybrid; a sensor, and where writable a mode select and a duration number (both disabled); written as a whole, expected but untested on a real installation |
+| `/heatSources/hybrid/controlStrategy` | Hybrid control strategy | R/W | Select over the reported values the integration knows (at least two); without a list the two basic strategies (0.9.3-beta.7); created disabled, expected but untested on a real installation |
+| `/system/energyTariff/electricity`, `gas`, `oil`, `pv` | Electricity, gas, oil price and feed-in tariff | R/W | Numbers within the reported limits and step, in the reported unit; gas and oil on a K30/K40 each when reported, on a room controller after the heat source type, else both (0.9.3-beta.7); created disabled, expected but untested on a real installation |
+| `/heatSources/hybrid/lowNoise/shortcut` | Hybrid low-noise mode (room controller) | R/W | Since 0.9.3-beta.7, probed only on a room controller of a hybrid; a sensor, and where writable a mode select and a duration number (both disabled); written as a whole, expected but untested on a real installation |
 | `/heatSources/additionalHeater/primary/status` | Primary auxiliary-heater status | R | Optional operating state |
 | `/heatSources/additionalHeater/primary/type` | Primary auxiliary-heater type | R | Static diagnostic, disabled by default |
 | `/heatSources/currentEmergencyMode` | Emergency mode | R | Optional operating state |
@@ -350,8 +350,8 @@ Derived total values:
 | `/system/type` | System type | R | Diagnostic |
 | `/system/variableTariff` | Variable electricity tariff | R | Internal: discovery |
 | `/system/variableTariff/supportStatus` | Variable-tariff support | R | Diagnostic |
-| `/system/variableTariff/ch/midPriceSetpoint`, `ch/lowPriceDelta`, `ch/highPriceDelta` | Variable-tariff heating setpoints | R/W | Since 0.9.3 three numbers (mid-price setpoint and the absolute low-price and high-price setpoints) only while all three are writable with limits; the readings stay; created disabled, expected but untested on a real installation |
-| `/system/variableTariff/ch/optimization`, `dhw/optimization`, `dhw/highPriceEnable`, `dhw/lowPriceEnable`, `tariffId` | Variable-tariff switches and tariff | R/W | Since 0.9.3 switches with exactly the two advertised values; the tariff a selection only with a list; created disabled, expected but untested on a real installation |
+| `/system/variableTariff/ch/midPriceSetpoint`, `ch/lowPriceDelta`, `ch/highPriceDelta` | Variable-tariff heating setpoints | R/W | Since 0.9.3-beta.7 three numbers (mid-price setpoint and the absolute low-price and high-price setpoints) only while all three are writable with limits; the readings stay; created disabled, expected but untested on a real installation |
+| `/system/variableTariff/ch/optimization`, `dhw/optimization`, `dhw/highPriceEnable`, `dhw/lowPriceEnable`, `tariffId` | Variable-tariff switches and tariff | R/W | Since 0.9.3-beta.7 switches with exactly the two advertised values; the tariff a selection only with a list; created disabled, expected but untested on a real installation |
 
 ## Optional path catalog
 
@@ -384,7 +384,7 @@ also exist. Historical series are not normal current-state
 entities and therefore remain outside this catalog until an opt-in statistics
 import can enforce time ranges, deduplication, and a strict request budget.
 Of the separate tariff service only the optimised hours of an iCom heat pump
-with the tariff optimisation on are read (since 0.9.3, once a day, read only,
+with the tariff optimisation on are read (since 0.9.3-beta.7, once a day, read only,
 see [heating controls](heating-controls.md#variable-electricity-tariff));
 prices, tariff names and offers are not read.
 
@@ -417,10 +417,10 @@ exported. Temporary failures recover automatically; see the
 | `/gateway/versionFirmware` | Firmware version | R | Device information and diagnostic entity |
 | `/gateway/versionHardware` | Hardware version | R | Device information and diagnostic entity |
 | `/gateway/wifi` | Wi-Fi information | R | Do not expose |
-| `/gateway/wifi/versionFirmware` | Wi-Fi firmware version | R | Since 0.9.3 a diagnostic entity, disabled by default; read on room controllers also when not listed |
-| `/gateway/wifi/versionFirmwareBuild` | Wi-Fi firmware build | R | Since 0.9.3 a diagnostic entity, disabled by default; read on room controllers also when not listed |
-| `/gateway/hmip/versionOS` | HmIP operating system version | R | Since 0.9.3 a diagnostic entity, disabled by default; read on room controllers also when not listed |
-| `/gateway/hmip/versionApplication` | HmIP application version | R | Since 0.9.3 a diagnostic entity, disabled by default |
+| `/gateway/wifi/versionFirmware` | Wi-Fi firmware version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/wifi/versionFirmwareBuild` | Wi-Fi firmware build | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/hmip/versionOS` | HmIP operating system version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default; read on room controllers also when not listed |
+| `/gateway/hmip/versionApplication` | HmIP application version | R | Since 0.9.3-beta.7 a diagnostic entity, disabled by default |
 | `/gateway/wifi/ip` | IP information | R | Do not expose |
 | `/gateway/wifi/ip/ipv4` | IPv4 address | R | Do not expose |
 | `/gateway/wifi/mac` | MAC address | R | Do not expose |
