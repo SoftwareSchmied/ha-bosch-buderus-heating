@@ -2704,6 +2704,24 @@
       },
       "wddw2_manual_setpoint": {
         "name": "Manual temperature"
+      },
+      "legacy_bus_level_day": {
+        "name": "Day temperature"
+      },
+      "legacy_bus_level_night": {
+        "name": "Night temperature"
+      },
+      "legacy_bus_level_normal": {
+        "name": "Normal temperature"
+      },
+      "legacy_bus_level_exception": {
+        "name": "Exception temperature"
+      },
+      "legacy_bus_dhw_level": {
+        "name": "Hot water level"
+      },
+      "legacy_bus_extra_dhw_hours": {
+        "name": "Extra hot water (hours)"
       }
     },
     "select": {
@@ -2976,6 +2994,39 @@
       },
       "wddw2_system_of_units": {
         "name": "Unit system"
+      },
+      "legacy_bus_hc_operation_mode": {
+        "name": "Heating circuit mode",
+        "state": {
+          "night": "Night",
+          "day": "Day",
+          "auto": "Automatic",
+          "permanently_frost": "Frost protection",
+          "permanently_low": "Permanently low",
+          "permanently_high": "Permanently high",
+          "exception": "Exception",
+          "normal": "Normal",
+          "automatic": "Automatic"
+        }
+      },
+      "legacy_bus_dhw_operation_mode": {
+        "name": "Hot water mode",
+        "state": {
+          "off": "Off",
+          "on": "On",
+          "auto": "Automatic",
+          "always_off": "Always off",
+          "always_on": "Always on",
+          "automatic": "Automatic"
+        }
+      },
+      "legacy_bus_activated_level": {
+        "name": "Active hot water level",
+        "state": {
+          "supersaver": "Super saver",
+          "eco": "Eco",
+          "comfort": "Comfort"
+        }
       }
     },
     "switch": {
@@ -4829,7 +4880,9 @@
           "wddw2_eco": "Eco",
           "wddw2_manual": "Manual",
           "wddw2_smart": "Smart",
-          "wddw2_scheduling": "Schedule"
+          "wddw2_scheduling": "Schedule",
+          "legacy_bus_on": "On",
+          "legacy_bus_auto": "Automatic"
         },
         "state_attributes": {
           "operation_mode": {
@@ -4843,7 +4896,9 @@
               "wddw2_eco": "Eco",
               "wddw2_manual": "Manual",
               "wddw2_smart": "Smart",
-              "wddw2_scheduling": "Schedule"
+              "wddw2_scheduling": "Schedule",
+              "legacy_bus_on": "On",
+              "legacy_bus_auto": "Automatic"
             }
           }
         }

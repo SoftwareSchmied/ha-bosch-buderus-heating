@@ -35,6 +35,11 @@ from .hot_water_type import (
     hot_water_type,
 )
 from .i18n import localize
+from .legacy_bus_controls import (
+    CAN_DHW_MODE_POLICY,
+    EMS1_DHW_MODE_POLICY,
+    LEGACY_BUSES,
+)
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
@@ -79,10 +84,22 @@ _WDDW2_OPERATIONS = {
     "smart": "wddw2_smart",
     "scheduling": "wddw2_scheduling",
 }
+# P17.2: hot water of an iCom system on an EMS1 or CAN bus: off, on (always)
+# and automatic, each bus with its own codes.
+_LEGACY_BUS_OPERATIONS = {
+    "off": "off",
+    "Always_Off": "off",
+    "on": "legacy_bus_on",
+    "Always_On": "legacy_bus_on",
+    "auto": "legacy_bus_auto",
+    "Automatic": "legacy_bus_auto",
+}
 _POLICIES = (
     DHW_OPERATION_MODE_POLICY,
     RRC_OPERATION_MODE_POLICY,
     WDDW2_OPERATION_MODE_POLICY,
+    EMS1_DHW_MODE_POLICY,
+    CAN_DHW_MODE_POLICY,
 )
 _SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
 # P09.1: the levels a temperature control may change, by their wire code.
@@ -203,7 +220,12 @@ class PointTWaterHeater(
     def _operations(self) -> dict[str, str]:
         """Wire codes and their operations, the same on every gateway except
         a WDDW2, which has modes of its own."""
-        return _WDDW2_OPERATIONS if self._wddw2 else _OPERATIONS
+        if self._wddw2:
+            return _WDDW2_OPERATIONS
+        context = context_of(self.coordinator)
+        if context.icom and context.bus in LEGACY_BUSES:
+            return _LEGACY_BUS_OPERATIONS
+        return _OPERATIONS
 
     def _mode_reading(self) -> Resource | None:
         """The mode reading; on a room controller also one it does not use

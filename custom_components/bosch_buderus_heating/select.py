@@ -45,6 +45,13 @@ from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
 from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
+from .legacy_bus_controls import (
+    CAN_DHW_ACTIVATED_LEVELS,
+    CAN_DHW_MODES,
+    CAN_HC_MODES,
+    EMS1_DHW_MODES,
+    EMS1_HC_MODES,
+)
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
@@ -261,6 +268,9 @@ def _option_map(
         "cooling_operation_mode": COOLING_MODES,
         hybrid_controls.TRANSLATION_KEY: hybrid_controls.STRATEGIES,
         "wddw2_operation_mode": WDDW2_OPERATION_MODES,
+        "legacy_bus_hc_operation_mode": (*EMS1_HC_MODES, *CAN_HC_MODES),
+        "legacy_bus_dhw_operation_mode": (*EMS1_DHW_MODES, *CAN_DHW_MODES),
+        "legacy_bus_activated_level": CAN_DHW_ACTIVATED_LEVELS,
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)

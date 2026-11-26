@@ -29,6 +29,17 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         )
     },
     "compressor_status": {"poolHeat": "pool_heat"},
+    # P17.2: the modes of an iCom system on an EMS1 or CAN bus.
+    "legacy_bus_hc_operation_mode": {
+        "permanentlyFrost": "permanently_frost",
+        "permanentlyLow": "permanently_low",
+        "permanentlyHigh": "permanently_high",
+    },
+    "legacy_bus_dhw_operation_mode": {
+        "Always_Off": "always_off",
+        "Always_On": "always_on",
+        "Automatic": "automatic",
+    },
     "hybrid_control_strategy": dict(hybrid_controls.STRATEGY_KEYS),
     "data_processing_status": {
         "IN_PROGRESS": "in_progress",
