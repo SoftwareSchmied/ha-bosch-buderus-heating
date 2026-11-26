@@ -7,10 +7,11 @@ iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2 and MB LANi, the
 IVT/Bosch IP module) can be read from your home network as well as through
 the cloud. The local access reads over the gateway's own encrypted web
 interface on port 80 and supplies readings like any other local access; it
-does not replace the cloud. Writing stays with the cloud unless you switch on
-local writing (beta, see below). Without a cloud account, an iCom gateway can
-also be set up on its own (beta); the system is then read in full from the
-gateway and can be controlled locally if you switch that on. German version: [icom-local-access.de.md](icom-local-access.de.md).
+does not replace the cloud. Changes take the same way as the readings, and the
+other way takes over when the first cannot take them (beta, see
+[Writing](#writing-beta)). Without a cloud account, an iCom gateway can also be
+set up on its own (beta); the system is then read in full from the gateway and
+controlled through it. German version: [icom-local-access.de.md](icom-local-access.de.md).
 
 ## What it needs
 
@@ -179,47 +180,68 @@ firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
 removed, the system continues in the same way.
 
-**Local control (beta, off by default).** Switch it on in the setup, or later
-with **Local writing (beta)** of the access (for a system without a cloud
-access both choices other than **Off** mean local control). Without it the
-system is only shown and offers no controls. With it, the system gets the
-controls a cloud system has (heating circuit, hot water, numbers, selections
-and switches), and every change takes the local way described in
-[Writing](#writing-beta-off-by-default): read right before, sent once, done only
-when a later reading shows the new value, never through the cloud. Holiday
-periods, time programs and the gateway's own settings are not written. Expected
-to work, not yet tested on a real gateway.
+**Local control (beta).** The system gets the controls a cloud system has
+(heating circuit, hot water, numbers, selections and switches), and every
+change takes the local way described in [Writing](#writing-beta): read right
+before, sent once, done only when a later reading shows the new value. Like its
+readings, its changes go only through the local access; there is no cloud to
+take over. Holiday periods, time programs and the gateway's own settings are
+not written. Expected to work, not yet tested on a real gateway.
 
-## Writing (beta, off by default)
+## Writing (beta)
 
-Beta: expected to work, not yet tested on a real gateway. Under
-**Connections**, open the iCom access and choose **Local writing (beta)**:
+Beta: expected to work, not yet tested on a real gateway. A change takes the
+same way as the readings:
 
-- **Off** (default): every change goes through the cloud, as before.
-- **Only while the cloud cannot be used**: the local access takes over while
-  the cloud is paused, needs a new sign-in or does not answer.
-- **Always local**: every change goes through the local access, also with a
-  working cloud.
+- With **Use local values for existing entities** switched on and the local
+  access ready (running, the gateway recognised, no pause, no new passwords
+  needed), a change goes through the local access first; otherwise through the
+  cloud first.
+- If the cloud is already known to be unusable when you change something
+  (paused, rate-limited, waiting for a new sign-in, stopped, or without an
+  answer in its last cycle, also for hours), the change goes straight through
+  the local access; the cloud is not tried.
+- A system without a cloud account writes only through the local access.
 
-While a cloud access does not answer, the controls stay usable for the first
-minutes and during cloud pauses; after that they show as unavailable until the
-cloud answers again, and a heating circuit climate takes no change while the
-cloud does not answer. A full takeover for a longer outage is not part of this
-version.
+**The other way takes over.** If the first way cannot take a change, the other
+one takes it over, at most once per change, and only when nothing can have
+arrived on the first way: the connection could not be made, the change was
+refused before it was sent (a paused or not yet recognised local access, a
+failed cloud sign-in), or it was refused clearly (HTTP 4xx such as 403, 404,
+405 or 412, a rate limit or a refused sign-in; not 408 or 499). The other way
+reads the setting again itself, checks it again and sends the change once; if
+the setting already shows the new value, nothing is sent. A change that the
+setting itself does not allow (not writable, outside the limits, a mode that
+changed) is refused on the first way and never tried on the other.
 
-A local change is read from the gateway right before, checked against what the
-gateway reports for it (writable, options, limits), sent once over the home
-network and only reported as done when a later reading shows the new value. A
-refusal of the gateway is shown as a refusal; an answer that does not arrive is
-decided by reading, never by sending again. While the access is paused, not
-recognised yet or waiting for new passwords, a change is refused at once
-without a request. One change never takes both ways: if the local way fails,
-nothing is sent through the cloud. With a cloud access, holiday periods (also
-the holiday of a heating circuit on a CAN bus), time programs and the action
-**Set gateway clock** still go through the cloud, also with **Always local**
-(without one they are not written); the gateway's own settings (passwords,
-firmware, network, clock) are never written through the local access. The diagnostics count the
-local writes (sent, confirmed, not confirmed, refused), never a value.
+**Never sent twice.** When the outcome of a change is open (no answer after it
+was sent, a connection lost after sending, a server error), it is never sent on
+the other way; only reading it back on the same way decides whether it was
+applied. A change never goes back and forth between the ways.
+
+**A longer cloud outage.** While the cloud does not answer and the local access
+is ready, the integration reads the heating and hot water circuits and every
+writable setting through the local access (at most every two minutes, one
+request at a time), so the controls stay usable: the heating circuit, hot
+water, numbers, selections and switches take changes through the local access,
+also for hours. If both ways are unavailable, the controls show as unavailable
+and a change is refused without a request, with the cloud's reason. When the
+cloud answers again, its readings decide again.
+
+A change through the local access is read from the gateway right before,
+checked against what the gateway reports for it (writable, options, limits),
+sent once over the home network and only reported as done when a later reading
+shows the new value. A refusal of the gateway is shown as a refusal; an answer
+that does not arrive is decided by reading, never by sending again. Holiday
+periods (also the holiday of a heating circuit on a CAN bus), time programs and
+the action **Set gateway clock** always go through the cloud, also while the
+cloud does not answer (they are then refused); without a cloud access they are
+not written. The gateway's own settings (passwords, firmware, network, clock)
+are never written through the local access. The diagnostics count the local
+writes (sent, confirmed, not confirmed, refused), the first way of each change
+and why it was chosen, each change the other way took over (by direction and
+reason), the controls' local readings during a cloud outage, and the ways and
+reasons of the last ten changes; never a value, path, address or ID.
 
 ## Finding the gateway
 
@@ -255,8 +277,9 @@ An empty local list alone never ends a fault the cloud still reports.
   vendor's, not mine.
 - The diagnostics of the integration name counts, ages and fixed codes. They
   never contain a password, a key, an address or a gateway ID or serial number.
-- The access writes only when you switch local writing on, and never the
-  gateway's own settings (passwords, firmware, network, clock).
+- The access writes only settings of the system, when a change takes the local
+  way (see [Writing](#writing-beta)), and never the gateway's own settings
+  (passwords, firmware, network, clock).
 
 ## What the dialog and the status say
 
@@ -282,12 +305,14 @@ or in [Share your installation](https://github.com/SoftwareSchmied/ha-bosch-bude
 what happened, with the diagnostics of the integration attached. Of particular
 interest: whether the setup's ID check passes (and by which way, see
 `identity_method` in the diagnostics), which values are shown, and how
-long the gateway runs without a hang; for a system without a cloud account
-also how long the first discovery takes and whether a local change works.
+long the gateway runs without a hang; whether a change takes the expected way
+(see the diagnostics); for a system without a cloud account also how long the
+first discovery takes and whether a local change works.
 
 ## Not included
 
-Writing holiday periods and time programs through the local access, recordings
+Writing holiday periods, time programs and the gateway clock through the local
+access, a choice to keep changes on one way only, recordings
 and the firmware update list without the cloud, the gateway's cloud (XMPP)
 connection and gateways without a local interface.
 
