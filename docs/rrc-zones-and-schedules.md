@@ -85,7 +85,7 @@ is confirmed.
 
 ## Editing a weekly program
 
-Open the integration's **Configure** action, then **RRC heating schedules**.
+Open the integration's **Configure** action, then **Room controller schedules**.
 Choose a program, weekday and existing point. The dialog accepts hours and
 minutes, with no seconds field. Program IDs identify shared schedules;
 changing a schedule affects all zones using it. Weekday names and field
@@ -386,11 +386,19 @@ und die gemeldete Schrittweite. Ohne Schrittweite nutzt die Oberfläche
 0,5 °C, ohne daraus eine zusätzliche API-Einschränkung abzuleiten.
 Das Ändern des Sollwerts schaltet die Betriebsart nicht um. Auch eine
 Programmauswahl aktiviert nicht gleichzeitig den Zeitbetrieb.
+Mit der Option 0 (kein Programm) lässt sich eine Zone von ihrem Heizprogramm
+lösen, wie in der App; eine Zone, die schon 0 meldet, zeigt diese Option statt
+eines unbekannten Zustands (erwartet, ungetestet). Angeboten wird sie, wenn
+der Regler die Auswahl als schreibbar mit einem `minValue` von 0 meldet, wie
+es TC100.2 und CT200 tun, oder wenn die Zone 0 liest; gesendet wird `0.0`,
+danach wird zurückgelesen. Was der Regler dann mit der Zone macht, ist nicht
+bestätigt. Eine Zone im manuellen Betrieb (`used` falsch) zeigt ihr Programm
+weiter.
 Auf Raumreglern der Plattform RRC 2.0 setzt und hebt das Zonen-Climate
 zusätzlich einen vorübergehenden Sollwert bis zum nächsten Schaltpunkt auf;
 siehe [Raumregler](room-controllers.md#deutsch).
 
-Unter **Konfigurieren**, **RRC-Zeitprogramme** lassen sich Programm,
+Unter **Konfigurieren**, **Zeitprogramme Raumregler** lassen sich Programm,
 Wochentag und vorhandener Schaltpunkt auswählen. Uhrzeiten haben kein
 Sekundenfeld. Die Wochentage und Feldtexte folgen der Profilsprache.
 Programmnummern kennzeichnen gemeinsam verwendete Programme: Eine Änderung
@@ -402,10 +410,47 @@ Der Editor verwendet die belegten fünf Minuten sowie 5 bis 30 °C in
 übrige Punkte. Seit 0.9.2-beta.2 lassen sich auch Schaltpunkte hinzufügen
 (Vorgabe 12:00 und 15 °C) und löschen. Ein Tag hat höchstens
 sechs Punkte; das ist eine feste Grenze, nicht eine vom Regler
-gemeldete. Der letzte Punkt eines Tages wird nicht gelöscht, weil unklar ist,
-was ein leerer Tag für den Regler bedeutet. Jede Änderung zeigt den Tag
-vorher und nachher und sendet ihn dann einmal. Programme werden weder
-angelegt noch umbenannt oder gelöscht.
+gemeldete. Seit 0.9.3-beta.7 lassen sich mehrere Schaltpunkte eines
+Heizprogramms auf einmal löschen, bis zum leeren Tag, wie in der App; was der
+Regler an einem Tag ohne Schaltpunkte macht, ist nicht bestätigt (erwartet,
+ungetestet). Der Tag wird dann als `{"value": []}` gesendet, und ein leerer
+Tag oder eine Woche ohne Schaltpunkt lässt sich wieder füllen. Jede Änderung
+zeigt den Tag vorher und nachher und sendet ihn dann einmal. Ein Tag eines
+Heizprogramms lässt sich auf andere Tage kopieren; die ganze Woche wird einmal
+als `PUT /programs/pgN/week` gesendet (jeder Punkt als `{d, t, Th}`,
+sortiert, ohne `name`) und zurückgelesen, wie in der App (erwartet,
+ungetestet). Die Woche wird vorher frisch gelesen, sodass eine Änderung an
+einem beliebigen Tag in der App das Kopieren stoppt.
+
+An einem Raumregler mit Wärmepumpe weist der Dialog darauf hin, wenn ein
+Schaltpunkt um 2 K oder mehr vom ersten Schaltpunkt der Woche abweicht, wie
+die App, weil große Absenkungen Effizienz kosten können. Verglichen wird immer
+mit dem ersten Schaltpunkt der Woche (Montag zuerst), nicht mit dem
+vorherigen; der Hinweis erscheint auch vor dem Speichern, wenn erst die
+Änderung ihn auslöst. Er ist nur ein Hinweis und ändert nichts an dem, was
+gesendet wird. Eine Hybridanlage, ein Kessel oder eine unbekannte Wärmequelle
+bekommt keinen Hinweis.
+
+Heizprogramme eines Raumreglers lassen sich anlegen, umbenennen, kopieren und
+löschen, wie in der App; Löschen fragt nach und ändert die Zonen nicht, die
+das Programm nutzen (erwartet, ungetestet). Angeboten wird das nur, solange
+die Programmliste gültig lesbar ist und der Regler den Namen jedes gelisteten
+Programms als beschreibbar meldet (`/programs/pgN/name`), weil Anlegen und
+Löschen kein eigenes Kennzeichen haben. Ein neues Programm entsteht mit
+`POST /programs` und seinem Namen, umbenannt wird mit
+`PUT /programs/pgN/name`, gelöscht mit `DELETE /programs/pgN`; eine Kopie
+legt ein Programm an und schreibt dann einmal die Woche des Originals. Jede
+Anfrage wird einmal gesendet und zurückgelesen; ein Anlegen, das offen bleibt,
+sperrt das nächste, bis die Liste das Programm zeigt oder zehn Minuten
+vergangen sind, und eine Kopie, deren Woche scheitert, behält das neue
+Programm, ohne etwas zu löschen oder zu wiederholen. Namen werden als Base64
+ihres UTF-8-Texts gesendet. Wie in der App wird ein Name über 32 Byte
+gekürzt, nie mitten in einem Zeichen (ein Umlaut oder ein Emoji mit
+Verbindern, Hautton oder Flagge bleibt ganz oder entfällt), und danach der
+gespeicherte Name gezeigt; ein leerer oder nicht druckbarer Name wird
+abgelehnt. Höchstens 24 Programme werden angelegt, die Grenze der App. Nach
+einem Anlegen oder Löschen wird die Anlage erneut durchsucht, damit Woche und
+Name eines neuen Programms gelesen werden.
 Unbekannte Zusatzfelder sperren die Bearbeitung und gehen beim unveränderten
 Einlesen und Ausgeben nicht verloren. Lesbare Sonderformen bleiben
 unverändert anzeigbar; ungültige Formen werden nicht als gültiger Plan gezeigt.
@@ -423,10 +468,31 @@ Im selben Dialog lässt sich das Warmwasser-Wochenprogramm des Reglers
 Entwurf der ganzen Woche, mit Vorher/Nachher, einem PUT der ganzen Woche als
 `{"value": [...]}` und Zurücklesen. Die Stufen sind Programmstufen (hoch, aus,
 niedrig, eco), keine Temperaturen: Neue Punkte erhalten `high` oder `off`;
-`low` und `eco` bleiben nur, wo das Programm sie schon nutzt. Gelesene Werte
-bleiben unverändert (`Off` bleibt `Off`). Sechs Punkte pro Tag (feste
-Grenze), Fünf-Minuten-Zeiten, und ein Tag mit Punkten behält mindestens einen.
-Geändert wird nur Programm 1. Hinzufügen und Löschen von
+`low` und `eco` bleiben nur, wo das Programm sie schon nutzt (ihre Bedeutung
+hängt vom Wärmeerzeuger ab). An einem Raumregler mit Wärmepumpe (keine
+Hybridanlage) lassen sich neue Warmwasser-Schaltpunkte auch auf Eco und Eco+
+setzen, wie in der App (erwartet, ungetestet); der Dialog nennt die Stufen
+dann Aus, Eco (`low`), Eco+ (`eco`) und Komfort (`high`). Bei einer
+Hybridanlage, einem Kessel oder einer unbekannten Wärmequelle bleiben die
+Stufen wie bisher. Gelesene Werte bleiben unverändert (`Off` bleibt `Off`).
+Sechs Punkte pro Tag (feste Grenze) und Fünf-Minuten-Zeiten. Seit
+0.9.3-beta.7 darf auch ein Warmwassertag ohne Schaltpunkte bleiben, wie bei
+den Heizprogrammen: Die ganze Woche wird einmal gesendet und zurückgelesen,
+und die Wochenansicht zeigt einen solchen Tag mit der Stufe des Vortags, wie
+die App (erwartet, ungetestet). Eine Woche ganz ohne Schaltpunkt wird
+weiterhin nicht gesendet.
+
+Das Warmwasserprogramm lässt sich nach einer Rückfrage auf das
+Standardprogramm des Reglers zurücksetzen, wie in der App; was das
+Standardprogramm enthält, entscheidet der Regler (erwartet, ungetestet). Die
+Woche wird vorher frisch gelesen, dann wird einmal `DELETE` auf
+`/dhwCircuits/dhw1/programs/pg1/week` gesendet, nie wiederholt, und die Woche
+zurückgelesen. Eine geänderte, gültig lesbare Woche bestätigt das
+Zurücksetzen; bleibt die Woche gleich, sagt der Dialog, dass es
+wahrscheinlich schon das Standardprogramm war. Noch nicht gespeicherte
+Änderungen werden verworfen. Geändert wird nur Programm 1. Eine aus der
+Heizwoche abgeleitete Warmwasserwoche, wie sie EasyControl und MyMode
+anbieten, gibt es nicht; bearbeite die Warmwasserwoche direkt. Hinzufügen und Löschen von
 Heizpunkten und das Warmwasserprogramm sind nur mit simulierten Daten
 geprüft und an einem echten Regler erwartet, ungetestet.
 

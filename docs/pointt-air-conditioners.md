@@ -246,3 +246,17 @@ standardmäßig deaktivierte Schalter **Solarbetrieb** ihn ein und aus (erwartet
 an keiner echten Anlage getestet); danach sind Automatik und Heizen wieder
 wählbar, weil ein Moduswechsel den Solarbetrieb immer frisch liest. An einem
 Heizungs-Gateway mit PV-Modul bleibt derselbe Pfad ein Messwert.
+
+Seit 0.9.3-beta.7 wird die Meldungsliste des Geräts (`/notifications`) im
+selben Bündelabruf wie die Messwerte gelesen, ohne eigene Anfrage. Sobald die
+Liste geantwortet hat, erscheinen am Gerät zwei Entitäten: **Anlagenstörung**
+(ein Problemsensor, an bei einer Störung oder kritischen Störung) und
+**Anlagenmeldungen** (eine Ereignis-Entität mit `appeared` und `resolved`).
+Ein Gerät, das die Liste mit 403 oder 404 beantwortet, bekommt keine von
+beiden und keinen Reparaturhinweis. Die Klassen gelten für diese Geräte so:
+1–12 Störung, 13–16 Warnung, 17 und 18 Wartungsmeldung, ab 19 Störung. Ein
+Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine **kritische**
+Störung mit der Zusammenfassung, dass das Klimagerät ein Kältemittelleck
+meldet und eine Fachkraft verständigt werden soll. Störungen enden nach zwei
+vollständigen Lesungen ohne sie, wie bei einer Heizungsanlage (siehe
+[Störungen](faults.md)). Erwartet, an keiner echten Anlage getestet.

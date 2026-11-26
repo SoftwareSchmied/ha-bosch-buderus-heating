@@ -236,8 +236,8 @@ circuit as well.
   them by then, the message says that the change was sent but is not
   confirmed yet. On a large system the program list is read together with the
   zones and searched again if it is missing.
-- **Editing switch points** *(expected, untested)*. Under **Configure → RRC
-  heating schedules** you can change the time and temperature of an existing
+- **Editing switch points** *(expected, untested)*. Under **Configure → Room
+  controller schedules** you can change the time and temperature of an existing
   switch point of a week or day program, add switch points and delete one or
   several of them at once, down to an empty day, like the app; what the
   controller does on a day without switch points is not confirmed. A day can
@@ -904,11 +904,26 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   `active_setpoint` den Sollwert, den der Regler anwendet; bei Sperre,
   offenem Fenster oder Boost zeigt die Zone ihn als Ziel. Ohne nutzbare
   Raumtemperatur bleibt die Zone bedienbar.
-- **Zeitprogramme:** Programmauswahl je Zone und Ändern vorhandener
-  Schaltpunkte unter **Konfigurieren → RRC-Zeitprogramme**.
+- **Zeitprogramme:** Programmauswahl je Zone; die Option `0` („Kein
+  Programm“) löst eine Zone von ihrem Heizprogramm, und eine Zone, die schon 0
+  meldet, zeigt diese Option statt eines unbekannten Zustands (erwartet,
+  ungetestet). Unter **Konfigurieren → Zeitprogramme Raumregler** lassen sich
+  Schaltpunkte ändern, hinzufügen und auch mehrere auf einmal löschen, bis zum
+  leeren Tag; was der Regler an einem Tag ohne Schaltpunkte macht, ist nicht
+  bestätigt. Ein Tag lässt sich auf andere Tage kopieren (die ganze Woche wird
+  einmal gesendet). Heizprogramme lassen sich anlegen, umbenennen, kopieren und
+  löschen, wo der Regler die Programmnamen als beschreibbar meldet; Löschen
+  fragt nach und ändert die Zonen nicht, die das Programm nutzen. Eine
+  Änderung betrifft alle Zonen mit diesem Programm. Details:
+  [RRC-Zonen und Zeitprogramme](rrc-zones-and-schedules.md#deutsch).
 - **Abwesenheit:** Schalter und Abwesenheitstemperatur; Kalender
   „Abwesenheiten und Sondertage“ mit ganzen Tagen zwischen 2016 und 2099,
-  Abwesenheiten anlegen, ändern und löschen, Wochentagstermine nur löschen;
+  Abwesenheiten anlegen, ändern und löschen; Sondertage, die wie ein anderer
+  Wochentag laufen (etwa ein Feiertag wie Sonntag), lassen sich seit
+  0.9.3-beta.7 auch anlegen und ändern (im Kalender behält ein solcher Tag
+  beim Verschieben oder Umbenennen seine Art; unter **Konfigurieren →
+  Zeitprogramme Raumregler → Sondertage** mit ihrer Art anlegen oder ändern,
+  ein neuer beginnt als Abwesenheit; erwartet, ungetestet);
   ist eine Terminliste kurz nicht lesbar, bleiben ihre Termine aus der
   letzten gültigen Lesung sichtbar (Attribut `stale`), geändert wird dann
   nichts; Boost (Schalter, Temperatur, Dauer; Räume am Regler): Temperatur
@@ -1121,6 +1136,17 @@ Quelle, unerwarteter Fehler und eine ausdrückliche Antwort wie 403 oder 404
 werden nie gehalten, siehe
 [kurze Cloud-Störung](reading-validity.md#a-short-cloud-blip). Erwartet, an einem
 echten Regler noch nicht beobachtet.
+
+Beantwortet die Cloud den Produkttyp eines Raumreglers
+(`/gateway/productType`) mit HTTP 400, während seine übrigen Daten ankommen,
+meldet sie das Gerät als nicht unterstützt. **Einstellungen → System →
+Reparaturen** zeigt dann „Die Cloud meldet diesen Raumregler als nicht
+unterstützt“, das Protokoll enthält eine Warnung, und die Diagnose zeigt
+`product_type_status: 400` unter `cloud_data_access`. Der Hinweis endet,
+sobald die Cloud den Produkttyp meldet, oder beim Neuladen der Integration.
+Ein 400 ohne jede andere Antwort des Gateways bleibt eine gewöhnliche
+fehlgeschlagene Anfrage. Erwartet, an einem echten Regler noch nicht
+beobachtet.
 
 Die Discovery liest höchstens 512 Pfade, die Einstellungen der Funkgeräte
 haben einen eigenen Deckel von 192 Pfaden. Eine HTTP-500-Antwort auf eine
