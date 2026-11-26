@@ -73,6 +73,13 @@ CASE_138: dict[str, Any] = {
         (ModuleRow("WLW-10 MB AR", None, 165, 8), "outdoor_unit"),
         (ModuleRow("Logatherm WLW MB-10 AR", None, 165, 8), "outdoor_unit"),
         (ModuleRow("WLW-8 MB AR", None, 165, 8), "other"),
+        # The other documented outdoor units, also by product name alone.
+        (ModuleRow("AW 7 OR-S", None, 165, 8), "outdoor_unit"),
+        (ModuleRow("AW 10 OR-T", None, 165, 8), "outdoor_unit"),
+        (ModuleRow("Compress CS3800iAW 10 O-T", None, 165, 8), "outdoor_unit"),
+        (ModuleRow("CS8800i AW 13 O-T (B)", None, 165, 8), "outdoor_unit"),
+        (ModuleRow("AW 6 OR-S", None, 165, 8), "other"),
+        (ModuleRow("Compress CS6800iAW 12 E", None, 189, 8), "other"),
         (ModuleRow("Logatherm WLW186i-12 E", None, 189, 8), "other"),
         # The hardware type comes first.
         (ModuleRow("Unit", "XCU_THH", 65281, 8), "heat_source"),

@@ -383,7 +383,8 @@ def test_documented_models(name, family, construction, power_kw) -> None:
     assert generator.brand_family == "bosch_group"
     # Without a hardware type the role comes from the product name only
     # where a document names the outdoor unit (P04b), else it stays open.
-    expected = "outdoor_unit" if family == "wlw_mb_ar" else "other"
+    outdoor = {"wlw_mb_ar", "aw_or", "cs3800i_aw", "cs8800i_aw"}
+    expected = "outdoor_unit" if family in outdoor else "other"
     assert generator.role == expected
 
 

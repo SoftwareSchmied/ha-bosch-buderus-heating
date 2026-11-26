@@ -605,10 +605,11 @@ Role, family, construction, power and brand family come only from the model
 table `heat_generator_models.json` and stay `null` without a matching entry;
 nothing is derived from parts of a name or from the position of a module in
 the list. The role comes from the hardware type. Since 0.9.3-beta.7 the
-monobloc outdoor units WLW-5/7/10/12 MB AR also get the role
-`outdoor_unit` from their product name, because the manufacturer document
-names them as outdoor units; such a unit is recognised even when it reports
-no hardware type. Since 0.9.3-beta.6 a module
+monobloc outdoor units WLW-5/7/10/12 MB AR, the outdoor units AW 4/5/7 OR-S
+and AW 10/12 OR-T and the outdoor units of the CS3800i AW and CS8800i AW
+also get the role `outdoor_unit` from their product name, because the
+manufacturer documents name them as outdoor units; such a unit is recognised
+even when it reports no hardware type. Since 0.9.3-beta.6 a module
 that the model table gives no role, for example one without a hardware type,
 gets the role that the [component table](system-components.md) gives its
 type number at its place, only from an entry with the basis `rule`,
@@ -1449,8 +1450,9 @@ already reads (the cloud's system information, the local system
 information), takes only a module whose role is `outdoor_unit` (from the
 heat generator model table, or since 0.9.3-beta.6 from its type number at its
 place, see [heat generator models](#heat-generator-models); since
-0.9.3-beta.7 the product name of a WLW MB AR outdoor unit in any spelling
-counts as well, also without a hardware type), and shows its
+0.9.3-beta.7 the product name of a documented outdoor unit (WLW MB AR,
+AW OR-S/OR-T, CS3800i AW O-S/O-T, CS8800i AW O-T) in any spelling counts as
+well, also without a hardware type), and shows its
 version with its product name and hardware type (`null` when the module
 reports none) as attributes; serial numbers are never read. It keeps its last
 version over a restart. On a real installation with a split air-to-water
