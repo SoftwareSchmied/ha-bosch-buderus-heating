@@ -231,6 +231,24 @@ async def test_the_system_gets_the_cloud_entities_without_a_cloud(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_the_diagnostics_report_the_system_without_its_id(hass, gateway):
+    from custom_components.bosch_buderus_heating.diagnostics import (
+        async_get_config_entry_diagnostics,
+    )
+
+    entry, _view = await started(hass, gateway)
+    report = await async_get_config_entry_diagnostics(hass, entry)
+    (gateway_report,) = report["gateways"]
+    assert gateway_report["local_tree"] is True
+    assert gateway_report["local_control"] is False
+    assert report["local_plant_targets"] == 1
+    text = json.dumps(report)
+    # Never the gateway ID, an address or a password.
+    for secret in (GATEWAY_ID, "127.0.0.1", GATEWAY_PASSWORD, PRIVATE_PASSWORD):
+        assert secret not in text
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_the_first_discovery_waits_for_the_access(hass, gateway, caplog):
     # A slow first answer: the view is there before the access recognised
     # its gateway.
