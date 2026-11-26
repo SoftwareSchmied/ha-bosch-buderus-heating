@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import (
     BoschBuderusConfigEntry,
+    family_controls,
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
@@ -141,6 +142,16 @@ def build_switch_descriptions(
             continue
         if (
             policy is not None
+            and (spec := family_controls.switch_spec(policy)) is not None
+            and (values := policy.switch_values) is not None
+            and assess_control(resource, context).supports_switch
+        ):
+            # P17: a switch of one device family (for example the pool
+            # heating of an iCom gateway).
+            descriptions.append(_family_switch(resource, policy, spec, *values))
+            continue
+        if (
+            policy is not None
             and (
                 key := switch_key(policy)
                 or zone_child_lock.switch_key(policy)
@@ -210,6 +221,29 @@ def _circuit_switch(
         translation_key=key,
         entity_registry_enabled_default=policy.enabled_by_default,
         entity_category=EntityCategory.CONFIG,
+    )
+
+
+def _family_switch(
+    resource: Resource,
+    policy: EnumWritePolicy,
+    spec: family_controls.SwitchSpec,
+    on_value: str,
+    off_value: str,
+) -> BoschBuderusSwitchEntityDescription:
+    """A switch of a device family policy, with the unique ID of a generic
+    switch on the same path."""
+    return BoschBuderusSwitchEntityDescription(
+        key=_semantic_key(resource.path, None),
+        name=resource_name(resource.path),
+        resource_path=resource.path,
+        write_policy=policy,
+        on_value=on_value,
+        off_value=off_value,
+        translation_key=spec.key,
+        icon=spec.icon,
+        entity_registry_enabled_default=policy.enabled_by_default,
+        entity_category=EntityCategory.CONFIG if spec.config else None,
     )
 
 

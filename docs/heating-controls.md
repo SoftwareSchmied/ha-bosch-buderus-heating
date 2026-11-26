@@ -528,6 +528,10 @@ the path nothing is created.
   gateway reports, and **Pool mode** (`/pool/additionalHeater/poolMode`), a
   select over the values the gateway lists (at least two, the current one
   among them). The pool target and switch under `/pool` are unchanged.
+- **Pool heating** on an iCom gateway (`/heatSources/poolStatus`), a switch
+  that writes `on` or `off`, disabled by default. It appears only where the
+  gateway reports the pool status as writable with exactly these two values;
+  the pool status sensor stays. On other gateways this path stays a reading.
 
 Every change reads the setting from the gateway first, sends exactly one
 request and reads it back; a change is not sent again. No installation we
@@ -1479,6 +1483,11 @@ sie meldet; ohne den Pfad entsteht nichts.
   (`/pool/additionalHeater/poolMode`), ein Auswahlfeld über die Werte, die das
   Gateway auflistet (mindestens zwei, der aktuelle darunter). Ziel und Schalter
   unter `/pool` bleiben unverändert.
+- **Poolheizung** an einem iCom-Gateway (`/heatSources/poolStatus`), ein
+  Schalter, der `on` oder `off` schreibt, standardmäßig deaktiviert. Er
+  entsteht nur, wenn das Gateway den Poolstatus als beschreibbar mit genau
+  diesen beiden Werten meldet; der Sensor für den Poolstatus bleibt. An anderen
+  Gateways bleibt dieser Pfad ein Messwert.
 
 Jede Änderung liest die Einstellung zuerst vom Gateway, sendet genau eine
 Anfrage und liest sie zurück; eine Änderung wird nicht erneut gesendet. Keine

@@ -1792,6 +1792,11 @@ class BoschBuderusDataUpdateCoordinator(
             ):
                 # The generic heating circuit settings wait for the check.
                 extra["context"] = context
+            elif context.family is not None or context.bus is not None:
+                # P17.0: the policies of a device family or bus are chosen
+                # with the context (without the RRC parts, which need
+                # rrc_plant).
+                extra["context"] = context
             if related:
                 extra["related"] = related
             service = (

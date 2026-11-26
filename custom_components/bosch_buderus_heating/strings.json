@@ -3104,6 +3104,9 @@
       },
       "vtn_dhw_low_price_enable": {
         "name": "Variable tariff: hot water at low price"
+      },
+      "icom_pool_status": {
+        "name": "Pool heating"
       }
     },
     "sensor": {
