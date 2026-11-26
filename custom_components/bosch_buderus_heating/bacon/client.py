@@ -30,6 +30,7 @@ from .models import (
     claim_records,
     device_list,
     history_url,
+    regional_live_url,
     token_subject,
 )
 
@@ -61,6 +62,7 @@ class BaconClient:
         request_semaphore: asyncio.Semaphore | None = None,
         expected_account: str | None = None,
         live_url: str | None = None,
+        regional_live: Callable[[str], str] | None = None,
     ) -> None:
         self.session, self.tokens, self.url, self.clock = session, tokens, url, clock
         if live_url is None:
@@ -70,6 +72,17 @@ class BaconClient:
                 else LIVE_URL
             )
         self.live_url = live_url
+        # P21.8: a report the address without a region does not offer (404 or
+        # 405) is tried once on the claiming service of the account's region;
+        # the address that took it is kept for the session.
+        self._regional_live = (
+            regional_live
+            if regional_live is not None
+            else regional_live_url
+            if live_url == LIVE_URL
+            else None
+        )
+        self.live_host = "regionless"
         # P18.1: the record list names the region of the account; the earlier
         # list (``url``) is the EU's and the fallback.
         self.v2_url = (
@@ -260,13 +273,27 @@ class BaconClient:
             self.check_request()
             if self.clock() < self.retry_at:
                 raise BaconError("paused", self.retry_at - self.clock())
-            await self._request_live(token)
+            try:
+                await self._request_live(token, self.live_url)
+            except BaconError as err:
+                regional = self._regional_url()
+                if err.category != "live_unsupported" or regional is None:
+                    raise
+                self.check_request()
+                await self._request_live(token, regional)
+                self.live_url, self.live_host = regional, "regional"
 
-    async def _request_live(self, token: str) -> None:
+    def _regional_url(self) -> str | None:
+        """The report address of the account's region, while not in use yet."""
+        if self._regional_live is None or self.live_host == "regional":
+            return None
+        return self._regional_live(self.region)
+
+    async def _request_live(self, token: str, url: str) -> None:
         """Perform one bounded POST."""
         try:
             async with self.session.post(
-                self.live_url,
+                url,
                 headers={
                     "Authorization": f"Bearer {token}",
                     "User-Agent": USER_AGENT,

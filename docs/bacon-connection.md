@@ -131,7 +131,13 @@ an active client with a `POST` (JSON content type, body `{}`) to
 address), right after
 subscribing and then every 300 seconds, as an open client does.
 It uses the same token, the shared request slot and the shared cloud pause. A
-429 starts the shared pause without ending the connection; a 404 or 405 stops
+429 starts the shared pause without ending the connection. Since
+0.9.3-beta.7 a 404 or 405 of that address is followed once by the same report
+to the claiming service of the account's region
+(`https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/live` for the EU,
+`use1` for the US); when that address takes it, the report stays there for the
+session, and the diagnostics show `host: regional` instead of `regionless`
+(never the address). A 404 or 405 of both stops
 the report for the rest of that connection, a 401 or 403 for the rest of the
 session (a 401 of the report does not renew the token); each is logged once;
 a 415 (unsupported media type) is logged once as a warning and the report is
@@ -332,6 +338,11 @@ als aktiven Client mit einem `POST` (JSON-Inhaltstyp, Körper `{}`) an
 `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live`, direkt nach dem
 Abonnement und dann alle 300 Sekunden, wie ein geöffneter Client. Dabei
 gelten dasselbe Token, der gemeinsame Anfrageplatz und die gemeinsame Cloud-Pause.
+Seit 0.9.3-beta.7 folgt auf ein 404 oder 405 dieser Adresse einmal dieselbe
+Meldung an den Dienst der Region des Kontos (`claiming.euc1…` bzw.
+`claiming.use1…`); nimmt diese Adresse sie an, bleibt die Meldung für die
+Sitzung dort, und die Diagnose zeigt `host: regional` statt `regionless`.
+Erst wenn beide mit 404 oder 405 antworten, endet die Meldung für die Verbindung.
 Ein 401 erneuert das Token einmal, ein 429 startet die gemeinsame Pause ohne die
 Verbindung zu beenden, ein 404, 405, 403 oder ein zweites 401 stoppt die Meldung
 für den Rest dieser Verbindung (einmal im Protokoll vermerkt); andere Fehler
