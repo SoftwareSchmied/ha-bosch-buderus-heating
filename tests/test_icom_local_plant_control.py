@@ -170,6 +170,31 @@ async def test_a_paused_access_refuses_a_change_without_a_request(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_a_holiday_is_not_written_through_the_local_access(
+    hass, gateway, no_cloud
+):
+    entry, _view = await started(hass, gateway, local_control=True)
+    calendar = f"{GATEWAY_ID}:holiday_periods"
+    await until(hass, lambda: calendar in registered(hass, entry))
+    entity_id = registered(hass, entry)[calendar].entity_id
+    with pytest.raises(HomeAssistantError):
+        await hass.services.async_call(
+            "calendar",
+            "create_event",
+            {
+                "entity_id": entity_id,
+                "summary": "Holiday",
+                "start_date": "2031-02-01",
+                "end_date": "2031-02-08",
+            },
+            blocking=True,
+        )
+    # Nothing is sent, neither to the gateway nor to the cloud.
+    assert gateway.writes == []
+    no_cloud.assert_not_called()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_switching_local_control_on_adds_the_controls(hass, gateway):
     entry, _view = await started(hass, gateway)
     assert CLIMATE not in registered(hass, entry)
