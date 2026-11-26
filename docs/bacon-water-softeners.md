@@ -94,7 +94,8 @@ gibt.
 
 „Salzvorrat niedrig“ ist an, wenn der Salzfüllstand höchstens die
 Salz-Warnschwelle erreicht (beide als ganze Prozent verglichen); ohne gültige
-Schwelle bleibt der Wert unbekannt, ein Ersatzwert wird nicht angenommen. Was
+Schwelle werden seit 0.9.3-beta.7 20 % angenommen, wie bei den Enthärtern der
+anderen Cloud; ohne gültigen Salzfüllstand bleibt der Wert unbekannt. Was
 `regenerationEnabled` bedeutet (automatische Regeneration eingeschaltet oder
 ausgelöste Regeneration), ist offen. Die Entität heißt deshalb neutral
 „Regeneration (Rohwert)“, hat keine Geräteklasse und ist standardmäßig
