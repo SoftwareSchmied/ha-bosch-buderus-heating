@@ -85,7 +85,7 @@ its details.
 - **Rooms and radio devices of a room controller:** creating, renaming and
   deleting rooms, pairing and removing radio devices
   ([discovery and readings](rrc-zones-and-schedules.md#discovery-and-readings),
-  [radio devices](rrc-zones-and-schedules.md#radio-devices-read-only)).
+  [radio devices](rrc-zones-and-schedules.md#radio-devices)).
 - **PV inverter:** the connection between the gateway and a PV inverter (its
   address and port) is set up in the HomeCom Easy or MyBuderus app; the
   integration only reads the PV status values.
