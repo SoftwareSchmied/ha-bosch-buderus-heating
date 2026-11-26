@@ -966,6 +966,9 @@ class BoschBuderusDataUpdateCoordinator(
         # A6: a discovery the owner asked for in the options dialog.
         self._rescan_due: float | None = None
         self.rescan_result: str | None = None
+        # P07.6: a sent program command waits for a search that starts after
+        # it; a discovery clears it when it starts.
+        self._program_search_wanted = False
         self._reconcile_attempts = 0
         self._reconcile_postponed = 0
         self._reconcile_result: str | None = None
@@ -2238,12 +2241,11 @@ class BoschBuderusDataUpdateCoordinator(
         that its week and name are read."""
         service = self._rrc_program_admin()
         created: list[int] = []
+        sent = self._rrc_program_command()
 
         async def operation() -> tuple[Resource, ...]:
             readings, identifier = await service.create(
-                self.gateway.gateway_id,
-                name,
-                on_sent=lambda: self.note_rrc_write_sent(PROGRAM_LIST),
+                self.gateway.gateway_id, name, on_sent=sent.note
             )
             created.append(identifier)
             return readings
@@ -2253,20 +2255,18 @@ class BoschBuderusDataUpdateCoordinator(
                 PROGRAM_LIST, operation, require_snapshot=False
             )
         finally:
-            self._rrc_programs_changed()
+            sent.done()
         return created[0]
 
     async def async_copy_rrc_program(self, source: Resource, name: ProgramName) -> int:
         """P07.6: create a program with the week of ``source``; its new ID."""
         service = self._rrc_program_admin()
         created: list[int] = []
+        sent = self._rrc_program_command()
 
         async def operation() -> tuple[Resource, ...]:
             readings, identifier = await service.copy(
-                self.gateway.gateway_id,
-                source,
-                name,
-                on_sent=lambda: self.note_rrc_write_sent(PROGRAM_LIST),
+                self.gateway.gateway_id, source, name, on_sent=sent.note
             )
             created.append(identifier)
             return readings
@@ -2277,7 +2277,7 @@ class BoschBuderusDataUpdateCoordinator(
                 PROGRAM_LIST, operation, require_snapshot=False, steps=2
             )
         finally:
-            self._rrc_programs_changed()
+            sent.done()
         return created[0]
 
     async def async_rename_rrc_program(
@@ -2312,25 +2312,57 @@ class BoschBuderusDataUpdateCoordinator(
                 and identifier not in listed
             )
 
+        sent = self._rrc_program_command()
         try:
             await self.async_run_rrc_operation(
                 PROGRAM_LIST,
                 lambda: service.delete(
-                    self.gateway.gateway_id,
-                    identifier,
-                    on_sent=lambda: self.note_rrc_write_sent(PROGRAM_LIST),
+                    self.gateway.gateway_id, identifier, on_sent=sent.note
                 ),
                 require_snapshot=False,
                 late_check=gone,
             )
         finally:
-            self._rrc_programs_changed()
+            sent.done()
+
+    def _rrc_program_command(self) -> _ProgramCommand:
+        """P07.6: the record of one program command (create, copy, delete):
+        whether its request went out, and the search that follows it."""
+        return _ProgramCommand(self)
 
     def _rrc_programs_changed(self) -> None:
         """A program may have been created or deleted: search again, so that
         a new week and name are read (``catalog_paths`` names them only to a
-        search)."""
-        self.request_rescan()
+        search). A search running now may have read the list before the
+        change, and none starts during a pause: the search is then asked for
+        again once it is possible (``_request_program_search``), at most
+        once for any number of changes."""
+        self._program_search_wanted = True
+        self._request_program_search()
+
+    def _request_program_search(self) -> None:
+        """Plan the search a program change still waits for, once one can
+        run: not during a pause or while the cloud does not answer (asked
+        again with each cycle), and not while a discovery runs or one is due
+        now, which reads the programs too. A discovery due only later (after
+        a failed start or firmware discovery) does not hold it back."""
+        if not self._program_search_wanted or self.rescan_state() in (
+            "paused",
+            "unavailable",
+        ):
+            return
+        now = monotonic()
+        if (
+            self._rescan_due is not None
+            or self.rescan_result == "running"
+            or any(
+                due is not None and due <= now
+                for due in (self.firmware.due, self._reconcile_due)
+            )
+        ):
+            return
+        self._rescan_due = now
+        self.rescan_result = "planned"
 
     async def async_write_program_name(self, expected: Resource, text: str) -> None:
         """TP-05: write the name of a weekly program (P06.8: or of a
@@ -2940,6 +2972,9 @@ class BoschBuderusDataUpdateCoordinator(
                 self._main_cycle_failed = False
                 self._discovery_cycle_failed = False
                 self._cycle_idle = False
+                # P07.6: the search a program change asked for while another
+                # one ran or a pause held starts now, once.
+                self._request_program_search()
                 if (
                     self._reconcile_due is not None
                     and self.last_update_success
@@ -4371,6 +4406,8 @@ class BoschBuderusDataUpdateCoordinator(
         that shows what it has found after a time limit (discovery_partial).
         """
         previous = (self.resources, self.data)
+        # P07.6: this discovery reads every program that exists now.
+        self._program_search_wanted = False
         self._partial_started = monotonic() if progressive else None
         self._partial_shown = False
         try:
@@ -6226,6 +6263,28 @@ def _cycle_failure_category(results: list[BatchItemResult]) -> str:
     if not categories:
         return "unknown"
     return max(sorted(categories), key=categories.__getitem__)
+
+
+class _ProgramCommand:
+    """P07.6: one program command (create, copy or delete). Only a request
+    that went out may have changed the programs and asks for a search; a
+    command refused before sending (the limit, a changed list, a pending
+    write) asks for none."""
+
+    __slots__ = ("_coordinator", "sent")
+
+    def __init__(self, coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+        self._coordinator = coordinator
+        self.sent = False
+
+    def note(self) -> None:
+        """The ``on_sent`` of the command's requests."""
+        self.sent = True
+        self._coordinator.note_rrc_write_sent(PROGRAM_LIST)
+
+    def done(self) -> None:
+        if self.sent:
+            self._coordinator._rrc_programs_changed()
 
 
 def _rejection_token(err: WriteValidationError) -> str:
