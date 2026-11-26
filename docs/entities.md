@@ -1707,6 +1707,7 @@ Dashboards → Energy**):
 |---|---|---|
 | Electricity of the heat pump (**Individual devices**) | **Total – Electricity consumption**; for the split, **Heating – Electricity consumption** and **Hot water – Electricity consumption** | `total_increasing` |
 | Electric auxiliary heater alone | **… – Electric auxiliary heater consumption** | `total_increasing` |
+| Gas of a boiler on a K30/K40 gateway whose energy counters report a burner part | **… – Burner** (under gas consumption, kWh) | `total_increasing` |
 | Gas, where the appliance reports only current power | **Energy (estimated from current power)** (see above) | `total_increasing` |
 | Wallbox | **Total charged energy** (see [wallboxes](pointt-wallboxes.md)) | `total_increasing` |
 | Heat produced | **… – Heat produced** | `total` |
@@ -1733,6 +1734,18 @@ Notes:
 - Use your grid meter as the grid consumption of the dashboard. The
   heat pump's electricity is part of it; add it only as an individual device,
   not as a second grid source.
+- Gas boiler: add one gas source only. Where the energy counters report a
+  burner part, use **… – Burner**; the estimate from the current power exists
+  only where there is no such counter. The *Burner energy* period entities of
+  the recordings (yesterday, month, year) have no state class and do not
+  belong in the dashboard. The boiler's auxiliary electricity
+  (**… – Boiler auxiliary electricity**) is electricity, an individual device
+  at most. The cloud energy history of room controllers (`/energy/history`)
+  is not read on K30/K40 gateways: no plant I know of reports it there.
+- The energy counters of K30/K40 gateways come from the cloud in whole kWh,
+  and the cloud's hourly values can arrive one to two hours late. The
+  dashboard's last hours can therefore look low and catch up later, and a
+  day can differ from the appliance's display by about 1 kWh.
 
 ### Starts per day and CO2 with Home Assistant's own tools
 
@@ -1760,6 +1773,7 @@ Welche Entitäten sich für das Energie-Dashboard von Home Assistant eignen
 |---|---|---|
 | Strom der Wärmepumpe (**Einzelne Geräte**) | **Gesamt – Stromverbrauch**; getrennt nach Heizen und Warmwasser: **Heizung – Stromverbrauch** und **Warmwasser – Stromverbrauch** | `total_increasing` |
 | Elektrischer Zuheizer allein | **… – Stromverbrauch elektrischer Zuheizer** | `total_increasing` |
+| Gas eines Kessels an einem K30/K40-Gateway, dessen Energiezähler einen Brenneranteil melden | **… – Brenner** (unter Gasverbrauch, kWh) | `total_increasing` |
 | Gas, wenn das Gerät nur die aktuelle Leistung meldet | **Energie (geschätzt aus aktueller Leistung)** (siehe oben) | `total_increasing` |
 | Wallbox | **Insgesamt geladene Energie** (siehe [Wallboxen](pointt-wallboxes.md)) | `total_increasing` |
 | Erzeugte Wärme | **… – Erzeugte Wärme** | `total` |
@@ -1787,6 +1801,19 @@ Hinweise:
 - Verwende deinen Netzzähler als Netzbezug des Dashboards. Der Strom der
   Wärmepumpe ist darin enthalten; füge ihn nur als einzelnes Gerät hinzu,
   nicht als zweite Netzquelle.
+- Gaskessel: nur eine Gasquelle eintragen. Melden die Energiezähler einen
+  Brenneranteil, gehört **… – Brenner** ins Dashboard; die Schätzung aus der
+  aktuellen Leistung gibt es nur ohne einen solchen Zähler. Die
+  Zeitraum-Entitäten *Brennerenergie* der Aufzeichnungen (gestern, Monat,
+  Jahr) haben keine Statusklasse und gehören nicht ins Dashboard. Der
+  Kessel-Hilfsstrom ist Strom, höchstens ein einzelnes Gerät. Den
+  Energieverlauf der Raumregler (`/energy/history`) liest die Integration an
+  K30/K40-Gateways nicht: Keine mir bekannte Anlage meldet ihn dort.
+- Die Energiezähler von K30/K40-Gateways kommen aus der Cloud in ganzen kWh,
+  und die Stundenwerte der Cloud können ein bis zwei Stunden später
+  eintreffen. Die letzten Stunden im Dashboard können deshalb zu niedrig
+  wirken und holen später auf; ein Tag kann um etwa 1 kWh von der Anzeige am
+  Gerät abweichen.
 
 #### Starts pro Tag und CO2 mit den Bordmitteln von Home Assistant
 
