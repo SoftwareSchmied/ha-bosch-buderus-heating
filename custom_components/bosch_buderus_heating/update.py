@@ -3,7 +3,10 @@
 The entity shows the installed gateway firmware and an update the cloud
 offers, with a link to its release notes. It never installs: there is no
 install feature, and no request confirms an update or changes the gateway's
-automatic update setting. It is created with the first usable answer of the
+automatic update setting. Installing stays in the Bosch or Buderus app: an
+update interrupts the gateway and the heating system for a while, can change
+what the local access offers, and an install action in Home Assistant could
+be started by an automation. It is created with the first usable answer of the
 firmware update list (``firmware_updates``); a gateway the list refuses or
 does not name gets no entity. An entity that already exists is added at the
 start and shows the answer it kept from before the restart until the first

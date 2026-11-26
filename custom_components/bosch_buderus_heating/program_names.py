@@ -11,7 +11,8 @@ of the decoded name (``rrc_write.RrcStructWrite``). The name is read fresh
 and compared with the one shown before; a name changed in the app meanwhile
 sends nothing. The same name sends nothing. An empty name is not written
 (its meaning, a reset to the default name, is not proven). iCom
-gateways get no name control: names are not written there.
+gateways get no name control: names are not written there, as the HomeCom
+Easy and MyBuderus apps do not rename programs on an iCom gateway either.
 
 P06.8: the names of the heating and hot water circuits
 (``/heatingCircuits/hcN/name``, ``/dhwCircuits/dhwN/name``) follow the same
