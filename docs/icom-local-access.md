@@ -201,6 +201,12 @@ Beta: expected to work, not yet tested on a real gateway. Under
 - **Always local**: every change goes through the local access, also with a
   working cloud.
 
+While a cloud access does not answer, the controls stay usable for the first
+minutes and during cloud pauses; after that they show as unavailable until the
+cloud answers again, and a heating circuit climate takes no change while the
+cloud does not answer. A full takeover for a longer outage is not part of this
+version.
+
 A local change is read from the gateway right before, checked against what the
 gateway reports for it (writable, options, limits), sent once over the home
 network and only reported as done when a later reading shows the new value. A
