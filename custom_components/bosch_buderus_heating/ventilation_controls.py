@@ -58,6 +58,27 @@ FILTER_RUN_TIME_POLICY: Final = NumberWritePolicy(
     ui_unit_override="mo",
 )
 
+# P17.6 (B-24): a ventilation unit on an iCom gateway or on a ModBus bus is
+# read only, like the app shows it: its readings stay, but no mode
+# selection, no filter run time and no schedule editing is offered.
+VENTILATION_READ_ONLY: Final = "icom_ventilation_read_only"
+_VENTILATION_CONTROLS: Final = re.compile(
+    r"/ventilation/zone[^/]+/(?:operationMode|filter/maxRunTime)"
+)
+
+
+def read_only_ventilation(family: str | None, bus: str | None) -> bool:
+    """Whether the ventilation of this device family or bus is read only."""
+    return family == "icom" or bus == "MODBUS"
+
+
+def ventilation_lock(path: str, family: str | None, bus: str | None) -> str | None:
+    """The refusal token of a ventilation control that is read only here."""
+    if read_only_ventilation(family, bus) and _VENTILATION_CONTROLS.fullmatch(path):
+        return VENTILATION_READ_ONLY
+    return None
+
+
 # The select an earlier version created on the exhaust fan level. The unit
 # keeps the level read-only, so it is a sensor only and the select is removed.
 _RETIRED_FAN_SELECT: Final = re.compile(

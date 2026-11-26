@@ -680,6 +680,13 @@ unit allowed writing it. The ventilation readings `demand/*`, `sensors/exhaustTe
 `extractTemp`, `outdoorTemp`, `internalAirQuality` and `internalHumidity` are
 available as disabled diagnostic sensors. Expected, untested on a real plant.
 
+A ventilation unit on an iCom gateway, or on a system whose bus is ModBus
+(`/system/bus` = `MODBUS`), is read only: its readings and its program are
+shown, but there is no mode selection, no filter run time and no editing of
+the ventilation program, and a call of an action on such a setting is refused
+before anything is sent (diagnostics name the reason
+`icom_ventilation_read_only`). Ventilation on K30/K40 gateways is unchanged.
+
 ### Hybrid systems: strategy and energy prices
 
 On a hybrid system (a heat pump with a gas or oil boiler) that reports the
@@ -1635,6 +1642,14 @@ Schreiben erlaubte. Die Lüftungswerte `demand/*`, `sensors/exhaustTemp`,
 `extractTemp`, `outdoorTemp`, `internalAirQuality` und `internalHumidity`
 gibt es als deaktivierte Diagnose-Sensoren. Erwartet, an einer echten Anlage
 ungetestet.
+
+Eine Lüftungseinheit an einem iCom-Gateway oder an einer Anlage mit
+ModBus-Bus (`/system/bus` = `MODBUS`) ist nur lesbar: Messwerte und
+Programm werden angezeigt, aber es gibt keine Betriebsartauswahl, keine
+Filterlaufzeit und keine Bearbeitung des Lüftungsprogramms; ein Aktionsaufruf
+auf eine solche Einstellung wird abgewiesen, bevor etwas gesendet wird (die
+Diagnose nennt den Grund `icom_ventilation_read_only`). Lüftung an
+K30/K40-Gateways bleibt unverändert.
 
 ### Hybridanlagen: Strategie und Energiepreise
 
