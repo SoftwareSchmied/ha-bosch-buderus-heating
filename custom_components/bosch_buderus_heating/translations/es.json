@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Resultado",
-        "description": "Se guardó el acceso local. Lee a un ritmo prudente, aproximadamente cada dos minutos. Para mostrar sus valores en las entidades existentes, active los valores locales de esta instalación en la conexión. Se espera que funcione, pero aún no se ha probado con una pasarela real."
+        "description": "Se guardó el acceso local. Lee a un ritmo prudente, aproximadamente cada dos minutos. Las entidades existentes muestran ahora sus valores y los cambios pasan primero por él mientras esté listo; para mantener primero la nube, desactive los valores locales de esta instalación en la conexión. Se espera que funcione, pero aún no se ha probado con una pasarela real."
       },
       "rrc_special_days": {
         "title": "Días especiales",

@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Résultat",
-        "description": "L'accès local a été enregistré. Il lit à un rythme prudent, environ toutes les deux minutes. Pour afficher ses valeurs dans vos entités existantes, activez les valeurs locales de cette installation sous la connexion. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle."
+        "description": "L'accès local a été enregistré. Il lit à un rythme prudent, environ toutes les deux minutes. Vos entités existantes affichent maintenant ses valeurs, et les modifications passent d'abord par lui tant qu'il est prêt ; pour garder le cloud en premier, désactivez les valeurs locales de cette installation sous la connexion. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle."
       },
       "rrc_special_days": {
         "title": "Jours spéciaux",

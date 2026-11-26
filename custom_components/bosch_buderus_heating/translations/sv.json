@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Resultat",
-        "description": "Den lokala åtkomsten sparades. Den läser i lugn takt, ungefär var andra minut. Om du vill visa dess värden i dina befintliga entiteter slår du på lokala värden för anläggningen under anslutningen. Förväntas fungera, men har ännu inte testats på en riktig gateway."
+        "description": "Den lokala åtkomsten sparades. Den läser i lugn takt, ungefär var andra minut. Dina befintliga entiteter visar nu dess värden, och ändringar går först via den så länge den är redo; vill du behålla molnet först slår du av lokala värden för anläggningen under anslutningen. Förväntas fungera, men har ännu inte testats på en riktig gateway."
       },
       "rrc_special_days": {
         "title": "Specialdagar",

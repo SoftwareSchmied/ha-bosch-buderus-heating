@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Wynik",
-        "description": "Dostęp lokalny został zapisany. Odczytuje w spokojnym tempie, mniej więcej co dwie minuty. Aby pokazać jego wartości w istniejących encjach, włącz wartości lokalne tej instalacji w ustawieniach połączenia. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie."
+        "description": "Dostęp lokalny został zapisany. Odczytuje w spokojnym tempie, mniej więcej co dwie minuty. Istniejące encje pokazują teraz jego wartości, a zmiany idą najpierw przez niego, dopóki jest gotowy; aby chmura pozostała pierwsza, wyłącz wartości lokalne tej instalacji w ustawieniach połączenia. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie."
       },
       "rrc_special_days": {
         "title": "Dni specjalne",

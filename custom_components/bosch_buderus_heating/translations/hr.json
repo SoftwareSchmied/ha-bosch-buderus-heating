@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Rezultat",
-        "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Za prikaz njegovih vrijednosti u postojećim entitetima uključi lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
+        "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Postojeći entiteti sada prikazuju njegove vrijednosti, a promjene idu najprije preko njega dok je spreman; da oblak ostane prvi, isključi lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
       },
       "rrc_special_days": {
         "title": "Posebni dani",

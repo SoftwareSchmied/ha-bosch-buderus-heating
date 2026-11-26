@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Resultat",
-        "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Vil du vise værdierne i dine eksisterende entiteter, skal du slå lokale værdier til for anlægget under forbindelsen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
+        "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Dine eksisterende entiteter viser nu dens værdier, og ændringer går først via den, så længe den er klar; vil du beholde skyen først, skal du slå lokale værdier fra for anlægget under forbindelsen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
       },
       "rrc_special_days": {
         "title": "Særlige dage",

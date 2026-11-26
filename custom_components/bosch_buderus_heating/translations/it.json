@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Risultato",
-        "description": "L'accesso locale è stato salvato. Legge con calma, circa ogni due minuti. Per mostrare i suoi valori nelle entità esistenti, attiva i valori locali di questo impianto nella connessione. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale."
+        "description": "L'accesso locale è stato salvato. Legge con calma, circa ogni due minuti. Le entità esistenti mostrano ora i suoi valori e le modifiche passano prima da esso finché è pronto; per mantenere prima il cloud, disattiva i valori locali di questo impianto nella connessione. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale."
       },
       "rrc_special_days": {
         "title": "Giorni speciali",

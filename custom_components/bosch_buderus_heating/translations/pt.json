@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Resultado",
-        "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. Para mostrar os seus valores nas entidades existentes, ative os valores locais desta instalação na ligação. Espera-se que funcione, mas ainda não foi testado com um gateway real."
+        "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As entidades existentes mostram agora os seus valores e as alterações passam primeiro por ele enquanto estiver pronto; para manter a nuvem primeiro, desative os valores locais desta instalação na ligação. Espera-se que funcione, mas ainda não foi testado com um gateway real."
       },
       "rrc_special_days": {
         "title": "Dias especiais",
