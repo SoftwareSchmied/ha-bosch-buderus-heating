@@ -149,9 +149,16 @@ async def settled(hass, entry, owner, cloud, *, quiet=1.0):
 
 
 async def baseline(hass, name):
-    """The entities of a fast cloud: no partial result is ever shown."""
+    """The entities of a fast cloud: no partial result is ever shown.
+
+    The time limit is lifted here: on a busy test machine even a fast
+    discovery can take longer than the short limit of these tests.
+    """
     cloud, gateway = plant(name, delay=0)
-    with cloud_patches(cloud, RealClock(), gateway):
+    with (
+        patch.object(discovery_partial, "PARTIAL_AFTER", 3600.0),
+        cloud_patches(cloud, RealClock(), gateway),
+    ):
         async with running(hass, Backend(), configure=only_first) as (
             entry,
             _,
