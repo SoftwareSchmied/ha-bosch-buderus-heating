@@ -78,7 +78,7 @@ _MADE: list = []
 
 
 @pytest.fixture(autouse=True)
-async def shut_down(hass, ready):
+async def shut_down(socket_enabled, hass, ready):
     """Each coordinator ends with its test (also a local reading it started),
     before the local access and the gateway do."""
     yield
