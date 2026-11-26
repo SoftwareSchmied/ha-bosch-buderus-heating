@@ -1433,7 +1433,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": "mdi:water-boiler",
-     "original_name": "DHW 1: Operating mode",
+     "original_name": "Hot water 1 \u2013 Operating mode",
      "translation_key": "hot_water_operation_mode",
      "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode:control",
      "unit": null
@@ -4820,7 +4820,7 @@
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:home-export-outline",
-     "original_name": "System: Away mode",
+     "original_name": "System \u2013 Away mode",
      "translation_key": "away_mode",
      "unique_id": "gateway-one:system:awayMode:enabled:control",
      "unit": null
@@ -5780,7 +5780,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:timer-outline",
-     "original_name": "DHW 1: Extra hot water duration",
+     "original_name": "Hot water 1 \u2013 Extra hot water duration",
      "translation_key": "extra_hot_water_duration",
      "unique_id": "gateway-one:dhwCircuits:dhw1:chargeDuration:control",
      "unit": "min"
@@ -5797,7 +5797,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Extra hot water target",
+     "original_name": "Hot water 1 \u2013 Extra hot water target",
      "translation_key": "extra_hot_water_setpoint",
      "unique_id": "gateway-one:dhwCircuits:dhw1:singleChargeSetpoint:control",
      "unit": "\u00b0C"
@@ -5814,7 +5814,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Start threshold Eco+",
+     "original_name": "Hot water 1 \u2013 Start threshold Eco+",
      "translation_key": "hot_water_eco_plus",
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:eco:control",
      "unit": "\u00b0C"
@@ -5831,7 +5831,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Start threshold Comfort",
+     "original_name": "Hot water 1 \u2013 Start threshold Comfort",
      "translation_key": "hot_water_comfort",
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:high:control",
      "unit": "\u00b0C"
@@ -5848,7 +5848,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "DHW 1: Start threshold Eco",
+     "original_name": "Hot water 1 \u2013 Start threshold Eco",
      "translation_key": "hot_water_eco",
      "unique_id": "gateway-one:dhwCircuits:dhw1:temperatureLevels:low:control",
      "unit": "\u00b0C"
@@ -5865,7 +5865,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "HC 1: Boost duration",
+     "original_name": "Heating circuit 1 \u2013 Boost duration",
      "translation_key": "heating_circuit_boost_duration",
      "unique_id": "gateway-one:heatingCircuits:hc1:boostDuration:control",
      "unit": "h"
@@ -5882,7 +5882,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Manual setpoint",
+     "original_name": "Heating circuit 1 \u2013 Manual setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:heatingCircuits:hc1:manualRoomSetpoint:control",
      "unit": "\u00b0C"
@@ -5899,7 +5899,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Flow temperature limit",
+     "original_name": "Heating circuit 1 \u2013 Flow temperature limit",
      "translation_key": "maximum_supply_temperature",
      "unique_id": "gateway-one:heatingCircuits:hc1:maxFlowTemp:control",
      "unit": "\u00b0C"
@@ -5916,7 +5916,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Heating temperature",
+     "original_name": "Heating circuit 1 \u2013 Heating temperature",
      "translation_key": "heating_temperature",
      "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:comfort2:control",
      "unit": "\u00b0C"
@@ -5933,7 +5933,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": "mdi:thermometer",
-     "original_name": "HC 1: Setback temperature",
+     "original_name": "Heating circuit 1 \u2013 Setback temperature",
      "translation_key": "reduced_temperature",
      "unique_id": "gateway-one:heatingCircuits:hc1:temperatureLevels:eco:control",
      "unit": "\u00b0C"
@@ -5953,7 +5953,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "DHW 1: Operating mode",
+     "original_name": "Hot water 1 \u2013 Operating mode",
      "translation_key": "hot_water_operation_mode",
      "unique_id": "gateway-one:dhwCircuits:dhw1:operationMode:control",
      "unit": null
@@ -5971,7 +5971,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Heat pump: Auxiliary heater",
+     "original_name": "Heat pump \u2013 Auxiliary heater",
      "translation_key": "auxiliary_heater_operation_mode",
      "unique_id": "gateway-one:heatSources:additionalHeater:operationMode:control",
      "unit": null
@@ -5989,7 +5989,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "HC 1: Operating mode",
+     "original_name": "Heating circuit 1 \u2013 Operating mode",
      "translation_key": "heating_circuit_operation_mode",
      "unique_id": "gateway-one:heatingCircuits:hc1:operationMode:control",
      "unit": null
@@ -6007,7 +6007,7 @@
      "domain": "select",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "System: Season switching",
+     "original_name": "System \u2013 Season switching",
      "translation_key": "season_switching",
      "unique_id": "gateway-one:system:seasonOptimizer:mode:control",
      "unit": null
@@ -6025,7 +6025,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "System: Silent mode",
+     "original_name": "System \u2013 Silent mode",
      "translation_key": "silent_mode",
      "unique_id": "gateway-one:system:silentMode:enabled:control",
      "unit": null
@@ -8303,7 +8303,7 @@
      "domain": "switch",
      "entity_category": null,
      "original_icon": "mdi:water-boiler",
-     "original_name": "DHW 1: Extra hot water",
+     "original_name": "Hot water 1 \u2013 Extra hot water",
      "translation_key": "extra_hot_water",
      "unique_id": "gateway-one:dhwCircuits:dhw1:charge:control",
      "unit": null
@@ -8315,7 +8315,7 @@
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:water-boiler",
-     "original_name": "DHW 1: Reduce on alarm",
+     "original_name": "Hot water 1 \u2013 Reduce on alarm",
      "translation_key": "reduce_temperature_on_alarm",
      "unique_id": "gateway-one:dhwCircuits:dhw1:reduceTempOnAlarm:control",
      "unit": null
@@ -8327,7 +8327,7 @@
      "domain": "switch",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "HC 1: Boost",
+     "original_name": "Heating circuit 1 \u2013 Boost",
      "translation_key": "heating_circuit_boost",
      "unique_id": "gateway-one:heatingCircuits:hc1:boostMode:control",
      "unit": null
@@ -8339,7 +8339,7 @@
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:home-export-outline",
-     "original_name": "System: Away mode",
+     "original_name": "System \u2013 Away mode",
      "translation_key": "away_mode",
      "unique_id": "gateway-one:system:awayMode:enabled:control",
      "unit": null

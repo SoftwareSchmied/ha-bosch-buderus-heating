@@ -41,7 +41,7 @@ from .charge_duration import scale_is_unclear
 from .circuit_control_writes import async_set_guarded, offered_on
 from .circuit_controls import display_minimum, offered
 from .control import HeldCapabilities, track_control_entities
-from .control_presentation import control_category, control_icon, control_name
+from .control_presentation import control_category, control_icon, control_names
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -52,6 +52,7 @@ from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
 from .hc_controls_extra import icon as extra_icon
 from .held_readings import controls_usable, held_snapshot
 from .icom_profile import is_icom_gateway
+from .kept_object_id import KeptObjectId
 from .number_temperature import TemperatureNumber, temperature_device_class
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
@@ -245,6 +246,7 @@ def _policy_unit(policy: NumberWritePolicy, unit: str | None) -> str | None:
 
 
 class BoschBuderusNumber(
+    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     TemperatureNumber,
@@ -283,7 +285,7 @@ class BoschBuderusNumber(
                 description.resource_path, language=coordinator.hass.config.language
             )
         )
-        self._attr_name = control_name(
+        self._attr_name, self._kept_object_id = control_names(
             coordinator, description.resource_path, display_name, contract=contract
         )
         self._attr_unique_id = (

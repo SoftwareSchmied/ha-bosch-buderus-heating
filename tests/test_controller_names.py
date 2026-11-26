@@ -106,13 +106,14 @@ NAMES = {
         "Primäre Heizungspumpe (PC0)",
         "Primary heating pump (PC0)",
     ),
+    # P16e: in the group of heating circuit 1 ("Heating circuit 1 - ...").
     "/signals/SRC.CUHP.CH.HC1PumpRelay": (
-        "Heizkreispumpe HK1 (PC1)",
-        "Heating circuit pump HC1 (PC1)",
+        "Heizkreispumpe (PC1)",
+        "Heating circuit pump (PC1)",
     ),
     "/signals/SRC.HC1.FlowCtrl.PumpVolumeFlow": (
-        "Volumenstrom HK1 (PC1)",
-        "Flow rate HC1 (PC1)",
+        "Volumenstrom (PC1)",
+        "Flow rate (PC1)",
     ),
     HP1 + "Timer.CompressorRestart": (
         "Verzögerung Kompressorstart",
@@ -168,10 +169,8 @@ SECOND_SOURCES = {
     "/signals/SRC.IntFlowTemp": "Primary supply temperature (TC1, signal)",
     HP1 + "ReturnTemp": "Return to the heat pump (TC0, signal)",
     "/signals/SRC.SystemPumpVolumeFlow": "Primary flow rate (PC0, signal)",
-    "/signals/SC.HC1.FlowTempSetp": "Supply setpoint HC1 (signal)",
-    "/signals/SRC.HC1.FlowCtrl.ReqFlowTemp": (
-        "Requested supply temperature HC1 (signal)"
-    ),
+    "/signals/SC.HC1.FlowTempSetp": "Supply setpoint (signal)",
+    "/signals/SRC.HC1.FlowCtrl.ReqFlowTemp": "Requested supply temperature (signal)",
     "/signals/SRC.RelayStatus.3WayValve": "Hot water 3-way valve relay (signal)",
     "/signals/SRC.RelayStatus.CHPump": "Primary heating pump relay (signal)",
     "/signals/SRC.IntDHW.CylTemp": "Cylinder temperature (TW1, signal)",

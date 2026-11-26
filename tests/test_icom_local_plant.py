@@ -47,7 +47,7 @@ from tests.test_icom_source import (
     fast,
     gateway,
 )
-from tests.test_x40_golden import NAMED_EXCEPTIONS
+from tests.test_x40_golden import NAMED_EXCEPTIONS, P16E_CONTROL_NAME
 
 __all__ = ("fast", "gateway")
 pytestmark = pytest.mark.usefixtures(
@@ -201,7 +201,11 @@ async def test_the_system_gets_the_cloud_entities_without_a_cloud(
         item = cloud[key]
         assert entity.domain == item["platform"]
         assert entity.translation_key == item["translation_key"]
-        assert entity.original_name == item["original_name"]
+        if entity.original_name != item["original_name"]:
+            # P16e: a control is named like every other entity of its group.
+            assert re.fullmatch(P16E_CONTROL_NAME.pattern, item["unique_id"])
+            assert P16E_CONTROL_NAME.before(item["original_name"])
+            assert P16E_CONTROL_NAME.after(entity.original_name)
         assert (entity.disabled_by.value if entity.disabled_by else None) == item[
             "disabled_by"
         ]

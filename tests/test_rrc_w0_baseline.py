@@ -60,6 +60,11 @@ The CT200 and TC100.2 trees also probe the energy settings of the
 controller at the end of the setup discovery (P14, one bulk request more
 with ``/energy`` and its eleven settings); their trees answer none of them,
 so entities and the cycle stay the same and the K40 heat pump is unchanged.
+P16e renames the controls of the CT200 tree and the K40 heat pump on purpose:
+like every other entity of their group ("Hot water 1 - Operating mode",
+"System - Away mode" instead of "DHW 1: Operating mode", "System: Away
+mode"); only these names changed in the file (the entity ID of a new entity
+stays, see test_p16e_names.py).
 """
 
 from __future__ import annotations

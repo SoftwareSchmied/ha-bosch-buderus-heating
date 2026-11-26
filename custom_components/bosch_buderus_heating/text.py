@@ -26,11 +26,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import BoschBuderusConfigEntry
 from .const import DOMAIN
 from .control import HeldCapabilities, cloud_down_error, track_control_entities
-from .control_presentation import control_name
+from .control_presentation import control_names
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable, held_snapshot
 from .icom_profile import is_icom_gateway
+from .kept_object_id import KeptObjectId
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import (
     AuthenticationError,
@@ -128,6 +129,7 @@ def descriptions(
 
 
 class ProgramNameText(
+    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     TextEntity,
@@ -148,7 +150,7 @@ class ProgramNameText(
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
         )
-        self._attr_name = control_name(
+        self._attr_name, self._kept_object_id = control_names(
             coordinator,
             path,
             resource_name(path, language=coordinator.hass.config.language),

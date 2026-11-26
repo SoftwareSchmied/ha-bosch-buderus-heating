@@ -27,6 +27,7 @@ from .const import DOMAIN
 from .control import HeldCapabilities
 from .device import device_info_for_resource, grouped_entity_name
 from .i18n import localize
+from .kept_object_id import KeptObjectId
 from .local_only import (
     CONCENTRATION,
     ENUM_KINDS,
@@ -106,6 +107,7 @@ def local_only_unique_id(gateway_id: str, path: str) -> str:
 
 
 class BoschBuderusLocalOnlySensor(
+    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity["BoschBuderusDataUpdateCoordinator"],
     SensorEntity,
@@ -135,8 +137,15 @@ class BoschBuderusLocalOnlySensor(
         self._options_seen: tuple[str, ...] = definition.options
         language = coordinator.hass.config.language
         self._attr_name = grouped_entity_name(
-            coordinator, path, entity_name(definition, path, language)
+            coordinator,
+            definition.group_path or path,
+            entity_name(definition, path, language),
         )
+        if definition.earlier_names is not None:
+            # P16e: a new entity keeps the entity ID of the name before.
+            self._kept_object_id = grouped_entity_name(
+                coordinator, path, localize(language, *definition.earlier_names)
+            )
         self._attr_unique_id = local_only_unique_id(
             coordinator.gateway.gateway_id, path
         )

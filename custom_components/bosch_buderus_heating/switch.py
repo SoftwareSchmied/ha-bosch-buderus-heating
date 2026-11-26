@@ -33,7 +33,7 @@ from .bacon.purifier_entities import (
 )
 from .bacon.rac_entities import track_features as track_rac_features
 from .control import async_set_control, track_control_entities
-from .control_presentation import control_category, control_icon, control_name
+from .control_presentation import control_category, control_icon, control_names
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -43,6 +43,7 @@ from .device import device_info_for_resource
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .hc_controls_extra import switch_key
 from .held_readings import controls_usable, held_snapshot
+from .kept_object_id import KeptObjectId
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
@@ -272,6 +273,7 @@ def _contract_switch(
 
 
 class BoschBuderusSwitch(
+    KeptObjectId,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SwitchEntity,
 ):
@@ -296,7 +298,7 @@ class BoschBuderusSwitch(
         ) or resource_name(
             description.resource_path, language=coordinator.hass.config.language
         )
-        self._attr_name = control_name(
+        self._attr_name, self._kept_object_id = control_names(
             coordinator, description.resource_path, display_name, contract=contract
         )
         self._attr_unique_id = (

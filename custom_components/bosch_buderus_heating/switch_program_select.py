@@ -21,9 +21,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .control import HeldCapabilities, async_set_control
-from .control_presentation import control_name
+from .control_presentation import control_names
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
+from .kept_object_id import KeptObjectId
 from .pointt import Resource
 from .resource_catalog import resource_name
 from .switch_program_selection import (
@@ -83,6 +84,7 @@ def _option(program: str) -> str:
 
 
 class SwitchProgramSelect(
+    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SelectEntity,
@@ -105,7 +107,7 @@ class SwitchProgramSelect(
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
         )
-        self._attr_name = control_name(
+        self._attr_name, self._kept_object_id = control_names(
             coordinator,
             path,
             resource_name(path, language=coordinator.hass.config.language),

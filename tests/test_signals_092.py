@@ -90,8 +90,8 @@ NAMED = (
     ),
     (
         "SRC.HC1.FlowCtrl.PumpRequest",
-        "Heating circuit 1 pump request (PC1)",
-        f"Heizkreis 1 {DASH} Pumpenanforderung (PC1)",
+        "Pump request (PC1)",
+        "Pumpenanforderung (PC1)",
     ),
     (
         "SRC.RelativeTime",
@@ -210,8 +210,8 @@ NAMED = (
     ("SRC.CUHP.HP1.CompressorSetpoint", "Compressor setpoint", "Kompressor-Sollwert"),
     (
         "SRC.CUHP.CH.HC1PumpSpeed",
-        "Heating circuit pump speed HC1 (PC1)",
-        "Drehzahl Heizkreispumpe HK1 (PC1)",
+        "Heating circuit pump speed (PC1)",
+        "Drehzahl Heizkreispumpe (PC1)",
     ),
     (
         "SRC.CUHP.CH.HeatingSystemVolumetricFlow",
