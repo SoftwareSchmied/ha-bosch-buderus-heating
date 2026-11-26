@@ -15,13 +15,15 @@ the simulated gateway (real HTTP and encryption); the cloud does not answer.
 import asyncio
 import copy
 from contextlib import ExitStack
+from datetime import UTC, timedelta
 from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
-from custom_components.bosch_buderus_heating import icom_source
+from custom_components.bosch_buderus_heating import icom_client, icom_source
 from custom_components.bosch_buderus_heating.const import PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
 from custom_components.bosch_buderus_heating.counter_selection import (
@@ -53,6 +55,7 @@ from custom_components.bosch_buderus_heating.variable_tariff import (
     TariffOptimisationActive,
 )
 from custom_components.bosch_buderus_heating.writes import assess_control
+from tests.ha_test_helpers import async_fire_time_changed
 from tests.helpers.write_contract import ContractGateway, contract_coordinator
 from tests.test_cloud_polling_plan import Clock, _patched
 from tests.test_icom_local_write import local_values, ready, set_local_values
@@ -271,22 +274,32 @@ async def test_failed_readings_end_a_pass_and_count_for_the_access(
     await coordinator.async_refresh()
     await until(hass, lambda: coordinator._local_controls_task is None)
     assert coordinator.controls_local()
-    paths = set(coordinator._local_control_paths())
     access = source(ready)
     assert access.pause_reason is None
-    # The access's own readings are not due now; the gateway stops
+    # Only the requests the controls' pass sends count here, not a reading
+    # the access may have on its way.
+    sent: list[str] = []
+    request = icom_client.IcomClient.get
+
+    async def counted(self, path):
+        task = asyncio.current_task()
+        if task is not None and task.get_name() == "home_comfort_local_controls":
+            sent.append(path)
+        return await request(self, path)
+
+    monkeypatch.setattr(icom_client.IcomClient, "get", counted)
+    # The access's own readings are not due for an hour; the gateway stops
     # answering, and the next pass of the controls is due.
-    monkeypatch.setattr(icom_source.IcomSource, "period", lambda self, request: 3600)
-    await asyncio.sleep(0.3)
+    later = icom_source.monotonic() + 3600
+    for record in access._records.values():
+        record.due = later
     gateway.hang = True
-    start = len(gateway.requests)
     coordinator._local_controls_read_at = None
     coordinator.async_update_listeners()
     await until(hass, lambda: coordinator._local_controls_task is None)
-    asked = [item for item in gateway.requests[start:] if item in paths]
     # The access counts the failed readings like its own: two without an
     # answer pause it, and the pass ends before another request.
-    assert len(asked) <= 2
+    assert 1 <= len(sent) <= 2
     assert access.write_stats.as_dict()["control_reads"]["stopped"] >= 1
     await until(
         hass,
@@ -303,14 +316,9 @@ async def test_failed_readings_end_a_pass_and_count_for_the_access(
 # ---------------------- M2: kept for local readings while the cloud signs in
 
 
-async def test_a_view_kept_while_the_cloud_signs_in_keeps_its_controls(
-    hass, gateway, ready, monkeypatch
-):
-    monkeypatch.setattr(coordinator_module, "LOCAL_CONTROL_READ_INTERVAL", 0.3)
-    monkeypatch.setattr(coordinator_module, "LOCAL_CONTROL_READ_VALIDITY", 3.0)
-    monkeypatch.setattr(coordinator_module, "ICOM_READ_BACK_DELAYS", (0.01,) * 4)
-    await local_values_off(hass, ready)
-    await counter_source_store(hass).async_initialize()
+def kept_view(hass, ready, gateway, now) -> ManagedPointTCoordinator:
+    """The real coordinator of the plant, its cloud source not current (the
+    cloud needs a new sign-in); not stopped yet."""
     host = SimpleNamespace(
         connection=SimpleNamespace(
             hass=hass,
@@ -330,42 +338,141 @@ async def test_a_view_kept_while_the_cloud_signs_in_keeps_its_controls(
     client.get_resources_bulk.side_effect = ServiceUnavailable(503)
     client.get_resource.side_effect = ServiceUnavailable(503)
     view = ManagedPointTCoordinator(host, client, Gateway("000123", device_type="icom"))
+    view.client_mock = client
     readings = readings_of(gateway)
     view.resources = {item.path: item for item in readings}
-    view.data = {
-        item.path: ResourceSnapshot(item, True, coordinator_module.datetime.now())
-        for item in readings
-    }
+    view.data = {item.path: ResourceSnapshot(item, True, now) for item in readings}
     view.room_controller_checked = True
     view.update_interval = None
+    return view
+
+
+def passes(ready) -> int:
+    return source(ready).write_stats.as_dict()["control_reads"]["passes"]
+
+
+async def test_a_view_kept_while_the_cloud_signs_in_keeps_its_controls(
+    hass, gateway, ready, monkeypatch
+):
+    monkeypatch.setattr(coordinator_module, "ICOM_READ_BACK_DELAYS", (0.01,) * 4)
+    await local_values_off(hass, ready)
+    await counter_source_store(hass).async_initialize()
+    clock = Clock()
+    with ExitStack() as stack:
+        for item in _patched(clock):
+            stack.enter_context(item)
+        view = kept_view(hass, ready, gateway, clock.utc())
+        fired = [dt_util.utcnow()]
+
+        async def later(seconds: float) -> None:
+            """Time passes (the view's clock and the timers); a pass the
+            view's own timer starts then is waited for."""
+            clock.now += seconds
+            fired[0] += timedelta(seconds=seconds)
+            async_fire_time_changed(hass, fired[0])
+            await until(hass, lambda: view._local_controls_task is None)
+
+        try:
+            # The cloud needs a new sign-in: the source stops, its view is kept.
+            await view.async_stop_source(retain=True)
+            assert view.local_retained and view.cloud_unavailable()
+            number = level_number(view, hass)
+            await until(
+                hass,
+                lambda: (
+                    view._local_controls_task is None
+                    and view.local_control_snapshot(LEVEL) is not None
+                ),
+            )
+            samples = [number.available]
+            counted = [passes(ready)]
+            # Over twenty minutes, without a single cycle of its own: each
+            # wait ends with a pass the view's timer started.
+            for _ in range(10):
+                await later(130)
+                samples.append(number.available)
+                counted.append(passes(ready))
+            assert samples.count(False) == 0
+            assert counted == list(range(counted[0], counted[0] + 11))
+            # A change goes through the local access, never the cloud.
+            start = len(gateway.writes)
+            await number.async_set_native_value(58.0)
+            assert gateway.writes[start:] == [("POST", LEVEL, 58.0)]
+            view.client_mock.put_resource_value.assert_not_called()
+            # The view ends: no local reading of its controls any more,
+            # whatever asks it later.
+            await view.async_release_retention()
+            ended = passes(ready)
+            await later(600)
+            view.async_update_listeners()
+            await later(600)
+            assert passes(ready) == ended
+            assert view._local_controls_timer is None
+        finally:
+            await view.async_release_retention()
+            await view.async_shutdown()
+
+
+# ------------- Review 7: a stop during a pass leaves one pass, none after it
+
+
+async def test_a_stop_during_a_pass_leaves_one_pass_and_none_after_the_end(
+    hass, gateway, ready, monkeypatch
+):
+    await local_values_off(hass, ready)
+    await counter_source_store(hass).async_initialize()
+    view = kept_view(hass, ready, gateway, coordinator_module.datetime.now(UTC))
+    entered: list[asyncio.Task] = []
+    hold = asyncio.Event()
+    hold.set()
+    original = IcomWriteClient.read_control
+
+    async def gated(self, gateway_id, path):
+        entered.append(asyncio.current_task())
+        if len(entered) == 3:
+            hold.clear()  # the third reading of the first pass waits
+        await hold.wait()
+        return await original(self, gateway_id, path)
+
+    monkeypatch.setattr(IcomWriteClient, "read_control", gated)
+
+    def running() -> list[asyncio.Task]:
+        return [
+            task
+            for task in asyncio.all_tasks()
+            if task.get_name() == "home_comfort_local_controls" and not task.done()
+        ]
+
     try:
-        # The cloud needs a new sign-in: the source stops, its view is kept.
+        # The cloud is known to be down (its source stopped answering); the
+        # end of a cycle starts a pass of the controls, which waits on its
+        # third reading.
+        assert view.cloud_unavailable()
+        view._async_refresh_finished()
+        await until(hass, lambda: len(entered) == 3)
+        first = entered[-1]
+        # Now the cloud needs a new sign-in: the real stop keeps the view.
         await view.async_stop_source(retain=True)
-        assert view.local_retained and view.cloud_unavailable()
-        number = level_number(view, hass)
-        await until(hass, view.controls_local)
-        samples = []
-        for _ in range(160):  # eight seconds, more than two validities
-            samples.append(number.available)
-            await asyncio.sleep(0.05)
-        assert samples.count(False) == 0
-        assert source(ready).write_stats.as_dict()["control_reads"]["passes"] >= 4
-        # A change goes through the local access, never the cloud.
-        start = len(gateway.writes)
-        await number.async_set_native_value(58.0)
-        assert gateway.writes[start:] == [("POST", LEVEL, 58.0)]
-        client.put_resource_value.assert_not_called()
-        # The view ends: no local reading of its controls any more.
-        await view.async_release_retention()
-        passes = source(ready).write_stats.as_dict()["control_reads"]["passes"]
-        # Whatever asks it later, also once a pass would be due, the view
-        # reads nothing any more.
-        await asyncio.sleep(0.5)
+        await until(hass, lambda: first.done() and len(entered) >= 4)
+        second = entered[-1]
+        assert second is not first and view._local_controls_task is second
+        # Whatever asks the view now, never a second pass at the same time.
         view.async_update_listeners()
-        await asyncio.sleep(0.8)
-        assert source(ready).write_stats.as_dict()["control_reads"]["passes"] == passes
-        assert view._local_controls_timer is None
+        await view.async_stop_source(retain=True)
+        await until(hass, lambda: len(entered) >= 5)
+        for _ in range(5):
+            view.async_update_listeners()
+            await asyncio.sleep(0)
+            assert len(running()) <= 1
+        # The view ends: the pass ends with it, and nothing is read later.
+        await view.async_release_retention()
+        count = len(entered)
+        hold.set()
+        await until(hass, lambda: not running())
+        await asyncio.sleep(0.2)
+        assert len(entered) == count
     finally:
+        hold.set()
         await view.async_release_retention()
         await view.async_shutdown()
 
