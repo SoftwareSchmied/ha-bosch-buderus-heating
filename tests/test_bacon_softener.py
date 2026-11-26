@@ -215,26 +215,41 @@ def test_unknown_phase_is_unknown_and_counted():
     assert sensor.options == ["normal"] and sensor.device_class == "enum"
 
 
-def test_low_salt_needs_both_valid_values_and_compares_whole_percent():
+def test_low_salt_compares_whole_percent_and_assumes_20_without_a_threshold():
     account, _entity, data = configured()
     device = account.devices["serial-A"]
     sample(account, data, saltLevel=20.9)
     assert softener.low_salt(device) is True
     sample(account, data, saltLevel=21)
     assert softener.low_salt(device) is False
-    report(account, data, lowSaltAlarmLevel="20")
-    assert softener.low_salt(device) is None
+    # A reported threshold wins.
+    report(account, data, lowSaltAlarmLevel=30)
+    assert softener.low_salt(device) is True
+    # An invalid or missing threshold: 20 % is assumed.
+    report(account, data, lowSaltAlarmLevel="30")
+    assert softener.reading(device, "salt_alarm_level") is None
+    assert softener.low_salt(device) is False
+    sample(account, data, saltLevel=20)
+    assert softener.low_salt(device) is True
     report(account, data, lowSaltAlarmLevel=None)
-    assert softener.low_salt(device) is None
-    # Without a declared threshold there is no substitute value.
+    assert softener.low_salt(device) is True
+    sample(account, data, saltLevel=21)
+    assert softener.low_salt(device) is False
+    # Without a declared threshold as well.
     del data["metadata"]["shadows"]["state"]["lowSaltAlarmLevel"]
     report(account, data, lowSaltAlarmLevel=30)
     emit(account, "topics/meta", data["metadata"])
     assert softener.reading(device, "salt_alarm_level") is None
-    assert softener.low_salt(device) is None
+    assert softener.low_salt(device) is False
+    sample(account, data, saltLevel=19.9)
+    assert softener.low_salt(device) is True
     sensor = BaconSoftenerBinarySensor(account, "serial-A", "low_salt")
-    assert sensor.available and sensor.is_on is None
+    assert sensor.available and sensor.is_on is True
     assert sensor.device_class == "problem"
+    # Without a valid salt level there is no result.
+    sample(account, data, saltLevel=101)
+    assert softener.low_salt(device) is None
+    assert sensor.is_on is None
 
 
 @pytest.mark.parametrize("value", [1, "true", None])
