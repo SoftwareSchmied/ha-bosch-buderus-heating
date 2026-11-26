@@ -351,3 +351,30 @@ async def test_the_hot_water_program_is_shown_only(hass: HomeAssistant) -> None:
     # Only a name the gateway can report; no other path is a CAN program.
     assert program_kind("/dhwCircuits/dhw1/dhwTimePrograms/../A") is None
     assert program_kind("/dhwCircuits/dhw1/switchPrograms/A").key == "dhw"
+
+
+@pytest.mark.parametrize("bus", ["CAN", "EMS2_0"])
+async def test_the_appliance_type_is_the_kind_of_a_can_system(
+    hass: HomeAssistant, bus: str
+) -> None:
+    """P17.2 a: on a CAN bus only /system/appliance/type names the kind."""
+    from custom_components.bosch_buderus_heating.plant_inputs import (
+        existing_tracker,
+    )
+
+    async with Run(hass, *plant(bus)) as run:
+        tracker = existing_tracker(run.coordinator)
+        assert tracker is not None
+        inputs = tracker.last_inputs
+        assert inputs is not None
+        result = tracker.result
+        assert result is not None
+        if bus == "CAN":
+            # The reported heat source of hs1 (a boiler here) is not used.
+            assert inputs.heat_sources_type == "heatPump"
+            assert inputs.heat_source_types == ()
+            assert result.plant_kind == "heat_pump"
+        else:
+            assert inputs.heat_sources_type is None
+            assert inputs.heat_source_types == (("hs1", "GasBoiler"),)
+            assert result.plant_kind == "boiler"
