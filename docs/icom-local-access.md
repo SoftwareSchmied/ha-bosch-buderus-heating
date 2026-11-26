@@ -219,14 +219,21 @@ was sent, a connection lost after sending, a server error), it is never sent on
 the other way; only reading it back on the same way decides whether it was
 applied. A change never goes back and forth between the ways.
 
-**A longer cloud outage.** While the cloud does not answer and the local access
-is ready, the integration reads the heating and hot water circuits and every
-writable setting through the local access (at most every two minutes, one
-request at a time), so the controls stay usable: the heating circuit, hot
-water, numbers, selections and switches take changes through the local access,
-also for hours. If both ways are unavailable, the controls show as unavailable
-and a change is refused without a request, with the cloud's reason. When the
-cloud answers again, its readings decide again.
+**A longer cloud outage.** While the cloud does not answer, also while it waits
+for a new sign-in, and the local access is ready, the integration reads every
+writable setting and the other readings of the heating and hot water circuits
+through the local access, apart from those the access reads anyway; one request
+at a time, and two minutes of rest after each pass. Each reading counts as soon
+as it arrives and stays valid for longer than two passes, so a slow gateway
+with many readings leaves no gap. A failed reading counts for the pauses of the
+access, and two in a row end the pass. The controls thus stay usable: the
+heating circuit, hot water, numbers, selections and switches take changes
+through the local access, also for hours. A heating circuit change that the
+tariff optimisation locks is refused on the local way as well; if the gateway
+does not report the optimisation locally, its last cloud reading decides. If
+both ways are unavailable, the controls show as unavailable and a change is
+refused without a request, with the cloud's reason. When the cloud answers
+again, its readings decide again.
 
 A change through the local access is read from the gateway right before,
 checked against what the gateway reports for it (writable, options, limits),

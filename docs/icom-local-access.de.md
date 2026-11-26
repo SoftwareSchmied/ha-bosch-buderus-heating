@@ -236,15 +236,22 @@ wird sie nie über den anderen Weg gesendet; nur das Zurücklesen auf demselben
 Weg entscheidet, ob sie übernommen wurde. Eine Änderung wechselt nie hin und
 her zwischen den Wegen.
 
-**Längerer Cloud-Ausfall.** Solange die Cloud nicht antwortet und der lokale
-Zugang bereit ist, liest die Integration die Heiz- und Warmwasserkreise und
-jede beschreibbare Einstellung über den lokalen Zugang (höchstens alle zwei
-Minuten, eine Anfrage nach der anderen), damit die Bedienelemente nutzbar
-bleiben: Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter nehmen
-Änderungen über den lokalen Zugang an, auch über Stunden. Sind beide Wege nicht
-verfügbar, erscheinen die Bedienelemente als nicht verfügbar, und eine Änderung
-wird ohne Anfrage mit dem Grund der Cloud abgelehnt. Antwortet die Cloud
-wieder, entscheiden wieder ihre Werte.
+**Längerer Cloud-Ausfall.** Solange die Cloud nicht antwortet, auch während
+sie auf eine neue Anmeldung wartet, und der lokale Zugang bereit ist, liest die
+Integration jede beschreibbare Einstellung und die übrigen Werte der Heiz- und
+Warmwasserkreise über den lokalen Zugang, außer denen, die der Zugang ohnehin
+liest; eine Anfrage nach der anderen und zwei Minuten Ruhe nach jedem
+Durchlauf. Jede Lesung zählt, sobald sie da ist, und bleibt länger als zwei
+Durchläufe gültig, sodass ein langsames Gateway mit vielen Werten keine Lücke
+hinterlässt. Eine fehlgeschlagene Lesung zählt für die Pausen des Zugangs, zwei
+in Folge beenden den Durchlauf. So bleiben die Bedienelemente nutzbar:
+Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter nehmen Änderungen über
+den lokalen Zugang an, auch über Stunden. Eine Änderung am Heizkreis, die die
+Tarifoptimierung sperrt, wird auch auf dem lokalen Weg abgelehnt; meldet das
+Gateway die Optimierung lokal nicht, entscheidet ihre letzte Cloud-Lesung. Sind
+beide Wege nicht verfügbar, erscheinen die Bedienelemente als nicht verfügbar,
+und eine Änderung wird ohne Anfrage mit dem Grund der Cloud abgelehnt.
+Antwortet die Cloud wieder, entscheiden wieder ihre Werte.
 
 Eine Änderung über den lokalen Zugang wird direkt vorher vom Gateway gelesen,
 gegen das geprüft, was das Gateway dafür meldet (beschreibbar, Optionen,
