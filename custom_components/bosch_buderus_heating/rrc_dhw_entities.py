@@ -243,9 +243,9 @@ class RrcDhwSensor(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SensorE
         super().__init__(coordinator)
         self.entity_description = description
         self.resource_path = description.resource_path
-        # O51: the level also reads the controller's clock.
+        # O51: the level also reads the controller's clock (either spelling).
         self.extra_resource_paths: tuple[str, ...] = (
-            (rrc_dhw.CLOCK_PATH,) if description.role == "level" else ()
+            rrc_dhw.CLOCK_PATHS if description.role == "level" else ()
         )
         name = _label(coordinator, self.resource_path)
         match = rrc_dhw.PROGRAM_WEEK.fullmatch(self.resource_path)
@@ -276,7 +276,8 @@ class RrcDhwSensor(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SensorE
         if self.entity_description.role == "result":
             return rrc_dhw.result_token(resource)
         program = rrc_dhw.parse_program(resource)
-        clock = held_snapshot(self.coordinator, rrc_dhw.CLOCK_PATH)
+        path = rrc_dhw.clock_path(self.coordinator.data or {})
+        clock = None if path is None else held_snapshot(self.coordinator, path)
         if (
             program is None
             or clock is None

@@ -548,8 +548,25 @@ def test_controller_clock_moves_on_from_its_reading() -> None:
     assert (
         rrc_dhw.controller_now(reading, read_at, read_at + timedelta(hours=2)) is None
     )
+    # P21.7: the other spelling of the gateway clock is read the same way.
     other = item(id="/gateway/dateTime", type="stringValue", value=reading.value)
-    assert rrc_dhw.controller_now(other, read_at, read_at) is None
+    assert rrc_dhw.controller_now(other, read_at, read_at) == datetime.fromisoformat(
+        "2026-11-10T06:30:00+01:00"
+    )
+    foreign = item(id="/system/dateTime", type="stringValue", value=reading.value)
+    assert rrc_dhw.controller_now(foreign, read_at, read_at) is None
+
+
+def test_the_clock_path_of_either_spelling() -> None:
+    """P21.7: the same spellings as the clock deviation of the gateway."""
+    from custom_components.bosch_buderus_heating import gateway_clock
+
+    assert rrc_dhw.CLOCK_PATHS == gateway_clock.CLOCK_PATHS
+    assert rrc_dhw.clock_path(["/gateway/dateTime", "/x"]) == "/gateway/dateTime"
+    assert rrc_dhw.clock_path(["/gateway/dateTime", rrc_dhw.CLOCK_PATH]) == (
+        rrc_dhw.CLOCK_PATH
+    )
+    assert rrc_dhw.clock_path(["/system/dateTime"]) is None
 
 
 def test_result_is_a_short_code_never_free_text() -> None:
@@ -1080,6 +1097,60 @@ async def test_result_and_program_level_sensors(hass: HomeAssistant) -> None:
         await coordinator.async_refresh()
         await hass.async_block_till_done()
         assert hass.states.get(level).state == "unavailable"
+        assert not cloud.writes
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+def _tree_with_lowercase_clock() -> dict[str, Resource]:
+    """P21.7: the gateway reports its clock as ``/gateway/dateTime``."""
+    resources = tree()
+    lower = "/gateway/dateTime"
+    resources[lower] = replace(resources.pop(rrc_dhw.CLOCK_PATH), path=lower)
+    gateway = resources["/gateway"]
+    resources["/gateway"] = replace(
+        gateway,
+        references=tuple(
+            ResourceReference(lower)
+            if reference.path == rrc_dhw.CLOCK_PATH
+            else reference
+            for reference in gateway.references
+        ),
+    )
+    return resources
+
+
+async def test_program_level_with_the_clock_as_date_time(
+    hass: HomeAssistant,
+) -> None:
+    """P21.7: the level follows a clock reported as ``/gateway/dateTime``."""
+    cloud, clock_ = RrcCloud(_tree_with_lowercase_clock()), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(
+        hass, cloud, clock_, enable=DISABLED
+    )
+    try:
+        assert rrc_dhw.CLOCK_PATH not in coordinator.data
+        level = _entity_id(hass, "sensor", LEVEL_UID)
+        entity = hass.data["entity_components"]["sensor"].get_entity(level)
+        assert "/gateway/dateTime" in entity.extra_resource_paths
+        read_at = coordinator.data["/gateway/dateTime"].last_success
+        with patch(
+            f"{PACKAGE}.rrc_dhw_entities.dt_util.utcnow",
+            return_value=read_at + timedelta(minutes=5),
+        ):
+            assert entity.native_value == "high"  # Tuesday 06:35
+        cloud.tree["/gateway/dateTime"] = replace(
+            cloud.tree["/gateway/dateTime"], value="2026-11-10T23:00:00+01:00 Tu"
+        )
+        clock_.now += 600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(level).state == "off"
+        cloud.down["/gateway/dateTime"] = 404
+        clock_.now += 600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert hass.states.get(level).state == "unknown"
         assert not cloud.writes
     finally:
         await _teardown(hass, entry, stack)

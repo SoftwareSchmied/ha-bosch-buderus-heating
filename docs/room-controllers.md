@@ -383,7 +383,9 @@ is expected, untested.*
 - **Current hot water schedule level** (disabled by default): the level of
   the hot water program right now, calculated from its switch points and the
   controller's clock. It shows the levels as the program names them; with a
-  boiler, eco and eco+ may mean off.
+  boiler, eco and eco+ may mean off. The clock is read as
+  `/gateway/DateTime` or, since 0.9.3-beta.7, as `/gateway/dateTime`,
+  whichever the gateway reports.
 - **Hot water at the appliance:** if the controller reports with the hot
   water mode that hot water is switched off or set to ECO at the appliance
   (a short state text: off, eco, intelli or comfort; another text shows as
@@ -915,7 +917,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   dauerhaften Hinweis zum Schutz vor Legionellen, Einschalten entfernt ihn;
   „täglich“ ohne Tagesliste des Reglers nur bei einer reinen Wärmepumpe oder
   solange der Regler es meldet; erwartet, ungetestet),
-  aktuelle Programmstufe; meldet der Regler mit der Betriebsart, dass
+  aktuelle Programmstufe (nach der Uhr des Reglers, `/gateway/DateTime` oder
+  seit 0.9.3-beta.7 auch `/gateway/dateTime`); meldet der Regler mit der Betriebsart, dass
   Warmwasser am Gerät ausgeschaltet oder auf ECO steht (aus, eco, intelli,
   comfort, sonst unbekannt), zeigt das der Warmwasserbereiter im Attribut
   `appliance_hot_water_state` und ein Diagnosesensor „Warmwasser am Gerät“
