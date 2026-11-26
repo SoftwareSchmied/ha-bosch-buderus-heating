@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Resultat",
-        "description": "Den lokale tilgangen ble lagret. Den leser i rolig tempo, omtrent hvert annet minutt. Vil du vise verdiene i de eksisterende entitetene, slår du på lokale verdier for anlegget under tilkoblingen. Forventes å fungere, men er ennå ikke testet på en ekte gateway."
+        "description": "Den lokale tilgangen ble lagret. Den leser i rolig tempo, omtrent hvert annet minutt. De eksisterende entitetene viser nå verdiene, og endringer går først via den så lenge den er klar; vil du beholde skyen først, slår du av lokale verdier for anlegget under tilkoblingen. Forventes å fungere, men er ennå ikke testet på en ekte gateway."
       },
       "rrc_special_days": {
         "title": "Spesialdager",

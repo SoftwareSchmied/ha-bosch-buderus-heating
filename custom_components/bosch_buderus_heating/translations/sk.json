@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Výsledok",
-        "description": "Miestny prístup bol uložený. Číta pokojným tempom, približne každé dve minúty. Ak chcete jeho hodnoty zobraziť v existujúcich entitách, zapnite pri pripojení miestne hodnoty pre túto sústavu. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej bráne."
+        "description": "Miestny prístup bol uložený. Číta pokojným tempom, približne každé dve minúty. Existujúce entity teraz zobrazujú jeho hodnoty a zmeny idú najprv cezeň, kým je pripravený; ak chcete ponechať cloud na prvom mieste, vypnite pri pripojení miestne hodnoty pre túto sústavu. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej bráne."
       },
       "rrc_special_days": {
         "title": "Špeciálne dni",

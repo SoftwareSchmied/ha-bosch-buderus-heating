@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Tulos",
-        "description": "Paikallinen käyttö tallennettiin. Se lukee rauhallisesti, noin kahden minuutin välein. Jos haluat näyttää sen arvot nykyisissä entiteeteissä, ota yhteyden alta käyttöön paikalliset arvot tälle järjestelmälle. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä."
+        "description": "Paikallinen käyttö tallennettiin. Se lukee rauhallisesti, noin kahden minuutin välein. Nykyiset entiteetit näyttävät nyt sen arvot, ja muutokset kulkevat ensin sen kautta, kun se on valmiina; jos haluat pitää pilven ensimmäisenä, poista yhteyden alta paikalliset arvot käytöstä tältä järjestelmältä. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä."
       },
       "rrc_special_days": {
         "title": "Erikoispäivät",

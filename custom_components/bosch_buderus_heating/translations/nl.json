@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Resultaat",
-        "description": "De lokale toegang is opgeslagen. Hij leest rustig, ongeveer elke twee minuten. Schakel onder de verbinding de lokale waarden voor deze installatie in om de waarden in je bestaande entiteiten te tonen. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway."
+        "description": "De lokale toegang is opgeslagen. Hij leest rustig, ongeveer elke twee minuten. Je bestaande entiteiten tonen nu de waarden ervan, en wijzigingen gaan eerst via deze toegang zolang hij klaar is; schakel onder de verbinding de lokale waarden voor deze installatie uit om de cloud eerst te houden. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway."
       },
       "rrc_special_days": {
         "title": "Bijzondere dagen",

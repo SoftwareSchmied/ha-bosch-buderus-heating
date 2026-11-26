@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Výsledek",
-        "description": "Místní přístup byl uložen. Čte klidným tempem, zhruba každé dvě minuty. Chcete-li jeho hodnoty zobrazit ve stávajících entitách, zapněte u připojení místní hodnoty pro tuto soustavu. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
+        "description": "Místní přístup byl uložen. Čte klidným tempem, zhruba každé dvě minuty. Stávající entity teď zobrazují jeho hodnoty a změny jdou nejprve přes něj, dokud je připraven; chcete-li nechat cloud na prvním místě, vypněte u připojení místní hodnoty pro tuto soustavu. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
       },
       "rrc_special_days": {
         "title": "Zvláštní dny",

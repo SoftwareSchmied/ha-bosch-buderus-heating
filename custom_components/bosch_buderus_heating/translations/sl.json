@@ -1165,7 +1165,7 @@
       },
       "result_icom_connected": {
         "title": "Rezultat",
-        "description": "Lokalni dostop je shranjen. Bere v mirnem tempu, približno vsaki dve minuti. Če želiš njegove vrednosti prikazati v obstoječih entitetah, vklopi lokalne vrednosti za ta sistem pri povezavi. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu."
+        "description": "Lokalni dostop je shranjen. Bere v mirnem tempu, približno vsaki dve minuti. Obstoječe entitete zdaj prikazujejo njegove vrednosti, spremembe pa gredo najprej prek njega, dokler je pripravljen; če želiš, da oblak ostane prvi, izklopi lokalne vrednosti za ta sistem pri povezavi. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu."
       },
       "rrc_special_days": {
         "title": "Posebni dnevi",
