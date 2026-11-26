@@ -21,6 +21,8 @@ from .write_policies import ControlContext, EnumWritePolicy, NumberWritePolicy
 
 type FamilyPolicy = EnumWritePolicy | NumberWritePolicy
 
+FAMILY_ICOM: Final = "icom"
+
 
 @dataclass(frozen=True, slots=True)
 class FamilyRule:
@@ -37,8 +39,39 @@ class FamilyRule:
         return family in self.families and (self.buses is None or bus in self.buses)
 
 
-# The rules in the order they are tried; the entries of P17 add theirs.
-RULES: Final[tuple[FamilyRule, ...]] = ()
+@dataclass(frozen=True, slots=True)
+class SwitchSpec:
+    """How a family policy with two wire values appears as a switch."""
+
+    key: str
+    icon: str | None = None
+    # A configuration entity (kept out of scenes and area calls).
+    config: bool = False
+
+
+# P17.5 (L-69, R-14): the pool heating of an iCom gateway, written as the
+# text "on" or "off" on /heatSources/poolStatus. Only where the gateway lists
+# exactly these two values and allows writing; disabled by default. Expected,
+# untested on a real installation.
+ICOM_POOL_STATUS_POLICY: Final = EnumWritePolicy(
+    r"^/heatSources/poolStatus$",
+    frozenset({"stringValue"}),
+    frozenset({"on", "off"}),
+    known_only=True,
+    enabled_by_default=False,
+    options_rule="exact",
+    on_value="on",
+    off_value="off",
+)
+
+# The rules in the order they are tried.
+RULES: Final[tuple[FamilyRule, ...]] = (
+    FamilyRule(ICOM_POOL_STATUS_POLICY, frozenset({FAMILY_ICOM})),
+)
+
+_SWITCHES: Final[tuple[tuple[FamilyPolicy, SwitchSpec], ...]] = (
+    (ICOM_POOL_STATUS_POLICY, SwitchSpec("icom_pool_status", "mdi:pool")),
+)
 
 
 def policy_for(path: str, context: ControlContext | None) -> FamilyPolicy | None:
@@ -59,3 +92,8 @@ def _policy_for(path: str, family: str | None, bus: str | None) -> FamilyPolicy 
 def owns(policy: object) -> bool:
     """Whether a policy is one of the family policies."""
     return any(rule.policy is policy for rule in RULES)
+
+
+def switch_spec(policy: object) -> SwitchSpec | None:
+    """The switch of a family policy, or None."""
+    return next((spec for known, spec in _SWITCHES if known is policy), None)

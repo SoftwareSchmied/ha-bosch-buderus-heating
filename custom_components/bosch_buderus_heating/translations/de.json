@@ -3104,6 +3104,9 @@
       },
       "vtn_dhw_low_price_enable": {
         "name": "Variabler Tarif: Warmwasser bei niedrigem Preis"
+      },
+      "icom_pool_status": {
+        "name": "Poolheizung"
       }
     },
     "sensor": {
