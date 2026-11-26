@@ -419,6 +419,21 @@ add a dedicated initial batch. Failed supplementary reads also need later
 recovery requests. The test does not establish faster startup, a guaranteed
 percentage reduction, or real-world uptime on a physical heating system.
 
+### A reading that keeps answering a server error
+
+A reading that answers a gateway timeout (HTTP 504) while other readings of
+the same batch answer is paused for 15 minutes. Since 0.9.3-beta.7 the same
+holds for a reading that answers HTTP 500 in three cycles in a row while other
+readings answer: it is paused for 15 minutes and read again afterwards; its
+last good value stays within its validity limit. A further HTTP 500 right after
+the pause pauses it again at once; any other answer of that reading starts the
+count from the beginning. Only this reading waits, the other readings keep
+their cadence. When every reading of a batch fails, the gateway itself does not
+answer: nothing is paused or counted then, and the circuit breaker handles the
+outage. A new discovery (on request or after a firmware update) forgets the
+count. I checked this with simulated cloud answers; with a real gateway it is
+expected, untested.
+
 ## iCom gateways
 
 Gateways that report the device type `icom` (for example KM200, KM100, KM50
@@ -597,6 +612,11 @@ Abbruch vor der Anfrage ändert keinen Wert. Läuft die Frist nach einer Anfrage
 ab, gilt der Vorgang als nicht bestätigt; der betroffene Wert gilt bis zum
 nächsten Lesen nicht mehr als aktuell, und nichts wird ein zweites Mal
 gesendet.
+
+Seit 0.9.3-beta.7 pausiert ein Wert, der in drei Zyklen nacheinander mit
+HTTP 500 antwortet, während andere Werte antworten, 15 Minuten lang, wie
+bisher bei HTTP 504. Nur dieser Wert wartet; antworten alle Werte eines Pakets
+mit Fehlern, wird nichts pausiert.
 
 Die Integration spart wiederholte Metadatenabrufe und lässt unwichtige
 Zusatzabfragen die funktionierende Einrichtung nicht mehr abbrechen. Neue,
