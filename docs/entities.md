@@ -1891,7 +1891,7 @@ been confirmed on physical equipment.
 | Room devices | `/devices/{device}/*` | Room temperature/humidity, battery, connection state, errors, and static device information; since 0.9.2 a **Battery low** binary sensor (diagnostic, enabled), a **Radio signal** sensor in dB (diagnostic, disabled) and, from 0.9.2-beta.3, **RF connection lost since** as a timestamp (unknown while the controller reports its placeholder); on a zone controller the entities are named after the device's zone (see [zone controls](zone-controls.md#radio-room-devices)) | 60 s to startup only |
 | Photovoltaics | `/pv/enable`, `/pv/surplusAvailable` | Enabled and surplus states | 60 s to 15 min |
 
-Summer bypass activation and the filter reset are not offered as controls.
+The filter reset of a ventilation unit is not offered as a control.
 
 Known percentage resources receive a semantic Home Assistant device class only
 when both their exact PointT path and `%` unit match. This covers heating-circuit,
