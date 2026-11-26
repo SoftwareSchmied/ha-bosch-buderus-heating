@@ -83,11 +83,16 @@ nie ein Zeichen der Kennung), und wie viele Werte übereinstimmten (`setup_check
 Passwörter änderst du später, indem du den Zugang unter **Verbindungen** öffnest
 und **iCom-Zugangsdaten ändern** wählst.
 
-Die lokalen Werte bleiben nach der Einrichtung **ausgeschaltet**. Der Zugang
-liest und prüft das Gateway, aber die vorhandenen Entitäten behalten die
-Cloud-Werte, bis du unter dem Zugang **Lokale Werte für vorhandene Entitäten
-verwenden** einschaltest. Ohne nutzbare Cloud werden lokale Werte trotzdem
-verwendet (siehe [Quellenwahl](source-selection.md)).
+Die lokalen Werte sind nach der Einrichtung **eingeschaltet**: Die vorhandenen
+Entitäten zeigen den aktuellen lokalen Wert eines Werts, den beide Zugänge
+liefern, und Änderungen gehen zuerst über den lokalen Zugang, solange er bereit
+ist (siehe [Schreiben](#schreiben-beta)). Ohne bereiten lokalen Zugang bleibt
+die Cloud zuerst. Willst du die Cloud-Werte behalten, schalte unter dem Zugang
+**Lokale Werte für vorhandene Entitäten verwenden** aus; eine gespeicherte Wahl
+bleibt. Ein mit einer früheren Version eingerichteter iCom-Zugang, bei dem
+keine Wahl gespeichert wurde, verwendet seine lokalen Werte ebenfalls. Ohne
+nutzbare Cloud werden lokale Werte trotzdem verwendet (siehe
+[Quellenwahl](source-selection.md)).
 
 ## Was gelesen wird
 
@@ -207,8 +212,8 @@ geschrieben. Erwartet, an keinem echten Gateway getestet.
 Beta: erwartet, an keinem echten Gateway getestet. Eine Änderung nimmt
 denselben Weg wie die Werte:
 
-- Ist **Lokale Werte für vorhandene Entitäten** eingeschaltet und der
-  lokale Zugang bereit (läuft, Gateway erkannt, keine Pause, keine neuen
+- Ist **Lokale Werte für vorhandene Entitäten** eingeschaltet (Standard bei
+  einem iCom-Zugang) und der lokale Zugang bereit (läuft, Gateway erkannt, keine Pause, keine neuen
   Passwörter nötig), geht eine Änderung zuerst über den lokalen Zugang, sonst
   zuerst über die Cloud.
 - Ist die Cloud beim Ändern schon bekannt nicht nutzbar (pausiert, im Limit,

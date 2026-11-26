@@ -77,7 +77,9 @@ While the cloud is running, this option decides whether existing sensors use
 the local value of a reading that both accesses provide under the same
 documented resource. Without the cloud (switched off, sign-in required,
 paused, limited or unreachable), local values are always used. The option is
-on by default for new setups with cloud and local access.
+on by default for new setups with cloud and local access, and for a system
+with an iCom access as long as no choice is saved; on an iCom access, changes
+then go through the local access first.
 
 When enabled, the local value is used as long as it is current. If the local
 value is outdated or missing, the current cloud value is used; if both are
