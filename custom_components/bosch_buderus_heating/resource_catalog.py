@@ -376,6 +376,9 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/solarCircuits/[^/]+(?:/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature|maxTemperatureReached|pumpModulation|solarYield))?$",
         r"^/pool/(?:additionalHeater/poolMode|currentTemp|enabled|setpointTemp)$",
         r"^/ventilation/(?:operationModes/manual/fanSetpoint|zone[^/]+(?:/(?:exhaustFanLevel|maxIndoorAirQuality|maxRelativeHumidity|operationMode|ventilationLevels|filter/(?:maxRunTime|remainingTime)|sensors/supplyTemp))?)$",
+        # P22.2: the summer bypass release and its duration; their readings
+        # are disabled by default (not in the default-enabled patterns below).
+        r"^/ventilation/zone[^/]+/summerBypass/(?:duration|enable)$",
         # Read-only diagnostic readings of a ventilation unit, disabled by
         # default (not in the default-enabled patterns below).
         r"^/ventilation/zone[^/]+/(?:demand/(?:indoorAirQuality|relativeHumidity)|sensors/(?:exhaustTemp|extractTemp|internalAirQuality|internalHumidity|outdoorTemp))$",
@@ -1122,6 +1125,15 @@ _APP_PATH_NAMES = {
         "Stop heating at outdoor temperature",
     ),
     "/ventilation/*/sensors/supplyTemp": ("Zulufttemperatur", "Supply air temperature"),
+    # P22.2: the manual release of the summer bypass, not its flap position.
+    "/ventilation/*/summerBypass/enable": (
+        "Sommer-Bypass-Freigabe",
+        "Summer bypass release",
+    ),
+    "/ventilation/*/summerBypass/duration": (
+        "Dauer Sommer-Bypass",
+        "Summer bypass duration",
+    ),
     "/ventilation/*/sensors/exhaustTemp": (
         "Fortlufttemperatur",
         "Exhaust air temperature",

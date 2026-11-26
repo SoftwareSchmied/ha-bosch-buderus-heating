@@ -62,6 +62,8 @@ from .system_controls_extra import icon as system_icon
 from .system_controls_extra import number_identity as system_number_identity
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .variable_tariff_numbers import track_variable_tariff_numbers
+from .ventilation_controls import SUMMER_BYPASS_DURATION_POLICY
+from .ventilation_controls import number_identity as ventilation_number_identity
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     ControlContext,
@@ -174,6 +176,7 @@ def build_number_descriptions(
             key, name = (
                 number_identity(resource.path)
                 or system_number_identity(resource.path)
+                or ventilation_number_identity(resource.path)
                 or _identity(resource.path)
             )
         assessment = assess_control(resource, context)
@@ -221,7 +224,11 @@ def policy_device_class(
     All temperature settings of the write policies are absolute
     temperatures (setpoints, levels, limits, outdoor thresholds).
     """
-    if policy is BOOST_DURATION_POLICY or policy in SYSTEM_DURATION_POLICIES:
+    if (
+        policy is BOOST_DURATION_POLICY
+        or policy is SUMMER_BYPASS_DURATION_POLICY
+        or policy in SYSTEM_DURATION_POLICIES
+    ):
         return NumberDeviceClass.DURATION if unit in {"s", "min", "h"} else None
     return temperature_device_class(unit) if policy.unit == "C" else None
 

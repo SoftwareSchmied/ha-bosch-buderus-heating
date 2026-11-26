@@ -50,9 +50,13 @@ from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
 from .ventilation_controls import FILTER_RUN_TIME_POLICY as FILTER_RUN_TIME_POLICY
 from .ventilation_controls import (
+    SUMMER_BYPASS_DURATION_POLICY,
+    SUMMER_BYPASS_ENABLE_POLICY,
+    ventilation_lock,
+)
+from .ventilation_controls import (
     VENTILATION_OPERATION_MODE_POLICY as VENTILATION_OPERATION_MODE_POLICY,
 )
-from .ventilation_controls import ventilation_lock
 from .water_softener import softener_capability, softener_schema_issue, softener_unit
 from .write_policies import DEFAULT_READ_BACK_ATTEMPTS as DEFAULT_READ_BACK_ATTEMPTS
 from .write_policies import DEFAULT_READ_BACK_DELAY as DEFAULT_READ_BACK_DELAY
@@ -406,6 +410,8 @@ NUMBER_WRITE_POLICIES = (
     DHW_CURRENT_SETPOINT_POLICY,
     POOL_SETPOINT_POLICY,
     FILTER_RUN_TIME_POLICY,
+    # P22.2: how long a summer bypass release of a ventilation unit lasts.
+    SUMMER_BYPASS_DURATION_POLICY,
     # Hybrid plants: the energy prices.
     hybrid_controls.PRICE_POLICY,
     # Heating circuit settings besides the climate entity (0.9.2).
@@ -1376,6 +1382,8 @@ _ENUM_POLICIES = (
     SEASON_SWITCHING_POLICY,
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
     VENTILATION_OPERATION_MODE_POLICY,
+    # P22.2: the summer bypass release of a ventilation unit.
+    SUMMER_BYPASS_ENABLE_POLICY,
     SOFTENER_REGENERATION_POLICY,
     # Z1: the active weekly program of a heating circuit (A/B).
     ACTIVE_SWITCH_PROGRAM_POLICY,
