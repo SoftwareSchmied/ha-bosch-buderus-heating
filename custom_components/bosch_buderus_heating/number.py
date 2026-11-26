@@ -50,7 +50,7 @@ from .coordinator import (
 from .device import device_info_for_resource
 from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
 from .hc_controls_extra import icon as extra_icon
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import controls_usable, held_snapshot
 from .icom_profile import is_icom_gateway
 from .number_temperature import TemperatureNumber, temperature_device_class
 from .platform_scope import PlatformScope, setup_platform
@@ -297,7 +297,7 @@ class BoschBuderusNumber(
     def available(self) -> bool:
         snapshot = self._snapshot
         return (
-            cloud_usable(self.coordinator)
+            controls_usable(self.coordinator)
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH
