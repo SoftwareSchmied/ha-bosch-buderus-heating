@@ -5,24 +5,30 @@ answer, then changes a setting through the real write transaction and the
 running local access against the simulated gateway (real HTTP and
 encryption). The way is chosen as a managed source chooses it
 (``ManagedPointTCoordinator.local_write_client``): ``cloud_outage`` only while
-the cloud cannot be used, ``local_only`` always.
+the cloud cannot be used, ``local_only`` always. The last tests run a system
+without a cloud account through Home Assistant (P16b).
 """
 
 from dataclasses import replace
 
 import pytest
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
-from custom_components.bosch_buderus_heating.control import async_set_control
+from custom_components.bosch_buderus_heating.control import (
+    async_set_control,
+    cloud_down_error,
+)
 from custom_components.bosch_buderus_heating.icom_write import (
     LOCAL_WRITES_KEY,
     local_write_client,
 )
+from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
     WriteNotConfirmed,
     WriteValidationError,
 )
+from tests.test_icom_local_plant import cycle, cycles_until, source_of, started
 from tests.test_icom_local_write import (
     LEVEL,
     MODE,
@@ -219,3 +225,42 @@ async def test_a_local_change_with_a_working_cloud_keeps_it_working(
     assert coordinator.last_update_success
     assert coordinator.cloud_down_reason() is None
     assert posts(gateway) == [("POST", LEVEL, 62)] and cloud.sent == []
+
+
+# ------------------------------------------- S1: what a local refusal says
+
+
+async def test_a_local_refusal_is_not_reported_as_a_cloud_problem(hass, gateway, ready):
+    coordinator, cloud = await outage(hass, ready, gateway, "cloud_outage")
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_set_control(
+            coordinator, LEVEL, 95, policy(resource_of(gateway, LEVEL))
+        )
+    assert raised.value.translation_key == "write_validation_failed"
+    assert posts(gateway) == [] and cloud.sent == []
+
+
+# ------------------------------------- a system without a cloud account (P16b)
+
+
+@pytest.mark.usefixtures("fast")
+async def test_a_system_without_a_cloud_names_its_local_access(hass, gateway):
+    entry, view = await started(hass, gateway, local_control=True)
+    access = source_of(entry)
+    # Answers that cannot be decrypted: the access waits for new passwords.
+    gateway.noise = True
+    await cycles_until(hass, view, lambda: access.write_ready() is None)
+    await until(
+        hass,
+        lambda: (
+            entry.runtime_data.connections.local_state(access.binding_id).condition
+            is LocalCondition.AUTH_REQUIRED
+        ),
+    )
+    view._circuit_open_until = 0.0
+    await cycle(hass, view)
+    assert view.control_status()[0] == "auth_required"
+    down = cloud_down_error(view)
+    assert down is not None
+    assert down.translation_key == "p16_local_write_failed"
+    await hass.config_entries.async_unload(entry.entry_id)

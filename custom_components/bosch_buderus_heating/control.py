@@ -270,6 +270,13 @@ def cloud_down_error(coordinator: object) -> HomeAssistantError | None:
     key = _CLOUD_DOWN_KEYS.get(reason or "")
     if key is None:
         return None
+    if getattr(coordinator, "without_cloud", False) is True:
+        # P16b: a system without a cloud account; the reason concerns its
+        # local access (paused, waiting for new passwords, no answer).
+        return HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key=LocalWriteUnavailable.translation_key,
+        )
     return HomeAssistantError(
         translation_domain=DOMAIN,
         translation_key=key,
@@ -363,7 +370,12 @@ async def async_set_control(
             translation_domain=DOMAIN, translation_key=err.translation_key
         ) from err
     except WriteValidationError as err:
-        if (down := cloud_down_error(coordinator)) is not None:
+        # P16.2: a refusal on the local way is no matter of the cloud.
+        local = getattr(coordinator, "writes_locally", None)
+        if (
+            not (callable(local) and local())
+            and (down := cloud_down_error(coordinator)) is not None
+        ):
             raise down from err
         raise ServiceValidationError(
             translation_domain=DOMAIN, translation_key="write_validation_failed"

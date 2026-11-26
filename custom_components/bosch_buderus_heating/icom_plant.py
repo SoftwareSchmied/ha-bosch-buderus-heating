@@ -275,6 +275,9 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
 
     # Reported in the diagnostics like a gateway of a binding.
     reads_gateway_tree = True
+    # P16b: no cloud account; control.cloud_down_error names the local access
+    # instead of the cloud.
+    without_cloud = True
 
     def __init__(
         self,
