@@ -179,7 +179,7 @@ def test_the_difference_has_no_year_limit_but_needs_the_set_form() -> None:
 @pytest.mark.usefixtures("berlin")
 @pytest.mark.parametrize("path", [CLOCK, LOWER])
 async def test_the_clock_is_set_once_to_the_local_time_and_read_back(
-    hass, path: str
+    hass, path: str, caplog
 ) -> None:
     """Criteria 1 and 2: the K40 tree with a writable clock 300 s behind."""
     gateway, coordinator, device = plant(
@@ -202,6 +202,8 @@ async def test_the_clock_is_set_once_to_the_local_time_and_read_back(
     assert gateway.reads.count(path) == 2
     assert gateway.read_back_count(path) == 1
     assert coordinator.data[path].resource.value == LOCAL_NOW
+    # The device is found without the deprecated set of config entries.
+    assert "DeviceEntry.config_entries" not in caplog.text
 
 
 @pytest.mark.usefixtures("berlin")
