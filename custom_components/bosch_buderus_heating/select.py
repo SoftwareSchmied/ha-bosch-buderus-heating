@@ -6,7 +6,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 from homeassistant.components.select import SelectEntity, SelectEntityDescription
-from homeassistant.const import Platform
+from homeassistant.const import EntityCategory, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
@@ -15,6 +15,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import (
     BoschBuderusConfigEntry,
+    family_controls,
     hybrid_controls,
     rrc,
     rrc_contracts,
@@ -56,6 +57,7 @@ from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
 from .system_controls_extra import selection_key as system_selection_key
 from .ventilation_controls import VENTILATION_OPERATION_MODES
 from .wallbox_entities import track_wallbox_entities
+from .wddw2_controls import WDDW2_OPERATION_MODES
 from .writes import (
     AUXILIARY_HEATER_OPERATION_MODE_POLICY,
     DHW_OPERATION_MODE_POLICY,
@@ -196,6 +198,9 @@ def build_select_descriptions(
             translation_key = "cooling_operation_mode"
         elif policy is hybrid_controls.STRATEGY_POLICY:
             translation_key = hybrid_controls.TRANSLATION_KEY
+        elif (family := family_controls.select_spec(policy)) is not None:
+            # P17: a selection of one device family (for example a WDDW2).
+            translation_key = family.key
         elif (system_key := system_selection_key(policy)) is not None:
             translation_key = system_key
         elif (tariff_key := variable_tariff_controls.selection_key(policy)) is not None:
@@ -222,7 +227,10 @@ def build_select_descriptions(
                 icon=control_icon(resource.path, contract=contract)
                 if contract or translation_key not in TRANSLATED_SELECT_ICONS
                 else None,
-                entity_category=control_category(resource.path, contract=contract),
+                entity_category=EntityCategory.CONFIG
+                if (family := family_controls.select_spec(policy)) is not None
+                and family.config
+                else control_category(resource.path, contract=contract),
                 entity_registry_enabled_default=policy.enabled_by_default,
             )
         )
@@ -252,6 +260,7 @@ def _option_map(
         "summer_winter_switching": SUMMER_WINTER_VALUES,
         "cooling_operation_mode": COOLING_MODES,
         hybrid_controls.TRANSLATION_KEY: hybrid_controls.STRATEGIES,
+        "wddw2_operation_mode": WDDW2_OPERATION_MODES,
     }.get(translation_key, ())
     ordered = tuple(value for value in preferred if value in advertised)
     ordered += tuple(value for value in advertised if value not in ordered)

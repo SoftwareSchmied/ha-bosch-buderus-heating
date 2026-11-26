@@ -1267,7 +1267,7 @@ def assess_control(
         policy = (
             rrc_contracts.policy_for(resource, context)
             # P17.0: the policies of a device family or bus come next.
-            or family_controls.policy_for(resource.path, context)
+            or family_controls.policy_for(resource, context)
             or _policy_for_path(resource.path)
         )
     except ContractConflict:

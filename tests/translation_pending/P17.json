@@ -5,7 +5,26 @@
     "entity.switch.aircon_solar_switch.name",
     "exceptions.aircon_pv_mode_blocked.message",
     "entity.sensor.softener_log_last_regeneration.name",
-    "entity.sensor.softener_log_last_regeneration.state_attributes.regenerations.name"
+    "entity.sensor.softener_log_last_regeneration.state_attributes.regenerations.name",
+    "entity.water_heater.pointt_dhw.state.wddw2_eco",
+    "entity.water_heater.pointt_dhw.state.wddw2_manual",
+    "entity.water_heater.pointt_dhw.state.wddw2_smart",
+    "entity.water_heater.pointt_dhw.state.wddw2_scheduling",
+    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.wddw2_eco",
+    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.wddw2_manual",
+    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.wddw2_smart",
+    "entity.water_heater.pointt_dhw.state_attributes.operation_mode.state.wddw2_scheduling",
+    "entity.select.wddw2_operation_mode.name",
+    "entity.select.wddw2_operation_mode.state.eco",
+    "entity.select.wddw2_operation_mode.state.manual",
+    "entity.select.wddw2_operation_mode.state.smart",
+    "entity.select.wddw2_operation_mode.state.scheduling",
+    "entity.select.wddw2_boost.name",
+    "entity.select.wddw2_system_of_units.name",
+    "entity.number.wddw2_manual_setpoint.name",
+    "entity.switch.wddw2_appliance_power.name",
+    "entity.switch.wddw2_recirculation.name",
+    "entity.switch.wddw2_safety_temperature.name"
   ],
   "texts": [
     "Last regeneration"

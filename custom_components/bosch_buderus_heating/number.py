@@ -20,6 +20,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import (
     BoschBuderusConfigEntry,
     circuit_controls,
+    family_controls,
     hybrid_controls,
     rrc,
     rrc_contracts,
@@ -162,6 +163,9 @@ def build_number_descriptions(
             name = rrc_contracts.name(resource.path, "de") or resource_name(
                 resource.path
             )
+        elif (family := family_controls.number_spec(policy)) is not None:
+            # P17: a number of one device family (for example a WDDW2).
+            key, name = family.key, resource_name(resource.path)
         else:
             key, name = (
                 number_identity(resource.path)

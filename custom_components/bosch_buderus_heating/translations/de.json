@@ -2701,6 +2701,9 @@
       },
       "vtn_high_price_setpoint": {
         "name": "Variabler Tarif: Sollwert hoher Preis"
+      },
+      "wddw2_manual_setpoint": {
+        "name": "Manuelle Temperatur"
       }
     },
     "select": {
@@ -2958,6 +2961,21 @@
       },
       "vtn_tariff_id": {
         "name": "Variabler Tarif: Tarif"
+      },
+      "wddw2_operation_mode": {
+        "name": "Betriebsart Warmwasserbereiter",
+        "state": {
+          "eco": "Eco",
+          "manual": "Manuell",
+          "smart": "Smart",
+          "scheduling": "Zeitprogramm"
+        }
+      },
+      "wddw2_boost": {
+        "name": "Boost"
+      },
+      "wddw2_system_of_units": {
+        "name": "Einheitensystem"
       }
     },
     "switch": {
@@ -3110,6 +3128,15 @@
       },
       "aircon_solar_switch": {
         "name": "Solarbetrieb"
+      },
+      "wddw2_appliance_power": {
+        "name": "Warmwasserbereiter ein"
+      },
+      "wddw2_recirculation": {
+        "name": "Zirkulation"
+      },
+      "wddw2_safety_temperature": {
+        "name": "Sicherheitstemperatur"
       }
     },
     "sensor": {
@@ -4798,7 +4825,11 @@
           "high": "Komfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Heizungszeitprogramm folgen"
+          "follow_heating_program": "Heizungszeitprogramm folgen",
+          "wddw2_eco": "Eco",
+          "wddw2_manual": "Manuell",
+          "wddw2_smart": "Smart",
+          "wddw2_scheduling": "Zeitprogramm"
         },
         "state_attributes": {
           "operation_mode": {
@@ -4808,7 +4839,11 @@
               "high": "Komfort",
               "ownprogram": "Auto",
               "eco": "Eco+",
-              "follow_heating_program": "Heizungszeitprogramm folgen"
+              "follow_heating_program": "Heizungszeitprogramm folgen",
+              "wddw2_eco": "Eco",
+              "wddw2_manual": "Manuell",
+              "wddw2_smart": "Smart",
+              "wddw2_scheduling": "Zeitprogramm"
             }
           }
         }

@@ -227,7 +227,7 @@ def _circuit_switch(
 def _family_switch(
     resource: Resource,
     policy: EnumWritePolicy,
-    spec: family_controls.SwitchSpec,
+    spec: family_controls.EntitySpec,
     on_value: str,
     off_value: str,
 ) -> BoschBuderusSwitchEntityDescription:
