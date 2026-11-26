@@ -2247,6 +2247,27 @@
     },
     "gateway_clock_confirm_required": {
       "message": "Schalte „Bestätigen“ ein, um die Uhr zu stellen. Es wurde nichts gesendet."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Wähle das Gerät eines Gateways dieser Integration."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Nur eine iCom-Anlage am CAN-Bus hat einen Urlaub je Heizkreis. Es wurde nichts gesendet; nutze den Urlaubskalender des Gateways."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "Das Gateway meldet für diesen Heizkreis keinen Urlaub. Es wurde nichts gesendet."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "Das Gateway meldet den Urlaub dieses Heizkreises nicht als beschreibbar. Es wurde nichts gesendet."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Gib den ersten und den letzten Urlaubstag an. Es wurde nichts gesendet."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "Der Urlaubszeitraum ist ungültig: Der letzte Tag darf nicht vor dem ersten liegen, und beide Tage müssen zwischen 2012 und 2100 liegen. Es wurde nichts gesendet."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "Der Urlaubszeitraum ist gesetzt, aber der Urlaub konnte nicht eingeschaltet werden. Schalte ihn erneut ein oder prüfe ihn in der App."
     }
   },
   "selector": {
@@ -5214,6 +5235,28 @@
         "end": {
           "name": "Enddatum",
           "description": "Letzter Tag des Zeitraums (Ortszeit). Ohne Angabe: heute."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Urlaub am CAN-Bus setzen",
+      "description": "Setzt oder beendet den Urlaub eines Heizkreises einer iCom-Anlage am CAN-Bus. Zuerst wird der Zeitraum geschrieben und zurückgelesen, erst danach wird der Urlaub eingeschaltet und zurückgelesen. Scheitert das Einschalten, bleibt der Zeitraum gesetzt. Beim Beenden wird der Urlaub nur ausgeschaltet. Nur für ein Gateway, das beide Urlaubswerte des Heizkreises als beschreibbar meldet. Erwartet, an keiner echten Anlage getestet.",
+      "fields": {
+        "circuit": {
+          "name": "Heizkreis",
+          "description": "Der Heizkreis, zum Beispiel hc1."
+        },
+        "start_date": {
+          "name": "Erster Tag",
+          "description": "Der erste Urlaubstag (zum Setzen eines Urlaubs nötig)."
+        },
+        "end_date": {
+          "name": "Letzter Tag",
+          "description": "Der letzte Urlaubstag (zum Setzen eines Urlaubs nötig)."
+        },
+        "active": {
+          "name": "Urlaub ein",
+          "description": "Ein setzt den Zeitraum und schaltet den Urlaub ein; aus beendet den Urlaub und behält den Zeitraum."
         }
       }
     }

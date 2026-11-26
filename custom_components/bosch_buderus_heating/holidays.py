@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, timedelta, timezone, tzinfo
 from functools import lru_cache
 
+from .can_holiday import circuit_holiday as can_circuit_holiday
 from .legacy_holidays import (
     SYSTEM_INFO_PATH,
     icom_assignments,
@@ -639,6 +640,22 @@ def circuit_holiday_state(
                         (item for item in state.periods if item.source_path == slot),
                         None,
                     ),
+                )
+            can = can_circuit_holiday(
+                resources,
+                circuit,
+                _select_timezone(resources, fallback_timezone, timezones)[0],
+                now or datetime.now(UTC),
+            )
+            if can is not None:
+                # P17b (P17.2 k): the holiday of a heating circuit on a CAN
+                # bus (expected, untested).
+                active, start, end = can
+                return CircuitHoliday(
+                    active,
+                    HolidayPeriod(start=start, end=end, all_day=True)
+                    if active and start is not None and end is not None
+                    else None,
                 )
             return CircuitHoliday(False if token.casefold() in ("", "off") else None)
         if (modes := resources.get(HOLIDAY_ACTIVE_MODES_PATH)) is not None and (
