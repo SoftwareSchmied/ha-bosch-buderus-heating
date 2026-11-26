@@ -758,7 +758,8 @@ installation); on any other bus none of them is read:
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
 the holiday is switched on (`ON`) and the gateway's date lies within the
-period; the last day is not extended to its end. The action
+period; the last day is not extended to its end, so a period of a single day
+(first and last day the same) never shows as on. The action
 `bosch_buderus_heating.set_can_bus_holiday` (gateway device, circuit such as
 `hc1`, first and last day) sets it in two steps, one after the other: first
 the period, read back, and only once it is confirmed the switch `ON`, read
@@ -1946,8 +1947,9 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
 und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
 ein, solange der Urlaub eingeschaltet ist (`ON`) und das Datum des Gateways
-im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert.
-Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
+im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert,
+ein Zeitraum von nur einem Tag (erster und letzter Tag gleich) erscheint daher
+nie als ein. Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
 Heizkreis wie `hc1`, erster und letzter Tag) setzt ihn in zwei Schritten
 nacheinander: zuerst den Zeitraum, zurückgelesen, und erst wenn er bestätigt
 ist den Schalter `ON`, zurückgelesen. Scheitert der erste Schritt, wird

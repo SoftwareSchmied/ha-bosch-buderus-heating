@@ -208,10 +208,11 @@ refusal of the gateway is shown as a refusal; an answer that does not arrive is
 decided by reading, never by sending again. While the access is paused, not
 recognised yet or waiting for new passwords, a change is refused at once
 without a request. One change never takes both ways: if the local way fails,
-nothing is sent through the cloud. With a cloud access, holiday periods and
-time programs still go through the cloud (without one they are not written);
-the gateway's own settings (passwords, firmware, network,
-clock) are never written through the local access. The diagnostics count the
+nothing is sent through the cloud. With a cloud access, holiday periods (also
+the holiday of a heating circuit on a CAN bus), time programs and the action
+**Set gateway clock** still go through the cloud, also with **Always local**
+(without one they are not written); the gateway's own settings (passwords,
+firmware, network, clock) are never written through the local access. The diagnostics count the
 local writes (sent, confirmed, not confirmed, refused), never a value.
 
 ## Finding the gateway

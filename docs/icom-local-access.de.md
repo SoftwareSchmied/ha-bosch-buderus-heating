@@ -223,10 +223,11 @@ ausbleibende Antwort wird durch Lesen entschieden, nie durch erneutes Senden.
 Solange der Zugang pausiert, noch nicht erkannt ist oder auf neue Passwörter
 wartet, wird eine Änderung sofort ohne Anfrage abgelehnt. Eine Änderung nimmt
 nie beide Wege: Scheitert der lokale Weg, wird nichts über die Cloud gesendet.
-Mit einem Cloud-Zugang gehen Urlaubszeiten und Zeitprogramme weiter über die
-Cloud (ohne einen werden sie nicht geschrieben); die eigenen Einstellungen des
-Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie
-über den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen
+Mit einem Cloud-Zugang gehen Urlaubszeiten (auch der Urlaub eines Heizkreises
+an einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** weiter
+über die Cloud, auch mit **Immer lokal** (ohne einen werden sie nicht
+geschrieben); die eigenen Einstellungen des Gateways (Passwörter, Firmware,
+Netzwerk, Uhr) werden nie über den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen
 Schreibvorgänge (gesendet, bestätigt, nicht bestätigt, abgelehnt), nie einen
 Wert.
 
