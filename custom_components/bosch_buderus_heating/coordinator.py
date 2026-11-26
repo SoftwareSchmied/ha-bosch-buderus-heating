@@ -3588,7 +3588,13 @@ class BoschBuderusDataUpdateCoordinator(
         try:
             counts["passes"] = counts.get("passes", 0) + 1
             for path in self._local_control_paths():
-                if not self.cloud_unavailable() or not local.ready():
+                if (
+                    not self.cloud_unavailable()
+                    or not local.ready()
+                    # Review 7: ended, or no longer the pass of this view.
+                    or self._local_controls_closed
+                    or self._local_controls_task is not asyncio.current_task()
+                ):
                     counts["stopped"] = counts.get("stopped", 0) + 1
                     break
                 try:
@@ -3618,12 +3624,16 @@ class BoschBuderusDataUpdateCoordinator(
                 if before is None or before.resource != resource:
                     self.async_update_listeners()
         finally:
-            self._local_controls_task = None
-            # The next pass waits from the end of this one: a slow gateway
-            # gets its rest between two passes.
-            self._local_controls_read_at = monotonic()
-            self._local_controls_pass_seconds = monotonic() - started
-        if self.cloud_unavailable():
+            # Review 7: only the pass that is still this view's own ends it;
+            # a cancelled one must not drop the pass started after it.
+            own = self._local_controls_task is asyncio.current_task()
+            if own:
+                self._local_controls_task = None
+                # The next pass waits from the end of this one: a slow
+                # gateway gets its rest between two passes.
+                self._local_controls_read_at = monotonic()
+                self._local_controls_pass_seconds = monotonic() - started
+        if own and self.cloud_unavailable():
             self.async_update_listeners()
 
     def control_status(self) -> tuple[str | None, datetime | None]:
