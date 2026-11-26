@@ -202,6 +202,10 @@ def test_extra_hot_water_in_whole_hours():
     assert description.native_unit_of_measurement == "h"
     assert (description.native_min_value, description.native_max_value) == (0.0, 6.0)
     assert description.entity_registry_enabled_default is False
+    # Whole hours also where the gateway reports a finer step.
+    finer = number(EXTRA, 0.0, minimum=0.0, maximum=6.0, step=0.5, unit="hours")
+    (whole,) = build_number_descriptions({EXTRA: finer}, CAN)
+    assert whole.native_step == 1.0
     # Without a unit too (the app reads hours there).
     assert build_number_descriptions({EXTRA: hours(unit="")}, CAN)
     # Minutes are not hours.
