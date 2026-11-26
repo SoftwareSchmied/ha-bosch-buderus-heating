@@ -398,7 +398,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Brand | Diagnostic sensor | `/gateway/brand` | No | No | startup only |
 | Serial number (disabled) | Diagnostic sensor | `/gateway/serialId` | No | No | startup only |
 | Gateway ID (disabled; before 0.9.1 *Gateway UUID*, the value is the gateway number) | Diagnostic sensor | `/gateway/uuid` | No | No | startup only |
-| Date and time | Diagnostic sensor | `/gateway/dateTime` | No | No | 15 min |
+| Date and time | Diagnostic sensor | `/gateway/dateTime` | No | Only with the action **Set gateway clock** where the gateway reports the clock as writable, since 0.9.3-beta.7 (expected, untested; see [heating controls](heating-controls.md#gateway-readings-update-and-clock)) | 15 min |
 | Software family (before 0.9.1 *Sw Prefix*) | Diagnostic sensor | `/gateway/swPrefix` | No | No | startup only |
 | Data processing status (disabled) | Diagnostic sensor | `/gateway/dataProcessing/status` | No | No | startup only |
 | Time zone | Diagnostic sensor | `/gateway/tzInfo/timeZone` | Yes | No | 5 min |
