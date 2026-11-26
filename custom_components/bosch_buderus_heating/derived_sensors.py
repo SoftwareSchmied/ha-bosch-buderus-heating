@@ -47,6 +47,7 @@ from homeassistant.helpers.entity import Entity
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import derived_defrost
+from .circuit_supply import circuit_supply_path
 from .counter_drop import DropHold
 from .derived_activity import (
     ACTIVITIES,
@@ -490,10 +491,11 @@ def _candidates(
             found.append(
                 (f"activity:{root}", partial(CircuitActivitySensor, coordinator, root))
             )
-        supply = root + "/actualSupplyTemperature"
+        # P22.1: the circuit's supply temperature under either name.
+        supply = circuit_supply_path(root, resources)
         number_text = root.removeprefix("/heatingCircuits/hc")
         setpoint = f"/signals/SC.HC{number_text}.FlowTempSetp"
-        if supply in resources and read(coordinator, setpoint) is not None:
+        if supply is not None and read(coordinator, setpoint) is not None:
             found.append(
                 (
                     f"overshoot:{root}",

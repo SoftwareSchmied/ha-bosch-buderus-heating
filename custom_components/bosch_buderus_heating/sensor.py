@@ -77,6 +77,7 @@ from .burner_share import (
     burner_reported,
     hybrid_detected,
 )
+from .circuit_supply import canonical_supply_path, is_supply_alias
 from .component_devices import track_component_devices
 from .control import HeldCapabilities, track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
@@ -1341,6 +1342,18 @@ def build_sensor_descriptions(
     ):
         descriptions.append(_pressure_status_description())
     descriptions.extend(_dew_point_descriptions(resources))
+    # P22.1: a circuit that reports its supply temperature under both names
+    # shows it once, from the usual name.
+    usual = {
+        item.unique_key
+        for item in descriptions
+        if not is_supply_alias(item.resource_path)
+    }
+    descriptions = [
+        item
+        for item in descriptions
+        if not (is_supply_alias(item.resource_path) and item.unique_key in usual)
+    ]
     if duplicates := plant_duplicate_paths(resources):
         # Totals of the only heat source and the burner status of a heat
         # pump repeat other entities: new ones are created disabled.
@@ -1525,7 +1538,11 @@ def _description(
     value_kind: ValueKind,
 ) -> BoschBuderusSensorEntityDescription:
     path = resource.path
-    key = _LEGACY_KEYS.get((path, value_key)) or _semantic_key(path, value_key)
+    # P22.1: the short name of a circuit's supply temperature keeps the ID
+    # of the usual one.
+    key = _LEGACY_KEYS.get((path, value_key)) or _semantic_key(
+        canonical_supply_path(path), value_key
+    )
     unit, device_class, state_class, scale = _measurement_attributes(
         resource, value_key
     )

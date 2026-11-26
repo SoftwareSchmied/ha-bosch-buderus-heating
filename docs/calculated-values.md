@@ -163,7 +163,8 @@ is saved and never falls after a restart. Disabled by default.
   the reported supply temperature, which can sit behind a buffer) minus the
   current supply setpoint while the heat source runs
   for heating (not during hot water or a defrost); for a heating circuit
-  with its own supply sensor, its supply temperature minus its supply
+  with its own supply sensor, its supply temperature (under either name,
+  `actualSupplyTemperature` or `actualSupplyTemp`) minus its supply
   setpoint signal while the circuit heats. In kelvin, diagnostic, enabled.
   While the inputs are current but the heat source does not heat the circuit
   (standstill, hot water, defrost) the value is unknown, like the COP and

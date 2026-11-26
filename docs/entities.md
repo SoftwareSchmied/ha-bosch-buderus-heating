@@ -543,6 +543,16 @@ like the heat pump's flow; since 0.9.1 it is *System supply temperature*
 name you set yourself stays as well. The supply temperature of a heating
 circuit (`/heatingCircuits/{hc}/actualSupplyTemperature`) keeps its name.
 
+Some K30/K40 gateways report the supply temperature of a heating circuit as
+`/heatingCircuits/{hc}/actualSupplyTemp` and answer the usual
+`actualSupplyTemperature` with "not found". Since 0.9.3 both names give the
+same *Supply temperature* sensor of the circuit, with the unique ID of the
+usual name; a circuit that reports both shows the usual one, never two
+sensors. The short name is read only where the circuit lists it. Earlier
+versions showed the short name as a disabled diagnostic sensor of its own;
+that entry is removed on the first start, and its value continues in the
+circuit's *Supply temperature* sensor.
+
 The software update status, the outdoor temperature source, the iSRC
 installation status and the variable-tariff support status rarely change.
 Since 0.9.0-alpha.2 the last two are read at startup only and the first two
@@ -1855,7 +1865,7 @@ been confirmed on physical equipment.
 
 | Area | PointT resources | Typical entities | Polling |
 |---|---|---|---:|
-| Heating circuit | `/heatingCircuits/{hc}/actualHumidity`, `actualSupplyTemperature`, `roomtemperature`, `awayTemperature` | Humidity and temperature sensors | 60 s |
+| Heating circuit | `/heatingCircuits/{hc}/actualHumidity`, `actualSupplyTemperature` (or `actualSupplyTemp` where the circuit lists it), `roomtemperature`, `awayTemperature` | Humidity and temperature sensors | 60 s |
 | Heating-circuit boost | `boostMode`, `boostDuration`, `boostRemainingTime`, `boostTemperature` | Boost state, duration, remaining time, and temperature | 60 s or 5 min when writable |
 | Heating-circuit cooling | `cooling/controlType`, `operationMode`, `outdoorThreshold`, `roomTempSetpoint`, `manualRoomSetpoint`, `temporaryRoomSetpoint`, `temperatureLevels/on` | Cooling status, thresholds, and setpoints | 60 s or 5 min when writable |
 | Heating-circuit details | `openWindowDetection/enabled`, `openWindowDetection/status`, `operationSetpoints`, `pumpModulation`, `setpointOptimization`, `suWiThreshold`, `suWiCoolingThreshold`, `temporaryRoomSetpoint` | Status, modulation, thresholds, and structured scalar values | 60 s to 15 min |

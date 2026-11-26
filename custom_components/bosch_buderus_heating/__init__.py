@@ -42,6 +42,7 @@ from .bacon.models import (
     token_subject,
 )
 from .bacon.session import BaconAccount
+from .circuit_supply import is_former_alias_sensor
 from .cloud_pauses import cloud_pause_store
 from .compatibility import sync_firmware_compatibility_issue
 from .configuration_access import EntryConfiguration
@@ -1070,6 +1071,8 @@ def _remove_retired_entities(
             entity.unique_id in retired_unique_ids
             # The exhaust fan level select of earlier versions (a sensor now).
             or is_retired_fan_level_select(entity.domain, entity.unique_id, gateway_ids)
+            # P22.1: the earlier sensor of the short supply temperature name.
+            or is_former_alias_sensor(entity.domain, entity.unique_id, gateway_ids)
             or entity.unique_id in observed_resource_paths
             or _former_field_entity(entity.unique_id, field_structures, present)
         ):

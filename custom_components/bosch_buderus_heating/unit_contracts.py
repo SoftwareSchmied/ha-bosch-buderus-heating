@@ -76,7 +76,7 @@ ICOM_TEMPERATURE_PATHS = re.compile(
     # temperature of a system on a CAN bus.
     r"|/system/sensors/outdoorTemperatures/t1"
     r"|/dhwCircuits/dhw[0-9]+/extraDhw/stopTemp"
-    r"|/heatingCircuits/hc[0-9]+/(?:roomtemperature|actualSupplyTemperature"
+    r"|/heatingCircuits/hc[0-9]+/(?:roomtemperature|actualSupplyTemp(?:erature)?"
     r"|currentRoomSetpoint)"
     r"|/dhwCircuits/dhw[0-9]+/(?:actualTemp|currentSetpoint)"
     r"|/heatSources/(?:actualSupplyTemperature|returnTemperature"

@@ -247,8 +247,8 @@ Writing keeps its own strict checks (type, valid limits, step and options).
   - On an iCom gateway the following temperatures are read in °C:
     `/system/sensors/temperatures/outdoor_t1`, `supply_t1`,
     `supply_t1_setpoint`, `return` and `chimney`;
-    `/heatingCircuits/hcN/roomtemperature`, `actualSupplyTemperature` and
-    `currentRoomSetpoint`; `/dhwCircuits/dhwN/actualTemp` and
+    `/heatingCircuits/hcN/roomtemperature`, `actualSupplyTemperature` (also
+    under its short name `actualSupplyTemp`) and `currentRoomSetpoint`; `/dhwCircuits/dhwN/actualTemp` and
     `currentSetpoint`; `/heatSources/actualSupplyTemperature`,
     `returnTemperature`, `additionalHeater/flowTemp` and
     `hsN/supplyFlowCondenserTemp`. Settings that are written keep their unit

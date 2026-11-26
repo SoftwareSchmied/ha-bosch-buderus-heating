@@ -361,7 +361,7 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/dhwCircuits/[^/]+/temperatureLevels/[^/]+$",
         r"^/heatSources/[^/]+/(?:heatPumpType|numberOfStarts|supplyFlowCondenserTemp|type|workingTime)$",
         r"^/heatSources/emon/coolingConsumption$",
-        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemperature|awayTemperature|boostDuration|boostMode|boostRemainingTime|boostTemperature|operationSetpoints|pumpModulation|roomtemperature|setpointOptimization|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint)$",
+        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemp(?:erature)?|awayTemperature|boostDuration|boostMode|boostRemainingTime|boostTemperature|operationSetpoints|pumpModulation|roomtemperature|setpointOptimization|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint)$",
         r"^/heatingCircuits/[^/]+/(?:cooling/(?:controlType|manualRoomSetpoint|operationMode|outdoorThreshold|roomTempSetpoint|temporaryRoomSetpoint)|cooling/temperatureLevels/on|openWindowDetection/(?:enabled|status))$",
         r"^/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|friwaPrimaryPumpModulation|inletTemperature|learningWeek|manualsetpoint|monitorValues|numberOfShowersAvailable|operationSetpoints|outletTemperature|outTemp|safetyTemperature|volumeFlow|waterTotalConsumption)$",
         r"^/dhwCircuits/[^/]+/(?:recirculation/enabled|sensor/(?:airBoxTemperature|atmosphericPressure|exhaustFlueGasTemperature|externalTankTemperature|fanSpeed|gasFlow|heatExchangerFlueGasTemperature|heatExchangerTemperature|waterFlow))$",
@@ -431,7 +431,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)$",
         r"^/heatSources/[^/]+/(?:numberOfStarts|supplyFlowCondenserTemp|workingTime)$",
         r"^/heatSources/emon/(?:totalConsumption|chConsumption|dhwConsumption|coolingConsumption)$",
-        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemperature|boostMode|boostRemainingTime|boostTemperature|pumpModulation|roomtemperature|temporaryRoomSetpoint)$",
+        r"^/heatingCircuits/[^/]+/(?:actualHumidity|actualSupplyTemp(?:erature)?|boostMode|boostRemainingTime|boostTemperature|pumpModulation|roomtemperature|temporaryRoomSetpoint)$",
         r"^/heatingCircuits/[^/]+/(?:cooling/(?:operationMode|roomTempSetpoint|temporaryRoomSetpoint)|openWindowDetection/status)$",
         r"^/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|friwaPrimaryPumpModulation|inletTemperature|numberOfShowersAvailable|outletTemperature|outTemp|volumeFlow|waterTotalConsumption)$",
         r"^/dhwCircuits/[^/]+/(?:recirculation/enabled|sensor/(?:airBoxTemperature|atmosphericPressure|exhaustFlueGasTemperature|externalTankTemperature|fanSpeed|gasFlow|heatExchangerFlueGasTemperature|heatExchangerTemperature|waterFlow))$",
@@ -503,7 +503,7 @@ _APP_RESOURCE_SCHEMA_RULES = (
     ),
     _EntitySchemaRule(
         re.compile(
-            r"^(?:/heatingCircuits/[^/]+/(?:actualSupplyTemperature|awayTemperature|boostTemperature|roomtemperature|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint|cooling/(?:manualRoomSetpoint|outdoorThreshold|roomTempSetpoint|temporaryRoomSetpoint)|cooling/temperatureLevels/on)|/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|inletTemperature|manualsetpoint|outletTemperature|outTemp|sensor/(?:airBoxTemperature|exhaustFlueGasTemperature|externalTankTemperature|heatExchangerFlueGasTemperature|heatExchangerTemperature))|/system/(?:awayMode/temperature|sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)|seasonOptimizer/(?:coolingThreshold|heatingThreshold)|variableTariff/ch/(?:currentSetpoint|highPriceDelta|lowPriceDelta|midPriceSetpoint))|/heatSources/(?:hybrid/bivalentSetpoint|poolSetpointTemperature|poolTemperature)|/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature)|/pool/(?:currentTemp|setpointTemp)|/ventilation/zone[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)|/zones/zone[^/]+/(?:averageCurrentTemperature|currentRoomSetpoint|(?:cool|heat|heatCool)/(?:manualRoomSetpoint|temporaryRoomSetpoint))|/devices/(?!list$)[^/]+/roomtemperature)$"
+            r"^(?:/heatingCircuits/[^/]+/(?:actualSupplyTemp(?:erature)?|awayTemperature|boostTemperature|roomtemperature|suWiCoolingThreshold|suWiThreshold|temporaryRoomSetpoint|cooling/(?:manualRoomSetpoint|outdoorThreshold|roomTempSetpoint|temporaryRoomSetpoint)|cooling/temperatureLevels/on)|/dhwCircuits/[^/]+/(?:currentFriwaSupplyTemperature|inletTemperature|manualsetpoint|outletTemperature|outTemp|sensor/(?:airBoxTemperature|exhaustFlueGasTemperature|externalTankTemperature|heatExchangerFlueGasTemperature|heatExchangerTemperature))|/system/(?:awayMode/temperature|sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)|seasonOptimizer/(?:coolingThreshold|heatingThreshold)|variableTariff/ch/(?:currentSetpoint|highPriceDelta|lowPriceDelta|midPriceSetpoint))|/heatSources/(?:hybrid/bivalentSetpoint|poolSetpointTemperature|poolTemperature)|/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature)|/pool/(?:currentTemp|setpointTemp)|/ventilation/zone[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)|/zones/zone[^/]+/(?:averageCurrentTemperature|currentRoomSetpoint|(?:cool|heat|heatCool)/(?:manualRoomSetpoint|temporaryRoomSetpoint))|/devices/(?!list$)[^/]+/roomtemperature)$"
         ),
         frozenset({"floatValue"}),
         frozenset({"C"}),
@@ -605,6 +605,8 @@ _GERMAN_NAMES = {
     "actualHeatDemand": "Aktuelle Wärmeanforderung",
     "actualModulation": "Aktuelle Modulation",
     "actualSupplyTemperature": "Vorlauftemperatur",
+    # P22.1: the short name of a circuit's supply temperature.
+    "actualSupplyTemp": "Vorlauftemperatur",
     "actualTemp": "Warmwasser-Isttemperatur",
     "actualPower": "Aktuelle Leistung",
     "brand": "Marke",
@@ -779,6 +781,7 @@ _ENGLISH_NAMES = {
     "actualHeatDemand": "Current heat demand",
     "actualModulation": "Current modulation",
     "actualSupplyTemperature": "Supply temperature",
+    "actualSupplyTemp": "Supply temperature",
     "actualTemp": "Hot water temperature",
     "actualPower": "Current power",
     "brand": "Brand",
