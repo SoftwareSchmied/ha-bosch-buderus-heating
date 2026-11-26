@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Koble til Home Comfort",
-        "description": "Velg hvordan Home Assistant skal koble til anlegget ditt.\n\n**Skytilgang** logger på kontoen din. Den gir tilgang til styring, tidsprogrammer, ferier og anleggsinformasjon.\n\n**Lokal tilgang** kobler til gatewayen i hjemmenettverket ditt. Den kan bare lese: ingen styring og ingen innstillinger. Mange måleverdier oppdateres oftere, og den kan legge til tekniske måleverdier som skyen ikke tilbyr, for eksempel kuldemediekretsen, pumper og interne signaler.\n\nHver tilgang har måleverdier som den andre ikke har. Hvis begge er mulige, anbefales **sky- og lokal tilgang**. En iCom-gateway kan også settes opp lokalt uten skykonto (beta) og, hvis du slår det på, styres via den lokale tilgangen sin.",
+        "description": "Velg hvordan Home Assistant skal koble til anlegget ditt.\n\n**Skytilgang** logger på kontoen din. Den gir tilgang til styring, tidsprogrammer, ferier og anleggsinformasjon.\n\n**Lokal tilgang** kobler til gatewayen i hjemmenettverket ditt. Den kan bare lese: ingen styring og ingen innstillinger. Mange måleverdier oppdateres oftere, og den kan legge til tekniske måleverdier som skyen ikke tilbyr, for eksempel kuldemediekretsen, pumper og interne signaler.\n\nHver tilgang har måleverdier som den andre ikke har. Hvis begge er mulige, anbefales **sky- og lokal tilgang**. En iCom-gateway kan også settes opp lokalt uten skykonto (beta) og styres da også via den lokale tilgangen sin.",
         "menu_options": {
           "cloud": "Skytilgang",
           "cloud_local": "Sky- og lokal tilgang (anbefalt)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway uten skykonto (beta)",
-        "description": "Beta: forventes å fungere, men er ennå ikke testet på en ekte gateway. Home Assistant leser gatewayen bare via hjemmenettverket ditt; ingen skykonto brukes. Anlegget får de samme enhetene og entitetene som med skytilgang; registreringer, listen over fastvareoppdateringer og de optimaliserte tarifftimene krever skyen. Styring tilbys bare når du slår på lokal styring. Oppgi gatewayens adresse, gateway-ID-en og begge passordene. Passordene blir i denne oppføringen og sendes aldri noe sted.",
+        "description": "Beta: forventes å fungere, men er ennå ikke testet på en ekte gateway. Home Assistant leser gatewayen bare via hjemmenettverket ditt; ingen skykonto brukes. Anlegget får de samme enhetene og entitetene som med skytilgang; registreringer, listen over fastvareoppdateringer og de optimaliserte tarifftimene krever skyen. Også innstillinger endres via den lokale tilgangen. Oppgi gatewayens adresse, gateway-ID-en og begge passordene. Passordene blir i denne oppføringen og sendes aldri noe sted.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-ID",
           "gateway_password": "Gatewaypassord",
-          "private_password": "Privat passord",
-          "p16b_local_control": "Styring via den lokale tilgangen (beta)"
+          "private_password": "Privat passord"
         },
         "data_description": {
           "host": "La feltet stå tomt for å søke i hjemmenettverket: bare en gateway hvis svar kan dekrypteres med begge passordene, blir valgt. En fast adresse (en reservasjon i ruteren) anbefales likevel.",
           "gateway_id": "Gateway-ID-en fra etiketten på gatewayen (for eksempel vist under Login eller ID). Mellomrom og bindestreker teller ikke.",
           "gateway_password": "Gatewaypassordet fra etiketten på enheten; bindestreker og mellomrom ignoreres.",
-          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke kontopassordet i den nye appen.",
-          "p16b_local_control": "Av: anlegget bare vises. På: innstillingene kan endres. Hver endring kontrolleres mot en ny avlesning av gatewayen, sendes én gang via hjemmenettverket og meldes først som utført når gatewayen viser den nye verdien. Ferieperioder, tidsprogrammer og gatewayens egne innstillinger skrives ikke. Forventes å fungere, men er ennå ikke testet på en ekte gateway. Du kan endre dette senere under Lokal skriving (beta) for tilgangen."
+          "private_password": "Gatewayens personlige passord, satt ved paring i den nåværende appen (HomeCom Easy, MyBuderus) eller i den gamle enhetsappen (for eksempel MyDevice). Det er ikke kontopassordet i den nye appen."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Lokal forespørselsfrekvens og status",
           "local_values": "Bruk lokale verdier for eksisterende entiteter",
           "icom_setup": "Endre iCom-tilgangsdata",
-          "p16_icom_write": "Lokal skriving (beta)",
           "back": "← Tilbake"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Målintervall for sanntidsverdier"
         }
       },
-      "p16_icom_write": {
-        "title": "Lokal skriving (beta)",
-        "description": "Beta: forventes å fungere, men er ennå ikke testet på en ekte gateway. Når funksjonen er slått på, kontrolleres en endring mot en ny avlesning av gatewayen, sendes én gang via hjemmenettverket og meldes først som utført når gatewayen viser den nye verdien. Ferieperioder, tidsprogrammer og gatewayens egne innstillinger (passord, fastvare, nettverk, klokke) skrives aldri på denne måten; med skytilgang går ferieperioder og tidsprogrammer fortsatt via skyen. For et anlegg uten skytilgang skriver begge valgene unntatt Av lokalt og legger til anleggets styringselementer. Gatewayen er treg og kan henge seg opp etter mange forespørsler; slå funksjonen av igjen hvis gatewayen slutter å svare.",
-        "data": {
-          "mode": "Skriv via den lokale tilgangen"
-        },
-        "data_description": {
-          "mode": "Av: alle endringer går via skyen. Bare mens skyen ikke kan brukes: den lokale tilgangen tar over mens skyen er satt på pause, trenger ny pålogging eller ikke svarer. Alltid lokalt: alle endringer går via den lokale tilgangen, også når skyen fungerer. En endring går aldri begge veier."
-        }
-      },
       "local_values": {
         "title": "Lokale verdier for eksisterende entiteter",
-        "description": "Så lenge skyen kjører, avgjør dette valget om eksisterende sensorer bruker den lokale verdien av en måling som begge tilgangene leverer. Uten skyen brukes alltid de lokale verdiene; innstillinger og betjening går fortsatt via skyen. Entitets-ID-er, navn og historikk forblir uendret.",
+        "description": "Så lenge skyen kjører, avgjør dette valget om eksisterende sensorer bruker den lokale verdien av en måling som begge tilgangene leverer. Uten skyen brukes alltid de lokale verdiene. Innstillinger og betjening går fortsatt via skyen, unntatt ved en iCom-gateway (beta): med dette valget går en endring først via den lokale tilgangen, ellers først via skyen, og den andre veien tar over når den første ikke kan ta imot den. Entitets-ID-er, navn og historikk forblir uendret.",
         "data": {
           "enabled": "Bruk lokale verdier"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Lokal tilgang til en iCom-gateway",
-        "description": "Leser verdiene fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hjemmenettverket. Skriving skjer fortsatt via skyen, med mindre du slår på lokal skriving (beta) i menyen for denne tilgangen. Oppgi adressen til gatewayen, gatewaypassordet fra etiketten og det private passordet (gatewayens personlige passord, satt ved paring i den nåværende appen eller i den gamle enhetsappen). Passordene blir i denne oppføringen og sendes aldri noe sted. Forventes å fungere, men er ennå ikke testet på en ekte gateway.",
+        "description": "Leser verdiene fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hjemmenettverket. Endringer tar samme vei som verdiene (beta): med lokale verdier slått på først via den lokale tilgangen, ellers først via skyen; den andre veien tar over når den første ikke kan ta imot endringen. Oppgi adressen til gatewayen, gatewaypassordet fra etiketten og det private passordet (gatewayens personlige passord, satt ved paring i den nåværende appen eller i den gamle enhetsappen). Passordene blir i denne oppføringen og sendes aldri noe sted. Forventes å fungere, men er ennå ikke testet på en ekte gateway.",
         "data": {
           "host": "IP-adresse eller vertsnavn",
           "gateway_password": "Gatewaypassord (etikett på enheten)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Skyvennlig"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Av (bare sky)",
-        "cloud_outage": "Bare mens skyen ikke kan brukes",
-        "local_only": "Alltid lokalt"
       }
     },
     "holiday_heating_mode": {

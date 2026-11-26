@@ -11,6 +11,7 @@ its value.
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
@@ -66,7 +67,7 @@ def stats(entry):
 async def test_with_local_control_the_system_gets_every_cloud_entity(
     hass, gateway, no_cloud
 ):
-    entry, view = await started(hass, gateway, local_control=True)
+    entry, view = await started(hass, gateway)
     await until(hass, lambda: CLIMATE in registered(hass, entry))
     entities = registered(hass, entry)
     cloud = cloud_entities()
@@ -85,7 +86,7 @@ async def test_with_local_control_the_system_gets_every_cloud_entity(
 
 
 async def test_a_change_is_sent_once_and_read_back(hass, gateway, no_cloud):
-    entry, view = await started(hass, gateway, local_control=True)
+    entry, view = await started(hass, gateway)
     await set_eco(hass, entry, 18.5)
     assert gateway.writes == [("POST", ECO, 18.5)]
     assert gateway.documents[ECO]["value"] == 18.5
@@ -112,7 +113,7 @@ async def test_a_change_is_sent_once_and_read_back(hass, gateway, no_cloud):
 async def test_a_failed_change_is_reported_and_never_sent_twice(
     hass, gateway, no_cloud, behaviour, applied, counter
 ):
-    entry, _view = await started(hass, gateway, local_control=True)
+    entry, _view = await started(hass, gateway)
     for name, value in behaviour.items():
         setattr(gateway, name, value)
     with pytest.raises(HomeAssistantError):
@@ -129,7 +130,7 @@ async def test_a_failed_change_is_reported_and_never_sent_twice(
 
 
 async def test_a_lost_answer_is_decided_by_the_read_back(hass, gateway, no_cloud):
-    entry, _view = await started(hass, gateway, local_control=True)
+    entry, _view = await started(hass, gateway)
     # The gateway applies the value but never answers the write.
     gateway.hang_writes = True
     await set_eco(hass, entry, 18.5)
@@ -142,7 +143,7 @@ async def test_a_lost_answer_is_decided_by_the_read_back(hass, gateway, no_cloud
 async def test_a_setting_the_gateway_reports_as_fixed_is_not_sent(
     hass, gateway, no_cloud
 ):
-    entry, _view = await started(hass, gateway, local_control=True)
+    entry, _view = await started(hass, gateway)
     # The fresh reading right before the write says it cannot be changed.
     gateway.documents[ECO] = {**gateway.documents[ECO], "writeable": 0}
     with pytest.raises(HomeAssistantError):
@@ -156,7 +157,7 @@ async def test_a_paused_access_refuses_a_change_without_a_request(
     hass, gateway, monkeypatch, no_cloud
 ):
     monkeypatch.setattr(icom_source, "PAUSES", (5.0,))
-    entry, view = await started(hass, gateway, local_control=True)
+    entry, view = await started(hass, gateway)
     source = source_of(entry)
     gateway.hang = True
     await cycles_until(hass, view, lambda: source.pause_reason is not None)
@@ -173,7 +174,7 @@ async def test_a_paused_access_refuses_a_change_without_a_request(
 async def test_a_holiday_is_not_written_through_the_local_access(
     hass, gateway, no_cloud
 ):
-    entry, _view = await started(hass, gateway, local_control=True)
+    entry, _view = await started(hass, gateway)
     calendar = f"{GATEWAY_ID}:holiday_periods"
     await until(hass, lambda: calendar in registered(hass, entry))
     entity_id = registered(hass, entry)[calendar].entity_id
@@ -195,21 +196,29 @@ async def test_a_holiday_is_not_written_through_the_local_access(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
-async def test_switching_local_control_on_adds_the_controls(hass, gateway):
-    entry, _view = await started(hass, gateway)
-    assert CLIMATE not in registered(hass, entry)
+async def test_a_former_choice_of_the_way_changes_nothing(hass, gateway):
+    # P16c: the choice of beta.7 is gone; a stored value of it, whatever it
+    # says, neither removes the controls nor rebuilds the view.
+    entry, view = await started(hass, gateway)
+    await until(hass, lambda: CLIMATE in registered(hass, entry))
     owner = entry.runtime_data
     (connection_id,) = owner.connections.snapshot.connections
-    options = {
-        **entry.options,
-        "connections": {
-            connection_id: {
-                **entry.options["connections"][connection_id],
-                LOCAL_WRITES_KEY: "cloud_outage",
-            }
-        },
-    }
-    hass.config_entries.async_update_entry(entry, options=options)
-    await until(hass, lambda: CLIMATE in registered(hass, entry))
-    await until(hass, lambda: view_of(entry).local_control)
+    for stored in ("off", "cloud_outage", "local_only", "nonsense", 3):
+        options = {
+            **entry.options,
+            "connections": {
+                connection_id: {
+                    **entry.options["connections"][connection_id],
+                    LOCAL_WRITES_KEY: stored,
+                }
+            },
+        }
+        hass.config_entries.async_update_entry(entry, options=options)
+        await hass.async_block_till_done()
+        assert entry.state is ConfigEntryState.LOADED
+        assert view_of(entry) is view
+        assert view.local_control and view.offers_controls
+        assert view.write_route().local_first is True
+        assert view.write_route().cloud is False
+    assert CLIMATE in registered(hass, entry)
     await hass.config_entries.async_unload(entry.entry_id)

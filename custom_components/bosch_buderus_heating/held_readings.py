@@ -30,6 +30,24 @@ def cloud_usable(coordinator: DataUpdateCoordinator[Any]) -> bool:
     return bool(holding()) if callable(holding) else False
 
 
+def controls_usable(coordinator: DataUpdateCoordinator[Any]) -> bool:
+    """``cloud_usable`` for a control, or (P16c.3) the controls of an iCom
+    plant are read and written through its local access while the cloud
+    cannot be used."""
+    if cloud_usable(coordinator):
+        return True
+    local = getattr(coordinator, "controls_local", None)
+    return bool(local()) if callable(local) else False
+
+
+def local_control_snapshot(coordinator: object, path: str) -> ResourceSnapshot | None:
+    """P16c.3: the current local reading of a control while the controls are
+    kept on the local access; None otherwise."""
+    local = getattr(coordinator, "local_control_snapshot", None)
+    found = local(path) if callable(local) else None
+    return found if isinstance(found, ResourceSnapshot) else None
+
+
 def held_snapshot(
     coordinator: BoschBuderusDataUpdateCoordinator, path: str
 ) -> ResourceSnapshot | None:
@@ -40,14 +58,19 @@ def held_snapshot(
     ``GRACE_CYCLES`` times in a row is returned with its last good value as
     current, as long as that value is within its validity limit. An explicit
     answer for the reading (an error status, invalid data) and a longer failure
-    leave the stored snapshot, which is not current.
+    leave the stored snapshot, which is not current. P16c.3: while the
+    controls of an iCom plant are kept on its local access, their local
+    reading comes before both.
     """
     snapshot = (coordinator.data or {}).get(path)
-    if (
-        snapshot is None
-        or (snapshot.available and snapshot.freshness is Freshness.FRESH)
-        or snapshot.consecutive_failures > GRACE_CYCLES
+    if snapshot is None or (
+        snapshot.available and snapshot.freshness is Freshness.FRESH
     ):
+        return snapshot
+    if (local := local_control_snapshot(coordinator, path)) is not None:
+        # P16c.3: read through the local access while the cloud is down.
+        return local
+    if snapshot.consecutive_failures > GRACE_CYCLES:
         return snapshot
     displayed = getattr(coordinator, "displayed_cloud_snapshot", None)
     if not callable(displayed):

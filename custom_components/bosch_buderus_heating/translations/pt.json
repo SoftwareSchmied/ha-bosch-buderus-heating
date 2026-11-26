@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Ligar o Home Comfort",
-        "description": "Escolha como o Home Assistant se liga à sua instalação.\n\n**Acesso à cloud** inicia sessão na sua conta. Oferece controlos, programas horários, férias e informações da instalação.\n\n**Acesso local** liga-se ao gateway na sua rede doméstica. Apenas lê: sem controlos e sem definições. Atualiza muitos valores com mais frequência e pode acrescentar valores técnicos que a cloud não oferece, como o circuito do fluido refrigerante, as bombas e os sinais internos.\n\nCada acesso tem valores que o outro não tem. Se ambos forem possíveis, recomenda-se **acesso à cloud e local**. Um gateway iCom também pode ser configurado localmente sem conta na cloud (beta) e, se o ativar, controlado através do respetivo acesso local.",
+        "description": "Escolha como o Home Assistant se liga à sua instalação.\n\n**Acesso à cloud** inicia sessão na sua conta. Oferece controlos, programas horários, férias e informações da instalação.\n\n**Acesso local** liga-se ao gateway na sua rede doméstica. Apenas lê: sem controlos e sem definições. Atualiza muitos valores com mais frequência e pode acrescentar valores técnicos que a cloud não oferece, como o circuito do fluido refrigerante, as bombas e os sinais internos.\n\nCada acesso tem valores que o outro não tem. Se ambos forem possíveis, recomenda-se **acesso à cloud e local**. Um gateway iCom também pode ser configurado localmente sem conta na cloud (beta) e é então também controlado através do respetivo acesso local.",
         "menu_options": {
           "cloud": "Acesso à cloud",
           "cloud_local": "Acesso à cloud e local (recomendado)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "Gateway iCom sem conta na cloud (beta)",
-        "description": "Beta: espera-se que funcione, mas ainda não foi testado com um gateway real. O Home Assistant lê o gateway apenas através da sua rede doméstica; não é utilizada nenhuma conta na cloud. A instalação recebe os mesmos dispositivos e entidades que com um acesso à cloud; os registos, a lista de atualizações de firmware e as horas de tarifa otimizadas precisam da cloud. Os controlos só são disponibilizados quando ativar o controlo local. Introduza o endereço do gateway, o respetivo ID do gateway e ambas as palavras-passe. As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
+        "description": "Beta: espera-se que funcione, mas ainda não foi testado com um gateway real. O Home Assistant lê o gateway apenas através da sua rede doméstica; não é utilizada nenhuma conta na cloud. A instalação recebe os mesmos dispositivos e entidades que com um acesso à cloud; os registos, a lista de atualizações de firmware e as horas de tarifa otimizadas precisam da cloud. As definições também são alteradas através do acesso local. Introduza o endereço do gateway, o respetivo ID do gateway e ambas as palavras-passe. As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum.",
         "data": {
           "host": "Endereço",
           "gateway_id": "ID do gateway",
           "gateway_password": "Palavra-passe do gateway",
-          "private_password": "Palavra-passe privada",
-          "p16b_local_control": "Controlo através do acesso local (beta)"
+          "private_password": "Palavra-passe privada"
         },
         "data_description": {
           "host": "Deixe vazio para pesquisar a rede doméstica: só é aceite um gateway cuja resposta possa ser desencriptada com ambas as palavras-passe. Ainda assim, recomenda-se um endereço fixo (uma reserva no router).",
           "gateway_id": "O ID do gateway da etiqueta no gateway (por exemplo, como indicado em Login ou ID). Os espaços e hífenes não contam.",
           "gateway_password": "A palavra-passe do gateway da etiqueta do aparelho; os hífenes e espaços são ignorados.",
-          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da nova aplicação.",
-          "p16b_local_control": "Desligado: a instalação é apenas apresentada. Ligado: as suas definições podem ser alteradas. Cada alteração é verificada face a uma leitura atualizada do gateway, enviada uma vez através da sua rede doméstica e só é indicada como concluída quando o gateway mostrar o novo valor. Os períodos de férias, os programas horários e as definições próprias do gateway não são escritos. Espera-se que funcione, mas ainda não foi testado com um gateway real. Pode alterar isto mais tarde em Escrita local (beta) do acesso."
+          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da nova aplicação."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Frequência de consulta local e estado",
           "local_values": "Utilizar valores locais para entidades existentes",
           "icom_setup": "Alterar os dados de acesso iCom",
-          "p16_icom_write": "Escrita local (beta)",
           "back": "← Voltar"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Intervalo pretendido para valores em tempo real"
         }
       },
-      "p16_icom_write": {
-        "title": "Escrita local (beta)",
-        "description": "Beta: espera-se que funcione, mas ainda não foi testado com um gateway real. Quando está ativa, cada alteração é verificada face a uma leitura atualizada do gateway, enviada uma vez através da sua rede doméstica e só é indicada como concluída quando o gateway mostrar o novo valor. Os períodos de férias, os programas horários e as definições próprias do gateway (palavras-passe, firmware, rede, relógio) nunca são escritos desta forma; com um acesso à cloud, os períodos de férias e os programas horários continuam a passar pela cloud. Numa instalação sem acesso à cloud, ambas as opções diferentes de Desligado escrevem localmente e acrescentam os controlos da instalação. O gateway é lento e pode bloquear após muitos pedidos; desative-a novamente se deixar de responder.",
-        "data": {
-          "mode": "Escrever através do acesso local"
-        },
-        "data_description": {
-          "mode": "Desligado: todas as alterações passam pela cloud. Apenas enquanto a cloud não puder ser utilizada: o acesso local assume enquanto a cloud estiver em pausa, precisar de um novo início de sessão ou não responder. Sempre local: todas as alterações passam pelo acesso local, mesmo com a cloud a funcionar. Uma alteração nunca segue os dois caminhos."
-        }
-      },
       "local_values": {
         "title": "Valores locais para entidades existentes",
-        "description": "Enquanto a nuvem funciona, esta opção decide se os sensores existentes usam o valor local de uma grandeza fornecida pelos dois acessos. Sem a nuvem, são sempre usados os valores locais; as definições e o comando continuam a passar pela nuvem. Os IDs de entidade, os nomes e o histórico permanecem inalterados.",
+        "description": "Enquanto a nuvem funciona, esta opção decide se os sensores existentes usam o valor local de uma grandeza fornecida pelos dois acessos. Sem a nuvem, são sempre usados os valores locais. As definições e o comando continuam a passar pela nuvem, exceto num gateway iCom (beta): com esta opção, uma alteração passa primeiro pelo acesso local, caso contrário primeiro pela nuvem, e a outra via assume-a quando a primeira não a pode aceitar. Os IDs de entidade, os nomes e o histórico permanecem inalterados.",
         "data": {
           "enabled": "Utilizar valores locais"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Acesso local a um gateway iCom",
-        "description": "Lê os valores de um gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP) a partir da rede doméstica. A escrita continua a ser feita pela nuvem, a menos que ative a escrita local (beta) no menu deste acesso. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
+        "description": "Lê os valores de um gateway iCom (por exemplo KM200, IP inside, MB LAN 2 ou um módulo IP) a partir da rede doméstica. As alterações seguem o mesmo caminho que os valores (beta): com os valores locais ativados, primeiro o acesso local, caso contrário primeiro a nuvem; a outra via assume a alteração quando a primeira não a pode aceitar. Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
         "data": {
           "host": "Endereço IP ou nome de anfitrião",
           "gateway_password": "Palavra-passe do gateway (etiqueta do aparelho)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Padrão",
         "cloud_friendly": "Leve para a cloud"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Desligado (apenas cloud)",
-        "cloud_outage": "Apenas enquanto a cloud não puder ser utilizada",
-        "local_only": "Sempre local"
       }
     },
     "holiday_heating_mode": {

@@ -2,8 +2,8 @@
 
 One client belongs to one gateway. Its requests never overlap and keep a gap
 between them: these gateways are slow, and a gateway that hangs only recovers
-after a power interruption. The client reads (GET) and, only when the owner
-switched local writing on (P16.2), writes one value: the encrypted document
+after a power interruption. The client reads (GET) and, when a change takes
+the local way (P16.2, P16c), writes one value: the encrypted document
 ``{"value": ...}`` is sent once, with the method of the published protocol
 descriptions, and never repeated. A write goes before reads that are still
 waiting. A failure is reported as one fixed category and never with the text
@@ -82,10 +82,14 @@ class IcomError(Exception):
         retry_after: float | None = None,
         *,
         answer: bytes | None = None,
+        sent: bool | None = None,
     ) -> None:
         self.problem = problem
         self.status = status
         self.retry_after = retry_after
+        # P16c: False when the request never left (the connection could not
+        # be made); None when that is not known.
+        self.sent = sent
         # The encrypted answer of an undecryptable read, so that other forms
         # of the private password can be checked offline with it (no further
         # request). Never part of the text of the error.
@@ -313,7 +317,7 @@ class IcomClient:
         try:
             url = self._url(path)
         except ValueError:
-            raise IcomError(IcomProblem.CONNECT) from None
+            raise IcomError(IcomProblem.CONNECT, sent=False) from None
         try:
             async with self._session.request(
                 WRITE_METHOD,
@@ -332,8 +336,15 @@ class IcomClient:
             ) as response:
                 status = response.status
                 response.close()
-        except TimeoutError:
-            raise IcomError(IcomProblem.TIMEOUT) from None
+        except TimeoutError as err:
+            # P16c: only a timeout of the connection itself sent nothing.
+            raise IcomError(
+                IcomProblem.TIMEOUT,
+                sent=False if isinstance(err, aiohttp.ConnectionTimeoutError) else None,
+            ) from None
+        except aiohttp.ClientConnectorError:
+            # The connection could not be made: the change never left.
+            raise IcomError(IcomProblem.CONNECT, sent=False) from None
         except aiohttp.ClientError, OSError:
             raise IcomError(IcomProblem.CONNECT) from None
         if not 200 <= status < 300:

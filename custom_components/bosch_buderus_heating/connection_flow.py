@@ -181,12 +181,6 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                     else []
                 ),
                 *(
-                    ["p16_icom_write"]
-                    if connection.kind == LOCAL_KIND
-                    and is_icom_connection(connection.to_data())
-                    else []
-                ),
-                *(
                     ["local_tokens"]
                     if connection.kind == LOCAL_KIND
                     and token_management_available(connection.to_data())
@@ -381,44 +375,6 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                         SelectSelectorConfig(
                             options=[item.value for item in PollingProfile],
                             translation_key="polling_profile",
-                        )
-                    )
-                }
-            ),
-        )
-
-    async def async_step_p16_icom_write(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        """P16.2: whether the iCom access writes, and when (beta, off)."""
-        from .icom_write import LOCAL_WRITE_MODES, local_write_mode
-
-        edit = self._connection_edit
-        try:
-            if edit is None or self._management().edit(edit.connection_id) != edit:
-                raise ConfigurationError("configuration_changed")
-            snapshot = self._management().current()
-            connection = snapshot.connections[edit.connection_id]
-            if connection.kind != LOCAL_KIND or not is_icom_connection(
-                connection.to_data()
-            ):
-                raise ConfigurationError("unsupported_connection")
-            if user_input is not None:
-                self._management().set_local_writes(edit, str(user_input.get("mode")))
-                return await self._connection_saved()
-            current = local_write_mode(
-                section(snapshot.to_options(), "connections")[edit.connection_id]
-            )
-        except ConfigurationError, KeyError:
-            return self.async_abort(reason="configuration_changed")
-        return self.async_show_form(
-            step_id="p16_icom_write",
-            data_schema=vol.Schema(
-                {
-                    vol.Required("mode", default=current): SelectSelector(
-                        SelectSelectorConfig(
-                            options=list(LOCAL_WRITE_MODES),
-                            translation_key="p16_local_writes",
                         )
                     )
                 }

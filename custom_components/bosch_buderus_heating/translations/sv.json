@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Anslut Home Comfort",
-        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den kan bara läsa: ingen styrning och inga inställningar. Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto (beta) och, om du slår på det, styras via sin lokala åtkomst.",
+        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den kan bara läsa: ingen styrning och inga inställningar. Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto (beta) och styrs då också via sin lokala åtkomst.",
         "menu_options": {
           "cloud": "Molnåtkomst",
           "cloud_local": "Moln och lokal åtkomst (rekommenderas)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway utan molnkonto (beta)",
-        "description": "Beta: förväntas fungera, ännu inte testat på en riktig gateway. Home Assistant läser gatewayen enbart via ditt hemnätverk; inget molnkonto används. Anläggningen får samma enheter och entiteter som med en molnåtkomst; anläggningens registrering, listan över firmwareuppdateringar och de optimerade tarifftimmarna kräver molnet. Styrning erbjuds bara när du slår på lokal styrning. Ange gatewayens adress, dess gateway-ID och båda lösenorden. Lösenorden stannar i den här posten och skickas aldrig någon annanstans.",
+        "description": "Beta: förväntas fungera, ännu inte testat på en riktig gateway. Home Assistant läser gatewayen enbart via ditt hemnätverk; inget molnkonto används. Anläggningen får samma enheter och entiteter som med en molnåtkomst; anläggningens registrering, listan över firmwareuppdateringar och de optimerade tarifftimmarna kräver molnet. Även inställningar ändras via den lokala åtkomsten. Ange gatewayens adress, dess gateway-ID och båda lösenorden. Lösenorden stannar i den här posten och skickas aldrig någon annanstans.",
         "data": {
           "host": "Adress",
           "gateway_id": "Gateway-ID",
           "gateway_password": "Gatewaylösenord",
-          "private_password": "Privat lösenord",
-          "p16b_local_control": "Styrning via den lokala åtkomsten (beta)"
+          "private_password": "Privat lösenord"
         },
         "data_description": {
           "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå.",
           "gateway_id": "Gateway-ID från etiketten på gatewayen (till exempel som det visas under Login eller ID). Mellanslag och bindestreck räknas inte.",
           "gateway_password": "Gatewaylösenordet från etiketten på enheten; bindestreck och mellanslag ignoreras.",
-          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen.",
-          "p16b_local_control": "Av: anläggningen visas bara. På: dess inställningar kan ändras. Varje ändring kontrolleras mot en ny avläsning av gatewayen, skickas en gång via ditt hemnätverk och rapporteras som utförd först när gatewayen visar det nya värdet. Semesterperioder, tidsprogram och gatewayens egna inställningar skrivs inte. Förväntas fungera, ännu inte testat på en riktig gateway. Du kan ändra detta senare under Lokal skrivning (beta) för åtkomsten."
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Lokal förfrågningsfrekvens och status",
           "local_values": "Använd lokala värden för befintliga entiteter",
           "icom_setup": "Ändra iCom-åtkomstuppgifter",
-          "p16_icom_write": "Lokal skrivning (beta)",
           "back": "← Tillbaka"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Målintervall för livevärden"
         }
       },
-      "p16_icom_write": {
-        "title": "Lokal skrivning (beta)",
-        "description": "Beta: förväntas fungera, ännu inte testat på en riktig gateway. När det är påslaget kontrolleras en ändring mot en ny avläsning av gatewayen, skickas en gång via ditt hemnätverk och rapporteras som utförd först när gatewayen visar det nya värdet. Semesterperioder, tidsprogram och gatewayens egna inställningar (lösenord, firmware, nätverk, klocka) skrivs aldrig på det här sättet; med en molnåtkomst går semesterperioder och tidsprogram fortfarande via molnet. För en anläggning utan molnåtkomst skriver båda valen utom Av lokalt och lägger till anläggningens styrning. Gatewayen är långsam och kan hänga sig efter många förfrågningar; stäng av det igen om den slutar svara.",
-        "data": {
-          "mode": "Skriv via den lokala åtkomsten"
-        },
-        "data_description": {
-          "mode": "Av: varje ändring går via molnet. Bara när molnet inte kan användas: den lokala åtkomsten tar över medan molnet är pausat, kräver en ny inloggning eller inte svarar. Alltid lokalt: varje ändring går via den lokala åtkomsten, även när molnet fungerar. En ändring tar aldrig båda vägarna."
-        }
-      },
       "local_values": {
         "title": "Lokala värden för befintliga entiteter",
-        "description": "Så länge molnet körs avgör det här valet om befintliga sensorer använder det lokala värdet för en mätning som båda åtkomsterna levererar. Utan molnet används alltid de lokala värdena; inställningar och styrning går fortfarande via molnet. Entitets-ID:n, namn och historik förblir oförändrade.",
+        "description": "Så länge molnet körs avgör det här valet om befintliga sensorer använder det lokala värdet för en mätning som båda åtkomsterna levererar. Utan molnet används alltid de lokala värdena. Inställningar och styrning går fortfarande via molnet, utom för en iCom-gateway (beta): med det här valet går en ändring först via den lokala åtkomsten, annars först via molnet, och den andra vägen tar över när den första inte kan ta emot den. Entitets-ID:n, namn och historik förblir oförändrade.",
         "data": {
           "enabled": "Använd lokala värden"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Lokal åtkomst till en iCom-gateway",
-        "description": "Läser värdena från en iCom-gateway (till exempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hemnätverket. Skrivning sker fortfarande via molnet, om du inte slår på lokal skrivning (beta) i menyn för den här åtkomsten. Ange gatewayens adress, gatewaylösenordet från etiketten och det privata lösenordet (gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen eller i den gamla enhetsappen). Lösenorden stannar i den här posten och skickas aldrig någon annanstans. Förväntas fungera, men har ännu inte testats på en riktig gateway.",
+        "description": "Läser värdena från en iCom-gateway (till exempel KM200, IP inside, MB LAN 2 eller en IP-modul) i hemnätverket. Ändringar tar samma väg som värdena (beta): med lokala värden påslagna först via den lokala åtkomsten, annars först via molnet; den andra vägen tar över när den första inte kan ta emot ändringen. Ange gatewayens adress, gatewaylösenordet från etiketten och det privata lösenordet (gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen eller i den gamla enhetsappen). Lösenorden stannar i den här posten och skickas aldrig någon annanstans. Förväntas fungera, men har ännu inte testats på en riktig gateway.",
         "data": {
           "host": "IP-adress eller värdnamn",
           "gateway_password": "Gatewaylösenord (etikett på enheten)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Molnvänlig"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Av (endast moln)",
-        "cloud_outage": "Bara när molnet inte kan användas",
-        "local_only": "Alltid lokalt"
       }
     },
     "holiday_heating_mode": {

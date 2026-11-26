@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Forbind Home Comfort",
-        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den kan kun læse: ingen styring og ingen indstillinger. Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto (beta) og, hvis du slår det til, styres via sin lokale adgang.",
+        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den kan kun læse: ingen styring og ingen indstillinger. Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto (beta) og styres så også via sin lokale adgang.",
         "menu_options": {
           "cloud": "Cloudadgang",
           "cloud_local": "Cloud- og lokal adgang (anbefalet)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway uden cloudkonto (beta)",
-        "description": "Beta: forventes at fungere, men er endnu ikke testet på en rigtig gateway. Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Styring tilbydes kun, når du slår lokal styring til. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
+        "description": "Beta: forventes at fungere, men er endnu ikke testet på en rigtig gateway. Home Assistant læser kun gatewayen via dit hjemmenetværk; der bruges ingen cloudkonto. Anlægget får de samme enheder og entiteter som med en cloudadgang; registreringer, listen over firmwareopdateringer og de optimerede tariftimer kræver cloud'en. Indstillinger ændres også via den lokale adgang. Angiv gatewayens adresse, dens gateway-id og begge adgangskoder. Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen.",
         "data": {
           "host": "Adresse",
           "gateway_id": "Gateway-id",
           "gateway_password": "Gateway-adgangskode",
-          "private_password": "Privat adgangskode",
-          "p16b_local_control": "Styring via den lokale adgang (beta)"
+          "private_password": "Privat adgangskode"
         },
         "data_description": {
           "host": "Lad feltet være tomt for at søge i hjemmenetværket: kun en gateway, hvis svar kan dekrypteres med begge adgangskoder, bliver valgt. En fast adresse (en reservation i routeren) anbefales stadig.",
           "gateway_id": "Gateway-id'et fra mærkatet på gatewayen (for eksempel angivet som Login eller ID). Mellemrum og bindestreger tæller ikke.",
           "gateway_password": "Gateway-adgangskoden fra mærkatet på enheden; bindestreger og mellemrum ignoreres.",
-          "private_password": "Gatewayens personlige adgangskode, valgt ved parring i den aktuelle app (HomeCom Easy, MyBuderus) eller i den gamle enheds-app (for eksempel MyDevice). Det er ikke kontoadgangskoden i den nye app.",
-          "p16b_local_control": "Fra: anlægget vises kun. Til: dets indstillinger kan ændres. Hver ændring kontrolleres mod en ny aflæsning af gatewayen, sendes én gang via dit hjemmenetværk og meldes først som udført, når gatewayen viser den nye værdi. Ferieperioder, tidsprogrammer og gatewayens egne indstillinger skrives ikke. Forventes at fungere, men er endnu ikke testet på en rigtig gateway. Du kan ændre det senere under Lokal skrivning (beta) for adgangen."
+          "private_password": "Gatewayens personlige adgangskode, valgt ved parring i den aktuelle app (HomeCom Easy, MyBuderus) eller i den gamle enheds-app (for eksempel MyDevice). Det er ikke kontoadgangskoden i den nye app."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Lokal forespørgselsfrekvens og status",
           "local_values": "Brug lokale værdier til eksisterende entiteter",
           "icom_setup": "Skift iCom-adgangsdata",
-          "p16_icom_write": "Lokal skrivning (beta)",
           "back": "← Tilbage"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Måleinterval for liveværdier"
         }
       },
-      "p16_icom_write": {
-        "title": "Lokal skrivning (beta)",
-        "description": "Beta: forventes at fungere, men er endnu ikke testet på en rigtig gateway. Når funktionen er slået til, kontrolleres en ændring mod en ny aflæsning af gatewayen, sendes én gang via dit hjemmenetværk og meldes først som udført, når gatewayen viser den nye værdi. Ferieperioder, tidsprogrammer og gatewayens egne indstillinger (adgangskoder, firmware, netværk, ur) skrives aldrig på denne måde; med en cloudadgang går ferieperioder og tidsprogrammer stadig via cloud'en. For et anlæg uden cloudadgang skriver begge valg undtagen Fra lokalt og tilføjer anlæggets styring. Gatewayen er langsom og kan hænge efter mange forespørgsler; slå funktionen fra igen, hvis den holder op med at svare.",
-        "data": {
-          "mode": "Skriv via den lokale adgang"
-        },
-        "data_description": {
-          "mode": "Fra: alle ændringer går via cloud'en. Kun når cloud'en ikke kan bruges: den lokale adgang tager over, mens cloud'en er sat på pause, kræver et nyt login eller ikke svarer. Altid lokalt: alle ændringer går via den lokale adgang, også når cloud'en fungerer. En ændring sendes aldrig ad begge veje."
-        }
-      },
       "local_values": {
         "title": "Lokale værdier til eksisterende entiteter",
-        "description": "Så længe skyen kører, afgør denne indstilling, om eksisterende sensorer bruger den lokale værdi af en måling, som begge adgange leverer. Uden skyen bruges altid de lokale værdier; indstillinger og betjening går fortsat via skyen. Entitets-id'er, navne og historik forbliver uændrede.",
+        "description": "Så længe skyen kører, afgør denne indstilling, om eksisterende sensorer bruger den lokale værdi af en måling, som begge adgange leverer. Uden skyen bruges altid de lokale værdier. Indstillinger og betjening går fortsat via skyen, undtagen ved en iCom-gateway (beta): med denne indstilling går en ændring først via den lokale adgang, ellers først via skyen, og den anden vej overtager, når den første ikke kan modtage den. Entitets-id'er, navne og historik forbliver uændrede.",
         "data": {
           "enabled": "Brug lokale værdier"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Lokal adgang til en iCom-gateway",
-        "description": "Læser værdierne fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul) i hjemmenetværket. Skrivning sker fortsat via skyen, medmindre du slår lokal skrivning (beta) til i menuen for denne adgang. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
+        "description": "Læser værdierne fra en iCom-gateway (for eksempel KM200, IP inside, MB LAN 2 eller et IP-modul) i hjemmenetværket. Ændringer tager samme vej som værdierne (beta): med lokale værdier slået til først via den lokale adgang, ellers først via skyen; den anden vej overtager, når den første ikke kan modtage ændringen. Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "gateway_password": "Gateway-adgangskode (mærkat på enheden)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Cloudvenlig"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Fra (kun cloud)",
-        "cloud_outage": "Kun når cloud'en ikke kan bruges",
-        "local_only": "Altid lokalt"
       }
     },
     "holiday_heating_mode": {

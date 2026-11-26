@@ -9,7 +9,7 @@ from homeassistant.const import UnitOfTemperature
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
-from .held_readings import cloud_usable, held_snapshot
+from .held_readings import cloud_usable, held_snapshot, local_control_snapshot
 from .pointt import Resource
 from .reading_placeholders import is_placeholder, outside_icom_range
 from .unit_contracts import NUMBER_TYPES, TEMPERATURE_UNITS, implied_unit
@@ -54,7 +54,12 @@ def fresh_resource(
         or not snapshot.available
         or snapshot.freshness is not Freshness.FRESH
     ):
-        return None
+        # P16c.3: the controls of an iCom plant are read through its local
+        # access while the cloud cannot be used.
+        local = local_control_snapshot(coordinator, path)
+        if local is None:
+            return None
+        resource = local.resource
     else:
         resource = snapshot.resource
     metadata = resource.metadata

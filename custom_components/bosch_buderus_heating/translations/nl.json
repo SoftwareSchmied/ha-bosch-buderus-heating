@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Kies hoe Home Assistant verbinding maakt met je installatie.\n\n**Cloudtoegang** meldt je aan bij je account. Het biedt bediening, tijdprogramma's, vakanties en installatie-informatie.\n\n**Lokale toegang** maakt verbinding met de gateway in je thuisnetwerk. Deze leest alleen: geen bediening en geen instellingen. Veel meetwaarden worden vaker bijgewerkt en er kunnen technische meetwaarden bij komen die de cloud niet biedt, zoals het koudemiddelcircuit, pompen en interne signalen.\n\nElke toegang heeft meetwaarden die de andere niet heeft. Als beide mogelijk zijn, wordt **cloud- en lokale toegang** aanbevolen. Een iCom-gateway kan ook zonder cloudaccount lokaal worden ingesteld (bèta) en, als je dat inschakelt, via zijn lokale toegang worden bediend.",
+        "description": "Kies hoe Home Assistant verbinding maakt met je installatie.\n\n**Cloudtoegang** meldt je aan bij je account. Het biedt bediening, tijdprogramma's, vakanties en installatie-informatie.\n\n**Lokale toegang** maakt verbinding met de gateway in je thuisnetwerk. Deze leest alleen: geen bediening en geen instellingen. Veel meetwaarden worden vaker bijgewerkt en er kunnen technische meetwaarden bij komen die de cloud niet biedt, zoals het koudemiddelcircuit, pompen en interne signalen.\n\nElke toegang heeft meetwaarden die de andere niet heeft. Als beide mogelijk zijn, wordt **cloud- en lokale toegang** aanbevolen. Een iCom-gateway kan ook zonder cloudaccount lokaal worden ingesteld (bèta) en wordt dan ook via zijn lokale toegang bediend.",
         "menu_options": {
           "cloud": "Cloudtoegang",
           "cloud_local": "Cloud- en lokale toegang (aanbevolen)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom-gateway zonder cloudaccount (bèta)",
-        "description": "Bèta: werkt naar verwachting, nog niet getest met een echte gateway. Home Assistant leest de gateway alleen via je thuisnetwerk; er wordt geen cloudaccount gebruikt. De installatie krijgt dezelfde apparaten en entiteiten als met een cloudtoegang; registraties, de lijst met firmware-updates en de geoptimaliseerde tariefuren hebben de cloud nodig. Bediening wordt alleen aangeboden als je lokale bediening inschakelt. Voer het adres van de gateway in, de gateway-ID en beide wachtwoorden. De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
+        "description": "Bèta: werkt naar verwachting, nog niet getest met een echte gateway. Home Assistant leest de gateway alleen via je thuisnetwerk; er wordt geen cloudaccount gebruikt. De installatie krijgt dezelfde apparaten en entiteiten als met een cloudtoegang; registraties, de lijst met firmware-updates en de geoptimaliseerde tariefuren hebben de cloud nodig. Ook instellingen worden via de lokale toegang gewijzigd. Voer het adres van de gateway in, de gateway-ID en beide wachtwoorden. De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd.",
         "data": {
           "host": "Adres",
           "gateway_id": "Gateway-ID",
           "gateway_password": "Gatewaywachtwoord",
-          "private_password": "Privéwachtwoord",
-          "p16b_local_control": "Bediening via de lokale toegang (bèta)"
+          "private_password": "Privéwachtwoord"
         },
         "data_description": {
           "host": "Laat leeg om het thuisnetwerk te doorzoeken: alleen een gateway waarvan het antwoord met beide wachtwoorden kan worden ontsleuteld, wordt overgenomen. Een vast adres (een reservering in de router) blijft aanbevolen.",
           "gateway_id": "De gateway-ID van het etiket op de gateway (bijvoorbeeld zoals vermeld onder Login of ID). Spaties en streepjes tellen niet mee.",
           "gateway_password": "Het gatewaywachtwoord van het etiket op het apparaat; streepjes en spaties worden genegeerd.",
-          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app.",
-          "p16b_local_control": "Uit: de installatie wordt alleen weergegeven. Aan: de instellingen ervan kunnen worden gewijzigd. Elke wijziging wordt gecontroleerd aan de hand van een verse uitlezing van de gateway, één keer via je thuisnetwerk verzonden en pas als uitgevoerd gemeld wanneer de gateway de nieuwe waarde toont. Vakantieperiodes, tijdprogramma's en de eigen instellingen van de gateway worden niet geschreven. Werkt naar verwachting, nog niet getest met een echte gateway. Je kunt dit later wijzigen onder Lokaal schrijven (bèta) van de toegang."
+          "private_password": "Het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app (HomeCom Easy, MyBuderus) of in de oude apparaat-app (bijvoorbeeld MyDevice). Het is niet het accountwachtwoord van de nieuwe app."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Lokale opvraagfrequentie en status",
           "local_values": "Lokale waarden gebruiken voor bestaande entiteiten",
           "icom_setup": "iCom-toegangsgegevens wijzigen",
-          "p16_icom_write": "Lokaal schrijven (bèta)",
           "back": "← Terug"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Streefinterval voor livewaarden"
         }
       },
-      "p16_icom_write": {
-        "title": "Lokaal schrijven (bèta)",
-        "description": "Bèta: werkt naar verwachting, nog niet getest met een echte gateway. Als dit is ingeschakeld, wordt een wijziging gecontroleerd aan de hand van een verse uitlezing van de gateway, één keer via je thuisnetwerk verzonden en pas als uitgevoerd gemeld wanneer de gateway de nieuwe waarde toont. Vakantieperiodes, tijdprogramma's en de eigen instellingen van de gateway (wachtwoorden, firmware, netwerk, klok) worden nooit op deze manier geschreven; met een cloudtoegang lopen vakantieperiodes en tijdprogramma's nog steeds via de cloud. Voor een installatie zonder cloudtoegang schrijven beide keuzes behalve Uit lokaal en voegen ze de bediening van de installatie toe. De gateway is traag en kan na veel verzoeken blijven hangen; schakel dit weer uit als hij niet meer antwoordt.",
-        "data": {
-          "mode": "Schrijven via de lokale toegang"
-        },
-        "data_description": {
-          "mode": "Uit: elke wijziging loopt via de cloud. Alleen als de cloud niet bruikbaar is: de lokale toegang neemt het over zolang de cloud gepauzeerd is, een nieuwe aanmelding nodig heeft of niet antwoordt. Altijd lokaal: elke wijziging loopt via de lokale toegang, ook als de cloud werkt. Een wijziging gaat nooit via beide wegen."
-        }
-      },
       "local_values": {
         "title": "Lokale waarden voor bestaande entiteiten",
-        "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt; instellingen en bediening blijven via de cloud lopen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",
+        "description": "Zolang de cloud draait, bepaalt deze optie of bestaande sensoren de lokale waarde gebruiken van een meetwaarde die beide toegangen leveren. Zonder cloud worden altijd de lokale waarden gebruikt. Instellingen en bediening blijven via de cloud lopen, behalve bij een iCom-gateway (bèta): met deze optie gaat een wijziging eerst via de lokale toegang, anders eerst via de cloud, en de andere weg neemt het over als de eerste haar niet kan aannemen. Entiteit-ID's, namen en geschiedenis blijven ongewijzigd.",
         "data": {
           "enabled": "Lokale waarden gebruiken"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Lokale toegang tot een iCom-gateway",
-        "description": "Leest de waarden van een iCom-gateway (bijvoorbeeld KM200, IP inside, MB LAN 2 of een IP-module) uit je thuisnetwerk. Schrijven blijft via de cloud lopen, tenzij je in het menu van deze toegang lokaal schrijven (bèta) inschakelt. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway.",
+        "description": "Leest de waarden van een iCom-gateway (bijvoorbeeld KM200, IP inside, MB LAN 2 of een IP-module) uit je thuisnetwerk. Wijzigingen nemen dezelfde weg als de waarden (bèta): met lokale waarden ingeschakeld eerst via de lokale toegang, anders eerst via de cloud; de andere weg neemt het over als de eerste de wijziging niet kan aannemen. Voer het adres van de gateway in, het gatewaywachtwoord van het etiket en het privéwachtwoord (het persoonlijke wachtwoord van de gateway, ingesteld bij het koppelen in de huidige app of in de oude apparaat-app). De wachtwoorden blijven in dit item en worden nergens naartoe verstuurd. Naar verwachting werkt dit, maar het is nog niet getest met een echte gateway.",
         "data": {
           "host": "IP-adres of hostnaam",
           "gateway_password": "Gatewaywachtwoord (etiket op het apparaat)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standaard",
         "cloud_friendly": "Cloudvriendelijk"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Uit (alleen cloud)",
-        "cloud_outage": "Alleen als de cloud niet bruikbaar is",
-        "local_only": "Altijd lokaal"
       }
     },
     "holiday_heating_mode": {

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Conectar Home Comfort",
-        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Solo lee: no hay controles ni ajustes. Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube (beta) y, si lo activas, manejarse a través de su acceso local.",
+        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Solo lee: no hay controles ni ajustes. Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube (beta) y entonces se maneja también a través de su acceso local.",
         "menu_options": {
           "cloud": "Acceso a la nube",
           "cloud_local": "Acceso a la nube y local (recomendado)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "Pasarela iCom sin cuenta en la nube (beta)",
-        "description": "Beta: se espera que funcione, pero aún no se ha probado con una pasarela real. Home Assistant lee la pasarela solo a través de tu red doméstica; no se usa ninguna cuenta en la nube. La instalación recibe los mismos dispositivos y entidades que con un acceso a la nube; los registros, la lista de actualizaciones de firmware y las horas de tarifa optimizadas necesitan la nube. Los controles solo se ofrecen si activas el control local. Introduce la dirección de la pasarela, su ID de pasarela y ambas contraseñas. Las contraseñas se quedan en esta entrada y no se envían a ningún sitio.",
+        "description": "Beta: se espera que funcione, pero aún no se ha probado con una pasarela real. Home Assistant lee la pasarela solo a través de tu red doméstica; no se usa ninguna cuenta en la nube. La instalación recibe los mismos dispositivos y entidades que con un acceso a la nube; los registros, la lista de actualizaciones de firmware y las horas de tarifa optimizadas necesitan la nube. Los ajustes también se cambian a través del acceso local. Introduce la dirección de la pasarela, su ID de pasarela y ambas contraseñas. Las contraseñas se quedan en esta entrada y no se envían a ningún sitio.",
         "data": {
           "host": "Dirección",
           "gateway_id": "ID de la pasarela",
           "gateway_password": "Contraseña de la pasarela",
-          "private_password": "Contraseña privada",
-          "p16b_local_control": "Control a través del acceso local (beta)"
+          "private_password": "Contraseña privada"
         },
         "data_description": {
           "host": "Déjalo vacío para buscar en la red doméstica: solo se toma una pasarela cuya respuesta se pueda descifrar con ambas contraseñas. Aun así, se recomienda una dirección fija (una reserva en el router).",
           "gateway_id": "El ID de la pasarela de la etiqueta de la pasarela (por ejemplo, el indicado en Login o ID). Los espacios y los guiones no cuentan.",
           "gateway_password": "La contraseña de la pasarela de la etiqueta del aparato; se ignoran los guiones y los espacios.",
-          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la nueva aplicación.",
-          "p16b_local_control": "Desactivado: la instalación solo se muestra. Activado: se pueden cambiar sus ajustes. Cada cambio se comprueba con una lectura nueva de la pasarela, se envía una vez a través de tu red doméstica y solo se da por hecho cuando la pasarela muestra el valor nuevo. No se escriben los períodos de vacaciones, los programas horarios ni los ajustes propios de la pasarela. Se espera que funcione, pero aún no se ha probado con una pasarela real. Puedes cambiarlo más adelante en «Escritura local (beta)» del acceso."
+          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la nueva aplicación."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Frecuencia de consulta local y estado",
           "local_values": "Usar valores locales para las entidades existentes",
           "icom_setup": "Cambiar los datos de acceso iCom",
-          "p16_icom_write": "Escritura local (beta)",
           "back": "← Atrás"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Intervalo objetivo para los valores en tiempo real"
         }
       },
-      "p16_icom_write": {
-        "title": "Escritura local (beta)",
-        "description": "Beta: se espera que funcione, pero aún no se ha probado con una pasarela real. Cuando está activada, cada cambio se comprueba con una lectura nueva de la pasarela, se envía una vez a través de tu red doméstica y solo se da por hecho cuando la pasarela muestra el valor nuevo. Los períodos de vacaciones, los programas horarios y los ajustes propios de la pasarela (contraseñas, firmware, red, reloj) nunca se escriben de esta forma; con un acceso a la nube, los períodos de vacaciones y los programas horarios siguen pasando por la nube. En una instalación sin acceso a la nube, las dos opciones distintas de desactivado escriben de forma local y añaden los controles de la instalación. La pasarela es lenta y puede bloquearse tras muchas solicitudes; vuelve a desactivarla si deja de responder.",
-        "data": {
-          "mode": "Escribir a través del acceso local"
-        },
-        "data_description": {
-          "mode": "Desactivado: todos los cambios pasan por la nube. Solo mientras no se pueda usar la nube: el acceso local toma el relevo mientras la nube está en pausa, necesita un nuevo inicio de sesión o no responde. Siempre local: todos los cambios pasan por el acceso local, también con la nube operativa. Un cambio nunca toma ambos caminos."
-        }
-      },
       "local_values": {
         "title": "Valores locales para las entidades existentes",
-        "description": "Mientras la nube funciona, esta opción decide si los sensores existentes usan el valor local de una magnitud que ofrecen ambos accesos. Sin la nube se usan siempre los valores locales; los ajustes y el manejo siguen pasando por la nube. Los ID de entidad, los nombres y el historial no cambian.",
+        "description": "Mientras la nube funciona, esta opción decide si los sensores existentes usan el valor local de una magnitud que ofrecen ambos accesos. Sin la nube se usan siempre los valores locales. Los ajustes y el manejo siguen pasando por la nube, salvo en una pasarela iCom (beta): con esta opción, un cambio pasa primero por el acceso local y, si no, primero por la nube, y la otra vía lo asume cuando la primera no puede aceptarlo. Los ID de entidad, los nombres y el historial no cambian.",
         "data": {
           "enabled": "Usar valores locales"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Acceso local a una pasarela iCom",
-        "description": "Lee los valores de una pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP) desde tu red doméstica. La escritura sigue pasando por la nube, salvo que actives la escritura local (beta) en el menú de este acceso. Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
+        "description": "Lee los valores de una pasarela iCom (por ejemplo KM200, IP inside, MB LAN 2 o un módulo IP) desde tu red doméstica. Los cambios toman el mismo camino que los valores (beta): con los valores locales activados, primero el acceso local; si no, primero la nube; la otra vía los asume cuando la primera no puede aceptar el cambio. Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
         "data": {
           "host": "Dirección IP o nombre de host",
           "gateway_password": "Contraseña de la pasarela (etiqueta del aparato)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Estándar",
         "cloud_friendly": "Ligero para la nube"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Desactivado (solo nube)",
-        "cloud_outage": "Solo mientras no se pueda usar la nube",
-        "local_only": "Siempre local"
       }
     },
     "holiday_heating_mode": {

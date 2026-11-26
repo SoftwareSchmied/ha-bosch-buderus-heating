@@ -64,10 +64,6 @@ OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
 PRESSURE = "/heatSources/systemPressure"
 # Only the cloud counts its own requests.
 CLOUD_ONLY = re.compile(r"<entry>:request_metrics:.*")
-# Without local control the system offers no controls (P16b.2 adds them).
-CONTROL_PLATFORMS = frozenset(
-    {"climate", "number", "select", "switch", "water_heater", "button", "calendar"}
-)
 
 
 def golden() -> dict:
@@ -94,7 +90,7 @@ def cloud_additions() -> tuple[re.Pattern[str], ...]:
     )
 
 
-def entry_for(hass, gateway, **options):
+def entry_for(hass, gateway):
     proof = IcomVerification(
         "",
         GATEWAY_ID,
@@ -106,7 +102,7 @@ def entry_for(hass, gateway, **options):
         1.0,
         identity_method="uuid",
     )
-    snapshot = local_only_configuration(OWNER, proof, **options)
+    snapshot = local_only_configuration(OWNER, proof)
     entry = MockConfigEntry(
         domain=DOMAIN,
         entry_id=OWNER,
@@ -150,8 +146,8 @@ def source_of(entry):
     return source
 
 
-async def started(hass, gateway, **options):
-    entry = entry_for(hass, gateway, **options)
+async def started(hass, gateway):
+    entry = entry_for(hass, gateway)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await until(hass, lambda: ROOM in registered(hass, entry))
     view = view_of(entry)
@@ -193,13 +189,9 @@ async def test_the_system_gets_the_cloud_entities_without_a_cloud(
     cloud = cloud_entities()
     missing = {key for key in cloud if key not in entities}
     extra = {key for key in entities if key not in cloud}
-    # Named differences: the cloud's request counters, and the controls,
-    # which need local control switched on.
-    assert missing == {
-        key
-        for key, item in cloud.items()
-        if CLOUD_ONLY.fullmatch(key) or item["platform"] in CONTROL_PLATFORMS
-    }
+    # Named difference: the cloud's request counters. P16c: the controls
+    # are there, they take the local access like the readings.
+    assert missing == {key for key in cloud if CLOUD_ONLY.fullmatch(key)}
     assert all(
         any(pattern.fullmatch(key) for pattern in cloud_additions()) for key in extra
     )
@@ -240,7 +232,7 @@ async def test_the_diagnostics_report_the_system_without_its_id(hass, gateway):
     report = await async_get_config_entry_diagnostics(hass, entry)
     (gateway_report,) = report["gateways"]
     assert gateway_report["local_tree"] is True
-    assert gateway_report["local_control"] is False
+    assert gateway_report["local_control"] is True
     assert report["local_plant_targets"] == 1
     text = json.dumps(report)
     # Never the gateway ID, an address or a password.

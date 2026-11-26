@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Yhdistä Home Comfort",
-        "description": "Valitse, miten Home Assistant yhdistää järjestelmääsi.\n\n**Pilviyhteys** kirjautuu tilillesi. Se tarjoaa ohjaukset, aikaohjelmat, lomajaksot ja järjestelmätiedot.\n\n**Paikallinen yhteys** muodostaa yhteyden kotiverkkosi yhdyskäytävään. Se vain lukee: ei ohjauksia eikä asetuksia. Se päivittää monia mittausarvoja useammin ja voi lisätä teknisiä mittausarvoja, joita pilvi ei tarjoa, kuten kylmäainepiiri, pumput ja sisäiset signaalit.\n\nMolemmilla yhteystavoilla on mittausarvoja, joita toisella ei ole. Jos molemmat ovat mahdollisia, **pilvi- ja paikallinen yhteys** on suositeltava. iCom-yhdyskäytävän voi myös määrittää paikallisesti ilman pilvitiliä (beta) ja, jos otat sen käyttöön, ohjata sitä sen paikallisen yhteyden kautta.",
+        "description": "Valitse, miten Home Assistant yhdistää järjestelmääsi.\n\n**Pilviyhteys** kirjautuu tilillesi. Se tarjoaa ohjaukset, aikaohjelmat, lomajaksot ja järjestelmätiedot.\n\n**Paikallinen yhteys** muodostaa yhteyden kotiverkkosi yhdyskäytävään. Se vain lukee: ei ohjauksia eikä asetuksia. Se päivittää monia mittausarvoja useammin ja voi lisätä teknisiä mittausarvoja, joita pilvi ei tarjoa, kuten kylmäainepiiri, pumput ja sisäiset signaalit.\n\nMolemmilla yhteystavoilla on mittausarvoja, joita toisella ei ole. Jos molemmat ovat mahdollisia, **pilvi- ja paikallinen yhteys** on suositeltava. iCom-yhdyskäytävän voi myös määrittää paikallisesti ilman pilvitiliä (beta), ja silloin sitä ohjataan myös sen paikallisen yhteyden kautta.",
         "menu_options": {
           "cloud": "Pilviyhteys",
           "cloud_local": "Pilvi- ja paikallinen yhteys (suositus)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom-yhdyskäytävä ilman pilvitiliä (beta)",
-        "description": "Beta: odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä. Home Assistant lukee yhdyskäytävää vain kotiverkkosi kautta; pilvitiliä ei käytetä. Järjestelmä saa samat laitteet ja entiteetit kuin pilviyhteydellä; tallenteet, laiteohjelmistopäivitysten luettelo ja optimoidut tariffitunnit edellyttävät pilveä. Ohjauksia tarjotaan vain, kun otat paikallisen ohjauksen käyttöön. Anna yhdyskäytävän osoite, yhdyskäytävän tunnus ja molemmat salasanat. Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
+        "description": "Beta: odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä. Home Assistant lukee yhdyskäytävää vain kotiverkkosi kautta; pilvitiliä ei käytetä. Järjestelmä saa samat laitteet ja entiteetit kuin pilviyhteydellä; tallenteet, laiteohjelmistopäivitysten luettelo ja optimoidut tariffitunnit edellyttävät pilveä. Myös asetuksia muutetaan paikallisen yhteyden kautta. Anna yhdyskäytävän osoite, yhdyskäytävän tunnus ja molemmat salasanat. Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään.",
         "data": {
           "host": "Osoite",
           "gateway_id": "Yhdyskäytävän tunnus",
           "gateway_password": "Yhdyskäytävän salasana",
-          "private_password": "Yksityinen salasana",
-          "p16b_local_control": "Ohjaus paikallisen yhteyden kautta (beta)"
+          "private_password": "Yksityinen salasana"
         },
         "data_description": {
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti.",
           "gateway_id": "Yhdyskäytävän tunnus yhdyskäytävän tarrasta (esimerkiksi kohdassa Login tai ID). Välilyöntejä ja väliviivoja ei huomioida.",
           "gateway_password": "Laitteen tarrassa oleva yhdyskäytävän salasana; väliviivat ja välilyönnit ohitetaan.",
-          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
-          "p16b_local_control": "Pois: järjestelmä vain näytetään. Päällä: sen asetuksia voi muuttaa. Jokainen muutos tarkistetaan yhdyskäytävän tuoreesta lukemasta, lähetetään kerran kotiverkkosi kautta ja ilmoitetaan tehdyksi vasta, kun yhdyskäytävä näyttää uuden arvon. Lomajaksoja, aikaohjelmia ja yhdyskäytävän omia asetuksia ei kirjoiteta. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä. Voit muuttaa tätä myöhemmin yhteyden kohdassa Paikallinen kirjoitus (beta)."
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Paikallinen kyselytiheys ja tila",
           "local_values": "Käytä paikallisia arvoja olemassa oleville entiteeteille",
           "icom_setup": "Muuta iCom-käyttötietoja",
-          "p16_icom_write": "Paikallinen kirjoitus (beta)",
           "back": "← Takaisin"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Reaaliaikaisten arvojen tavoiteväli"
         }
       },
-      "p16_icom_write": {
-        "title": "Paikallinen kirjoitus (beta)",
-        "description": "Beta: odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä. Kun tämä on käytössä, muutos tarkistetaan yhdyskäytävän tuoreesta lukemasta, lähetetään kerran kotiverkkosi kautta ja ilmoitetaan tehdyksi vasta, kun yhdyskäytävä näyttää uuden arvon. Lomajaksoja, aikaohjelmia ja yhdyskäytävän omia asetuksia (salasanat, laiteohjelmisto, verkko, kello) ei koskaan kirjoiteta tällä tavalla; pilviyhteyden kanssa lomajaksot ja aikaohjelmat kulkevat edelleen pilven kautta. Järjestelmässä, jolla ei ole pilviyhteyttä, molemmat muut vaihtoehdot kuin Pois kirjoittavat paikallisesti ja lisäävät järjestelmän ohjaukset. Yhdyskäytävä on hidas ja voi jumittua monien pyyntöjen jälkeen; poista tämä käytöstä, jos se lakkaa vastaamasta.",
-        "data": {
-          "mode": "Kirjoitus paikallisen yhteyden kautta"
-        },
-        "data_description": {
-          "mode": "Pois: jokainen muutos kulkee pilven kautta. Vain kun pilveä ei voi käyttää: paikallinen yhteys ottaa hoitaakseen, kun pilvi on keskeytetty, vaatii uuden kirjautumisen tai ei vastaa. Aina paikallisesti: jokainen muutos kulkee paikallisen yhteyden kautta, myös kun pilvi toimii. Muutos ei koskaan kulje molempia reittejä."
-        }
-      },
       "local_values": {
         "title": "Paikalliset arvot olemassa oleville entiteeteille",
-        "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja; asetukset ja ohjaus kulkevat edelleen pilven kautta. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",
+        "description": "Kun pilvi on käytössä, tämä valinta ratkaisee, käyttävätkö nykyiset anturit sellaisen mittauksen paikallista arvoa, jonka molemmat yhteydet tarjoavat. Ilman pilveä käytetään aina paikallisia arvoja. Asetukset ja ohjaus kulkevat edelleen pilven kautta, paitsi iCom-yhdyskäytävällä (beta): tällä valinnalla muutos kulkee ensin paikallisen yhteyden kautta, muuten ensin pilven kautta, ja toinen reitti ottaa sen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Entiteettien tunnukset, nimet ja historia pysyvät ennallaan.",
         "data": {
           "enabled": "Käytä paikallisia arvoja"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Paikallinen käyttö iCom-yhdyskäytävään",
-        "description": "Lukee iCom-yhdyskäytävän (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli) arvot kotiverkosta. Kirjoittaminen tapahtuu edelleen pilven kautta, ellet ota paikallista kirjoitusta (beta) käyttöön tämän yhteyden valikossa. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä.",
+        "description": "Lukee iCom-yhdyskäytävän (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli) arvot kotiverkosta. Muutokset kulkevat samaa reittiä kuin arvot (beta): kun paikalliset arvot ovat käytössä, ensin paikallisen yhteyden kautta, muuten ensin pilven kautta; toinen reitti ottaa muutoksen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä.",
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "gateway_password": "Yhdyskäytävän salasana (laitteen tarra)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Vakio",
         "cloud_friendly": "Pilviystävällinen"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Pois (vain pilvi)",
-        "cloud_outage": "Vain kun pilveä ei voi käyttää",
-        "local_only": "Aina paikallisesti"
       }
     },
     "holiday_heating_mode": {
