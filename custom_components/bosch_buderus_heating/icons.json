@@ -641,6 +641,9 @@
     },
     "get_wallbox_charge_log": {
       "service": "mdi:ev-station"
+    },
+    "set_can_bus_holiday": {
+      "service": "mdi:bag-suitcase-outline"
     }
   }
 }

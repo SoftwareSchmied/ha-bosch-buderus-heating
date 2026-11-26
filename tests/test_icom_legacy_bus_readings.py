@@ -42,6 +42,7 @@ HOURS = "/dhwCircuits/dhw1/extraDhw/time"
 PROGRAM = "/dhwCircuits/dhw1/activeDhwTimeProgram"
 PERIOD = "/heatingCircuits/hc1/holidayMode/startStop"
 ACTIVATED = "/heatingCircuits/hc1/holidayMode/activated"
+EXTRA_ID = "dhwCircuits:dhw1:extraDhw:activationStatus"
 CAN_PATHS = (
     OUTDOOR,
     COMPRESSOR,
@@ -169,10 +170,14 @@ async def test_a_can_system_shows_its_readings(hass: HomeAssistant) -> None:
         compressor = run.entity("systemStates:compressor")
         assert (compressor.entity_category, compressor.disabled_by) == (None, None)
         assert run.state("systemStates:compressor").state == "running"
-        extra = run.entity("dhwCircuits:dhw1:extraDhw:activationStatus", "binary_sensor")
+        extra = run.entity(
+            "dhwCircuits:dhw1:extraDhw:activationStatus", "binary_sensor"
+        )
         assert (extra.entity_category, extra.disabled_by) == (None, None)
         assert (
-            run.state("dhwCircuits:dhw1:extraDhw:activationStatus", "binary_sensor").state
+            run.state(
+                "dhwCircuits:dhw1:extraDhw:activationStatus", "binary_sensor"
+            ).state
             == "on"
         )
         stop = run.entity("dhwCircuits:dhw1:extraDhw:stopTemp")
@@ -222,7 +227,9 @@ async def test_another_bus_reads_none_of_them(hass: HomeAssistant, bus: str) -> 
             "system:appliance:type",
         ):
             assert not run.has(unique_id), unique_id
-        assert not run.has("dhwCircuits:dhw1:extraDhw:activationStatus", "binary_sensor")
+        assert not run.has(
+            "dhwCircuits:dhw1:extraDhw:activationStatus", "binary_sensor"
+        )
         assert run.state("system_fault", "binary_sensor").state == "off"
 
 

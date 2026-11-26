@@ -124,6 +124,9 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     await async_setup_holiday_ui(hass)
     await async_setup_controls_ui(hass)
     await async_setup_schedule_ui(hass)
+    from .can_holiday_action import (
+        async_setup_actions as async_setup_can_holiday_action,
+    )
     from .cloud_auth_flow import async_setup_sign_in_sketches
     from .gateway_clock_action import async_setup_actions as async_setup_clock_action
     from .rrc_boost_action import async_setup_actions as async_setup_boost_action
@@ -140,6 +143,8 @@ async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
     async_setup_clock_action(hass)
     # P19.3: the charge log of a wallbox for a chosen period.
     async_setup_charge_log_action(hass)
+    # P17b (P17.2 k): the holiday of a heating circuit on a CAN bus.
+    async_setup_can_holiday_action(hass)
     # P13.2: the sketches of the sign-in dialogs.
     await async_setup_sign_in_sketches(hass)
     from .local_identity import install_local_support

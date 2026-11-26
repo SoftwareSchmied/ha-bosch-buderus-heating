@@ -21,6 +21,8 @@ ICOM_EMPTY_PERIODS = frozenset(
 ICOM_ACTIVE_PATTERN = re.compile(
     r"/(?:heatingCircuits/hc[1-9][0-9]*|dhwCircuits/dhw[1-9][0-9]*)/holidayMode/activated"
 )
+# P17b (P17.2 k): the holiday period of a heating circuit on a CAN bus.
+CAN_PERIOD_PATTERN = re.compile(r"/heatingCircuits/hc[1-9][0-9]*/holidayMode/startStop")
 _CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]*")
 # Units an iCom ``fixTemperature`` reports for degrees Celsius.
 _CELSIUS_UNITS = frozenset({"C", "°C"})
@@ -110,6 +112,7 @@ def is_legacy_holiday_path(path: str) -> bool:
             and path.rsplit("/", 1)[-1] in (*ICOM_FIELDS, "delete")
         )
         or ICOM_ACTIVE_PATTERN.fullmatch(path) is not None
+        or CAN_PERIOD_PATTERN.fullmatch(path) is not None
     )
 
 

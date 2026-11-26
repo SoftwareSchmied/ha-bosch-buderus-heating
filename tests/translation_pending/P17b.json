@@ -1,6 +1,24 @@
 {
   "package": "P17b",
-  "keys": [],
+  "keys": [
+    "services.set_can_bus_holiday.name",
+    "services.set_can_bus_holiday.description",
+    "services.set_can_bus_holiday.fields.circuit.name",
+    "services.set_can_bus_holiday.fields.circuit.description",
+    "services.set_can_bus_holiday.fields.start_date.name",
+    "services.set_can_bus_holiday.fields.start_date.description",
+    "services.set_can_bus_holiday.fields.end_date.name",
+    "services.set_can_bus_holiday.fields.end_date.description",
+    "services.set_can_bus_holiday.fields.active.name",
+    "services.set_can_bus_holiday.fields.active.description",
+    "exceptions.legacy_bus_holiday_no_target.message",
+    "exceptions.legacy_bus_holiday_not_supported.message",
+    "exceptions.legacy_bus_holiday_no_circuit.message",
+    "exceptions.legacy_bus_holiday_not_writable.message",
+    "exceptions.legacy_bus_holiday_dates_required.message",
+    "exceptions.legacy_bus_holiday_invalid_dates.message",
+    "exceptions.legacy_bus_holiday_not_activated.message"
+  ],
   "texts": [
     "Summary alarm of the system: the details are shown on the heat pump's display",
     "Extra hot water active",

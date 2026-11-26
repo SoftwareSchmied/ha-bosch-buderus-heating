@@ -122,3 +122,26 @@ get_wallbox_charge_log:
       required: false
       selector:
         date: {}
+set_can_bus_holiday:
+  target:
+    device:
+      integration: bosch_buderus_heating
+  fields:
+    circuit:
+      required: true
+      example: hc1
+      selector:
+        text: {}
+    start_date:
+      required: false
+      selector:
+        date: {}
+    end_date:
+      required: false
+      selector:
+        date: {}
+    active:
+      required: false
+      default: true
+      selector:
+        boolean: {}

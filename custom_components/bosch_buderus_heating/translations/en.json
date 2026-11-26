@@ -2247,6 +2247,27 @@
     },
     "gateway_clock_confirm_required": {
       "message": "Turn on Confirm to set the clock. Nothing was sent."
+    },
+    "legacy_bus_holiday_no_target": {
+      "message": "Choose the device of a gateway of this integration."
+    },
+    "legacy_bus_holiday_not_supported": {
+      "message": "Only an iCom system on a CAN bus has a holiday per heating circuit. Nothing was sent; use the holiday calendar of the gateway."
+    },
+    "legacy_bus_holiday_no_circuit": {
+      "message": "The gateway reports no holiday for this heating circuit. Nothing was sent."
+    },
+    "legacy_bus_holiday_not_writable": {
+      "message": "The gateway does not report the holiday of this heating circuit as writable. Nothing was sent."
+    },
+    "legacy_bus_holiday_dates_required": {
+      "message": "Give the first and the last day of the holiday. Nothing was sent."
+    },
+    "legacy_bus_holiday_invalid_dates": {
+      "message": "The holiday period is not valid: the last day must not lie before the first day, and both days must lie between 2012 and 2100. Nothing was sent."
+    },
+    "legacy_bus_holiday_not_activated": {
+      "message": "The holiday period is set, but the holiday could not be switched on. Switch it on again or check it in the app."
     }
   },
   "selector": {
@@ -5214,6 +5235,28 @@
         "end": {
           "name": "End date",
           "description": "Last day of the period (local time). Without it: today."
+        }
+      }
+    },
+    "set_can_bus_holiday": {
+      "name": "Set CAN bus holiday",
+      "description": "Sets or ends the holiday of one heating circuit of an iCom system on a CAN bus. The period is written first and read back; only then is the holiday switched on and read back. If switching it on fails, the period stays set. Ending a holiday only switches it off. Only for a gateway that reports both holiday values of the circuit as writable. Expected, untested on a real installation.",
+      "fields": {
+        "circuit": {
+          "name": "Heating circuit",
+          "description": "The heating circuit, for example hc1."
+        },
+        "start_date": {
+          "name": "First day",
+          "description": "The first day of the holiday (needed to set a holiday)."
+        },
+        "end_date": {
+          "name": "Last day",
+          "description": "The last day of the holiday (needed to set a holiday)."
+        },
+        "active": {
+          "name": "Holiday on",
+          "description": "On sets the period and switches the holiday on; off ends the holiday and keeps the period."
         }
       }
     }
