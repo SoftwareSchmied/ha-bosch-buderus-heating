@@ -24,7 +24,9 @@ from .discovery_zones import (
     zone_side_paths,
 )
 from .holidays import HOLIDAY_RESOURCE_PATHS
+from .device_family import BUS_PATH, bus_of
 from .icom_profile import is_icom_gateway
+from .legacy_bus_controls import BUS_CAN, can_discovery_reads
 from .item_errors import ItemErrorLog
 from .legacy_holidays import (
     ICOM_FIELDS,
@@ -1069,6 +1071,14 @@ async def _async_discover(
             for path, depth in (*icom_dhw_reads.items(), *late_reads.items())
             if path not in report.paths
         }
+        if icom_gateway and not rediscovery and _can_bus(discovered):
+            # P17b (P17.2): the readings of a CAN system, after every other
+            # path; the active hot water program once its name is known.
+            pending.update(
+                (path, path.count("/") - 1)
+                for path in can_discovery_reads(discovered)
+                if path not in report.paths
+            )
         icom_dhw_reads.clear()
         late_reads.clear()
         for path, depth in pending.items():
@@ -1767,6 +1777,12 @@ def _path_local_status(error: PointTError) -> int | None:
 def _outside_rrc_device_scope(path: str) -> bool:
     """C8: a ``/devices`` path an RRC controller does not need to read."""
     return path.startswith("/devices/") and not in_device_scope(path)
+
+
+def _can_bus(resources: Mapping[str, Resource]) -> bool:
+    """P17b: whether the discovered ``/system/bus`` names the CAN bus."""
+    bus = resources.get(BUS_PATH)
+    return bus is not None and bus_of(bus.value) == BUS_CAN
 
 
 def _optional_children(path: str) -> tuple[str, ...]:
