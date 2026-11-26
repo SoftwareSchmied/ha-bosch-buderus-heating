@@ -17,7 +17,7 @@ import math
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import replace
-from datetime import UTC, date, datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock, patch
 
@@ -51,6 +51,7 @@ from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     gateway_digest,
     history_of,
     row_day,
+    row_start,
     statistic_id,
 )
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches, load_tree
@@ -391,6 +392,30 @@ def test_day_starts_are_local_midnight_at_the_top_of_an_hour() -> None:
         for day in (date(2026, 3, 29), date(2026, 10, 25), date(2026, 10, 26)):
             assert row_day(day_start(day, zone).timestamp(), zone) == day
     assert GW not in statistic_id(gateway_digest("key", GW), "gas_heating")
+
+
+@pytest.mark.parametrize(
+    "zone_name",
+    [
+        "Europe/Berlin",
+        "Asia/Kolkata",
+        "Asia/Kathmandu",
+        "America/St_Johns",
+        "Pacific/Chatham",
+        "UTC",
+    ],
+)
+@pytest.mark.parametrize(
+    "day", [date(2026, 3, 29), date(2026, 10, 25), date(2026, 11, 20)]
+)
+def test_every_hourly_row_gives_its_own_day_back(zone_name, day) -> None:
+    """P14.6: the last recorded row of a day written hour by hour (23:00)
+    belongs to that day, so an import that starts over goes on with the
+    next day and never leaves one out; so does every other hour."""
+    zone = dt_util.get_time_zone(zone_name)
+    for hour in range(24):
+        start = row_start(datetime.combine(day, time(hour)), zone)
+        assert row_day(start.timestamp(), zone) == day, hour
 
 
 async def test_gas_in_another_unit_is_recorded_as_kwh(

@@ -247,9 +247,13 @@ async def async_remove_energy_store(
 
 
 def row_day(start: float, zone: tzinfo) -> date:
-    """The day of a row written by ``day_start`` (also for half-hour zones)."""
+    """The day of a row written by ``day_start`` or ``row_start``: a daily
+    row and every hourly one, also the last hour of a day and in a zone a
+    half or three quarters of an hour off the UTC hours."""
     return (
-        (dt_util.utc_from_timestamp(start) + timedelta(hours=1)).astimezone(zone).date()
+        (dt_util.utc_from_timestamp(start) + timedelta(minutes=30))
+        .astimezone(zone)
+        .date()
     )
 
 
