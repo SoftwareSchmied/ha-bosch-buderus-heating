@@ -905,7 +905,11 @@ class BaconAccount:
                 **self.cloud_hold.diagnostics(monotonic()),
                 "carried_over_expired": self.grace_expired,
             },
-            "live_report": self._live.diagnostics(monotonic()),
+            "live_report": {
+                **self._live.diagnostics(monotonic()),
+                # P21.8: "regionless" or "regional", never the address.
+                "host": self.client.live_host,
+            },
             "availability": availability_report.report(
                 self.devices, monotonic(), self.available
             ),

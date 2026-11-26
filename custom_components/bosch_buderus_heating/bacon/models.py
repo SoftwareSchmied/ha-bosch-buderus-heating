@@ -92,6 +92,12 @@ def broker_host(region: str) -> str:
     )
 
 
+def regional_live_url(region: str) -> str:
+    """The active-client report on the claiming service of a region (P21.8)."""
+    host = REGIONS.get(region, REGIONS[DEFAULT_REGION])
+    return f"https://claiming.{host}.bacon.bosch-tt-cw.com/v1/users/self/live"
+
+
 def history_url(region: str) -> str:
     """The history service of a region (EU for an unknown one)."""
     host = REGIONS.get(region, REGIONS[DEFAULT_REGION])
