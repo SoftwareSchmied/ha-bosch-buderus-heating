@@ -44,6 +44,7 @@ from .coordinator import (
 )
 from .derived_activity import activity_inputs_missing
 from .derived_defrost import calculated_diagnostics
+from .device_family import K21_CLASSES
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .discovery import DiscoveryPathSource
 from .energy_contracts import energy_diagnostics, is_energy_collection
@@ -69,7 +70,12 @@ from .observations import (
     pair_summary,
 )
 from .performance_history import performance_diagnostics
-from .plant_inputs import current_plant, plant_diagnostics, plant_has_values
+from .plant_inputs import (
+    current_plant,
+    gateway_class,
+    plant_diagnostics,
+    plant_has_values,
+)
 from .pointt import Gateway, Resource
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
 from .program_names import (
@@ -812,6 +818,8 @@ def _gateway_diagnostics(
     return {
         "label": f"gateway_{number}",
         "device_class": _gateway_class(coordinator.gateway),
+        # P17.1: a K21 gateway is recognised; its support is expected, untested.
+        **_k21_support(coordinator.gateway),
         "device_profile": "water_softener"
         if is_water_softener(coordinator.gateway, coordinator.resources)
         else "rrc2"
@@ -1677,17 +1685,16 @@ def _discovery_group(path: str) -> str:
 
 
 def _gateway_class(gateway: Gateway) -> str:
-    if is_water_softener(gateway, {}):
-        return "water_softener_gateway"
-    combined = " ".join(
-        value for value in (gateway.device_type, gateway.model) if value
-    ).upper()
-    for known in ("MX300", "MX400", "K30RF", "K30", "K40RF", "K40"):
-        if known in combined:
-            return known.lower()
-    if "HEATPUMP" in combined or "HEAT PUMP" in combined:
-        return "heat_pump_gateway"
-    return "heating_gateway"
+    # P17.1: one rule for the diagnostics and the plant model.
+    return gateway_class(gateway)
+
+
+def _k21_support(gateway: Gateway) -> dict[str, str]:
+    """P17.1: the support status of a K21 or K21RF gateway (it uses the
+    general heating discovery); nothing for any other gateway."""
+    if _gateway_class(gateway) in K21_CLASSES:
+        return {"support_status": "expected_untested"}
+    return {}
 
 
 def _value_shape(resource: Resource) -> str:

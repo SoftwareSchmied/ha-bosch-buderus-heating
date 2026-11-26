@@ -759,6 +759,32 @@ async def test_the_diagnostics_block(hass: HomeAssistant) -> None:
     await coordinator.async_shutdown()
 
 
+@pytest.mark.parametrize(
+    ("device_type", "klass", "status"),
+    [
+        ("k21", "k21", "expected_untested"),
+        ("K21RF", "k21rf", "expected_untested"),
+        ("K40RF", "k40rf", None),
+    ],
+)
+async def test_a_k21_gateway_is_marked_in_the_diagnostics(
+    hass: HomeAssistant, device_type: str, klass: str, status: str | None
+) -> None:
+    # P17.1: recognised and marked, nothing else changes.
+    case = copy.deepcopy(load_case("k40_own"))
+    case["gateway"]["device_type"] = device_type
+    coordinator = _coordinator(hass, case)
+    await _start(hass, coordinator)
+    gateway = _gateway_diagnostics(1, coordinator)
+    assert gateway["device_class"] == klass
+    assert gateway.get("support_status") == status
+    assert ("support_status" in gateway) is (status is not None)
+    report = gateway["plant"]
+    assert report["inputs"]["gateway_class"] == klass
+    assert report["inputs"]["platform"] == ("other" if status else "k40")
+    await coordinator.async_shutdown()
+
+
 async def test_unmapped_components_are_bounded(hass: HomeAssistant) -> None:
     case = copy.deepcopy(load_case("k40_own"))
     case["cloud"] = [{"Id": str(1000 + number), "Tok": "8"} for number in range(64)]
@@ -1045,9 +1071,35 @@ def test_the_gateway_class_matches_the_diagnostics() -> None:
         (None, "Heat pump gateway"),
         ("WaterSoftener", None),
         (None, None),
+        ("k21", None),
+        ("K21RF", "MX220"),
+        (None, "K21 gateway"),
     ):
         gateway = Gateway("x", device_type=device_type, model=model)
         assert gateway_class(gateway) == _gateway_class(gateway)
+
+
+@pytest.mark.parametrize(
+    ("device_type", "model", "klass"),
+    [
+        # P17.1: the device type alone names a K21 gateway.
+        ("k21", None, "k21"),
+        ("K21", "MX210", "k21"),
+        (" k21rf ", None, "k21rf"),
+        ("K21RF", "MX220", "k21rf"),
+        # A model name that only contains "K21" changes nothing.
+        (None, "Connect-Key K21", "heating_gateway"),
+        ("heating", "K21RF", "heating_gateway"),
+        # The other gateways keep their class.
+        ("K40RF", None, "k40rf"),
+        ("K30", None, "k30"),
+        ("MX400", None, "mx400"),
+        ("icom", "KM200", "heating_gateway"),
+        ("WaterSoftener", None, "water_softener_gateway"),
+    ],
+)
+def test_a_k21_gateway_has_a_class_of_its_own(device_type, model, klass) -> None:
+    assert gateway_class(Gateway("x", device_type=device_type, model=model)) == klass
 
 
 def test_a_coordinator_without_a_store_is_worked_out_on_request() -> None:

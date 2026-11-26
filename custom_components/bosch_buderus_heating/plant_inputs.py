@@ -58,6 +58,7 @@ from .component_rows import (
     rows_from_lists,
 )
 from .derived_store import DerivedStore, derived_store
+from .device_family import k21_class
 from .plant_detection import (
     CONFLICT_CODES,
     EVIDENCE_CODES,
@@ -237,6 +238,9 @@ def gateway_class(gateway: Any) -> str:
 
     if is_water_softener(gateway, {}):
         return "water_softener_gateway"
+    # P17.1: K21 and K21RF by their reported device type only.
+    if (k21 := k21_class(getattr(gateway, "device_type", None))) is not None:
+        return k21
     combined = " ".join(
         value
         for value in (

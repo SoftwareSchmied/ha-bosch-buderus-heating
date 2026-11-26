@@ -26,6 +26,7 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     _discovery_diagnostics,
     _gateway_class,
     _gateway_diagnostics,
+    _k21_support,
     _path_template,
     _safe_token,
     _safe_unit,
@@ -349,6 +350,14 @@ def test_diagnostics_normalizers_never_echo_unknown_private_strings() -> None:
     assert _gateway_class(Gateway("secret", device_type="heat pump")) == (
         "heat_pump_gateway"
     )
+    # P17.1: a K21 gateway by its device type only, marked as untested.
+    assert _gateway_class(Gateway("secret", device_type="K21")) == "k21"
+    assert _gateway_class(Gateway("secret", device_type="k21rf")) == "k21rf"
+    assert _gateway_class(Gateway("secret", model="K21")) == "heating_gateway"
+    assert _k21_support(Gateway("secret", device_type="k21rf")) == {
+        "support_status": "expected_untested"
+    }
+    assert _k21_support(Gateway("secret", device_type="K40RF")) == {}
     assert _safe_token("safe_token-1") == "safe_token-1"
     assert _safe_token("private value with spaces") == "other"
     assert _safe_unit("bar") == "bar"
