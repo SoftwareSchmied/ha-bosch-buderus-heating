@@ -886,6 +886,21 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The filter reset of an air purifier is a disabled button.",
     ),
+    # P21.4: an air conditioner of the additional cloud gets its live values
+    # from the history service as disabled sensors.
+    GoldenException(
+        "P21.4",
+        frozenset({"bacon_rac_ac_186i3", "bacon_rac_cl_7000i"}),
+        (
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:rac_live_"
+                r"(?:power|outdoor_temperature|compressor_frequency)",
+                platform="sensor",
+            ),
+        ),
+        "The live values of an air conditioner are disabled sensors.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

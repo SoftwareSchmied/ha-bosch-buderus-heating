@@ -11,7 +11,7 @@ from __future__ import annotations
 import asyncio
 import json
 import math
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from time import monotonic, time
 from typing import TYPE_CHECKING, Any, Final, cast
@@ -104,39 +104,12 @@ def totals(body: object) -> dict[str, float]:
     return result
 
 
-async def fetch_totals(client: BaconClient, serial: str) -> dict[str, float]:
-    """One query for one device; the shared 429 pause applies."""
-    client.check_request()
-    try:
-        result = await _fetch(client, identifier(serial))
-    except Exception:
-        client._guard()
-        raise
-    client._guard()
-    return result
+type Body = Callable[[str], dict[str, Any]]
+type Parse = Callable[[object], dict[str, float]]
 
 
-async def _fetch(client: BaconClient, serial: str) -> dict[str, float]:
-    if client.clock() < client.retry_at:
-        raise BaconError("paused", client.retry_at - client.clock())
-    token = await client.access_token()
-    for attempt in range(2):
-        async with client._semaphore:
-            client.check_request()
-            if client.clock() < client.retry_at:
-                raise BaconError("paused", client.retry_at - client.clock())
-            result = await _request(client, serial, token, retry=attempt == 0)
-        if result is not None:
-            return result
-        token = await client.access_token(rejected=token)
-    raise BaconError("history_rejected")
-
-
-async def _request(
-    client: BaconClient, serial: str, token: str, *, retry: bool
-) -> dict[str, float] | None:
-    """One bounded POST; None requests one token refresh."""
-    body = {
+def _totals_body(serial: str) -> dict[str, Any]:
+    return {
         "operationName": "getAdditionalInformation",
         "query": QUERY,
         "variables": {
@@ -146,6 +119,56 @@ async def _request(
             "firstDayOfWeek": "MONDAY",
         },
     }
+
+
+async def fetch_totals(client: BaconClient, serial: str) -> dict[str, float]:
+    """One query for one device; the shared 429 pause applies."""
+    return await fetch(client, serial, _totals_body, totals)
+
+
+async def fetch(
+    client: BaconClient, serial: str, body: Body, parse: Parse
+) -> dict[str, float]:
+    """One query of the history service for one device (shared pause)."""
+    client.check_request()
+    try:
+        result = await _fetch(client, identifier(serial), body, parse)
+    except Exception:
+        client._guard()
+        raise
+    client._guard()
+    return result
+
+
+async def _fetch(
+    client: BaconClient, serial: str, body: Body, parse: Parse
+) -> dict[str, float]:
+    if client.clock() < client.retry_at:
+        raise BaconError("paused", client.retry_at - client.clock())
+    token = await client.access_token()
+    for attempt in range(2):
+        async with client._semaphore:
+            client.check_request()
+            if client.clock() < client.retry_at:
+                raise BaconError("paused", client.retry_at - client.clock())
+            result = await _request(
+                client, token, body(serial), parse, retry=attempt == 0
+            )
+        if result is not None:
+            return result
+        token = await client.access_token(rejected=token)
+    raise BaconError("history_rejected")
+
+
+async def _request(
+    client: BaconClient,
+    token: str,
+    body: dict[str, Any],
+    parse: Parse,
+    *,
+    retry: bool,
+) -> dict[str, float] | None:
+    """One bounded POST; None requests one token refresh."""
     try:
         async with client.session.post(
             graphql_url(client),
@@ -175,7 +198,7 @@ async def _request(
                 raw.extend(chunk)
                 if len(raw) > MAX_BYTES:
                     raise BaconError("invalid_history")
-            return totals(json.loads(raw))
+            return parse(json.loads(raw))
     except (TimeoutError, aiohttp.ClientError) as err:
         raise BaconError("connection") from err
     except (ValueError, UnicodeError) as err:
@@ -189,6 +212,11 @@ class RacEnergy:
     # Held weakly: the feed is stored under its account and must not keep it alive.
     _account: ref[Any]
     serial: str
+    # P21.4: the same feed also reads the newest live values.
+    # None: the lifetime totals (looked up at each query).
+    fetcher: Callable[[BaconClient, str], Awaitable[dict[str, float]]] | None = None
+    # None: INTERVAL and STALE_AFTER (looked up at each query).
+    interval: float | None = None
     values: dict[str, float] = field(default_factory=dict)
     fetched_at: float | None = None
     stopped: str | None = None
@@ -211,7 +239,8 @@ class RacEnergy:
             return None
         if (
             self.fetched_at is None
-            or monotonic() - self.fetched_at > STALE_AFTER
+            or monotonic() - self.fetched_at
+            > (STALE_AFTER if self.interval is None else 4 * self.interval)
             or not self.account.available(self.serial)
         ):
             return None
@@ -250,7 +279,7 @@ class RacEnergy:
 
     async def _run(self, log: Callable[[str], None]) -> None:
         while True:
-            delay = INTERVAL
+            delay = INTERVAL if self.interval is None else self.interval
             try:
                 device = self.account.devices.get(self.serial)
                 if (
@@ -259,7 +288,8 @@ class RacEnergy:
                     and self.account.available(self.serial)
                 ):
                     self.requests += 1
-                    self.values = await fetch_totals(self.account.client, self.serial)
+                    fetcher = self.fetcher or fetch_totals
+                    self.values = await fetcher(self.account.client, self.serial)
                     self.fetched_at = monotonic()
                     self.failures = 0
                     self._notify()

@@ -3831,6 +3831,15 @@
       "bacon_rac_energy_heat_output_cooling": {
         "name": "Total thermal output (cooling)"
       },
+      "bacon_rac_live_power": {
+        "name": "Electrical power"
+      },
+      "bacon_rac_live_outdoor_temperature": {
+        "name": "Outdoor temperature"
+      },
+      "bacon_rac_live_compressor_frequency": {
+        "name": "Compressor frequency"
+      },
       "bacon_purifier_tvoc": {
         "name": "TVOC value"
       },

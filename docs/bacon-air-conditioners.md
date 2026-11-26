@@ -112,9 +112,13 @@ automations can replace them.
 **Energy totals.** Six sensors in kWh per unit, all disabled by default: total
 electrical energy for heating, cooling, dehumidifying and fan only, and total
 thermal output for heating and cooling. They come from one read-only query to
-the history service of the same cloud (`history` host, `/graphql`). They have
-no `state_class`, because the range in which a counter may be reset is not
-documented; they therefore do not feed the Energy dashboard by themselves.
+the history service of the same cloud (`history` host, `/graphql`). Since
+0.9.3-beta.7 they have the state class `total` and can be chosen in the
+Energy dashboard. Not `total_increasing`: that a total never falls is not
+established, so a lower value counts as a correction instead of a new start.
+For the Energy dashboard use either these totals or the daily statistics
+below for a mode, never both, or the same energy counts twice. The daily
+statistics reach back further; the totals follow within 30 minutes.
 Request budget: at most one query per unit every 30 minutes, none while no
 energy entity of that unit is enabled and none while the unit is offline. The
 query uses the same sign-in token, request limit and shared pause after a rate
@@ -124,6 +128,24 @@ it once; the sensors stay unavailable. After other failures the query waits 5
 minutes, then longer each time, at most 30 minutes. Values older than two hours become
 unavailable. Water heaters and air purifiers get no energy sensors; water
 heaters get [daily statistics](bacon-water-heaters.md#daily-statistics-expected-untested-on-a-real-device).
+
+## Live values (expected, untested on a real unit)
+
+Since 0.9.3-beta.7 three sensors per unit, all disabled by default, show the
+newest extended record the unit sent to the history service: *Electrical
+power* (W), *Outdoor temperature* (°C) and *Compressor frequency* (Hz), each
+with the attribute `measured_at` (the time of the record). The units are
+taken as named; that is expected, not confirmed on a real unit. One query
+every five minutes reads the records of the last two hours, only while one of
+these sensors is enabled and the unit is online, with the same token, request
+slot and pause as the other requests of the account. A record older than two
+hours is not shown as current: the sensors are then unavailable. A value
+outside a plausible range (power 0 to 20,000 W, outdoor temperature -50 to
+70 °C, frequency 0 to 300 Hz) is left out, never shown as 0. If the service
+answers 404, 405, 403, a second 401 or does not know the query, the live values
+stop for the rest of the session and this is logged once; other failures
+wait 5 minutes, then longer. These values are not energy and are not meant for
+the Energy dashboard.
 
 ## Daily and monthly statistics (expected, untested on a real unit)
 
@@ -298,9 +320,11 @@ Home Assistant können sie ersetzen.
 deaktiviert: elektrische Gesamtenergie für Heizen, Kühlen, Entfeuchten und
 nur Lüfter sowie abgegebene Wärme gesamt für Heizen und Kühlen. Sie kommen aus
 einer rein lesenden Abfrage beim Verlaufsdienst derselben Cloud (Host
-`history`, `/graphql`). Sie haben keine
-`state_class`, weil der Bereich, in dem ein Zähler zurückgesetzt werden darf,
-nicht belegt ist; sie speisen das Energie-Dashboard daher nicht von selbst.
+`history`, `/graphql`). Seit 0.9.3-beta.7 haben sie die Zustandsklasse
+`total` und lassen sich im Energie-Dashboard wählen (nicht
+`total_increasing`, weil nicht belegt ist, dass ein Gesamtwert nie sinkt).
+Je Betriebsart gehört entweder dieser Gesamtwert oder die Tagesstatistik
+unten ins Energie-Dashboard, nie beides, sonst zählt dieselbe Energie doppelt.
 Anfragebudget: höchstens eine Abfrage je Gerät alle 30 Minuten,
 keine, solange keine Energie-Entität dieses Geräts aktiviert ist, und keine,
 solange das Gerät offline ist. Die Abfrage nutzt dasselbe Anmelde-Token, die
@@ -311,6 +335,19 @@ schreibe das einmal ins Protokoll; die Sensoren bleiben nicht verfügbar. Werte
 älter als zwei Stunden werden nicht verfügbar. Warmwassergeräte und
 Luftreiniger erhalten keine Energiesensoren; Warmwassergeräte erhalten eine
 Tagesstatistik.
+
+**Livewerte (erwartet, am echten Gerät ungetestet).** Seit 0.9.3-beta.7
+zeigen drei standardmäßig deaktivierte Sensoren je Gerät den neuesten
+erweiterten Datensatz des Verlaufsdienstes: *Elektrische Leistung* (W),
+*Außentemperatur* (°C) und *Verdichterfrequenz* (Hz), jeweils mit dem Attribut
+`measured_at` (Zeit des Datensatzes). Die Einheiten sind angenommen, nicht an
+einem Gerät bestätigt. Eine Abfrage alle fünf Minuten liest die Datensätze der
+letzten zwei Stunden, nur solange einer dieser Sensoren aktiviert und das
+Gerät online ist. Ein Datensatz, der älter als zwei Stunden ist, gilt nicht
+als aktuell; die Sensoren sind dann nicht verfügbar. Unplausible Werte bleiben
+weg, nie 0. Kennt der Dienst die Abfrage nicht (404, 405, 403, zweites 401
+oder Fehler zur Abfrage), enden die Livewerte für die Sitzung (einmal im
+Protokoll); andere Fehler warten 5 Minuten, dann länger.
 
 **Tages- und Monatsstatistik (erwartet, am echten Gerät ungetestet).** Den
 Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des Kontos

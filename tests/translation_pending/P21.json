@@ -15,7 +15,10 @@
     "exceptions.bacon_rac_feature_read_only.message",
     "entity.number.bacon_purifier_timer_on.name",
     "entity.number.bacon_purifier_timer_off.name",
-    "entity.button.bacon_purifier_filter_reset.name"
+    "entity.button.bacon_purifier_filter_reset.name",
+    "entity.sensor.bacon_rac_live_power.name",
+    "entity.sensor.bacon_rac_live_outdoor_temperature.name",
+    "entity.sensor.bacon_rac_live_compressor_frequency.name"
   ],
   "texts": []
 }

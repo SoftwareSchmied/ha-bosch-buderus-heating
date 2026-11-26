@@ -12,18 +12,30 @@ from homeassistant.components.number import (
     NumberEntity,
     NumberMode,
 )
-from homeassistant.components.sensor import SensorDeviceClass, SensorEntity
+from homeassistant.components.sensor import (
+    SensorDeviceClass,
+    SensorEntity,
+    SensorStateClass,
+)
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import EntityCategory, UnitOfEnergy, UnitOfTime
+from homeassistant.const import (
+    EntityCategory,
+    UnitOfEnergy,
+    UnitOfFrequency,
+    UnitOfPower,
+    UnitOfTemperature,
+    UnitOfTime,
+)
 from homeassistant.core import async_get_hass, callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import async_track_time_interval
+from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
 from ..platform_scope import DiscoveryLifecycle
-from . import rac, rac_energy, rac_features, rac_timers
+from . import rac, rac_energy, rac_features, rac_live, rac_timers
 from .access import BaconAccess
 from .entity import BaconEntity
 from .models import BaconError, Device, device_key
@@ -118,9 +130,14 @@ class BaconRacTimer(BaconEntity, NumberEntity):
 
 
 class BaconRacEnergy(BaconEntity, SensorEntity):
-    """A lifetime total in kWh. No state class: its reset range is not known."""
+    """A lifetime total in kWh.
+
+    P21.4: state class total, not total_increasing: that the total never
+    falls is not established, so a lower value counts as a correction.
+    """
 
     _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL
     _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
     _attr_suggested_display_precision = 1
     _attr_entity_registry_enabled_default = False
@@ -279,6 +296,65 @@ def track_features(
     discover()
 
 
+_LIVE_KINDS: dict[str, tuple[SensorDeviceClass, str]] = {
+    "power": (SensorDeviceClass.POWER, UnitOfPower.WATT),
+    "outdoor_temperature": (SensorDeviceClass.TEMPERATURE, UnitOfTemperature.CELSIUS),
+    "compressor_frequency": (SensorDeviceClass.FREQUENCY, UnitOfFrequency.HERTZ),
+}
+
+
+class BaconRacLive(BaconEntity, SensorEntity):
+    """P21.4: a value of the newest extended record, with its time."""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, account: BaconAccess, serial: str, key: str) -> None:
+        super().__init__(account, serial, "rac_live_" + key)
+        self.key = key
+        self._attr_translation_key = "bacon_rac_live_" + key
+        self._attr_device_class, self._attr_native_unit_of_measurement = _LIVE_KINDS[
+            key
+        ]
+        self.records = rac_live.feed(account, serial)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+
+        def start(coroutine: Any) -> Any:
+            return self.hass.async_create_background_task(
+                coroutine, "home_comfort_rac_live"
+            )
+
+        def log(category: str) -> None:
+            _LOGGER.info(
+                "The history service does not offer the air conditioner "
+                "live values (%s); they stay unavailable",
+                category,
+            )
+
+        self.async_on_remove(
+            self.records.subscribe(self.async_write_ha_state, start, log)
+        )
+
+    @property
+    def available(self) -> bool:
+        return self.native_value is not None
+
+    @property
+    def native_value(self) -> float | None:
+        if not rac.supported(self.device) or self.records.current(self.key) is None:
+            return None
+        return rac_live.current(self.records.values, self.key)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        if self.native_value is None:
+            return None
+        stamp = self.records.values[rac_live.MEASURED_AT]
+        return {"measured_at": dt_util.utc_from_timestamp(stamp).isoformat()}
+
+
 def track_entities(
     entry: DiscoveryLifecycle,
     account: BaconAccess,
@@ -298,6 +374,10 @@ def track_entities(
                 candidates.extend(
                     (key, BaconRacEnergy(account, serial, key))
                     for key in rac_energy.TOTALS
+                )
+                candidates.extend(
+                    ("live_" + key, BaconRacLive(account, serial, key))
+                    for key in rac_live.VALUES
                 )
             elif device.metadata_generation == account.generation:
                 candidates.extend(
