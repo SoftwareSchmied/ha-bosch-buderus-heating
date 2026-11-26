@@ -183,7 +183,9 @@ die Kennung des Gateways. Die Werte folgen dem cloudschonenden Abfrageprofil
 Minuten, langsamere Werte alle 30 Minuten oder stündlich), denselben Takten, mit
 denen auch der Cloud-Zugang ein iCom-Gateway standardmäßig abfragt. Die erste Erkennung liest den
 Baum Pfad für Pfad und kann einige Minuten dauern; die Entitäten erscheinen
-nach und nach. Störungen kommen aus der eigenen Liste des Gateways, nach
+nach und nach. Solange der Baum erkannt wird, kann eine Änderung als belegt
+abgelehnt werden; versuche es später erneut. Bei den regelmäßigen Abfragen hat
+eine Änderung zwischen zwei Lesungen Vorrang. Störungen kommen aus der eigenen Liste des Gateways, nach
 denselben Regeln wie mit der Cloud. Es fehlt, was nur die Cloud bietet:
 Aufzeichnungen (Energieverlauf), die Liste der Firmware-Updates, die optimierten
 Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
