@@ -58,7 +58,7 @@ from .component_rows import (
     rows_from_lists,
 )
 from .derived_store import DerivedStore, derived_store
-from .device_family import k21_class
+from .device_family import BUS_CAN, bus_of, k21_class
 from .plant_detection import (
     CONFLICT_CODES,
     EVIDENCE_CODES,
@@ -95,6 +95,7 @@ VENTILATION_VALUE_PATHS: Final = (
     "/ventilation/zone1/operationMode",
 )
 HEAT_SOURCES_TYPE_PATH: Final = "/heatSources/type"
+APPLIANCE_TYPE_PATH: Final = "/system/appliance/type"
 FIRMWARE_PATH: Final = "/gateway/versionFirmware"
 _HEAT_SOURCE_TYPE: Final = re.compile(r"/heatSources/(hs[0-9]{1,3})/type")
 _HEAT_PUMP_TYPE: Final = re.compile(r"/heatSources(?:/(hs[0-9]{1,3}))?/heatPumpType")
@@ -466,6 +467,11 @@ def _gather(coordinator: Any, readings: _Readings) -> _Gathered:
     system_type = value(SYSTEM_TYPE_PATH)
     heat_sources_type = value(HEAT_SOURCES_TYPE_PATH)
     bus = value(BUS_PATH)
+    if bus_of(bus) == BUS_CAN:
+        # P17b (P17.2 a, expected, untested): a CAN system names its kind in
+        # /system/appliance/type alone; no EMS path stands for it.
+        heat_sources_type = value(APPLIANCE_TYPE_PATH)
+        heat_source_types = []
     outdoor = value(OUTDOOR_STATUS_PATH)
     firmware = _value(coordinator, local, FIRMWARE_PATH)
     firmware_text = clean_version(firmware[0]) if firmware is not None else None
