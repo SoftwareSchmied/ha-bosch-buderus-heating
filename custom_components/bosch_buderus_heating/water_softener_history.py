@@ -230,7 +230,7 @@ def track_softener_history_sensors(
 
     @callback
     def discover() -> None:
-        additions = []
+        additions: list[SensorEntity] = []
         resources = getattr(coordinator, "resources", ())
         for path in regeneration_paths(resources):
             if path not in seen:
