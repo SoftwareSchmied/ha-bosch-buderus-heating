@@ -140,13 +140,15 @@ def energy_prices(
     """P14.8: the price per kWh of electricity and of fuel now.
 
     A hybrid plant (heat source type ``Hybrid…``) prices with its energy
-    tariffs, the fuel by the heat source type (oil per litre, else gas);
-    any other plant with the prices of the energy view. The fuel price is
-    for the gas unit the controller shows, so one kWh is converted to that
-    unit first (``fuel_per_kwh``). A missing or implausible price, or a
-    unit that cannot be converted, leaves that group out.
+    tariffs, the fuel by the heat source type: oil per litre, gas per kWh
+    whatever gas unit the energy view shows. Any other plant prices with
+    the prices of the energy view; its fuel price is for the gas unit the
+    controller shows, so one kWh is converted to that unit first
+    (``fuel_per_kwh``). A missing or implausible price, or a unit that
+    cannot be converted, leaves that group out.
     """
-    if _is_hybrid(resources):
+    hybrid = _is_hybrid(resources)
+    if hybrid:
         fuel = "oil" if heat_source_fuel(resources) == "oil" else "gas"
         electricity = resources.get(HYBRID_ELECTRICITY_PATH)
         fuel_price = resources.get(
@@ -163,7 +165,7 @@ def energy_prices(
         price = valid_price(resource.value)
         if price is None:
             continue
-        if group == "fuel":
+        if group == "fuel" and not (hybrid and fuel == "gas"):
             factor = fuel_per_kwh(gas_unit, _text(resources.get(GAS_TYPE_PATH)), fuel)
             if factor is None:
                 continue

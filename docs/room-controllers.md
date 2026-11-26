@@ -627,9 +627,10 @@ and hot water and the daily mean outdoor temperature.
   and gas prices of the energy view. The currency is the one set on the
   controller, otherwise the one of Home Assistant. A day is priced when it
   is imported, so a price change applies from the next new day on; a first
-  import prices all days with the current price. Gas prices are per unit
-  of the selected gas unit, so the kWh are converted first (natural gas
-  or LPG per m³, MBtu, litres). For litres the kWh are converted to litres
+  import prices all days with the current price. The gas price of the
+  energy view is per unit of the selected gas unit, so the kWh are
+  converted first (natural gas or LPG per m³, MBtu, litres); the gas
+  tariff of a hybrid system is a price per kWh and is used as it is. For litres the kWh are converted to litres
   before the price is applied; the controller's own view multiplies the
   kWh directly by the litre price, which comes out about ten times higher.
   An oil hybrid is always priced per litre. Without a valid price there is
@@ -1059,7 +1060,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Toleranz). Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
   den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
   Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
-  neuen Tag; bei der Einheit Liter rechne ich die kWh erst in Liter um
+  neuen Tag; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
+  der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
   (die Ansicht des Reglers multipliziert direkt und liegt etwa zehnfach zu
   hoch). Umweltenergie (berechnet) = Wärmepumpenwärme minus
   Wärmepumpenstrom für Heizen, Warmwasser, Kühlen und gesamt, Kühlung
