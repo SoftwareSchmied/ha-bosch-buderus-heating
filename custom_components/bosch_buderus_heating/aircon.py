@@ -59,6 +59,7 @@ from .pointt import (
 )
 from .pointt.const import WRITE_TOTAL_TIMEOUT
 from .pointt.exceptions import RateLimited, SourceStopped
+from .refusal_wave import without_refusal_wave
 from .switch_program_edit import edit_issue
 from .switch_program_service import (
     SwitchProgramChanged,
@@ -328,8 +329,10 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 self.error = None
                 return AirconSnapshot(received=monotonic())
             paths = (*POLL_PATHS, *self._program_paths())
-            results = await self.client.get_resources_bulk(
-                self.gateway.gateway_id, paths
+            # P21.9: a wave of 406 answers is a short refusal of the whole
+            # gateway; its items count as answers without data (held).
+            results = without_refusal_wave(
+                await self.client.get_resources_bulk(self.gateway.gateway_id, paths)
             )
         except AuthenticationError as err:
             self.error = "authentication"

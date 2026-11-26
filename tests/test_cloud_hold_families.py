@@ -473,6 +473,50 @@ async def test_air_conditioner_with_only_server_errors_in_the_answer_is_held(
     assert not coordinator.last_update_success and climate.available
 
 
+@pytest.mark.parametrize("other", [406, 504])
+async def test_air_conditioner_holds_a_wave_of_406_answers(
+    hass: HomeAssistant, other: int
+) -> None:
+    """P21.9: every reading of the request answers 406 (or a server error);
+    a short refusal of the whole gateway, held like a server error."""
+    coordinator, unit, _ = await make_coordinator(hass)
+    climate = _climate(hass, coordinator)
+    values = (climate.hvac_mode, climate.current_temperature)
+    paths = (*POLL_PATHS, *coordinator._program_paths())
+    unit.status.update(dict.fromkeys(paths, 406))
+    unit.status[paths[0]] = other
+    for failed in range(1, GRACE_CYCLES + 1):
+        await coordinator.async_refresh()
+        assert coordinator.error == "no_reading"
+        assert not coordinator.last_update_success
+        assert coordinator.cloud_holding(), failed
+        assert climate.available
+        assert (climate.hvac_mode, climate.current_temperature) == values
+    # It ends like any hold, and the next answer brings the unit back.
+    await coordinator.async_refresh()
+    assert not coordinator.cloud_holding() and not climate.available
+    unit.status.clear()
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and climate.available
+
+
+async def test_air_conditioner_406_next_to_a_reading_stays_a_refusal(
+    hass: HomeAssistant,
+) -> None:
+    """A 406 next to a reading with data is no wave: it answers for its path."""
+    coordinator, unit, _ = await make_coordinator(hass)
+    climate = _climate(hass, coordinator)
+    paths = (*POLL_PATHS, *coordinator._program_paths())
+    unit.status.update(dict.fromkeys(paths[1:], 406))
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and climate.available
+    assert coordinator.data.missing[paths[1]] == "http_406"
+    # A whole cycle of client errors other than 406 is no wave either.
+    unit.status.update(dict.fromkeys(paths, 403))
+    await coordinator.async_refresh()
+    assert not coordinator.cloud_holding() and not climate.available
+
+
 @pytest.mark.parametrize("status", [408, 499])
 async def test_air_conditioner_without_an_answer_in_time_is_held(
     hass: HomeAssistant, status: int
