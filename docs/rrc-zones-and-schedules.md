@@ -148,8 +148,11 @@ their UTF-8 text. Like the app, a name longer than 32 bytes is shortened,
 never inside a character (an umlaut or an emoji with its joiners, skin tone
 or flag stays whole or is left out), and the stored name is shown afterwards;
 an empty or unprintable name is refused. At most 24 schedules are created,
-the limit of the app. After a creation or deletion the system is searched
-again, so that a new schedule's week and name are read. Empty, unsorted,
+the limit of the app. After a creation or deletion whose request went out the
+system is searched again, so that a new schedule's week and name are read; a
+change refused before sending searches nothing. If the cloud access pauses
+just then, the search follows once the pause is over, and several changes
+meanwhile lead to one search. Empty, unsorted,
 duplicate or extended formats remain unchanged. Supported readable formats can
 be viewed; unknown fields, a point key other than `d`,
 `t`, `Th` and `name`, or a `name` that is not a whole number prevent
@@ -450,8 +453,11 @@ gekürzt, nie mitten in einem Zeichen (ein Umlaut oder ein Emoji mit
 Verbindern, Hautton oder Flagge bleibt ganz oder entfällt), und danach der
 gespeicherte Name gezeigt; ein leerer oder nicht druckbarer Name wird
 abgelehnt. Höchstens 24 Programme werden angelegt, die Grenze der App. Nach
-einem Anlegen oder Löschen wird die Anlage erneut durchsucht, damit Woche und
-Name eines neuen Programms gelesen werden.
+einem Anlegen oder Löschen, dessen Anfrage hinausging, wird die Anlage erneut
+durchsucht, damit Woche und Name eines neuen Programms gelesen werden; eine
+Änderung, die schon vor dem Senden abgelehnt wurde, sucht nichts. Pausiert der
+Cloud-Zugang gerade, folgt die Suche nach dem Ende der Pause, und mehrere
+Änderungen in dieser Zeit führen zu einer Suche.
 Unbekannte Zusatzfelder sperren die Bearbeitung und gehen beim unveränderten
 Einlesen und Ausgeben nicht verloren. Lesbare Sonderformen bleiben
 unverändert anzeigbar; ungültige Formen werden nicht als gültiger Plan gezeigt.

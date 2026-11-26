@@ -9,6 +9,7 @@ is synthetic.
 
 from __future__ import annotations
 
+import asyncio
 import base64
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -678,3 +679,222 @@ async def test_diagnostics_name_the_reason_never_a_name(hass):
     gateway = ProgramGateway(*resources(writable=0))
     coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
     assert coordinator.rrc_program_admin_issue() == "name_not_writable"
+
+
+# The search after a program change (P07.6) -------------------------------------
+#
+# Real coordinator cycles with the real discovery on a controller tree; a
+# command's search is never planned or ended by hand.
+
+COORDINATOR = "custom_components.bosch_buderus_heating.coordinator"
+
+
+def container(path: str, *children: str):
+    return item(path, "refEnum", None, references=[{"id": c} for c in children])
+
+
+class TreeGateway(ProgramGateway):
+    """A controller whose containers the discovery walks; a new program
+    appears in them like in the list."""
+
+    def __init__(self, *found):
+        super().__init__(*found)
+        self.pause_until = 0.0
+        self.pause_on_write: float | None = None
+        self._containers()
+
+    def _containers(self) -> None:
+        listed = [entry["id"] for entry in self._list()]
+        for path in [path for path in self.state if path.startswith("/programs/pg")]:
+            if path.count("/") == 2:
+                del self.state[path]
+        self.state["/programs"] = container(
+            "/programs", LIST, *(f"/programs/pg{n}" for n in listed)
+        )
+        for n in listed:
+            self.state[f"/programs/pg{n}"] = container(
+                f"/programs/pg{n}", f"/programs/pg{n}/name", f"/programs/pg{n}/week"
+            )
+        self.state["/zones"] = container("/zones", "/zones/zn1", "/zones/zn2")
+        for zone in ("/zones/zn1", "/zones/zn2"):
+            self.state[zone] = container(
+                zone, *(path for path in self.state if path.startswith(zone + "/"))
+            )
+
+    def _programs(self, method, path, value):
+        super()._programs(method, path, value)
+        self._containers()
+        if method in ("POST", "DELETE") and self.pause_on_write is not None:
+            # Meanwhile another gateway of the account meets the rate limit.
+            self.pause_until, self.pause_on_write = self.pause_on_write, None
+
+
+class _Backoff:
+    """The pause of the whole cloud access, on the test clock."""
+
+    def __init__(self, gateway: TreeGateway, clock: _Clock) -> None:
+        self._gateway, self._clock = gateway, clock
+
+    @property
+    def remaining(self) -> float:
+        return max(0.0, self._gateway.pause_until - self._clock.now)
+
+
+@pytest.fixture
+def clock():
+    clock = _Clock()
+    with (
+        patch(f"{COORDINATOR}.monotonic", clock),
+        patch(f"{COORDINATOR}.fault_resource_candidates", return_value=()),
+    ):
+        yield clock
+
+
+def tree_coordinator(hass, clock, *, count: int = 2):
+    gateway = TreeGateway(*resources(count=count))
+    gateway.client.backoff = _Backoff(gateway, clock)
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    coordinator._rrc_program_service.sleep = gateway.sleep
+    searches: list[float] = []
+    discover = coordinator._async_discover_data_once
+
+    async def counted(**kwargs):
+        searches.append(clock.now)
+        return await discover(**kwargs)
+
+    coordinator._async_discover_data_once = counted
+    return coordinator, gateway, searches
+
+
+async def started(hass, clock, *, count: int = 2):
+    """``tree_coordinator`` after its first discovery, as after a start."""
+    coordinator, gateway, searches = tree_coordinator(hass, clock, count=count)
+    coordinator.resources, coordinator.data = {}, None
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and len(searches) == 1
+    assert coordinator.rrc_program_admin_issue() is None
+    searches.clear()
+    return coordinator, gateway, searches
+
+
+async def cycle(coordinator, clock, seconds: float = 60.0) -> None:
+    clock.now += seconds
+    coordinator._next_update = dict.fromkeys(coordinator._poll_intervals, 0)
+    await coordinator.async_refresh()
+
+
+def new_name_read(coordinator, identifier: int = 3) -> bool:
+    snapshot = (coordinator.data or {}).get(f"/programs/pg{identifier}/name")
+    return snapshot is not None and snapshot.available
+
+
+async def test_a_new_program_is_searched_once_and_managed_again(hass, clock):
+    coordinator, _gateway, searches = await started(hass, clock)
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 3
+    # Its name is read only by a search: until then nothing is managed.
+    assert coordinator.rrc_program_admin_issue() == "name_missing"
+    await cycle(coordinator, clock)
+    assert len(searches) == 1 and coordinator.rescan_result == "success"
+    assert new_name_read(coordinator)
+    assert coordinator.rrc_program_admin_issue() is None
+    for _ in range(3):
+        await cycle(coordinator, clock)
+    assert len(searches) == 1  # no search loop
+
+
+@pytest.mark.parametrize("refusal", ["limit", "changed"])
+async def test_a_command_refused_before_sending_plans_no_search(hass, clock, refusal):
+    coordinator, gateway, searches = await started(
+        hass, clock, count=MAX_PROGRAMS if refusal == "limit" else 2
+    )
+    with pytest.raises(ContractRejected):
+        if refusal == "limit":
+            await coordinator.async_create_rrc_program(program_name("Neu"))
+        else:
+            await coordinator.async_delete_rrc_program(7)
+    assert gateway.sent == []
+    assert coordinator.rescan_result is None
+    for _ in range(2):
+        await cycle(coordinator, clock)
+    assert searches == []
+
+
+async def test_a_pending_creation_plans_no_further_search(hass, clock):
+    coordinator, gateway, searches = await started(hass, clock)
+    gateway.fail_next_write(TIMEOUT, method="POST")
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    # Sent, outcome open: one search reads the list again.
+    await cycle(coordinator, clock)
+    assert len(searches) == 1
+    with pytest.raises(RrcWritePending):
+        await coordinator.async_create_rrc_program(program_name("Neu"))
+    assert gateway.write_count("POST") == 1
+    for _ in range(2):
+        await cycle(coordinator, clock)
+    assert len(searches) == 1
+
+
+async def test_a_change_during_a_pause_is_searched_after_it_once(hass, clock):
+    """Several commands while the cloud access pauses: one search after the
+    pause, and the new program is managed again."""
+    coordinator, gateway, searches = await started(hass, clock)
+    gateway.pause_on_write = clock.now + 600
+    await coordinator.async_delete_rrc_program(2)
+    assert coordinator.rescan_state() == "paused"
+    assert coordinator.rescan_result is None  # nothing planned in the pause
+    await coordinator.async_rename_rrc_program(1, "Programm 1", program_name("Wohnen"))
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 2
+    assert gateway.write_count() == 3
+    await cycle(coordinator, clock)  # held back by the pause
+    assert searches == [] and not coordinator.last_update_success
+    for _ in range(12):
+        await cycle(coordinator, clock)
+    assert len(searches) == 1
+    assert new_name_read(coordinator, 2)
+    assert coordinator.rrc_program_admin_issue() is None
+
+
+async def test_a_change_while_a_search_runs_is_searched_again_after_it(hass, clock):
+    """The command waits for the running search, which read the programs
+    before it: one more search follows and reads the new one."""
+    coordinator, gateway, searches = await started(hass, clock)
+    assert coordinator.request_rescan() == "planned"
+    bulk = gateway.client.get_resources_bulk.side_effect
+    entered, release = asyncio.Event(), asyncio.Event()
+
+    async def held(gateway_id, paths, **kwargs):
+        if "/programs" in paths and not release.is_set():
+            entered.set()
+            await release.wait()
+        return await bulk(gateway_id, paths, **kwargs)
+
+    gateway.client.get_resources_bulk.side_effect = held
+    running = asyncio.create_task(cycle(coordinator, clock))
+    await entered.wait()
+    assert coordinator.rescan_result == "running"
+    created = asyncio.create_task(
+        coordinator.async_create_rrc_program(program_name("Neu"))
+    )
+    for _ in range(5):
+        await asyncio.sleep(0)
+    assert gateway.sent == []  # the command waits for the search
+    release.set()
+    await running
+    assert await created == 3
+    assert len(searches) == 1 and not new_name_read(coordinator)
+    await cycle(coordinator, clock)
+    assert len(searches) == 2 and new_name_read(coordinator)
+    assert coordinator.rrc_program_admin_issue() is None
+    await cycle(coordinator, clock)
+    assert len(searches) == 2
+
+
+async def test_a_discovery_due_only_later_does_not_hold_the_search_back(hass, clock):
+    coordinator, _gateway, searches = await started(hass, clock)
+    # A failed firmware discovery is tried again in an hour.
+    coordinator.firmware.due = clock.now + 3600
+    assert coordinator.rescan_state() == "running"
+    await coordinator.async_create_rrc_program(program_name("Neu"))
+    await cycle(coordinator, clock)
+    assert len(searches) == 1 and new_name_read(coordinator)
