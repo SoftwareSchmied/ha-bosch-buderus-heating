@@ -115,7 +115,7 @@ Product, standard and preset names stay as they are: Home Comfort, Eco, Eco+,
 Boost, SG Ready, Smart Function, Power Guard, PV, SingleKey ID. Labels of the
 Chrome developer tools quoted in the sign-in steps stay in English.
 
-Control names write the group out, for example "Okruh 1: Provozní režim" or
-"Teplá voda 1: Teplota".
+Control names write the group out like every other entity, for example
+"Topný okruh 1 – Provozní režim" or "Teplá voda 1 – Teplota".
 
 Date format of notifications: `%d.%m.%Y`.

@@ -67,11 +67,16 @@ An unconfirmed write or failed preflight read makes the affected resource
 unavailable until regular polling confirms it again. Reloading the dialog
 does not turn its previous cached value into a current reading.
 
-On the device page, I use shorter control names, relevant icons and number
+On the device page, I use short setting names, relevant icons and number
 inputs instead of sliders. Home Assistant controls the page layout.
-Existing entity IDs, unique IDs, custom names, disabled states, history and
-device assignments remain intact. A new installation may generate shorter
-default entity IDs from the new names. No registry migration is needed.
+Since 0.9.3-beta.7 the controls are named like every other entity of their
+group, with the group written out: *Heating circuit 1 – Boost* and *Hot
+water 1 – Extra hot water* instead of *HC 1: Boost* and *DHW 1: Extra hot
+water* (German *Heizkreis 1 – …*, *Warmwasser 1 – …*); a circuit name set on
+the controller stays as the group. Existing entity IDs, unique IDs, custom
+names, disabled states, history and device assignments remain intact, and a
+new installation still gets the short entity IDs of before (for example
+`number.…_hc_1_boost_duration`). No registry migration is needed.
 Controls on the device page still write individually when edited.
 The original heating-circuit mode and manual-target controls are under
 Configuration; the climate is the combined everyday control.

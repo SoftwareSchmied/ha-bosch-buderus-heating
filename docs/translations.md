@@ -212,8 +212,10 @@ applies to every text that uses it.
 | component devices | Komponenten-Geräte | komponentenheter | komponentenheter | komponenttilaitteet | komponentenheder |
 | interface version (contract) | Schnittstellenversion | gränssnittsversion | grensesnittversjon | rajapinnan versio | grænsefladeversion |
 
-Control names shorten the group, for example "HC 1: Operating mode". The
-short forms are given in brackets in the first rows of the table.
+Control names write the group out like every other entity, for example
+"Heating circuit 1 – Operating mode". The short forms given in brackets in
+the first rows of the table only remain in the entity IDs of controls, which
+stay as before (also on a new installation).
 
 Product, standard and preset names stay as they are: Home Comfort, Eco,
 Eco+, Boost, SG Ready, Smart Function, Power Guard, PV. "Comfort" is

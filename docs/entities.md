@@ -1200,7 +1200,7 @@ during a defrost within a hot water charge, and off otherwise; VW1 was on
 during every hot water charge and for the last one to three minutes of each
 defrost, when the heat pump takes heat from the hot water side as well. The
 on states of other outdoor units are not confirmed. A second compressor status, electric heater stage 4 and the
-heating circuit pump HC1 (PC1) are disabled. The hot water heat-up
+heating circuit pump (PC1) of heating circuit 1 are disabled. The hot water heat-up
 (`SRC.IntDHW.HeatUpActive`) is an on/off state from 0.9.0, disabled: the
 controller declares it as off, heat and post-heat, and both heat and
 post-heat show *On*. On a real heat pump it was on during every hot
@@ -1213,7 +1213,7 @@ show no value. Damped outdoor temperature, drip pan temperature (TA4), heat
 output (thermal), the opening of the expansion valve VR1 and of the receiver
 valve VR0 (%), the
 compressor run times for heating, hot water and cooling (shown in hours) and
-the flow rate HC1 (PC1) are enabled. From 0.9.0 the compressor run times have
+the flow rate (PC1) of heating circuit 1 are enabled. From 0.9.0 the compressor run times have
 long-term statistics as a growing total, like the cloud's operating times;
 the statistics start with the update, earlier values stay in the history
 only. The compressor start delay is disabled. Eleven signals that are a
@@ -1319,6 +1319,17 @@ entity without a name of your own shows the new name:
 - The hot water heat-up, the cylinder temperature and the outdoor
   temperature signals got names instead of *Signal SRC.…*.
 
+From 0.9.3-beta.7 the signals of heating circuit 1 are named in the group of
+the circuit, like its other entities: *Heating circuit 1 – Flow rate (PC1)*
+instead of *System – Flow rate HC1 (PC1)* (German *Heizkreis 1 – Volumenstrom
+(PC1)*), and the same for its pump, pump request, pump speed, supply setpoint,
+requested and maximum supply temperature, current room setpoint and holiday
+mode. The pump designation (PC1) and the note *(signal)* stay: they tell the
+pump on the plant and the second source of a reading apart. Signals without a
+reviewed meaning keep their signal path (for example *Signal
+SC.HC1.FPD.Active*). Entity IDs stay as before, also on a new installation;
+names you set yourself stay.
+
 Since 0.9.1 two refrigerant circuit names say what the sensors measure,
 also where the controller's wording differs. The Info menu calls TR3 and
 TR4 *Verflüssigertemp. Heizung* and *Verflüssigertemp. Kühlung*; the API
@@ -1408,7 +1419,7 @@ signal name.
   path) are on/off states in every form of the answer, never a temperature.
 - Signals seen on a brine-to-water heat pump: *High-pressure switch*,
   *Summary alarm*, *Utility power block active (display)*, *Compressor
-  setpoint*, *Heating circuit pump speed HC1 (PC1)*, *Heating system flow
+  setpoint*, *Heating circuit pump speed (PC1)* of heating circuit 1, *Heating system flow
   rate*, and the digital inputs *external cut-off*, *air pressure switch*
   and *oil temperature high*. The same controller serves several kinds of
   heat pump, so an input says nothing about the kind of the plant. The brine
@@ -1594,7 +1605,7 @@ IDs depend on your installation):
 | `heat` | Heat output (thermal) |
 | `heater` | Electric heater power |
 | `volume` | Primary flow rate |
-| `hc_volume` | Flow rate HC1 (PC1) |
+| `hc_volume` | Heating circuit 1 – Flow rate (PC1) |
 | `hc_pump` | Heating circuit pump |
 | `fan_speed` | Outdoor unit fan speed (PL3) |
 | `source_in` | Air intake temperature (TL2) |

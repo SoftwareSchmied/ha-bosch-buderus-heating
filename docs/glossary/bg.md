@@ -110,9 +110,11 @@ Room controller terms added in 0.9.0-alpha.5:
 | electric heater (Elektroheizstab) | електрически нагревател |
 | energy statistics, unit not confirmed | (kWh, непотвърдено) |
 
-Control names shorten the group, for example "ОК 1: Режим на работа". The
-short form ОК (отоплителен кръг) resembles the Latin "OK"; it is kept because
-it is the abbreviation used in Bulgarian heating documentation.
+Control names write the group out like every other entity, for example
+"Отоплителен кръг 1 – Режим на работа". The short form ОК (отоплителен кръг)
+only remains in the entity IDs of controls, which stay as before; it resembles
+the Latin "OK" and is kept because it is the abbreviation used in Bulgarian
+heating documentation.
 Product, standard and preset names stay as they are: Home Comfort, SingleKey
 ID, Eco, Eco+, Boost, SG Ready, Smart Function, Power Guard, PV. "Comfort" is
 translated as "Комфорт". Brand names of manufacturers do not appear in labels.
