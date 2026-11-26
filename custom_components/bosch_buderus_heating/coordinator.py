@@ -138,6 +138,7 @@ from .pointt.bulk import chunk_resource_paths
 from .pointt.const import MAX_BULK_PATHS
 from .pointt.exceptions import (
     ProtocolError,
+    RefusalWave,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
@@ -153,6 +154,7 @@ from .poll_slots import plan_poll_slots
 from .poll_yield import CycleWrites, PollYield, changed_paths
 from .program_names import ProgramNameService, is_writable_name_path, name_shows
 from .refresh_outage import RefreshOutageLog
+from .refusal_wave import is_wave_item, without_refusal_wave
 from .repair_scope import repair_data, repair_id
 from .resource_catalog import PollGroup, poll_group, slows_when_unused
 from .room_controller_support import (
@@ -383,9 +385,17 @@ def _precondition_refused(results: Iterable[BatchItemResult]) -> int | None:
 
 
 def _no_usable_item(results: tuple[BatchItemResult, ...]) -> bool:
-    """Every item of an answered request failed with a server error."""
+    """Every item of an answered request failed with a server error.
+
+    P21.9: the readings of a refusal wave (406 for all of them) count as such.
+    """
     return bool(results) and all(
-        result.resource is None and result.status is not None and result.status >= 500
+        is_wave_item(result)
+        or (
+            result.resource is None
+            and result.status is not None
+            and result.status >= 500
+        )
         for result in results
     )
 
@@ -4033,6 +4043,9 @@ class BoschBuderusDataUpdateCoordinator(
                 result_source = SnapshotSource.FALLBACK
 
             bulk_item_fallback: tuple[BatchItemResult, ...] = ()
+            # P21.9: HTTP 406 for every reading is a short refusal of the
+            # gateway, handled like server errors for all readings.
+            results = without_refusal_wave(results)
             # B02: decided before any result is applied or read again.
             gateway_unanswered = _gateway_unanswered(results)
             if result_source is SnapshotSource.BATCH:
@@ -6242,6 +6255,8 @@ def _pointt_result(error: PointTError | None) -> str:
     name = error.__class__.__name__.lower()
     if isinstance(error, SignInUnavailable):
         return SIGN_IN_UNAVAILABLE
+    if isinstance(error, RefusalWave):
+        return "refusal_wave"
     if "timeout" in name:
         return "timeout"
     if "authentication" in name or "token" in name:

@@ -120,6 +120,17 @@ class ServiceUnavailable(TransportError):
         super().__init__(message)
 
 
+class RefusalWave(ServiceUnavailable):
+    """HTTP 406 for every reading of a request: the gateway refused for a moment.
+
+    Seen right after a gateway timeout, for example of the firmware version,
+    while the appliance works. It is no answer for a single reading (P21.9).
+    """
+
+    def __init__(self) -> None:
+        super().__init__(406)
+
+
 class SignInUnavailable(ServiceUnavailable):
     """The sign-in service could not renew the access token for now.
 

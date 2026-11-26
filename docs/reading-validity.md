@@ -50,6 +50,12 @@ beyond those 15 minutes plus the limit.
   write. It
   stays ended until the reading is read successfully again; a later failed
   request does not bring the old value back.
+- Since 0.9.3-beta.7 an HTTP 406 is not such an answer when the whole batch is
+  refused: at least three readings, none with data, every one answering 406 or
+  a server error. The gateway then refuses briefly as a whole, mostly right
+  after a gateway timeout, and the last good values stay displayed within their
+  limit like after a server error (see
+  [Request behavior](request-behavior.md#a-reading-that-keeps-answering-a-server-error)).
 - A rejected sign-in starts reauthentication. With separately managed
   connections the cloud connection stops and its readings end at once,
   otherwise they end at their limit. A stopped connection is never shown again,

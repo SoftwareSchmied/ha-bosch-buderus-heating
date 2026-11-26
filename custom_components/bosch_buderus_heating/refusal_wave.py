@@ -1,0 +1,65 @@
+"""A wave of HTTP 406 answers is a short refusal of the whole gateway (P21.9).
+
+Some gateways answer HTTP 406 for every reading of a request for a while,
+mostly right after a gateway timeout (504), for example of the firmware
+version, while the appliance works and the app shows it. Such a wave says
+nothing about a single reading. Its 406 items are turned into answers without
+data for the reading (``RefusalWave``), so the polling holds the last good
+values within their validity limit and treats the request like one in which
+every reading answered a server error: no reading is ended, paused or marked
+as not supported, and the circuit breaker handles the outage. The
+supplementary reads keep such paths pending instead of giving them up.
+
+A 406 in a request with fewer than three readings, or next to a reading with
+data or another client error, stays an explicit answer for that reading. The
+discovery keeps its own rules: there a refused directory (403 or 406) is
+routine and its known children are read instead.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Iterable
+from dataclasses import replace
+from typing import Final
+
+from .pointt import BatchItemResult, RefusalWave
+
+NOT_ACCEPTABLE: Final = 406
+# Fewer readings than this cannot tell a wave from readings that are refused
+# for good; such answers stay explicit.
+MIN_WAVE_ITEMS: Final = 3
+
+
+def is_refusal_wave(results: Iterable[BatchItemResult]) -> bool:
+    """At least three readings, none with data, each 406 or a server error,
+    at least one 406."""
+    items = tuple(results)
+    return (
+        len(items) >= MIN_WAVE_ITEMS
+        and all(
+            item.resource is None
+            and item.status is not None
+            and (item.status == NOT_ACCEPTABLE or item.status >= 500)
+            for item in items
+        )
+        and any(item.status == NOT_ACCEPTABLE for item in items)
+    )
+
+
+def without_refusal_wave(
+    results: tuple[BatchItemResult, ...],
+) -> tuple[BatchItemResult, ...]:
+    """The results with the 406 items of a wave as answers without data."""
+    if not is_refusal_wave(results):
+        return results
+    return tuple(
+        replace(item, status=None, error=RefusalWave())
+        if item.status == NOT_ACCEPTABLE
+        else item
+        for item in results
+    )
+
+
+def is_wave_item(result: BatchItemResult) -> bool:
+    """A reading of a request that was a refusal wave."""
+    return result.resource is None and isinstance(result.error, RefusalWave)
