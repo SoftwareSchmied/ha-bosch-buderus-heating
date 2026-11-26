@@ -1247,3 +1247,71 @@ async def test_the_coordinator_reads_by_the_family_of_its_gateway(
     )
     assert coordinator.faults.history and not coordinator.faults.active
     await coordinator.async_shutdown()
+
+
+# ------------------------------------- P17b (P17.2 c): the CAN summary alarm
+
+_ALARM = "/systemStates/summaryAlarm"
+
+
+def _alarm(value: object) -> Resource:
+    return Resource(path=_ALARM, value=value, has_value=True)
+
+
+def test_only_an_exact_on_of_the_summary_alarm_is_one_fault() -> None:
+    (fault,) = parse_fault_resource(_alarm("ON"), observed_at=NOW).faults
+    assert (fault.code, fault.subcode) == (None, None)
+    assert fault.severity is FaultSeverity.FAULT
+    assert fault.component_type == "summary_alarm"
+    assert fault.family is FaultFamily.ICOM
+    assert fault.source_resources == (_ALARM,)
+    assert fault_summary(fault, "de") == (
+        "Sammelalarm der Anlage: die Details zeigt das Display der Wärmepumpe"
+    )
+    assert fault_summary(fault, None) == (
+        "Summary alarm of the system: the details are shown on the heat pump's display"
+    )
+    for value in ("on", "On", "OFF", "", " ON", None, 1, True):
+        assert parse_fault_resource(_alarm(value), observed_at=NOW).faults == ()
+    assert parse_fault_resource(Resource(path=_ALARM), observed_at=NOW).faults == ()
+
+
+def _bus(value: str) -> dict[str, Resource]:
+    return {"/system/bus": Resource("/system/bus", value=value, has_value=True)}
+
+
+@pytest.mark.parametrize(
+    ("device_type", "bus", "read"),
+    [
+        ("icom", "CAN", True),
+        ("icom", "can", True),
+        ("icom", "EMS2_0", False),
+        ("icom", "EMS1_0", False),
+        ("k40", "CAN", False),
+        (None, "CAN", False),
+    ],
+)
+def test_the_summary_alarm_is_read_on_an_icom_can_system_only(
+    device_type: str | None, bus: str, read: bool
+) -> None:
+    candidates = fault_resource_candidates(_bus(bus), device_type=device_type)
+    assert (_ALARM in candidates) is read
+    assert "/notifications" in candidates
+    assert _ALARM not in fault_resource_candidates({}, device_type="icom")
+
+
+def test_the_summary_alarm_ends_after_two_readings_without_it(
+    hass: HomeAssistant,
+) -> None:
+    tracker = FaultTracker(hass, "entry", "gateway")
+    tracker.process_resources({_ALARM: _alarm("ON")}, observed_at=NOW)
+    assert len(tracker.active_faults) == 1
+    tracker.process_resources(
+        {_ALARM: _alarm("OFF")}, observed_at=NOW.replace(minute=3)
+    )
+    assert len(tracker.active_faults) == 1
+    resolved = tracker.process_resources(
+        {_ALARM: _alarm("OFF")}, observed_at=NOW.replace(minute=4)
+    )
+    assert [item.event_type for item in resolved] == [FaultEventType.RESOLVED]
+    assert tracker.active_faults == ()

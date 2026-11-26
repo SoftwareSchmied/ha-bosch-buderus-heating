@@ -20,8 +20,10 @@ from homeassistant.util import dt as dt_util
 
 from . import fault_texts, rrc
 from .const import DOMAIN
+from .device_family import BUS_PATH, bus_of
 from .i18n import localize
 from .icom_profile import is_icom_device_type
+from .legacy_bus_controls import BUS_CAN, SUMMARY_ALARM_ON, SUMMARY_ALARM_PATH
 from .log_helpers import log_failure
 from .name_match import same_name
 from .pointt import Gateway, Resource
@@ -68,6 +70,9 @@ _CLOCK_SKEW = timedelta(seconds=60)
 _LOGGER = logging.getLogger(__name__)
 
 _NOTIFICATIONS_PATH = "/notifications"
+# P17b (P17.2 c): the summary alarm of an iCom gateway on a CAN bus is the
+# fault source there; "ON" is one fault without a code.
+SUMMARY_ALARM_COMPONENT = "summary_alarm"
 _HEAT_SOURCE_PATH = re.compile(r"^/heatSources/([^/]+)(?:/|$)")
 _DEVICE_PATH = re.compile(r"^/devices/([^/]+)(?:/|$)")
 _ACTIVE_FAILURE_PATH = re.compile(r"^/heatSources/[^/]+/activefailure$", re.IGNORECASE)
@@ -325,7 +330,7 @@ class FaultParseResult:
 def is_fault_resource_path(path: str) -> bool:
     """Return whether a path can carry fault or notification data."""
     return bool(
-        path == _NOTIFICATIONS_PATH
+        path in (_NOTIFICATIONS_PATH, SUMMARY_ALARM_PATH)
         or _ACTIVE_FAILURE_PATH.fullmatch(path)
         or _FAILURE_LIST_PATH.fullmatch(path)
         or _DEVICE_ERRORS_PATH.fullmatch(path)
@@ -335,7 +340,7 @@ def is_fault_resource_path(path: str) -> bool:
 def is_active_fault_resource_path(path: str) -> bool:
     """Return whether a path is authoritative for current notifications."""
     return bool(
-        path == _NOTIFICATIONS_PATH
+        path in (_NOTIFICATIONS_PATH, SUMMARY_ALARM_PATH)
         or _ACTIVE_FAILURE_PATH.fullmatch(path)
         or _DEVICE_ERRORS_PATH.fullmatch(path)
     )
@@ -344,8 +349,14 @@ def is_active_fault_resource_path(path: str) -> bool:
 def fault_resource_candidates(
     resources: Mapping[str, Resource], *, device_type: str | None = None
 ) -> tuple[str, ...]:
-    """Build bounded optional fault paths from actually discovered IDs."""
+    """Build bounded optional fault paths from actually discovered IDs.
+
+    P17b (P17.2 c): an iCom gateway that reports the bus CAN has its summary
+    alarm as a fault source as well; no other gateway reads it.
+    """
     candidates = {_NOTIFICATIONS_PATH}
+    if is_icom_device_type(device_type) and can_bus(resources):
+        candidates.add(SUMMARY_ALARM_PATH)
 
     heat_source_root = resources.get("/heatSources")
     if heat_source_root is not None:
@@ -397,6 +408,12 @@ def fault_resource_candidates(
     return tuple(sorted(candidates))
 
 
+def can_bus(resources: Mapping[str, Resource]) -> bool:
+    """Whether the discovered ``/system/bus`` names the CAN bus."""
+    bus = resources.get(BUS_PATH)
+    return bus is not None and bus_of(bus.value) == BUS_CAN
+
+
 def discovery_fully_answered(diagnostics: DiscoveryDiagnostics) -> bool:
     """A finished discovery in which every read path got a final answer.
 
@@ -437,6 +454,8 @@ def parse_fault_resource(
         return FaultParseResult(())
     if _FAILURE_LIST_PATH.fullmatch(resource.path):
         return FaultParseResult(())
+    if resource.path == SUMMARY_ALARM_PATH:
+        return _parse_summary_alarm(resource, now)
 
     raw_items: Iterable[JsonValue]
     if resource.values or resource.has_values:
@@ -483,6 +502,37 @@ def parse_fault_resource(
             continue
         faults.append(parsed)
     return FaultParseResult(tuple(faults), invalid, tuple(legacy), tuple(retired))
+
+
+def _parse_summary_alarm(resource: Resource, now: datetime) -> FaultParseResult:
+    """P17b (P17.2 c): only the exact value "ON" is an active alarm.
+
+    It becomes one fault without a code and without an acknowledgement.
+    "on", "OFF", an empty or any other value is no fault; the alarm says
+    nothing more than that one exists.
+    """
+    if not resource.has_value or resource.value != SUMMARY_ALARM_ON:
+        return FaultParseResult(())
+    fault = ActiveFault(
+        fingerprint=_fingerprint(f"{SUMMARY_ALARM_COMPONENT}|{SUMMARY_ALARM_PATH}"),
+        code=None,
+        subcode=None,
+        severity=FaultSeverity.FAULT,
+        pointt_class=None,
+        pointt_class_raw=None,
+        component_type=SUMMARY_ALARM_COMPONENT,
+        component_id=None,
+        origin_raw=None,
+        display_level_raw=None,
+        occurrence_id=None,
+        occurred_at=None,
+        first_seen_at=now,
+        last_seen_at=now,
+        time_source=FaultTimeSource.HOME_ASSISTANT_OBSERVED,
+        source_resources=(SUMMARY_ALARM_PATH,),
+        family=FaultFamily.ICOM,
+    )
+    return FaultParseResult((fault,))
 
 
 def local_fault_resource(observation: object) -> Resource | None:
@@ -583,6 +633,10 @@ def local_device_errors(
 
 def fault_summary(fault: ActiveFault, language: str | None) -> str:
     """Return an independently worded, localized summary."""
+    if not fault.code and fault.component_type == SUMMARY_ALARM_COMPONENT:
+        # P17b (P17.2 c): the summary alarm of a CAN system has no code.
+        texts = fault_texts.SUMMARY_ALARM
+        return localize(language, texts["de"], texts["en"])
     normalized_subcode = fault.subcode.upper() if fault.subcode else None
     exact = _KNOWN_SUMMARIES.get((fault.code or "", normalized_subcode))
     generic = _KNOWN_SUMMARIES.get((fault.code or "", None))

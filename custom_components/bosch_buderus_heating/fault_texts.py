@@ -457,6 +457,13 @@ REFRIGERANT_LEAK: Final = _texts(
     "Kältemittelaustritt am Klimagerät gemeldet: Fachbetrieb verständigen",
 )
 
+# P17b (P17.2 c, key legacy_bus_summary_alarm): the summary alarm of an iCom
+# system on a CAN bus. It carries no code, so no code search is linked.
+SUMMARY_ALARM: Final = _texts(
+    "Summary alarm of the system: the details are shown on the heat pump's display",
+    "Sammelalarm der Anlage: die Details zeigt das Display der Wärmepumpe",
+)
+
 
 def single_room(code: str | None) -> Texts | None:
     """The single-room control group of a cause code, if it is in one."""
@@ -475,7 +482,7 @@ def display_code(subcode: str | None) -> str:
 
 def texts() -> Iterator[tuple[str, str]]:
     """Every German and English text of this module."""
-    tables: list[Texts] = [SAFETY, INSTALLER_HINT, REFRIGERANT_LEAK]
+    tables: list[Texts] = [SAFETY, INSTALLER_HINT, REFRIGERANT_LEAK, SUMMARY_ALARM]
     for table in (ORIGIN_8, ROOM_CONTROLLER, WATER_SOFTENER, WATER_HEATER):
         tables.extend(table.values())
     tables.extend(item for _, _, item in SINGLE_ROOM)

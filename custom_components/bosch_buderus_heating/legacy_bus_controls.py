@@ -16,14 +16,92 @@ Pure data without Home Assistant imports, like ``write_policies``.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Mapping
 from typing import Final
 
+from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 # The buses with paths and codes of their own.
 LEGACY_BUSES: Final = frozenset({"EMS1_0", "CAN"})
+BUS_CAN: Final = "CAN"
+BUS_EMS1: Final = "EMS1_0"
+# P17b (P17.2 c): the summary alarm of a CAN system. Only the exact value
+# "ON" is an active alarm: one fault without a code.
+SUMMARY_ALARM_PATH: Final = "/systemStates/summaryAlarm"
+SUMMARY_ALARM_ON: Final = "ON"
 _TEXT: Final = frozenset({"stringValue"})
 _NUMBERS: Final = frozenset({"floatValue", "integerValue"})
+
+# P17b (P17.2 a, b, d, i, j, k): the further readings of a CAN system.
+CAN_OUTDOOR_PATH: Final = "/system/sensors/outdoorTemperatures/t1"
+COMPRESSOR_PATH: Final = "/systemStates/compressor"
+APPLIANCE_TYPE_PATH: Final = "/system/appliance/type"
+EXTRA_DHW_ACTIVE_SUFFIX: Final = "/extraDhw/activationStatus"
+EXTRA_DHW_STOP_SUFFIX: Final = "/extraDhw/stopTemp"
+EXTRA_DHW_TIME_SUFFIX: Final = "/extraDhw/time"
+ACTIVE_DHW_PROGRAM_SUFFIX: Final = "/activeDhwTimeProgram"
+DHW_PROGRAMS_SUFFIX: Final = "/dhwTimePrograms"
+HOLIDAY_PERIOD_SUFFIX: Final = "/holidayMode/startStop"
+HOLIDAY_ACTIVATED_SUFFIX: Final = "/holidayMode/activated"
+_HEATING_CIRCUIT: Final = re.compile(r"/heatingCircuits/hc[1-9][0-9]{0,2}")
+_DHW_CIRCUIT: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}")
+# A program name as the gateway lists it; never a guessed one.
+_PROGRAM_NAME: Final = re.compile(r"[A-Za-z0-9_]{1,32}")
+EXTRA_DHW_ACTIVE: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/activationStatus")
+EXTRA_DHW_STOP: Final = re.compile(r"/dhwCircuits/dhw[1-9][0-9]{0,2}/extraDhw/stopTemp")
+CAN_DHW_PROGRAM: Final = re.compile(
+    r"/dhwCircuits/dhw[1-9][0-9]{0,2}/dhwTimePrograms/[A-Za-z0-9_]{1,32}"
+)
+ACTIVE_DHW_PROGRAM: Final = re.compile(
+    r"/dhwCircuits/dhw[1-9][0-9]{0,2}/activeDhwTimeProgram"
+)
+CAN_HOLIDAY_PERIOD: Final = re.compile(
+    r"/heatingCircuits/hc[1-9][0-9]{0,2}/holidayMode/startStop"
+)
+
+
+# Readings shown without a category, like the usual outdoor temperature.
+PRIMARY_READINGS: Final = frozenset({CAN_OUTDOOR_PATH, COMPRESSOR_PATH})
+
+
+def extra_dhw_active(resource: Resource) -> bool | None:
+    """Whether extra hot water runs: "ON" on, "OFF" off (any case, like
+    the app's reading of such states); anything else unknown."""
+    value = resource.value if resource.has_value else None
+    if not isinstance(value, str):
+        return None
+    token = value.strip().casefold()
+    return True if token == "on" else False if token == "off" else None
+
+
+def can_discovery_reads(resources: Mapping[str, Resource]) -> tuple[str, ...]:
+    """The paths a discovery reads once on an iCom gateway on a CAN bus.
+
+    They lie outside the usual tree or are not always listed: the outdoor
+    temperature, the compressor, the appliance type, per heating circuit
+    its holiday and per hot water circuit the extra hot water, the active
+    program and that program (by the name the gateway reports). Nothing
+    is read on another bus; the caller checks the bus.
+    """
+    paths: list[str] = [CAN_OUTDOOR_PATH, COMPRESSOR_PATH, APPLIANCE_TYPE_PATH]
+    for path in sorted(resources):
+        if _HEATING_CIRCUIT.fullmatch(path):
+            paths += (f"{path}{HOLIDAY_PERIOD_SUFFIX}", f"{path}{HOLIDAY_ACTIVATED_SUFFIX}")
+        elif _DHW_CIRCUIT.fullmatch(path):
+            paths += (
+                f"{path}{EXTRA_DHW_ACTIVE_SUFFIX}",
+                f"{path}{EXTRA_DHW_STOP_SUFFIX}",
+                f"{path}{EXTRA_DHW_TIME_SUFFIX}",
+                f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}",
+            )
+            active = resources.get(f"{path}{ACTIVE_DHW_PROGRAM_SUFFIX}")
+            name = active.value if active is not None else None
+            if isinstance(name, str) and _PROGRAM_NAME.fullmatch(name):
+                paths.append(f"{path}{DHW_PROGRAMS_SUFFIX}/{name}")
+    return tuple(paths)
+
 
 # The modes of a heating circuit. "heating_off" is shown, never offered.
 EMS1_HC_MODES: Final = (

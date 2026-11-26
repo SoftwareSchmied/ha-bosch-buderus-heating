@@ -88,6 +88,7 @@ from .derived import (
 from .derived_sensors import track_calculated_sensors
 from .device import device_info_for_resource, grouped_entity_name
 from .dhw_instant import is_instant_zero
+from . import legacy_bus_controls as legacy_bus
 from .dhw_safety import is_dhw_safety_path
 from .energy_contracts import (
     assess_energy,
@@ -2728,6 +2729,8 @@ def _first_nonempty_string(
 def _is_boolean_resource(resource: Resource) -> bool:
     if is_dhw_safety_path(resource.path):
         return True
+    if legacy_bus.EXTRA_DHW_ACTIVE.fullmatch(resource.path):
+        return True  # P17b: "ON"/"OFF" text, a binary sensor
     if (softener := softener_capability(resource.path)) is not None:
         return softener.kind == "binary"
     return (
@@ -3117,6 +3120,8 @@ def _entity_category(resource: Resource) -> EntityCategory | None:
         return None
     if is_read_only_control_mirror(path):
         return EntityCategory.DIAGNOSTIC
+    if path in legacy_bus.PRIMARY_READINGS:
+        return None  # P17b: a CAN system's outdoor temperature and compressor
     if capability_maturity(path) is CapabilityMaturity.UNDERSTOOD:
         return EntityCategory.DIAGNOSTIC
     if path in _PRIMARY_PATHS:

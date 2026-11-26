@@ -14,6 +14,12 @@ from functools import lru_cache
 from . import rrc, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .i18n import localize
+from .legacy_bus_controls import (
+    APPLIANCE_TYPE_PATH,
+    CAN_OUTDOOR_PATH,
+    COMPRESSOR_PATH,
+    SUMMARY_ALARM_PATH,
+)
 from .legacy_holidays import is_legacy_holiday_path
 from .name_translations import name_part
 from .pointt import Resource
@@ -193,6 +199,8 @@ _OPT_IN_DIAGNOSTIC_PATHS = frozenset(
 _NO_ENTITY_PATHS = frozenset(
     {
         "/notifications",
+        # P17b: the summary alarm of a CAN system feeds the faults only.
+        SUMMARY_ALARM_PATH,
         "/devices",
         "/devices/list",
         "/solarCircuits",
@@ -379,6 +387,11 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/solarCircuits/[^/]+/dhwTankTemperature$",
         # The versions of the Wi-Fi and HomematicIP modules.
         r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$",
+        # P17b (P17.2): the readings of an iCom system on a CAN bus (read
+        # only there; expected, untested on a real installation).
+        r"^/system/(?:appliance/type|sensors/outdoorTemperatures/t1)$",
+        r"^/systemStates/compressor$",
+        r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/(?:activationStatus|stopTemp))$",
     )
 )
 
@@ -402,6 +415,10 @@ _DEFAULT_ENABLED_PATHS = frozenset(
         "/heatSources/systemPressure",
         "/heatSources/standbyMode",
         "/system/sensors/temperatures/outdoor_t1",
+        # P17b (P17.2 b, d, i, j): a CAN system's outdoor temperature,
+        # compressor, extra hot water state and active hot water program.
+        CAN_OUTDOOR_PATH,
+        COMPRESSOR_PATH,
     }
 )
 
@@ -432,6 +449,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/pv/surplusAvailable$",
         r"^/dhwCircuits/waterTotalConsumption$",
         r"^/solarCircuits/[^/]+/dhwTankTemperature$",
+        r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/activationStatus)$",
     )
 )
 
@@ -518,6 +536,19 @@ _APP_RESOURCE_SCHEMA_RULES = (
         re.compile(r"^/solarCircuits/[^/]+/dhwTankTemperature$"),
         frozenset({"floatValue"}),
         frozenset({"C"}),
+    ),
+    # P17b (P17.2 b, i): the temperatures of a CAN system in °C.
+    _EntitySchemaRule(
+        re.compile(
+            r"^(?:/system/sensors/outdoorTemperatures/t1|/dhwCircuits/[^/]+/extraDhw/stopTemp)$"
+        ),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
+    ),
+    # P17b (P17.2 i): "ON" while extra hot water runs (a text).
+    _EntitySchemaRule(
+        re.compile(r"^/dhwCircuits/[^/]+/extraDhw/activationStatus$"),
+        frozenset({"stringValue"}),
     ),
     _EntitySchemaRule(
         re.compile(
@@ -738,6 +769,9 @@ _GERMAN_PATH_NAMES = {
     "/system/iSRC/supportStatus": "iSRC-Unterstützung",
     "/system/iSRC/installationStatus": "iSRC-Installationsstatus",
     "/system/variableTariff/supportStatus": "Variabler Tarif \N{EN DASH} Unterstützung",
+    # P17b (P17.2 b, d): the names of the usual readings.
+    CAN_OUTDOOR_PATH: "Außentemperatur",
+    COMPRESSOR_PATH: "Status Kompressor",
 }
 
 _ENGLISH_NAMES = {
@@ -903,6 +937,8 @@ _ENGLISH_PATH_NAMES = {
     "/system/iSRC/supportStatus": "iSRC support",
     "/system/iSRC/installationStatus": "iSRC installation status",
     "/system/variableTariff/supportStatus": "Variable tariff \N{EN DASH} support",
+    CAN_OUTDOOR_PATH: "Outdoor temperature",
+    COMPRESSOR_PATH: "Compressor status",
 }
 
 # T0 is the system supply sensor of a heat pump's controller. On a boiler
@@ -937,6 +973,17 @@ _FURTHER_PROGRAM_NAMES = {
 # Keep both languages together so a technical leaf such as "on" or "gas"
 # cannot acquire the meaning of a different device family.
 _APP_PATH_NAMES = {
+    # P17b (P17.2 i, j): extra hot water and the active program of a CAN
+    # system.
+    "/dhwCircuits/*/extraDhw/activationStatus": (
+        "Extra-Warmwasser aktiv",
+        "Extra hot water active",
+    ),
+    "/dhwCircuits/*/extraDhw/stopTemp": (
+        "Extra-Warmwasser Stopptemperatur",
+        "Extra hot water stop temperature",
+    ),
+    "/dhwCircuits/*/activeDhwTimeProgram": ("Aktives Zeitprogramm", "Active schedule"),
     "/heatingCircuits/*/switchPrograms/A": ("Zeitprogramm A", "Time program A"),
     "/heatingCircuits/*/switchPrograms/B": ("Zeitprogramm B", "Time program B"),
     "/dhwCircuits/*/switchPrograms/A": ("Zeitprogramm A", "Time program A"),
@@ -1764,8 +1811,8 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         "/heatSources/smartFunction/enabled",
     }:
         return PollGroup.CONTROL
-    if resource.path == "/notifications" or resource.path.endswith(
-        ("/activefailure", "/errors")
+    if resource.path in ("/notifications", SUMMARY_ALARM_PATH) or (
+        resource.path.endswith(("/activefailure", "/errors"))
     ):
         return PollGroup.NOTIFICATIONS
     if resource.references or is_private_resource(resource.path):
@@ -1945,8 +1992,9 @@ def resource_name(
         base = name_part(language, "name_part_software_update")
     elif path in _ENGLISH_PATH_NAMES:
         base = _name(language, _GERMAN_PATH_NAMES, _ENGLISH_PATH_NAMES, path)
-    elif _HEAT_SOURCE_TYPE.fullmatch(path):
-        # The kind of heat source, told apart from the system type.
+    elif _HEAT_SOURCE_TYPE.fullmatch(path) or path == APPLIANCE_TYPE_PATH:
+        # The kind of heat source, told apart from the system type (P17b:
+        # a CAN system reports it as its appliance type).
         base = name_part(language, "name_part_heat_source_type")
     elif tail in _ENGLISH_NAMES:
         base = _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
