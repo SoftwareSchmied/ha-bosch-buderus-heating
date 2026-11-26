@@ -629,8 +629,13 @@ async def test_real_options_flow_selector_round_trip(hass, enable_custom_integra
     assert coordinator.data[TARGET].resource.value == 20
 
 
-@pytest.mark.parametrize("language,prefix", [("de", "HK 2"), ("en", "HC 2")])
-def test_control_names_icons_categories_and_custom_groups(hass, language, prefix):
+@pytest.mark.parametrize(
+    "language,prefix,earlier",
+    [("de", "Heizkreis 2", "HK 2"), ("en", "Heating circuit 2", "HC 2")],
+)
+def test_control_names_icons_categories_and_custom_groups(
+    hass, language, prefix, earlier
+):
     from homeassistant.const import EntityCategory
 
     from custom_components.bosch_buderus_heating.control_presentation import (
@@ -647,13 +652,18 @@ def test_control_names_icons_categories_and_custom_groups(hass, language, prefix
         {TARGET: coordinator.data[TARGET].resource}
     )[0]
     entity = BoschBuderusNumber(coordinator, description)
-    assert entity.name.startswith(prefix + ": ")
+    # P16e: written out like every other entity; the entity ID of a new
+    # entity still comes from the short name of before.
+    assert entity.name.startswith(prefix + " \N{EN DASH} ")
+    assert entity.suggested_object_id.startswith(earlier + ": ")
     assert description.icon == "mdi:thermometer"
     assert description.entity_category is EntityCategory.CONFIG
     assert description.mode == "box"
     name = scalar(ROOT + "/name", "Obergeschoss", writable=False)
     coordinator.data[name.path] = ResourceSnapshot(name, True, datetime.now(UTC))
-    assert control_name(coordinator, TARGET, "unused").startswith("Obergeschoss: ")
+    assert control_name(coordinator, TARGET, "unused").startswith(
+        "Obergeschoss \N{EN DASH} "
+    )
     assert entity.unique_id == "gateway:heatingCircuits:hc2:manualRoomSetpoint:control"
 
 

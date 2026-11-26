@@ -113,9 +113,9 @@ is meant to change:
 - ``NAMED_EXCEPTIONS``: the only way a K40 plant (``k40_*``) may differ from
   now on, and the preferred way for a fixture plant. One row
   (``GoldenException``) per work item and set of plants: the work item ID
-  (``P09.2``: ``P`` and two digits, optionally a dot and a number), the
-  affected plants only (golden file names), the rules (``Allow``) and one
-  sentence why. Rule kinds:
+  (``P09.2``: ``P`` and two digits, optionally a letter as in ``P16e``,
+  a dot and a number), the affected plants only (golden file names), the
+  rules (``Allow``) and one sentence why. Rule kinds:
 
   - ``new_entity``: unique ID pattern, optionally the platform;
   - ``new_device``: one device identifier joined with ``:``;
@@ -367,7 +367,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
 }
-WORK_ITEM = r"P\d\d(?:\.\d+)?"
+WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -398,6 +398,8 @@ class Allow:
     before: Any = UNSET
     after: Any = UNSET
     platform: str | None = None
+    # A check of the old and the new value together (both given).
+    pair: Any = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -419,6 +421,123 @@ ENERGY_SETTINGS = (
 # P04.11: the module versions a room controller reads once.
 MODULE_VERSIONS = (
     r"/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))"
+)
+# P16e: the controls named with a colon before ("HC 1: Boost", "System: Away
+# mode") and the signals of heating circuit 1 ("System - Supply setpoint HC1
+# (signal)").
+P16E_CONTROLS = (
+    r"gateway-one:(?:(?:heatingCircuits:hc|dhwCircuits:dhw)\d+:.+"
+    r"|system:(?:awayMode:enabled|seasonOptimizer:mode|silentMode:enabled)"
+    r"|heatSources:additionalHeater:operationMode):control"
+)
+P16E_SIGNALS = (
+    r"[^:]+:local_only:signals:(?:SC\.HC1\.(?:FlowTempSetp|HolidayMode"
+    r"|MaxFlowTempSetp|RTSD\.CurrentRoomTempSetp)|SRC\.CUHP\.CH\.HC1Pump"
+    r"(?:Relay|Speed)|SRC\.HC1\.FlowCtrl\.(?:PumpRequest|PumpVolumeFlow"
+    r"|ReqFlowTemp))"
+)
+_DASH = " \N{EN DASH} "
+
+
+def _colon_name(name: Any) -> bool:
+    """A control name of before: a group, a colon and the setting."""
+    return isinstance(name, str) and ": " in name and _DASH not in name
+
+
+def _dash_name(name: Any) -> bool:
+    """A control name of now: the group written out, a dash, the setting."""
+    return (
+        isinstance(name, str)
+        and _DASH in name
+        and re.search(r"\b(?:HC|DHW) \d+: ", name) is None
+    )
+
+
+def _hc1_signal_name(name: Any) -> bool:
+    """A signal name of before: in the group "System", circuit 1 inside."""
+    return (
+        isinstance(name, str)
+        and f"System{_DASH}" in name
+        and ("HC1" in name or "Heating circuit 1 pump" in name)
+    )
+
+
+def _circuit_signal_name(name: Any) -> bool:
+    """A signal name of now: in the group of heating circuit 1."""
+    return (
+        isinstance(name, str)
+        and f"Heating circuit 1{_DASH}" in name
+        and "HC1" not in name
+        and f"System{_DASH}" not in name
+    )
+
+
+def _renamed_control(before: Any, after: Any) -> bool:
+    """The new name is exactly the old one: its short circuit group written
+    out ("HC 1" -> "Heating circuit 1", "DHW 1" -> "Hot water 1") and its
+    colon a dash; nothing else changes."""
+    if not isinstance(before, str) or not isinstance(after, str):
+        return False
+    expected, count = re.subn(
+        r"\bHC (\d+): ", rf"Heating circuit \1{_DASH}", before, count=1
+    )
+    if not count:
+        expected, count = re.subn(
+            r"\bDHW (\d+): ", rf"Hot water \1{_DASH}", before, count=1
+        )
+    if not count:
+        expected = before.replace(": ", _DASH, 1)
+    return after == expected
+
+
+def _renamed_signal(before: Any, after: Any) -> bool:
+    """The new name is exactly the old one moved from the group "System" to
+    the group of heating circuit 1, without the circuit inside the label."""
+    if not isinstance(before, str) or not isinstance(after, str):
+        return False
+    prefix, found, label = before.partition(f"System{_DASH}")
+    if not found:
+        return False
+    if " HC1" in label:
+        label = label.replace(" HC1", "", 1)
+    else:
+        label = label.replace("Heating circuit 1 pump request", "Pump request", 1)
+    return after == f"{prefix}Heating circuit 1{_DASH}{label}"
+
+
+P16E_CONTROL_NAME = Allow(
+    "changed_entity",
+    P16E_CONTROLS,
+    "original_name",
+    _colon_name,
+    _dash_name,
+    pair=_renamed_control,
+)
+P16E_CONTROL_FRIENDLY = Allow(
+    "changed_attribute",
+    P16E_CONTROLS,
+    "friendly_name",
+    _colon_name,
+    _dash_name,
+    pair=_renamed_control,
+)
+P16E_SIGNAL_NAME = Allow(
+    "changed_entity",
+    P16E_SIGNALS,
+    "original_name",
+    _hc1_signal_name,
+    _circuit_signal_name,
+    platform="sensor",
+    pair=_renamed_signal,
+)
+P16E_SIGNAL_FRIENDLY = Allow(
+    "changed_attribute",
+    P16E_SIGNALS,
+    "friendly_name",
+    _hc1_signal_name,
+    _circuit_signal_name,
+    platform="sensor",
+    pair=_renamed_signal,
 )
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P03.5 (F-06): an active power limitation is read every minute; on the
@@ -900,6 +1019,54 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The live values of an air conditioner are disabled sensors.",
+    ),
+    # P16e: the controls of heating circuits and hot water circuits (and the
+    # other controls named with a colon) and the signals of heating circuit 1
+    # are named like every other entity of their group: "Heating circuit 1 -
+    # Boost duration" instead of "HC 1: Boost duration", "Heating circuit 1 -
+    # Supply setpoint (signal)" instead of "System - Supply setpoint HC1
+    # (signal)". Only the name and the friendly name change; the entity ID
+    # stays (KeptObjectId).
+    *(
+        GoldenException("P16e", plants, allows, "Names like every other entity.")
+        for plants, allows in (
+            (
+                frozenset({"connectkey_cooling_programs", "rrc_absence"}),
+                (P16E_CONTROL_NAME,),
+            ),
+            (
+                frozenset(
+                    {
+                        "connectkey_programs_ab",
+                        "connectkey_zone_climate",
+                        "icom_gateway",
+                        "icom_gateway_circuit_token_16",
+                        "icom_gateway_hmi800_hp_light",
+                        "icom_season_circuit",
+                        "icom_temperature_levels",
+                        "k40_cloud",
+                        "k40_own_cloud",
+                        "rrc_ct200",
+                        "rrc_circuit",
+                        "rrc_dhw",
+                    }
+                ),
+                (P16E_CONTROL_NAME, P16E_CONTROL_FRIENDLY),
+            ),
+            (
+                frozenset({"k40_local_view"}),
+                (P16E_SIGNAL_NAME, P16E_SIGNAL_FRIENDLY),
+            ),
+            (
+                frozenset({"k40_cloud_local"}),
+                (
+                    P16E_CONTROL_NAME,
+                    P16E_CONTROL_FRIENDLY,
+                    P16E_SIGNAL_NAME,
+                    P16E_SIGNAL_FRIENDLY,
+                ),
+            ),
+        )
     ),
 )
 
@@ -2132,6 +2299,8 @@ def _allows(rule: Allow, diff: Difference) -> bool:
         return diff.kind != "state_writes" or diff.after == 0
     if rule.name is not None and diff.name != rule.name:
         return False
+    if rule.pair is not None and not rule.pair(diff.before, diff.after):
+        return False
     return _fits(rule.before, diff.before) and _fits(rule.after, diff.after)
 
 
@@ -3089,3 +3258,35 @@ def test_a_named_request_pattern_covers_its_paths_only() -> None:
             "cloud setup bulk requests: 3 instead of 2",
             "cloud setup bulk requests: other paths together",
         ]
+
+
+def test_the_p16e_exception_allows_only_the_name_made_from_the_old_one():
+    dash = _DASH
+    assert _renamed_control("MX400 HC 2: Boost", f"MX400 Heating circuit 2{dash}Boost")
+    assert _renamed_control("DHW 1: Charge", f"Hot water 1{dash}Charge")
+    assert _renamed_control("System: Away mode", f"System{dash}Away mode")
+    assert not _renamed_control("HC 2: Boost", f"Heating circuit 1{dash}Boost")
+    assert not _renamed_control("HC 1: Boost", f"Heating circuit 1{dash}Boost time")
+    assert not _renamed_control("DHW 1: Charge", f"Heating circuit 1{dash}Charge")
+    assert _renamed_signal(
+        f"MX400 System{dash}Flow rate HC1 (PC1)",
+        f"MX400 Heating circuit 1{dash}Flow rate (PC1)",
+    )
+    assert _renamed_signal(
+        f"System{dash}Heating circuit 1 pump request (PC1)",
+        f"Heating circuit 1{dash}Pump request (PC1)",
+    )
+    assert not _renamed_signal(
+        f"System{dash}Flow rate HC1 (PC1)", f"Heating circuit 1{dash}Flow rate"
+    )
+    assert not _renamed_signal(
+        f"Heating{dash}Flow rate HC1 (PC1)", f"Heating circuit 1{dash}Flow rate (PC1)"
+    )
+    # The rule itself checks the pair, not only the form of each name.
+    key = "number gateway-one:heatingCircuits:hc1:boostDuration:control"
+
+    def change(after):
+        return Difference("entity_changed", key, "original_name", "HC 1: Boost", after)
+
+    assert _allows(P16E_CONTROL_NAME, change(f"Heating circuit 1{dash}Boost"))
+    assert not _allows(P16E_CONTROL_NAME, change(f"Heating circuit 2{dash}Boost"))

@@ -91,7 +91,47 @@ def control_name(
     *,
     contract: bool = False,
 ) -> str:
-    """Shorten generic groups, preserving configured room and device names."""
+    """The name of a control in the form of every other entity of its group.
+
+    P16e: "Heating circuit 1 \N{EN DASH} Boost" like "Heating circuit 1
+    \N{EN DASH} Boost duration"; configured room and device names stay.
+    """
+    if not _heating_presentation(path):
+        return grouped_entity_name(coordinator, path, fallback)
+    language = coordinator.hass.config.language
+    name = control_label(path, fallback, language, contract=contract)
+    return grouped_entity_name(coordinator, path, name)
+
+
+def control_names(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    fallback: str,
+    *,
+    contract: bool = False,
+) -> tuple[str, str | None]:
+    """The name of a control and the name its entity ID is made from.
+
+    The second is the name the control had before 0.9.3-beta.7 (P16e), or
+    ``None`` where it did not change: a new entity keeps the entity ID it
+    got before (see ``KeptObjectId``).
+    """
+    name = control_name(coordinator, path, fallback, contract=contract)
+    earlier = _earlier_control_name(coordinator, path, fallback, contract=contract)
+    return name, (earlier if earlier != name else None)
+
+
+def _earlier_control_name(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    path: str,
+    fallback: str,
+    *,
+    contract: bool = False,
+) -> str:
+    """The name before 0.9.3-beta.7: a short group and a colon ("HC 1: Boost").
+
+    Only for the entity ID of a new entity; never shown.
+    """
     if not _heating_presentation(path):
         return grouped_entity_name(coordinator, path, fallback)
     language = coordinator.hass.config.language

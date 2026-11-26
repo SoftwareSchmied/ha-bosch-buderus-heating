@@ -33,7 +33,7 @@ from .circuit_control_writes import async_set_guarded
 from .circuit_controls import SUMMER_WINTER_MODE_POLICY, SUMMER_WINTER_VALUES
 from .const import DOMAIN
 from .control import HeldCapabilities, track_control_entities
-from .control_presentation import control_category, control_icon, control_name
+from .control_presentation import control_category, control_icon, control_names
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -45,6 +45,7 @@ from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
+from .kept_object_id import KeptObjectId
 from .legacy_bus_controls import (
     CAN_DHW_ACTIVATED_LEVELS,
     CAN_DHW_MODES,
@@ -287,6 +288,7 @@ def _option_map(
 
 
 class BoschBuderusSelect(
+    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SelectEntity,
@@ -333,7 +335,7 @@ class BoschBuderusSelect(
                     description.resource_path, language=coordinator.hass.config.language
                 )
             )
-        self._attr_name = control_name(
+        self._attr_name, self._kept_object_id = control_names(
             coordinator,
             description.resource_path,
             display_name,

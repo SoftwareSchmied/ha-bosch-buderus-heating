@@ -145,6 +145,12 @@ def code_texts() -> dict[str, str]:
         for definition in _local_only_definitions()
         if definition.key != "spec"
     )
+    # P16e: the names before 0.9.3-beta.7 keep the entity ID of a new entity.
+    pairs.extend(
+        definition.earlier_names
+        for definition in _local_only_definitions()
+        if definition.earlier_names is not None
+    )
     return {english: german for german, english in pairs}
 
 
@@ -439,12 +445,14 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
         grouped_entity_name(coordinator, "/heatSources/hs1/actualModulation", "X")
         == "Värmepump \N{EN DASH} X"
     )
-    # The generic group is shortened like "HK 1" and "HC 1".
-    assert control_name(coordinator, mode, "X") == "VK 1: Driftläge"
+    # P16e: the group is written out, as for every other entity.
+    assert control_name(coordinator, mode, "X") == "Värmekrets 1 \N{EN DASH} Driftläge"
     hass.config.language = "fi"
-    assert control_name(coordinator, mode, "X") == "LP 1: Käyttötila"
+    assert (
+        control_name(coordinator, mode, "X") == "Lämmityspiiri 1 \N{EN DASH} Käyttötila"
+    )
     hass.config.language = "de"
-    assert control_name(coordinator, mode, "X") == "HK 1: Betriebsart"
+    assert control_name(coordinator, mode, "X") == "Heizkreis 1 \N{EN DASH} Betriebsart"
 
 
 @pytest.mark.parametrize(
@@ -453,19 +461,19 @@ def test_group_and_control_names_in_a_new_language(hass) -> None:
         (
             "cs",
             (
-                "Okruh 1: Provozní režim",
-                "Okruh 1: Limit výstupní teploty",
-                "Teplá voda 1: Provozní režim",
-                "Tepelné čerpadlo: Přídavné topení",
+                "Topný okruh 1 \N{EN DASH} Provozní režim",
+                "Topný okruh 1 \N{EN DASH} Limit výstupní teploty",
+                "Teplá voda 1 \N{EN DASH} Provozní režim",
+                "Tepelné čerpadlo \N{EN DASH} Přídavné topení",
             ),
         ),
         (
             "sk",
             (
-                "Okruh 1: Prevádzkový režim",
-                "Okruh 1: Limit výstupnej teploty",
-                "Teplá voda 1: Prevádzkový režim",
-                "Tepelné čerpadlo: Prídavný ohrev",
+                "Vykurovací okruh 1 \N{EN DASH} Prevádzkový režim",
+                "Vykurovací okruh 1 \N{EN DASH} Limit výstupnej teploty",
+                "Teplá voda 1 \N{EN DASH} Prevádzkový režim",
+                "Tepelné čerpadlo \N{EN DASH} Prídavný ohrev",
             ),
         ),
     ],

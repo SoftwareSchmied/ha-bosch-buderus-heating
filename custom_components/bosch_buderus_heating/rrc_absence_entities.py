@@ -43,11 +43,12 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import rrc, rrc_boost, rrc_events
 from .const import DOMAIN
 from .control import refuse_in_hold, track_rrc_entities
-from .control_presentation import control_name
+from .control_presentation import control_names
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
+from .kept_object_id import KeptObjectId
 from .number_temperature import TemperatureNumber
 from .platform_scope import DiscoveryLifecycle
 from .pointt import PointTError, Resource, WriteValidationError, refusal_from
@@ -172,7 +173,7 @@ def build_numbers(
     )
 
 
-class _BoostEntity(CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
+class _BoostEntity(KeptObjectId, CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
     """Reads and writes the boost structure as a whole."""
 
     _attr_has_entity_name = True
@@ -186,7 +187,9 @@ class _BoostEntity(CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
             f"{coordinator.gateway.gateway_id}:heatingCircuits:hc1:boostShortcut:"
             f"{self._role}"
         )
-        self._attr_name = control_name(coordinator, BOOST_PATH, name)
+        self._attr_name, self._kept_object_id = control_names(
+            coordinator, BOOST_PATH, name
+        )
 
     def _fresh(self, path: str, *, held: bool = False) -> Resource | None:
         # ``held`` for the display: over a short cloud blip the last reading
