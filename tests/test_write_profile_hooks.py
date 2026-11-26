@@ -101,26 +101,27 @@ async def test_another_gateway_keeps_its_former_context(hass):
 
 async def test_an_icom_gateway_is_marked_without_the_controller(hass):
     icom = coordinator(hass, system_info("189", "11"), device_type="icom")
-    assert icom.control_context() == ControlContext(icom=True)
+    # P17.0: the family comes with it, read from the device type.
+    assert icom.control_context() == ControlContext(icom=True, family="icom")
 
 
 async def test_an_icom_gateway_without_a_component_list(hass):
     icom = coordinator(hass, device_type=" ICom ")
-    assert icom.control_context() == ControlContext(icom=True)
+    assert icom.control_context() == ControlContext(icom=True, family="icom")
 
 
 async def test_the_hmi800_hp_light_is_read_from_the_component_list(hass):
     icom = coordinator(hass, system_info("189", "240"), device_type="icom")
     context = icom.control_context()
-    assert context == ControlContext(icom=True, hmi800_hp_light=True)
-    assert context.family is None and context.bus is None
+    assert context == ControlContext(icom=True, hmi800_hp_light=True, family="icom")
+    assert context.bus is None
 
 
 async def test_the_open_room_controller_check_stays_with_an_icom_gateway(hass):
     icom = coordinator(hass, system_info("240"), device_type="icom")
     icom.room_controller_checked = False
     assert icom.control_context() == ControlContext(
-        room_controller_checked=False, icom=True, hmi800_hp_light=True
+        room_controller_checked=False, icom=True, hmi800_hp_light=True, family="icom"
     )
 
 
