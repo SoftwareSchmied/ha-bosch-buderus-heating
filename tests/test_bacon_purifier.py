@@ -270,7 +270,8 @@ async def test_narrow_commands_preserve_other_settings_and_device():
     "patch",
     [
         {},
-        {"filterReset": True},
+        # P21.5: the flag is only ever set; the timers need their declaration.
+        {"filterReset": False},
         {"offTimer": 10},
         {"customTitle": "x"},
         {"fanSpeed": 3, "opMode": "manual"},
@@ -557,6 +558,7 @@ async def test_colors_use_ha_safe_tokens_and_exact_device_codes(option, wire):
 async def test_missing_rights_read_only_switch_and_filter_reset_stay_unwritable():
     account, fan, data = configured()
     data["metadata"]["shadows"]["state"]["childLockEnabled"].pop("ro")
+    data["metadata"]["shadows"]["state"]["filterReset"].pop("ro")
     emit(account, "topics/meta", data["metadata"])
     switch = BaconPurifierSwitch(account, "serial-A", "child_lock")
     assert not switch.available and switch.is_on is None

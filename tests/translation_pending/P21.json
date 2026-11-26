@@ -12,7 +12,10 @@
     "entity.switch.bacon_rac_breeze_away.name",
     "entity.switch.bacon_rac_display.name",
     "entity.switch.bacon_rac_child_lock.name",
-    "exceptions.bacon_rac_feature_read_only.message"
+    "exceptions.bacon_rac_feature_read_only.message",
+    "entity.number.bacon_purifier_timer_on.name",
+    "entity.number.bacon_purifier_timer_off.name",
+    "entity.button.bacon_purifier_filter_reset.name"
   ],
   "texts": []
 }

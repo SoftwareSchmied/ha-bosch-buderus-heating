@@ -4,7 +4,12 @@ from __future__ import annotations
 
 from typing import Any
 
-from homeassistant.components.number import NumberEntity, NumberMode
+from homeassistant.components.button import ButtonEntity
+from homeassistant.components.number import (
+    NumberDeviceClass,
+    NumberEntity,
+    NumberMode,
+)
 from homeassistant.components.select import SelectEntity
 from homeassistant.components.sensor import (
     SensorDeviceClass,
@@ -12,7 +17,7 @@ from homeassistant.components.sensor import (
     SensorStateClass,
 )
 from homeassistant.components.switch import SwitchEntity
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTime
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -182,6 +187,81 @@ class BaconPurifierNumber(PurifierEntity, NumberEntity):
         ):
             raise invalid_command()
         await self.write({purifier.NUMBERS[self.key]: int(value)})
+
+
+class BaconPurifierTimer(PurifierEntity, NumberEntity):
+    """P21.5: minutes until the purifier switches on or off; 0 stops it."""
+
+    _attr_mode = NumberMode.BOX
+    _attr_device_class = NumberDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_registry_enabled_default = False
+
+    @property
+    def limits(self) -> purifier.IntegerRange | None:
+        return (
+            purifier.timer_range(self.device, purifier.TIMERS[self.key])
+            if self.controls_current
+            else None
+        )
+
+    @property
+    def available(self) -> bool:
+        return self.controls_current and purifier.control_available(
+            self.device, purifier.TIMERS[self.key]
+        )
+
+    @property
+    def native_value(self) -> int | None:
+        return (
+            purifier.timer_value(self.device, purifier.TIMERS[self.key])
+            if self.available
+            else None
+        )
+
+    @property
+    def native_min_value(self) -> float:
+        # 0 stops the timer, also below a declared minimum.
+        return 0
+
+    @property
+    def native_max_value(self) -> float:
+        return limits.maximum if (limits := self.limits) else 0
+
+    @property
+    def native_step(self) -> float:
+        return limits.step if (limits := self.limits) else 1
+
+    async def async_set_native_value(self, value: float) -> None:
+        if (
+            type(value) not in (int, float)
+            or not 0 <= value <= purifier.MAX_TIMER_MINUTES
+            or value != int(value)
+        ):
+            raise invalid_command()
+        await self.write({purifier.TIMERS[self.key]: int(value)})
+
+
+class BaconPurifierFilterReset(PurifierEntity, ButtonEntity):
+    """P21.5: confirms a filter change; disabled by default.
+
+    The unit declares the flag writable, but what it does with it is not
+    confirmed. One press sends the flag once and waits for the reported
+    state; nothing is sent again.
+    """
+
+    _attr_entity_category = EntityCategory.CONFIG
+    _attr_entity_registry_enabled_default = False
+
+    @property
+    def available(self) -> bool:
+        return self.controls_current and purifier.control_available(
+            self.device, purifier.FILTER_RESET
+        )
+
+    async def async_press(self) -> None:
+        await self.write({purifier.FILTER_RESET: True})
 
 
 class BaconPurifierColor(PurifierEntity, SelectEntity):

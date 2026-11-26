@@ -12,6 +12,9 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from . import BoschBuderusConfigEntry, rrc_contracts, rrc_platforms
 from .aircon_entities import track_aircon_buttons
+from .bacon import purifier
+from .bacon.purifier_entities import BaconPurifierFilterReset
+from .bacon.purifier_entities import track_entities as track_purifier_entities
 from .control import async_set_control, track_control_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
@@ -63,6 +66,15 @@ def _setup_entities(
     setpoint."""
     track_wallbox_entities(Platform.BUTTON, entry, async_add_entities)
     track_aircon_buttons(entry, async_add_entities)
+    if (account := entry.bacon) is not None:
+        # P21.5: the filter reset of an air purifier, disabled by default.
+        track_purifier_entities(
+            entry,
+            account,
+            async_add_entities,
+            BaconPurifierFilterReset,
+            {"filter_reset": purifier.FILTER_RESET},
+        )
     for coordinator in entry.coordinators:
         track_control_entities(
             entry,

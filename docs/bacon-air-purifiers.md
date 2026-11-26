@@ -18,7 +18,8 @@ controls depend on that device's current metadata and reported values.
 | Air 6001i | `Air 6001i`, `air_6001i_v2` | At or below 50% / 20% |
 
 These identifiers establish the family contract. They do not establish that
-every model offers all the functions below. A custom device name does not
+every model offers all the functions below. The Air 4000i reports itself as
+`air_4000i`, which this table covers. A custom device name does not
 prove compatibility. The unconnected Air 4000 is not inferred from Air 4000i.
 
 ## Native controls
@@ -35,6 +36,8 @@ prove compatibility. The unconnected Air 4000 is not inferred from Air 4000i.
 | Ambient light in silent mode | `ambientLightOnInSleep` | Independent boolean switch |
 | Ambient light color | `lightMode` | Offered colors: warm/neutral/cool white, blue, purple, orange, red |
 | Ambient light brightness | `lightIntensity` | Integer percentage, only with explicit `%` metadata |
+| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it; disabled by default (since 0.9.3-beta.7) |
+| Reset filter (effect unconfirmed) | `filterReset` | Button that sets the flag once; disabled by default (since 0.9.3-beta.7) |
 
 Fan stage is a discrete setting. The fan has no percentage control or invented
 percentage display. Change the preset to Manual for manual operation; changing
@@ -52,10 +55,23 @@ guards, not manufacturer claims about the available levels.
 
 The color select implements the separate color command. It does not offer
 the `off` or `auto` light-ring mode commands, whose full behavior also changes
-other light settings. In either of those modes, no color is selected. Timers,
-the combined light-ring mode change and filter reset remain unavailable.
-The existence of the `filterReset` state field does not establish a complete
-reset procedure, so it cannot be written through a generic service either.
+other light settings. In either of those modes, no color is selected. The
+combined light-ring mode change remains unavailable.
+
+**Timers and filter reset (expected, untested on a real unit).** A timer is
+offered when the purifier declares `onTimer` or `offTimer` writable with
+integer limits within one day (unit omitted or minutes; the minimum defaults
+to 0) and reports a whole number of minutes. A new time must lie on the
+declared grid (for example 0 to 720 in steps of 60); 0 stops the timer, and a
+running timer may show minutes off that grid. The *Reset filter (effect
+unconfirmed)* button exists when the purifier declares `filterReset` writable
+and reports it as on or off. A press sends `filterReset: true` once and waits
+for the reported flag; an unconfirmed press is never sent again, and while the
+purifier still reports the flag as set a press sends nothing. Whether the
+purifier then resets its remaining filter life is not confirmed, which is why
+the button is disabled by default and says so in its name. If the purifier
+is also paired with Home Assistant through Matter, the same functions appear
+there a second time.
 
 ## Readings and units
 
@@ -141,7 +157,18 @@ Lichtring, Ambientebeleuchtung im Bereitschafts- oder Ruhemodus, Lichtfarbe
 und Helligkeit. Alle Bedienelemente benötigen aktuelle, passende Metadaten
 und ausdrückliche Schreibrechte. Helligkeit wird nur mit gemeldeter
 Prozenteinheit angeboten. Die Farbe kann unabhängig gesetzt werden; der
-kombinierte Lichtring-Moduswechsel, Timer und Filterreset bleiben offen.
+kombinierte Lichtring-Moduswechsel bleibt offen.
+
+Seit 0.9.3-beta.7 gibt es, wenn das Gerät die Felder als beschreibbar meldet,
+einen Einschalt- und einen Ausschalt-Timer (`onTimer`, `offTimer`, Minuten im
+gemeldeten Raster, höchstens ein Tag, 0 stoppt den Timer) und die Taste
+*Filter zurücksetzen (Wirkung unbestätigt)* (`filterReset`), alle
+standardmäßig deaktiviert. Ein Druck sendet das Kennzeichen genau einmal und
+wartet auf die Rückmeldung; ohne Bestätigung wird nichts erneut gesendet.
+Ob das Gerät danach die Filterrestlebensdauer zurücksetzt, ist nicht
+bestätigt; erwartet, an keinem echten Gerät getestet. Ist der Luftreiniger
+zusätzlich per Matter mit Home Assistant verbunden, erscheinen dieselben
+Funktionen dort ein zweites Mal.
 
 Luftqualität ist eine Qualitätsstufe, PM2,5 ein Messwert mit belegter Einheit
 und TVOC ein unskalierter Zahlenwert ohne erfundene Konzentrationseinheit.

@@ -872,6 +872,20 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         (Allow("requests", r"/gateway/(?:wifi|eth0)/state"),),
         "A wallbox reads the connection state of its gateway once.",
     ),
+    # P21.5: a purifier that declares its filter reset flag writable gets the
+    # filter reset button, created disabled.
+    GoldenException(
+        "P21.5",
+        frozenset({"bacon_purifier_air_1001i", "bacon_purifier_air_6001i"}),
+        (
+            Allow(
+                "new_entity",
+                r"bacon:[0-9a-f]{64}:purifier_filter_reset",
+                platform="button",
+            ),
+        ),
+        "The filter reset of an air purifier is a disabled button.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
