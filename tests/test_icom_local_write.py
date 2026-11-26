@@ -16,7 +16,6 @@ import pytest
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating import icom_client
 from custom_components.bosch_buderus_heating.configuration import (
-    ConfigurationError,
     load_configuration,
 )
 from custom_components.bosch_buderus_heating.icom_client import (
@@ -29,8 +28,6 @@ from custom_components.bosch_buderus_heating.icom_write import (
     LOCAL_WRITES_KEY,
     IcomWriteClient,
     LocalWriteUnavailable,
-    local_write_client,
-    local_write_mode,
 )
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from custom_components.bosch_buderus_heating.pointt import Resource
@@ -64,12 +61,18 @@ def resource_of(gateway, path) -> Resource:
     return parse_resource(gateway.documents[path], path=path)
 
 
-def set_mode(hass, p, mode):
-    """Store the owner's choice as the options dialog does."""
+def set_local_values(hass, p, enabled):
+    """Switch "local values for existing entities" as the options dialog does
+    (P16c: the way of a change follows it)."""
     entry = p.entry
     options = json.loads(json.dumps(dict(entry.options)))
-    options["connections"]["local"][LOCAL_WRITES_KEY] = mode
+    options.setdefault("targets", {}).setdefault(p.target, {})["local_values"] = enabled
     hass.config_entries.async_update_entry(entry, options=options)
+
+
+def local_values(p) -> bool:
+    targets = p.runtime.snapshot.to_options().get("targets", {})
+    return targets.get(p.target, {}).get("local_values") is True
 
 
 @pytest.fixture
@@ -347,69 +350,25 @@ async def test_the_control_layer_lets_the_local_way_write_during_a_cloud_hold():
     assert raised.value.translation_key == "p16_local_write_failed"
 
 
-# ------------------------------------------------------------ the choice
+# ------------------------------------------- the former choice (P16c)
 
 
-async def test_the_choice_decides_the_way_and_is_off_by_default(hass, gateway, ready):
-    p = ready
-    assert local_write_mode({}) == "off" and local_write_mode({"x": 1}) == "off"
-    assert local_write_mode({LOCAL_WRITES_KEY: "nonsense"}) == "off"
-    # Off (also while the cloud cannot be used): always the cloud.
-    for usable in (True, False):
-        assert local_write_client(p.runtime, p.target, cloud_usable=usable) is None
-    set_mode(hass, p, "cloud_outage")
-    await until(
-        hass,
-        lambda: (
-            p.runtime.snapshot.to_options()["connections"]["local"].get(
-                LOCAL_WRITES_KEY
-            )
-            == "cloud_outage"
-        ),
-    )
-    assert local_write_client(p.runtime, p.target, cloud_usable=True) is None
-    chosen = local_write_client(p.runtime, p.target, cloud_usable=False)
-    assert isinstance(chosen, IcomWriteClient) and chosen.mode == "cloud_outage"
-    set_mode(hass, p, "local_only")
-    await until(
-        hass,
-        lambda: (
-            p.runtime.snapshot.to_options()["connections"]["local"].get(
-                LOCAL_WRITES_KEY
-            )
-            == "local_only"
-        ),
-    )
-    chosen = local_write_client(p.runtime, p.target, cloud_usable=True)
-    assert isinstance(chosen, IcomWriteClient) and chosen.mode == "local_only"
-    # A plant without a cloud with local control on always writes locally.
-    set_mode(hass, p, "off")
-    await until(
-        hass,
-        lambda: (
-            p.runtime.snapshot.to_options()["connections"]["local"].get(
-                LOCAL_WRITES_KEY
-            )
-            == "off"
-        ),
-    )
-    forced = local_write_client(
-        p.runtime, p.target, cloud_usable=False, local_only=True
-    )
-    assert isinstance(forced, IcomWriteClient) and forced.mode == "local_only"
-
-
-async def test_a_stored_choice_is_checked(hass, gateway, ready):
+@pytest.mark.parametrize(
+    "stored", ["off", "cloud_outage", "local_only", "always", 3, None, ["x"]]
+)
+async def test_a_former_choice_of_the_way_is_tolerated(hass, gateway, ready, stored):
+    # P16c: "p16_local_writes" (beta.7 only) is no longer a choice; a stored
+    # value of any kind leaves the configuration valid and changes nothing.
     entry = ready.entry
     options = json.loads(json.dumps(dict(entry.options)))
-    options["connections"]["local"][LOCAL_WRITES_KEY] = "always"
-    with pytest.raises(ConfigurationError, match="invalid_local_writes"):
-        load_configuration(
-            entry.entry_id, dict(entry.data), options, minor_version=entry.minor_version
-        )
+    options["connections"]["local"][LOCAL_WRITES_KEY] = stored
+    snapshot = load_configuration(
+        entry.entry_id, dict(entry.data), options, minor_version=entry.minor_version
+    )
+    assert snapshot.connections["local"].kind == "k40_local"
 
 
-async def test_the_options_dialog_switches_between_the_three_choices(hass, supported):
+async def test_the_options_dialog_offers_no_choice_of_the_way(hass, supported):
     from tests.test_icom_setup import commit_icom_setup, proof, registered
 
     entry, management, _cloud, target = registered(hass)
@@ -422,31 +381,18 @@ async def test_the_options_dialog_switches_between_the_three_choices(hass, suppo
     )
     number = 1 + keys.index(icom)
     manager = hass.config_entries.options
-    for mode in ("cloud_outage", "local_only", "off"):
-        result = await manager.async_init(entry.entry_id)
-        result = await manager.async_configure(
-            result["flow_id"], {"next_step_id": "connections"}
-        )
-        result = await manager.async_configure(
-            result["flow_id"], {"next_step_id": f"connection_open_{number}"}
-        )
-        assert "p16_icom_write" in result["menu_options"]
-        result = await manager.async_configure(
-            result["flow_id"], {"next_step_id": "p16_icom_write"}
-        )
-        assert result["step_id"] == "p16_icom_write"
-        result = await manager.async_configure(result["flow_id"], {"mode": mode})
-        stored = management.current().to_options()["connections"][icom]
-        assert stored[LOCAL_WRITES_KEY] == mode
-        if result.get("flow_id") and result.get("type") != "create_entry":
-            manager.async_abort(result["flow_id"])
-    # Freshly set up: off.
-    _entry2, management2, _c, target2 = registered(hass)
-    commit_icom_setup(management2, proof(target2))
-    assert all(
-        local_write_mode(value) == "off"
-        for value in management2.current().to_options()["connections"].values()
+    result = await manager.async_init(entry.entry_id)
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "connections"}
     )
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": f"connection_open_{number}"}
+    )
+    assert "p16_icom_write" not in result["menu_options"]
+    assert "local_values" in result["menu_options"]
+    manager.async_abort(result["flow_id"])
+    stored = management.current().to_options()["connections"][icom]
+    assert LOCAL_WRITES_KEY not in stored
 
 
 def test_the_write_method_is_fixed_and_never_retried():

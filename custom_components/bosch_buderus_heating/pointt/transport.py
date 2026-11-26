@@ -194,6 +194,9 @@ async def _single_http_attempt(
     """Keep connection retries in our measured, read-only retry loop."""
     try:
         return await handler(request)
+    except aiohttp.ClientConnectorError as err:
+        # P16c: the connection could not be made; the request never left.
+        raise ServiceUnavailable(request_sent=False) from err
     except (aiohttp.ClientOSError, aiohttp.ServerDisconnectedError) as err:
         # aiohttp otherwise retries these errors internally, including PUT and
         # DELETE after the server may already have applied the operation.
@@ -484,9 +487,21 @@ class PointTTransport:
                     else:
                         raw = await _read_limited(response)
             except TimeoutError as err:
-                raise RequestTimeout("PointT request timed out") from err
+                # P16c: a timeout of the connection itself sent nothing.
+                raise RequestTimeout(
+                    "PointT request timed out",
+                    request_sent=(
+                        False
+                        if isinstance(err, aiohttp.ConnectionTimeoutError)
+                        else None
+                    ),
+                ) from err
             except aiohttp.ClientError as err:
-                raise ServiceUnavailable() from err
+                raise ServiceUnavailable(
+                    request_sent=(
+                        False if isinstance(err, aiohttp.ClientConnectorError) else None
+                    )
+                ) from err
 
             if raw:
                 try:

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Povezivanje s Home Comfortom",
-        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Samo čita: bez upravljanja i bez postavki. Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku (beta) i, ako to uključite, njime se može upravljati putem njegova lokalnog pristupa.",
+        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Samo čita: bez upravljanja i bez postavki. Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku (beta) i tada se njime upravlja i putem njegova lokalnog pristupa.",
         "menu_options": {
           "cloud": "Pristup putem oblaka",
           "cloud_local": "Pristup putem oblaka i lokalni pristup (preporučeno)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom pristupnik bez računa u oblaku (beta)",
-        "description": "Beta: očekuje se da radi, ali još nije isprobano na pravom pristupniku. Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se račun u oblaku. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. Upravljanje se nudi samo kada uključite lokalno upravljanje. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
+        "description": "Beta: očekuje se da radi, ali još nije isprobano na pravom pristupniku. Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se račun u oblaku. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. I postavke se mijenjaju putem lokalnog pristupa. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
         "data": {
           "host": "Adresa",
           "gateway_id": "ID pristupnika",
           "gateway_password": "Lozinka pristupnika",
-          "private_password": "Privatna lozinka",
-          "p16b_local_control": "Upravljanje putem lokalnog pristupa (beta)"
+          "private_password": "Privatna lozinka"
         },
         "data_description": {
           "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje.",
           "gateway_id": "ID pristupnika s naljepnice na pristupniku (na primjer naveden pod Login ili ID). Razmaci i crtice se ne uzimaju u obzir.",
           "gateway_password": "Lozinka pristupnika s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
-          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
-          "p16b_local_control": "Isključeno: sustav se samo prikazuje. Uključeno: njegove se postavke mogu mijenjati. Svaka se promjena provjerava prema svježe pročitanim podacima pristupnika, šalje se jednom putem vaše kućne mreže i prijavljuje kao izvršena tek kada pristupnik prikaže novu vrijednost. Razdoblja odmora, vremenski programi i vlastite postavke pristupnika ne zapisuju se. Očekuje se da radi, ali još nije isprobano na pravom pristupniku. To možete kasnije promijeniti pod Lokalno pisanje (beta) u izborniku pristupa."
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Učestalost lokalnog dohvaćanja i stanje",
           "local_values": "Koristi lokalne vrijednosti za postojeće entitete",
           "icom_setup": "Promijeni podatke za pristup iCom",
-          "p16_icom_write": "Lokalno pisanje (beta)",
           "back": "← Natrag"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Ciljni interval za vrijednosti uživo"
         }
       },
-      "p16_icom_write": {
-        "title": "Lokalno pisanje (beta)",
-        "description": "Beta: očekuje se da radi, ali još nije isprobano na pravom pristupniku. Kada je uključeno, promjena se provjerava prema svježe pročitanim podacima pristupnika, šalje se jednom putem vaše kućne mreže i prijavljuje kao izvršena tek kada pristupnik prikaže novu vrijednost. Razdoblja odmora, vremenski programi i vlastite postavke pristupnika (lozinke, firmver, mreža, sat) nikada se ne zapisuju na ovaj način; uz pristup putem oblaka razdoblja odmora i vremenski programi i dalje idu putem oblaka. Za sustav bez pristupa putem oblaka oba izbora osim isključenog zapisuju lokalno i dodaju upravljačke elemente sustava. Pristupnik je spor i nakon mnogo zahtjeva može zastati; ako prestane odgovarati, ponovno ga isključite.",
-        "data": {
-          "mode": "Pisanje putem lokalnog pristupa"
-        },
-        "data_description": {
-          "mode": "Isključeno: svaka promjena ide putem oblaka. Samo dok se oblak ne može koristiti: lokalni pristup preuzima dok je oblak pauziran, zahtijeva novu prijavu ili ne odgovara. Uvijek lokalno: svaka promjena ide putem lokalnog pristupa, i kada oblak radi. Promjena nikada ne ide na oba načina."
-        }
-      },
       "local_values": {
         "title": "Lokalne vrijednosti za postojeće entitete",
-        "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti; postavke i upravljanje i dalje idu preko oblaka. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",
+        "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti. Postavke i upravljanje i dalje idu preko oblaka, osim kod iCom pristupnika (beta): s ovom opcijom promjena ide najprije preko lokalnog pristupa, inače najprije preko oblaka, a drugi put je preuzima kada je prvi ne može prihvatiti. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",
         "data": {
           "enabled": "Koristi lokalne vrijednosti"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Lokalni pristup iCom pristupniku",
-        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Pisanje i dalje ide putem oblaka, osim ako u izborniku ovog pristupa uključiš lokalno pisanje (beta). Unesi adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
+        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Promjene idu istim putem kao vrijednosti (beta): s uključenim lokalnim vrijednostima najprije preko lokalnog pristupa, inače najprije preko oblaka; drugi put preuzima promjenu kada je prvi ne može prihvatiti. Unesi adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
         "data": {
           "host": "IP adresa ili naziv hosta",
           "gateway_password": "Lozinka pristupnika (naljepnica na uređaju)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standardno",
         "cloud_friendly": "Poštedno za oblak"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Isključeno (samo oblak)",
-        "cloud_outage": "Samo dok se oblak ne može koristiti",
-        "local_only": "Uvijek lokalno"
       }
     },
     "holiday_heating_mode": {

@@ -446,18 +446,15 @@ async def verify_icom_local_only(
 
 
 def local_only_configuration(
-    owner_id: str, verification: IcomVerification, *, local_control: bool = False
+    owner_id: str, verification: IcomVerification
 ) -> ConfigurationSnapshot:
     """P16.1: the configuration of a new entry with one iCom plant, no cloud.
 
     The plant is a local installation whose identity is the gateway ID; it is
     shown from its local readings (``local_plant``), like a K40 plant set up
     locally. A cloud added later with the same gateway ID is the same plant.
-    P16b.2: ``local_control`` switches the local writing of the access on,
-    which gives the plant its controls (off by default).
+    P16c: like its readings, the plant's changes go through the local access.
     """
-    from .icom_write import LOCAL_WRITES_KEY, WRITES_LOCAL_ONLY
-
     target_id = "target_" + uuid4().hex
     binding_id, connection_id = "binding_" + uuid4().hex, "connection_" + uuid4().hex
     locator: JsonObject = {
@@ -517,8 +514,6 @@ def local_only_configuration(
         "legacy_extra": {},
     }
     connection_options: JsonObject = {"enabled": True}
-    if local_control:
-        connection_options[LOCAL_WRITES_KEY] = WRITES_LOCAL_ONLY
     options: JsonObject = {
         "connections": {connection_id: connection_options},
         "targets": {target_id: {"read_order": [binding_id], "local_plant": True}},

@@ -21,7 +21,7 @@ from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from itertools import islice
 from time import monotonic
-from typing import TYPE_CHECKING, Any, overload
+from typing import TYPE_CHECKING, Any, Final, overload
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP
@@ -596,6 +596,46 @@ def holiday_today(
     return gateway_today(now or dt_util.utcnow(), deviation, zone)
 
 
+# P16c.3: the controls' readings through the local access while the cloud
+# cannot be used: read every two minutes at most, shown for six.
+LOCAL_CONTROL_READ_INTERVAL: Final = 120.0
+LOCAL_CONTROL_READ_VALIDITY: Final = 360.0
+_CIRCUIT_READING: Final = re.compile(r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)\d+/")
+
+
+def _cloud_only_write(path: str) -> bool:
+    """Structured writes that stay with the cloud (holiday periods, time
+    programs); their readings are not read for the controls locally."""
+    return path.startswith("/system/holidayModes/") or "/switchPrograms/" in path
+
+
+@dataclass(slots=True)
+class _WayAttempt:
+    """P16c: one way of a change; ``window`` records whether a request of
+    the change went out on it."""
+
+    window: SendWindow | None = None
+
+    @property
+    def sent(self) -> bool:
+        return self.window is not None and self.window.sent
+
+
+def _write_result(error: BaseException) -> str:
+    """P16c: a fixed code of a change's outcome for the diagnostics."""
+    if isinstance(error, WriteRefused):
+        return "refused"
+    if isinstance(error, WriteNotConfirmed):
+        return "not_confirmed"
+    if isinstance(error, WriteBusy):
+        return "busy"
+    if isinstance(error, WriteValidationError):
+        return "not_sent"
+    if isinstance(error, asyncio.CancelledError):
+        return "cancelled"
+    return "failed"
+
+
 def _snapshot_is_fresh(snapshot: ResourceSnapshot | None) -> bool:
     return (
         snapshot is not None
@@ -745,6 +785,10 @@ class BoschBuderusDataUpdateCoordinator(
     read_only_view: bool = False
     # P16.2: the way of the last write ("cloud" or "local", diagnostics).
     last_write_route: str = "cloud"
+    # P16c.3: see ``controls_local`` (set per instance in __init__).
+    _local_controls_live: bool = False
+    _local_controls_read_at: float | None = None
+    _local_controls_task: asyncio.Task[None] | None = None
     # A first discovery may show its partial result (set by managed sources).
     progressive_discovery: bool = False
     # P49b step 7: the brand a local setup read, for a plant without a cloud.
@@ -977,6 +1021,12 @@ class BoschBuderusDataUpdateCoordinator(
         self._write_service = WriteService(
             client, read_back_schedule=ICOM_READ_BACK_DELAYS if icom else None
         )
+        # P16c.3: the controls' readings through the local access of an iCom
+        # gateway while its cloud cannot be used.
+        self._local_controls: dict[str, ResourceSnapshot] = {}
+        self._local_controls_live = False
+        self._local_controls_read_at: float | None = None
+        self._local_controls_task: asyncio.Task[None] | None = None
         # S11/S12: the write context (an RRC controller or not), the write
         # counters of the RRC contracts and their structured writes.
         self._control_context: ControlContext = GENERIC_CONTEXT
@@ -1665,10 +1715,100 @@ class BoschBuderusDataUpdateCoordinator(
         contract: str | None,
         fresh: tuple[Resource, ...] = (),
     ) -> Resource:
+        """P16c: the change on its first way, and at most once on the other.
+
+        Every plant without an iCom access writes through the cloud as before.
+        With one, the way follows the readings (``write_route``). The other
+        way takes the change only when nothing can have arrived on the first
+        (``failover_reason``) and only while it can be used itself; it reads
+        everything again on its own way, sends one request and reads it back.
+        """
+        from .icom_write import (
+            KEPT_OTHER_WAY_DOWN,
+            LocalWriteStats,
+            failover_reason,
+            kept_reason,
+        )
+
+        route = self.write_route()
+        ways: tuple[Any, ...] = route.ways() if route is not None else (None,)
+        stats = getattr(route.local, "stats", None) if route is not None else None
+        if not isinstance(stats, LocalWriteStats):
+            stats = None
+        if stats is not None and route is not None:
+            stats.chosen(route)
+        failover: str | None = None
+        for index, local in enumerate(ways):
+            attempt = _WayAttempt()
+            last = index + 1 >= len(ways)
+            try:
+                result = await self._async_write_way(
+                    path,
+                    value,
+                    policy,
+                    expected,
+                    context,
+                    contract,
+                    fresh,
+                    local=local,
+                    attempt=attempt,
+                    unsent_ends=not last,
+                )
+            except BaseException as err:
+                reason = (
+                    failover_reason(err, sent=attempt.sent)
+                    if not last and isinstance(err, PointTError)
+                    else None
+                )
+                kept: str | None = None
+                if reason is not None and not self._way_usable(ways[index + 1]):
+                    reason, kept = None, KEPT_OTHER_WAY_DOWN
+                if reason is None:
+                    if not last and kept is None:
+                        kept = kept_reason(err, sent=attempt.sent)
+                    if stats is not None and route is not None:
+                        stats.finished(
+                            route,
+                            failover=failover,
+                            kept=kept,
+                            result=_write_result(err),
+                        )
+                    raise
+                failover = reason
+                _LOGGER.debug(
+                    "A change takes the other way after the first failed (%s)", reason
+                )
+                continue
+            if stats is not None and route is not None:
+                stats.finished(route, failover=failover, kept=None, result="confirmed")
+            return result
+        raise RuntimeError("No way for the change")  # pragma: no cover
+
+    def _way_usable(self, way: Any) -> bool:
+        """P16c: whether the other way may take a change now."""
+        if way is None:
+            return not self.cloud_unavailable()
+        ready = getattr(way, "ready", None)
+        return bool(ready()) if callable(ready) else True
+
+    async def _async_write_way(
+        self,
+        path: str,
+        value: str | float,
+        policy: EnumWritePolicy | NumberWritePolicy,
+        expected: tuple[Resource, ...],
+        context: ControlContext,
+        contract: str | None,
+        fresh: tuple[Resource, ...] = (),
+        *,
+        local: Any,
+        attempt: _WayAttempt,
+        unsent_ends: bool = False,
+    ) -> Resource:
+        """One way of a change: ``local`` is the local way of an iCom
+        access, None the cloud. Everything is read again on this way."""
         sent = False
         self.last_write_put_timed_out = False
-        # P16.2: the local way of an iCom gateway, when the owner chose it now.
-        local = self.local_write_client()
         self.last_write_route = "local" if local is not None else "cloud"
 
         def on_sent() -> None:
@@ -1692,6 +1832,7 @@ class BoschBuderusDataUpdateCoordinator(
         by_value = frozenset({path, *coupled_paths(path, policy)})
         read_back = policy.read_back_delays or None
         async with self._write_transaction(read_back=read_back) as window:
+            attempt.window = window
             now_monotonic = monotonic()
             if local is None and now_monotonic < self._cloud_backoff_until:
                 raise RateLimited(self._cloud_backoff_until - now_monotonic)
@@ -1823,6 +1964,9 @@ class BoschBuderusDataUpdateCoordinator(
                 extra["context"] = context
             if related:
                 extra["related"] = related
+            if unsent_ends:
+                # P16c: a request that never left ends at once, for the other way.
+                extra["unsent_ends"] = True
             service = (
                 self._write_service
                 if local is None
@@ -1958,6 +2102,9 @@ class BoschBuderusDataUpdateCoordinator(
                     _LOGGER.debug(
                         "Local refresh after a confirmed write failed", exc_info=True
                     )
+            if local is not None and path in self._local_controls:
+                # P16c.3: the confirmed value is what the controls show now.
+                self._local_controls[path] = snapshots[path]
             self._publish_write_data(snapshots, local)
             if (mode_path := _manual_setpoint_mode_path(path)) is not None:
                 self._queue_manual_setpoint_recovery(mode_path, snapshots)
@@ -3240,25 +3387,150 @@ class BoschBuderusDataUpdateCoordinator(
         return False
 
     def local_write_client(self) -> Any:
-        """P16.2: the local way of the next write, None for the cloud.
-
-        Only a managed source with an iCom access whose owner chose local
-        writing has one.
-        """
+        """A local way that takes every change and never the cloud; None
+        normally (a test seam). A managed source decides in ``write_route``."""
         return None
 
+    def write_route(self) -> Any:
+        """P16c: the ways of the next change (``icom_write.WriteRoute``); None
+        for the cloud alone, as for every plant without an iCom access."""
+        local = self.local_write_client()
+        if local is None:
+            return None
+        from .icom_write import FIRST_NO_CLOUD, WriteRoute
+
+        return WriteRoute(local, True, FIRST_NO_CLOUD, cloud=False)
+
     def writes_locally(self) -> bool:
-        """P16.2: whether a write now takes the local way."""
-        return self.local_write_client() is not None
+        """P16.2/P16c: whether the next change takes the local way first."""
+        route = self.write_route()
+        return route is not None and route.local_first is True
+
+    # ------------------------------------------- P16c.3: controls kept local
+
+    def controls_local(self) -> bool:
+        """P16c.3: the cloud cannot be used now, and the controls are read
+        and written through the local access of the iCom gateway: there are
+        local readings of them and the access can take a change now."""
+        if not self._local_controls_live or not self.cloud_unavailable():
+            return False
+        route = self.write_route()
+        return route is not None and route.cloud and route.local_first is True
+
+    def local_control_snapshot(self, path: str) -> ResourceSnapshot | None:
+        """P16c.3: the current local reading of a control's path while the
+        controls are kept local; None otherwise or once it is too old."""
+        snapshot = self._local_controls.get(path)
+        if (
+            snapshot is None
+            or (datetime.now(UTC) - snapshot.last_success).total_seconds()
+            > LOCAL_CONTROL_READ_VALIDITY
+            or not self.controls_local()
+        ):
+            return None
+        return snapshot
+
+    def _local_control_paths(self) -> tuple[str, ...]:
+        """The readings the controls of the plant need: every reading of a
+        heating or hot water circuit and every setting the gateway reports
+        as writable, without what only the cloud writes (holiday periods,
+        time programs) and the gateway's own settings."""
+        from .icom_write import writable_locally
+
+        paths = []
+        for path, snapshot in (self.data or {}).items():
+            if not writable_locally(path) or _cloud_only_write(path):
+                continue
+            if _CIRCUIT_READING.match(path) or snapshot.resource.metadata.writable:
+                paths.append(path)
+        return tuple(sorted(paths))
+
+    def _update_local_controls(self) -> None:
+        """P16c.3: decide once per update pass whether the controls are kept
+        local, and start a local reading of them when one is due."""
+        if self.read_only_view or not self.cloud_unavailable():
+            self._local_controls_live = False
+            if self._local_controls:
+                # The cloud answers again: its readings decide alone.
+                self._local_controls = {}
+            self._local_controls_read_at = None
+            return
+        route = self.write_route()
+        usable = (
+            route is not None
+            and route.cloud
+            and route.local_first
+            and route.local.ready()
+        )
+        self._local_controls_live = usable and bool(self._local_controls)
+        if not usable or self._local_controls_task is not None:
+            return
+        read_at = self._local_controls_read_at
+        if read_at is not None and monotonic() - read_at < LOCAL_CONTROL_READ_INTERVAL:
+            return
+        if self.hass is None or not self.data:
+            return
+        self._local_controls_task = self.hass.async_create_background_task(
+            self._async_read_controls_locally(route.local),
+            "home_comfort_local_controls",
+            eager_start=False,
+        )
+
+    @callback
+    def _async_refresh_finished(self) -> None:
+        super()._async_refresh_finished()
+        # P16c.3: after every cycle, also a failed one after another failed
+        # one (Home Assistant does not tell the listeners then).
+        self._update_local_controls()
+
+    async def _async_read_controls_locally(self, local: Any) -> None:
+        """P16c.3: read the controls' readings through the local access, one
+        after the other with its gap; a change goes first."""
+        from .icom_write import LocalWriteStats
+
+        stats = getattr(local, "stats", None)
+        counts = stats.control_reads if isinstance(stats, LocalWriteStats) else {}
+        read: dict[str, ResourceSnapshot] = {}
+        try:
+            counts["passes"] = counts.get("passes", 0) + 1
+            for path in self._local_control_paths():
+                if not self.cloud_unavailable() or not local.ready():
+                    counts["stopped"] = counts.get("stopped", 0) + 1
+                    break
+                try:
+                    resource = await local.get_resource(self.gateway.gateway_id, path)
+                except PointTError:
+                    counts["failed"] = counts.get("failed", 0) + 1
+                    continue
+                except Exception:
+                    # Never an error of its own: the next pass reads again.
+                    _LOGGER.debug("A local reading of the controls failed")
+                    counts["failed"] = counts.get("failed", 0) + 1
+                    break
+                if resource.path != path:
+                    continue
+                at = datetime.now(UTC)
+                read[path] = ResourceSnapshot(
+                    resource, True, at, at, source=SnapshotSource.LOCAL
+                )
+                counts["read"] = counts.get("read", 0) + 1
+        finally:
+            self._local_controls_task = None
+        self._local_controls_read_at = monotonic()
+        if read and self.cloud_unavailable():
+            self._local_controls = {**self._local_controls, **read}
+            self.async_update_listeners()
 
     def control_status(self) -> tuple[str | None, datetime | None]:
         """Why cloud operation is not possible now, and until when if known.
 
         ``(None, None)`` means controls can be used. The reason never contains
-        values, paths or identifiers.
+        values, paths or identifiers. P16c.3: while the controls are kept on
+        the local access of an iCom gateway, the cloud's reason does not
+        stop them.
         """
         reason, until = self._cloud_down()
-        if reason is not None:
+        if reason is not None and not self.controls_local():
             return reason, until
         from .entity_resources import fresh_resource
 
@@ -3432,6 +3704,11 @@ class BoschBuderusDataUpdateCoordinator(
         """
         if self.counter_guard is not None and path in self._counter_views:
             return self._counter_views[path]
+        if (local := self.local_control_snapshot(path)) is not None and (
+            not _snapshot_is_fresh((self.data or {}).get(path))
+        ):
+            # P16c.3: the cloud cannot be used; read through the local access.
+            return local
         selection = self.local_selection
         if selection is None:
             return self.displayed_cloud_snapshot(path)
@@ -3506,6 +3783,8 @@ class BoschBuderusDataUpdateCoordinator(
 
     @callback
     def async_update_listeners(self) -> None:
+        # P16c.3: the controls of an iCom plant while the cloud is down.
+        self._update_local_controls()
         selection = self.local_selection
         load = update_load(self.hass)
         with ExitStack() as stack:
@@ -3683,6 +3962,9 @@ class BoschBuderusDataUpdateCoordinator(
         self._cancel_zone_follow_up()
 
     async def async_shutdown(self) -> None:
+        if (task := self._local_controls_task) is not None:
+            self._local_controls_task = None
+            task.cancel()
         if self._remove_use_listener is not None:
             self._remove_use_listener()
             self._remove_use_listener = None

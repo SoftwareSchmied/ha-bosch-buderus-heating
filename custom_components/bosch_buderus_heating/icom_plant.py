@@ -13,8 +13,8 @@ duplicates nothing.
   sends anything to the cloud; what only the cloud offers (recordings, the
   firmware update list, tariff hours) is answered as not offered.
 * It never writes: a control of the system takes the local write way of the
-  access (P16.2) when the owner switched local control on, otherwise the
-  system offers no controls.
+  access (P16.2). Like its readings, its changes go only through the local
+  access (P16c); there is no other way to take them over.
 * The polling uses the cloud-friendly profile (the fastest group every two
   minutes), the same rates as the cloud reads an iCom gateway with.
 
@@ -38,7 +38,7 @@ from .const import PollingProfile
 from .icom_access import is_icom_connection
 from .icom_client import IcomError, IcomProblem, IcomReply
 from .icom_profile import is_icom_gateway
-from .icom_write import WRITES_OFF, LocalWriteUnavailable, local_write_mode
+from .icom_write import LocalWriteUnavailable
 from .local_state import LocalCondition
 from .managed_local_plant import TargetHost
 from .managed_pointt import ManagedPointTCoordinator
@@ -291,18 +291,15 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         host: IcomPlantHost,
         client: IcomTreeClient,
         gateway: Gateway,
-        *,
-        local_control: bool = False,
     ) -> None:
         super().__init__(cast("PointTSource", host), client, gateway)
         self._host = host
         # The readings are the gateway's own: no pairing with a cloud reading,
         # no entity per source.
         self.local_selection = None
-        self.local_control = local_control
-        # Without local control the view offers no controls (read-only
-        # platforms only); its readings are the same.
-        self.offers_controls = local_control
+        # P16c: the changes follow the readings, through the local access.
+        self.local_control = True
+        self.offers_controls = True
         self._start_task: asyncio.Task[None] | None = None
         self._access_changed = asyncio.Event()
         self._ended = False
@@ -339,10 +336,9 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         return False
 
     def outdated(self) -> bool:
-        """The owner changed the local control since this view was built."""
-        return local_control_wanted(
-            self._host.runtime, self._host.binding.target_id
-        ) != (self.local_control)
+        """Nothing the owner chooses changes how this view is built (P16c:
+        the controls always take the local access)."""
+        return False
 
     async def _async_start(self) -> None:
         """The first discovery once the access recognised its gateway."""
@@ -384,20 +380,6 @@ class IcomPlantCoordinator(ManagedPointTCoordinator):
         """Only the cloud offers the optimised hours."""
 
 
-def local_control_wanted(runtime: object, target_id: str) -> bool:
-    """P16b.2: whether the owner switched local control on for the system.
-
-    The choice of the access's local writing (P16.2): without a cloud, both
-    choices other than off write locally.
-    """
-    found = icom_binding(runtime, target_id)
-    snapshot = getattr(runtime, "snapshot", None)
-    if found is None or snapshot is None:
-        return False
-    options = snapshot.to_options().get("connections", {})
-    return local_write_mode(options.get(found[1])) != WRITES_OFF
-
-
 async def async_build_icom_plant(
     hass: HomeAssistant,
     entry: ConfigEntry[Any],
@@ -425,12 +407,7 @@ async def async_build_icom_plant(
     )
     host = IcomPlantHost(hass, entry, runtime, target_id, gateway_id)
     client = IcomTreeClient(hass, runtime, target_id, gateway_id)
-    coordinator = IcomPlantCoordinator(
-        host,
-        client,
-        gateway,
-        local_control=local_control_wanted(runtime, target_id),
-    )
+    coordinator = IcomPlantCoordinator(host, client, gateway)
     _restore_registered_startup_paths(hass, entry, coordinators=(coordinator,))
     coordinator.inventory = inventory
     # A first start shows its entities step by step.

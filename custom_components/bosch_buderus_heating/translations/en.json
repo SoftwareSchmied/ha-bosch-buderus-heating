@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Home Comfort",
-        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It only reads: no controls and no settings. It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account (beta) and, if you switch it on, controlled through its local access.",
+        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It only reads: no controls and no settings. It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account (beta) and is then also controlled through its local access.",
         "menu_options": {
           "cloud": "Cloud access",
           "cloud_local": "Cloud and local access (recommended)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "iCom gateway without a cloud account (beta)",
-        "description": "Beta: expected to work, not yet tested on a real gateway. Home Assistant reads the gateway over your home network only; no cloud account is used. The system gets the same devices and entities as with a cloud access; recordings, the firmware update list and the optimised tariff hours need the cloud. Controls are offered only when you switch on local control. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
+        "description": "Beta: expected to work, not yet tested on a real gateway. Home Assistant reads the gateway over your home network only; no cloud account is used. The system gets the same devices and entities as with a cloud access; recordings, the firmware update list and the optimised tariff hours need the cloud. Its settings are changed through the local access as well. Enter the gateway's address, its gateway ID and both passwords. The passwords stay in this entry and are never sent anywhere.",
         "data": {
           "host": "Address",
           "gateway_id": "Gateway ID",
           "gateway_password": "Gateway password",
-          "private_password": "Private password",
-          "p16b_local_control": "Control through the local access (beta)"
+          "private_password": "Private password"
         },
         "data_description": {
           "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended.",
           "gateway_id": "The gateway ID from the sticker on the gateway (for example as shown under Login or ID). Spaces and dashes do not count.",
           "gateway_password": "The gateway password from the sticker on the device; dashes and spaces are ignored.",
-          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app.",
-          "p16b_local_control": "Off: the system is only shown. On: its settings can be changed. Each change is checked against a fresh reading of the gateway, sent once over your home network and only reported as done when the gateway shows the new value. Holiday periods, time programs and the gateway's own settings are not written. Expected to work, not yet tested on a real gateway. You can change this later under Local writing (beta) of the access."
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Local polling frequency and status",
           "local_values": "Use local values for existing entities",
           "icom_setup": "Change iCom access data",
-          "p16_icom_write": "Local writing (beta)",
           "back": "← Back"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Target interval for live values"
         }
       },
-      "p16_icom_write": {
-        "title": "Local writing (beta)",
-        "description": "Beta: expected to work, not yet tested on a real gateway. When it is on, a change is checked against a fresh reading of the gateway, sent once over your home network and only reported as done when the gateway shows the new value. Holiday periods, time programs and the gateway's own settings (passwords, firmware, network, clock) are never written this way; with a cloud access, holiday periods and time programs still go through the cloud. For a system without a cloud access, both choices other than off write locally and add the system's controls. The gateway is slow and may hang after many requests; switch it off again if it stops answering.",
-        "data": {
-          "mode": "Write through the local access"
-        },
-        "data_description": {
-          "mode": "Off: every change goes through the cloud. Only while the cloud cannot be used: the local access takes over while the cloud is paused, needs a new sign-in or does not answer. Always local: every change goes through the local access, also with a working cloud. A change never takes both ways."
-        }
-      },
       "local_values": {
         "title": "Local values for existing entities",
-        "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used; settings and controls keep using the cloud. Entity IDs, names and history stay unchanged.",
+        "description": "While the cloud runs, this decides whether existing sensors use the local value of a reading that both accesses provide. Without the cloud, local values are always used. Settings and controls keep using the cloud, except on an iCom gateway (beta): with this option on, a change goes through the local access first, otherwise through the cloud first, and the other way takes over when the first cannot take it. Entity IDs, names and history stay unchanged.",
         "data": {
           "enabled": "Use local values"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Local access to an iCom gateway",
-        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Writing stays with the cloud unless you switch on local writing (beta) in the menu of this access. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
+        "description": "Reads the values of an iCom gateway (for example KM200, IP inside, MB LAN 2 or an IP module) from your home network. Changes take the same way as the readings (beta): with local values switched on, the local access first, otherwise the cloud first; the other way takes over when the first cannot take the change. Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
         "data": {
           "host": "IP address or hostname",
           "gateway_password": "Gateway password (device sticker)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Cloud-friendly"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Off (cloud only)",
-        "cloud_outage": "Only while the cloud cannot be used",
-        "local_only": "Always local"
       }
     },
     "holiday_heating_mode": {

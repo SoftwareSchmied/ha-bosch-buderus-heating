@@ -1,10 +1,19 @@
-"""Write through the local access of an iCom gateway (P16.2, beta).
+"""Write through the local access of an iCom gateway (P16.2, P16c; beta).
 
-Off by default. The owner chooses per iCom access whether a change goes
-through the cloud (``off``), through the local access only while the cloud
-cannot be used (``cloud_outage``) or always through the local access
-(``local_only``). One command never takes both ways: when the local way is
-chosen and fails, nothing is sent through the cloud.
+A change takes the way the readings take (P16c): with "local values for
+existing entities" switched on and the local access ready, the local access
+first; otherwise the cloud first. A cloud already known to be unusable
+(paused, limited, waiting for a new sign-in, stopped or not answering in the
+last cycle) is not tried: the local access takes the change at once. A system
+without a cloud account writes only locally.
+
+The other way takes over at most once per change, and only when nothing can
+have arrived on the first one: the connection could not be made, the change
+was refused before it was sent (a paused or unconfirmed local access, a
+failed cloud sign-in) or the gateway or cloud refused it clearly (HTTP 4xx
+other than 408 and 499). A change whose outcome is open (no answer after
+sending, a lost connection after sending, a server error) is never sent
+again on the other way; only the read-back on its own way decides.
 
 The local way uses the same write transaction as the cloud
 (``writes.WriteService``): the setting is read from the gateway right before,
@@ -25,6 +34,7 @@ diagnostics name no value, path, address or ID.
 
 from __future__ import annotations
 
+from collections import deque
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
@@ -33,11 +43,18 @@ from .configuration import LOCAL_KIND
 from .icom_access import is_icom_connection
 from .icom_client import IcomClient, IcomError, IcomProblem
 from .pointt.exceptions import (
+    AuthenticationError,
+    ProtocolError,
+    RateLimited,
     RequestTimeout,
+    ResourceError,
     ResourceForbidden,
     ResourceNotFound,
     ServiceUnavailable,
+    SourceStopped,
+    TransportError,
     UnexpectedHttpStatus,
+    WriteRefused,
     WriteValidationError,
 )
 from .pointt.models import Resource
@@ -46,25 +63,40 @@ from .pointt.parsers import parse_resource
 if TYPE_CHECKING:
     from .icom_source import IcomSource
 
+# P16c: the former choice of the way (beta.7 only, never published). A stored
+# value is ignored and dropped when the configuration is loaded.
 LOCAL_WRITES_KEY: Final = "p16_local_writes"
-WRITES_OFF: Final = "off"
-WRITES_CLOUD_OUTAGE: Final = "cloud_outage"
-WRITES_LOCAL_ONLY: Final = "local_only"
-LOCAL_WRITE_MODES: Final = (WRITES_OFF, WRITES_CLOUD_OUTAGE, WRITES_LOCAL_ONLY)
 # The gateway's own settings are never written through the local access.
 _FORBIDDEN_PREFIX: Final = "/gateway"
+
+# The ways of a change (diagnostics, ``last_write_route``).
+WAY_LOCAL: Final = "local"
+WAY_CLOUD: Final = "cloud"
+# Why the first way was chosen (fixed codes).
+FIRST_LOCAL_PREFERRED: Final = "local_preferred"
+FIRST_CLOUD_PREFERRED: Final = "cloud_preferred"
+FIRST_LOCAL_NOT_READY: Final = "local_not_ready"
+FIRST_CLOUD_DOWN: Final = "cloud_down_known"
+FIRST_NO_CLOUD: Final = "no_cloud"
+# Why the other way took over (fixed codes).
+FAILOVER_LOCAL_UNAVAILABLE: Final = "local_unavailable"
+FAILOVER_CONNECT: Final = "connect_failed"
+FAILOVER_SIGN_IN: Final = "sign_in"
+FAILOVER_RATE_LIMITED: Final = "rate_limited"
+FAILOVER_REFUSED: Final = "refused_4xx"
+FAILOVER_READ: Final = "read_failed"
+# Why a failed first way was not followed by the other one (fixed codes).
+KEPT_OPEN_OUTCOME: Final = "outcome_open"
+KEPT_NOT_ELIGIBLE: Final = "not_eligible"
+KEPT_OTHER_WAY_DOWN: Final = "other_way_down"
+# The last writes in the diagnostics.
+RECENT_WRITES: Final = 10
 
 
 class LocalWriteUnavailable(WriteValidationError):
     """The local way was chosen but cannot be used now; nothing was sent."""
 
     translation_key = "p16_local_write_failed"
-
-
-def local_write_mode(options: object) -> str:
-    """The stored choice of an access; anything unknown counts as off."""
-    mode = options.get(LOCAL_WRITES_KEY) if isinstance(options, Mapping) else None
-    return mode if isinstance(mode, str) and mode in LOCAL_WRITE_MODES else WRITES_OFF
 
 
 def writable_locally(path: str) -> bool:
@@ -74,15 +106,71 @@ def writable_locally(path: str) -> bool:
 
 @dataclass(slots=True)
 class LocalWriteStats:
-    """Counts of the local writes for the diagnostics, never a value."""
+    """Counts of the local writes for the diagnostics, never a value.
 
-    mode: str = WRITES_OFF
+    P16c: ``mode`` is the first way of the last change (``local_first``,
+    ``cloud_first`` or ``local_only``; ``none`` before the first one).
+    ``first`` counts the first ways and ``first_reasons`` why they were
+    chosen; ``failovers`` counts each change the other way took over, by
+    direction and reason; ``kept`` each failed first way that was not
+    followed by the other one, by reason; ``control_reads`` the readings of
+    the controls through the local access while the cloud cannot be used.
+    ``recent`` keeps the last changes with their way and reasons only.
+    """
+
+    mode: str = "none"
     sent: int = 0
     confirmed: int = 0
     not_confirmed: int = 0
     refused: int = 0
     unavailable: int = 0
     failed: dict[str, int] = field(default_factory=dict)
+    first: dict[str, int] = field(default_factory=dict)
+    first_reasons: dict[str, int] = field(default_factory=dict)
+    failovers: dict[str, int] = field(default_factory=dict)
+    kept: dict[str, int] = field(default_factory=dict)
+    control_reads: dict[str, int] = field(default_factory=dict)
+    recent: deque[dict[str, object]] = field(
+        default_factory=lambda: deque(maxlen=RECENT_WRITES)
+    )
+
+    def chosen(self, route: WriteRoute) -> None:
+        """A change starts on the first way of ``route``."""
+        way = WAY_LOCAL if route.local_first else WAY_CLOUD
+        self.mode = (
+            "local_only"
+            if not route.cloud
+            else "local_first"
+            if route.local_first
+            else "cloud_first"
+        )
+        _count(self.first, way)
+        _count(self.first_reasons, route.reason)
+
+    def finished(
+        self,
+        route: WriteRoute,
+        *,
+        failover: str | None,
+        kept: str | None,
+        result: str,
+    ) -> None:
+        """A change ended; ``result`` is a fixed code of its outcome."""
+        first = WAY_LOCAL if route.local_first else WAY_CLOUD
+        if failover is not None:
+            other = WAY_CLOUD if route.local_first else WAY_LOCAL
+            _count(self.failovers, f"{first}_to_{other}:{failover}")
+        if kept is not None:
+            _count(self.kept, kept)
+        self.recent.append(
+            {
+                "first": first,
+                "reason": route.reason,
+                "failover": failover,
+                "kept": kept,
+                "result": result,
+            }
+        )
 
     def as_dict(self) -> dict[str, object]:
         return {
@@ -93,14 +181,27 @@ class LocalWriteStats:
             "refused": self.refused,
             "unavailable": self.unavailable,
             "failed": dict(sorted(self.failed.items())),
+            "first": dict(sorted(self.first.items())),
+            "first_reasons": dict(sorted(self.first_reasons.items())),
+            "failovers": dict(sorted(self.failovers.items())),
+            "kept": dict(sorted(self.kept.items())),
+            "control_reads": dict(sorted(self.control_reads.items())),
+            "recent": [dict(item) for item in self.recent],
         }
+
+
+def _count(counts: dict[str, int], key: str) -> None:
+    counts[key] = counts.get(key, 0) + 1
 
 
 def _error(path: str, error: IcomError) -> Exception:
     """The write transaction's exception for a failed local request."""
     problem, status = error.problem, error.status
     if problem is IcomProblem.TIMEOUT:
-        return RequestTimeout(request_sent=True)
+        return RequestTimeout(request_sent=error.sent is not False)
+    if problem is IcomProblem.CONNECT and error.sent is False:
+        # P16c: the connection could not be made; nothing left.
+        return ServiceUnavailable(request_sent=False)
     if problem is IcomProblem.BUSY:
         # Never the cloud's rate limit: the outcome is read back.
         return ServiceUnavailable(status)
@@ -120,11 +221,16 @@ class IcomWriteClient:
     the gap and the order of the access hold.
     """
 
-    def __init__(self, source: IcomSource | None, mode: str) -> None:
+    def __init__(self, source: IcomSource | None, mode: str = "local_first") -> None:
         self._source = source
         self.mode = mode
         self.stats = source.write_stats if source is not None else LocalWriteStats()
-        self.stats.mode = mode
+
+    def ready(self) -> bool:
+        """Whether the local access can take a change now (P16c): running,
+        recognised, neither paused nor waiting for new passwords."""
+        source = self._source
+        return source is not None and source.write_ready() is not None
 
     def _client(self) -> IcomClient:
         source = self._source
@@ -173,35 +279,120 @@ class IcomWriteClient:
         self.stats.not_confirmed += 1
 
 
-def local_write_client(
-    runtime: object, target_id: str, *, cloud_usable: bool, local_only: bool = False
-) -> IcomWriteClient | None:
-    """The local way of a plant's writes now, or None for the cloud.
+@dataclass(frozen=True, slots=True)
+class WriteRoute:
+    """P16c: the ways of one change, in order.
 
-    ``local_only``: a plant without a cloud whose local control is switched
-    on; its access writes locally whatever its stored choice.
+    ``local``: the local way of the plant's iCom access; ``local_first``:
+    whether it is tried first; ``cloud``: whether the plant has a cloud way
+    at all; ``reason``: why the first way was chosen (a fixed code).
     """
+
+    local: IcomWriteClient
+    local_first: bool
+    reason: str
+    cloud: bool = True
+
+    def ways(self) -> tuple[IcomWriteClient | None, ...]:
+        """The ways in order; None is the cloud. At most two, each once."""
+        if not self.cloud:
+            return (self.local,)
+        return (self.local, None) if self.local_first else (None, self.local)
+
+
+def failover_reason(error: BaseException, *, sent: bool) -> str | None:
+    """Why the other way may take a change the first way failed, else None.
+
+    Only when nothing can have arrived on the first way: the local access
+    could not take it (nothing was sent), the connection could not be made
+    or the sign-in failed before sending, the request was refused clearly
+    (HTTP 4xx other than 408 and 499, a rate limit or a refused sign-in), or
+    a reading before the request failed (``sent`` false: no request of the
+    change went out). A refusal of the change itself (not writable, outside
+    the limits, a guard changed, a lock) is no matter of the way, and an
+    open outcome never passes the change on.
+    """
+    from .writes import WriteNotSent
+
+    if isinstance(error, LocalWriteUnavailable):
+        return FAILOVER_LOCAL_UNAVAILABLE
+    if isinstance(error, WriteNotSent):
+        return FAILOVER_SIGN_IN if error.sign_in else FAILOVER_CONNECT
+    if isinstance(error, WriteRefused | ResourceError):
+        return FAILOVER_REFUSED
+    if isinstance(error, AuthenticationError):
+        return FAILOVER_SIGN_IN
+    if isinstance(error, RateLimited):
+        return FAILOVER_RATE_LIMITED
+    if not sent and isinstance(error, SourceStopped):
+        return FAILOVER_CONNECT
+    if not sent and isinstance(error, TransportError | ProtocolError):
+        return (
+            FAILOVER_CONNECT
+            if getattr(error, "request_sent", None) is False
+            else FAILOVER_READ
+        )
+    return None
+
+
+def kept_reason(error: BaseException, *, sent: bool) -> str:
+    """Why a failed first way was not passed on (``failover_reason`` None)."""
+    from .writes import WriteBusy
+
+    if sent and not isinstance(error, WriteValidationError | WriteBusy):
+        return KEPT_OPEN_OUTCOME
+    return KEPT_NOT_ELIGIBLE
+
+
+def _icom_access(runtime: object, target_id: str) -> tuple[str, str] | None:
+    """(binding ID, connection ID) of the target's local iCom access."""
     snapshot = getattr(runtime, "snapshot", None)
     if snapshot is None:
         return None
-    options = snapshot.to_options().get("connections", {})
     for binding_id, binding in snapshot.bindings.items():
         if binding.target_id != target_id or binding.adapter != LOCAL_KIND:
             continue
         connection = snapshot.connections.get(binding.connection_id)
-        if connection is None or not is_icom_connection(connection.to_data()):
-            continue
-        mode = (
-            WRITES_LOCAL_ONLY
-            if local_only
-            else local_write_mode(options.get(binding.connection_id))
-        )
-        if mode == WRITES_OFF or (mode == WRITES_CLOUD_OUTAGE and cloud_usable):
-            return None
-        driver = getattr(runtime, "connection_driver", lambda _key: None)(
-            binding.connection_id
-        )
-        sources = getattr(driver, "sources", None)
-        source = sources.get(binding_id) if isinstance(sources, dict) else None
-        return IcomWriteClient(source, mode)
+        if connection is not None and is_icom_connection(connection.to_data()):
+            return binding_id, binding.connection_id
     return None
+
+
+def _local_values(runtime: object, target_id: str) -> bool:
+    """The target's option "local values for existing entities"."""
+    snapshot = getattr(runtime, "snapshot", None)
+    targets = snapshot.to_options().get("targets") if snapshot is not None else None
+    target = targets.get(target_id) if isinstance(targets, Mapping) else None
+    return isinstance(target, Mapping) and target.get("local_values") is True
+
+
+def write_route(
+    runtime: object, target_id: str, *, cloud_down: bool, cloud: bool = True
+) -> WriteRoute | None:
+    """P16c: the ways of a change of the target now; None without an iCom
+    access (every other plant writes through the cloud as before).
+
+    ``cloud_down``: the cloud is known to be unusable now; ``cloud``: the
+    plant has a cloud way (False for a system without a cloud account).
+    """
+    found = _icom_access(runtime, target_id)
+    if found is None:
+        return None
+    binding_id, connection_id = found
+    driver = getattr(runtime, "connection_driver", lambda _key: None)(connection_id)
+    sources = getattr(driver, "sources", None)
+    source = sources.get(binding_id) if isinstance(sources, dict) else None
+    local = IcomWriteClient(source)
+    if not cloud:
+        local.mode = "local_only"
+        return WriteRoute(local, True, FIRST_NO_CLOUD, cloud=False)
+    ready = local.ready()
+    if cloud_down:
+        # Both ways down: the cloud refuses as before, without a request.
+        reason = FIRST_CLOUD_DOWN if ready else FIRST_LOCAL_NOT_READY
+        return WriteRoute(local, ready, reason)
+    if not _local_values(runtime, target_id):
+        return WriteRoute(local, False, FIRST_CLOUD_PREFERRED)
+    if ready:
+        return WriteRoute(local, True, FIRST_LOCAL_PREFERRED)
+    return WriteRoute(local, False, FIRST_LOCAL_NOT_READY)

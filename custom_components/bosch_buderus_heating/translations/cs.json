@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Připojení Home Comfort",
-        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Pouze čte: žádné ovládání ani nastavení. Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu (beta) a po zapnutí této možnosti ji ovládat přes její místní přístup.",
+        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Pouze čte: žádné ovládání ani nastavení. Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu (beta) a pak se ovládá i přes svůj místní přístup.",
         "menu_options": {
           "cloud": "Cloudový přístup",
           "cloud_local": "Cloudový a místní přístup (doporučeno)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "Brána iCom bez cloudového účtu (beta)",
-        "description": "Beta: očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový účet se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. Ovládání se nabízí pouze tehdy, když zapnete místní ovládání. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v tomto záznamu a nikam se neposílají.",
+        "description": "Beta: očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Home Assistant čte bránu pouze přes vaši domácí síť; žádný cloudový účet se nepoužívá. Soustava získá stejná zařízení a entity jako s cloudovým přístupem; záznamy systému, seznam aktualizací firmwaru a optimalizované tarifní hodiny vyžadují cloud. I nastavení se mění přes místní přístup. Zadejte adresu brány, její ID brány a obě hesla. Hesla zůstávají v tomto záznamu a nikam se neposílají.",
         "data": {
           "host": "Adresa",
           "gateway_id": "ID brány",
           "gateway_password": "Heslo brány",
-          "private_password": "Soukromé heslo",
-          "p16b_local_control": "Ovládání přes místní přístup (beta)"
+          "private_password": "Soukromé heslo"
         },
         "data_description": {
           "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje.",
           "gateway_id": "ID brány ze štítku na bráně (například uvedené jako Login nebo ID). Mezery a pomlčky se nepočítají.",
           "gateway_password": "Heslo brány ze štítku na zařízení; pomlčky a mezery se ignorují.",
-          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace.",
-          "p16b_local_control": "Vypnuto: soustava se pouze zobrazuje. Zapnuto: její nastavení lze měnit. Každá změna se zkontroluje podle čerstvě načtených hodnot brány, odešle se jednou přes vaši domácí síť a jako provedená se ohlásí, až když brána ukáže novou hodnotu. Období dovolené, časové programy a vlastní nastavení brány se nezapisují. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Později to můžete změnit v části Místní zápis (beta) daného přístupu."
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Frekvence a stav místního dotazování",
           "local_values": "Použít místní hodnoty pro existující entity",
           "icom_setup": "Změnit přístupové údaje iCom",
-          "p16_icom_write": "Místní zápis (beta)",
           "back": "← Zpět"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Cílový interval pro aktuální hodnoty"
         }
       },
-      "p16_icom_write": {
-        "title": "Místní zápis (beta)",
-        "description": "Beta: očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně. Když je zapnutý, každá změna se zkontroluje podle čerstvě načtených hodnot brány, odešle se jednou přes vaši domácí síť a jako provedená se ohlásí, až když brána ukáže novou hodnotu. Období dovolené, časové programy a vlastní nastavení brány (hesla, firmware, síť, hodiny) se tímto způsobem nikdy nezapisují; s cloudovým přístupem jdou období dovolené a časové programy i nadále přes cloud. U soustavy bez cloudového přístupu obě volby kromě vypnutí zapisují místně a přidají ovládací prvky soustavy. Brána je pomalá a po mnoha požadavcích může přestat reagovat; pokud přestane odpovídat, místní zápis opět vypněte.",
-        "data": {
-          "mode": "Zápis přes místní přístup"
-        },
-        "data_description": {
-          "mode": "Vypnuto: každá změna jde přes cloud. Pouze když cloud nelze použít: místní přístup převezme zápis, když je cloud pozastaven, vyžaduje nové přihlášení nebo neodpovídá. Vždy místně: každá změna jde přes místní přístup, i když cloud funguje. Změna nikdy nejde oběma cestami."
-        }
-      },
       "local_values": {
         "title": "Místní hodnoty pro existující entity",
-        "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty; nastavení a ovládání dál probíhají přes cloud. ID entit, názvy a historie zůstávají beze změny.",
+        "description": "Dokud cloud běží, tato volba určuje, zda stávající senzory používají místní hodnotu veličiny, kterou poskytují oba přístupy. Bez cloudu se vždy používají místní hodnoty. Nastavení a ovládání dál probíhají přes cloud, kromě brány iCom (beta): s touto volbou jde změna nejprve přes místní přístup, jinak nejprve přes cloud, a druhá cesta ji převezme, když ji první nemůže přijmout. ID entit, názvy a historie zůstávají beze změny.",
         "data": {
           "enabled": "Použít místní hodnoty"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Místní přístup k bráně iCom",
-        "description": "Čte hodnoty brány iCom (například KM200, IP inside, MB LAN 2 nebo IP modul) z domácí sítě. Zápis zůstává přes cloud, pokud v nabídce tohoto přístupu nezapnete místní zápis (beta). Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
+        "description": "Čte hodnoty brány iCom (například KM200, IP inside, MB LAN 2 nebo IP modul) z domácí sítě. Změny jdou stejnou cestou jako hodnoty (beta): se zapnutými místními hodnotami nejprve přes místní přístup, jinak nejprve přes cloud; druhá cesta převezme změnu, když ji první nemůže přijmout. Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
         "data": {
           "host": "IP adresa nebo název hostitele",
           "gateway_password": "Heslo brány (štítek na zařízení)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standardní",
         "cloud_friendly": "Šetrný ke cloudu"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Vypnuto (pouze cloud)",
-        "cloud_outage": "Pouze když cloud nelze použít",
-        "local_only": "Vždy místně"
       }
     },
     "holiday_heating_mode": {

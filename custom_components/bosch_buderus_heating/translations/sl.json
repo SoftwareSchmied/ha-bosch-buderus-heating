@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Povezava s sistemom Home Comfort",
-        "description": "Izberite, kako se Home Assistant poveže z vašim sistemom.\n\n**Dostop prek oblaka** se prijavi v vaš račun. Ponuja upravljanje, časovne programe, počitnice in podatke o sistemu.\n\n**Lokalni dostop** se poveže s prehodom v vašem domačem omrežju. Samo bere: brez upravljanja in brez nastavitev. Številne izmerjene vrednosti posodablja pogosteje in lahko doda tehnične vrednosti, ki jih oblak ne ponuja, na primer hladilni krog, črpalke in notranje signale.\n\nVsak dostop ima vrednosti, ki jih drugi nima. Če sta možna oba, priporočamo **dostop prek oblaka in lokalni dostop**. Prehod iCom je mogoče nastaviti tudi lokalno brez računa v oblaku (beta) in ga, če to vklopite, upravljati prek njegovega lokalnega dostopa.",
+        "description": "Izberite, kako se Home Assistant poveže z vašim sistemom.\n\n**Dostop prek oblaka** se prijavi v vaš račun. Ponuja upravljanje, časovne programe, počitnice in podatke o sistemu.\n\n**Lokalni dostop** se poveže s prehodom v vašem domačem omrežju. Samo bere: brez upravljanja in brez nastavitev. Številne izmerjene vrednosti posodablja pogosteje in lahko doda tehnične vrednosti, ki jih oblak ne ponuja, na primer hladilni krog, črpalke in notranje signale.\n\nVsak dostop ima vrednosti, ki jih drugi nima. Če sta možna oba, priporočamo **dostop prek oblaka in lokalni dostop**. Prehod iCom je mogoče nastaviti tudi lokalno brez računa v oblaku (beta) in se ga nato upravlja tudi prek njegovega lokalnega dostopa.",
         "menu_options": {
           "cloud": "Dostop prek oblaka",
           "cloud_local": "Dostop prek oblaka in lokalni dostop (priporočeno)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "Prehod iCom brez računa v oblaku (beta)",
-        "description": "Beta: pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu. Home Assistant bere prehod samo prek vašega domačega omrežja; račun v oblaku se ne uporablja. Sistem dobi enake naprave in entitete kot pri dostopu prek oblaka; zapisi, seznam posodobitev vdelane programske opreme in optimizirane tarifne ure potrebujejo oblak. Upravljanje je na voljo le, če vklopite lokalno upravljanje. Vnesite naslov prehoda, njegov ID prehoda in obe gesli. Gesli ostaneta v tem vnosu in se nikamor ne pošiljata.",
+        "description": "Beta: pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu. Home Assistant bere prehod samo prek vašega domačega omrežja; račun v oblaku se ne uporablja. Sistem dobi enake naprave in entitete kot pri dostopu prek oblaka; zapisi, seznam posodobitev vdelane programske opreme in optimizirane tarifne ure potrebujejo oblak. Tudi nastavitve se spreminjajo prek lokalnega dostopa. Vnesite naslov prehoda, njegov ID prehoda in obe gesli. Gesli ostaneta v tem vnosu in se nikamor ne pošiljata.",
         "data": {
           "host": "Naslov",
           "gateway_id": "ID prehoda",
           "gateway_password": "Geslo prehoda",
-          "private_password": "Zasebno geslo",
-          "p16b_local_control": "Upravljanje prek lokalnega dostopa (beta)"
+          "private_password": "Zasebno geslo"
         },
         "data_description": {
           "host": "Pustite prazno, da se preišče domače omrežje: upošteva se samo prehod, katerega odgovor je mogoče dešifrirati z obema gesloma. Kljub temu priporočamo stalen naslov (rezervacijo v usmerjevalniku).",
           "gateway_id": "ID prehoda z nalepke na prehodu (na primer kot je naveden pod Login ali ID). Presledki in vezaji se ne upoštevajo.",
           "gateway_password": "Geslo prehoda z nalepke na napravi; vezaji in presledki se prezrejo.",
-          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa nove aplikacije.",
-          "p16b_local_control": "Izklopljeno: sistem je samo prikazan. Vklopljeno: njegove nastavitve je mogoče spreminjati. Vsaka sprememba se preveri glede na sveže prebrane podatke prehoda, se enkrat pošlje prek vašega domačega omrežja in se šteje za izvedeno šele, ko prehod prikaže novo vrednost. Obdobja počitnic, časovni programi in lastne nastavitve prehoda se ne zapisujejo. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu. To lahko pozneje spremenite v razdelku Lokalno pisanje (beta) pri dostopu."
+          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa nove aplikacije."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Pogostost lokalnega poizvedovanja in stanje",
           "local_values": "Uporabi lokalne vrednosti za obstoječe entitete",
           "icom_setup": "Spremeni podatke za dostop iCom",
-          "p16_icom_write": "Lokalno pisanje (beta)",
           "back": "← Nazaj"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Ciljni interval za vrednosti v živo"
         }
       },
-      "p16_icom_write": {
-        "title": "Lokalno pisanje (beta)",
-        "description": "Beta: pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu. Ko je vklopljeno, se sprememba preveri glede na sveže prebrane podatke prehoda, se enkrat pošlje prek vašega domačega omrežja in se šteje za izvedeno šele, ko prehod prikaže novo vrednost. Obdobja počitnic, časovni programi in lastne nastavitve prehoda (gesla, vdelana programska oprema, omrežje, ura) se na ta način nikoli ne zapisujejo; pri dostopu prek oblaka gredo obdobja počitnic in časovni programi še naprej prek oblaka. Pri sistemu brez dostopa prek oblaka obe izbiri razen izklopa zapisujeta lokalno in dodata upravljanje sistema. Prehod je počasen in se lahko po številnih zahtevah obesi; če preneha odgovarjati, to znova izklopite.",
-        "data": {
-          "mode": "Pisanje prek lokalnega dostopa"
-        },
-        "data_description": {
-          "mode": "Izklopljeno: vsaka sprememba gre prek oblaka. Samo ko oblaka ni mogoče uporabiti: lokalni dostop prevzame, ko je oblak v premoru, zahteva novo prijavo ali ne odgovarja. Vedno lokalno: vsaka sprememba gre prek lokalnega dostopa, tudi ko oblak deluje. Sprememba nikoli ne gre po obeh poteh."
-        }
-      },
       "local_values": {
         "title": "Lokalne vrednosti za obstoječe entitete",
-        "description": "Dokler oblak deluje, ta možnost določa, ali obstoječi senzorji uporabljajo lokalno vrednost veličine, ki jo zagotavljata oba dostopa. Brez oblaka se vedno uporabljajo lokalne vrednosti; nastavitve in upravljanje še naprej potekajo prek oblaka. ID-ji entitet, imena in zgodovina ostanejo nespremenjeni.",
+        "description": "Dokler oblak deluje, ta možnost določa, ali obstoječi senzorji uporabljajo lokalno vrednost veličine, ki jo zagotavljata oba dostopa. Brez oblaka se vedno uporabljajo lokalne vrednosti. Nastavitve in upravljanje še naprej potekajo prek oblaka, razen pri prehodu iCom (beta): s to možnostjo gre sprememba najprej prek lokalnega dostopa, sicer najprej prek oblaka, druga pot pa jo prevzame, ko je prva ne more sprejeti. ID-ji entitet, imena in zgodovina ostanejo nespremenjeni.",
         "data": {
           "enabled": "Uporabi lokalne vrednosti"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Lokalni dostop do prehoda iCom",
-        "description": "Bere vrednosti prehoda iCom (na primer KM200, IP inside, MB LAN 2 ali modul IP) iz domačega omrežja. Pisanje ostaja prek oblaka, razen če v meniju tega dostopa vklopite lokalno pisanje (beta). Vnesite naslov prehoda, geslo prehoda z nalepke in zasebno geslo (osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji ali v stari aplikaciji naprave). Gesli ostaneta v tem vnosu in se nikamor ne pošiljata. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu.",
+        "description": "Bere vrednosti prehoda iCom (na primer KM200, IP inside, MB LAN 2 ali modul IP) iz domačega omrežja. Spremembe gredo po isti poti kot vrednosti (beta): z vklopljenimi lokalnimi vrednostmi najprej prek lokalnega dostopa, sicer najprej prek oblaka; druga pot prevzame spremembo, ko je prva ne more sprejeti. Vnesite naslov prehoda, geslo prehoda z nalepke in zasebno geslo (osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji ali v stari aplikaciji naprave). Gesli ostaneta v tem vnosu in se nikamor ne pošiljata. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu.",
         "data": {
           "host": "Naslov IP ali ime gostitelja",
           "gateway_password": "Geslo prehoda (nalepka na napravi)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standardno",
         "cloud_friendly": "Prizanesljivo do oblaka"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Izklopljeno (samo oblak)",
-        "cloud_outage": "Samo ko oblaka ni mogoče uporabiti",
-        "local_only": "Vedno lokalno"
       }
     },
     "holiday_heating_mode": {

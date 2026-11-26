@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connecter Home Comfort",
-        "description": "Choisissez comment Home Assistant se connecte à votre installation.\n\nL'**accès cloud** se connecte à votre compte. Il propose des commandes, des programmes horaires, les vacances et des informations sur l'installation.\n\nL'**accès local** se connecte à la passerelle de votre réseau domestique. Il est en lecture seule : ni commandes ni réglages. Il actualise de nombreuses valeurs plus souvent et peut ajouter des valeurs techniques que le cloud ne propose pas, comme le circuit frigorifique, les pompes et les signaux internes.\n\nChaque accès fournit des valeurs que l'autre n'a pas. Si les deux sont possibles, l'**accès cloud et local** est recommandé. Une passerelle iCom peut aussi être configurée en local sans compte cloud (bêta) et, si vous l'activez, être commandée via son accès local.",
+        "description": "Choisissez comment Home Assistant se connecte à votre installation.\n\nL'**accès cloud** se connecte à votre compte. Il propose des commandes, des programmes horaires, les vacances et des informations sur l'installation.\n\nL'**accès local** se connecte à la passerelle de votre réseau domestique. Il est en lecture seule : ni commandes ni réglages. Il actualise de nombreuses valeurs plus souvent et peut ajouter des valeurs techniques que le cloud ne propose pas, comme le circuit frigorifique, les pompes et les signaux internes.\n\nChaque accès fournit des valeurs que l'autre n'a pas. Si les deux sont possibles, l'**accès cloud et local** est recommandé. Une passerelle iCom peut aussi être configurée en local sans compte cloud (bêta) ; elle est alors aussi commandée via son accès local.",
         "menu_options": {
           "cloud": "Accès cloud",
           "cloud_local": "Accès cloud et local (recommandé)",
@@ -158,20 +158,18 @@
       },
       "p16_icom_local": {
         "title": "Passerelle iCom sans compte cloud (bêta)",
-        "description": "Bêta : fonctionnement attendu, mais pas encore testé sur une vraie passerelle. Home Assistant lit la passerelle uniquement via votre réseau domestique ; aucun compte cloud n'est utilisé. L'installation obtient les mêmes appareils et entités qu'avec un accès cloud ; les enregistrements, la liste des mises à jour du micrologiciel et les heures tarifaires optimisées nécessitent le cloud. Les commandes ne sont proposées que si vous activez la commande locale. Saisissez l'adresse de la passerelle, son ID de passerelle et les deux mots de passe. Les mots de passe restent dans cette entrée et ne sont envoyés nulle part.",
+        "description": "Bêta : fonctionnement attendu, mais pas encore testé sur une vraie passerelle. Home Assistant lit la passerelle uniquement via votre réseau domestique ; aucun compte cloud n'est utilisé. L'installation obtient les mêmes appareils et entités qu'avec un accès cloud ; les enregistrements, la liste des mises à jour du micrologiciel et les heures tarifaires optimisées nécessitent le cloud. Les réglages sont eux aussi modifiés via l'accès local. Saisissez l'adresse de la passerelle, son ID de passerelle et les deux mots de passe. Les mots de passe restent dans cette entrée et ne sont envoyés nulle part.",
         "data": {
           "host": "Adresse",
           "gateway_id": "ID de passerelle",
           "gateway_password": "Mot de passe de la passerelle",
-          "private_password": "Mot de passe privé",
-          "p16b_local_control": "Commande via l'accès local (bêta)"
+          "private_password": "Mot de passe privé"
         },
         "data_description": {
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée.",
           "gateway_id": "L'ID de passerelle figurant sur l'étiquette de la passerelle (par exemple sous Login ou ID). Les espaces et les tirets ne comptent pas.",
           "gateway_password": "Le mot de passe de la passerelle figurant sur l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
-          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application.",
-          "p16b_local_control": "Désactivé : l'installation est seulement affichée. Activé : ses réglages peuvent être modifiés. Chaque modification est vérifiée par rapport à une lecture récente de la passerelle, envoyée une seule fois via votre réseau domestique et signalée comme effectuée seulement lorsque la passerelle affiche la nouvelle valeur. Les périodes de vacances, les programmes horaires et les réglages propres à la passerelle ne sont pas écrits. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle. Vous pouvez modifier ce choix plus tard sous « Écriture locale (bêta) » de l'accès."
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application."
         }
       }
     },
@@ -678,7 +676,6 @@
           "local_polling": "Fréquence et état de l'interrogation locale",
           "local_values": "Utiliser les valeurs locales pour les entités existantes",
           "icom_setup": "Modifier les données d'accès iCom",
-          "p16_icom_write": "Écriture locale (bêta)",
           "back": "← Retour"
         }
       },
@@ -851,19 +848,9 @@
           "interval": "Intervalle cible des valeurs en direct"
         }
       },
-      "p16_icom_write": {
-        "title": "Écriture locale (bêta)",
-        "description": "Bêta : fonctionnement attendu, mais pas encore testé sur une vraie passerelle. Lorsqu'elle est activée, une modification est vérifiée par rapport à une lecture récente de la passerelle, envoyée une seule fois via votre réseau domestique et signalée comme effectuée seulement lorsque la passerelle affiche la nouvelle valeur. Les périodes de vacances, les programmes horaires et les réglages propres à la passerelle (mots de passe, micrologiciel, réseau, horloge) ne sont jamais écrits de cette manière ; avec un accès cloud, les périodes de vacances et les programmes horaires passent toujours par le cloud. Pour une installation sans accès cloud, les deux choix autres que Désactivé écrivent en local et ajoutent les commandes de l'installation. La passerelle est lente et peut se bloquer après de nombreuses requêtes ; désactivez à nouveau l'écriture locale si elle ne répond plus.",
-        "data": {
-          "mode": "Écrire via l'accès local"
-        },
-        "data_description": {
-          "mode": "Désactivé : chaque modification passe par le cloud. Seulement si le cloud est inutilisable : l'accès local prend le relais lorsque le cloud est en pause, nécessite une nouvelle connexion ou ne répond pas. Toujours en local : chaque modification passe par l'accès local, même avec un cloud fonctionnel. Une modification ne passe jamais par les deux voies."
-        }
-      },
       "local_values": {
         "title": "Valeurs locales pour les entités existantes",
-        "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées ; les réglages et les commandes passent toujours par le cloud. Les identifiants d'entité, les noms et l'historique restent inchangés.",
+        "description": "Tant que le cloud fonctionne, cette option détermine si les capteurs existants utilisent la valeur locale d'une mesure fournie par les deux accès. Sans le cloud, les valeurs locales sont toujours utilisées. Les réglages et les commandes passent toujours par le cloud, sauf pour une passerelle iCom (bêta) : avec cette option, une modification passe d'abord par l'accès local, sinon d'abord par le cloud, et l'autre voie prend le relais lorsque la première ne peut pas l'accepter. Les identifiants d'entité, les noms et l'historique restent inchangés.",
         "data": {
           "enabled": "Utiliser les valeurs locales"
         }
@@ -1164,7 +1151,7 @@
       },
       "icom_access": {
         "title": "Accès local à une passerelle iCom",
-        "description": "Lit les valeurs d'une passerelle iCom (par exemple KM200, IP inside, MB LAN 2 ou un module IP) depuis votre réseau domestique. L'écriture reste assurée par le cloud, sauf si vous activez l'écriture locale (bêta) dans le menu de cet accès. Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle.",
+        "description": "Lit les valeurs d'une passerelle iCom (par exemple KM200, IP inside, MB LAN 2 ou un module IP) depuis votre réseau domestique. Les modifications prennent le même chemin que les valeurs (bêta) : avec les valeurs locales activées, d'abord l'accès local, sinon d'abord le cloud ; l'autre voie prend le relais lorsque la première ne peut pas accepter la modification. Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle.",
         "data": {
           "host": "Adresse IP ou nom d'hôte",
           "gateway_password": "Mot de passe de la passerelle (étiquette de l'appareil)",
@@ -2283,13 +2270,6 @@
       "options": {
         "standard": "Standard",
         "cloud_friendly": "Léger pour le cloud"
-      }
-    },
-    "p16_local_writes": {
-      "options": {
-        "off": "Désactivé (cloud uniquement)",
-        "cloud_outage": "Seulement si le cloud est inutilisable",
-        "local_only": "Toujours en local"
       }
     },
     "holiday_heating_mode": {

@@ -319,6 +319,16 @@ def refuse_in_hold(coordinator: object) -> None:
         )
 
 
+def failed_locally(coordinator: object) -> bool:
+    """P16c: whether the last change ended on the local way (its message
+    then names no cloud problem)."""
+    way = getattr(coordinator, "last_write_route", None)
+    if way in ("local", "cloud"):
+        return bool(way == "local")
+    local = getattr(coordinator, "writes_locally", None)
+    return callable(local) and bool(local())
+
+
 async def async_set_control(
     coordinator: BoschBuderusDataUpdateCoordinator,
     path: str,
@@ -374,10 +384,9 @@ async def async_set_control(
             translation_domain=DOMAIN, translation_key=err.translation_key
         ) from err
     except WriteValidationError as err:
-        # P16.2: a refusal on the local way is no matter of the cloud.
-        local = getattr(coordinator, "writes_locally", None)
+        # P16.2/P16c: a refusal on the local way is no matter of the cloud.
         if (
-            not (callable(local) and local())
+            not failed_locally(coordinator)
             and (down := cloud_down_error(coordinator)) is not None
         ):
             raise down from err

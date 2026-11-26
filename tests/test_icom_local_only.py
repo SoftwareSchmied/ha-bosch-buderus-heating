@@ -168,16 +168,19 @@ async def test_a_reset_gateway_is_named_and_saves_nothing(hass, loopback):
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
-@pytest.mark.parametrize("control", [True, False, None])
-async def test_local_control_is_chosen_at_setup(hass, gateway, loopback, control):
-    # P16b.2: off unless switched on; then the access writes locally.
-    changes = {} if control is None else {"p16b_local_control": control}
-    result = await submit(hass, await open_form(hass), **changes)
+async def test_the_setup_asks_for_no_choice_of_the_way(hass, gateway, loopback):
+    # P16c: like its readings, the system's changes take the local access;
+    # there is no switch for it and nothing of it is stored.
+    form = await open_form(hass)
+    assert {str(key) for key in form["data_schema"].schema} == {
+        "host",
+        "gateway_id",
+        "gateway_password",
+        "private_password",
+    }
+    result = await submit(hass, form)
     (options,) = result["result"].options["connections"].values()
-    if control:
-        assert options["p16_local_writes"] == "local_only"
-    else:
-        assert "p16_local_writes" not in options
+    assert "p16_local_writes" not in options
 
 
 async def test_a_gateway_already_set_up_is_not_added_twice(hass, gateway, loopback):

@@ -348,12 +348,7 @@ class BoschBuderusConfigFlow(
                     if isinstance(identity, dict)
                 ):
                     return self.async_abort(reason="p16_icom_already_configured")
-                proposed = local_only_configuration(
-                    self.flow_id,
-                    verification,
-                    # P16b.2: the controls of the system (beta, off).
-                    local_control=values.get("p16b_local_control") is True,
-                )
+                proposed = local_only_configuration(self.flow_id, verification)
             except IcomSetupError as error:
                 errors["base"] = _P16_ICOM_ERRORS.get(
                     str(error), "p16_icom_cannot_connect"
@@ -382,10 +377,6 @@ class BoschBuderusConfigFlow(
                     ): str,
                     vol.Required("gateway_password"): str,
                     vol.Required("private_password"): str,
-                    vol.Optional(
-                        "p16b_local_control",
-                        default=values.get("p16b_local_control", False) is True,
-                    ): bool,
                 }
             ),
             errors=errors,

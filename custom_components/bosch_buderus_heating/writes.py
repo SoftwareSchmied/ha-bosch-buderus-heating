@@ -92,6 +92,27 @@ class WriteBusy(WriteError):
     """C58: a poll or another write held the gateway too long; nothing was sent."""
 
 
+class WriteNotSent(WriteError):
+    """P16c: the write request never left: the connection could not be made,
+    or the sign-in failed before it was sent. Nothing is read back; the
+    other way of an iCom plant may take the change (``sign_in``: the
+    sign-in failed)."""
+
+    def __init__(self, message: str, *, sign_in: bool = False) -> None:
+        super().__init__(message)
+        self.sign_in = sign_in
+
+
+def _not_sent(error: BaseException) -> bool:
+    """P16c: a failed write request that certainly never left."""
+    from .pointt.exceptions import SignInUnavailable
+
+    return (
+        isinstance(error, SignInUnavailable)
+        or getattr(error, "request_sent", None) is False
+    )
+
+
 class WriteDeadlineExceeded(WriteNotConfirmed):
     """D25: a write transaction ran out of its overall time and was stopped.
 
@@ -559,6 +580,7 @@ class WriteService:
         context: ControlContext | None = None,
         related: Mapping[str, Resource] | None = None,
         on_sent: Callable[[], None] | None = None,
+        unsent_ends: bool = False,
     ) -> WriteResult:
         """Write an allowlisted enum and return only a confirmed result.
 
@@ -580,7 +602,9 @@ class WriteService:
                 _validate_enum(resource, request, policy, context, related)
             if _enum_already_set(policy, resource, value):
                 return WriteResult(request, resource)
-        return await self._async_write(request, resource, policy, context, on_sent)
+        return await self._async_write(
+            request, resource, policy, context, on_sent, unsent_ends=unsent_ends
+        )
 
     async def async_write_number(
         self,
@@ -593,6 +617,7 @@ class WriteService:
         context: ControlContext | None = None,
         related: Mapping[str, Resource] | None = None,
         on_sent: Callable[[], None] | None = None,
+        unsent_ends: bool = False,
     ) -> WriteResult:
         """Write a bounded finite number and return only a confirmed result.
 
@@ -627,7 +652,9 @@ class WriteService:
                 _validate_number(resource, request, policy, context, related)
             if _confirms(policy, resource.value, wire):
                 return WriteResult(request, resource)
-        return await self._async_write(request, resource, policy, context, on_sent)
+        return await self._async_write(
+            request, resource, policy, context, on_sent, unsent_ends=unsent_ends
+        )
 
     async def _async_write(
         self,
@@ -636,7 +663,12 @@ class WriteService:
         policy: EnumWritePolicy | NumberWritePolicy,
         context: ControlContext | None,
         on_sent: Callable[[], None] | None,
+        *,
+        unsent_ends: bool = False,
     ) -> WriteResult:
+        """``unsent_ends`` (P16c, an iCom plant with a second way): a request
+        that certainly never left ends with ``WriteNotSent`` instead of a
+        read-back, so the other way may take the change."""
         value = request.value
         rrc_plant = _context(context).rrc_plant
         not_confirmed: type[WriteNotConfirmed] = (
@@ -663,6 +695,13 @@ class WriteService:
                 raise refused from err
             if isinstance(err, ResourceError):  # pragma: no cover - always 4xx
                 raise
+            if unsent_ends and _not_sent(err):
+                from .pointt.exceptions import SignInUnavailable
+
+                raise WriteNotSent(
+                    "The write request was not sent",
+                    sign_in=isinstance(err, SignInUnavailable),
+                ) from err
             # A lost connection or server error may follow an applied PUT.
             # Resolve the outcome by reading, never by sending another PUT.
             put_timed_out = isinstance(err, RequestTimeout)
