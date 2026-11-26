@@ -1274,6 +1274,95 @@ async def test_the_rewritten_sums_go_on_from_the_recorded_row_before_them() -> N
     assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(151.0)
 
 
+def cooled(days: int, cooled_days: int) -> list[dict[str, object]]:
+    """``days`` completed days up to yesterday; the first ``cooled_days``
+    of them with 2 kWh of cooling electricity."""
+    first = TODAY - timedelta(days=days)
+    return [
+        day_record(
+            first + timedelta(days=n), **({"eCo": 2.0} if n < cooled_days else {})
+        )
+        for n in range(days)
+    ]
+
+
+async def test_a_recorded_sum_the_history_no_longer_has_goes_on_from_it() -> None:
+    """U-32: cooling imported last summer whose days the controller has
+    dropped since is not part of the second reading. It is not rewritten and
+    goes on from its recorded sum when it has a value again, never from 0."""
+    items = cooled(100, 30)
+    state = beta6_state(items, gas=True)
+    cooling = "heat_pump_electricity_cooling"
+    assert rrc_energy._sum_before(state, cooling, TODAY) == pytest.approx(60.0)
+    # The controller keeps only its last 60 days now, without cooling.
+    kept = items[40:]
+    source = Source(kept, page=50)
+    replace = Replace({"heat_pump_electricity_heating": 40.0})
+    sink = Sink()
+    state, _ = await reload(state, source, sink, replace)
+    assert cooling not in replace.calls[0]
+    assert cooling not in sink.rows
+    state = roundtrip(state)
+    source.items = [*kept, day_record(TODAY, eCo=1.0)]
+    await cycle(
+        state,
+        source,
+        sink,
+        firmware=NEW_FIRMWARE,
+        replace=replace,
+        today=TODAY + timedelta(days=1),
+        now=NOW + timedelta(days=1),
+    )
+    assert sink.rows[cooling][TODAY] == pytest.approx(61.0)
+    assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(101.0)
+    assert len(replace.calls) == 1
+
+
+async def test_a_new_factor_keeps_a_recorded_cost_the_history_no_longer_has() -> None:
+    """U-35 with P14.8: the second reading after a new correction factor
+    keeps the sum and the costs of cooling whose days the controller has
+    dropped; both go on from their recorded values."""
+    items = cooled(60, 10)
+    price = {"electricity": 0.5}
+    state = HistoryState(mode="date", firmware=NEW_FIRMWARE, statistics_checked=True)
+    merge(state, parse_records(items, "electricity")[0], TODAY, price)
+    state.cursor = state.last_day
+    state.reloaded = True
+    cooling = "heat_pump_electricity_cooling"
+    assert rrc_energy._cost_before(state, cooling, TODAY) == pytest.approx(10.0)
+    source = Source(items[20:], page=50)
+    replace, sink = Replace(), Sink()
+    for _ in range(6):
+        await cycle(
+            state,
+            source,
+            sink,
+            firmware=NEW_FIRMWARE,
+            offset=(90, None, None),
+            prices=price,
+            replace=replace,
+        )
+        state = roundtrip(state)
+        if replace.calls:
+            break
+    assert replace.calls and state.rebuild is None
+    assert rrc_energy.cost_slug(cooling) not in replace.calls[0]
+    source.items = [*items[20:], day_record(TODAY, eCo=1.0)]
+    await cycle(
+        state,
+        source,
+        sink,
+        firmware=NEW_FIRMWARE,
+        offset=(90, None, None),
+        prices=price,
+        replace=replace,
+        today=TODAY + timedelta(days=1),
+        now=NOW + timedelta(days=1),
+    )
+    assert sink.rows[cooling][TODAY] == pytest.approx(21.0)
+    assert sink.rows[rrc_energy.cost_slug(cooling)][TODAY] == pytest.approx(10.5)
+
+
 @pytest.mark.parametrize(
     ("error", "reason"),
     [
