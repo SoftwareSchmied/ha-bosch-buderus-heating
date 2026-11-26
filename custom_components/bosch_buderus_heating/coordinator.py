@@ -1785,11 +1785,11 @@ class BoschBuderusDataUpdateCoordinator(
                     _guard_changed(before, live[before.path], by_value)
                     for before in expected
                 ):
-                    self.async_set_updated_data(changed)
+                    self._publish_write_data(changed, local)
                     raise WriteValidationError("Control changed on the gateway")
                 if any(live.get(before.path, before) != before for before in reads):
                     # The setting itself changed: shown at once, checked below.
-                    self.async_set_updated_data(changed)
+                    self._publish_write_data(changed, local)
             if tariff is not None and tariff_enabled(live.get(TARIFF_ENABLE_PATH)):
                 # The live value counts (also On/ON); missing (404) or unknown
                 # values do not lock, like the app.
@@ -1907,7 +1907,7 @@ class BoschBuderusDataUpdateCoordinator(
                         last_error_category=category,
                         ended=True,
                     )
-                    self.async_set_updated_data(updated)
+                    self._publish_write_data(updated, local)
                     if contract is not None and sent:
                         # An RRC controller often applies a change late: its
                         # reading comes with the next cycle, not its group's.
@@ -1955,12 +1955,32 @@ class BoschBuderusDataUpdateCoordinator(
                     _LOGGER.debug(
                         "Local refresh after a confirmed write failed", exc_info=True
                     )
-            self.async_set_updated_data(snapshots)
+            self._publish_write_data(snapshots, local)
             if (mode_path := _manual_setpoint_mode_path(path)) is not None:
                 self._queue_manual_setpoint_recovery(mode_path, snapshots)
             # P09.6, P09.9: a notice after some confirmed hot water changes.
             dhw_notice_after_write(self, path, value, confirmed)
             return confirmed
+
+    @callback
+    def _publish_write_data(
+        self, data: dict[str, ResourceSnapshot], local: object
+    ) -> None:
+        """Publish the readings of a write.
+
+        P16.2: a write through the local access says nothing about the cloud.
+        A failed cloud cycle then stays failed until a cloud cycle answers, so
+        the next change takes the local way too and nothing shows the cloud as
+        back.
+        """
+        if local is None:
+            self.async_set_updated_data(data)
+            return
+        self._keep_cloud_state = True
+        try:
+            self.async_set_updated_data(data)
+        finally:
+            self._keep_cloud_state = False
 
     def _publish_write_reading(self, resource: Resource) -> None:
         """Publish a current reading that a write transaction received."""
@@ -3250,6 +3270,8 @@ class BoschBuderusDataUpdateCoordinator(
 
     @last_update_success.setter
     def last_update_success(self, value: bool) -> None:
+        if value and self._keep_cloud_state:
+            return  # P16.2: published by a local write, not by the cloud
         # Remember when the failed cycles began (only the first one counts).
         if value:
             self._unreachable_since = None
@@ -3258,6 +3280,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._update_success = value
 
     _unreachable_since: float | None = None
+    # P16.2: set while a local write publishes its readings.
+    _keep_cloud_state: bool = False
 
     # The last cycle ended with a rejected sign-in (cleared by an answered one);
     # for the "gateway reachable" sensor, which then says unknown, not off.
