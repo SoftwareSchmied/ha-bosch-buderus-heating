@@ -3,7 +3,11 @@
   "keys": [
     "entity.switch.icom_pool_status.name",
     "entity.switch.aircon_solar_switch.name",
-    "exceptions.aircon_pv_mode_blocked.message"
+    "exceptions.aircon_pv_mode_blocked.message",
+    "entity.sensor.softener_log_last_regeneration.name",
+    "entity.sensor.softener_log_last_regeneration.state_attributes.regenerations.name"
   ],
-  "texts": []
+  "texts": [
+    "Last regeneration"
+  ]
 }

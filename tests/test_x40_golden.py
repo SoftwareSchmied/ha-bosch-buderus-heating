@@ -803,6 +803,14 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Plug-in repeaters show their repeater function.",
     ),
+    # P17.4: a softener reads its regeneration log as an optional path (the
+    # fixture has none: 404, no entity).
+    GoldenException(
+        "P17.4",
+        frozenset({"water_softener_readings"}),
+        (Allow("requests", r"/swCircuits/sw1/regeneration/log"),),
+        "A softener reads its regeneration log.",
+    ),
     # P11.4: the variable tariff of an iCom gateway is read every hour; the
     # cycle one hour after the setup reads both paths.
     GoldenException(

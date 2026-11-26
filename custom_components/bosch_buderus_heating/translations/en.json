@@ -4490,6 +4490,14 @@
       },
       "name_part_energy_history_gas_hot_water_cost": {
         "name": "Gas hot water cost (calculated)"
+      },
+      "softener_log_last_regeneration": {
+        "name": "Last regeneration",
+        "state_attributes": {
+          "regenerations": {
+            "name": "Regenerations"
+          }
+        }
       }
     },
     "binary_sensor": {

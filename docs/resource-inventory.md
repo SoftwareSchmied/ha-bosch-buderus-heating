@@ -19,11 +19,11 @@ The family fixtures contain separately chosen semantic examples.
 |---|---:|
 | directory | 28 |
 | excluded | 34 |
-| history | 11 |
+| history | 10 |
 | missing_contract | 38 |
 | separate_package | 2 |
 | supported_control | 6 |
-| supported_read | 231 |
+| supported_read | 232 |
 | supported_transaction | 11 |
 
 The [P03 report](resource-contracts.md) describes duration corrections,
@@ -335,7 +335,7 @@ No real device capture is claimed for these new examples.
 | R300 | watersoftener | `/swCircuits/sw1/regeneration/timeUntilNext` | supported_read | device confirmation as applicable |
 | R301 | watersoftener | `/swCircuits/sw1/regeneration/totalProgressStatus` | supported_read | device confirmation as applicable |
 | R302 | watersoftener | `/swCircuits/sw1/regeneration/totalRemainingTime` | supported_read | device confirmation as applicable |
-| R303 | watersoftener | `/swCircuits/sw1/regeneration/log` | history | P15 |
+| R303 | watersoftener | `/swCircuits/sw1/regeneration/log` | supported_read | disabled sensor of the last regeneration (P17.4, expected, untested) |
 | R304 | watersoftener | `/swCircuits/sw1/sensor/availableWater` | supported_read | device confirmation as applicable |
 | R305 | watersoftener | `/swCircuits/sw1/sensor/saltLevel` | supported_read | device confirmation as applicable |
 | R306 | watersoftener | `/swCircuits/sw1/sensor/saltLevelAlarm` | supported_read | device confirmation as applicable |

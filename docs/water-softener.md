@@ -147,7 +147,21 @@ rein lesend) merkt sich den Zeitpunkt, zu dem `regeneration/enabled` von „läu
 auf „läuft nicht“ wechselt, und behält ihn über Neustarts. Die Genauigkeit
 entspricht dem Abfrageintervall. Eine Regeneration, die während eines
 Home-Assistant-Stopps oder zwischen zwei Abfragen beginnt und endet, wird nicht
-bemerkt. Ein Regenerationsprotokoll des Enthärters lese ich nicht.
+bemerkt.
+
+Zusätzlich lese ich das Regenerationsprotokoll des Enthärters
+(`/swCircuits/sw1/regeneration/log`, mit den langsamen Abfragen) als optionalen
+Pfad. Antwortet er, zeigt die Entität *Letzte Regeneration* (Zeitstempel,
+deaktiviert) den jüngsten Eintrag; die letzten Regenerationen (höchstens 31,
+neueste zuerst) stehen im Attribut `regenerations`, das nicht in den Verlauf
+geschrieben wird. Ein Eintrag ist ein Datum oder ein Datum mit Uhrzeit, mit oder
+ohne Zeitzone. Eine Uhrzeit ohne Zeitzone lese ich in der Zeitzone des Gateways
+(`/gateway/tzInfo/timeZone`), sonst in der von Home Assistant; diese Annahme
+beruht nur auf Vorführdaten. Einträge mehr als einen Tag in der Zukunft und
+unlesbare Einträge verwerfe ich; ohne brauchbaren Eintrag ist der Zustand
+unbekannt. Antwortet der Pfad nicht, entsteht keine Entität. Die berechnete
+Entität bleibt als Rückfall. Die Diagnose zeigt nur die Form des Protokolls
+(Anzahl, Art der Einträge, verworfene Einträge), keine Zeitpunkte.
 
 Beides ist erwartet, aber an keinem echten Enthärter getestet. Issue #60 bleibt
 bis zur Rückmeldung offen.
@@ -231,7 +245,21 @@ The entity *Last regeneration (calculated)* (timestamp, disabled, read-only)
 notes the moment `regeneration/enabled` changes from running to not running
 and keeps it across restarts. Its accuracy is the polling interval; a
 regeneration that starts and ends while Home Assistant is stopped, or between
-two readings, is not noticed. I do not read a regeneration log of the softener.
+two readings, is not noticed.
+
+I also read the regeneration log of the softener
+(`/swCircuits/sw1/regeneration/log`, with the slow readings) as an optional
+path. Where it answers, the entity *Last regeneration* (timestamp, disabled)
+shows the newest entry; the recent regenerations (at most 31, newest first)
+are in the attribute `regenerations`, which is kept out of the history. An
+entry is a date or a date with a time, with or without a time zone. A time
+without a zone is read in the gateway's time zone (`/gateway/tzInfo/timeZone`),
+else in the one of Home Assistant; this assumption rests on demonstration data
+only. Entries more than a day in the future and entries that cannot be read
+are dropped; without a usable entry the state is unknown. Where the path does
+not answer, no entity is created. The calculated entity stays as a fallback.
+Diagnostics show only the form of the log (counts, kind of entries, dropped
+entries), never a time.
 
 Both are expected, but untested on a real softener. Issue #60 stays open until
 there is feedback.

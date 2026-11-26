@@ -78,6 +78,7 @@ from .rrc import (
 from .rrc_contract_absence import EVENT_LISTS
 from .rrc_contract_energy import is_unread_energy_entry
 from .rrc_service_values import hybrid_paths
+from .softener_log import SOFTENER_LOG_SUFFIX
 from .startup_data import LICENSE_PATH, StartupGatewayData, is_startup_path
 from .system_components import load_table
 from .variable_tariff import ICOM_TARIFF_PATHS
@@ -1214,6 +1215,10 @@ async def _async_discover(
                     depth + 1,
                     DiscoveryPathSource.CATALOG,
                 )
+            # P17.4: the regeneration log, optional (a 404 leaves nothing).
+            schedule(
+                f"{path}/{SOFTENER_LOG_SUFFIX}", depth + 1, DiscoveryPathSource.OPTIONAL
+            )
         if _HEATING_CIRCUIT_PATH.fullmatch(path):
             for suffix in _HEATING_CIRCUIT_CATALOG_SUFFIXES:
                 schedule(f"{path}{suffix}", depth + 1, DiscoveryPathSource.CATALOG)

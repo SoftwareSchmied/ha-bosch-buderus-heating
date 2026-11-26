@@ -104,6 +104,7 @@ from .rrc_programs import (
 )
 from .rrc_write import CORE_CONTRACT
 from .runtime import BoschBuderusRuntimeData
+from .softener_log import is_softener_log_path, log_diagnostics
 from .start_counters import (
     assess_start_counter,
     is_start_counter_path,
@@ -1405,6 +1406,12 @@ def _capability_diagnostics(
                 }
             }
             if softener_capability(resource.path) is not None
+            else {}
+        ),
+        # P17.4: the form of a softener's regeneration log, without times.
+        **(
+            {"softener_log": log_diagnostics(resource)}
+            if is_softener_log_path(resource.path)
             else {}
         ),
         **(

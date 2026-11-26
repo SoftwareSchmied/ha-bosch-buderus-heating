@@ -19,6 +19,7 @@ from .name_translations import name_part
 from .pointt import Resource
 from .poll_group import PollGroup as PollGroup
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
+from .softener_log import is_softener_log_path
 from .start_counters import assess_start_counter, is_start_counter_path
 from .startup_data import is_static_startup_resource
 from .switch_programs import assess_switch_program, is_switch_program_path
@@ -1733,6 +1734,9 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.CONTROL if resource.metadata.writable else PollGroup.FAST
     if (softener := softener_capability(resource.path)) is not None:
         return PollGroup(softener.poll)
+    if is_softener_log_path(resource.path):
+        # P17.4: the regeneration log of a softener, with the slow readings.
+        return PollGroup.SLOW
     if resource.path == "/swCircuits" or resource.path.startswith("/swCircuits/"):
         return PollGroup.STATIC
     if is_start_counter_path(resource.path):
