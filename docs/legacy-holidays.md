@@ -75,7 +75,12 @@ again after 0.5 s, and if the value is not yet there, after 1 and 2 s more.
 On a gateway that reports the device type `icom`, the read-backs follow after
 1, 2, 3 and 4 s.
 A lost response to a change is resolved by this read-back, never by sending
-it again. An app change of another field, missing permission, rejected value
+it again. A change the cloud refuses with a client error (HTTP 400 to 499
+except 401, 408, 429 and 499) is reported as refused, with the precondition
+hint for HTTP 412, like other changes: it is not read back, nothing else is
+sent, and the slot shown stays current. If an earlier step of the same change
+was already applied, the change is reported as not confirmed instead. An app
+change of another field, missing permission, rejected value
 or unmatched read-back stops the transaction. No write is retried
 automatically and no rollback is attempted. Circuit assignments are compared
 as a set and sent in the order the slot advertises them.

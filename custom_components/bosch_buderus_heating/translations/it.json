@@ -1259,6 +1259,8 @@
       "write_failed": "Non è stato possibile modificare le impostazioni della vacanza.",
       "write_busy": "L'impianto di riscaldamento è in lettura oppure è ancora in corso un'altra modifica. Non è stato inviato nulla. Riprova tra un momento.",
       "write_not_confirmed": "Non è stato possibile confermare completamente la modifica. Alcune impostazioni potrebbero essere già state salvate. Riapri la vacanza e controlla le impostazioni attuali.",
+      "write_refused": "L'impianto di riscaldamento ha rifiutato la modifica. Non è stato modificato nulla.",
+      "write_refused_precondition": "L'impianto di riscaldamento ha rifiutato la modifica perché manca un prerequisito. Non è stato modificato nulla.",
       "write_rate_limited": "Il cloud sta attualmente limitando le richieste. Attendi prima di riprovare.",
       "write_validation_failed": "Almeno una selezione non è più supportata dall'impianto di riscaldamento. Chiudi la finestra, aggiorna l'integrazione e riprova.",
       "holiday_end_not_after_start": "La fine deve essere successiva all'inizio. Scegli una fine più tarda.",

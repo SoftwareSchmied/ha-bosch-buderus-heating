@@ -1259,6 +1259,8 @@
       "write_failed": "Semesterinställningarna kunde inte ändras.",
       "write_busy": "Värmesystemet läses av eller en annan ändring pågår fortfarande. Inget skickades. Försök igen om en stund.",
       "write_not_confirmed": "Ändringen kunde inte bekräftas fullt ut. Vissa inställningar kan redan ha sparats. Öppna semestern igen och kontrollera dess aktuella inställningar.",
+      "write_refused": "Värmesystemet avvisade ändringen. Inget ändrades.",
+      "write_refused_precondition": "Värmesystemet avvisade ändringen eftersom ett villkor saknas. Inget ändrades.",
       "write_rate_limited": "Molnet begränsar förfrågningar just nu. Vänta innan du försöker igen.",
       "write_validation_failed": "Minst ett val stöds inte längre av värmesystemet. Stäng dialogrutan, uppdatera integrationen och försök igen.",
       "holiday_end_not_after_start": "Slutet måste ligga efter starten. Välj ett senare slut.",

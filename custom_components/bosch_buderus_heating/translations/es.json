@@ -1259,6 +1259,8 @@
       "write_failed": "No se pudieron cambiar los ajustes de las vacaciones.",
       "write_busy": "Se está leyendo la instalación de calefacción o todavía hay otro cambio en curso. No se envió nada. Inténtalo de nuevo dentro de un momento.",
       "write_not_confirmed": "No se pudo confirmar el cambio por completo. Puede que algunos ajustes ya se hayan guardado. Vuelve a abrir las vacaciones y comprueba sus ajustes actuales.",
+      "write_refused": "La instalación de calefacción rechazó el cambio. No se cambió nada.",
+      "write_refused_precondition": "La instalación de calefacción rechazó el cambio porque falta un requisito previo. No se cambió nada.",
       "write_rate_limited": "La nube está limitando las solicitudes en este momento. Espera antes de volver a intentarlo.",
       "write_validation_failed": "La instalación de calefacción ya no admite al menos una de las selecciones. Cierra el cuadro de diálogo, actualiza la integración e inténtalo de nuevo.",
       "holiday_end_not_after_start": "El fin debe ser posterior al inicio. Elige un fin posterior.",

@@ -1259,6 +1259,8 @@
       "write_failed": "Nastavitev počitnic ni bilo mogoče spremeniti.",
       "write_busy": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek.",
       "write_not_confirmed": "Spremembe ni bilo mogoče v celoti potrditi. Nekatere nastavitve so morda že shranjene. Znova odprite počitnice in preverite njihove trenutne nastavitve.",
+      "write_refused": "Ogrevalni sistem je spremembo zavrnil. Nič ni bilo spremenjeno.",
+      "write_refused_precondition": "Ogrevalni sistem je spremembo zavrnil, ker manjka predpogoj. Nič ni bilo spremenjeno.",
       "write_rate_limited": "Oblak trenutno omejuje zahteve. Počakajte, preden poskusite znova.",
       "write_validation_failed": "Ogrevalni sistem vsaj ene izbire ne podpira več. Zaprite pogovorni okvir, osvežite integracijo in poskusite znova.",
       "holiday_end_not_after_start": "Konec mora biti po začetku. Izberite poznejši konec.",

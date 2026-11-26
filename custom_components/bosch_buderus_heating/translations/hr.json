@@ -1259,6 +1259,8 @@
       "write_failed": "Postavke odmora nisu se mogle promijeniti.",
       "write_busy": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak.",
       "write_not_confirmed": "Promjena se nije mogla u potpunosti potvrditi. Neke postavke možda su već spremljene. Ponovno otvorite odmor i provjerite njegove trenutne postavke.",
+      "write_refused": "Sustav grijanja odbio je promjenu. Ništa nije promijenjeno.",
+      "write_refused_precondition": "Sustav grijanja odbio je promjenu jer nedostaje preduvjet. Ništa nije promijenjeno.",
       "write_rate_limited": "Oblak trenutno ograničava zahtjeve. Pričekajte prije ponovnog pokušaja.",
       "write_validation_failed": "Sustav grijanja više ne podržava barem jedan odabir. Zatvorite dijalog, osvježite integraciju i pokušajte ponovno.",
       "holiday_end_not_after_start": "Kraj mora biti nakon početka. Odaberite kasniji kraj.",

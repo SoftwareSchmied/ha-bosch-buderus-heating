@@ -1259,6 +1259,8 @@
       "write_failed": "Nastavení dovolené se nepodařilo změnit.",
       "write_busy": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu.",
       "write_not_confirmed": "Změnu se nepodařilo plně potvrdit. Některá nastavení již mohla být uložena. Znovu otevřete dovolenou a zkontrolujte její aktuální nastavení.",
+      "write_refused": "Topná soustava změnu odmítla. Nic nebylo změněno.",
+      "write_refused_precondition": "Topná soustava změnu odmítla, protože chybí nějaký předpoklad. Nic nebylo změněno.",
       "write_rate_limited": "Cloud momentálně omezuje počet požadavků. Před dalším pokusem počkejte.",
       "write_validation_failed": "Alespoň jedna volba již není topnou soustavou podporována. Zavřete okno, obnovte integraci a zkuste to znovu.",
       "holiday_end_not_after_start": "Konec musí být po začátku. Zvolte pozdější konec.",

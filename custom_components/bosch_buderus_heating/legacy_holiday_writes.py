@@ -29,11 +29,14 @@ from .legacy_holidays import (
 )
 from .pointt import (
     PointTClient,
+    PointTError,
     RateLimited,
     RequestTimeout,
     Resource,
     ServiceUnavailable,
+    WriteRefused,
     WriteValidationError,
+    refusal_from,
 )
 from .pointt.models import JsonValue
 from .write_window import ensure_send_window
@@ -128,7 +131,11 @@ class IcomHolidayWriteService:
                 )
             self.invalidated.update(paths)
             self.confirmed.clear()
-            await self._async_put(gateway_id, f"{source_path}/delete", "TRUE")
+            try:
+                await self._async_put(gateway_id, f"{source_path}/delete", "TRUE")
+            except WriteRefused:
+                self._keep(current)
+                raise
             actual = await self._async_read_back(
                 gateway_id,
                 paths,
@@ -203,6 +210,7 @@ class IcomHolidayWriteService:
         ):
             # P08.9, expected, untested: only the dates change there.
             raise WriteValidationError("This controller keeps the holiday settings")
+        applied = False
         for field, path, value in steps:
             if _field_matches(field, current[path], value):
                 continue
@@ -213,12 +221,21 @@ class IcomHolidayWriteService:
             # atomic compare-and-set operation.
             self.invalidated.update(paths)
             self.confirmed.clear()
-            if field == "assignedTo":
-                await self._async_put_assignments(
-                    gateway_id, source_path, values.assigned_to
-                )
-            else:
-                await self._async_put(gateway_id, path, value)
+            try:
+                if field == "assignedTo":
+                    await self._async_put_assignments(
+                        gateway_id, source_path, values.assigned_to
+                    )
+                else:
+                    await self._async_put(gateway_id, path, value)
+            except WriteRefused as err:
+                self._keep(current)
+                if applied:
+                    # An earlier step was applied and read back: the holiday
+                    # is changed only in part, so it is no plain refusal.
+                    raise HolidayWriteNotConfirmed(current.get(start_path)) from err
+                raise
+            applied = True
             before = current
             current = await self._async_read_back(
                 gateway_id,
@@ -244,6 +261,12 @@ class IcomHolidayWriteService:
             # C38: a lost connection or server error may follow an applied
             # PUT. The read-back decides; the PUT is never sent again.
             pass
+        except PointTError as err:
+            # P03.3: a client error refused the PUT; nothing was
+            # applied, so nothing is read back or sent again.
+            if (refused := refusal_from(err)) is not None:
+                raise refused from err
+            raise
 
     async def _async_put_assignments(
         self, gateway_id: str, source_path: str, circuits: tuple[str, ...]
@@ -258,6 +281,18 @@ class IcomHolidayWriteService:
             raise
         except RequestTimeout, ServiceUnavailable:
             pass
+        except PointTError as err:
+            # P03.3: a client error refused the PUT; nothing was
+            # applied, so nothing is read back or sent again.
+            if (refused := refusal_from(err)) is not None:
+                raise refused from err
+            raise
+
+    def _keep(self, current: Mapping[str, Resource]) -> None:
+        """A refused step changed nothing: the reading just before it stays
+        current and is published as such."""
+        self.invalidated.difference_update(current)
+        self.confirmed.update(current)
 
     async def _async_read_back(
         self,
