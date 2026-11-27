@@ -845,3 +845,33 @@ async def test_waiting_for_recorder_and_assignment(hass):
     await imported.async_run()
     assert imported.waiting == "not_assigned"
     imported.stop()
+
+
+async def test_removing_an_entry_forgets_its_import_states(hass, hass_storage):
+    """The removed entry's import states leave the memory with their file; a
+    cycle that ends after the removal does not write the file again."""
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+
+    stores = f"{DOMAIN}_bacon_history_stores"
+    store = history._entry_store(hass, "entry-1")
+    other = history._entry_store(hass, "entry-2")
+    await store.save("digest", {"cursor": 1})
+    await other.save("digest", {"cursor": 1})
+    key = history.store_key("entry-1")
+    assert key in hass_storage
+    await history.async_remove_history_store(hass, "entry-1")
+    assert key not in hass_storage
+    assert set(hass.data[stores]) == {"entry-2"}
+    await store.save("digest", {"cursor": 2})
+    assert key not in hass_storage
+    assert history.store_key("entry-2") in hass_storage
+    again = history._entry_store(hass, "entry-1")
+    assert again is not store
+    assert await again.load("digest") is None
+
+
+async def test_removing_an_entry_without_import_states_in_memory(hass, hass_storage):
+    key = history.store_key("entry-1")
+    hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": {}}
+    await history.async_remove_history_store(hass, "entry-1")
+    assert key not in hass_storage
