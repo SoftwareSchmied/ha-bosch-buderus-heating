@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Certifikat lokalnega prehoda se je spremenil",
-      "description": "Prehod lokalnega dostopa predstavlja drug certifikat. Integracija ga sama ne sprejme in preneha lokalno brati. Če veste, zakaj se je certifikat spremenil (na primer po posodobitvi ali ponastavitvi prehoda), odprite pri integraciji Konfiguriraj → Povezave, izberite dostop LAN in izberite »Spremeni lokalni dostop«. Tam potrdite nov certifikat. Priporočamo novo prijavo z oznako na napravi; obstoječi žeton obdržite le, če ste prepričani, da novi certifikat pripada vašemu lastnemu prehodu."
+      "description": "Prehod lokalnega dostopa predstavlja drug certifikat. Integracija ga sama ne sprejme in preneha lokalno brati. Če veste, zakaj se je certifikat spremenil (na primer po posodobitvi ali ponastavitvi prehoda), odprite pri integraciji **Konfiguriraj → Povezave**, izberite dostop LAN in izberite »Spremeni lokalni dostop«. Tam potrdite nov certifikat. Priporočamo novo prijavo z oznako na napravi; obstoječi žeton obdržite le, če ste prepričani, da novi certifikat pripada vašemu lastnemu prehodu."
     },
     "local_start_certificate": {
       "title": "Lokalni dostop se ne more varno povezati",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Zaženi Boost v prostorih",
-      "description": "Zažene funkcijo Boost sobnega regulatorja za izbrane prostore, z neobveznim trajanjem in temperaturo. Funkcija Boost, njeni prostori in omejitve se najprej na novo preberejo; Boost se pošlje enkrat in znova prebere. Že delujoča funkcija Boost se ne spremeni.",
+      "description": "Zažene funkcijo Boost sobnega regulatorja za izbrane prostore, z neobveznim trajanjem in temperaturo. Funkcija Boost, njeni prostori in omejitve se najprej na novo preberejo; Boost se pošlje enkrat in znova prebere. Že delujoča funkcija Boost se ne spremeni. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
       "fields": {
         "zones": {
           "name": "Prostori",

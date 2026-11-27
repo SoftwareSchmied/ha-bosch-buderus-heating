@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Athraíodh deimhniú an gheata áitiúil",
-      "description": "Cuireann geata rochtana áitiúla deimhniú difriúil i láthair. Ní ghlacann an comhtháthú leis ar a chonlán féin agus stopann sé de léamh go háitiúil. Má tá a fhios agat cén fáth ar athraigh an deimhniú (mar shampla tar éis nuashonraithe nó athshocraithe geata), oscail Cumraigh → Naisc don chomhtháthú, roghnaigh an rochtain LAN agus roghnaigh “Athraigh rochtain áitiúil”. Deimhníonn tú an deimhniú nua ansin. Moltar síniú isteach nua leis an lipéad gléis; coinnigh an comhartha reatha ach amháin má tá tú cinnte gur le do gheata féin an deimhniú nua."
+      "description": "Cuireann geata rochtana áitiúla deimhniú difriúil i láthair. Ní ghlacann an comhtháthú leis ar a chonlán féin agus stopann sé de léamh go háitiúil. Má tá a fhios agat cén fáth ar athraigh an deimhniú (mar shampla tar éis nuashonraithe nó athshocraithe geata), oscail **Cumraigh → Naisc** don chomhtháthú, roghnaigh an rochtain LAN agus roghnaigh “Athraigh rochtain áitiúil”. Deimhníonn tú an deimhniú nua ansin. Moltar síniú isteach nua leis an lipéad gléis; coinnigh an comhartha reatha ach amháin má tá tú cinnte gur le do gheata féin an deimhniú nua."
     },
     "local_start_certificate": {
       "title": "Ní féidir leis an rochtain áitiúil nasc go slán",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Tosaigh Boost seomra",
-      "description": "Tosaíonn sé Boost rialaitheora seomra do na seomraí roghnaithe, le fad agus teocht roghnacha. Léitear Boost, a sheomraí agus a theorainneacha as an nua ar dtús; seoltar Boost uair amháin agus léitear ar ais é. Ní athraítear Boost atá ar siúl.",
+      "description": "Tosaíonn sé Boost rialaitheora seomra do na seomraí roghnaithe, le fad agus teocht roghnacha. Léitear Boost, a sheomraí agus a theorainneacha as an nua ar dtús; seoltar Boost uair amháin agus léitear ar ais é. Ní athraítear Boost atá ar siúl. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
       "fields": {
         "zones": {
           "name": "Seomraí",

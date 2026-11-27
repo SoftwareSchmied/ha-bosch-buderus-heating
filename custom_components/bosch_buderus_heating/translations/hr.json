@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Certifikat lokalnog pristupnika se promijenio",
-      "description": "Pristupnik lokalnog pristupa predočuje drugi certifikat. Integracija ga sama ne prihvaća i prestaje lokalno čitati. Ako znate zašto se certifikat promijenio (na primjer nakon ažuriranja ili resetiranja pristupnika), otvorite Konfiguriraj → Veze za integraciju, odaberite LAN pristup i odaberite „Promjena lokalnog pristupa”. Ondje potvrđujete novi certifikat. Preporučuje se nova prijava s oznakom uređaja; trenutni token zadržite samo ako ste sigurni da novi certifikat pripada vašem vlastitom pristupniku."
+      "description": "Pristupnik lokalnog pristupa predočuje drugi certifikat. Integracija ga sama ne prihvaća i prestaje lokalno čitati. Ako znate zašto se certifikat promijenio (na primjer nakon ažuriranja ili resetiranja pristupnika), otvorite **Konfiguriraj → Veze** za integraciju, odaberite LAN pristup i odaberite „Promjena lokalnog pristupa”. Ondje potvrđujete novi certifikat. Preporučuje se nova prijava s oznakom uređaja; trenutni token zadržite samo ako ste sigurni da novi certifikat pripada vašem vlastitom pristupniku."
     },
     "local_start_certificate": {
       "title": "Lokalni pristup se ne može sigurno povezati",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Pokreni Boost za prostorije",
-      "description": "Pokreće funkciju Boost sobnog regulatora za odabrane prostorije, s neobaveznim trajanjem i temperaturom. Boost, njegove prostorije i granice najprije se svježe čitaju; Boost se šalje jednom i čita natrag. Boost koji je već pokrenut ne mijenja se.",
+      "description": "Pokreće funkciju Boost sobnog regulatora za odabrane prostorije, s neobaveznim trajanjem i temperaturom. Boost, njegove prostorije i granice najprije se svježe čitaju; Boost se šalje jednom i čita natrag. Boost koji je već pokrenut ne mijenja se. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
       "fields": {
         "zones": {
           "name": "Prostorije",
