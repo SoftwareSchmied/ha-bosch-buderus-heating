@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Urlop {number} – Usunięcie"
       },
+      "name_part_holiday_heating": {
+        "name": "Urlop {number} – Centralne ogrzewanie"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Urlop {number} – Ciepła woda użytkowa"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Urlop {number} – Stała temperatura"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktywne źródło ciepła"
+      },
       "hybrid_control_strategy": {
         "name": "Strategia regulacji hybrydowej",
         "state": {

@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Semester {number} – Borttagning"
       },
+      "name_part_holiday_heating": {
+        "name": "Semester {number} – Värme"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Semester {number} – Varmvatten"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Semester {number} – Konstant temperatur"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktiv värmekälla"
+      },
       "hybrid_control_strategy": {
         "name": "Hybridregleringsstrategi",
         "state": {

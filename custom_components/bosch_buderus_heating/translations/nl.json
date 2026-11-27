@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Vakantie {number} – Verwijderen"
       },
+      "name_part_holiday_heating": {
+        "name": "Vakantie {number} – Verwarming"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Vakantie {number} – Warm water"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Vakantie {number} – Constante temperatuur"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Actieve warmtebron"
+      },
       "hybrid_control_strategy": {
         "name": "Hybride regelstrategie",
         "state": {

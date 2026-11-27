@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Dovolená {number} – Odstranění"
       },
+      "name_part_holiday_heating": {
+        "name": "Dovolená {number} – Topení"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Dovolená {number} – Teplá voda"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Dovolená {number} – Konstantní teplota"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktivní zdroj tepla"
+      },
       "hybrid_control_strategy": {
         "name": "Strategie hybridní regulace",
         "state": {

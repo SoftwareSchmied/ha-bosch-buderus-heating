@@ -17,6 +17,11 @@ WDDW2_HOLIDAY_PATH = "/system/holidayMode"
 ICOM_SLOT_PATTERN = re.compile(r"/system/holidayModes/hm([1-9][0-9]{0,2})")
 # The delete marker of a slot ("TRUE" deletes the holiday of the slot).
 ICOM_DELETE_PATTERN = re.compile(r"/system/holidayModes/hm([1-9][0-9]{0,2})/delete")
+# The fields of a slot shown as readings, each named with the number of its
+# slot.
+ICOM_SLOT_FIELD_PATTERN = re.compile(
+    r"/system/holidayModes/hm([1-9][0-9]{0,2})/(delete|hcMode|dhwMode|fixTemperature)"
+)
 ICOM_FIELDS = ("startStop", "assignedTo", "hcMode", "dhwMode", "fixTemperature")
 ICOM_EMPTY_PERIODS = frozenset(
     {"2009-01-01/2009-01-01", "2016-01-01/2016-01-01", "2017-01-01/2017-01-01"}
@@ -106,6 +111,14 @@ def icom_delete_slot(path: str) -> str | None:
     """The number of the slot whose delete marker a path is, else None."""
     match = ICOM_DELETE_PATTERN.fullmatch(path)
     return match.group(1) if match is not None else None
+
+
+def icom_slot_field(path: str) -> tuple[str, str] | None:
+    """The number of the slot and the field (``delete``, ``hcMode``,
+    ``dhwMode`` or ``fixTemperature``) of a reading of a holiday slot, else
+    None."""
+    match = ICOM_SLOT_FIELD_PATTERN.fullmatch(path)
+    return (match.group(1), match.group(2)) if match is not None else None
 
 
 @lru_cache(maxsize=4096)

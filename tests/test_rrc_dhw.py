@@ -1739,3 +1739,52 @@ async def test_the_hot_water_setpoint_is_named_apart_from_the_temperature(
         assert [ids for ids in shown.values() if len(ids) > 1] == []
     finally:
         await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("language", "before", "after"),
+    [
+        (
+            "en",
+            "sensor.room_controller_hot_water_1_hot_water_temperature_2",
+            "sensor.room_controller_hot_water_1_hot_water_setpoint",
+        ),
+        (
+            "fr",
+            "sensor.regulateur_d_ambiance_eau_chaude_1_temperature_de_l_eau_chaude_2",
+            "sensor.regulateur_d_ambiance_eau_chaude_1_consigne_d_eau_chaude",
+        ),
+        # German had other names for both: no number, the entity ID stays.
+        (
+            "de",
+            "sensor.raumregler_warmwasser_1_warmwassertemperatur",
+            "sensor.raumregler_warmwasser_1_warmwassertemperatur",
+        ),
+    ],
+)
+async def test_the_update_gives_the_hot_water_setpoint_reading_its_own_entity_id(
+    hass: HomeAssistant, language: str, before: str, after: str
+) -> None:
+    """Up to 0.9.3-beta.6 the reading of the hot water setpoint of a room
+    controller had the name of the measured hot water temperature, so Home
+    Assistant gave it that entity ID with "_2". A new installation gives it
+    the entity ID of its name; at the next start an installation from before
+    gets it once, before the entities are added (the registry entry stays)."""
+    hass.config.language = language
+    cloud, clock_ = RrcCloud(tree()), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    reading = _uid(HIGH, "")
+    fresh = _entity_id(hass, "sensor", reading)
+    await _teardown(hass, entry, stack)
+    registry = er.async_get(hass)
+    kept = registry.async_get(fresh).id
+    registry.async_update_entity(fresh, new_entity_id=before)
+    for _ in range(2):
+        stack = cloud_patches(cloud, clock_, RRC_GATEWAY)
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        assert _entity_id(hass, "sensor", reading) == after
+        assert registry.async_get(after).id == kept
+        await _teardown(hass, entry, stack)
+    if language != "de":
+        assert fresh == after

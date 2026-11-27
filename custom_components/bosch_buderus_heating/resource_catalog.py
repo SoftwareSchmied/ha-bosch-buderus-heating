@@ -12,7 +12,7 @@ from enum import StrEnum
 from functools import lru_cache
 from types import MappingProxyType
 
-from . import rrc, rrc_contracts
+from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
 from .i18n import localize
 from .legacy_bus_controls import (
@@ -21,7 +21,7 @@ from .legacy_bus_controls import (
     COMPRESSOR_PATH,
     SUMMARY_ALARM_PATH,
 )
-from .legacy_holidays import icom_delete_slot, is_legacy_holiday_path
+from .legacy_holidays import icom_delete_slot, icom_slot_field, is_legacy_holiday_path
 from .name_translations import name_part
 from .pointt import Resource
 from .poll_group import PollGroup as PollGroup
@@ -1996,10 +1996,12 @@ def resource_name(
             else _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, key)
         )
         return f"{mode}: {label}"
-    if subkey is None and (slot := icom_delete_slot(path)) is not None:
-        # One name per holiday slot, with its number: every slot's delete
-        # marker gets an entity ID of its own (before, all were "Delete").
-        return name_part(language, "name_part_holiday_delete", number=slot)
+    if subkey is None and (field := icom_slot_field(path)) is not None:
+        # One name per holiday slot, with its number: every slot's reading
+        # gets an entity ID of its own (before, each field had one name for
+        # all slots, such as "Delete" or "Hc Mode").
+        slot, leaf = field
+        return name_part(language, _HOLIDAY_SLOT_NAMES[leaf], number=slot)
     tail = path.rsplit("/", 1)[-1]
     app_path = _APP_PATH_ROOT.sub(r"/\1/*/", path)
     if (app_names := _APP_PATH_NAMES.get(app_path)) is not None:
@@ -2073,6 +2075,22 @@ _RENAMED_TARIFF_READINGS = frozenset(
     {*HOT_WATER_TARIFF_READINGS, *HOT_WATER_TARIFF_READINGS.values()}
 )
 
+# The readings of a holiday slot of the older format, named with the number
+# of the slot (the name part of each field).
+_HOLIDAY_SLOT_NAMES: Mapping[str, str] = MappingProxyType(
+    {
+        "delete": "name_part_holiday_delete",
+        "hcMode": "name_part_holiday_heating",
+        "dhwMode": "name_part_holiday_hot_water",
+        "fixTemperature": "name_part_holiday_constant_temperature",
+    }
+)
+
+# Which heat source of a hybrid system is active ("Active heat source").
+# Some languages named it like "Heat source active" (/heatSources/flameStatus)
+# next to it up to 0.9.3-beta.6; its name of then is a name part.
+ACTIVE_HEAT_SOURCE_PATH = "/heatSources/hybrid/activeHeatSource"
+
 
 # The outdoor temperature thresholds hold a value and are named like it
 # since 0.9.3-beta.7 ("Heating limit outdoor temperature"); up to
@@ -2122,12 +2140,42 @@ def kept_entity_id_name(path: str, language: str) -> str | None:
     return earlier_resource_name(path, language)
 
 
-def earlier_holiday_delete_name(path: str) -> str | None:
-    """The name the delete marker of a holiday slot had up to 0.9.3-beta.6
-    (the same for every slot and language), else None."""
-    if icom_delete_slot(path) is None:
-        return None
-    return _humanize(path.rsplit("/", 1)[-1])
+@dataclass(frozen=True, slots=True)
+class EarlierName:
+    """The name a reading had up to 0.9.3-beta.6, where another reading had
+    the same name. ``numbered_only``: only the reading Home Assistant gave
+    the entity ID with its number ("_2" ...) takes the one of its new name;
+    one without the number keeps it."""
+
+    name: str
+    numbered_only: bool
+
+
+def earlier_reading_name(
+    path: str, language: str, *, rrc_plant: bool = False
+) -> EarlierName | None:
+    """The name of before of a reading that had the name of another reading
+    up to 0.9.3-beta.6 and has one of its own now, else None.
+
+    The hot water readings of the variable tariff had the names of their
+    heating readings; the readings of the holiday slots of the older format
+    had one name for all slots ("Delete", "Hc Mode" ...); the hot water
+    setpoint of a room controller had the name of the measured hot water
+    temperature; the active heat source of a hybrid system had, in a few
+    languages, the name of "Heat source active"."""
+    if path in HOT_WATER_TARIFF_READINGS:
+        earlier = earlier_resource_name(path, language)
+        return None if earlier is None else EarlierName(earlier, numbered_only=True)
+    if (field := icom_slot_field(path)) is not None:
+        return EarlierName(_humanize(field[1]), numbered_only=False)
+    if path == ACTIVE_HEAT_SOURCE_PATH:
+        earlier = name_part(language, "name_part_active_heat_source_until_beta6")
+        return EarlierName(earlier, numbered_only=True)
+    if rrc_plant:
+        for pattern, names in rrc_contract_dhw.EARLIER_NAMES.items():
+            if re.fullmatch(pattern, path):
+                return EarlierName(localize(language, *names), numbered_only=True)
+    return None
 
 
 def _name(

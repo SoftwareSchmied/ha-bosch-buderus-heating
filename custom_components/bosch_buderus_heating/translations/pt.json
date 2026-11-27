@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Férias {number} – Eliminação"
       },
+      "name_part_holiday_heating": {
+        "name": "Férias {number} – Aquecimento"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Férias {number} – Água quente"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Férias {number} – Temperatura constante"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Fonte de calor ativa"
+      },
       "hybrid_control_strategy": {
         "name": "Estratégia de regulação híbrida",
         "state": {
