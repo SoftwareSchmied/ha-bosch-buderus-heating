@@ -500,6 +500,62 @@ async def test_a_failed_check_of_the_earlier_list_leaves_the_records(status):
     assert seen == ["v2", "v1", "v2"]
 
 
+@pytest.mark.parametrize(
+    "failed",
+    [
+        lambda _: web.Response(status=503),
+        lambda _: web.Response(status=429, headers={"Retry-After": "60"}),
+    ],
+    ids=["server_error", "rate_limited"],
+)
+async def test_a_failed_check_of_the_earlier_list_is_asked_again_an_hour_later(
+    failed,
+):
+    """A check that got no answer is no answer: the earlier list is asked
+    again at a listing an hour later, not before."""
+    now = [1000.0]
+
+    def listed(_request):
+        return web.json_response(["serial-A"])
+
+    answers = iter([failed])
+    seen, routes = server(
+        lambda _: web.json_response([]),
+        v1=lambda request: next(answers, listed)(request),
+    )
+    async for client in listing(routes, clock=lambda: now[0]):
+        assert await client.get_devices(("serial-A",)) == ()
+        now[0] += 3599
+        assert await client.get_devices(("serial-A",)) == ()
+        assert client.device_list_source == "v2"
+        now[0] += 1
+        assert await client.get_devices(("serial-A",)) == ("serial-A",)
+        assert client.region == "eu" and client.device_list_source == "v1_fallback"
+        assert await client.get_devices(("serial-A",)) == ("serial-A",)
+    assert seen == ["v2", "v1", "v2", "v2", "v1", "v1"]
+
+
+@pytest.mark.parametrize(
+    "answer",
+    [
+        lambda _: web.json_response(["serial-Y"]),
+        lambda _: web.Response(body=b"not json"),
+    ],
+    ids=["other_devices", "unreadable"],
+)
+async def test_an_answer_of_the_earlier_list_ends_the_check(answer):
+    """An answer, also one that names no selected device or cannot be read,
+    is the check of the session."""
+    now = [1000.0]
+    seen, routes = server(lambda _: web.json_response([]), v1=answer)
+    async for client in listing(routes, clock=lambda: now[0]):
+        assert await client.get_devices(("serial-A",)) == ()
+        now[0] += 7200
+        assert await client.get_devices(("serial-A",)) == ()
+        assert client.device_list_source == "v2"
+    assert seen == ["v2", "v1", "v2"]
+
+
 async def test_a_record_list_with_a_selected_device_needs_no_check():
     seen, routes = server(
         lambda _: web.json_response([record("serial-A", "us-east-1")])
