@@ -1567,6 +1567,110 @@ async def test_server_errors_of_the_second_reading_count_in_cycles_in_a_row() ->
     assert state.rebuild.server_errors == 2
 
 
+class EntryCountAnswers(Source):
+    """Answers the number of entries in turn: the import asks first in each
+    cycle, the second reading by entry asks second. ``invalid`` holds the
+    calls (1-based) that answer null instead."""
+
+    def __init__(self, *args, invalid: object = (), **kwargs) -> None:
+        super().__init__(*args, **kwargs)
+        self.invalid = invalid
+        self.entry_calls = 0
+
+    async def entries(self) -> int | None:
+        self.entry_calls += 1
+        value = await super().entries()
+        invalid = self.invalid
+        if callable(invalid):
+            return None if invalid(self.entry_calls) else value
+        return None if self.entry_calls in invalid else value  # type: ignore[operator]
+
+
+def entry_import(days: int) -> tuple[HistoryState, list[dict[str, object]]]:
+    """An import by entry that has every day up to yesterday and still has
+    to read the whole history a second time."""
+    items = history(days)
+    state = HistoryState(mode="entry", firmware=OLD_FIRMWARE, statistics_checked=True)
+    merge(state, parse_records(items, "electricity")[0], TODAY)
+    state.position = state.entries = days
+    return roundtrip(state), items
+
+
+async def test_one_unusable_entry_count_holds_the_second_reading_back_once() -> None:
+    """U-32: the number of entries answers null once, in the second reading's
+    own call. That cycle gives its reason and rewrites nothing; the next
+    one, after a restart, reads the history again and rewrites the sums."""
+    state, items = entry_import(60)
+    assert not state.reloaded
+    source = EntryCountAnswers(items, page=50, invalid={2})
+    replace, sink = Replace(), Sink()
+    reasons = []
+    for _ in range(12):
+        result = await cycle(state, source, sink, replace=replace)
+        reasons.append(result.reason)
+        stored = json.loads(json.dumps(state.to_dict()))
+        state = HistoryState.from_dict(stored)
+        if state.reloaded:
+            break
+    assert state.reloaded and state.rebuild is None, reasons
+    assert reasons[0] == "reload_entries_invalid"
+    assert reasons[-1] is None and len(reasons) == 2
+    assert len(replace.calls) == 1 and state.rebuilds == 1
+    # The running import kept its form and place meanwhile.
+    assert state.mode == "entry" and not state.switched and state.server_errors == 0
+
+
+async def test_a_stored_reason_of_the_second_reading_never_holds_it_back() -> None:
+    """A reason the second reading stored before a restart (an unusable
+    number of entries in its last cycle) is that cycle's only: the first
+    cycle after the restart reads on and rewrites the sums."""
+    state, items = entry_import(30)
+    shadow = rrc_energy.start_rebuild(state, "history")
+    shadow.reason = "history_entries_invalid"
+    stored = json.loads(json.dumps(state.to_dict()))
+    assert stored["rebuild"]["reason"] == "history_entries_invalid"
+    state = HistoryState.from_dict(stored)
+    assert state.rebuild is not None
+    assert state.rebuild.reason == "history_entries_invalid"
+    replace = Replace()
+    result = await cycle(state, Source(items, page=50), Sink(), replace=replace)
+    assert result.reason is None
+    assert state.reloaded and state.rebuild is None and len(replace.calls) == 1
+
+
+async def test_an_unusable_entry_count_keeps_the_second_reading_waiting() -> None:
+    """While the second reading's number of entries stays unusable, every
+    cycle names it and nothing is rewritten; the running import goes on.
+    The first usable answer finishes the second reading."""
+    state, items = entry_import(30)
+    source = EntryCountAnswers(items, page=50, invalid=lambda call: call % 2 == 0)
+    replace, sink = Replace(), Sink()
+    for _ in range(5):
+        result = await cycle(state, source, sink, replace=replace)
+        assert result.reason == "reload_entries_invalid"
+        assert result.defer is None
+        state = roundtrip(state)
+    assert replace.calls == [] and not state.reloaded
+    assert state.rebuild is not None and state.rebuild.imported_days == 0
+    assert state.mode == "entry" and not state.switched and not state.unsupported
+    source.invalid = ()
+    result = await cycle(state, source, sink, replace=replace)
+    assert result.reason is None
+    assert state.reloaded and len(replace.calls) == 1
+
+
+async def test_an_unusable_entry_count_of_the_import_keeps_its_own_reason() -> None:
+    """When the import's own number of entries is unusable too, the cycle
+    names the import's reason, not the second reading's."""
+    state, items = entry_import(30)
+    source = EntryCountAnswers(items, page=50, invalid=lambda call: True)
+    replace = Replace()
+    result = await cycle(state, source, Sink(), replace=replace)
+    assert result.reason == "history_entries_invalid"
+    assert source.entry_calls == 2
+    assert replace.calls == [] and not state.reloaded
+
+
 async def test_the_second_reading_keeps_its_rows_only_until_they_are_written() -> None:
     """P14.2: while the second reading runs the store holds one value per
     day and statistic it has read; once written they are gone, and the
