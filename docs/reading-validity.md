@@ -280,7 +280,9 @@ outliers in the statistics stay as they are.
   range:
   - a temperature outside -100 to 200 °C (a Fahrenheit value is converted
     first). Flue gas, chimney and burner temperatures are exempt; they can be
-    higher;
+    higher. A solar collector temperature (`collector` in the path) keeps
+    only the lower bound, as a collector at standstill can be far above
+    200 °C;
   - a percentage below 0;
   - a pressure outside 0 to 20 bar (mbar, hPa, kPa and Pa are converted).
   Other gateways keep these values.
