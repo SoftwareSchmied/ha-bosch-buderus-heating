@@ -556,6 +556,8 @@
     "Target temperature": "Ciljna temperatura",
     "Tariff ID": "ID tarife",
     "Tariff optimization": "Optimizacija tarife",
+    "Tariff optimization heating": "Optimizacija tarife za grijanje",
+    "Tariff optimization hot water": "Optimizacija tarife za toplu vodu",
     "Temperature at the valve": "Temperatura na ventilu",
     "Temperature offset": "Pomak temperature",
     "Temperature reduction during fault": "Smanjenje temperature tijekom smetnje",

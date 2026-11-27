@@ -556,6 +556,8 @@
     "Target temperature": "Ønsket temperatur",
     "Tariff ID": "Tariff-ID",
     "Tariff optimization": "Tariffoptimalisering",
+    "Tariff optimization heating": "Tariffoptimalisering av oppvarming",
+    "Tariff optimization hot water": "Tariffoptimalisering av varmtvann",
     "Temperature at the valve": "Temperatur ved ventilen",
     "Temperature offset": "Temperaturjustering",
     "Temperature reduction during fault": "Temperaturreduksjon ved feil",

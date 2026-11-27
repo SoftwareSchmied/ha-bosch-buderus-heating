@@ -3236,10 +3236,10 @@
         "name": "Feuchte-Synchronisation Kühlung"
       },
       "vtn_ch_optimization": {
-        "name": "Variabler Tarif: Heizungsoptimierung"
+        "name": "Tarifoptimierung Heizen"
       },
       "vtn_dhw_optimization": {
-        "name": "Variabler Tarif: Warmwasseroptimierung"
+        "name": "Tarifoptimierung Warmwasser"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Variabler Tarif: Warmwasser bei hohem Preis"

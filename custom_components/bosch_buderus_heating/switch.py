@@ -290,13 +290,11 @@ class BoschBuderusSwitch(
         super().__init__(coordinator)
         self.entity_description = description
         contract = rrc_contracts.owns(description.write_policy)
+        language = coordinator.hass.config.language
         display_name = (
-            contract
-            and rrc_contracts.name(
-                description.resource_path, coordinator.hass.config.language
-            )
-        ) or resource_name(
-            description.resource_path, language=coordinator.hass.config.language
+            variable_tariff_controls.switch_label(description.write_policy, language)
+            or (contract and rrc_contracts.name(description.resource_path, language))
+            or resource_name(description.resource_path, language=language)
         )
         self._attr_name, self._kept_object_id = control_names(
             coordinator, description.resource_path, display_name, contract=contract

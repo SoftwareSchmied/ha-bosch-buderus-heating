@@ -3236,10 +3236,10 @@
         "name": "Jäähdytyksen kosteussynkronointi"
       },
       "vtn_ch_optimization": {
-        "name": "Muuttuva tariffi: lämmityksen optimointi"
+        "name": "Tariffin optimointi, lämmitys"
       },
       "vtn_dhw_optimization": {
-        "name": "Muuttuva tariffi: lämpimän käyttöveden optimointi"
+        "name": "Tariffin optimointi, lämmin käyttövesi"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Muuttuva tariffi: lämmin käyttövesi korkealla hinnalla"
