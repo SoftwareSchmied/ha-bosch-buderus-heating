@@ -2,10 +2,11 @@
 operating mode and the setpoints of its heating circuits (P11.1).
 
 While the gateway reports ``/application/tbso/enable`` as on, the climate of
-a heating circuit offers no change (also not its cooling side or the off with
-0), and every mode or setpoint write of a heating circuit (climate, number,
-select, clear button, dialog) reads the state again with its guards in the
-same request and sends nothing while it is on. Temperature levels and hot
+a heating circuit offers no change on its heating side (also not the off with
+0; its cooling side stays free), and every mode or setpoint write of a
+heating circuit (climate, number, select, clear button, dialog) reads the
+state again with its guards in the same request and sends nothing while it
+is on. Temperature levels and hot
 water stay free; a missing path, another gateway family or an unknown value
 locks nothing. Every value is synthetic; the writes run through the real
 coordinator and write service (``tests/helpers/write_contract``).
@@ -180,7 +181,10 @@ async def test_the_lock_also_covers_the_icom_off_with_zero(hass):
     assert gateway.sent == []
 
 
-async def test_the_lock_also_covers_the_cooling_side(hass):
+async def test_the_cooling_side_stays_free_while_tbso_is_on(hass):
+    """The tariff optimisation locks only the writes it locks for the
+    single controls (``tariff_locks_write``); the cooling side of a circuit
+    is not among them."""
     from tests.test_heating_climate_cooling import (
         climate,
     )
@@ -188,7 +192,8 @@ async def test_the_lock_also_covers_the_cooling_side(hass):
         readings as cooling_readings,
     )
 
-    # An iCom circuit that cools is shown only (P10.1); it stays so.
+    # An iCom circuit that cools is shown only (P10.1); it stays so, for
+    # its season and not for the tariff.
     items = [*cooling_readings(cooling="manual"), tbso("on")]
     gateway, _, entity = climate(hass, *items, device_type="icom")
     assert entity.extra_state_attributes["write_lock"] == "season"
@@ -196,21 +201,48 @@ async def test_the_lock_also_covers_the_cooling_side(hass):
     with pytest.raises(ServiceValidationError):
         await entity.async_set_temperature(temperature=22.5)
     assert gateway.sent == []
-    # The reason goes through the one place every side asks: a cooling side
-    # that offers changes (a K30/K40 circuit) is locked by it the same way.
+    # A cooling side that offers changes (a K30/K40 circuit) keeps them while
+    # the optimisation is on: none of its writes is a locked one.
+    for path in (
+        COOLING_MODE,
+        COOLING_SETPOINT,
+        ROOT + "/cooling/temperatureLevels/on",
+    ):
+        assert not tariff_locks_write(path)
     items = [*cooling_readings(cooling="manual"), tbso("on")]
     gateway, _, entity = climate(hass, *items)
-    assert "write_lock" not in entity.extra_state_attributes
-    assert entity.supported_features & FEATURE.TARGET_TEMPERATURE
     with patch.object(
         HeatingCircuitClimate, "_tariff_optimisation_on", return_value=True
     ):
+        assert "write_lock" not in entity.extra_state_attributes
+        assert entity.supported_features & FEATURE.TARGET_TEMPERATURE
+        assert HVACMode.OFF in entity.hvac_modes
+        await entity.async_set_temperature(temperature=22.5)
+    assert [(item.path, item.value) for item in gateway.sent] == [
+        (COOLING_SETPOINT, 22.5)
+    ]
+
+
+@pytest.mark.parametrize("locked", [MODE, MANUAL, TEMPORARY])
+async def test_the_climate_lock_follows_the_locked_writes(hass, locked):
+    """The climate asks the same rule as the single controls; a heating
+    write the rule does not lock is not locked by the climate either."""
+    from custom_components.bosch_buderus_heating import heating_climate
+
+    _gateway, _, entity = plant(hass, *readings(tariff="on"))
+    assert entity.extra_state_attributes["write_lock"] == "tbso"
+    with patch.object(heating_climate, "tariff_locks_write", return_value=False):
+        assert "write_lock" not in entity.extra_state_attributes
+        assert entity.supported_features & FEATURE.TARGET_TEMPERATURE
+    with patch.object(
+        heating_climate,
+        "tariff_locks_write",
+        side_effect=lambda path: path == locked,
+    ):
+        # One locked write of the side is enough to lock the side.
         assert entity.extra_state_attributes["write_lock"] == "tbso"
-        assert entity.supported_features == FEATURE(0)
-        assert entity.hvac_modes == [HVACMode.COOL]
-        await _refused(lambda: entity.async_set_temperature(temperature=22.5))
-        await _refused(lambda: entity.async_set_hvac_mode(HVACMode.OFF))
-    assert gateway.sent == []
+    _gateway, _, entity = plant(hass, *readings(tariff="off"))
+    assert "write_lock" not in entity.extra_state_attributes
 
 
 # --- TBSO switched on after the last poll: the live value counts -------------
