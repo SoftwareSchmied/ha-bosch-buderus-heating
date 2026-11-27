@@ -10,6 +10,8 @@ from time import time
 from .exceptions import PointTError, ProtocolError
 
 type JsonScalar = str | int | float | bool | None
+# P03.2: item statuses of a cloud that got no answer in time from the gateway.
+NO_ANSWER_IN_TIME_STATUSES = frozenset({408, 499})
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
 
 
@@ -183,7 +185,7 @@ class BatchItemResult:
             return None
         if isinstance(self.error, ProtocolError):
             return "malformed"
-        if self.status in (408, 499):
+        if self.status in NO_ANSWER_IN_TIME_STATUSES:
             # P03.2: the cloud got no answer in time for this item.
             return f"item_{self.status}"
         if self.status is None or not 500 <= self.status <= 599:
