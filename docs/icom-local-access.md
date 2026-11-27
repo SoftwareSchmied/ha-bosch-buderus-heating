@@ -79,7 +79,9 @@ system or the heating circuit directory); an answer that decrypts to readable
 text that is no JSON object counts as well. A device that refuses every request
 (401, 403, 404) is never set up. If those paths answer with a server error or an
 empty answer instead, the gateway may only be busy: the setup asks you to try
-again later, and nothing is saved. The way used is shown in the diagnostics
+again later, and nothing is saved. The same holds when the gateway's own ID
+path answers with a server error or an empty answer; an ID path that answers
+with readable text that is no JSON object counts as a gateway without an ID. The way used is shown in the diagnostics
 (`identity_method`: `uuid`, `values` or `unverified`), together with what
 the gateway reported as its ID (only its kind, length and whether it holds
 digits only, hex digits or other characters, never a character of the ID) and
@@ -144,7 +146,8 @@ therefore:
   answer that decrypts to readable text is not counted as such, even when it
   is no JSON object;
 - judges a gateway set up by its own ID that later reports no ID, an ID that
-  says nothing (empty or a placeholder such as -1) or another ID, and one
+  says nothing (empty, a placeholder such as -1, or readable text that is no
+  JSON object) or another ID, and one
   recognised by a stored version value that later reports none or another one
   (for example after a firmware update), by its values, as at setup: only a
   clear contradiction pauses the access (its values are withdrawn and it
@@ -158,7 +161,9 @@ therefore:
   paths refuses the request (401, 403, 404), for example because another
   device got the gateway's address, the values are withdrawn and the access
   pauses as if the gateway did not answer, which also starts the search for it
-  (see [Finding the gateway](#finding-the-gateway)). If a path answers with a
+  (see [Finding the gateway](#finding-the-gateway)). What that device refused
+  does not count for the gateway: once the gateway answers at its address
+  again, its paths and circuits are read at once. If a path answers with a
   server error or an empty answer instead, the gateway may only be busy: the
   access pauses with the reason `identity_unavailable`, keeps its values
   through a first pause and looks for no other address. The diagnostics note
@@ -215,7 +220,8 @@ before, sent once, done only when a later reading shows the new value. Like its
 readings, its changes go only through the local access; there is no cloud to
 take over. **Operate appliance** in the options of the integration offers the
 same controls; while the local access cannot take a change (starting, paused,
-new passwords needed) it says so. Holiday periods, time programs and the
+new passwords needed) it says so, also when this begins while the dialog is
+open; nothing is sent then. Holiday periods, time programs and the
 gateway's own settings are not written; the dialogs for holiday periods and
 schedules say that they need the cloud access. Such a system has no choice of **Use
 local values for existing entities**: its readings and changes always take
@@ -341,7 +347,7 @@ fault the cloud still reports as current.
 | The gateway did not answer | No connection within the time limit; check the address and port 80. |
 | The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
 | No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
-| The gateway is busy | It answered with an overload message, or every path of the check failed with a server error or an empty answer; try again later. |
+| The gateway is busy | It answered with an overload message, or its own ID path or every path of the check failed with a server error or an empty answer; try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
 | Another gateway ID than the one entered | Setup without a cloud account: the gateway at this address reports a usable ID of its own that is not the entered one. Check the gateway ID and the address. |
