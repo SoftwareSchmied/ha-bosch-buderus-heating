@@ -1008,8 +1008,10 @@ therefore use a 1 °C step (the hot-water temperature of a room controller
 that reports no step uses 0.5 °C, see [room controllers](room-controllers.md)).
 Because the gateway rounds these Celsius setpoints,
 a value off this grid (for example 52.5 °C for hot water or 20.3 °C for a
-heating circuit) is rejected before anything is sent. A thermostat command in
-°F is set to the nearest grid value. Other controls keep accepting every value
+heating circuit) is rejected before anything is sent; this holds for every
+spelling of degrees Celsius the gateway may report (`C`, `°C`, `Celsius`
+…). A thermostat or water heater command in °F is set to the nearest grid
+value. Other controls keep accepting every value
 within the gateway's limits.
 
 The maximum-supply-temperature control adopts the minimum and maximum reported
