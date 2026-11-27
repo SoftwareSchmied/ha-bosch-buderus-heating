@@ -11,7 +11,9 @@ from custom_components.bosch_buderus_heating.icom_client import (
     PATH_PROBLEMS,
     IcomClient,
     IcomError,
+    IcomFailure,
     IcomProblem,
+    failure_kind,
 )
 from custom_components.bosch_buderus_heating.icom_crypto import derive_key
 from tests.helpers.icom_gateway import SimulatedIcomGateway
@@ -228,6 +230,58 @@ def test_errors_carry_only_a_fixed_category():
     assert (
         str(error) == "request_timeout" and repr(error.args) == "('request_timeout',)"
     )
+
+
+@pytest.mark.parametrize(
+    ("status", "kind"),
+    [
+        (400, IcomFailure.ADDRESS),
+        (401, IcomFailure.PATH_MISSING),
+        (403, IcomFailure.PATH_MISSING),
+        (404, IcomFailure.PATH_MISSING),
+        (405, IcomFailure.PATH_MISSING),
+        (406, IcomFailure.PATH_MISSING),
+        (407, IcomFailure.ADDRESS),
+        (408, IcomFailure.BUSY),
+        (409, IcomFailure.ADDRESS),
+        (410, IcomFailure.ADDRESS),
+        (429, IcomFailure.BUSY),
+        (499, IcomFailure.ADDRESS),
+        (500, IcomFailure.BUSY),
+        (501, IcomFailure.BUSY),
+        (503, IcomFailure.BUSY),
+        (599, IcomFailure.BUSY),
+        (301, IcomFailure.UNREACHABLE),
+    ],
+)
+async def test_each_status_of_a_read_has_one_kind_of_failure(
+    gateway, session, status, kind
+):
+    # One rule for the setup and the running access.
+    gateway.status = status
+    with pytest.raises(IcomError) as raised:
+        await client_for(gateway, session).get("/system")
+    assert failure_kind(raised.value) is kind
+
+
+@pytest.mark.parametrize(
+    ("problem", "kind"),
+    [
+        (IcomProblem.EMPTY, IcomFailure.BUSY),
+        (IcomProblem.UNDECRYPTABLE, IcomFailure.PASSWORDS),
+        (IcomProblem.UNUSABLE, IcomFailure.UNUSABLE),
+        (IcomProblem.CONNECT, IcomFailure.UNREACHABLE),
+        (IcomProblem.TIMEOUT, IcomFailure.UNREACHABLE),
+        (IcomProblem.INVALID_RESPONSE, IcomFailure.UNREACHABLE),
+    ],
+)
+def test_each_failure_without_a_status_has_one_kind(problem, kind):
+    assert failure_kind(IcomError(problem)) is kind
+    assert failure_kind(IcomError(problem, 200)) is kind
+
+
+def test_a_refusal_without_a_known_status_names_the_address():
+    assert failure_kind(IcomError(IcomProblem.HTTP_ERROR)) is IcomFailure.ADDRESS
 
 
 def test_the_request_timeout_is_ten_seconds():
