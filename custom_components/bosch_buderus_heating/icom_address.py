@@ -4,9 +4,12 @@ The gateway's announcement name is not known, so every web device that
 announces itself (``_http._tcp`` over mDNS) is a candidate, but only when it
 is needed: in the setup when no address is entered, and while a running
 access is paused because its gateway does not answer. Each candidate gets
-at most one request without any data (``GET /gateway/uuid``); it counts only
-when its answer decrypts with the access's passwords, which never leave Home
-Assistant. A candidate whose own ID contradicts the stored one is not taken.
+one request without any data (``GET /gateway/uuid``); only a device that
+answers that this path is missing or refused gets up to three more, for the
+paths every iCom gateway answers (a gateway without its own ID path). A
+candidate counts only when an answer decrypts with the access's passwords,
+which never leave Home Assistant. A candidate whose own ID contradicts the
+stored one is not taken.
 
 A running access never changes its address by itself: a found address is
 offered as a repair, and saved only after the owner confirms it and the
@@ -39,7 +42,8 @@ from .icom_access import (
     comparable_id,
     gateway_ids_match,
 )
-from .icom_client import IcomClient, IcomError
+from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomClient, IcomError
+from .icom_identity import PROOF_PATHS
 from .icom_plan import UUID_PATH
 
 if TYPE_CHECKING:
@@ -188,13 +192,30 @@ async def browse_http(
 async def _prove(
     session: aiohttp.ClientSession, candidate: Candidate, key: bytes
 ) -> tuple[bool, object]:
-    """One request without data; whether the answer decrypts, and the ID."""
+    """Requests without data; whether an answer decrypts, and the own ID.
+
+    First the gateway's own ID. A device without that path (it is missing or
+    refused) is asked for the paths every iCom gateway answers, like the
+    setup does for such a gateway; the first answer that decrypts ends the
+    look, without an ID to compare.
+    """
     client = IcomClient(session, candidate.host, key, port=candidate.port)
     try:
         reply = await client.get(UUID_PATH)
-    except IcomError:
-        return False, None
-    return True, reply.document.get("value")
+    except IcomError as error:
+        if error.problem not in PATH_PROBLEMS:
+            return False, None
+    else:
+        return True, reply.document.get("value")
+    for path in PROOF_PATHS:
+        try:
+            await client.get(path)
+        except IcomError as error:
+            if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                continue
+            return False, None
+        return True, None
+    return False, None
 
 
 async def search(
