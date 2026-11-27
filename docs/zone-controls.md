@@ -225,9 +225,12 @@ limits follow the existing integration behavior.
 Regular polling can add a control when valid metadata arrives later.
 Invalid or stale responses disable its operation. A successful update
 restores the same entity. New controls have their own `:control` identity
-and names such as “Heating: Set manual temperature”. Existing reading
-identities, names and default activation remain unchanged. User-defined
-names and disabled states are not migrated or overwritten.
+and the name of the value they show and change, such as “Heating: Manual
+setpoint”; the reading of the same value says “(state)”. Since 0.9.3-beta.7
+these names no longer start with “Set”; the entity IDs stay the ones of the
+earlier names, also on a new installation. Existing reading identities and
+default activation remain unchanged. User-defined names and disabled states
+are not migrated or overwritten.
 
 Diagnostics schema 18 uses the existing control section to show eligibility,
 known options, bounds, UI step and rejection reasons. Since 0.9.2 the
@@ -368,8 +371,11 @@ Fehlerbehandlung.
 Fehlende Schreibmetadaten können während des regulären Pollings ein
 Bedienelement nachträglich verfügbar machen. Nach fehlerhaften oder
 veralteten Antworten bleibt es gesperrt, bis gültige Daten eintreffen.
-Die neuen Namen enthalten „einstellen“. Anzeigen, bestehende Kennungen,
-eigene Namen und Deaktivierungen bleiben erhalten.
+Die Bedienelemente heißen wie der Wert, den sie anzeigen und ändern; der
+Lesewert desselben Werts trägt „(Status)“. Seit 0.9.3-beta.7 enthalten die
+Namen kein „einstellen“ mehr; die Entitäts-IDs bleiben die der früheren
+Namen, auch bei einer Neuinstallation. Anzeigen, bestehende Kennungen, eigene
+Namen und Deaktivierungen bleiben erhalten.
 
 Die bestehende Steuerungsdiagnose in Schema 18 zeigt Eignung, Optionen,
 Grenzen, Anzeigeschritt und Ablehnungsgrund ohne Messwerte, unbekannte
