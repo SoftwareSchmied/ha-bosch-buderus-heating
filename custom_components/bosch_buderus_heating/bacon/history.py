@@ -80,6 +80,8 @@ MAX_MONTHS: Final = 120
 # Largest plausible electricity use (rejects garbage, not a device limit).
 MAX_KWH_PER_DAY: Final = 1000.0
 STORE_VERSION: Final = 1
+# The import states of each entry in memory, shared by its devices.
+_STORES_KEY: Final = f"{DOMAIN}_bacon_history_stores"
 STATE_VERSION: Final = 1
 # The service refuses the import: it stops for the session.
 STOPPING: Final = frozenset(
@@ -207,7 +209,14 @@ def store_key(entry_id: str) -> str:
 
 
 async def async_remove_history_store(hass: HomeAssistant, entry_id: str) -> None:
-    """Delete the import state of a removed entry."""
+    """Delete the import state of a removed entry, also from memory.
+
+    A save that is running finishes first; later saves of the removed entry
+    write nothing, so the file is not created again.
+    """
+    stores: dict[str, _EntryStore] = hass.data.get(_STORES_KEY, {})
+    if (cached := stores.pop(entry_id, None)) is not None:
+        await cached.close()
     await Store[dict[str, Any]](
         hass, STORE_VERSION, store_key(entry_id), private=True
     ).async_remove()
@@ -802,6 +811,12 @@ class _EntryStore:
         )
         self._data: dict[str, Any] | None = None
         self._lock = asyncio.Lock()
+        self._closed = False
+
+    async def close(self) -> None:
+        """No more saves: the entry is removed (after a running save)."""
+        async with self._lock:
+            self._closed = True
 
     async def load(self, digest: str) -> object:
         async with self._lock:
@@ -822,6 +837,8 @@ class _EntryStore:
 
     async def save(self, digest: str, state: dict[str, object]) -> None:
         async with self._lock:
+            if self._closed:
+                return
             if self._data is None:
                 self._data = {}
             self._data[digest] = state
@@ -829,9 +846,7 @@ class _EntryStore:
 
 
 def _entry_store(hass: HomeAssistant, entry_id: str) -> _EntryStore:
-    stores: dict[str, _EntryStore] = hass.data.setdefault(
-        f"{DOMAIN}_bacon_history_stores", {}
-    )
+    stores: dict[str, _EntryStore] = hass.data.setdefault(_STORES_KEY, {})
     if entry_id not in stores:
         stores[entry_id] = _EntryStore(hass, entry_id)
     return stores[entry_id]
