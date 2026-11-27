@@ -15,6 +15,7 @@ from dataclasses import replace
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
 from custom_components.bosch_buderus_heating.control import (
     async_set_control,
     cloud_down_error,
@@ -43,6 +44,13 @@ from tests.test_icom_source import fast, gateway, source, state, until
 
 __all__ = ("fast", "gateway", "quick_read_back", "ready")
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
+
+
+@pytest.fixture(autouse=True)
+def outage_without_grace(monkeypatch):
+    """One failed cycle stands for a longer outage here: the wait before the
+    controls are read locally is tested in test_icom_control_reads."""
+    monkeypatch.setattr(coordinator_module, "LOCAL_CONTROLS_OUTAGE_SECONDS", 0)
 
 
 def cloud_requests(cloud) -> int:
