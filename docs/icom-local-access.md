@@ -164,7 +164,11 @@ asked of the cloud. The gateway is recognised by its answers alone: they must
 decrypt with both passwords. If the gateway reports a usable ID of its own, it
 must be the entered one, otherwise nothing is saved; if it reports none, the
 entered ID is kept (`identity_method: entered` in the diagnostics). A gateway
-that is set up already is not added a second time.
+that is set up already is not added a second time. To change the address or a
+password later, for example after the private password was set again in the
+app, open the access under **Connections** and choose **Change iCom access
+data**: the new data are checked by the same rule, and only the address and the
+passwords are replaced; the system, its gateway ID and its entities stay.
 
 The system then gets the same devices and entities as with a cloud access,
 with the same names and IDs, so a cloud access added later continues them. The
@@ -300,7 +304,7 @@ An empty local list alone never ends a fault the cloud still reports.
 | The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
 | No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
 | The gateway is busy | It answered with an overload message; try again later. |
-| Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). |
+| Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
 | Another gateway ID than the one entered | Setup without a cloud account: the gateway at this address reports a usable ID of its own that is not the entered one. Check the gateway ID and the address. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
