@@ -165,9 +165,22 @@ def test_component_list_reaches_the_holiday_rules_from_the_snapshots() -> None:
 
 
 @pytest.mark.parametrize(
-    ("unit", "accepted"), [("C", True), ("°C", True), ("F", False), (None, False)]
+    ("unit", "accepted"),
+    [
+        ("C", True),
+        ("°C", True),
+        ("degC", True),
+        ("ºC", True),
+        ("Celsius", True),
+        ("F", False),
+        ("Fahrenheit", False),
+        ("K", False),
+        (None, False),
+    ],
 )
-def test_fix_temperature_accepts_degrees_celsius_with_the_sign(unit, accepted) -> None:
+def test_fix_temperature_accepts_every_spelling_of_degrees_celsius(
+    unit, accepted
+) -> None:
     resource = Resource(
         path=f"{SLOT}/fixTemperature",
         value=17.5,

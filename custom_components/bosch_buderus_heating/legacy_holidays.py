@@ -10,6 +10,7 @@ from datetime import date
 from functools import lru_cache
 
 from .pointt import Resource
+from .unit_contracts import canonical_unit
 
 ICOM_HOLIDAY_ROOT = "/system/holidayModes"
 WDDW2_HOLIDAY_PATH = "/system/holidayMode"
@@ -24,8 +25,6 @@ ICOM_ACTIVE_PATTERN = re.compile(
 # P17b (P17.2 k): the holiday period of a heating circuit on a CAN bus.
 CAN_PERIOD_PATTERN = re.compile(r"/heatingCircuits/hc[1-9][0-9]*/holidayMode/startStop")
 _CIRCUIT = re.compile(r"(?:hc|dhw)[1-9][0-9]*")
-# Units an iCom ``fixTemperature`` reports for degrees Celsius.
-_CELSIUS_UNITS = frozenset({"C", "°C"})
 
 # I2: the component list of the system. Only the component type (``Id``) and
 # the token (``Tok``) are read, never a serial number, name or version.
@@ -235,12 +234,13 @@ def icom_modes(resource: Resource | None) -> tuple[str, ...]:
 def icom_temperature(resource: Resource | None) -> float | None:
     """ICOM fixTemperature is already expressed in degrees Celsius.
 
-    ``°C`` is accepted like ``C``; a missing or other unit is not.
+    Every spelling of degrees Celsius (``C``, ``°C``, ``Celsius`` …) is
+    accepted alike; a missing or other unit is not.
     """
     if (
         resource is None
         or resource.metadata.resource_type != "floatValue"
-        or resource.metadata.unit not in _CELSIUS_UNITS
+        or canonical_unit(resource.metadata.unit) != "°C"
         or not resource.has_value
         or resource.has_values
         or isinstance(resource.value, bool)
