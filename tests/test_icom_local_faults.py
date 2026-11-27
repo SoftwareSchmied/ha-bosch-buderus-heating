@@ -6,12 +6,15 @@ one fault and a history entry stays history. The real cycles run against the
 simulated gateway (real HTTP and encryption).
 """
 
+from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from custom_components.bosch_buderus_heating.faults import (
+    FaultEventType,
     FaultFamily,
     FaultTracker,
     local_fault_resource,
@@ -27,10 +30,18 @@ from custom_components.bosch_buderus_heating.local_polling.inventory import (
     NOT_FOUND_RETRY,
 )
 from custom_components.bosch_buderus_heating.local_selection import LocalSelection
-from custom_components.bosch_buderus_heating.pointt import Resource
+from custom_components.bosch_buderus_heating.managed_pointt import (
+    ManagedPointTCoordinator,
+)
+from custom_components.bosch_buderus_heating.pointt import BatchItemResult, Resource
+from custom_components.bosch_buderus_heating.pointt.exceptions import ResourceError
+from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
+from tests.ha_test_helpers import flush_store
+from tests.test_cloud_polling_plan import TICK, Clock, Cloud, _patched, _plant
 from tests.test_icom_source import build, fast, gateway, source, state, until
+from tests.test_notification_notices import _shown, bell
 
-__all__ = ("fast", "gateway")
+__all__ = ("bell", "fast", "gateway")
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 NOW = datetime(2026, 11, 25, 3, 0, tzinfo=UTC)
 ACTIVE = {
@@ -44,6 +55,8 @@ ACTIVE = {
     "fc": "4",
 }
 HISTORY = {**ACTIVE, "act": "H", "dcd": "EA", "ccd": "227"}
+# The entry of ACTIVE once it has ended: the same fault, marked as history.
+ENDED = {**ACTIVE, "act": "H"}
 
 
 def observation(*entries):
@@ -228,3 +241,441 @@ async def test_an_unusable_list_fails_alone(hass, gateway, fast):
         assert LocalSelection(p.runtime, p.target).fault_reading()[1] is None
     finally:
         await p.runtime.close()
+
+
+# -------------------------------------- current and history on the local list
+
+
+class Sources:
+    """The faults of one iCom gateway, fed by the cloud and the local list."""
+
+    def __init__(self, hass, *, cloud=True):
+        self.tracker = tracker(hass)
+        self.tracker.local_authority = not cloud
+        self.events = []
+        self.tracker.async_add_listener(self.events.append)
+        self.minute = 0
+        self.reading = 0.0
+
+    def _when(self):
+        self.minute += 1
+        return NOW + timedelta(minutes=self.minute)
+
+    def local(self, *entries):
+        self.reading += 1.0
+        return self.tracker.process_local(
+            local_fault_resource(observation(*entries)),
+            reading=self.reading,
+            ready=True,
+            interval=120,
+            observed_at=self._when(),
+        )
+
+    def cloud(self, *entries):
+        resource = Resource(
+            FAULT_PATH, values=tuple(dict(entry) for entry in entries), has_values=True
+        )
+        return self.tracker.process_resources(
+            {FAULT_PATH: resource}, observed_at=self._when()
+        )
+
+    def kinds(self):
+        return [event.event_type.value for event in self.events]
+
+    def codes(self):
+        """Codes of the current entries, the history and the faults that
+        turn on System fault."""
+        faults = self.tracker
+        return (
+            [item.code for item in faults.active],
+            [item.code for item in faults.history],
+            [item.code for item in faults.active_faults],
+        )
+
+
+def no_account(hass, *entries):
+    """Set up without a cloud account: the local list decides from the start."""
+    steps = Sources(hass, cloud=False)
+    steps.local(*entries)  # the first complete list is the baseline
+    return steps
+
+
+def cloud_outage(hass, *entries):
+    """The cloud reported the faults, then the view without it took over."""
+    steps = Sources(hass)
+    steps.cloud(*entries)
+    steps.local(*entries)
+    # As the plant view does when the cloud is gone (local list decides).
+    ManagedPointTCoordinator._hold(
+        SimpleNamespace(faults=steps.tracker, local_retained=False)
+    )
+    return steps
+
+
+async def restarted(hass, steps, *, cloud=True):
+    """The same gateway after a Home Assistant restart, from what it saved."""
+    await flush_store(steps.tracker._store)
+    again = Sources(hass, cloud=cloud)
+    await again.tracker.async_load()
+    return again
+
+
+WITHOUT_CLOUD = pytest.mark.parametrize("start", [no_account, cloud_outage])
+
+
+@WITHOUT_CLOUD
+def test_without_the_cloud_an_entry_that_turns_history_ends_once(hass, start):
+    steps = start(hass, ACTIVE)
+    assert steps.codes() == (["1010"], [], ["1010"])
+    for _ in range(3):
+        steps.local(ENDED)
+    assert steps.kinds() == ["resolved"]
+    assert steps.events[0].fault.history
+    assert steps.codes() == ([], ["1010"], [])
+    assert steps.tracker.current_state_confirmed
+
+
+@WITHOUT_CLOUD
+def test_without_the_cloud_a_recurring_fault_appears_again(hass, start):
+    steps = start(hass, ENDED)
+    assert steps.codes() == ([], ["1010"], [])
+    for _ in range(2):
+        steps.local(ENDED, ACTIVE)
+    assert steps.kinds() == ["appeared"]
+    assert not steps.events[0].fault.history
+    assert steps.codes() == (["1010"], [], ["1010"])
+
+
+@WITHOUT_CLOUD
+def test_without_the_cloud_a_new_history_entry_raises_no_event(hass, start):
+    steps = start(hass)
+    for _ in range(2):
+        steps.local(ENDED)
+    assert steps.kinds() == []
+    assert steps.codes() == ([], ["1010"], [])
+
+
+def test_with_the_cloud_an_entry_is_current_while_one_source_reports_it(hass):
+    """Cloud and local list read in turn and disagree for a while: no event
+    goes back and forth, each change is announced once."""
+    steps = Sources(hass)
+    steps.cloud(ACTIVE)
+    steps.local(ACTIVE)
+    # Last seen by the latest reading, whichever source it came from.
+    assert steps.tracker.active[0].last_seen_at == NOW + timedelta(minutes=2)
+    # The local list reports the end first; the cloud still reports it.
+    for _ in range(3):
+        steps.local(ENDED)
+        steps.cloud(ACTIVE)
+    assert steps.kinds() == []
+    assert steps.codes() == (["1010"], [], ["1010"])
+    steps.cloud(ENDED)
+    assert steps.kinds() == ["resolved"]
+    for _ in range(3):
+        steps.local(ENDED)
+        steps.cloud(ENDED)
+    assert steps.kinds() == ["resolved"]
+    assert steps.codes() == ([], ["1010"], [])
+    # It recurs, first on the local list; the cloud still lists it as ended.
+    steps.local(ENDED, ACTIVE)
+    for _ in range(3):
+        steps.cloud(ENDED)
+        steps.local(ENDED, ACTIVE)
+    assert steps.kinds() == ["resolved", "appeared"]
+    assert steps.codes() == (["1010"], [], ["1010"])
+    # Both report the end: it ends once.
+    steps.cloud(ENDED)
+    steps.local(ENDED)
+    steps.cloud(ENDED)
+    assert steps.kinds() == ["resolved", "appeared", "resolved"]
+    # It recurs, first in the cloud; the local list still lists it as ended.
+    steps.cloud(ACTIVE)
+    for _ in range(2):
+        steps.local(ENDED)
+        steps.cloud(ACTIVE)
+    assert steps.kinds() == ["resolved", "appeared", "resolved", "appeared"]
+    assert steps.codes() == (["1010"], [], ["1010"])
+
+
+def test_with_the_cloud_a_new_history_entry_raises_no_event(hass):
+    steps = Sources(hass)
+    steps.cloud(ACTIVE)
+    steps.local(ACTIVE)
+    steps.local(ACTIVE, HISTORY)  # the local list reports it first
+    steps.cloud(ACTIVE, HISTORY)
+    steps.local(ACTIVE, HISTORY)
+    assert steps.kinds() == []
+    assert steps.codes() == (["1010"], ["227"], ["1010"])
+
+
+def test_a_silent_local_list_no_longer_keeps_an_entry_current(hass):
+    steps = Sources(hass)
+    steps.tracker._clock = lambda: steps.minute * 60.0
+    steps.cloud(ACTIVE)
+    steps.local(ACTIVE)
+    steps.minute += 30  # no new local reading for longer than its maximum age
+    steps.cloud(ENDED)
+    assert steps.kinds() == ["resolved"]
+    assert steps.codes() == ([], ["1010"], [])
+
+
+def test_an_entry_the_cloud_no_longer_lists_follows_the_local_list(hass):
+    steps = Sources(hass)
+    steps.cloud(ACTIVE)
+    steps.local(ACTIVE)
+    steps.cloud()  # a complete cloud list without it
+    steps.local(ENDED)
+    assert steps.kinds() == ["resolved"]
+    assert steps.codes() == ([], ["1010"], [])
+
+
+def test_a_partial_cloud_read_keeps_what_the_cloud_reported_before(hass):
+    """The cloud reported the end; a later read misses that source. The local
+    list's end then agrees with the cloud's last report."""
+    steps = Sources(hass)
+    device = Resource("/devices/device3/errors", values=(), has_values=True)
+
+    def cloud(*resources):
+        return steps.tracker.process_resources(
+            {resource.path: resource for resource in resources},
+            observed_at=steps._when(),
+        )
+
+    def listing(*entries):
+        return Resource(FAULT_PATH, values=tuple(map(dict, entries)), has_values=True)
+
+    cloud(listing(ACTIVE), device)
+    steps.local(ACTIVE)
+    cloud(listing(ENDED), device)
+    assert steps.kinds() == []  # the local list still reports it as current
+    cloud(device)  # the error list is missing from this read
+    assert not steps.tracker.current_state_confirmed
+    steps.local(ENDED)
+    assert steps.kinds() == ["resolved"]
+    # Without a local list, the cloud's own end counts on a partial read too.
+    cloud(listing(ACTIVE), device)
+    assert steps.kinds() == ["resolved", "appeared"]
+    steps.tracker.detach_local()
+    cloud(listing(ENDED))
+    assert steps.kinds() == ["resolved", "appeared", "resolved"]
+
+
+async def test_after_a_restart_without_the_cloud_the_history_flag_continues(hass):
+    first = no_account(hass, ACTIVE)
+    await flush_store(first.tracker._store)  # the baseline is saved
+    first.local(ENDED)
+    assert first.kinds() == ["resolved"]
+    second = await restarted(hass, first, cloud=False)
+    assert second.codes() == ([], ["1010"], [])
+    second.local(ENDED)
+    second.local(ENDED)
+    assert second.kinds() == []
+    second.local(ENDED, ACTIVE)
+    assert second.kinds() == ["appeared"]
+    third = await restarted(hass, second, cloud=False)
+    assert third.codes() == (["1010"], [], ["1010"])
+    third.local(ENDED, ACTIVE)
+    assert third.kinds() == []
+    third.local(ENDED)
+    assert third.kinds() == ["resolved"]
+
+
+async def test_after_a_restart_the_local_list_waits_for_the_cloud(hass):
+    """The cloud still reported the fault before the restart: the local list
+    alone does not end it before the cloud has answered again."""
+    first = Sources(hass)
+    first.cloud(ACTIVE)
+    first.local(ACTIVE)
+    first.local(ENDED)
+    assert first.kinds() == []
+    second = await restarted(hass, first)
+    second.local(ENDED)  # before the cloud's first read
+    assert second.kinds() == []
+    assert second.codes() == (["1010"], [], ["1010"])
+    second.cloud(ACTIVE)
+    second.local(ENDED)
+    assert second.kinds() == []
+    second.cloud(ENDED)
+    second.local(ENDED)
+    second.cloud(ENDED)
+    assert second.kinds() == ["resolved"]
+    assert second.codes() == ([], ["1010"], [])
+    # Restarted again: the history entry stays history, before and after the
+    # cloud's first read.
+    third = await restarted(hass, second)
+    assert third.codes() == ([], ["1010"], [])
+    third.local(ENDED)
+    third.cloud(ENDED)
+    third.local(ENDED)
+    assert third.kinds() == []
+    assert third.codes() == ([], ["1010"], [])
+
+
+async def test_without_the_cloud_the_bell_follows_the_history_flag(hass, bell):
+    entry, coordinator, manager = await bell(notices=None)
+    faults = coordinator.faults
+    faults.family = FaultFamily.ICOM
+    faults.local_authority = True
+    faults._clock = lambda: 0.0
+    events = []
+    faults.async_add_listener(events.append)
+    await manager.async_start()
+
+    def feed(reading, *entries):
+        faults.process_local(
+            local_fault_resource(observation(*entries)),
+            reading=float(reading),
+            ready=True,
+            interval=120,
+            observed_at=NOW + timedelta(minutes=reading),
+        )
+
+    feed(1)  # the baseline: no faults
+    feed(2, ENDED)
+    await hass.async_block_till_done()
+    assert _shown(hass, entry) is None
+    feed(3, ENDED, ACTIVE)
+    await hass.async_block_till_done()
+    assert "Active faults: 1" in _shown(hass, entry)["message"]
+    feed(4, ENDED)
+    await hass.async_block_till_done()
+    message = _shown(hass, entry)["message"]
+    assert "Active faults: 1" not in message
+    assert "1010" in message
+    assert [event.event_type for event in events] == [
+        FaultEventType.APPEARED,
+        FaultEventType.RESOLVED,
+    ]
+
+
+async def test_the_gateway_s_history_flag_reaches_the_faults_in_real_cycles(
+    hass, gateway, fast
+):
+    """The simulated gateway's list changes; each new reading goes through
+    the coordinator's local fault hook."""
+    p = build(hass, gateway)
+    p.runtime.start()
+    try:
+        selection = LocalSelection(p.runtime, p.target)
+        faults = tracker(hass)
+        faults.local_authority = True
+        events = []
+        faults.async_add_listener(events.append)
+        view = SimpleNamespace(faults=faults)
+
+        async def gateway_lists(*entries):
+            gateway.documents[FAULT_PATH] = {
+                "id": FAULT_PATH,
+                "type": "errorList",
+                "values": list(entries),
+            }
+
+            def arrived():
+                reading = selection.fault_reading()[1]
+                return reading is not None and reading.data.entries == entries
+
+            await until(hass, arrived)
+            ManagedPointTCoordinator._local_faults_updated(view, selection)
+            return [event.event_type.value for event in events]
+
+        assert await gateway_lists(ACTIVE) == []
+        assert [item.code for item in faults.active] == ["1010"]
+        assert await gateway_lists(ENDED) == ["resolved"]
+        assert not faults.active and not faults.active_faults
+        assert await gateway_lists(ENDED, ACTIVE) == ["resolved", "appeared"]
+        assert await gateway_lists(ENDED, ACTIVE, HISTORY) == ["resolved", "appeared"]
+        assert [item.code for item in faults.active] == ["1010"]
+        assert [item.code for item in faults.history] == ["227"]
+    finally:
+        await p.runtime.close()
+
+
+async def test_during_a_cloud_outage_the_local_history_flag_waits_for_the_cloud(
+    hass,
+):
+    """Real cloud cycles. While the cloud does not answer, the local list
+    alone never ends a fault the cloud last reported as current; a fault both
+    reported as ended ends with the local list. Nothing alternates."""
+    clock = Clock()
+    coordinator, cloud = _plant(hass, clock)
+    faults = coordinator.faults
+    faults.family = FaultFamily.ICOM
+    faults._clock = clock
+    events = []
+    faults.async_add_listener(events.append)
+    outage = False
+
+    async def bulk(gateway_id, paths):
+        answers = await Cloud.bulk(cloud, gateway_id, paths)
+        return tuple(
+            BatchItemResult(gateway_id, item.path, 503)
+            if outage and item.path == FAULT_PATH
+            else item
+            for item in answers
+        )
+
+    coordinator.client.get_resources_bulk.side_effect = bulk
+    # A single retry of the failed read fails as well.
+    coordinator.client.get_resource.side_effect = ResourceError(FAULT_PATH, 503)
+
+    async def cloud_lists(*entries):
+        """A cloud cycle with this list. After an outage, the cycles until the
+        cloud has read it again: a cloud that pauses requests nothing."""
+        cloud.resources[FAULT_PATH] = Resource(
+            FAULT_PATH, values=tuple(dict(entry) for entry in entries), has_values=True
+        )
+        for _ in range(30):
+            reads = len(cloud.batches)
+            clock.now += TICK
+            coordinator._next_update[PollGroup.NOTIFICATIONS] = clock.now
+            # A failed cycle raises, as Home Assistant's refresh sees it.
+            with (
+                _patched(clock)[0],
+                _patched(clock)[1],
+                _patched(clock)[2],
+                suppress(UpdateFailed),
+            ):
+                coordinator.data = await coordinator._async_update_data()
+            if outage or any(FAULT_PATH in paths for _, paths in cloud.batches[reads:]):
+                return kinds()
+        raise AssertionError("the cloud never read the list again")
+
+    def local_lists(*entries):
+        clock.now += TICK
+        faults.process_local(
+            local_fault_resource(observation(*entries)),
+            reading=clock.now,
+            ready=True,
+            interval=60,
+            observed_at=clock.utc(),
+        )
+        return kinds()
+
+    def kinds():
+        return [event.event_type.value for event in events]
+
+    await cloud_lists(ACTIVE)  # the baseline
+    await cloud_lists(ACTIVE)
+    local_lists(ACTIVE)
+    assert [item.code for item in faults.active] == ["1010"]
+    outage = True
+    for _ in range(3):
+        await cloud_lists(ENDED)
+        assert local_lists(ENDED) == []
+    assert not faults.current_state_confirmed
+    assert [item.code for item in faults.active_faults] == ["1010"]
+    outage = False
+    assert await cloud_lists(ENDED) == ["resolved"]
+    assert local_lists(ENDED) == ["resolved"]
+    # It recurs; then the cloud reports the end first and stops answering.
+    assert await cloud_lists(ENDED, ACTIVE) == ["resolved", "appeared"]
+    local_lists(ENDED, ACTIVE)
+    assert await cloud_lists(ENDED) == ["resolved", "appeared"]
+    outage = True
+    await cloud_lists(ENDED)
+    assert local_lists(ENDED) == ["resolved", "appeared", "resolved"]
+    for _ in range(2):
+        await cloud_lists(ENDED)
+        local_lists(ENDED)
+    assert kinds() == ["resolved", "appeared", "resolved"]
+    assert not faults.active and [item.code for item in faults.history] == ["1010"]
