@@ -1,16 +1,39 @@
 """Explicit compatibility fixtures for tests that inject a legacy runtime."""
 
 import ipaddress
+import os
 from collections.abc import Iterator
 from unittest.mock import patch
 
 import aiohttp
 import pytest
+from hypothesis import settings as hypothesis_settings
+from hypothesis.database import DirectoryBasedExampleDatabase
 
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
 from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
 from tests.helpers.open_patches import close_open_stacks
+
+# Hypothesis profiles: "ci" (the default) runs few examples in a fixed order,
+# so the suite stays quick and gives the same result on every run; "chaos"
+# runs many random examples and long stateful runs and keeps the examples
+# that failed in a database under ~/.cache. Choose one with the environment
+# variable BBH_HYPOTHESIS_PROFILE (CONTRIBUTING.md).
+hypothesis_settings.register_profile(
+    "ci", derandomize=True, max_examples=30, deadline=None, database=None
+)
+hypothesis_settings.register_profile(
+    "chaos",
+    max_examples=2000,
+    stateful_step_count=100,
+    deadline=None,
+    print_blob=True,
+    database=DirectoryBasedExampleDatabase(
+        os.path.expanduser("~/.cache/bosch-hypothesis-db")
+    ),
+)
+hypothesis_settings.load_profile(os.environ.get("BBH_HYPOTHESIS_PROFILE", "ci"))
 
 _MISSING = object()
 _CLIENT = dict(vars(PointTClient))
