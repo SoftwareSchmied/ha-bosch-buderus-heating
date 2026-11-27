@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Dhiúltaigh an córas téimh don chlár ama (HTTP {status}). Níor athraíodh aon rud."
     },
+    "switch_points_refused_precondition": {
+      "message": "Dhiúltaigh an córas téimh don chlár ama toisc go bhfuil réamhchoinníoll in easnamh (HTTP 412). Níor athraíodh aon rud."
+    },
     "switch_points_invalid": {
       "message": "Ní oireann na pointí lasctha do theorainneacha an chláir ama."
     },

@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Varmeanlegget avviste tidsprogrammet (HTTP {status}). Ingenting ble endret."
     },
+    "switch_points_refused_precondition": {
+      "message": "Varmeanlegget avviste tidsprogrammet fordi en forutsetning mangler (HTTP 412). Ingenting ble endret."
+    },
     "switch_points_invalid": {
       "message": "Koblingspunktene passer ikke til grensene for tidsprogrammet."
     },

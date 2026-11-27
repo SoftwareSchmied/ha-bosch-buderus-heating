@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Värmesystemet avvisade tidsprogrammet (HTTP {status}). Inget ändrades."
     },
+    "switch_points_refused_precondition": {
+      "message": "Värmesystemet avvisade tidsprogrammet eftersom ett villkor saknas (HTTP 412). Inget ändrades."
+    },
     "switch_points_invalid": {
       "message": "Växlingspunkterna passar inte till tidsprogrammets gränser."
     },
