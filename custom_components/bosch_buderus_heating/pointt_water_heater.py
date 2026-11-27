@@ -111,7 +111,8 @@ _SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
 _LEVELS = ("high", "low", "eco")
 # Modes that follow a schedule: the level of the current switch point.
 _PROGRAM_MODES = ("ownprogram", "HCprogram")
-# The step of the temperature control (whole degrees).
+# The step of the temperature control where the device reports none (whole
+# degrees).
 TARGET_STEP = 1.0
 
 
@@ -501,7 +502,13 @@ class PointTWaterHeater(
 
     @property
     def target_temperature_step(self) -> float | None:
-        return TARGET_STEP if self._target_control() is not None else None
+        """The step a change is sent in: the one the device reports for its
+        setting (a WDDW2), else whole degrees."""
+        control = self._target_control()
+        if control is None:
+            return None
+        assessment = assess_control(control.resource, context_of(self.coordinator))
+        return assessment.ui_step or TARGET_STEP
 
     def _live_capabilities(self) -> Mapping[str, Any] | None:
         # HA's base defaults would invent temperature-control bounds: only a
