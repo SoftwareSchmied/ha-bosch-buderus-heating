@@ -635,8 +635,10 @@ and hot water and the daily mean outdoor temperature.
   import prices all days with the current price. When the whole history is
   read again (once after the update to 0.9.3-beta.7, and after a new
   correction factor), the days of the last 31 days keep their price; older
-  days are priced with the price at that time, so their recorded costs can
-  change. The gas price of the
+  days are priced with the current price, so their recorded costs can
+  change. If the gas unit has never been read and the controller answers
+  it with a server error, the import waits for it (at most a day) so that no
+  day is stored without its gas cost. The gas price of the
   energy view is per unit of the selected gas unit, so the kWh are
   converted first (natural gas or LPG per m³, MBtu, litres); the gas
   tariff of a hybrid system is a price per kWh and is used as it is. For litres the kWh are converted to litres
@@ -1075,8 +1077,11 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
   neuen Tag; beim erneuten Lesen der ganzen Historie (einmal nach dem Update
   auf 0.9.3-beta.7 und nach einem neuen Korrekturfaktor) behalten die Tage
-  der letzten 31 Tage ihren Preis, ältere Tage bekommen den dann gültigen
-  Preis, ihre aufgezeichneten Kosten können sich also ändern; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
+  der letzten 31 Tage ihren Preis, ältere Tage bekommen den aktuellen
+  Preis, ihre aufgezeichneten Kosten können sich also ändern; wurde die
+  Gaseinheit noch nie gelesen und antwortet der Regler darauf mit einem
+  Serverfehler, wartet der Import auf sie (höchstens einen Tag), damit kein
+  Tag ohne seine Gaskosten gespeichert wird; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
   der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
   (die Ansicht des Reglers multipliziert direkt und liegt etwa zehnfach zu
   hoch). Umweltenergie (berechnet) = Wärmepumpenwärme minus
