@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Den lokala gatewayens certifikat har ändrats",
-      "description": "Gatewayen för en lokal åtkomst visar ett annat certifikat. Integrationen godtar det inte på egen hand och slutar läsa lokalt. Om du vet varför certifikatet ändrades (till exempel efter en gatewayuppdatering eller återställning), öppna Konfigurera → Anslutningar för integrationen, välj LAN-åtkomsten och välj “Ändra lokal åtkomst”. Där bekräftar du det nya certifikatet. En ny inloggning med enhetsetiketten rekommenderas. Behåll den nuvarande tokenen bara om du är säker på att det nya certifikatet tillhör din egen gateway."
+      "description": "Gatewayen för en lokal åtkomst visar ett annat certifikat. Integrationen godtar det inte på egen hand och slutar läsa lokalt. Om du vet varför certifikatet ändrades (till exempel efter en gatewayuppdatering eller återställning), öppna **Konfigurera → Anslutningar** för integrationen, välj LAN-åtkomsten och välj “Ändra lokal åtkomst”. Där bekräftar du det nya certifikatet. En ny inloggning med enhetsetiketten rekommenderas. Behåll den nuvarande tokenen bara om du är säker på att det nya certifikatet tillhör din egen gateway."
     },
     "local_start_certificate": {
       "title": "Den lokala åtkomsten kan inte ansluta säkert",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Starta rumsboost",
-      "description": "Startar boosten för en rumsregulator för de valda rummen, med valfri varaktighet och temperatur. Boosten, dess rum och dess gränser läses först på nytt; boosten skickas en gång och läses tillbaka. En pågående boost ändras inte.",
+      "description": "Startar boosten för en rumsregulator för de valda rummen, med valfri varaktighet och temperatur. Boosten, dess rum och dess gränser läses först på nytt; boosten skickas en gång och läses tillbaka. En pågående boost ändras inte. Förväntas fungera, ej testat på en riktig anläggning.",
       "fields": {
         "zones": {
           "name": "Rum",

@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Raum-Boost starten",
-      "description": "Startet den Boost eines Raumreglers für die gewählten Räume, optional mit Dauer und Temperatur. Boost, Räume und Grenzen werden zuerst frisch gelesen; der Boost wird einmal gesendet und zurückgelesen. Ein laufender Boost wird nicht geändert.",
+      "description": "Startet den Boost eines Raumreglers für die gewählten Räume, optional mit Dauer und Temperatur. Boost, Räume und Grenzen werden zuerst frisch gelesen; der Boost wird einmal gesendet und zurückgelesen. Ein laufender Boost wird nicht geändert. Erwartet, an keiner echten Anlage getestet.",
       "fields": {
         "zones": {
           "name": "Räume",

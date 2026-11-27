@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Certifikát místní brány se změnil",
-      "description": "Brána místního přístupu předkládá jiný certifikát. Integrace jej sama nepřijme a přestane číst místně. Pokud víte, proč se certifikát změnil (například po aktualizaci nebo obnovení brány), otevřete u integrace Konfigurovat → Připojení, zvolte přístup přes LAN a vyberte „Změna místního přístupu“. Tam nový certifikát potvrdíte. Doporučujeme nové přihlášení pomocí údajů ze štítku zařízení; současný token ponechte jen tehdy, pokud jste si jisti, že nový certifikát patří vaší vlastní bráně."
+      "description": "Brána místního přístupu předkládá jiný certifikát. Integrace jej sama nepřijme a přestane číst místně. Pokud víte, proč se certifikát změnil (například po aktualizaci nebo obnovení brány), otevřete u integrace **Konfigurovat → Připojení**, zvolte přístup přes LAN a vyberte „Změna místního přístupu“. Tam nový certifikát potvrdíte. Doporučujeme nové přihlášení pomocí údajů ze štítku zařízení; současný token ponechte jen tehdy, pokud jste si jisti, že nový certifikát patří vaší vlastní bráně."
     },
     "local_start_certificate": {
       "title": "Místní přístup se nemůže bezpečně připojit",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Spustit Boost místností",
-      "description": "Spustí funkci Boost prostorového regulátoru pro zvolené místnosti, s volitelnou dobou trvání a teplotou. Boost, jeho místnosti a limity se nejprve čerstvě načtou; Boost se odešle jednou a zpětně načte. Běžící Boost se nemění.",
+      "description": "Spustí funkci Boost prostorového regulátoru pro zvolené místnosti, s volitelnou dobou trvání a teplotou. Boost, jeho místnosti a limity se nejprve čerstvě načtou; Boost se odešle jednou a zpětně načte. Běžící Boost se nemění. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
       "fields": {
         "zones": {
           "name": "Místnosti",

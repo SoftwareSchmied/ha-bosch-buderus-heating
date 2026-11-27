@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Den lokale gateways certifikat er ændret",
-      "description": "Gatewayen for en lokal adgang præsenterer et andet certifikat. Integrationen accepterer det ikke af sig selv og holder op med at læse lokalt. Hvis du ved, hvorfor certifikatet er ændret (f.eks. efter en gatewayopdatering eller nulstilling), skal du ved integrationen åbne Konfigurer → Forbindelser, vælge LAN-adgangen og vælge \"Skift lokal adgang\". Der bekræfter du det nye certifikat. Et nyt login med enhedsmærkaten anbefales; behold kun det nuværende token, hvis du er sikker på, at det nye certifikat tilhører din egen gateway."
+      "description": "Gatewayen for en lokal adgang præsenterer et andet certifikat. Integrationen accepterer det ikke af sig selv og holder op med at læse lokalt. Hvis du ved, hvorfor certifikatet er ændret (f.eks. efter en gatewayopdatering eller nulstilling), skal du ved integrationen åbne **Konfigurer → Forbindelser**, vælge LAN-adgangen og vælge \"Skift lokal adgang\". Der bekræfter du det nye certifikat. Et nyt login med enhedsmærkaten anbefales; behold kun det nuværende token, hvis du er sikker på, at det nye certifikat tilhører din egen gateway."
     },
     "local_start_certificate": {
       "title": "Lokal adgang kan ikke forbinde sikkert",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Start rumboost",
-      "description": "Starter boostet på en rumregulator for de valgte rum med valgfri varighed og temperatur. Boostet, dets rum og dets grænser læses først på ny; boostet sendes én gang og læses tilbage. Et boost, der allerede kører, ændres ikke.",
+      "description": "Starter boostet på en rumregulator for de valgte rum med valgfri varighed og temperatur. Boostet, dets rum og dets grænser læses først på ny; boostet sendes én gang og læses tilbage. Et boost, der allerede kører, ændres ikke. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
       "fields": {
         "zones": {
           "name": "Rum",

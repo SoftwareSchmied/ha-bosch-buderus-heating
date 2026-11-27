@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "El certificado de la pasarela local ha cambiado",
-      "description": "La pasarela de un acceso local presenta un certificado diferente. La integración no lo acepta por sí sola y deja de leer de forma local. Si sabes por qué cambió el certificado (por ejemplo, tras una actualización o un restablecimiento de la pasarela), abre Configurar → Conexiones en la integración, elige el acceso LAN y selecciona «Cambiar el acceso local». Allí confirmas el nuevo certificado. Se recomienda un nuevo inicio de sesión con la etiqueta del dispositivo; conserva el token actual solo si estás seguro de que el nuevo certificado pertenece a tu propia pasarela."
+      "description": "La pasarela de un acceso local presenta un certificado diferente. La integración no lo acepta por sí sola y deja de leer de forma local. Si sabes por qué cambió el certificado (por ejemplo, tras una actualización o un restablecimiento de la pasarela), abre **Configurar → Conexiones** en la integración, elige el acceso LAN y selecciona «Cambiar el acceso local». Allí confirmas el nuevo certificado. Se recomienda un nuevo inicio de sesión con la etiqueta del dispositivo; conserva el token actual solo si estás seguro de que el nuevo certificado pertenece a tu propia pasarela."
     },
     "local_start_certificate": {
       "title": "El acceso local no puede conectarse de forma segura",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Iniciar el boost de habitaciones",
-      "description": "Inicia el boost de un regulador de ambiente para las habitaciones elegidas, con una duración y una temperatura opcionales. Primero se leen de nuevo el boost, sus habitaciones y sus límites; el boost se envía una vez y se vuelve a leer. Un boost en marcha no se modifica.",
+      "description": "Inicia el boost de un regulador de ambiente para las habitaciones elegidas, con una duración y una temperatura opcionales. Primero se leen de nuevo el boost, sus habitaciones y sus límites; el boost se envía una vez y se vuelve a leer. Un boost en marcha no se modifica. Se espera que funcione, pero aún no se ha probado en una instalación real.",
       "fields": {
         "zones": {
           "name": "Habitaciones",

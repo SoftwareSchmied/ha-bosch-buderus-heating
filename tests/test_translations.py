@@ -632,3 +632,30 @@ def test_the_flow_title_formats_for_every_flow_in_every_language() -> None:
         assert fields <= {"name"}, path.name
         for placeholders in ({"name": "Buderus Home Comfort"}, {"name": "192.0.2.1"}):
             title.format(**placeholders)
+
+
+# The actions whose writes are expected but untested on a real installation.
+UNTESTED_ACTIONS = ("set_gateway_clock", "set_can_bus_holiday", "start_room_boost")
+
+
+def test_untested_actions_say_so_in_every_language() -> None:
+    """Each of them ends with the same sentence in one language (the one of
+    the gateway clock), also in the action editor."""
+    for path in [PACKAGE / "strings.json", *sorted(TRANSLATIONS.glob("*.json"))]:
+        services = json.loads(path.read_text("utf-8"))["services"]
+        clock = services["set_gateway_clock"]["description"]
+        sentence = clock[clock.rstrip(".").rfind(". ") + 2 :]
+        assert len(sentence) > 20, path.name
+        for action in UNTESTED_ACTIONS:
+            assert services[action]["description"].endswith(sentence), (
+                path.name,
+                action,
+            )
+
+
+def test_the_changed_certificate_shows_its_menu_path_in_bold() -> None:
+    """The repair names the menu to open in bold in every language."""
+    for path in [PACKAGE / "strings.json", *sorted(TRANSLATIONS.glob("*.json"))]:
+        issues = json.loads(path.read_text("utf-8"))["issues"]
+        text = issues["local_certificate_changed"]["description"]
+        assert re.search(r"\*\*[^*]+ → [^*]+\*\*", text), path.name
