@@ -558,7 +558,10 @@ If you switched it on, named it or changed it otherwise, it becomes the
 circuit's *Supply temperature* sensor on the first start: its entity ID, your
 settings and its history stay. An entry the integration still keeps disabled
 is removed, and its value continues in the circuit's *Supply temperature*
-sensor.
+sensor. If the circuit also reported the usual name and so already has a
+*Supply temperature* sensor, that sensor stays: an entry of the short name
+you only switched on is removed, and one you named or changed otherwise stays
+without a value until you delete it.
 
 The software update status, the outdoor temperature source, the iSRC
 installation status and the variable-tariff support status rarely change.
