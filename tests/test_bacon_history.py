@@ -27,10 +27,12 @@ from custom_components.bosch_buderus_heating.bacon.history import (
 )
 from custom_components.bosch_buderus_heating.bacon.models import BaconError
 from custom_components.bosch_buderus_heating.pointt.transport import RateLimitBackoff
+from tests.helpers.deprecation_guard import ha_deprecation_guard  # noqa: F401
 from tests.test_bacon_contracts import provider, token
 from tests.test_bacon_session import emit, environment
 from tests.test_pointt_transport_and_client import serve
 
+pytestmark = pytest.mark.usefixtures("ha_deprecation_guard")
 RAC = FAMILIES["rac"]
 HPWH = FAMILIES["hpwh"]
 DHW = FAMILIES["dhw"]

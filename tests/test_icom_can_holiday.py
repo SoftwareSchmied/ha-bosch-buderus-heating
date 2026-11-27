@@ -36,6 +36,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
     ResourceMetadata,
 )
+from tests.helpers.deprecation_guard import ha_deprecation_guard  # noqa: F401
 from tests.helpers.write_contract import (
     REFUSED_STATUSES,
     TIMEOUT,
@@ -44,6 +45,7 @@ from tests.helpers.write_contract import (
 )
 from tests.test_icom_legacy_bus_readings import Run, plant
 
+pytestmark = pytest.mark.usefixtures("ha_deprecation_guard")
 COMPONENT = Path(__file__).parents[1] / "custom_components" / DOMAIN
 PERIOD = "/heatingCircuits/hc1/holidayMode/startStop"
 SWITCH = "/heatingCircuits/hc1/holidayMode/activated"
