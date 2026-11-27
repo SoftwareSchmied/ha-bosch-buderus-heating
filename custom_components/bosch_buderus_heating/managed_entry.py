@@ -117,7 +117,13 @@ class ManagedEntry:
         self._platforms_started = True
         # #122: a source's platform setup must not import in the event loop.
         await rrc_platforms.async_load_trackers(self.hass)
-        await self.hass.config_entries.async_forward_entry_setups(self.entry, PLATFORMS)
+        try:
+            await self.hass.config_entries.async_forward_entry_setups(
+                self.entry, PLATFORMS
+            )
+        finally:
+            # K-E3: the readings no longer wait for platforms still to come.
+            self.platforms.platforms_forwarded()
 
     @callback
     def _state_changed(self) -> None:

@@ -353,6 +353,7 @@
     "Like Tuesday": "Kuten tiistai",
     "Like Wednesday": "Kuten keskiviikko",
     "local": "paikallinen",
+    "state": "tila",
     "Local values for existing entities: {value}.": "Paikalliset arvot olemassa oleville entiteeteille: {value}.",
     "Low price enabled": "Matala hinta käytössä",
     "Low system pressure": "Matala järjestelmän paine",

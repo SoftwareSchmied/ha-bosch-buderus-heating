@@ -186,6 +186,7 @@ from .start_counters import (
     start_counter_placeholder,
 )
 from .startup_data import startup_placeholder
+from .state_twins import StateTwinName
 from .switch_programs import (
     assess_switch_program,
     is_switch_program_path,
@@ -1776,6 +1777,7 @@ def source_suffix(hass: object, source: str) -> str:
 
 
 class BoschBuderusSensor(
+    StateTwinName,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SensorEntity,
