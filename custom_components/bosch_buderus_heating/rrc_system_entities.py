@@ -345,8 +345,12 @@ def _unit_fits(description: SystemSensorDescription, resource: Resource) -> bool
     unit = resource.metadata.unit
     if not isinstance(unit, str):
         return False
+    # The listed spellings in any letter case; a temperature in every
+    # spelling of the shared unit table ("Celsius", "ºC").
     text = unit.strip()
-    return (canonical_unit(text) or text).casefold() in description.units
+    if (canonical_unit(text) or text).casefold() in description.units:
+        return True
+    return canonical_unit(text) in {canonical_unit(item) for item in description.units}
 
 
 def sensor_value(

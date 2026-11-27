@@ -7,7 +7,7 @@ from typing import Any
 
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .metadata import CELSIUS, metadata, writable
+from .metadata import is_celsius, is_fahrenheit, metadata, writable
 from .models import Device
 
 FAMILIES = {
@@ -25,7 +25,6 @@ FLAGS = {
 # Independent boolean settings, offered only when declared writable.
 SWITCHES = {"child_lock": "childLockEnabled", "display": "displayEnabled"}
 STATUSES = ("off", "running", "idle", "water_tank_full", "defrosting", "device_error")
-FAHRENHEIT = ("degF", "Fahrenheit")
 
 
 def family(device: Device) -> str | None:
@@ -124,9 +123,9 @@ def measurement(device: Device, field: str) -> float | None:
         )
     if field != "roomTemperature":
         return None
-    if unit in CELSIUS:
+    if is_celsius(unit):
         result = float(value)
-    elif unit in FAHRENHEIT:
+    elif is_fahrenheit(unit):
         result = TemperatureConverter.convert(value, "°F", "°C")
     else:
         return None

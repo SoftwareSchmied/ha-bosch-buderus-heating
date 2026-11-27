@@ -1,6 +1,7 @@
 """Reviewed unit aliases shared by PointT measurements and controls."""
 
 import re
+from collections.abc import Iterator, Mapping
 
 # A number is read alike whether the gateway reports it as a whole number
 # (``integerValue``) or a decimal one (``floatValue``); writes keep their own
@@ -15,11 +16,45 @@ def read_types(resource_types: frozenset[str]) -> frozenset[str]:
     return resource_types
 
 
-TEMPERATURE_UNITS = {
-    **dict.fromkeys(("C", "degC", "°C", "ºC", "Celsius"), "°C"),
-    **dict.fromkeys(("F", "degF", "°F", "ºF", "Fahrenheit"), "°F"),
-    "K": "K",
-}
+def _folded(unit: str) -> str:
+    return unit.strip().casefold()
+
+
+class _TemperatureSpellings(Mapping[str, str]):
+    """The temperature spellings; Celsius and Fahrenheit in any letter case.
+
+    "celsius", "DEGC" or " °c" can mean nothing else, so they are read like
+    "Celsius", "degC" and "°C". Kelvin stays exactly "K" ("k" is a prefix).
+    Iterating gives the listed spellings only.
+    """
+
+    def __init__(self, spellings: dict[str, str]) -> None:
+        self._exact = spellings
+        self._any_case = {
+            _folded(unit): native for unit, native in spellings.items() if native != "K"
+        }
+
+    def __getitem__(self, unit: str) -> str:
+        if unit in self._exact:
+            return self._exact[unit]
+        if isinstance(unit, str) and _folded(unit) in self._any_case:
+            return self._any_case[_folded(unit)]
+        raise KeyError(unit)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._exact)
+
+    def __len__(self) -> int:
+        return len(self._exact)
+
+
+TEMPERATURE_UNITS: Mapping[str, str] = _TemperatureSpellings(
+    {
+        **dict.fromkeys(("C", "degC", "°C", "ºC", "Celsius"), "°C"),
+        **dict.fromkeys(("F", "degF", "°F", "ºF", "Fahrenheit"), "°F"),
+        "K": "K",
+    }
+)
 # Power in watts, in the spellings a gateway may report ("w", "Watt").
 POWER_UNITS = {
     **dict.fromkeys(("W", "w", "Watt"), "W"),
@@ -54,8 +89,11 @@ def canonical_unit(unit: str | None) -> str | None:
     """Match equivalent spellings, without treating different scales as aliases.
 
     Temperatures use the reviewed aliases: "C", "degC", "°C" and "ºC" are one
-    unit, so a schema that names "C" also accepts a reading reported in "°C".
+    unit, so a schema that names "C" also accepts a reading reported in "°C";
+    Celsius and Fahrenheit also in any letter case ("celsius").
     """
+    if unit and unit not in _SPELLINGS and unit in TEMPERATURE_UNITS:
+        return TEMPERATURE_UNITS[unit]
     return _SPELLINGS.get(unit or "", unit)
 
 

@@ -126,6 +126,32 @@ def test_the_compressor_status(value: str, expected: str) -> None:
     assert values.compressor_status(resource) == expected
 
 
+@pytest.mark.parametrize("unit", ["C", "°C", "c", "Celsius", "ºC", "degC", "celsius"])
+def test_the_maximum_supply_temperature_takes_every_celsius_spelling(
+    unit: str,
+) -> None:
+    max_supply = description("rrc_hybrid_max_supply_temperature")
+    reading = number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, unit)
+    assert sensor_value(max_supply, reading) == 55.0
+
+
+@pytest.mark.parametrize("unit", ["F", "fahrenheit", "K", "bar"])
+def test_the_maximum_supply_temperature_takes_no_other_unit(unit: str) -> None:
+    max_supply = description("rrc_hybrid_max_supply_temperature")
+    reading = number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, unit)
+    assert sensor_value(max_supply, reading) is None
+
+
+@pytest.mark.parametrize("unit", ["bar", "Bar", "BAR"])
+def test_a_listed_unit_counts_in_any_letter_case(unit: str) -> None:
+    from custom_components.bosch_buderus_heating.rrc_system_entities import (
+        PRESSURE,
+    )
+
+    reading = number(PRESSURE.resource_path, 1.5, unit)
+    assert sensor_value(PRESSURE, reading) == 1.5
+
+
 def test_the_maximum_supply_temperature_needs_celsius() -> None:
     max_supply = description("rrc_hybrid_max_supply_temperature")
     assert (

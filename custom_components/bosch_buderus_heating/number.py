@@ -77,11 +77,9 @@ from .zone_controls import zone_control_name
 
 
 def _native_unit(unit: str | None) -> str | None:
-    return {
-        **TEMPERATURE_UNITS,
-        **DURATION_UNITS,
-        "%": PERCENTAGE,
-    }.get(unit or "")
+    if (temperature := TEMPERATURE_UNITS.get(unit or "")) is not None:
+        return temperature
+    return {**DURATION_UNITS, "%": PERCENTAGE}.get(unit or "")
 
 
 @dataclass(frozen=True, kw_only=True)

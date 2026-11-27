@@ -144,6 +144,11 @@ def test_family_filter_thresholds_are_remaining_percentage(family, value):
     [
         ("temperature", "roomTemperature", 68.9, "degF", (20.5, "°C")),
         ("temperature", "roomTemperature", 20.5, "Celsius", (20.5, "°C")),
+        ("temperature", "roomTemperature", 20.5, "ºC", (20.5, "°C")),
+        ("temperature", "roomTemperature", 20.5, "CELSIUS", (20.5, "°C")),
+        ("temperature", "roomTemperature", 68.9, "Fahrenheit", (20.5, "°C")),
+        ("temperature", "roomTemperature", 68.9, "°f", (20.5, "°C")),
+        ("temperature", "roomTemperature", 68.9, "F", None),
         ("temperature", "roomTemperature", 20.5, "K", None),
         ("temperature", "roomTemperature", 71, "degC", None),
         ("humidity", "relHumidity", 45.5, "%", (45.5, "%")),
