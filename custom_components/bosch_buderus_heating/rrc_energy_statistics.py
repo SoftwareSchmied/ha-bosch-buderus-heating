@@ -445,6 +445,10 @@ class EnergyHistory:
         if self._unsub is not None:
             self._unsub()
             self._unsub = None
+        # The import refers to its coordinator, so the registry would keep
+        # an unloaded coordinator alive: it leaves the registry here.
+        if _HISTORIES.get(self._coordinator) is self:
+            del _HISTORIES[self._coordinator]
 
     @callback
     def _schedule(self, when: datetime) -> None:
