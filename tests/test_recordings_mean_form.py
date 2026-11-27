@@ -236,7 +236,9 @@ def test_a_unit_of_power_only_for_mean_samples_of_an_icom_gateway(unit: str) -> 
 
 
 def test_other_quantities_keep_their_units_as_written() -> None:
-    assert unit_factor(Quantity.TEMPERATURE, "c") is None
+    # Degrees Celsius in any spelling and letter case; kelvin only as "K".
+    assert unit_factor(Quantity.TEMPERATURE, "c") == 1.0
+    assert unit_factor(Quantity.TEMPERATURE, "k") is None
     assert unit_factor(Quantity.DURATION, "H") is None
     assert unit_factor(Quantity.VOLUME, "KWh") is None
     assert unit_factor(Quantity.COUNT, "kW") is None
