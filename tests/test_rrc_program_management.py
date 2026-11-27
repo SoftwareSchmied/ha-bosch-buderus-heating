@@ -415,6 +415,31 @@ async def test_a_name_changed_elsewhere_stops_the_rename(coordinator, gateway):
     assert gateway.sent == []
 
 
+@pytest.mark.parametrize("writable", [True, False])
+async def test_a_name_read_fresh_as_not_writable_is_not_sent(
+    coordinator, gateway, writable
+):
+    """The last poll shows the name writable; the fresh reading of the rename
+    decides: not writable, nothing is sent; writable, exactly one PUT."""
+    path = "/programs/pg1/name"
+    current = gateway.state[path]
+    gateway.state[path] = replace(
+        current, metadata=replace(current.metadata, writable=writable)
+    )
+    if writable:
+        await coordinator.async_rename_rrc_program(
+            1, "Programm 1", program_name("Wohnen")
+        )
+        assert gateway.write_count("PUT") == 1
+        return
+    with pytest.raises(ContractRejected, match="rrc_program_changed"):
+        await coordinator.async_rename_rrc_program(
+            1, "Programm 1", program_name("Wohnen")
+        )
+    assert gateway.sent == []
+    assert path in gateway.reads
+
+
 async def test_a_long_name_is_stored_shortened(coordinator, gateway):
     name = program_name("a" * 31 + "ä")
     await coordinator.async_rename_rrc_program(1, "Programm 1", name)

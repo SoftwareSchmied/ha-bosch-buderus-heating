@@ -219,6 +219,51 @@ async def test_a_failed_switch_keeps_the_period(
     assert gateway.state[SWITCH].value == "OFF"
 
 
+def _read_as_not_writable(gateway: ContractGateway, path: str) -> None:
+    """The gateway reports the setting as no longer writable after the poll
+    (the last poll still shows it writable)."""
+    current = gateway.state[path]
+    gateway.state[path] = replace(
+        current, metadata=replace(current.metadata, writable=False)
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "sent", "key"),
+    [
+        # The period is not written, so nothing at all is sent.
+        (PERIOD, [], "legacy_bus_holiday_not_writable"),
+        # The period is written once; the switch is not sent.
+        (SWITCH, [(PERIOD, NEW)], "legacy_bus_holiday_not_activated"),
+    ],
+)
+async def test_a_setting_read_fresh_as_not_writable_is_not_sent(
+    hass: HomeAssistant, path: str, sent: list, key: str
+) -> None:
+    gateway = gateway_for()
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    _read_as_not_writable(gateway, path)
+    with pytest.raises(HomeAssistantError) as raised:
+        await async_set_holiday(coordinator, "hc1", start=START, end=END, active=True)
+    assert raised.value.translation_key == key
+    assert puts(gateway) == sent
+    # Each setting was read fresh before its request.
+    assert path in gateway.reads
+
+
+async def test_an_end_read_fresh_as_not_writable_is_not_sent(
+    hass: HomeAssistant,
+) -> None:
+    gateway = gateway_for(switch="ON")
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    _read_as_not_writable(gateway, SWITCH)
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_set_holiday(coordinator, "hc1", start=None, end=None, active=False)
+    assert raised.value.translation_key == "legacy_bus_holiday_not_writable"
+    assert gateway.sent == []
+    assert gateway.state[SWITCH].value == "ON"
+
+
 async def test_ending_a_holiday_sends_only_off(hass: HomeAssistant) -> None:
     gateway = gateway_for(switch="ON")
     coordinator = contract_coordinator(hass, gateway, device_type="icom")
