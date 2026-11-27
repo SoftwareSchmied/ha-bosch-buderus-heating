@@ -14,10 +14,12 @@ Physical-device confirmation is still outstanding.
 
 Slot identifiers come from discovered resources or references. There is no
 assumed set of five slots and no guessed circuit assignment. The date string
-`2030-10-26/2030-10-28` includes both dates. In Home Assistant the event runs
-from 26 October to the exclusive end on 29 October. The dialog uses the same
-exclusive end convention. ICOM has no clock fields, quarter-hour requirement
-or writable custom holiday name.
+`2030-10-26/2030-10-28` includes both dates. In the Home Assistant calendar the
+event runs from 26 October to the exclusive end on 29 October. The dialog shows
+the stored days instead: the end is the last day of the holiday (28 October),
+the list of holidays names 26 to 28 October, and a holiday of one day has the
+same start and end. ICOM has no clock fields, quarter-hour requirement or
+writable custom holiday name.
 
 The unused-slot markers `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` and `2017-01-01/2017-01-01` do not become calendar
@@ -42,13 +44,24 @@ slot's own modes stay. Both remain changeable in the dialog, and a new
 holiday from the calendar uses the same values. Editing a holiday keeps its
 modes. Expected, untested.
 
+When an iCom gateway has no holiday yet, the dialog opens the form for a new
+holiday directly. The heating mode is taken only when the holiday applies to a
+heating circuit, and the fixed temperature only together with a
+fixed-temperature mode; the hot water mode is taken only when the holiday
+applies to a hot water circuit. Otherwise the slot keeps its values and
+nothing is sent for them.
+
 Each slot supplies its own `assignedTo`, `hcMode`, `dhwMode` and optional
 `fixTemperature`. Assignment lists and offered modes must be valid.
 Temperature readings use unit `C` or `°C` without scaling. Changes require the
 resource's write permission, current limits and any advertised step.
 The fixed temperature can only be changed with `FIX_TEMP` or
-`FIX_TEMPERATURE`. Unsupported fields are omitted. Incomplete contracts
-remain readable without enabling calendar writes.
+`FIX_TEMPERATURE`. Some gateways offer these modes but report no
+`fixTemperature`. In such a slot only these two modes are left out: a new
+holiday there starts with `AUTO_SAT` where it is offered, otherwise with
+`ECO` (or the first mode offered), and a stored holiday that uses a
+fixed-temperature mode stays read-only. Unsupported fields are omitted.
+Incomplete contracts remain readable without enabling calendar writes.
 
 One slot becomes one event, even when several circuits report it as active.
 Modern and ICOM identifiers remain separate. Equal dates alone do not prove
@@ -103,7 +116,11 @@ again after 0.5 s, and if the value is not yet there, after 1 and 2 s more.
 On a gateway that reports the device type `icom`, the read-backs follow after
 1, 2, 3 and 4 s.
 A lost response to a change is resolved by this read-back, never by sending
-it again. A change the cloud refuses with a client error (HTTP 400 to 499
+it again. A read-back that answers HTTP 404 (not found) for a field of the
+slot is read again the same way: a KM200 with iCom answered so for a moment
+right after it had accepted a change. If the 404 lasts through every
+read-back, the change is reported as not confirmed, like a lasting timeout.
+A 404 before the first change still stops it before anything is sent. A change the cloud refuses with a client error (HTTP 400 to 499
 except 401, 408, 429 and 499) is reported as refused, with the precondition
 hint for HTTP 412, like other changes: it is not read back, nothing else is
 sent, and the slot shown stays current. If an earlier step of the same change
@@ -159,24 +176,39 @@ cloud requests. Normal discovery and polling retain their existing bounds.
 I have not installed this work on an ICOM or WDDW2 device or performed
 physical write tests. Unsupported delete metadata keeps deletion unavailable.
 
+CHLINDE tested pull request #149 on a KM200 with iCom: creating, editing and
+deleting holidays, holidays for heating only and for hot water only, and
+holidays of one day. From it I took over into 0.9.3 the last holiday day as
+the end in the dialog, the repeated read-back after a 404, the slots without
+`fixTemperature`, the form that opens directly for an empty calendar and the
+modes of circuits not chosen. My port of these parts is expected to work the
+same way, untested on a real installation.
+
 ## Deutsch
 
 Ich habe ICOM-Urlaubszeiten und den WDDW2-Urlaubsmodus in die vorhandene
 Bedienung eingebunden. Die Bestätigung an echten Geräten steht noch aus.
 
 ICOM speichert ganze Urlaubstage in gemeldeten Speicherplätzen. Das
-Geräte-Enddatum ist eingeschlossen. In Kalender und Dialog ist das Enddatum
-weiterhin der erste Tag nach dem Urlaub. Deshalb wird aus
-`2030-10-26/2030-10-28` ein Zeitraum vom 26. bis zum exklusiven Ende am
-29. Oktober. Uhrzeiten, Viertelstunden und frei wählbare Urlaubsnamen sind
-für dieses Format nicht vorgesehen.
+Geräte-Enddatum ist eingeschlossen. Im Kalender von Home Assistant ist das
+Enddatum der erste Tag nach dem Urlaub: Aus `2030-10-26/2030-10-28` wird ein
+Zeitraum vom 26. bis zum exklusiven Ende am 29. Oktober. Der Dialog zeigt
+dagegen die gespeicherten Tage: Ende ist der letzte Urlaubstag (28. Oktober),
+die Auswahl nennt den 26. bis 28. Oktober, und ein Urlaub von einem Tag hat
+denselben Beginn und dasselbe Ende. Uhrzeiten, Viertelstunden und frei
+wählbare Urlaubsnamen sind für dieses Format nicht vorgesehen.
 
 Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
 aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit der
 Einheit `C` oder `°C` an. Eine fehlende oder fehlerhafte Antwort
 gilt nicht als freier Platz. Nur die oben genannten bekannten Leerkennungen
 geben einen Platz für das Anlegen frei. Die konstante Temperatur lässt sich
-nur zusammen mit der entsprechenden Betriebsart ändern.
+nur zusammen mit der entsprechenden Betriebsart ändern. Manche Gateways bieten
+diese Betriebsarten an, melden aber kein `fixTemperature`. In einem solchen
+Platz lasse ich nur diese beiden Betriebsarten weg: Ein neuer Urlaub beginnt
+dort mit `AUTO_SAT`, wenn angeboten, sonst mit `ECO` (oder der ersten
+angebotenen Betriebsart), und ein gespeicherter Urlaub mit konstanter
+Temperatur bleibt nur lesbar.
 
 Die Löschaktion bleibt als Button im Dialog. Sie erscheint nur, wenn die
 zugehörige Löschressource Schreibrechte meldet, und öffnet die Bestätigung.
@@ -223,7 +255,12 @@ Lesen des Speicherplatzes: dem ersten oder dem Zurücklesen des vorigen
 Schritts. Danach lese ich den Platz nach 0,5 s erneut, falls der Wert noch
 fehlt, nach weiteren 1 und 2 s; bei einem Gateway mit dem Gerätetyp `icom`
 nach 1, 2, 3 und 4 s. Eine verlorene Antwort klärt dieses
-Zurücklesen, gesendet wird nie ein zweites Mal. Eine Änderung, die die Cloud
+Zurücklesen, gesendet wird nie ein zweites Mal. Antwortet das Zurücklesen für
+ein Feld des Platzes mit HTTP 404 (nicht gefunden), lese ich ebenso erneut:
+Ein KM200 mit iCom hat direkt nach einer angenommenen Änderung kurz so
+geantwortet. Bleibt der 404 bei jedem Zurücklesen, melde ich die Änderung wie
+bei einer andauernden Zeitüberschreitung als nicht bestätigt. Ein 404 vor der
+ersten Änderung stoppt sie weiterhin, bevor etwas gesendet wird. Eine Änderung, die die Cloud
 mit einem Client-Fehler ablehnt (HTTP 400 bis 499 außer 401, 408, 429 und
 499), melde ich wie andere Änderungen als abgelehnt, bei HTTP 412 mit dem
 Hinweis auf die fehlende Vorbedingung: Sie wird nicht zurückgelesen, nichts
@@ -262,6 +299,21 @@ der Warmwasser-Betriebsart `OFF`, wenn der Speicherplatz diese anbietet;
 sonst bleiben die Betriebsarten des Platzes. Beide bleiben im Dialog
 änderbar, ein neuer Urlaub aus dem Kalender nutzt dieselben Werte. Beim
 Bearbeiten bleiben die Betriebsarten erhalten. Erwartet, ungetestet.
+
+Hat ein iCom-Gateway noch keinen Urlaub, öffnet der Dialog direkt das
+Formular für einen neuen Urlaub. Die Heizbetriebsart übernehme ich nur, wenn
+der Urlaub für einen Heizkreis gilt, und die konstante Temperatur nur
+zusammen mit einer Betriebsart mit konstanter Temperatur; die
+Warmwasser-Betriebsart nur, wenn er für einen Warmwasserkreis gilt. Sonst
+behält der Platz seine Werte, und dafür wird nichts gesendet.
+
+CHLINDE hat den Pull Request #149 an einem KM200 mit iCom getestet: Urlaube
+anlegen, ändern und löschen, Urlaube nur für die Heizung und nur für das
+Warmwasser sowie Urlaube von einem Tag. Daraus habe ich in 0.9.3 übernommen:
+den letzten Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem
+404, Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem
+Kalender und die Betriebsarten nicht gewählter Kreise. Meine Übernahme ist
+erwartet gleichwertig, an keiner echten Anlage getestet.
 
 Aus der Komponentenliste `/system/info` lese ich nur Typ (`Id`) und Token
 (`Tok`) und wende zwei Regeln an, die nur Auswahl wegnehmen: Bei einem
