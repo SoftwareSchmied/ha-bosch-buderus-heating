@@ -148,6 +148,9 @@ def management_issue(
 def suggested_name(base: str, taken: Iterable[str]) -> str:
     """A new program's name like the app: ``base``, or with a number one
     higher than the highest found (``base`` alone counts as 1)."""
+    # A base over 32 bytes is cut first, as the controller stores it, so the
+    # name of a program created with it still counts.
+    base = rrc_events.shorten_utf8(base.strip(), rrc_events.MAX_NAME_BYTES)
     pattern = re.compile(rf"^{re.escape(base)}(?: ([0-9]{{1,4}}))?$")
     numbers = [
         int(match[1]) if match[1] else 1
