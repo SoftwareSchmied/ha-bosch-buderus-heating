@@ -37,13 +37,10 @@ from custom_components.bosch_buderus_heating.wallbox_charge_log_action import (
     SERVICE_SCHEMA,
     months_before,
 )
-from tests.helpers.deprecation_guard import ha_deprecation_guard  # noqa: F401
 from tests.helpers.managed_runtime import wait_for_sources, wallbox_coordinators
 from tests.test_wallbox_history import CHARGELOG, ENERGY, PRIVATE, entry
 
-pytestmark = pytest.mark.usefixtures(
-    "enable_custom_integrations", "ha_deprecation_guard"
-)
+pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
 
 ROOT = "custom_components.bosch_buderus_heating"
 COMPONENT = Path(__file__).parent.parent / "custom_components" / DOMAIN

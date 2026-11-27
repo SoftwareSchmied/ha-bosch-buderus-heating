@@ -1,6 +1,7 @@
 """Explicit compatibility fixtures for tests that inject a legacy runtime."""
 
 import ipaddress
+from collections.abc import Iterator
 from unittest.mock import patch
 
 import aiohttp
@@ -8,6 +9,7 @@ import pytest
 
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusConfigFlow
 from custom_components.bosch_buderus_heating.pointt import PointTClient
+from tests.helpers.deprecation_guard import DeprecationReports, guarded_test
 from tests.helpers.open_patches import close_open_stacks
 
 _MISSING = object()
@@ -51,6 +53,13 @@ async def _no_real_lookup(self, host, port, traces=None):
 def no_real_network():
     with patch.object(aiohttp.TCPConnector, "_resolve_host", _no_real_lookup):
         yield
+
+
+@pytest.fixture(autouse=True)
+def ha_deprecation_guard() -> Iterator[DeprecationReports]:
+    """Fail every test whose code uses a deprecated Home Assistant API of this
+    integration (tests/helpers/deprecation_guard.py)."""
+    yield from guarded_test()
 
 
 @pytest.fixture
