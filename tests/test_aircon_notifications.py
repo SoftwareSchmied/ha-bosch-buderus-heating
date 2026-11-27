@@ -282,6 +282,9 @@ async def test_the_bell_follows_the_air_conditioner_after_a_restart(hass) -> Non
         (message,) = (item["message"] for item in shown.values())
         assert "Active faults" not in message
         assert "no longer active" in message
+        # The resolved fault still names the air conditioner.
+        (title,) = (item["title"] for item in shown.values())
+        assert title == "Air conditioner 1: faults resolved"
     finally:
         await services.close()
         remove()
