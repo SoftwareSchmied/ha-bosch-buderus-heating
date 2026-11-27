@@ -134,7 +134,9 @@ or an unknown heat source gets no note.
 
 Room controller heating schedules can be created, renamed, copied and
 deleted, like the app; deleting asks for confirmation and does not change the
-zones that use the schedule (expected, untested). This is offered only while
+zones that use the schedule (expected, untested). The only schedule of a
+controller is not deleted, because without one no new schedule can be
+created; the dialog says so and sends nothing. This is offered only while
 the program list reads validly and the controller reports the name of every
 listed program as writable (`/programs/pgN/name`), because creating and
 deleting have no flag of their own. A new schedule is created with
@@ -143,16 +145,19 @@ deleted with `DELETE /programs/pgN`; a copy creates a schedule and then
 writes the week of the original once. Each request is sent once and read
 back; a creation that stays open blocks the next one until the list shows it
 or ten minutes have passed, and a copy whose week fails keeps the new
-schedule without deleting or repeating anything. Names are sent as Base64 of
+schedule without deleting or repeating anything: the dialog then ends on a
+page that says so instead of offering to send the copy again. Names are sent as Base64 of
 their UTF-8 text. Like the app, a name longer than 32 bytes is shortened,
 never inside a character (an umlaut or an emoji with its joiners, skin tone
 or flag stays whole or is left out), and the stored name is shown afterwards;
-an empty or unprintable name is refused. At most 24 schedules are created,
+an empty or unprintable name is refused. A suggested name for a copy keeps
+its number within the 32 bytes. At most 24 schedules are created,
 the limit of the app. After a creation or deletion whose request went out the
 system is searched again, so that a new schedule's week and name are read; a
 change refused before sending searches nothing. If the cloud access pauses
 just then, the search follows once the pause is over, and several changes
-meanwhile lead to one search. Empty, unsorted,
+meanwhile lead to one search. A search that fails is tried again after 5
+minutes, then 15 minutes, an hour and longer waits. Empty, unsorted,
 duplicate or extended formats remain unchanged. Supported readable formats can
 be viewed; unknown fields, a point key other than `d`,
 `t`, `Th` and `name`, or a `name` that is not a whole number prevent
@@ -437,7 +442,9 @@ bekommt keinen Hinweis.
 
 Heizprogramme eines Raumreglers lassen sich anlegen, umbenennen, kopieren und
 löschen, wie in der App; Löschen fragt nach und ändert die Zonen nicht, die
-das Programm nutzen (erwartet, ungetestet). Angeboten wird das nur, solange
+das Programm nutzen (erwartet, ungetestet). Das einzige Programm eines Reglers
+wird nicht gelöscht, weil sich ohne Programm kein neues anlegen lässt; der
+Dialog sagt das und sendet nichts. Angeboten wird das nur, solange
 die Programmliste gültig lesbar ist und der Regler den Namen jedes gelisteten
 Programms als beschreibbar meldet (`/programs/pgN/name`), weil Anlegen und
 Löschen kein eigenes Kennzeichen haben. Ein neues Programm entsteht mit
@@ -447,17 +454,21 @@ legt ein Programm an und schreibt dann einmal die Woche des Originals. Jede
 Anfrage wird einmal gesendet und zurückgelesen; ein Anlegen, das offen bleibt,
 sperrt das nächste, bis die Liste das Programm zeigt oder zehn Minuten
 vergangen sind, und eine Kopie, deren Woche scheitert, behält das neue
-Programm, ohne etwas zu löschen oder zu wiederholen. Namen werden als Base64
+Programm, ohne etwas zu löschen oder zu wiederholen: Der Dialog endet dann auf
+einer Seite, die das sagt, statt die Kopie erneut zum Senden anzubieten. Namen werden als Base64
 ihres UTF-8-Texts gesendet. Wie in der App wird ein Name über 32 Byte
 gekürzt, nie mitten in einem Zeichen (ein Umlaut oder ein Emoji mit
 Verbindern, Hautton oder Flagge bleibt ganz oder entfällt), und danach der
 gespeicherte Name gezeigt; ein leerer oder nicht druckbarer Name wird
-abgelehnt. Höchstens 24 Programme werden angelegt, die Grenze der App. Nach
+abgelehnt. Ein vorgeschlagener Name für eine Kopie behält seine Nummer
+innerhalb der 32 Byte. Höchstens 24 Programme werden angelegt, die Grenze der App. Nach
 einem Anlegen oder Löschen, dessen Anfrage hinausging, wird die Anlage erneut
 durchsucht, damit Woche und Name eines neuen Programms gelesen werden; eine
 Änderung, die schon vor dem Senden abgelehnt wurde, sucht nichts. Pausiert der
 Cloud-Zugang gerade, folgt die Suche nach dem Ende der Pause, und mehrere
-Änderungen in dieser Zeit führen zu einer Suche.
+Änderungen in dieser Zeit führen zu einer Suche. Eine gescheiterte Suche wird
+nach 5 Minuten wiederholt, dann nach 15 Minuten, einer Stunde und längeren
+Wartezeiten.
 Unbekannte Zusatzfelder sperren die Bearbeitung und gehen beim unveränderten
 Einlesen und Ausgeben nicht verloren. Lesbare Sonderformen bleiben
 unverändert anzeigbar; ungültige Formen werden nicht als gültiger Plan gezeigt.
