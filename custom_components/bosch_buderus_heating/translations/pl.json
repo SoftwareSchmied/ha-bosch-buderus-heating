@@ -4173,7 +4173,11 @@
         "name": "Stan zaworu"
       },
       "rrc_whisper_mode": {
-        "name": "Cicha praca zaworu"
+        "name": "Cicha praca zaworu",
+        "state": {
+          "off": "Wyłączony",
+          "on": "Włączony"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Prognoza powrotu do domu"

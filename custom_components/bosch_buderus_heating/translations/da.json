@@ -4173,7 +4173,11 @@
         "name": "Ventilstatus"
       },
       "rrc_whisper_mode": {
-        "name": "Lydsvag ventildrift"
+        "name": "Lydsvag ventildrift",
+        "state": {
+          "off": "Fra",
+          "on": "Til"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Prognose for hjemkomst"

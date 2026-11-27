@@ -4173,7 +4173,11 @@
         "name": "Stato della valvola"
       },
       "rrc_whisper_mode": {
-        "name": "Funzionamento silenzioso della valvola"
+        "name": "Funzionamento silenzioso della valvola",
+        "state": {
+          "off": "Spento",
+          "on": "Acceso"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Previsione di rientro a casa"

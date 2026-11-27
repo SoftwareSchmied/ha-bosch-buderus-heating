@@ -1487,3 +1487,113 @@ async def test_a_refused_repeater_switch_is_not_read_back(
         assert cloud.requested(REPEATER) - before == 1
     finally:
         await _teardown(hass, entry, stack)
+
+
+# ------------------------------------------------- readings of "true"/"false"
+
+LOCK_SENSOR = ("sensor", "gateway-one:devices:device2:etrv:childLock:enabled")
+
+
+@pytest.mark.parametrize(("value", "shown"), [("true", "on"), ("false", "off")])
+async def test_a_child_lock_without_a_switch_shows_on_or_off(
+    hass: HomeAssistant, value: str, shown: str
+) -> None:
+    """Not writable: no switch; the reading is the only place the child lock
+    shows, enabled, as on or off (not the raw value), under its entity ID."""
+    resources = tree()
+    resources[LOCK] = wire(LOCK, type="stringValue", value=value, writeable=0)
+    entry, stack = await _setup(hass, RrcCloud(resources), Clock())
+    try:
+        entries = _entries(hass, entry)
+        assert LOCK_ID not in entries
+        item = entries[LOCK_SENSOR]
+        assert item.disabled_by is None
+        assert item.entity_category is EntityCategory.DIAGNOSTIC
+        assert item.translation_key == "on_off_state"
+        assert item.entity_id.endswith("_radiator_thermostat_2_child_lock")
+        state = _state(hass, entry, *LOCK_SENSOR)
+        assert state.state == shown
+        assert state.attributes["options"] == ["on", "off"]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_the_reading_next_to_a_child_lock_switch_shows_on_or_off(
+    hass: HomeAssistant,
+) -> None:
+    """Writable: the switch, and its reading (disabled) shows on or off once
+    it is enabled, as the switch does, over real cycles."""
+    resources = tree()
+    resources[LOCK] = wire(LOCK, type="stringValue", value="true")
+    cloud, clock = RrcCloud(resources), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        assert LOCK_ID in _entries(hass, entry)
+        await _enable(hass, entry, LOCK_SENSOR, LOCK_ID)
+        assert _state(hass, entry, *LOCK_SENSOR).state == "on"
+        assert _state(hass, entry, *LOCK_ID).state == "on"
+        cloud.tree[LOCK] = wire(LOCK, type="stringValue", value="false")
+        coordinator = entry.runtime_data.coordinators[0]
+        clock.now += 3600
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert _state(hass, entry, *LOCK_SENSOR).state == "off"
+        assert _state(hass, entry, *LOCK_ID).state == "off"
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+# Every reading of a room controller whose value is the string "true" or
+# "false": its key (the shown name stays its own).
+TRUE_FALSE_READINGS = (
+    (LOCK, "on_off_state"),
+    ("/devices/device11/repeater/toggle", "on_off_state"),
+    ("/devices/device2/etrv/whisperMode/enabled", "rrc_whisper_mode"),
+    ("/devices/device2/etrv/valveCalibration", "on_off_state"),
+    ("/system/awayMode/enabled", "on_off_state"),
+    ("/system/fireplace/enabled", "on_off_state"),
+    ("/system/autoAway/enabled", "on_off_state"),
+    ("/gateway/notificationLight/enabled", "on_off_state"),
+    ("/system/hydraulicBalancing/enabled", "on_off_state"),
+    ("/heatingCircuits/hc1/cooling/humiditySync", "on_off_state"),
+)
+
+
+@pytest.mark.parametrize(("path", "key"), TRUE_FALSE_READINGS)
+@pytest.mark.parametrize("writeable", [0, 1])
+def test_every_true_false_reading_of_a_room_controller_is_on_or_off(
+    path: str, key: str, writeable: int
+) -> None:
+    from homeassistant.components.sensor import SensorDeviceClass
+
+    from custom_components.bosch_buderus_heating import sensor
+
+    resource = wire(path, type="stringValue", value="true", writeable=writeable)
+    described = sensor._rrc_presentation(
+        sensor._description(resource, None, "value"), resource
+    )
+    assert (
+        described.value_kind,
+        described.device_class,
+        described.options,
+        described.translation_key,
+    ) == ("unknown_flag", SensorDeviceClass.ENUM, ["on", "off"], key)
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        OFFSET,
+        SENSITIVITY,
+        "/devices/device2/etrv/valveState",
+        "/system/awayMode/temperature",
+    ],
+)
+def test_other_readings_of_a_room_controller_keep_their_value(path: str) -> None:
+    from custom_components.bosch_buderus_heating import sensor
+
+    resource = wire(path, type="stringValue", value="true", writeable=0)
+    described = sensor._rrc_presentation(
+        sensor._description(resource, None, "value"), resource
+    )
+    assert described.value_kind == "value"

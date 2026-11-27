@@ -4173,7 +4173,11 @@
         "name": "Stádas na comhla"
       },
       "rrc_whisper_mode": {
-        "name": "Oibriú ciúin na comhla"
+        "name": "Oibriú ciúin na comhla",
+        "state": {
+          "off": "As",
+          "on": "Ar siúl"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Réamhaisnéis ar fhilleadh abhaile"
