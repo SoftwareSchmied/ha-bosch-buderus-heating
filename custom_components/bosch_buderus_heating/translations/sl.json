@@ -331,7 +331,7 @@
           "holiday_start": "Začetek",
           "holiday_end": "Konec (od tu naprej običajno delovanje)",
           "holiday_assigned_to": "Uporabi za",
-          "holiday_heating_mode": "Centralno ogrevanje",
+          "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Prezračevanje",
           "holiday_thermal_disinfection": "Termična dezinfekcija",
@@ -357,7 +357,7 @@
           "holiday_start": "Začetek",
           "holiday_end": "Konec (od tu naprej običajno delovanje)",
           "holiday_assigned_to": "Uporabi za",
-          "holiday_heating_mode": "Centralno ogrevanje",
+          "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Prezračevanje",
           "holiday_thermal_disinfection": "Termična dezinfekcija",
@@ -375,7 +375,7 @@
           "holiday_start": "Začetek",
           "holiday_end": "Konec (prvi dan po počitnicah)",
           "holiday_assigned_to": "Uporabi za",
-          "holiday_heating_mode": "Centralno ogrevanje",
+          "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Prezračevanje",
           "holiday_thermal_disinfection": "Termična dezinfekcija",
@@ -391,7 +391,7 @@
           "holiday_start": "Začetek",
           "holiday_end": "Konec (prvi dan po počitnicah)",
           "holiday_assigned_to": "Uporabi za",
-          "holiday_heating_mode": "Centralno ogrevanje",
+          "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Prezračevanje",
           "holiday_thermal_disinfection": "Termična dezinfekcija",
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Kot sobota",
         "fix_temperature": "Stalna temperatura",
-        "off": "IZKLOP",
+        "off": "Izklopljeno",
         "eco": "Znižano",
         "auto_sat": "Kot sobota",
         "fix_temp": "Stalna temperatura"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Kot sobota",
-        "off": "IZKLOP",
+        "off": "Izklopljeno",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Udobno",
-        "off_td": "IZKLOP s termično dezinfekcijo",
+        "off_td": "Izklopljeno s termično dezinfekcijo",
         "auto_sat": "Kot sobota",
-        "td_off": "IZKLOP s termično dezinfekcijo"
+        "td_off": "Izklopljeno s termično dezinfekcijo"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Kot sobota",
-        "off": "IZKLOP",
+        "off": "Izklopljeno",
         "min": "Stopnja ventilatorja 1",
         "red": "Stopnja ventilatorja 2",
         "nom": "Stopnja ventilatorja 3",
@@ -2433,7 +2433,7 @@
           "name": "Čas"
         },
         "level": {
-          "name": "Raven ali temperatura"
+          "name": "Stopnja ali temperatura"
         }
       }
     },
@@ -2524,7 +2524,7 @@
         "name": "Ciljna temperatura bazena"
       },
       "filter_maximum_run_time": {
-        "name": "Največja delovna doba filtra"
+        "name": "Najdaljši čas delovanja filtra"
       },
       "ventilation_summer_bypass_duration": {
         "name": "Trajanje poletnega obvoda"
@@ -2554,10 +2554,10 @@
         "name": "Najvišja temperatura dvižnega voda"
       },
       "summer_winter_threshold": {
-        "name": "Ustavi ogrevanje pri zunanji temperaturi"
+        "name": "Konec ogrevanja pri zunanji temperaturi"
       },
       "cooling_room_setpoint": {
-        "name": "Hlajenje: Sobna nastavljena vrednost"
+        "name": "Hlajenje: sobna nastavljena vrednost"
       },
       "cooling_outdoor_threshold": {
         "name": "Začetek hlajenja pri zunanji temperaturi"
@@ -2569,13 +2569,13 @@
         "name": "Začetek hlajenja pri zunanji temperaturi"
       },
       "season_heating_threshold": {
-        "name": "Ustavi ogrevanje pri zunanji temperaturi"
+        "name": "Konec ogrevanja pri zunanji temperaturi"
       },
       "heating_circuit_boost_temperature": {
-        "name": "Temperatura Boost"
+        "name": "Temperatura funkcije Boost"
       },
       "heating_circuit_boost_duration": {
-        "name": "Trajanje Boost"
+        "name": "Trajanje funkcije Boost"
       },
       "away_temperature": {
         "name": "Temperatura odsotnosti"
@@ -2641,7 +2641,7 @@
         "name": "Vpliv prostora"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Ustavi ogrevanje pri zunanji temperaturi"
+        "name": "Konec ogrevanja pri zunanji temperaturi"
       },
       "rrc_night_threshold": {
         "name": "Nočno zniževanje do zunanje temperature"
@@ -2845,7 +2845,7 @@
         }
       },
       "summer_winter_switching": {
-        "name": "Poletno/zimsko preklapljanje",
+        "name": "Preklapljanje poletje/zima",
         "state": {
           "automatic": "Samodejno",
           "forced": "Samo ogrevanje",
@@ -2920,7 +2920,7 @@
         }
       },
       "rrc_summer_winter_mode": {
-        "name": "Poletno/zimsko preklapljanje",
+        "name": "Preklapljanje poletje/zima",
         "state": {
           "off": "Izklopljeno",
           "automatic": "Samodejno"
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Zračni tok stran od mene"
+        "name": "Zračni tok mimo oseb"
       },
       "bacon_rac_display": {
         "name": "Zaslon"
@@ -3224,7 +3224,7 @@
         "name": "Čiščenje zraka"
       },
       "aircon_schedule_enabled": {
-        "name": "Časovni program aktiven"
+        "name": "Časovni program omogočen"
       },
       "rrc_repeater": {
         "name": "Funkcija ojačevalnika"
@@ -3329,7 +3329,7 @@
           "heating": "Ogrevanje",
           "cooling": "Hlajenje",
           "defrosting": "Odmrzovanje",
-          "idle": "Nedejavno",
+          "idle": "Mirovanje",
           "off": "Izklopljeno"
         }
       },
@@ -3346,19 +3346,19 @@
         "name": "Toplota, odvzeta pri odmrzovanju (izračunano)"
       },
       "calculated_defrost_electricity": {
-        "name": "Elektrika med odmrzovanjem (izračunano)"
+        "name": "Električna energija med odmrzovanjem (izračunano)"
       },
       "calculated_net_heat": {
         "name": "Neto toplota (izračunano)"
       },
       "calculated_last_regeneration": {
-        "name": "Zadnja regeneracija (izračunana)"
+        "name": "Zadnja regeneracija (izračunano)"
       },
       "calculated_run_time_per_start_heating": {
         "name": "Povprečni čas delovanja na zagon, ogrevanje (izračunano)"
       },
       "calculated_supply_overshoot": {
-        "name": "Predtok nad nastavljeno vrednostjo (izračunano)"
+        "name": "Dvižni vod nad nastavljeno vrednostjo (izračunano)"
       },
       "calculated_cop": {
         "name": "Trenutni COP (izračunano)"
@@ -3473,11 +3473,11 @@
           "wdcoptimized": "Optimizirano vremensko vodeno",
           "wdcsimplified": "Poenostavljeno vremensko vodeno",
           "mpc": "Modelno prediktivna regulacija",
-          "room_flow_temperature": "Dvižni vod, vodeno po sobi",
+          "room_flow_temperature": "Temperatura dvižnega voda, vodena po sobi",
           "room_power": "Moč, vodena po sobi",
           "constant": "Konstantna regulacija",
           "valve_feedback_control": "Regulacija s povratno informacijo ventila",
-          "isrc": "Posamezna regulacija prostorov (iSRC)",
+          "isrc": "Regulacija posameznih prostorov (iSRC)",
           "vbh": "VBH",
           "external": "Zunanja regulacija"
         }
@@ -4221,7 +4221,7 @@
         "name": "Tlak v sistemu"
       },
       "rrc_indoor_humidity": {
-        "name": "Vlažnost zraka v prostoru"
+        "name": "Vlažnost v prostoru"
       },
       "rrc_indoor_air_temperature": {
         "name": "Temperatura zraka na regulatorju"

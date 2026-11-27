@@ -331,7 +331,7 @@
           "holiday_start": "Début",
           "holiday_end": "Fin (retour au fonctionnement normal à partir d'ici)",
           "holiday_assigned_to": "Appliquer à",
-          "holiday_heating_mode": "Chauffage central",
+          "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
@@ -357,7 +357,7 @@
           "holiday_start": "Début",
           "holiday_end": "Fin (retour au fonctionnement normal à partir d'ici)",
           "holiday_assigned_to": "Appliquer à",
-          "holiday_heating_mode": "Chauffage central",
+          "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
@@ -375,7 +375,7 @@
           "holiday_start": "Début",
           "holiday_end": "Fin (premier jour après les vacances)",
           "holiday_assigned_to": "Appliquer à",
-          "holiday_heating_mode": "Chauffage central",
+          "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
@@ -391,7 +391,7 @@
           "holiday_start": "Début",
           "holiday_end": "Fin (premier jour après les vacances)",
           "holiday_assigned_to": "Appliquer à",
-          "holiday_heating_mode": "Chauffage central",
+          "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Désinfection thermique",
@@ -1738,7 +1738,7 @@
       "description": "L'entrée « {title} » n'a pas encore d'accès. Sélectionnez **Configurer** sur celle-ci, puis « Configurer l'accès local » (ou connectez un accès cloud)."
     },
     "local_only_entities_continued": {
-      "title": "Les entités lisent désormais via l'accès local",
+      "title": "Les entités sont désormais lues via l'accès local",
       "description": "{count} entités utilisées affichent désormais leur valeur via l'accès local, la valeur du cloud servant de seconde source : {entities}. Leurs identifiants d'entité, réglages et historique sont conservés, donc les automatisations, scripts et tableaux de bord continuent de fonctionner. Leurs noms, catégories et états suivent désormais la valeur locale. Vous pouvez ignorer cet avis ; il disparaît après le prochain redémarrage."
     },
     "local_only_entities_kept": {
@@ -2293,30 +2293,30 @@
     },
     "holiday_heating_mode": {
       "options": {
-        "saturday": "Comme le samedi",
+        "saturday": "Comme un samedi",
         "fix_temperature": "Température constante",
-        "off": "ARRÊT",
+        "off": "Arrêt",
         "eco": "Abaissement",
-        "auto_sat": "Comme le samedi",
+        "auto_sat": "Comme un samedi",
         "fix_temp": "Température constante"
       }
     },
     "holiday_dhw_mode": {
       "options": {
-        "saturday": "Comme le samedi",
-        "off": "ARRÊT",
+        "saturday": "Comme un samedi",
+        "off": "Arrêt",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Confort",
-        "off_td": "ARRÊT avec désinfection thermique",
-        "auto_sat": "Comme le samedi",
-        "td_off": "ARRÊT avec désinfection thermique"
+        "off_td": "Arrêt avec désinfection thermique",
+        "auto_sat": "Comme un samedi",
+        "td_off": "Arrêt avec désinfection thermique"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
-        "saturday": "Comme le samedi",
-        "off": "ARRÊT",
+        "saturday": "Comme un samedi",
+        "off": "Arrêt",
         "min": "Niveau de ventilation 1",
         "red": "Niveau de ventilation 2",
         "nom": "Niveau de ventilation 3",
@@ -2524,7 +2524,7 @@
         "name": "Température cible de la piscine"
       },
       "filter_maximum_run_time": {
-        "name": "Durée d'utilisation maximale du filtre"
+        "name": "Durée de fonctionnement maximale du filtre"
       },
       "ventilation_summer_bypass_duration": {
         "name": "Durée du bypass d'été"
@@ -2581,7 +2581,7 @@
         "name": "Température d'absence"
       },
       "cooling_temperature": {
-        "name": "Température de refroidissement"
+        "name": "Température de rafraîchissement"
       },
       "softener_salt_threshold": {
         "name": "Seuil d'alerte de sel"
@@ -2647,10 +2647,10 @@
         "name": "Réduction de nuit jusqu'à la température extérieure"
       },
       "rrc_boost_temperature": {
-        "name": "Température du boost"
+        "name": "Température du Boost"
       },
       "rrc_boost_duration": {
-        "name": "Durée du boost"
+        "name": "Durée du Boost"
       },
       "rrc_away_temperature": {
         "name": "Température d'absence"
@@ -2936,8 +2936,8 @@
       "rrc_season_mode": {
         "name": "Mode saisonnier",
         "state": {
-          "always_heating": "Toujours chauffer",
-          "always_cooling": "Toujours rafraîchir",
+          "always_heating": "Toujours en chauffage",
+          "always_cooling": "Toujours en rafraîchissement",
           "automatic": "Automatique"
         }
       },
@@ -2978,7 +2978,7 @@
         }
       },
       "aircon_active_schedule": {
-        "name": "Programme horaire sélectionné",
+        "name": "Programme horaire actif",
         "state": {
           "program1": "Programme 1",
           "program2": "Programme 2",
@@ -3212,7 +3212,7 @@
         "name": "Pleine puissance"
       },
       "aircon_sleep": {
-        "name": "Mode nuit"
+        "name": "Mode sommeil"
       },
       "aircon_setback_8": {
         "name": "Chauffage hors gel (8 °C)"
@@ -3373,7 +3373,7 @@
         "name": "Écart de température du circuit primaire (calculé)"
       },
       "calculated_brine_spread": {
-        "name": "Écart de température de la saumure (calculé)"
+        "name": "Écart de température de l'eau glycolée (calculé)"
       },
       "heating_switch_program": {
         "name": "Programme horaire du chauffage",
@@ -3418,7 +3418,7 @@
           "ch_enabled": "Chauffage activé",
           "ch_disabled": "Chauffage désactivé",
           "emergency_mode": "Mode de secours",
-          "floor_drying": "Séchage de la dalle",
+          "floor_drying": "Séchage de la chape",
           "summer_idle": "Pause estivale",
           "boost": "Chauffage renforcé",
           "away": "Absent",
@@ -3523,7 +3523,7 @@
           "extra": "Eau chaude supplémentaire",
           "away": "Absent",
           "holiday": "Vacances",
-          "floor_drying": "Séchage de la dalle",
+          "floor_drying": "Séchage de la chape",
           "td": "Désinfection thermique"
         }
       },
@@ -4443,9 +4443,9 @@
         "name": "ID du tarif"
       },
       "cooling_switch_program": {
-        "name": "Programme horaire du refroidissement",
+        "name": "Programme horaire du rafraîchissement",
         "state": {
-          "on": "Refroidissement",
+          "on": "Rafraîchissement",
           "off": "Arrêt"
         }
       },
@@ -4467,13 +4467,13 @@
         "name": "Programme horaire de l'eau chaude (températures)"
       },
       "name_part_program_cooling": {
-        "name": "Programme horaire du refroidissement"
+        "name": "Programme horaire du rafraîchissement"
       },
       "name_part_program_zone_heating": {
         "name": "Programme horaire du chauffage"
       },
       "name_part_program_zone_cooling": {
-        "name": "Programme horaire du refroidissement"
+        "name": "Programme horaire du rafraîchissement"
       },
       "name_part_program_ventilation": {
         "name": "Programme horaire de la ventilation"

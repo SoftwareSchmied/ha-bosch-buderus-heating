@@ -293,7 +293,7 @@
           "connection_add_cloud": "Koble til skytilgang",
           "local_setup": "Sett opp lokal tilgang",
           "rescan": "Søk i anlegget på nytt",
-          "recordings": "Anleggets registrering",
+          "recordings": "Anleggets registreringer",
           "components": "Anleggets komponenter",
           "wallbox": "Ladeboks"
         }
@@ -331,7 +331,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slutt (herfra normal drift igjen)",
           "holiday_assigned_to": "Gjelder for",
-          "holiday_heating_mode": "Sentralvarme",
+          "holiday_heating_mode": "Oppvarming",
           "holiday_dhw_mode": "Varmtvann",
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
@@ -357,7 +357,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slutt (herfra normal drift igjen)",
           "holiday_assigned_to": "Gjelder for",
-          "holiday_heating_mode": "Sentralvarme",
+          "holiday_heating_mode": "Oppvarming",
           "holiday_dhw_mode": "Varmtvann",
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
@@ -375,7 +375,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slutt (første dag etter ferien)",
           "holiday_assigned_to": "Gjelder for",
-          "holiday_heating_mode": "Sentralvarme",
+          "holiday_heating_mode": "Oppvarming",
           "holiday_dhw_mode": "Varmtvann",
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
@@ -391,7 +391,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slutt (første dag etter ferien)",
           "holiday_assigned_to": "Gjelder for",
-          "holiday_heating_mode": "Sentralvarme",
+          "holiday_heating_mode": "Oppvarming",
           "holiday_dhw_mode": "Varmtvann",
           "holiday_ventilation_mode": "Ventilasjon",
           "holiday_thermal_disinfection": "Termisk desinfeksjon",
@@ -713,7 +713,7 @@
         "description": "Påloggingsopplysningene fjernes fra Home Assistant. Tokenen blir værende på gatewayen, med mindre du tilbakekaller den med bryteren under. Anlegg og entiteter beholdes, selv om dette er den siste tilgangen; uten en tilgjengelig tilgang viser de ingen gjeldende verdier. La den øverste bryteren stå av for å gå tilbake uten endringer.",
         "data": {
           "confirm": "Fjern denne tilgangen",
-          "revoke": "Tilbakekall først tokenet til denne tilgangen på gatewayen"
+          "revoke": "Tilbakekall først tokenen til denne tilgangen på gatewayen"
         }
       },
       "connection_polling": {
@@ -861,7 +861,7 @@
         "description": "Søker i anlegget en gang til etter deler og måleverdier, via skytilgangen og den lokale tilgangen. Bruk det etter at du har lagt til eller endret komponenter. Søket kjøres ved neste vanlige oppdatering og innenfor de vanlige grensene for forespørsler; det fjerner aldri en entitet, og måleverdier som ikke finnes igjen, blir som de er."
       },
       "recordings": {
-        "title": "Anleggets registrering",
+        "title": "Anleggets registreringer",
         "description": "Varmepumpen registrerer energi, starter og driftstid per time. Integrasjonen viser dem som entiteter og kan overføre timeverdiene til langtidsstatistikken (energidashbord, statistikkort). Serier funnet: {series}, overført: {imported}.",
         "data": {
           "recordings_import": "Overfør timeverdiene til langtidsstatistikken",
@@ -1629,7 +1629,7 @@
       }
     },
     "recordings_statistics_left": {
-      "title": "Overført registrering blir værende i statistikken",
+      "title": "Overførte registreringer blir værende i statistikken",
       "fix_flow": {
         "step": {
           "confirm": {
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Som lørdag",
         "fix_temperature": "Konstant temperatur",
-        "off": "AV",
+        "off": "Av",
         "eco": "Senking",
         "auto_sat": "Som lørdag",
         "fix_temp": "Konstant temperatur"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Som lørdag",
-        "off": "AV",
+        "off": "Av",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Komfort",
-        "off_td": "AV med termisk desinfeksjon",
+        "off_td": "Av med termisk desinfeksjon",
         "auto_sat": "Som lørdag",
-        "td_off": "AV med termisk desinfeksjon"
+        "td_off": "Av med termisk desinfeksjon"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Som lørdag",
-        "off": "AV",
+        "off": "Av",
         "min": "Viftetrinn 1",
         "red": "Viftetrinn 2",
         "nom": "Viftetrinn 3",
@@ -2524,7 +2524,7 @@
         "name": "Ønsket bassengtemperatur"
       },
       "filter_maximum_run_time": {
-        "name": "Maksimal filterlevetid"
+        "name": "Maksimal filterdriftstid"
       },
       "ventilation_summer_bypass_duration": {
         "name": "Varighet for sommerbypass"
@@ -2647,10 +2647,10 @@
         "name": "Nattsenking ned til utetemperatur"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatur for boost"
+        "name": "Boost-temperatur"
       },
       "rrc_boost_duration": {
-        "name": "Varighet for boost"
+        "name": "Boost-varighet"
       },
       "rrc_away_temperature": {
         "name": "Bortetemperatur"
@@ -2828,7 +2828,7 @@
         }
       },
       "ventilation_operation_mode": {
-        "name": "Ventilasjonens driftsmodus",
+        "name": "Driftsmodus for ventilasjon",
         "state": {
           "time": "Tidsprogram",
           "off": "Av",
@@ -3003,7 +3003,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Lavstøy-driftsmodus",
+        "name": "Modus for lavstøydrift",
         "state": {
           "inactive": "Inaktiv",
           "active_off": "Aktiv (av)",
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Unngå luftstrøm mot meg"
+        "name": "Luftstrøm bort fra personer"
       },
       "bacon_rac_display": {
         "name": "Display"
@@ -3676,24 +3676,24 @@
         }
       },
       "heat_source_type": {
-        "name": "Type varmekilde",
+        "name": "Varmekildetype",
         "state": {
           "no_appliance": "Ingen apparat",
           "heatpump": "Varmepumpe",
-          "boiler": "Kjel",
-          "boiler_oil": "Oljekjel",
-          "boiler_gas": "Gasskjel",
-          "boiler_unknown": "Ukjent kjel",
-          "hybrid": "Hybridsystem"
+          "boiler": "Kjele",
+          "boiler_oil": "Oljekjele",
+          "boiler_gas": "Gasskjele",
+          "boiler_unknown": "Ukjent kjele",
+          "hybrid": "Hybridanlegg"
         }
       },
       "system_type": {
         "name": "Anleggstype",
         "state": {
-          "heatpump_single": "Enkelt varmepumpe",
+          "heatpump_single": "Én varmepumpe",
           "heatpump_cascade": "Varmepumpekaskade",
-          "boiler_single": "Enkelt kjel",
-          "hybrid": "Hybridsystem"
+          "boiler_single": "Én kjele",
+          "hybrid": "Hybridanlegg"
         }
       },
       "energy_management_status": {
@@ -3771,7 +3771,7 @@
             "state": {
               "heat_pump": "Varmepumpe",
               "hybrid": "Hybridanlegg",
-              "boiler": "Kjel",
+              "boiler": "Kjele",
               "ventilation": "Ventilasjon",
               "none": "Ingen varmekilde"
             }
@@ -3901,7 +3901,7 @@
         "name": "Regenereringsfase",
         "state": {
           "normal": "Normal drift",
-          "refill": "Påfylling",
+          "refill": "Etterfylling",
           "brine_preparation": "Saltløsning klargjøres",
           "brine_draw": "Saltløsning trekkes inn",
           "backwash": "Tilbakespyling",
@@ -4567,8 +4567,8 @@
         "name": "Aktiv varmekilde",
         "state": {
           "heatpump_only": "Varmepumpe",
-          "appliance_only": "Kjel",
-          "both": "Varmepumpe og kjel",
+          "appliance_only": "Kjele",
+          "both": "Varmepumpe og kjele",
           "none": "Ingen",
           "unknown": "Ukjent",
           "additional_heater_only": "Tilleggsvarme",
@@ -4576,7 +4576,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Lavstøy-driftsmodus",
+        "name": "Modus for lavstøydrift",
         "state": {
           "inactive": "Inaktiv",
           "active_off": "Aktiv (av)",
@@ -4756,10 +4756,10 @@
         "name": "Feriemodus aktiv"
       },
       "bacon_dhw_top_heater": {
-        "name": "Øvre elektriske varmeelement aktivt"
+        "name": "Øvre elektrisk varmeelement aktivt"
       },
       "bacon_dhw_bottom_heater": {
-        "name": "Nedre elektriske varmeelement aktivt"
+        "name": "Nedre elektrisk varmeelement aktivt"
       },
       "bacon_dry_water_tank_full": {
         "name": "Vanntank full"
@@ -5068,7 +5068,7 @@
               "off": "Av",
               "on": "På",
               "auto": "Auto",
-              "swing": "Sving",
+              "swing": "Svinging",
               "angle1": "Posisjon 1",
               "angle2": "Posisjon 2",
               "angle3": "Posisjon 3",
@@ -5081,7 +5081,7 @@
               "off": "Av",
               "on": "På",
               "auto": "Auto",
-              "swing": "Sving",
+              "swing": "Svinging",
               "left": "Venstre",
               "center": "Midten",
               "right": "Høyre",

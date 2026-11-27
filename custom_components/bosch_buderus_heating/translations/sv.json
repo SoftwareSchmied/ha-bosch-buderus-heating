@@ -438,7 +438,7 @@
         }
       },
       "rrc_confirm": {
-        "title": "Spara kopplingspunkt",
+        "title": "Spara växlingspunkt",
         "description": "**{program}**\n\n**Före:** {before}\n\n**Efter:** {after}\n\nÄndringen skickas en gång och läses sedan tillbaka. Den gäller för alla tilldelade zoner.\n\n{note}"
       },
       "rrc_day": {
@@ -592,7 +592,7 @@
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
           "local_setup": "Konfigurera lokal åtkomst",
-          "icom_setup": "Ställ in lokal åtkomst (iCom-gateway)",
+          "icom_setup": "Konfigurera lokal åtkomst (iCom-gateway)",
           "back": "← Tillbaka"
         }
       },
@@ -661,7 +661,7 @@
         "description": "Testet misslyckades: {kind}."
       },
       "connection": {
-        "title": "Hantera anslutning",
+        "title": "Hantera åtkomst",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Testa anslutningen nu",
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Som lördag",
         "fix_temperature": "Konstant temperatur",
-        "off": "AV",
+        "off": "Av",
         "eco": "Sänkning",
         "auto_sat": "Som lördag",
         "fix_temp": "Konstant temperatur"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Som lördag",
-        "off": "AV",
+        "off": "Av",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Komfort",
-        "off_td": "AV med termisk desinfektion",
+        "off_td": "Av med termisk desinfektion",
         "auto_sat": "Som lördag",
-        "td_off": "AV med termisk desinfektion"
+        "td_off": "Av med termisk desinfektion"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Som lördag",
-        "off": "AV",
+        "off": "Av",
         "min": "Fläktsteg 1",
         "red": "Fläktsteg 2",
         "nom": "Fläktsteg 3",
@@ -2554,7 +2554,7 @@
         "name": "Maximal framledningstemperatur"
       },
       "summer_winter_threshold": {
-        "name": "Avbryt värme vid utomhustemperatur"
+        "name": "Stoppa värme vid utomhustemperatur"
       },
       "cooling_room_setpoint": {
         "name": "Kyla: rumsbörvärde"
@@ -2569,7 +2569,7 @@
         "name": "Starta kyla vid utomhustemperatur"
       },
       "season_heating_threshold": {
-        "name": "Avbryt värme vid utomhustemperatur"
+        "name": "Stoppa värme vid utomhustemperatur"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost-temperatur"
@@ -2641,16 +2641,16 @@
         "name": "Rumspåverkan"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Avbryt värme vid utomhustemperatur"
+        "name": "Stoppa värme vid utomhustemperatur"
       },
       "rrc_night_threshold": {
         "name": "Nattsänkning ner till utomhustemperatur"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatur för boost"
+        "name": "Boost-temperatur"
       },
       "rrc_boost_duration": {
-        "name": "Varaktighet för boost"
+        "name": "Boost-varaktighet"
       },
       "rrc_away_temperature": {
         "name": "Bortatemperatur"
@@ -3806,7 +3806,7 @@
         }
       },
       "outdoor_unit_software_version": {
-        "name": "Utomhusdelens programvaruversion"
+        "name": "Utedelens programvaruversion"
       },
       "pointt_api_requests_total": {
         "name": "Förfrågningar till molnet totalt"
@@ -3859,10 +3859,10 @@
         "name": "Elenergi totalt (endast fläkt)"
       },
       "bacon_rac_energy_heat_output_heating": {
-        "name": "Avgiven värmeenergi totalt (värme)"
+        "name": "Avgiven termisk energi totalt (värme)"
       },
       "bacon_rac_energy_heat_output_cooling": {
-        "name": "Avgiven värmeenergi totalt (kyla)"
+        "name": "Avgiven termisk energi totalt (kyla)"
       },
       "bacon_rac_live_power": {
         "name": "Eleffekt"
@@ -3948,7 +3948,7 @@
         "name": "Driftstatus",
         "state": {
           "off": "Av",
-          "running": "Går",
+          "running": "I drift",
           "idle": "Inaktiv",
           "water_tank_full": "Vattentanken full",
           "defrosting": "Avfrostar",
@@ -4024,7 +4024,7 @@
           "blocked": "Blockerad",
           "normal": "Normal",
           "preferred": "Föredragen",
-          "forced": "Påtvingad",
+          "forced": "Tvingad",
           "not_used": "Används inte"
         }
       },
@@ -4341,25 +4341,25 @@
         "name": "Producerad solel (kWh, ej bekräftat)"
       },
       "name_part_energy_history_heat_pump_heat_heating": {
-        "name": "Värmepump: värme till värme (kWh, ej bekräftat)"
+        "name": "Värmepump: värme till uppvärmning (kWh, ej bekräftat)"
       },
       "name_part_energy_history_heat_pump_heat_hot_water": {
         "name": "Värmepump: värme till varmvatten (kWh, ej bekräftat)"
       },
       "name_part_energy_history_heat_pump_cooling_produced": {
-        "name": "Värmepump: kyleenergi (kWh, ej bekräftat)"
+        "name": "Värmepump: kylenergi (kWh, ej bekräftat)"
       },
       "name_part_energy_history_boiler_heat_heating": {
-        "name": "Panna: värme till värme (kWh, ej bekräftat)"
+        "name": "Panna: värme till uppvärmning (kWh, ej bekräftat)"
       },
       "name_part_energy_history_boiler_heat_hot_water": {
         "name": "Panna: värme till varmvatten (kWh, ej bekräftat)"
       },
       "name_part_energy_history_gas_heating": {
-        "name": "Gas: till värme (kWh, ej bekräftat)"
+        "name": "Gas till värme (kWh, ej bekräftat)"
       },
       "name_part_energy_history_gas_hot_water": {
-        "name": "Gas: till varmvatten (kWh, ej bekräftat)"
+        "name": "Gas till varmvatten (kWh, ej bekräftat)"
       },
       "name_part_energy_history_outdoor_temperature": {
         "name": "Utomhustemperatur, dygnsmedel (ej bekräftat)"
@@ -4383,7 +4383,7 @@
         "name": "Energiförbrukning varmvatten (kWh, ej bekräftat)"
       },
       "name_part_low_salt": {
-        "name": "Lågt saltinnehåll"
+        "name": "Låg saltnivå"
       },
       "name_part_hot_water_device_type": {
         "name": "Typ av varmvattenenhet"
@@ -4542,7 +4542,7 @@
           "auto": "Auto",
           "cool": "Kyla",
           "heat": "Värme",
-          "dry": "Torr",
+          "dry": "Avfuktning",
           "fan_only": "Endast fläkt"
         }
       },
@@ -4675,7 +4675,7 @@
             "state": {
               "auth_required": "Inloggning krävs",
               "cloud_stopped": "Molnåtkomst stoppad",
-              "rate_limited": "Pausad efter begränsning",
+              "rate_limited": "Pausad efter begränsning av förfrågningar",
               "protection_pause": "Skyddspaus efter upprepade fel",
               "cloud_unreachable": "Molnet går inte att nå",
               "not_current": "Värdena är inte aktuella ännu"
@@ -4741,10 +4741,10 @@
         "name": "Semesterläge"
       },
       "bacon_softener_low_salt": {
-        "name": "Lågt saltinnehåll"
+        "name": "Låg saltnivå"
       },
       "bacon_dhw_energy_saving": {
-        "name": "Energispar aktivt"
+        "name": "Energibesparing aktiv"
       },
       "bacon_dhw_standard_mode": {
         "name": "Standardläge aktivt"

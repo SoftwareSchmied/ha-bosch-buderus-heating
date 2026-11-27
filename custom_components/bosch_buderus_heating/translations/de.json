@@ -1075,7 +1075,7 @@
         "title": "Warmwasserprogramm zurücksetzen",
         "description": "**{program}**\n\nDas Warmwasserprogramm wird durch das Standardprogramm des Raumreglers ersetzt; was es enthält, bestimmt der Regler. Noch nicht gespeicherte Änderungen werden verworfen. Die Anfrage wird einmal gesendet, danach wird das Programm zurückgelesen.",
         "data": {
-          "confirm": "Programm durch das Standardprogramm ersetzen"
+          "confirm": "Zeitprogramm durch das Standardprogramm ersetzen"
         }
       },
       "switch_program_point_value": {
@@ -1218,7 +1218,7 @@
         "title": "Zeitprogramm löschen",
         "description": "**{program}**\n\nZonen, die dieses Programm verwenden: {zones}\n\nDas Programm wird im Raumregler gelöscht. Die Zuordnung dieser Zonen wird nicht geändert; was der Regler danach mit ihnen tut, ist nicht bestätigt. Die Anfrage wird einmal gesendet und die Programmliste zurückgelesen.",
         "data": {
-          "confirm": "Dieses Programm löschen"
+          "confirm": "Dieses Zeitprogramm löschen"
         }
       },
       "result_rrc_program_created": {
@@ -2370,7 +2370,7 @@
     "switch_program_read_only_reason": {
       "options": {
         "program_limits_missing": "das Gateway meldet keine Grenzen für die Schaltpunkte (je Tag, je Woche, Zeitraster)",
-        "point_off_raster": "ein Schaltpunkt liegt neben dem gemeldeten Zeitraster",
+        "point_off_raster": "ein Schaltpunkt liegt nicht im gemeldeten Zeitraster",
         "point_at_end_of_day": "ein Schaltpunkt liegt auf 24:00",
         "unknown_fields": "das Programm enthält weitere Felder, die eine Änderung verlieren würde",
         "point_extra_keys": "Schaltpunkte enthalten weitere Angaben",
@@ -2502,7 +2502,7 @@
     "rrc_program_admin": {
       "options": {
         "new": "Neues Zeitprogramm",
-        "suggestion": "Neues Programm"
+        "suggestion": "Neues Zeitprogramm"
       }
     },
     "rrc_notes": {
@@ -3200,10 +3200,10 @@
         "name": "Heimspeicher bevorzugen"
       },
       "wallbox_current_limiter": {
-        "name": "Stromgrenzer"
+        "name": "Strombegrenzer"
       },
       "wallbox_power_limiter": {
-        "name": "Leistungsgrenzer"
+        "name": "Leistungsbegrenzer"
       },
       "wallbox_locked": {
         "name": "Wallbox gesperrt"
@@ -3483,7 +3483,7 @@
         }
       },
       "heating_circuit_cooling_control_type": {
-        "name": "Kühlungs-Regelungsart",
+        "name": "Regelungsart Kühlen",
         "state": {
           "constant": "Konstante Temperatur",
           "rtcc_with_dewpoint": "Raumtemperaturregelung mit Taupunktüberwachung",
@@ -3568,11 +3568,11 @@
       "compressor_status": {
         "name": "Status Kompressor",
         "state": {
-          "off": "AUS",
+          "off": "Aus",
           "heating": "Heizen",
           "cooling": "Kühlung Zuhause",
           "dhw": "Warmwasser",
-          "pool": "Heizung Pool",
+          "pool": "Poolheizung",
           "pool_heat": "Heizen + Pool",
           "defrost": "Abtauen",
           "alarm": "Blockiert"
@@ -3581,7 +3581,7 @@
       "electric_auxiliary_heater_status": {
         "name": "Status elektrischer Zuheizer",
         "state": {
-          "off": "AUS",
+          "off": "Aus",
           "heating": "Heizen",
           "dhw": "Warmwasser",
           "pool": "Poolheizung",
@@ -3593,8 +3593,8 @@
       "auxiliary_heater_operation_mode": {
         "name": "Betriebsart des Zuheizers",
         "state": {
-          "off": "AUS",
-          "manual": "EIN",
+          "off": "Aus",
+          "manual": "Ein",
           "auto": "Auto"
         }
       },
@@ -4183,7 +4183,7 @@
         "name": "Ergebnis der thermischen Desinfektion"
       },
       "rrc_dhw_program_level": {
-        "name": "Warmwasser-Programmstufe jetzt",
+        "name": "Aktuelle Warmwasser-Programmstufe",
         "state": {
           "off": "Aus",
           "low": "Eco",
@@ -4675,7 +4675,7 @@
             "state": {
               "auth_required": "Anmeldung erforderlich",
               "cloud_stopped": "Cloud-Zugang angehalten",
-              "rate_limited": "Pause nach Rate-Limit",
+              "rate_limited": "Pause nach Anfragelimit",
               "protection_pause": "Schutzpause nach wiederholten Fehlern",
               "cloud_unreachable": "Cloud nicht erreichbar",
               "not_current": "Werte noch nicht aktuell"
