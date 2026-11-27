@@ -67,6 +67,11 @@ mode"); only these names changed in the file (the entity ID of a new entity
 stays, see test_p16e_names.py). K-E3 names a reading next to a control of
 the same value as its state on purpose ("Hot water 1 - Extra hot water
 (state)"); only these 83 names changed in the file (see test_state_twins.py).
+Z2-F5 shows the readings of the CT200 tree with the value "true" or "false"
+as on or off on purpose (child locks, whisper mode, away mode): device class
+enum and the options on and off, the child locks with the key of the on/off
+readings; only these 16 entries changed in the file (see
+test_rrc_flag_readings.py).
 """
 
 from __future__ import annotations

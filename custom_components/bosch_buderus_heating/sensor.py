@@ -1482,17 +1482,24 @@ def _rrc_presentation(
 ) -> BoschBuderusSensorEntityDescription:
     """Apply an RRC contract's choices to a generic sensor (W1 to W6)."""
     presented = generic_presentation(description, Platform.SENSOR, resource)
-    if presented.value_kind == "value" and re.fullmatch(
-        rrc_contract_devices.REPEATER_PATTERN, presented.resource_path
+    path = presented.resource_path
+    if presented.value_kind == "value" and (
+        rrc_contracts.is_true_false_setting(path)
+        or any(
+            re.fullmatch(pattern, path)
+            for pattern in rrc_contract_devices.TRUE_FALSE_READINGS
+        )
     ):
-        # The repeater function reads "true" or "false": shown as on or off
-        # (where it is not writable, this reading is the only place it shows).
+        # A setting read as "true" or "false" (child lock, away mode, the
+        # repeater function ...): shown as on or off, like its switch; where
+        # it is not writable, this reading is the only place it shows. A
+        # reading with a key of its own keeps it (its states say on and off).
         return replace(
             presented,
             value_kind="unknown_flag",
             device_class=SensorDeviceClass.ENUM,
             options=["on", "off"],
-            translation_key="on_off_state",
+            translation_key=presented.translation_key or "on_off_state",
         )
     return presented
 
