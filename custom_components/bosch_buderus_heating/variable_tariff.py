@@ -42,7 +42,7 @@ NO_TARIFF_ID: Final = 0
 # tariff optimisation is on: the operating mode and the room setpoints (also
 # the off with 0 of an iCom circuit). Temperature levels, the summer/winter
 # switching, the cooling side and hot water stay free. The one rule for every
-# control, the heating-circuit climate included (K-E1).
+# control, the heating-circuit climate included.
 _LOCKED_WRITE = re.compile(
     r"/heatingCircuits/[^/]+/(?:operationMode|manualRoomSetpoint|temporaryRoomSetpoint)"
 )
