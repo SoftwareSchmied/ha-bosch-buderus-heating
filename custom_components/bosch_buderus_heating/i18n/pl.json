@@ -559,6 +559,8 @@
     "Tariff optimization": "Optymalizacja taryfy",
     "Tariff optimization heating": "Optymalizacja taryfy dla grzania",
     "Tariff optimization hot water": "Optymalizacja taryfy dla ciepłej wody użytkowej",
+    "Tariff status heating": "Stan taryfy dla grzania",
+    "Tariff status hot water": "Stan taryfy dla ciepłej wody użytkowej",
     "Temperature at the valve": "Temperatura przy zaworze",
     "Temperature offset": "Przesunięcie temperatury",
     "Temperature reduction during fault": "Obniżenie temperatury podczas usterki",

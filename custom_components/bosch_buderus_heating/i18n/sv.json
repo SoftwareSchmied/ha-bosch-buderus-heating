@@ -559,6 +559,8 @@
     "Tariff optimization": "Tariffoptimering",
     "Tariff optimization heating": "Tariffoptimering värme",
     "Tariff optimization hot water": "Tariffoptimering varmvatten",
+    "Tariff status heating": "Tariffstatus värme",
+    "Tariff status hot water": "Tariffstatus varmvatten",
     "Temperature at the valve": "Temperatur vid ventilen",
     "Temperature offset": "Temperaturjustering",
     "Temperature reduction during fault": "Temperatursänkning vid fel",
