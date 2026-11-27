@@ -434,3 +434,98 @@ def test_measured_zone_temperatures_without_a_unit_are_celsius(leaf: str) -> Non
     assert unit_contracts.implied_unit(path, "") == "C"
     assert unit_contracts.implied_unit(path, "°F") == "°F"
     assert unit_contracts.implied_unit(path + "/x", None) is None
+
+
+@pytest.mark.parametrize(
+    ("spelling", "canonical"),
+    [
+        ("celsius", "°C"),
+        ("CELSIUS", "°C"),
+        (" Celsius ", "°C"),
+        ("degc", "°C"),
+        ("°c", "°C"),
+        ("ºc", "°C"),
+        ("c", "°C"),
+        ("fahrenheit", "°F"),
+        ("DEGF", "°F"),
+        ("°f", "°F"),
+        ("f", "°F"),
+    ],
+)
+def test_celsius_and_fahrenheit_in_any_letter_case(
+    spelling: str, canonical: str
+) -> None:
+    """A unit like "celsius" can mean nothing else: read like "Celsius"."""
+    assert unit_contracts.canonical_unit(spelling) == canonical
+    assert canonical_unit(spelling) == canonical
+    assert spelling in unit_contracts.TEMPERATURE_UNITS
+    assert unit_contracts.TEMPERATURE_UNITS[spelling] == canonical
+    assert unit_contracts.TEMPERATURE_UNITS.get(spelling) == canonical
+
+
+@pytest.mark.parametrize("unit", ["k", "kelvin", "MIN", "kw", "WH", "bar", "%"])
+def test_other_units_keep_their_letter_case(unit: str) -> None:
+    """Only Celsius and Fahrenheit: "k" is a prefix, durations and power
+    have spellings of their own."""
+    assert unit not in unit_contracts.TEMPERATURE_UNITS
+    assert unit_contracts.TEMPERATURE_UNITS.get(unit) is None
+    with pytest.raises(KeyError):
+        unit_contracts.TEMPERATURE_UNITS[unit]
+    assert unit_contracts.canonical_unit(unit) == unit
+
+
+def test_the_table_lists_each_spelling_once() -> None:
+    assert list(unit_contracts.TEMPERATURE_UNITS) == [
+        "C",
+        "degC",
+        "°C",
+        "ºC",
+        "Celsius",
+        "F",
+        "degF",
+        "°F",
+        "ºF",
+        "Fahrenheit",
+        "K",
+    ]
+    assert len(unit_contracts.TEMPERATURE_UNITS) == 11
+    assert unit_contracts.TEMPERATURE_UNITS["K"] == "K"
+
+
+@pytest.mark.parametrize(
+    ("unit", "shown", "native"),
+    [
+        ("celsius", "°C", "°C"),
+        ("ºC", "°C", "°C"),
+        ("Fahrenheit", "°F", "°F"),
+        ("mins", "min", "min"),
+        ("%", "%", "%"),
+        ("bar", "bar", None),
+        (None, "", None),
+    ],
+)
+def test_controls_show_every_spelling_in_its_usual_form(unit, shown, native) -> None:
+    from custom_components.bosch_buderus_heating.controls_flow import shown_unit
+    from custom_components.bosch_buderus_heating.number import _native_unit
+
+    assert shown_unit(unit) == shown
+    assert _native_unit(unit) == native
+
+
+@pytest.mark.parametrize(
+    ("unit", "factor"),
+    [
+        ("celsius", 1.0),
+        ("ºC", 1.0),
+        ("Celsius", 1.0),
+        ("fahrenheit", None),
+        ("K", None),
+    ],
+)
+def test_recorded_temperatures_take_every_celsius_spelling(unit, factor) -> None:
+    from custom_components.bosch_buderus_heating.recordings.series import (
+        Quantity,
+        unit_factor,
+    )
+
+    assert unit_factor(Quantity.TEMPERATURE, unit) == factor

@@ -123,8 +123,11 @@ class Cloud:
 # C31: the step grid of hot-water and heating-circuit setpoints -------------
 
 # K9: every spelling of degrees Celsius that makes a setting writable.
-CELSIUS_SPELLINGS = tuple(
-    sorted(unit for unit, native in TEMPERATURE_UNITS.items() if native == "°C")
+CELSIUS_SPELLINGS = (
+    *sorted(unit for unit, native in TEMPERATURE_UNITS.items() if native == "°C"),
+    "celsius",
+    "DEGC",
+    "°c",
 )
 
 

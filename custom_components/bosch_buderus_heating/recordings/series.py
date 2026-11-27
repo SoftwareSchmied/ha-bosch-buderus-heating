@@ -478,6 +478,9 @@ def unit_factor(
     table = UNITS[quantity]
     if unit in table:
         return table[unit]
+    if quantity is Quantity.TEMPERATURE:
+        # Every spelling of degrees Celsius, also in another letter case.
+        return 1.0 if TEMPERATURE_UNITS.get(unit or "") == "°C" else None
     if quantity is not Quantity.ENERGY:
         return None
     if unit_missing(unit):
