@@ -199,16 +199,6 @@ async def between_requests() -> None:
         await hook()
 
 
-@contextmanager
-def between_attempts(hook: Callable[[], Awaitable[None]]) -> Iterator[None]:
-    """``set_between_attempts`` for a block."""
-    token = set_between_attempts(hook)
-    try:
-        yield
-    finally:
-        reset_between_attempts(token)
-
-
 def is_read_request(method: str, path: str) -> bool:
     """A GET or the bulk read (``POST bulk``); every other request writes."""
     verb = method.upper()
