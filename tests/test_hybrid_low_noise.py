@@ -465,6 +465,27 @@ async def test_a_refusal_ends_the_change(hass: HomeAssistant, failure, key) -> N
         await teardown(hass, entry, stack)
 
 
+@pytest.mark.parametrize(
+    "fields", [{"writeable": 0}, {"writeable": 1, "available": "false"}]
+)
+async def test_a_structure_read_fresh_as_not_writable_is_not_sent(
+    hass: HomeAssistant, fields
+) -> None:
+    """The control was offered on the last poll; the fresh reading of the
+    change reports the structure as not writable (or not available): no PUT."""
+    cloud = RrcCloud(plant())
+    entry, _coordinator, _clock, stack = await setup(hass, cloud)
+    try:
+        await enable(hass, entry, SELECT)
+        cloud.tree[PATH] = structure(cloud.tree[PATH].value, **fields)
+        with pytest.raises(ServiceValidationError) as refused:
+            await select(hass, entry, "active_low")
+        assert refused.value.translation_key == low_noise.UNSUPPORTED_SHAPE
+        assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
 async def test_a_changed_shape_refuses_without_a_put(hass: HomeAssistant) -> None:
     cloud = RrcCloud(plant())
     entry, _coordinator, _clock, stack = await setup(hass, cloud)
