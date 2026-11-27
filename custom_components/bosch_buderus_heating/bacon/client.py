@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from time import monotonic, time
 from typing import Protocol
 
@@ -35,8 +35,15 @@ from .models import (
 )
 
 # Answers of the record list that mean it is not offered (yet): the earlier
-# list is used instead, for the rest of the session.
+# list is used instead, and the record list is asked again after an hour.
+# Once the record list answered in a session, such an answer is a failed
+# request: the region and the list stay.
 _LIST_UNSUPPORTED = frozenset({404, 405})
+_LIST_FALLBACK = frozenset({"list_unsupported", "invalid_device_list"})
+V2_RETRY_SECONDS = 3600.0
+# Failures of the check of the earlier list that are raised (never only a
+# missing check): a rejected sign-in, another account, a stopped source.
+_CHECK_FATAL = frozenset({"authentication", "account_changed", "source_stopped"})
 # A label for the default of ``v2_url``: the record list next to the default
 # list only (a list of another address has no record list).
 _DEFAULT = ""
@@ -90,7 +97,14 @@ class BaconClient:
             if v2_url == _DEFAULT
             else v2_url
         )
-        self.v2_unsupported = False
+        # P18.1: whether the record list answered in this session; until
+        # then a fallback to the earlier list lasts an hour (``_v2_retry_at``).
+        self.v2_confirmed = False
+        self._v2_retry_at: float | None = None
+        # The earlier list named a selected device the record list lacked:
+        # it gives the list for the rest of the session.
+        self._v1_preferred = False
+        self._v1_checked = False
         self.region = DEFAULT_REGION
         # Which list gave the last device list: "v2" or "v1_fallback".
         self.device_list_source: str | None = None
@@ -151,17 +165,25 @@ class BaconClient:
             return self.url.removesuffix("devices") + "graphql"
         return history_url(self.region)
 
-    async def get_devices(self) -> tuple[str, ...]:
+    @property
+    def v2_unsupported(self) -> bool:
+        """Whether the earlier list stands in for the record list now."""
+        return self._v1_preferred or (
+            self._v2_retry_at is not None and self.clock() < self._v2_retry_at
+        )
+
+    async def get_devices(self, selected: Collection[str] = ()) -> tuple[str, ...]:
+        """The account's devices; ``selected`` are the devices in use."""
         self.check_request()
         try:
-            result = await self._get_devices()
+            result = await self._get_devices(frozenset(selected))
         except Exception:
             self._guard()
             raise
         self._guard()
         return result
 
-    async def _get_devices(self) -> tuple[str, ...]:
+    async def _get_devices(self, selected: frozenset[str]) -> tuple[str, ...]:
         if self.clock() < self.retry_at:
             raise BaconError("paused", self.retry_at - self.clock())
         token = await self.access_token()
@@ -169,18 +191,50 @@ class BaconClient:
             try:
                 token, (serials, region) = await self._list(token, self.v2_url)
             except BaconError as err:
-                # Only a list that is not offered or not understood falls back,
-                # once per session; a pause, a server error or a rejected
-                # sign-in is the answer of the service itself.
-                if err.category not in ("list_unsupported", "invalid_device_list"):
+                # Only a list that is not offered or not understood falls back;
+                # a pause, a server error or a rejected sign-in is the answer
+                # of the service itself. After a valid answer in this session
+                # a single failed one keeps the region and the last list.
+                if err.category not in _LIST_FALLBACK:
                     raise
-                self.v2_unsupported = True
+                if self.v2_confirmed:
+                    raise BaconError("service_unavailable") from err
+                self._v2_retry_at = self.clock() + V2_RETRY_SECONDS
             else:
+                self.v2_confirmed = True
+                if (
+                    earlier := await self._check_earlier(token, serials, selected)
+                ) is not None:
+                    return earlier
                 self.region, self.device_list_source = region, "v2"
                 return serials
         _token, (serials, _region) = await self._list(token, self.url)
         self.region, self.device_list_source = DEFAULT_REGION, "v1_fallback"
         return serials
+
+    async def _check_earlier(
+        self, token: str, serials: tuple[str, ...], selected: frozenset[str]
+    ) -> tuple[str, ...] | None:
+        """The earlier list, when the record list lacks every selected device
+        and the earlier one names one of them; asked once per session.
+
+        Such an account keeps the earlier list (and the EU) for the session.
+        A failed check leaves the record list's answer.
+        """
+        if not selected or selected.intersection(serials) or self._v1_checked:
+            return None
+        self._v1_checked = True
+        try:
+            _token, (earlier, _region) = await self._list(token, self.url)
+        except BaconError as err:
+            if err.category in _CHECK_FATAL:
+                raise
+            return None
+        if not selected.intersection(earlier):
+            return None
+        self._v1_preferred = True
+        self.region, self.device_list_source = DEFAULT_REGION, "v1_fallback"
+        return earlier
 
     async def _list(
         self, token: str, url: str

@@ -3,7 +3,7 @@
 import asyncio
 import json
 from types import SimpleNamespace
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import aiohttp
 import pytest
@@ -278,7 +278,7 @@ async def test_a_new_region_reconnects_once_to_its_broker_without_a_failure():
     account._factory = Mock(side_effect=[first, second])
     calls = []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(account.client.region)
         if len(calls) >= 2:
             account.client.region = "us"
@@ -324,3 +324,142 @@ def test_diagnostics_name_region_and_list_only():
         0,
     )
     assert "serial" not in json.dumps(report)
+
+
+# --- the region holds over a single failed answer -----------------------------
+
+FAILED_ANSWERS = [
+    lambda: web.Response(status=404),
+    lambda: web.Response(status=405),
+    lambda: web.Response(body=b"not json"),
+    lambda: web.json_response({"devices": []}),
+]
+
+
+@pytest.mark.parametrize("failed", FAILED_ANSWERS)
+async def test_a_confirmed_record_list_keeps_the_region_over_one_failed_answer(
+    failed,
+):
+    """Once the record list answered in this session, a 404, 405 or an
+    unreadable answer is a failed request like a server error: the region
+    and the list stay, and the next answer is asked from the record list."""
+    answers = iter(
+        [
+            lambda: web.json_response([record("serial-A", "us-east-1")]),
+            failed,
+            lambda: web.json_response([record("serial-A", "us-east-1")]),
+        ]
+    )
+    seen, routes = server(lambda _: next(answers)(), v1=lambda _: web.json_response([]))
+    async for client in listing(routes):
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "us"
+        with pytest.raises(BaconError, match="service_unavailable"):
+            await client.get_devices()
+        assert client.region == "us" and client.device_list_source == "v2"
+        assert not client.v2_unsupported
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "us"
+    assert seen == ["v2", "v2", "v2"]
+
+
+async def test_the_record_list_is_asked_again_an_hour_after_a_fallback():
+    """Never answered in this session: the earlier list stands in, and the
+    record list is asked again an hour later; its region then applies."""
+    now = [1000.0]
+    answers = iter(
+        [
+            lambda: web.Response(status=404),
+            lambda: web.json_response([record("serial-A", "us-east-1")]),
+        ]
+    )
+    seen, routes = server(lambda _: next(answers)())
+    async for client in listing(routes, clock=lambda: now[0]):
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "eu" and client.v2_unsupported
+        now[0] += 3599
+        assert await client.get_devices() == ("serial-A",)
+        assert client.device_list_source == "v1_fallback"
+        now[0] += 1
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "us" and client.device_list_source == "v2"
+        assert not client.v2_unsupported
+    assert seen == ["v2", "v1", "v1", "v2"]
+
+
+# --- a record list without the selected devices --------------------------------
+
+
+@pytest.mark.parametrize(
+    "records", [[], [record("serial-X", "us-east-1")]], ids=["empty", "other"]
+)
+async def test_a_record_list_without_the_selected_devices_is_checked_once(records):
+    """The earlier list is asked once per session; when it lists a selected
+    device, it is used for the rest of the session."""
+    seen, routes = server(lambda _: web.json_response(records))
+    async for client in listing(routes):
+        assert await client.get_devices(("serial-A",)) == ("serial-A",)
+        assert client.region == "eu" and client.device_list_source == "v1_fallback"
+        assert await client.get_devices(("serial-A",)) == ("serial-A",)
+    assert seen == ["v2", "v1", "v1"]
+
+
+async def test_the_earlier_list_without_the_selected_devices_leaves_the_records():
+    seen, routes = server(
+        lambda _: web.json_response([record("serial-X", "us-east-1")]),
+        v1=lambda _: web.json_response(["serial-Y"]),
+    )
+    async for client in listing(routes):
+        assert await client.get_devices(("serial-A",)) == ("serial-X",)
+        assert client.region == "us" and client.device_list_source == "v2"
+        # Checked once per session only.
+        assert await client.get_devices(("serial-A",)) == ("serial-X",)
+    assert seen == ["v2", "v1", "v2"]
+
+
+@pytest.mark.parametrize("status", [404, 500])
+async def test_a_failed_check_of_the_earlier_list_leaves_the_records(status):
+    seen, routes = server(
+        lambda _: web.json_response([]), v1=lambda _: web.Response(status=status)
+    )
+    async for client in listing(routes):
+        assert await client.get_devices(("serial-A",)) == ()
+        assert client.device_list_source == "v2"
+        assert await client.get_devices(("serial-A",)) == ()
+    assert seen == ["v2", "v1", "v2"]
+
+
+async def test_a_record_list_with_a_selected_device_needs_no_check():
+    seen, routes = server(
+        lambda _: web.json_response([record("serial-A", "us-east-1")])
+    )
+    async for client in listing(routes):
+        assert await client.get_devices(("serial-A", "serial-B")) == ("serial-A",)
+        assert await client.get_devices() == ("serial-A",)
+    assert seen == ["v2", "v2"]
+
+
+async def test_the_session_asks_for_the_list_with_its_selection():
+    account = environment()
+    account.client.get_devices.return_value = ("serial-A", "serial-B")
+    account.client.access_token = AsyncMock(side_effect=BaconError("authentication"))
+    with pytest.raises(BaconError, match="authentication"):
+        await account.run_connection()
+    account.client.get_devices.assert_awaited_once_with(account.selected)
+
+
+async def test_a_rejected_sign_in_while_checking_the_earlier_list_is_raised():
+    seen, routes = server(
+        lambda _: web.json_response([]), v1=lambda _: web.Response(status=403)
+    )
+    async for client in listing(routes):
+        with pytest.raises(BaconError, match="authentication"):
+            await client.get_devices(("serial-A",))
+    assert seen == ["v2", "v1"]
+
+
+async def test_the_periodic_list_is_asked_with_the_selection():
+    account = environment()
+    account.client.get_devices.return_value = ("serial-A", "serial-B")
+    assert await account._resync_membership()
+    account.client.get_devices.assert_awaited_once_with(account.selected)
