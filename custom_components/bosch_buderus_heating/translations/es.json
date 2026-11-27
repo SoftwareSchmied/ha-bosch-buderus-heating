@@ -1164,9 +1164,27 @@
           "host": "Déjalo vacío para buscar en la red doméstica: solo se toma una pasarela cuya respuesta se pueda descifrar con ambas contraseñas. Aun así, se recomienda una dirección fija (una reserva en el router)."
         }
       },
+      "icom_access_local_only": {
+        "title": "Acceso local a una pasarela iCom",
+        "description": "Cambia los datos de acceso de la pasarela iCom de esta instalación. Esta instalación no tiene nube: sus valores se leen y sus cambios se envían solo a través de este acceso local (los cambios están en beta). Introduce la dirección de la pasarela, su contraseña de la etiqueta y la contraseña privada (la contraseña personal de la pasarela, definida al emparejarla en la aplicación actual o en la antigua aplicación del aparato). Las contraseñas se quedan en esta entrada y no se envían a ningún sitio. Se espera que funcione, pero aún no se ha probado con una pasarela real.",
+        "data": {
+          "host": "Dirección IP o nombre de host",
+          "gateway_password": "Contraseña de la pasarela (etiqueta del aparato)",
+          "private_password": "Contraseña privada (aplicación del aparato)"
+        },
+        "data_description": {
+          "gateway_password": "La contraseña de la etiqueta del aparato; se ignoran los guiones y los espacios.",
+          "private_password": "La contraseña personal de la pasarela, definida al emparejarla en la aplicación actual (HomeCom Easy, MyBuderus) o en la antigua aplicación del aparato (por ejemplo MyDevice). No es la contraseña de la cuenta de la nueva aplicación.",
+          "host": "Déjalo vacío para buscar en la red doméstica: solo se toma una pasarela cuya respuesta se pueda descifrar con ambas contraseñas. Aun así, se recomienda una dirección fija (una reserva en el router)."
+        }
+      },
       "result_icom_connected": {
         "title": "Resultado",
         "description": "Se guardó el acceso local. Lee a un ritmo prudente, aproximadamente cada dos minutos. Las entidades existentes muestran ahora sus valores y los cambios pasan primero por él mientras esté listo; para mantener primero la nube, desactiva los valores locales de esta instalación en la conexión. Se espera que funcione, pero aún no se ha probado con una pasarela real."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Resultado",
+        "description": "Se guardaron los nuevos datos de acceso; el acceso local de esta instalación los usa a partir de ahora. Lee a un ritmo prudente, aproximadamente cada dos minutos. Los cambios pasan por él mientras esté listo. Se espera que funcione, pero aún no se ha probado con una pasarela real."
       },
       "rrc_special_days": {
         "title": "Días especiales",

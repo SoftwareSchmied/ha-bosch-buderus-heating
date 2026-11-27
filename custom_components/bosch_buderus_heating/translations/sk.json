@@ -1164,9 +1164,27 @@
           "host": "Ak pole necháte prázdne, prehľadá sa domáca sieť: prevezme sa iba brána, ktorej odpoveď sa dá dešifrovať oboma heslami. Pevná adresa (rezervácia v routeri) sa napriek tomu odporúča."
         }
       },
+      "icom_access_local_only": {
+        "title": "Lokálny prístup k bráne iCom",
+        "description": "Mení prístupové údaje brány iCom tejto sústavy. Táto sústava nemá cloud: jej hodnoty sa čítajú a jej zmeny sa posielajú iba cez tento lokálny prístup (zmeny sú beta). Zadajte adresu brány, heslo brány zo štítka a súkromné heslo (osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii alebo v starej aplikácii zariadenia). Heslá zostávajú v tomto zázname a nikam sa neposielajú. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej bráne.",
+        "data": {
+          "host": "IP adresa alebo názov hostiteľa",
+          "gateway_password": "Heslo brány (štítok na zariadení)",
+          "private_password": "Súkromné heslo (aplikácia zariadenia)"
+        },
+        "data_description": {
+          "gateway_password": "Heslo na štítku zariadenia; spojovníky a medzery sa ignorujú.",
+          "private_password": "Osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii (HomeCom Easy, MyBuderus) alebo v starej aplikácii zariadenia (napríklad MyDevice). Nie je to heslo k účtu novej aplikácie.",
+          "host": "Ak pole necháte prázdne, prehľadá sa domáca sieť: prevezme sa iba brána, ktorej odpoveď sa dá dešifrovať oboma heslami. Pevná adresa (rezervácia v routeri) sa napriek tomu odporúča."
+        }
+      },
       "result_icom_connected": {
         "title": "Výsledok",
         "description": "Miestny prístup bol uložený. Číta pokojným tempom, približne každé dve minúty. Existujúce entity teraz zobrazujú jeho hodnoty a zmeny idú najprv cezeň, kým je pripravený; ak chcete ponechať cloud na prvom mieste, vypnite pri pripojení miestne hodnoty pre túto sústavu. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej bráne."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Výsledok",
+        "description": "Nové prístupové údaje boli uložené; miestny prístup tejto sústavy ich odteraz používa. Číta pokojným tempom, približne každé dve minúty. Zmeny idú cezeň, kým je pripravený. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej bráne."
       },
       "rrc_special_days": {
         "title": "Špeciálne dni",

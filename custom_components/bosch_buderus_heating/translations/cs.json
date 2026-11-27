@@ -1164,9 +1164,27 @@
           "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje."
         }
       },
+      "icom_access_local_only": {
+        "title": "Místní přístup k bráně iCom",
+        "description": "Mění přístupové údaje brány iCom této soustavy. Tato soustava nemá cloud: její hodnoty se čtou a její změny se posílají pouze přes tento místní přístup (změny jsou beta). Zadejte adresu brány, heslo brány ze štítku a soukromé heslo (osobní heslo brány, nastavené při párování v aktuální aplikaci nebo ve staré aplikaci zařízení). Hesla zůstávají v tomto záznamu a nikam se neposílají. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně.",
+        "data": {
+          "host": "IP adresa nebo název hostitele",
+          "gateway_password": "Heslo brány (štítek na zařízení)",
+          "private_password": "Soukromé heslo (aplikace zařízení)"
+        },
+        "data_description": {
+          "gateway_password": "Heslo na štítku zařízení; pomlčky a mezery se ignorují.",
+          "private_password": "Osobní heslo brány, nastavené při párování v aktuální aplikaci (HomeCom Easy, MyBuderus) nebo ve staré aplikaci zařízení (například MyDevice). Není to heslo k účtu nové aplikace.",
+          "host": "Ponechte prázdné, chcete-li prohledat domácí síť: použije se pouze brána, jejíž odpověď lze dešifrovat oběma hesly. Pevná adresa (rezervace v routeru) se přesto doporučuje."
+        }
+      },
       "result_icom_connected": {
         "title": "Výsledek",
         "description": "Místní přístup byl uložen. Čte klidným tempem, zhruba každé dvě minuty. Stávající entity teď zobrazují jeho hodnoty a změny jdou nejprve přes něj, dokud je připraven; chcete-li nechat cloud na prvním místě, vypněte u připojení místní hodnoty pro tuto soustavu. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Výsledek",
+        "description": "Nové přístupové údaje byly uloženy; místní přístup této soustavy je od teď používá. Čte klidným tempem, zhruba každé dvě minuty. Změny jdou přes něj, dokud je připraven. Očekává se, že funguje, ale zatím nebylo vyzkoušeno na skutečné bráně."
       },
       "rrc_special_days": {
         "title": "Zvláštní dny",

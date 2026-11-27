@@ -1164,9 +1164,27 @@
           "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
         }
       },
+      "icom_access_local_only": {
+        "title": "Paikallinen yhteys iCom-yhdyskäytävään",
+        "description": "Muuttaa tämän järjestelmän iCom-yhdyskäytävän käyttötietoja. Tällä järjestelmällä ei ole pilveä: sen arvot luetaan ja sen muutokset lähetetään vain tämän paikallisen yhteyden kautta (muutokset ovat beta-vaiheessa). Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä.",
+        "data": {
+          "host": "IP-osoite tai isäntänimi",
+          "gateway_password": "Yhdyskäytävän salasana (laitteen tarra)",
+          "private_password": "Yksityinen salasana (laitesovellus)"
+        },
+        "data_description": {
+          "gateway_password": "Laitteen tarrassa oleva salasana; väliviivat ja välilyönnit ohitetaan.",
+          "private_password": "Yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa (HomeCom Easy, MyBuderus) tai vanhassa laitesovelluksessa (esimerkiksi MyDevice). Se ei ole uuden sovelluksen tilin salasana.",
+          "host": "Jätä tyhjäksi, jos haluat etsiä kotiverkosta: vain yhdyskäytävä, jonka vastaus voidaan purkaa molemmilla salasanoilla, otetaan käyttöön. Kiinteää osoitetta (varausta reitittimessä) suositellaan silti."
+        }
+      },
       "result_icom_connected": {
         "title": "Tulos",
         "description": "Paikallinen käyttö tallennettiin. Se lukee rauhallisesti, noin kahden minuutin välein. Nykyiset entiteetit näyttävät nyt sen arvot, ja muutokset kulkevat ensin sen kautta, kun se on valmiina; jos haluat pitää pilven ensimmäisenä, poista yhteyden alta paikalliset arvot käytöstä tältä järjestelmältä. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Tulos",
+        "description": "Uudet käyttötiedot tallennettiin, ja järjestelmän paikallinen yhteys käyttää niitä tästä lähtien. Se lukee rauhallisesti, noin kahden minuutin välein. Muutokset kulkevat sen kautta, kun se on valmiina. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä."
       },
       "rrc_special_days": {
         "title": "Erikoispäivät",

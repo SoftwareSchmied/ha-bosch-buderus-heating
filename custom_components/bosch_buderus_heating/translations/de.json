@@ -1164,9 +1164,27 @@
           "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert."
         }
       },
+      "icom_access_local_only": {
+        "title": "Lokaler Zugang zu einem iCom-Gateway",
+        "description": "Ändert die Zugangsdaten des iCom-Gateways dieser Anlage. Diese Anlage hat keine Cloud: Werte und Änderungen laufen nur über diesen lokalen Zugang (Änderungen sind Beta). Gib die Adresse des Gateways, das Gateway-Passwort vom Aufkleber und das private Passwort ein (das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App oder in der alten Geräte-App). Die Passwörter bleiben in diesem Eintrag und werden nirgendwohin gesendet. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet.",
+        "data": {
+          "host": "IP-Adresse oder Hostname",
+          "gateway_password": "Gateway-Passwort (Geräteaufkleber)",
+          "private_password": "Privates Passwort (Geräte-App)"
+        },
+        "data_description": {
+          "gateway_password": "Das Passwort auf dem Geräteaufkleber; Bindestriche und Leerzeichen werden ignoriert.",
+          "private_password": "Das persönliche Passwort des Gateways, festgelegt beim Koppeln in der aktuellen App (HomeCom Easy, MyBuderus) oder in der alten Geräte-App (zum Beispiel MyDevice). Es ist nicht das Konto-Passwort der neuen App.",
+          "host": "Leer lassen, um im Heimnetz zu suchen: Übernommen wird nur ein Gateway, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Eine feste Adresse (Reservierung im Router) ist trotzdem empfehlenswert."
+        }
+      },
       "result_icom_connected": {
         "title": "Ergebnis",
         "description": "Der lokale Zugang wurde gespeichert. Er liest in ruhigem Takt, etwa alle zwei Minuten. Die vorhandenen Entitäten zeigen jetzt seine Werte, und Änderungen gehen zuerst über ihn, solange er bereit ist; soll die Cloud zuerst bleiben, schalte unter der Verbindung die lokalen Werte für diese Anlage aus. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Ergebnis",
+        "description": "Die neuen Zugangsdaten wurden gespeichert; der lokale Zugang dieser Anlage nutzt sie ab jetzt. Er liest in ruhigem Takt, etwa alle zwei Minuten. Änderungen gehen über ihn, solange er bereit ist. Soll funktionieren, ist aber noch nicht an einem echten Gateway getestet."
       },
       "rrc_special_days": {
         "title": "Sondertage",

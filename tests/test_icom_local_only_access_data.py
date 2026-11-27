@@ -30,7 +30,7 @@ from custom_components.bosch_buderus_heating.icom_setup import (
 )
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from tests.helpers.icom_gateway import SimulatedIcomGateway
-from tests.helpers.options_menu import outcome
+from tests.helpers.options_menu import leave_page, outcome, page_text
 from tests.test_icom_address import network
 from tests.test_icom_local_only import access_of, loopback, open_form, submit
 from tests.test_icom_local_plant import cycles_until, until, view_of
@@ -65,8 +65,9 @@ async def open_access_data(hass, entry):
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "icom_setup"}
     )
-    # One system fits: straight to the address and the passwords.
-    assert result.get("step_id") == "icom_access", result.get("reason")
+    # One system fits: straight to the address and the passwords, with the
+    # form of a system without a cloud.
+    assert result.get("step_id") == "icom_access_local_only", result.get("reason")
     return manager, result
 
 
@@ -126,7 +127,7 @@ async def test_new_passwords_bring_a_stopped_access_of_the_system_back(
     host = next(key for key in result["data_schema"].schema if key == "host")
     assert host.default() == "127.0.0.1"
     done = await manager.async_configure(result["flow_id"], access_form())
-    assert await outcome(hass, done) == "icom_connected"
+    assert await outcome(hass, done) == "icom_local_only_connected"
     access = access_of(entry)
     assert access.private_password == NEW_PRIVATE_PASSWORD
     assert access.gateway_id == "000123" and access.identity_method == "uuid"
@@ -199,7 +200,7 @@ async def test_the_dialog_keeps_the_system_and_restarts_its_access(
         AsyncMock(side_effect=AssertionError("no check against a cloud")),
     ):
         done = await manager.async_configure(result["flow_id"], access_form())
-    assert await outcome(hass, done) == "icom_connected"
+    assert await outcome(hass, done) == "icom_local_only_connected"
     # Only the gateway was asked, by the rule of the setup without a cloud.
     assert gateway.requests == [UUID_PATH]
     after = ConfigurationManagement(hass, entry).current()
@@ -245,11 +246,46 @@ async def test_a_failed_check_names_its_cause_and_saves_nothing(
     manager, result = await open_access_data(hass, entry)
     failed = await manager.async_configure(result["flow_id"], form)
     assert failed["type"] is FlowResultType.FORM
-    assert failed["step_id"] == "icom_access"
+    assert failed["step_id"] == "icom_access_local_only"
     assert failed["errors"] == {"base": error}
     assert stored(entry) == before
     # The passwords are never offered again.
     assert PRIVATE_PASSWORD not in str(failed["data_schema"].schema)
+
+
+async def test_the_dialog_names_neither_a_cloud_nor_local_values(
+    hass, gateway, loopback, supported
+):
+    """A system without a cloud has neither a cloud way nor the choice of
+    local values: the form and the result page name its local access only,
+    and the result page leads back to its connections."""
+    entry = await a_system_without_a_cloud(hass)
+    manager, result = await open_access_data(hass, entry)
+    form = await page_text(hass, result)
+    done = await manager.async_configure(
+        result["flow_id"], access_form(private_password=PRIVATE_PASSWORD)
+    )
+    assert await outcome(hass, done) == "icom_local_only_connected"
+    page = await page_text(hass, done)
+    for text in (form, page):
+        assert "cloud first" not in text
+        assert "local values" not in text
+        assert "local access" in text
+    assert "Enter the gateway's address" in form
+    menu = await leave_page(hass, done)
+    assert menu["type"] is FlowResultType.MENU and menu["step_id"] == "connections"
+    (opened,) = (
+        item
+        for item in list(menu["menu_options"])
+        if item.startswith("connection_open_")
+    )
+    menu = await manager.async_configure(menu["flow_id"], {"next_step_id": opened})
+    assert "local_values" not in list(menu["menu_options"])
+    assert not any(
+        connection["kind"] == "singlekey_cloud"
+        for connection in entry.data["connections"].values()
+    )
+    await hass.config_entries.async_unload(entry.entry_id)
 
 
 async def test_without_an_address_only_the_system_s_own_gateway_is_found(
@@ -274,7 +310,7 @@ async def test_without_an_address_only_the_system_s_own_gateway_is_found(
         )
     finally:
         await other.stop()
-    assert await outcome(hass, done) == "icom_connected"
+    assert await outcome(hass, done) == "icom_local_only_connected"
     assert calls == [1]
     access = access_of(entry)
     assert (access.host, access.port) == ("127.0.0.1", gateway.port)

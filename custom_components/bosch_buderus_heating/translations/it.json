@@ -1164,9 +1164,27 @@
           "host": "Lascia vuoto per cercare nella rete domestica: viene preso solo un gateway la cui risposta può essere decifrata con entrambe le password. Si consiglia comunque un indirizzo fisso (una prenotazione nel router)."
         }
       },
+      "icom_access_local_only": {
+        "title": "Accesso locale a un gateway iCom",
+        "description": "Modifica i dati di accesso del gateway iCom di questo impianto. Questo impianto non ha cloud: i suoi valori vengono letti e le sue modifiche inviate solo tramite questo accesso locale (modifiche in beta). Inserisci l'indirizzo del gateway, la password del gateway riportata sull'etichetta e la password privata (la password personale del gateway, impostata durante l'associazione nell'app attuale o nella vecchia app del dispositivo). Le password restano in questa voce e non vengono inviate da nessuna parte. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale.",
+        "data": {
+          "host": "Indirizzo IP o nome host",
+          "gateway_password": "Password del gateway (etichetta del dispositivo)",
+          "private_password": "Password privata (app del dispositivo)"
+        },
+        "data_description": {
+          "gateway_password": "La password sull'etichetta del dispositivo; trattini e spazi vengono ignorati.",
+          "private_password": "La password personale del gateway, impostata durante l'associazione nell'app attuale (HomeCom Easy, MyBuderus) o nella vecchia app del dispositivo (ad esempio MyDevice). Non è la password dell'account della nuova app.",
+          "host": "Lascia vuoto per cercare nella rete domestica: viene preso solo un gateway la cui risposta può essere decifrata con entrambe le password. Si consiglia comunque un indirizzo fisso (una prenotazione nel router)."
+        }
+      },
       "result_icom_connected": {
         "title": "Risultato",
         "description": "L'accesso locale è stato salvato. Legge con calma, circa ogni due minuti. Le entità esistenti mostrano ora i suoi valori e le modifiche passano prima da esso finché è pronto; per mantenere prima il cloud, disattiva i valori locali di questo impianto nella connessione. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Risultato",
+        "description": "I nuovi dati di accesso sono stati salvati; l'accesso locale di questo impianto li usa da ora in poi. Legge con calma, circa ogni due minuti. Le modifiche passano da esso finché è pronto. Dovrebbe funzionare, ma non è ancora stato provato con un gateway reale."
       },
       "rrc_special_days": {
         "title": "Giorni speciali",
