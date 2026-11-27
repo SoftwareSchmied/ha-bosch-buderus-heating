@@ -426,6 +426,7 @@ async def test_options_dialog_reports_a_required_sign_in(hass: HomeAssistant) ->
         source_data=lambda _key: None,  # the source stopped for the sign-in
         connection_phase=lambda _key: ConnectionPhase.AUTH_REQUIRED,
         source_phase=lambda _key: ConnectionPhase.AUTH_REQUIRED,
+        target_views=dict,  # no system without a cloud is set up
     )
     entry.runtime_data = runtime
     options = BoschBuderusOptionsFlow(entry)
