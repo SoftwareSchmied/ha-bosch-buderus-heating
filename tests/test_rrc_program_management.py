@@ -49,6 +49,7 @@ from tests.helpers.write_contract import (
     ContractGateway,
     contract_coordinator,
     reads_back_after,
+    write_error,
 )
 
 LIST = "/programs/list"
@@ -524,6 +525,79 @@ async def test_a_failed_week_leaves_the_created_program(coordinator, gateway, fa
     assert gateway.write_count("POST") == 1
     assert gateway.write_count("PUT") == 1
     assert gateway.write_count("DELETE") == 0
+
+
+async def test_a_week_the_rules_refuse_creates_no_program(coordinator, gateway):
+    """Seven switch points on one day: refused before the creation, so no
+    empty program is left behind."""
+    source = gateway.state["/programs/pg1/week"]
+    crowded = week([("Mo", 60 * hour, 20.0) for hour in range(1, 8)])
+    gateway.state[source.path] = replace(source, value=crowded)
+    source = gateway.state[source.path]
+    with pytest.raises(WriteValidationError):
+        await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert gateway.sent == []
+
+
+@pytest.mark.parametrize("failure", [404, 500, TIMEOUT])
+async def test_a_new_week_shown_late_still_gets_the_copy(coordinator, gateway, failure):
+    """The week of the program just created answers an error once: it is
+    read again after the read-back wait, and the copy is complete."""
+    single = gateway.client.get_resource.side_effect
+    failed: list[str] = []
+
+    async def late(gateway_id, path, **kwargs):
+        if path == "/programs/pg3/week" and not failed:
+            failed.append(path)
+            raise write_error(failure, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = late
+    source = gateway.state["/programs/pg1/week"]
+    identifier = await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert identifier == 3 and failed
+    assert [(s.method, s.path) for s in gateway.sent] == [
+        ("POST", "/programs"),
+        ("PUT", "/programs/pg3/week"),
+    ]
+    assert gateway.state["/programs/pg3/week"].value == WEEK_1
+
+
+async def test_a_new_week_never_shown_leaves_a_partial_copy(coordinator, gateway):
+    single = gateway.client.get_resource.side_effect
+    reads: list[str] = []
+
+    async def missing(gateway_id, path, **kwargs):
+        if path == "/programs/pg3/week":
+            reads.append(path)
+            raise write_error(404, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = missing
+    source = gateway.state["/programs/pg1/week"]
+    with pytest.raises(RrcProgramCopyPartial):
+        await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    # Read once and after each of the four read-back waits; never sent again.
+    assert len(reads) == 5
+    assert gateway.sleeps[-4:] == [1.0, 2.0, 4.0, 8.0]
+    assert [(s.method, s.path) for s in gateway.sent] == [("POST", "/programs")]
+
+
+async def test_a_rate_limit_on_the_new_week_is_not_waited_out(coordinator, gateway):
+    single = gateway.client.get_resource.side_effect
+    reads: list[str] = []
+
+    async def limited(gateway_id, path, **kwargs):
+        if path == "/programs/pg3/week":
+            reads.append(path)
+            raise write_error(429, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = limited
+    source = gateway.state["/programs/pg1/week"]
+    with pytest.raises(RrcProgramCopyPartial):
+        await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert len(reads) == 1
 
 
 class _Clock:
