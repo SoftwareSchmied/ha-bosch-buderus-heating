@@ -130,7 +130,7 @@
         "data": {
           "login": "Login na etiqueta do dispositivo",
           "password": "Pass na etiqueta do dispositivo",
-          "unlocked": "Libertei o início de sessão local e vi o sinal azul"
+          "unlocked": "Autorizei o início de sessão local e vi o sinal azul"
         }
       },
       "local_token": {
@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "Confirmar a ligação local",
+        "title": "Confirmar o acesso local",
         "description": "A verificação de leitura de **{host}** foi bem-sucedida e o gateway **{gateway}** corresponde à instalação selecionada. Ao guardar, os dados atuais são verificados novamente e este acesso é adicionado ou atualizado na configuração existente. Para não guardar nada, feche antes a caixa de diálogo."
       },
       "local_retry": {
@@ -331,7 +331,7 @@
           "holiday_start": "Início",
           "holiday_end": "Fim (a partir daqui, funcionamento normal)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Aquecimento central",
+          "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
           "holiday_ventilation_mode": "Ventilação",
           "holiday_thermal_disinfection": "Desinfeção térmica",
@@ -357,7 +357,7 @@
           "holiday_start": "Início",
           "holiday_end": "Fim (a partir daqui, funcionamento normal)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Aquecimento central",
+          "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
           "holiday_ventilation_mode": "Ventilação",
           "holiday_thermal_disinfection": "Desinfeção térmica",
@@ -375,7 +375,7 @@
           "holiday_start": "Início",
           "holiday_end": "Fim (primeiro dia após as férias)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Aquecimento central",
+          "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
           "holiday_ventilation_mode": "Ventilação",
           "holiday_thermal_disinfection": "Desinfeção térmica",
@@ -391,7 +391,7 @@
           "holiday_start": "Início",
           "holiday_end": "Fim (primeiro dia após as férias)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Aquecimento central",
+          "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
           "holiday_ventilation_mode": "Ventilação",
           "holiday_thermal_disinfection": "Desinfeção térmica",
@@ -661,7 +661,7 @@
         "description": "O teste falhou: {kind}."
       },
       "connection": {
-        "title": "Gerir ligação",
+        "title": "Gerir acesso",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Testar ligação agora",
@@ -816,7 +816,7 @@
         "data": {
           "login": "Login na etiqueta do dispositivo",
           "password": "Pass na etiqueta do dispositivo",
-          "unlocked": "Libertei o início de sessão local e vi o sinal azul"
+          "unlocked": "Autorizei o início de sessão local e vi o sinal azul"
         }
       },
       "local_token": {
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "Confirmar a ligação local",
+        "title": "Confirmar o acesso local",
         "description": "A verificação de leitura de **{host}** foi bem-sucedida e o gateway **{gateway}** corresponde à instalação selecionada. Ao guardar, os dados atuais são verificados novamente e este acesso é adicionado ou atualizado na configuração existente. Para não guardar nada, feche antes a caixa de diálogo."
       },
       "local_retry": {
@@ -1714,7 +1714,7 @@
       }
     },
     "gateway_precondition": {
-      "title": "A nuvem não fornece os dados deste gateway",
+      "title": "A cloud não fornece os dados deste gateway",
       "description": "A cloud responde aos pedidos de dados deste gateway com \"precondition required\" (HTTP 428), pelo que não chegam valores. Causas possíveis: o emparelhamento do gateway com a cloud está incompleto, os termos de utilização na aplicação ainda não foram confirmados, ou um regulador de ambiente foi reposto para as definições de fábrica ou a respetiva palavra-passe foi alterada. Abra o gateway em {app}, confirme os termos pendentes, defina ou confirme a sua palavra-passe pessoal e, se a aplicação o permitir, remova o gateway e adicione-o novamente. A integração volta a perguntar após pausas crescentes (5, 15 e 30 minutos, depois de hora a hora) e remove este aviso automaticamente assim que chegarem dados. Para perguntar novamente de imediato, recarregue a integração."
     },
     "gateway_password_changed": {
@@ -2293,30 +2293,30 @@
     },
     "holiday_heating_mode": {
       "options": {
-        "saturday": "Como no sábado",
+        "saturday": "Como sábado",
         "fix_temperature": "Temperatura constante",
-        "off": "DESLIGADO",
+        "off": "Desligado",
         "eco": "Redução",
-        "auto_sat": "Como no sábado",
+        "auto_sat": "Como sábado",
         "fix_temp": "Temperatura constante"
       }
     },
     "holiday_dhw_mode": {
       "options": {
-        "saturday": "Como no sábado",
-        "off": "DESLIGADO",
+        "saturday": "Como sábado",
+        "off": "Desligado",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Conforto",
-        "off_td": "DESLIGADO com desinfeção térmica",
-        "auto_sat": "Como no sábado",
-        "td_off": "DESLIGADO com desinfeção térmica"
+        "off_td": "Desligado com desinfeção térmica",
+        "auto_sat": "Como sábado",
+        "td_off": "Desligado com desinfeção térmica"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
-        "saturday": "Como no sábado",
-        "off": "DESLIGADO",
+        "saturday": "Como sábado",
+        "off": "Desligado",
         "min": "Nível de ventilação 1",
         "red": "Nível de ventilação 2",
         "nom": "Nível de ventilação 3",
@@ -2554,7 +2554,7 @@
         "name": "Temperatura de ida máxima"
       },
       "summer_winter_threshold": {
-        "name": "Fim do aquecimento à temperatura exterior"
+        "name": "Parar aquecimento à temperatura exterior"
       },
       "cooling_room_setpoint": {
         "name": "Arrefecimento: valor de referência ambiente"
@@ -2569,7 +2569,7 @@
         "name": "Iniciar arrefecimento à temperatura exterior"
       },
       "season_heating_threshold": {
-        "name": "Fim do aquecimento à temperatura exterior"
+        "name": "Parar aquecimento à temperatura exterior"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura do Boost"
@@ -2641,16 +2641,16 @@
         "name": "Influência da divisão"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Fim do aquecimento à temperatura exterior"
+        "name": "Parar aquecimento à temperatura exterior"
       },
       "rrc_night_threshold": {
         "name": "Redução noturna até à temperatura exterior"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatura do boost"
+        "name": "Temperatura do Boost"
       },
       "rrc_boost_duration": {
-        "name": "Duração do boost"
+        "name": "Duração do Boost"
       },
       "rrc_away_temperature": {
         "name": "Temperatura de ausência"
@@ -2978,7 +2978,7 @@
         }
       },
       "aircon_active_schedule": {
-        "name": "Programa horário selecionado",
+        "name": "Programa horário ativo",
         "state": {
           "program1": "Programa 1",
           "program2": "Programa 2",
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Fluxo de ar afastado de mim"
+        "name": "Evitar fluxo de ar direto"
       },
       "bacon_rac_display": {
         "name": "Ecrã"
@@ -3358,7 +3358,7 @@
         "name": "Tempo médio de funcionamento por arranque, aquecimento (calculado)"
       },
       "calculated_supply_overshoot": {
-        "name": "Ida acima do ponto de ajuste (calculado)"
+        "name": "Ida acima do valor de referência (calculado)"
       },
       "calculated_cop": {
         "name": "COP atual (calculado)"
@@ -3444,8 +3444,8 @@
         "state": {
           "off": "Inativo",
           "automatic": "Comutação automática",
-          "forced": "Sempre aquecimento",
-          "cooling": "Sempre arrefecimento"
+          "forced": "Aquecer sempre",
+          "cooling": "Arrefecer sempre"
         }
       },
       "heating_circuit_heat_cool_mode": {
@@ -3648,8 +3648,8 @@
           "heating": "Aquecimento",
           "cooling": "Arrefecimento",
           "automatic": "Comutação automática",
-          "forced_heat": "Sempre aquecimento",
-          "forced_cool": "Sempre arrefecimento"
+          "forced_heat": "Aquecer sempre",
+          "forced_cool": "Arrefecer sempre"
         }
       },
       "isrc_support_status": {
@@ -3886,7 +3886,7 @@
         "name": "Nível de sal"
       },
       "bacon_softener_available_water": {
-        "name": "Água macia disponível"
+        "name": "Água amaciada disponível"
       },
       "bacon_softener_water_flow": {
         "name": "Caudal de água"
@@ -5204,7 +5204,7 @@
       }
     },
     "start_room_boost": {
-      "name": "Iniciar boost das divisões",
+      "name": "Iniciar Boost das divisões",
       "description": "Inicia o boost de um regulador de ambiente para as divisões escolhidas, com uma duração e uma temperatura opcionais. O boost, as respetivas divisões e os seus limites são primeiro lidos de novo; o boost é enviado uma vez e relido. Um boost em curso não é alterado. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
       "fields": {
         "zones": {

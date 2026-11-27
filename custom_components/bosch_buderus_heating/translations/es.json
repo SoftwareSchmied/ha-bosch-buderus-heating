@@ -331,7 +331,7 @@
           "holiday_start": "Inicio",
           "holiday_end": "Fin (desde aquí, funcionamiento normal)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Calefacción central",
+          "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
           "holiday_ventilation_mode": "Ventilación",
           "holiday_thermal_disinfection": "Desinfección térmica",
@@ -357,7 +357,7 @@
           "holiday_start": "Inicio",
           "holiday_end": "Fin (desde aquí, funcionamiento normal)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Calefacción central",
+          "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
           "holiday_ventilation_mode": "Ventilación",
           "holiday_thermal_disinfection": "Desinfección térmica",
@@ -375,7 +375,7 @@
           "holiday_start": "Inicio",
           "holiday_end": "Fin (primer día después de las vacaciones)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Calefacción central",
+          "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
           "holiday_ventilation_mode": "Ventilación",
           "holiday_thermal_disinfection": "Desinfección térmica",
@@ -391,7 +391,7 @@
           "holiday_start": "Inicio",
           "holiday_end": "Fin (primer día después de las vacaciones)",
           "holiday_assigned_to": "Aplicar a",
-          "holiday_heating_mode": "Calefacción central",
+          "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
           "holiday_ventilation_mode": "Ventilación",
           "holiday_thermal_disinfection": "Desinfección térmica",
@@ -661,7 +661,7 @@
         "description": "Prueba fallida: {kind}."
       },
       "connection": {
-        "title": "Gestionar conexión",
+        "title": "Gestionar el acceso",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Probar la conexión ahora",
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Como el sábado",
         "fix_temperature": "Temperatura constante",
-        "off": "OFF",
+        "off": "Apagado",
         "eco": "Reducida",
         "auto_sat": "Como el sábado",
         "fix_temp": "Temperatura constante"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Como el sábado",
-        "off": "OFF",
+        "off": "Apagado",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Confort",
-        "off_td": "OFF con desinfección térmica",
+        "off_td": "Apagado con desinfección térmica",
         "auto_sat": "Como el sábado",
-        "td_off": "OFF con desinfección térmica"
+        "td_off": "Apagado con desinfección térmica"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Como el sábado",
-        "off": "OFF",
+        "off": "Apagado",
         "min": "Nivel de ventilación 1",
         "red": "Nivel de ventilación 2",
         "nom": "Nivel de ventilación 3",
@@ -2554,7 +2554,7 @@
         "name": "Temperatura de impulsión máxima"
       },
       "summer_winter_threshold": {
-        "name": "Fin de la calefacción a la temperatura exterior"
+        "name": "Detener calefacción a temperatura exterior"
       },
       "cooling_room_setpoint": {
         "name": "Refrigeración: consigna de ambiente"
@@ -2569,7 +2569,7 @@
         "name": "Iniciar refrigeración a temperatura exterior"
       },
       "season_heating_threshold": {
-        "name": "Fin de la calefacción a la temperatura exterior"
+        "name": "Detener calefacción a temperatura exterior"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura Boost"
@@ -2641,16 +2641,16 @@
         "name": "Influencia de la habitación"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Fin de la calefacción a la temperatura exterior"
+        "name": "Detener calefacción a temperatura exterior"
       },
       "rrc_night_threshold": {
         "name": "Reducción nocturna hasta la temperatura exterior"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatura del boost"
+        "name": "Temperatura Boost"
       },
       "rrc_boost_duration": {
-        "name": "Duración del boost"
+        "name": "Duración del Boost"
       },
       "rrc_away_temperature": {
         "name": "Temperatura de ausencia"
@@ -2936,8 +2936,8 @@
       "rrc_season_mode": {
         "name": "Modo estacional",
         "state": {
-          "always_heating": "Siempre calentar",
-          "always_cooling": "Siempre refrigerar",
+          "always_heating": "Siempre calefacción",
+          "always_cooling": "Siempre refrigeración",
           "automatic": "Automático"
         }
       },
@@ -2965,7 +2965,7 @@
         }
       },
       "aircon_quick_air_flow": {
-        "name": "Dirección de aire puntual",
+        "name": "Dirección puntual del aire",
         "state": {
           "off": "Apagado",
           "on": "Encendido",
@@ -3607,7 +3607,7 @@
           "cooling": "Refrigeración",
           "defrost": "Desescarchando",
           "passive_defrost": "Desescarche pasivo",
-          "shutoff": "Cortado",
+          "shutoff": "Desconectado",
           "alarm": "Alarma",
           "test_mode": "Modo de prueba",
           "off": "Apagado",
@@ -3975,7 +3975,7 @@
         "name": "Potencia de carga"
       },
       "wallbox_energy": {
-        "name": "Energía cargada informada"
+        "name": "Energía cargada notificada"
       },
       "wallbox_energy_total": {
         "name": "Energía cargada total"
@@ -3984,7 +3984,7 @@
         "name": "Tiempo de carga activa"
       },
       "wallbox_current_limit": {
-        "name": "Límite de corriente informado"
+        "name": "Límite de corriente notificado"
       },
       "wallbox_charging_start": {
         "name": "Inicio de la carga"
@@ -4517,7 +4517,7 @@
           "energy_manager": "Gestor de energía",
           "modbus_tcp": "Modbus TCP",
           "ocpp": "OCPP",
-          "load_balancer": "Equilibrio de carga",
+          "load_balancer": "Equilibrador de carga",
           "watchdog": "Watchdog",
           "solar": "Excedente solar",
           "dynamic_load_management": "Gestión dinámica de carga",
@@ -5204,7 +5204,7 @@
       }
     },
     "start_room_boost": {
-      "name": "Iniciar el boost de habitaciones",
+      "name": "Iniciar el Boost de habitaciones",
       "description": "Inicia el boost de un regulador de ambiente para las habitaciones elegidas, con una duración y una temperatura opcionales. Primero se leen de nuevo el boost, sus habitaciones y sus límites; el boost se envía una vez y se vuelve a leer. Un boost en marcha no se modifica. Se espera que funcione, pero aún no se ha probado en una instalación real.",
       "fields": {
         "zones": {

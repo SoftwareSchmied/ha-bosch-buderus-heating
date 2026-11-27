@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "Conferma la connessione locale",
+        "title": "Conferma l'accesso locale",
         "description": "La verifica di lettura per **{host}** è riuscita e il gateway **{gateway}** corrisponde all'installazione selezionata. Il salvataggio controlla di nuovo i dati attuali e aggiunge o aggiorna questo accesso sull'impianto esistente. Per non salvare nulla, chiudi invece la finestra di dialogo."
       },
       "local_retry": {
@@ -661,7 +661,7 @@
         "description": "Test non riuscito: {kind}."
       },
       "connection": {
-        "title": "Gestisci connessione",
+        "title": "Gestisci accesso",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Testa la connessione ora",
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "Conferma la connessione locale",
+        "title": "Conferma l'accesso locale",
         "description": "La verifica di lettura per **{host}** è riuscita e il gateway **{gateway}** corrisponde all'installazione selezionata. Il salvataggio controlla di nuovo i dati attuali e aggiunge o aggiorna questo accesso sull'impianto esistente. Per non salvare nulla, chiudi invece la finestra di dialogo."
       },
       "local_retry": {
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Come il sabato",
         "fix_temperature": "Temperatura costante",
-        "off": "OFF",
+        "off": "Spento",
         "eco": "Abbassamento",
         "auto_sat": "Come il sabato",
         "fix_temp": "Temperatura costante"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Come il sabato",
-        "off": "OFF",
+        "off": "Spento",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Comfort",
-        "off_td": "OFF con disinfezione termica",
+        "off_td": "Spento con disinfezione termica",
         "auto_sat": "Come il sabato",
-        "td_off": "OFF con disinfezione termica"
+        "td_off": "Spento con disinfezione termica"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Come il sabato",
-        "off": "OFF",
+        "off": "Spento",
         "min": "Livello di ventilazione 1",
         "red": "Livello di ventilazione 2",
         "nom": "Livello di ventilazione 3",
@@ -2524,7 +2524,7 @@
         "name": "Temperatura desiderata piscina"
       },
       "filter_maximum_run_time": {
-        "name": "Durata massima del filtro"
+        "name": "Tempo di funzionamento massimo del filtro"
       },
       "ventilation_summer_bypass_duration": {
         "name": "Durata bypass estivo"
@@ -2554,7 +2554,7 @@
         "name": "Temperatura di mandata massima"
       },
       "summer_winter_threshold": {
-        "name": "Fine del riscaldamento alla temperatura esterna"
+        "name": "Interrompi il riscaldamento alla temperatura esterna"
       },
       "cooling_room_setpoint": {
         "name": "Raffrescamento: setpoint ambiente"
@@ -2569,7 +2569,7 @@
         "name": "Avvia il raffrescamento alla temperatura esterna"
       },
       "season_heating_threshold": {
-        "name": "Fine del riscaldamento alla temperatura esterna"
+        "name": "Interrompi il riscaldamento alla temperatura esterna"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura boost"
@@ -2641,16 +2641,16 @@
         "name": "Influenza dell'ambiente"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Fine del riscaldamento alla temperatura esterna"
+        "name": "Interrompi il riscaldamento alla temperatura esterna"
       },
       "rrc_night_threshold": {
         "name": "Riduzione notturna fino alla temperatura esterna"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatura del boost"
+        "name": "Temperatura boost"
       },
       "rrc_boost_duration": {
-        "name": "Durata del boost"
+        "name": "Durata boost"
       },
       "rrc_away_temperature": {
         "name": "Temperatura di assenza"
@@ -2805,7 +2805,7 @@
       "season_switching": {
         "name": "Commutazione estate/inverno",
         "state": {
-          "off": "Riscaldamento/raffrescamento off",
+          "off": "Riscaldamento/raffrescamento spenti",
           "automatic": "Automatica",
           "forced_heat": "Solo riscaldamento",
           "forced_cool": "Solo raffrescamento"
@@ -2936,8 +2936,8 @@
       "rrc_season_mode": {
         "name": "Modalità stagionale",
         "state": {
-          "always_heating": "Sempre riscaldare",
-          "always_cooling": "Sempre raffrescare",
+          "always_heating": "Sempre riscaldamento",
+          "always_cooling": "Sempre raffrescamento",
           "automatic": "Automatico"
         }
       },
@@ -2978,7 +2978,7 @@
         }
       },
       "aircon_active_schedule": {
-        "name": "Programma orario selezionato",
+        "name": "Programma orario attivo",
         "state": {
           "program1": "Programma 1",
           "program2": "Programma 2",
@@ -3036,7 +3036,7 @@
         "name": "Boost"
       },
       "wddw2_system_of_units": {
-        "name": "Sistema di unità"
+        "name": "Sistema di unità di misura"
       },
       "legacy_bus_hc_operation_mode": {
         "name": "Modalità circuito di riscaldamento",
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Flusso d'aria lontano da me"
+        "name": "Flusso d'aria lontano dalle persone"
       },
       "bacon_rac_display": {
         "name": "Display"
@@ -3358,7 +3358,7 @@
         "name": "Durata media di funzionamento per avvio, riscaldamento (calcolata)"
       },
       "calculated_supply_overshoot": {
-        "name": "Mandata sopra il setpoint (calcolato)"
+        "name": "Mandata sopra il setpoint (calcolata)"
       },
       "calculated_cop": {
         "name": "COP attuale (calcolato)"
@@ -3370,10 +3370,10 @@
         "name": "Rendimento caldaia (calcolato)"
       },
       "calculated_primary_spread": {
-        "name": "Differenza di temperatura del circuito primario (calcolato)"
+        "name": "Differenza di temperatura del circuito primario (calcolata)"
       },
       "calculated_brine_spread": {
-        "name": "Differenza di temperatura della salamoia (calcolato)"
+        "name": "Differenza di temperatura della salamoia (calcolata)"
       },
       "heating_switch_program": {
         "name": "Programma orario riscaldamento",
@@ -3424,9 +3424,9 @@
           "away": "Fuori casa",
           "holiday": "Vacanza",
           "cooling_manual_on": "Raffrescamento manuale attivo",
-          "cooling_manual_off": "Raffrescamento manuale off",
+          "cooling_manual_off": "Raffrescamento manuale spento",
           "heating_manual_on": "Riscaldamento manuale attivo",
-          "heating_manual_off": "Riscaldamento manuale off",
+          "heating_manual_off": "Riscaldamento manuale spento",
           "heating_auto": "Riscaldamento automatico"
         }
       },
@@ -3558,11 +3558,11 @@
           "none": "Nessuna",
           "ch": "Riscaldamento",
           "dhw": "Acqua calda",
-          "frost": "Campo di gelo",
+          "frost": "Antigelo",
           "ch_dhw": "Riscaldamento e acqua calda",
-          "ch_frost": "Riscaldamento e campo di gelo",
-          "dhw_frost": "Acqua calda e campo di gelo",
-          "ch_dhw_frost": "Riscaldamento, acqua calda e campo di gelo"
+          "ch_frost": "Riscaldamento e antigelo",
+          "dhw_frost": "Acqua calda e antigelo",
+          "ch_dhw_frost": "Riscaldamento, acqua calda e antigelo"
         }
       },
       "compressor_status": {
@@ -3617,7 +3617,7 @@
         }
       },
       "ventilation_fan_level": {
-        "name": "Livello ventilazione di estrazione",
+        "name": "Livello ventilatore di estrazione",
         "state": {
           "off": "Spento",
           "min": "Livello di ventilazione 1",
@@ -3664,7 +3664,7 @@
       "isrc_installation_status": {
         "name": "Stato installazione iSRC",
         "state": {
-          "timeout": "Timeout scaduto"
+          "timeout": "Tempo scaduto"
         }
       },
       "heat_pump_type": {
@@ -3934,7 +3934,7 @@
         "name": "Stato del filtro",
         "state": {
           "ok": "OK",
-          "warning": "Sostituzione in arrivo",
+          "warning": "Sostituzione imminente",
           "error": "Sostituire il filtro"
         }
       },
@@ -4221,7 +4221,7 @@
         "name": "Pressione dell'impianto"
       },
       "rrc_indoor_humidity": {
-        "name": "Umidità ambiente"
+        "name": "Umidità interna"
       },
       "rrc_indoor_air_temperature": {
         "name": "Temperatura dell'aria al regolatore"
@@ -4741,7 +4741,7 @@
         "name": "Modalità vacanza"
       },
       "bacon_softener_low_salt": {
-        "name": "Sale scarso"
+        "name": "Sale in esaurimento"
       },
       "bacon_dhw_energy_saving": {
         "name": "Risparmio energetico attivo"
