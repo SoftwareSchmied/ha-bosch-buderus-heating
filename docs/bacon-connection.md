@@ -173,9 +173,11 @@ answers so an hour after the first such answer, without a valid answer in
 between, the new list counts as no longer offered: the earlier EU list is used
 again, and the new list is asked again after an hour. A server error,
 a request limit or a rejected sign-in is never a reason for the fallback. If
-the new list names none of the selected devices, the earlier list is asked once
-per session; if that one names one of them, it is used for the rest of the
-session (region EU). Diagnostics show the region (`eu` or `us`), which list
+the new list names none of the selected devices, the earlier list is asked
+until it has answered once in the session; a check without an answer (a server
+error, no connection, a request limit) is made again an hour later at the
+earliest. If the earlier list names one of the selected devices, it is used for
+the rest of the session (region EU). Diagnostics show the region (`eu` or `us`), which list
 gave it (`v2` or `v1_fallback`) and how often the region changed, never device
 data from the list. On 25 November 2026 I read the new list once with my own
 account: HTTP 200 with a JSON list, empty because the account has no such
@@ -383,9 +385,11 @@ geantwortet hat, verwende ich die bisherige EU-Liste (`/v1` auf
 Liste einmal geantwortet, gilt eine solche Antwort als fehlgeschlagene Anfrage
 wie ein Serverfehler: Region und letzte Geräteliste bleiben. Serverfehler,
 Anfragelimit oder abgelehnte Anmeldung lösen den Rückfall nie aus. Nennt die
-neue Liste keines der ausgewählten Geräte, frage ich die bisherige Liste einmal
-je Sitzung; nennt diese eines davon, gilt sie für den Rest der Sitzung (Region
-EU). Die aktive
+neue Liste keines der ausgewählten Geräte, frage ich die bisherige Liste, bis
+sie in der Sitzung einmal geantwortet hat; eine Prüfung ohne Antwort
+(Serverfehler, keine Verbindung, Anfragelimit) wiederhole ich frühestens eine
+Stunde später. Nennt die bisherige Liste eines der Geräte, gilt sie für den Rest
+der Sitzung (Region EU). Die aktive
 Client-Meldung geht an `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live`.
 Die Diagnose zeigt Region (`eu` oder `us`), die Quelle der Liste (`v2` oder
 `v1_fallback`) und die Zahl der Regionswechsel, nie Gerätedaten aus der Liste.
