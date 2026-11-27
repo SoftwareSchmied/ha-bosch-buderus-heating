@@ -68,6 +68,7 @@ Unless an item says otherwise, I tested it with simulated gateways and answers o
 - A reading alone in its batch that gets no answer (such as HTTP 502 or 503), not even when read singly, while other readings answer, now waits 15 minutes instead of being asked every minute.
 - Room controllers: a read-back of a change answered with a request limit or a refused sign-in now pauses the cloud access or asks for a new sign-in (the change stays unconfirmed); a controller that refused both query forms of its energy history is asked again a week later instead of after its next firmware update.
 - Reloading an entry no longer keeps the previous connection in memory until Home Assistant restarts, neither through the energy history import of a room controller nor through the calculated defrost values of a heat pump.
+- On Home Assistant releases before 2026.9, a device set up before its gateway device no longer logs a warning about an unknown parent device; it is linked once the gateway device exists.
 - The repair for a changed local certificate now shows its menu path in bold in every language.
 
 ### Documentation
