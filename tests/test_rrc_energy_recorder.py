@@ -38,6 +38,7 @@ from tests.test_rrc_energy_history import BETA6_FIELDS
 from tests.test_rrc_energy_statistics import (
     ELECTRICITY,
     GAS_PRICE,
+    GAS_TYPE,
     GW,
     HISTORY,
     OFFSET,
@@ -341,6 +342,64 @@ async def test_a_beta6_store_reads_the_whole_history_once_gas_in_m3(
         assert [row["sum"] for row in rows[gas]][-1] == 16.0
     finally:
         await stop(hass, entry, stack)
+
+
+async def test_a_beta6_store_prices_the_rewritten_gas_in_the_unit_of_the_controller(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+    hass_storage,
+) -> None:
+    """U-32 with P14.8: beta.6 stored when it last checked the gas unit (two
+    hours before the update), but not the unit. The first cycle after the
+    start reads the unit m³ before any price, and the rewritten gas costs
+    are the gas in m³ times the price per m³."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    now = datetime(2026, 10, 28, 7, 0, tzinfo=UTC)
+    freezer.move_to(now)
+    today = date(2026, 10, 28)
+    days = [date(2026, 10, 20) + timedelta(days=n) for n in range(8)]
+    items = [day_record(day, eCh=1.0, gCh=2.0) for day in days]
+    stored = HistoryState(mode="date", firmware="05.04.00", gas_unit_confirmed=False)
+    merge(stored, parse_records([day_record(day) for day in days[4:]])[0], today)
+    stored.cursor = stored.last_day
+    stored.statistics_checked = True
+    stored.gas_checked_at = now - timedelta(hours=2)
+    data = {
+        key: value
+        for key, value in json.loads(json.dumps(stored.to_dict())).items()
+        if key in BETA6_FIELDS
+    }
+    assert data["gas_checked_at"] is not None
+    entry = _entry(hass)
+    key = await store_key(hass, entry.entry_id)
+    hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": data}
+    cloud = history_cloud(
+        [*items, day_record(today)], page=10, gas_unit="m3", heat_source="Boiler"
+    )
+    readings = {
+        GAS_PRICE: reading(GAS_PRICE, 1.20),
+        GAS_TYPE: reading(GAS_TYPE, "natural"),
+    }
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+    with energy_view(readings) as units:
+        entry, stack = await start(hass, cloud, entry)
+        try:
+            await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+            cost = await sid(hass, "gas_heating_cost")
+            rows = await recorded_rows(hass, {cost}, since)
+            history = history_of(entry.runtime_data.coordinators[0])
+            assert history.state.reloaded, history.state.reason
+            assert units and units[0] == "m3"
+            # 2 kWh a day of natural gas at 1.20 per m³.
+            per_day = 2.0 * 0.12307692 * 1.20
+            assert [row["sum"] for row in rows[cost]] == pytest.approx(
+                [per_day * n for n in range(1, 9)], abs=1e-6
+            )
+        finally:
+            await stop(hass, entry, stack)
 
 
 async def test_a_stored_reason_of_the_second_reading_does_not_block_it_after_a_restart(
