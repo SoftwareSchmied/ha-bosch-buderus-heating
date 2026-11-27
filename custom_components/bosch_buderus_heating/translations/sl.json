@@ -28,7 +28,7 @@
       },
       "auth": {
         "title": "Prijava s SingleKey ID",
-        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({phone_help_url}). [Slikovni vodnik]({guide_url}) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console** (Konzola).\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** (Ohrani dnevnik) in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address** (Kopiraj naslov povezave). Če se sporočilo ne prikaže, se znova prijavite z novo povezavo iz tega pogovornega okvira; drugi brskalniki takšnega sporočila včasih ne prikažejo, Chrome pa ga.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
+        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({phone_help_url}). [Slikovni vodnik]({guide_url}) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console**.\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address**. Če se sporočilo ne prikaže, se znova prijavite z novo povezavo iz tega pogovornega okvira; drugi brskalniki takšnega sporočila včasih ne prikažejo, Chrome pa ga.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
         "data": {
           "redirect_url": "Celoten naslov preusmeritve"
         }
@@ -569,7 +569,7 @@
       },
       "operate": {
         "title": "Upravljanje naprave",
-        "description": "Izberite razdelek in prilagodite nastavitve. **Uporabi** pošlje le vaše spremembe, eno za drugo, in vsako preveri z ponovnim branjem.",
+        "description": "Izberite razdelek in prilagodite nastavitve. **Uporabi** pošlje le vaše spremembe, eno za drugo, in vsako preveri s ponovnim branjem.",
         "data": {
           "controls": "Upravljanje"
         },
@@ -654,7 +654,7 @@
       },
       "connection_test_other_gateway_icom": {
         "title": "Preizkus povezave",
-        "description": "Na tem naslovu odgovarja drug prehod. Preveri naslov prek »Spremeni podatke za dostop iCom«."
+        "description": "Na tem naslovu odgovarja drug prehod. Preverite naslov prek »Spremeni podatke za dostop iCom«."
       },
       "connection_test_error": {
         "title": "Preizkus povezave",
@@ -732,7 +732,7 @@
       },
       "cloud_auth": {
         "title": "Prijava s SingleKey ID",
-        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({phone_help_url}). [Slikovni vodnik]({guide_url}) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console** (Konzola).\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** (Ohrani dnevnik) in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address** (Kopiraj naslov povezave). Če se sporočilo ne prikaže, se znova prijavite z novo povezavo iz tega pogovornega okvira; drugi brskalniki takšnega sporočila včasih ne prikažejo, Chrome pa ga.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
+        "description": "SingleKey ID je ista prijava, ki jo uporablja vaša aplikacija Bosch ali Buderus. Uporabite isti e-poštni naslov ali številko mobilnega telefona in isto geslo. Novega računa ne potrebujete, gesla pa v Home Assistant **ne** vnašate.\n\nUporabite Chrome v računalniku: [prijava s tabličnim računalnikom ali telefonom ne deluje]({phone_help_url}). [Slikovni vodnik]({guide_url}) prikazuje vsak korak.\n\n1. Ta pogovorni okvir pustite odprt. [SingleKey ID]({authorization_url}) odprite v novem zavihku Chrome in vedno uporabite to na novo ustvarjeno povezavo.\n   ![Skica: povezavo iz tega pogovornega okvira odprite v novem zavihku](/bosch_buderus_heating/sign-in/1-open-link.png)\n2. V tem zavihku pritisnite `F12` in v orodjih za razvijalce odprite **Console**.\n3. Z ikono zobnika odprite nastavitve konzole, vklopite **Preserve log** in izpraznite polje **Filter**.\n   ![Skica: ikona zobnika, vklopljena možnost Preserve log in prazen filter](/bosch_buderus_heating/sign-in/2-console-settings.png)\n4. Prijavite se z računom SingleKey ID svoje aplikacije za ogrevanje. Sporočilo o težavah z omrežjem, ki se prikaže nato, pomeni le, da Chrome ni mogel odpreti naslova aplikacije `{redirect_scheme}://`. Če stran napoveduje preusmeritev in se nič ne zgodi, izberite njeno povezavo ali gumb.\n5. V konzoli poiščite rdeče sporočilo **Failed to launch** ali **Connecting to**. Z desno tipko miške kliknite modri naslov `{redirect_scheme}://` v njem in izberite **Copy link address**. Če se sporočilo ne prikaže, se znova prijavite z novo povezavo iz tega pogovornega okvira; drugi brskalniki takšnega sporočila včasih ne prikažejo, Chrome pa ga.\n   ![Skica: z desno tipko kliknite modri naslov in kopirajte naslov povezave](/bosch_buderus_heating/sign-in/3-copy-address.png)\n6. Celoten naslov prilepite spodaj in izberite **OK**. Prilepite lahko tudi celotno vrstico iz konzole; Home Assistant iz nje vzame naslov. Polje lahko iz varnostnih razlogov prikazuje pike.\n   ![Skica: naslov prilepite v ta pogovorni okvir in potrdite](/bosch_buderus_heating/sign-in/4-paste-address.png)\n\nUporabite naslov iz točno tega poskusa prijave in ne kopirajte samo parametra `code`. Celoten naslov vsebuje kratkotrajno enkratno kodo. Nikoli ga ne delite v prijavi težave (issue), klepetu, posnetku zaslona ali dnevniku.",
         "data": {
           "redirect_url": "Celoten naslov preusmeritve"
         }
@@ -936,7 +936,7 @@
       },
       "result_holiday_created": {
         "title": "Rezultat",
-        "description": "Počitnice so ustvarjene in potrjene z ponovnim branjem."
+        "description": "Počitnice so ustvarjene in potrjene s ponovnim branjem."
       },
       "result_holiday_deleted": {
         "title": "Rezultat",
@@ -1145,7 +1145,7 @@
       },
       "icom_setup": {
         "title": "Prehod iCom: izberi sistem",
-        "description": "Izberi sistem, čigar prehod naj se bere lokalno.",
+        "description": "Izberite sistem, čigar prehod naj se bere lokalno.",
         "data": {
           "target": "Sistem"
         }
@@ -1166,7 +1166,7 @@
       },
       "result_icom_connected": {
         "title": "Rezultat",
-        "description": "Lokalni dostop je shranjen. Bere v mirnem tempu, približno vsaki dve minuti. Obstoječe entitete zdaj prikazujejo njegove vrednosti, spremembe pa gredo najprej prek njega, dokler je pripravljen; če želiš, da oblak ostane prvi, izklopi lokalne vrednosti za ta sistem pri povezavi. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu."
+        "description": "Lokalni dostop je shranjen. Bere v mirnem tempu, približno vsaki dve minuti. Obstoječe entitete zdaj prikazujejo njegove vrednosti, spremembe pa gredo najprej prek njega, dokler je pripravljen; če želite, da oblak ostane prvi, izklopite lokalne vrednosti za ta sistem pri povezavi. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu."
       },
       "rrc_special_days": {
         "title": "Posebni dnevi",
@@ -1371,18 +1371,18 @@
       "rrc_points_required": "Izberite vsaj eno preklopno točko.",
       "wallbox_name_invalid": "Ime lahko vsebuje največ 64 natisljivih znakov.",
       "switch_program_aircon_setting": "Izberite način, ki ga ponuja klimatska naprava, in zanj temperaturo znotraj njenega območja in korakov ter eno od njenih hitrosti ventilatorja.",
-      "icom_cannot_connect": "Prehod ni odgovoril. Preveri naslov in ali je prehod dosegljiv na vratih 80.",
+      "icom_cannot_connect": "Prehod ni odgovoril. Preverite naslov in ali je prehod dosegljiv na vratih 80.",
       "icom_invalid_auth": "Odgovora prehoda ni bilo mogoče dešifrirati. Preverite obe gesli; velike in male črke so pomembne. Najpogostejši vzrok: zasebno geslo se razlikuje od gesla, ki ga ima prehod. To je osebno geslo prehoda (od 4 do 16 znakov), nastavljeno ob seznanitvi prehoda v aplikaciji ali v stari aplikaciji naprave. Če niste prepričani, katero je, ali po ponastavitvi ga nastavite znova. Trenutna aplikacija (HomeCom Easy, MyBuderus) ob seznanitvi prehoda zahteva novo geslo, če nobeno ni shranjeno. Lahko ga nastavite tudi v stari aplikaciji naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato tukaj vnesite enako geslo. Geslo na zaslonu ogrevalne naprave ni to geslo.",
       "icom_no_private_password": "Na prehodu ni shranjeno nobeno zasebno geslo, na primer po ponastavitvi. Nastavite novo. Trenutna aplikacija (HomeCom Easy, MyBuderus) ga zahteva ob seznanitvi prehoda; lahko pa uporabite staro aplikacijo naprave (MyDevice, EasyRemote, IVT Anywhere), s telefonom v istem omrežju Wi-Fi kot prehod. Nato poskusite znova tukaj z enakim geslom.",
-      "icom_busy": "Prehod je zaseden. Poskusi znova čez nekaj minut.",
+      "icom_busy": "Prehod je zaseden. Poskusite znova čez nekaj minut.",
       "p16_icom_not_found": "Noben prehod v domačem omrežju ni odgovoril s temi gesli. Preverite obe gesli ali vnesite naslov prehoda.",
       "p16_icom_several_found": "S temi gesli je odgovorilo več prehodov: {found}. Vnesite naslov želenega prehoda.",
       "icom_no_gateway_answer": "Na tem naslovu odgovarja naprava, vendar zavrne vsako zahtevo preverjanja, zato ni bila prepoznana kot prehod iCom. Preverite naslov. Nič ni bilo shranjeno.",
-      "icom_other_gateway": "To ni prehod izbranega sistema. Preveri naslov.",
-      "invalid_icom_identity": "Prehod je bil prepoznan, vendar ID-ja, ki ga sporoča, ni bilo mogoče shraniti v uporabni obliki. Nič ni bilo spremenjeno. Poskusi znova; če sporočilo ostane, prijavi težavo.",
-      "icom_invalid_host": "Vnesi naslov IP ali ime gostitelja v svojem domačem omrežju.",
-      "invalid_gateway_password": "Vnesi geslo prehoda z nalepke na napravi.",
-      "invalid_private_password": "Vnesi zasebno geslo iz aplikacije naprave.",
+      "icom_other_gateway": "To ni prehod izbranega sistema. Preverite naslov.",
+      "invalid_icom_identity": "Prehod je bil prepoznan, vendar ID-ja, ki ga sporoča, ni bilo mogoče shraniti v uporabni obliki. Nič ni bilo spremenjeno. Poskusite znova; če sporočilo ostane, prijavite težavo.",
+      "icom_invalid_host": "Vnesite naslov IP ali ime gostitelja v svojem domačem omrežju.",
+      "invalid_gateway_password": "Vnesite geslo prehoda z nalepke na napravi.",
+      "invalid_private_password": "Vnesite zasebno geslo iz aplikacije naprave.",
       "controls_tbso_active": "Tarifa SmartGrid (TBSO) je aktivna. Izklopite jo v razdelku SmartGrid v aplikaciji EasyRemote ali IVT Anywhere. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "rrc_event_invalid_name": "Vnesite ime dolžine od 1 do 32 bajtov tiskljivega besedila (manj znakov z diakritičnimi znaki ali emojiji).",
       "rrc_event_invalid_dates": "Dogodek zahteva cele dneve od leta 2016 do 2099: začetek na dan konca ali prej ter konec, ki ni v preteklosti.",
@@ -1407,7 +1407,7 @@
       "not_loaded": "Bosch/Buderus Home Comfort mora biti naložen, preden je mogoče nastaviti počitnice.",
       "holiday_previous_request_found": "Prejšnja nerešena zahteva je zdaj potrjena. Vaši novi vnosi niso bili poslani. Najprej preverite obstoječe počitnice v razdelku Upravljanje obdobij počitnic.",
       "holiday_already_exists": "Počitnice s tem začetkom in izbiro kroga že obstajajo. Dodatne počitnice niso bile ustvarjene. Odprite Upravljanje obdobij počitnic in uredite obstoječi vnos.",
-      "holiday_create_unconfirmed": "Zahteve za ustvarjanje ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri rezultat te zahteve, ne da bi ustvaril drugo počitnico.",
+      "holiday_create_unconfirmed": "Zahteve za ustvarjanje ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri rezultat te zahteve, ne da bi ustvaril druge počitnice.",
       "holiday_create_adjusted": "Ogrevalni sistem je vrnil nove počitnice, vendar se njihove nastavitve razlikujejo od vaše zahteve. Zahtevano obdobje: {requested}. Vrnjeno obdobje: {actual}. Odprite Upravljanje obdobij počitnic, da ta vnos preverite in uredite.",
       "holiday_update_adjusted": "Ogrevalni sistem je vrnil nastavitve, ki se razlikujejo od vaše zahtevane spremembe. Zahtevano obdobje: {requested}. Vrnjeno obdobje: {actual}. Odprite Upravljanje obdobij počitnic, da trenutni vnos preverite in uredite.",
       "no_rrc_schedules": "Na voljo ni nobenega trenutnega, podprtega tedenskega časovnega programa sobnega regulatorja.",
@@ -1449,7 +1449,7 @@
       "local_already_connected": "Ta sistem že ima lokalni dostop druge vrste.",
       "local_target_unavailable": "Izbrani sistem ni več na voljo.",
       "local_identity_conflict": "Lokalni prehod ne ustreza sistemu.",
-      "identity_contract_scope_changed": "Sistem se je spremenil, medtem ko je bilo okno odprto. Zapri okno in poskusi znova."
+      "identity_contract_scope_changed": "Sistem se je spremenil, medtem ko je bilo okno odprto. Zaprite okno in poskusite znova."
     },
     "progress": {
       "local_work": "Preverjanje lokalne povezave. Prosimo, počakajte."
@@ -1768,7 +1768,7 @@
       "message": "Ogrevalni sistem shrani do {holiday_limit} obdobij počitnic in nobeno ni prosto. Najprej izbrišite ene počitnice."
     },
     "holiday_create_unconfirmed": {
-      "message": "Ustvarjanja ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri nerešeno zahtevo, ne da bi ustvaril drugo počitnico."
+      "message": "Ustvarjanja ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri nerešeno zahtevo, ne da bi ustvaril druge počitnice."
     },
     "holiday_update_unconfirmed": {
       "message": "Spremembe ni bilo mogoče v celoti potrditi. Nekatere nastavitve so morda že shranjene. Preverite trenutne počitnice v razdelku Konfiguriraj → Upravljanje obdobij počitnic."
@@ -5187,7 +5187,7 @@
       "fields": {
         "mode": {
           "name": "Način",
-          "description": "Zamenjaj ves teden ali samo dneve, ki se pojavijo v preklopnih točkah (preostali dnevi ostanejo, kot so bili prebrani)."
+          "description": "Zamenja ves teden ali samo dneve, ki se pojavijo v preklopnih točkah (preostali dnevi ostanejo, kot so bili prebrani)."
         },
         "switch_points": {
           "name": "Preklopne točke",
@@ -5235,7 +5235,7 @@
         },
         "validate_only": {
           "name": "Samo preveri",
-          "description": "Preberi in preveri uro ter odgovori s časom, ki bi bil nastavljen, in trenutnim odstopanjem, brez pošiljanja."
+          "description": "Prebere in preveri uro ter odgovori s časom, ki bi bil nastavljen, in trenutnim odstopanjem, brez pošiljanja."
         }
       }
     },
