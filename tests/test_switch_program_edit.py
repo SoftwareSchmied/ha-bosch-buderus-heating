@@ -32,6 +32,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ServiceUnavailable,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
@@ -51,6 +52,9 @@ from custom_components.bosch_buderus_heating.switch_program_edit import (
     same_points,
     week_issue,
 )
+from custom_components.bosch_buderus_heating.switch_program_flow import (
+    schedule_refused_key,
+)
 from custom_components.bosch_buderus_heating.switch_program_service import (
     SwitchProgramService,
 )
@@ -68,6 +72,7 @@ from tests.switch_program_helpers import (
     payload,
     resource,
 )
+from tests.helpers.write_contract import write_error
 from tests.test_pointt_transport_and_client import serve
 
 HEATING = resource(payload(PROGRAM_A))
@@ -413,14 +418,24 @@ async def test_no_confirmation_leaves_the_reading_not_current_and_a_late_check(
     assert stats.snapshot("heating")["late_confirmed"] == 1
 
 
-@pytest.mark.parametrize("status", [400, 409, 422])
+@pytest.mark.parametrize("status", [400, 403, 404, 409, 412, 422, 423])
 async def test_a_refusal_of_the_gateway_is_final_and_not_read_back(gateway, status):
-    gateway.client.put_resource_raw_json.side_effect = UnexpectedHttpStatus(status)
-    with pytest.raises(UnexpectedHttpStatus):
+    """Every client error is the same refusal, like on the other write
+    paths: nothing is read back or sent again; 412 names a precondition."""
+    gateway.client.put_resource_raw_json.side_effect = write_error(status, PROGRAM_A)
+    with pytest.raises(WriteRefused) as refused:
         await gateway.coordinator.async_write_switch_program(
             HEATING, moved(program().points)
         )
+    assert refused.value.status == status
+    assert schedule_refused_key(refused.value) == (
+        "write_refused_precondition" if status == 412 else "switch_program_rejected"
+    )
+    assert gateway.client.put_resource_raw_json.await_count == 1
     assert gateway.gets == [PROGRAM_A, MODE]
+    assert gateway.coordinator.data[PROGRAM_A].freshness is Freshness.FRESH
+    counters = gateway.coordinator.switch_program_write_stats.snapshot("heating")
+    assert counters["rejection_reasons"] == {f"device_rejected_{status}": 1}
     assert gateway.coordinator.data[PROGRAM_A].freshness is Freshness.FRESH
     counters = gateway.coordinator.switch_program_write_stats.snapshot("heating")
     assert counters["rejection_reasons"] == {f"device_rejected_{status}": 1}

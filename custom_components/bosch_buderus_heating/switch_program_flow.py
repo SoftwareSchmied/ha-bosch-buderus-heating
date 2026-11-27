@@ -139,6 +139,14 @@ _REFUSAL_ERRORS = {
 }
 
 
+def schedule_refused_key(err: WriteRefused) -> str:
+    """P03.3: the dialog error of a schedule the cloud refused; with HTTP 412
+    it names the missing precondition, like the other write paths."""
+    return (
+        "write_refused_precondition" if err.precondition else "switch_program_rejected"
+    )
+
+
 def _refusal_error(err: WriteValidationError) -> str:
     """The dialog error of a write refused before anything was sent."""
     if isinstance(err, ControlUnused):
@@ -857,7 +865,9 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                     errors["base"] = "switch_program_mode_not_confirmed"
                 except WriteBusy:
                     errors["base"] = "write_busy"
-                except WriteRefused, UnexpectedHttpStatus:
+                except WriteRefused as err:
+                    errors["base"] = schedule_refused_key(err)
+                except UnexpectedHttpStatus:
                     errors["base"] = "switch_program_rejected"
                 except PointTError:
                     errors["base"] = "switch_program_failed"
@@ -943,7 +953,9 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                     errors["base"] = "rrc_not_confirmed"
                 except WriteBusy:
                     errors["base"] = "write_busy"
-                except WriteRefused, UnexpectedHttpStatus:
+                except WriteRefused as err:
+                    errors["base"] = schedule_refused_key(err)
+                except UnexpectedHttpStatus:
                     errors["base"] = "switch_program_rejected"
                 except PointTError:
                     errors["base"] = "switch_program_failed"
@@ -1509,7 +1521,9 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
                 errors["base"] = "switch_program_not_confirmed"
             except WriteBusy:
                 errors["base"] = "write_busy"
-            except WriteRefused, UnexpectedHttpStatus:
+            except WriteRefused as err:
+                errors["base"] = schedule_refused_key(err)
+            except UnexpectedHttpStatus:
                 errors["base"] = "switch_program_rejected"
             except PointTError:
                 errors["base"] = "switch_program_failed"

@@ -101,7 +101,7 @@ from .rrc_programs import (
 )
 from .rrc_write import RrcWritePending
 from .schedule_week import ScheduleWeekSelector, week_days
-from .switch_program_flow import ProgramChoice
+from .switch_program_flow import ProgramChoice, schedule_refused_key
 from .switch_programs import SwitchPoint as SwitchPoint_
 from .switch_programs import SwitchPoint as WeekPoint
 from .write_policies import ContractRejected
@@ -1231,8 +1231,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors["base"] = "rrc_not_confirmed"
         except WriteBusy:
             errors["base"] = "write_busy"
-        except WriteRefused:
-            errors["base"] = "switch_program_rejected"
+        except WriteRefused as err:
+            errors["base"] = schedule_refused_key(err)
         except PointTError:
             errors["base"] = "rrc_failed"
         else:
@@ -1498,8 +1498,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors["base"] = "rrc_not_confirmed"
         except WriteBusy:
             errors["base"] = "write_busy"
-        except WriteRefused:
-            errors["base"] = "switch_program_rejected"
+        except WriteRefused as err:
+            errors["base"] = schedule_refused_key(err)
         except PointTError:
             errors["base"] = "rrc_failed"
         else:
@@ -1542,9 +1542,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors["base"] = "rrc_not_confirmed"
         except WriteBusy:
             errors["base"] = "write_busy"
-        except WriteRefused:
+        except WriteRefused as err:
             # P03.3: refused (HTTP 4xx); nothing changed, nothing sent again.
-            errors["base"] = "switch_program_rejected"
+            errors["base"] = schedule_refused_key(err)
         except PointTError:
             errors["base"] = "rrc_failed"
         else:
@@ -1695,7 +1695,7 @@ def _admin_error(err: Exception, coordinator: BoschBuderusDataUpdateCoordinator)
     if isinstance(err, WriteBusy):
         return "write_busy"
     if isinstance(err, WriteRefused):
-        return "switch_program_rejected"
+        return schedule_refused_key(err)
     if isinstance(err, PointTError):
         return "rrc_failed"
     raise err

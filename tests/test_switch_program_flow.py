@@ -16,6 +16,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     RequestTimeout,
     UnexpectedHttpStatus,
+    WriteRefused,
     WriteNotConfirmed,
     WriteValidationError,
 )
@@ -309,6 +310,8 @@ async def test_a_program_that_changed_ends_the_dialog_without_sending(
         (WriteNotConfirmed("lost"), "switch_program_not_confirmed"),
         (WriteBusy("busy"), "write_busy"),
         (UnexpectedHttpStatus(400), "switch_program_rejected"),
+        (WriteRefused(403), "switch_program_rejected"),
+        (WriteRefused(412), "write_refused_precondition"),
         (RequestTimeout("lost"), "switch_program_failed"),
     ],
 )
