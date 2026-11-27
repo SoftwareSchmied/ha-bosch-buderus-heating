@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Certificaat van de lokale gateway gewijzigd",
-      "description": "De gateway van een lokale toegang presenteert een ander certificaat. De integratie accepteert dit niet uit zichzelf en stopt met lokaal lezen. Als je weet waarom het certificaat is gewijzigd (bijvoorbeeld na een update of reset van de gateway), open dan bij de integratie Configureren → Verbindingen, kies de LAN-toegang en selecteer \"Lokale toegang wijzigen\". Daar bevestig je het nieuwe certificaat. Een nieuwe aanmelding met het label op het apparaat wordt aanbevolen; behoud het huidige token alleen als je zeker weet dat het nieuwe certificaat bij je eigen gateway hoort."
+      "description": "De gateway van een lokale toegang presenteert een ander certificaat. De integratie accepteert dit niet uit zichzelf en stopt met lokaal lezen. Als je weet waarom het certificaat is gewijzigd (bijvoorbeeld na een update of reset van de gateway), open dan bij de integratie **Configureren → Verbindingen**, kies de LAN-toegang en selecteer \"Lokale toegang wijzigen\". Daar bevestig je het nieuwe certificaat. Een nieuwe aanmelding met het label op het apparaat wordt aanbevolen; behoud het huidige token alleen als je zeker weet dat het nieuwe certificaat bij je eigen gateway hoort."
     },
     "local_start_certificate": {
       "title": "Lokale toegang kan geen beveiligde verbinding maken",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Kamerboost starten",
-      "description": "Start de boost van een kamerregelaar voor de gekozen ruimtes, met een optionele duur en temperatuur. De boost, de ruimtes en de grenzen worden eerst vers uitgelezen; de boost wordt één keer verzonden en teruggelezen. Een lopende boost wordt niet gewijzigd.",
+      "description": "Start de boost van een kamerregelaar voor de gekozen ruimtes, met een optionele duur en temperatuur. De boost, de ruimtes en de grenzen worden eerst vers uitgelezen; de boost wordt één keer verzonden en teruggelezen. Een lopende boost wordt niet gewijzigd. Naar verwachting werkend, nog niet getest met een echte installatie.",
       "fields": {
         "zones": {
           "name": "Ruimtes",

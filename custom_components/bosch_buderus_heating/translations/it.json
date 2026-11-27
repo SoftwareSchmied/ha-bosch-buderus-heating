@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Certificato del gateway locale cambiato",
-      "description": "Il gateway di un accesso locale presenta un certificato diverso. L'integrazione non lo accetta da sola e interrompe la lettura locale. Se sai perché il certificato è cambiato (ad esempio dopo un aggiornamento o un ripristino del gateway), apri Configura → Connessioni per l'integrazione, scegli l'accesso LAN e seleziona \"Modifica accesso locale\". Lì confermi il nuovo certificato. Si consiglia un nuovo login con l'etichetta del dispositivo; mantieni il token attuale solo se sei sicuro che il nuovo certificato appartiene al tuo gateway."
+      "description": "Il gateway di un accesso locale presenta un certificato diverso. L'integrazione non lo accetta da sola e interrompe la lettura locale. Se sai perché il certificato è cambiato (ad esempio dopo un aggiornamento o un ripristino del gateway), apri **Configura → Connessioni** per l'integrazione, scegli l'accesso LAN e seleziona \"Modifica accesso locale\". Lì confermi il nuovo certificato. Si consiglia un nuovo login con l'etichetta del dispositivo; mantieni il token attuale solo se sei sicuro che il nuovo certificato appartiene al tuo gateway."
     },
     "local_start_certificate": {
       "title": "L'accesso locale non riesce a connettersi in modo sicuro",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Avvia boost ambiente",
-      "description": "Avvia il boost di un regolatore ambiente per le stanze scelte, con durata e temperatura facoltative. Il boost, le sue stanze e i suoi limiti vengono prima riletti; il boost viene inviato una volta e riletto. Un boost in corso non viene modificato.",
+      "description": "Avvia il boost di un regolatore ambiente per le stanze scelte, con durata e temperatura facoltative. Il boost, le sue stanze e i suoi limiti vengono prima riletti; il boost viene inviato una volta e riletto. Un boost in corso non viene modificato. Dovrebbe funzionare, ma non è ancora stato provato su un impianto reale.",
       "fields": {
         "zones": {
           "name": "Stanze",
