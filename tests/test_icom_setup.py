@@ -100,8 +100,12 @@ async def test_the_cloud_s_own_reading_of_the_id_may_be_the_proof(gateway, sessi
         ("password", "icom_invalid_auth"),
         ("busy", "icom_busy"),
         ("hang", "icom_cannot_connect"),
-        ("error", "icom_cannot_connect"),
+        ("refused", "icom_cannot_connect"),
         ("html", "icom_cannot_connect"),
+        # A server error or an empty answer is no refusal: the gateway
+        # answers, so it may only be busy (not a wrong address).
+        ("error", "icom_busy"),
+        ("empty", "icom_busy"),
     ],
 )
 async def test_a_failed_check_names_one_fixed_cause_and_saves_nothing(
@@ -121,6 +125,10 @@ async def test_a_failed_check_names_one_fixed_cause_and_saves_nothing(
         gateway.status = 500
     elif change == "html":
         gateway.raw = b"<html>login</html>"
+    elif change == "empty":
+        gateway.raw = b""
+    elif change == "refused":
+        await gateway.stop()  # nothing listens at the address any more
     with pytest.raises(IcomSetupError) as raised:
         await verify(session, gateway, **arguments)
     assert str(raised.value) == code
@@ -141,6 +149,31 @@ def test_a_path_the_gateway_does_not_offer_has_no_form_error_of_its_own():
         assert icom_setup._code(IcomError(problem)) == "icom_cannot_connect"
     assert "icom_no_identity" not in icom_flow._FORM_ERRORS
     assert not hasattr(icom_setup, "NO_IDENTITY")
+
+
+@pytest.mark.parametrize("answer", ["server_error", "empty"])
+async def test_a_failing_id_path_says_the_gateway_is_busy(gateway, session, answer):
+    # The gateway answers its other paths; only its own ID fails. Nothing
+    # else is asked and nothing is saved: the dialog asks to try again.
+    if answer == "empty":
+        gateway.path_raw["/gateway/uuid"] = b""
+    else:
+        gateway.path_status["/gateway/uuid"] = 500
+    with pytest.raises(IcomSetupError, match="icom_busy"):
+        await verify(session, gateway, cloud_readings=CLOUD)
+    assert gateway.requests == ["/gateway/uuid"]
+
+
+async def test_a_text_of_the_gateway_instead_of_its_id_counts_as_no_id_path(
+    gateway, session
+):
+    # The answer decrypts with the passwords but is no JSON object: no ID,
+    # like a gateway without the ID path; the passwords are proved by it.
+    gateway.path_plain["/gateway/uuid"] = b'["not an object"]'
+    proof = await verify(session, gateway, cloud_readings={})
+    assert proof.method == "unverified"
+    assert proof.check["uuid"] == {"kind": "none"}
+    assert gateway.requests == ["/gateway/uuid"]
 
 
 async def test_invalid_passwords_are_named_before_any_request(gateway, session):
