@@ -164,6 +164,8 @@ def test_a_path_the_gateway_does_not_offer_has_no_form_error_of_its_own():
         # Another refusal of the path names the address, as before.
         (400, "icom_cannot_connect"),
         (410, "icom_cannot_connect"),
+        (409, "icom_cannot_connect"),
+        (499, "icom_cannot_connect"),
     ],
 )
 async def test_only_a_server_error_timeout_or_empty_id_answer_says_busy(
