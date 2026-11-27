@@ -261,10 +261,6 @@ def limits(
     return _round(mid_value - high), _round(mid_value - low)
 
 
-def is_setpoint_path(path: str) -> bool:
-    return path in SETPOINT_PATHS
-
-
 def is_control_path(path: str) -> bool:
     """Whether a path is one of the settings of this module."""
     return path in SETPOINT_PATHS or any(
