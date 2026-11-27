@@ -296,9 +296,11 @@ empfehlenswert.
 Beta: erwartet, an keinem echten Gateway getestet. Der lokale Zugang liest auch
 die Störungsliste des Gateways und speist sie in dieselbe Störungsverfolgung
 wie die Cloud: Dieselbe Störung aus beiden ist eine Störung, ein als Verlauf
-markierter Eintrag bleibt Verlauf, und solange die Cloud nicht verfügbar ist,
-folgen die Störungen der lokalen Liste. Eine leere lokale Liste allein beendet
-nie eine Störung, die die Cloud noch meldet.
+markierter Eintrag bleibt Verlauf, eine aktuelle Störung, die das Gateway in
+den Verlauf verschiebt, endet (und erscheint erneut, wenn sie wiederkehrt), und
+solange die Cloud nicht verfügbar ist, folgen die Störungen der lokalen Liste.
+Eine leere lokale Liste oder ein Verlaufseintrag darin beendet allein nie eine
+Störung, die die Cloud noch als aktuell meldet.
 
 ## Datenschutz und Sicherheit
 

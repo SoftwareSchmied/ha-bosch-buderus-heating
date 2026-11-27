@@ -845,6 +845,10 @@ class FaultTracker:
         self._clock: Callable[[], float] = time.monotonic
         self._state_version = 0
         self._local_result = "not_attached"
+        # The cloud's own entries of its latest read, by fingerprint (not
+        # stored). With the local list's entries they decide whether a listed
+        # entry is current or history (P01.2).
+        self._cloud_faults: dict[str, ActiveFault] = {}
         # P49b: a plant view without any cloud. The local error list is the
         # only source: a current, complete list establishes the state and
         # confirms an absence alone. Set only by the local plant view.
@@ -1441,6 +1445,12 @@ class FaultTracker:
                 self._absence_counts.clear()
                 if invalid_entries:
                     self._hold = False
+            # A partial read keeps what the missing sources reported last.
+            self._cloud_faults = (
+                dict(parsed_faults)
+                if sources_complete
+                else {**self._cloud_faults, **parsed_faults}
+            )
 
         if not self._initialized:
             self._active = parsed_faults
@@ -1458,42 +1468,11 @@ class FaultTracker:
             or new_aliases  # store the corrected name of a migrated incident
         )
         for fingerprint, fault in parsed_faults.items():
-            previous = self._active.get(fingerprint)
             self._absence_counts.pop(fingerprint, None)
-            if previous is None:
-                self._active[fingerprint] = fault
-                if not fault.history:  # a first history entry never appears
-                    events.append(
-                        FaultLifecycleEvent(FaultEventType.APPEARED, fault, now)
-                    )
-                changed = True
-                continue
-            current = self._active[fingerprint] = replace(
-                fault,
-                first_seen_at=previous.first_seen_at,
-                occurred_at=previous.occurred_at or fault.occurred_at,
-                time_source=(
-                    previous.time_source
-                    if previous.occurred_at is not None
-                    else fault.time_source
-                ),
-                source_resources=tuple(
-                    sorted(set(previous.source_resources) | set(fault.source_resources))
-                ),
-            )
-            if current.history != previous.history:
-                # P01.2: a current entry that became history has ended; one
-                # that is current again has appeared again.
-                events.append(
-                    FaultLifecycleEvent(
-                        FaultEventType.RESOLVED
-                        if current.history
-                        else FaultEventType.APPEARED,
-                        current,
-                        now,
-                    )
-                )
-                changed = True
+            event, listed = self._apply_sighting(fault, now, local=False)
+            if event is not None:
+                events.append(event)
+            changed = changed or listed
 
         if complete:
             for fingerprint in set(self._active) - set(parsed_faults):
@@ -1728,21 +1707,10 @@ class FaultTracker:
                 # Seen again after a restart: verified, like a cloud sighting.
                 self._unverified_restored.discard(fingerprint)
                 changed = True
-            previous = self._active.get(fingerprint)
-            if previous is None:
-                self._active[fingerprint] = fault
-                events.append(FaultLifecycleEvent(FaultEventType.APPEARED, fault, now))
-                changed = True
-            else:
-                self._active[fingerprint] = replace(
-                    previous,
-                    last_seen_at=fault.last_seen_at,
-                    source_resources=tuple(
-                        sorted(
-                            set(previous.source_resources) | set(fault.source_resources)
-                        )
-                    ),
-                )
+            event, listed = self._apply_sighting(fault, now, local=True)
+            if event is not None:
+                events.append(event)
+            changed = changed or listed
         if self._local_valid:
             for fingerprint in set(self._active) - set(faults):
                 self._local_absence[fingerprint] = min(
@@ -1773,6 +1741,75 @@ class FaultTracker:
             # Only a real change refreshes the entities, not every reading.
             self._notify_state_listeners()
         return tuple(events)
+
+    def _apply_sighting(
+        self, fault: ActiveFault, now: datetime, *, local: bool
+    ) -> tuple[FaultLifecycleEvent | None, bool]:
+        """Record one source's entry of a fault, from the cloud or the local list.
+
+        The other taking-part source's latest entry of the same fault is
+        merged in, so both sources give the same result whichever reads
+        last: an entry is current while any source reports it as current
+        (P01.2), and a fault reported by both never alternates. Returns the
+        lifecycle event (a new current entry appears, a current entry that
+        became history is resolved, a history entry that is current again
+        appears again; a first history entry never appears) and whether the
+        listing changed.
+        """
+        fingerprint = fault.fingerprint
+        if local:
+            other = (
+                None if self.local_authority else self._cloud_faults.get(fingerprint)
+            )
+            seen = fault if other is None else _merge_faults(other, fault)
+        else:
+            other = self._local_faults.get(fingerprint) if self._local_current else None
+            seen = fault if other is None else _merge_faults(fault, other)
+        previous = self._active.get(fingerprint)
+        if previous is None:
+            self._active[fingerprint] = seen
+            if seen.history:  # a first history entry never appears
+                return None, True
+            return FaultLifecycleEvent(FaultEventType.APPEARED, seen, now), True
+        if (
+            local
+            and other is None
+            and seen.history
+            and not previous.history
+            and not self.local_authority
+            and not self._has_valid_state
+        ):
+            # The cloud takes part but has neither reported this fault nor
+            # confirmed its state (after a restart, or while it does not
+            # answer): like a missing entry, the local list alone never ends
+            # a current fault here.
+            seen = replace(seen, history=False)
+        current = self._active[fingerprint] = replace(
+            seen,
+            first_seen_at=previous.first_seen_at,
+            last_seen_at=fault.last_seen_at,
+            occurred_at=previous.occurred_at or seen.occurred_at,
+            time_source=(
+                previous.time_source
+                if previous.occurred_at is not None
+                else seen.time_source
+            ),
+            source_resources=tuple(
+                sorted(set(previous.source_resources) | set(seen.source_resources))
+            ),
+        )
+        if current.history == previous.history:
+            return None, False
+        # P01.2: a current entry that became history has ended; one that is
+        # current again has appeared again.
+        return (
+            FaultLifecycleEvent(
+                FaultEventType.RESOLVED if current.history else FaultEventType.APPEARED,
+                current,
+                now,
+            ),
+            True,
+        )
 
     def _local_signature(self) -> tuple[object, ...]:
         return (
