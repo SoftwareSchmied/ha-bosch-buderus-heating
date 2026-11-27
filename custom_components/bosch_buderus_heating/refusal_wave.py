@@ -19,22 +19,35 @@ routine and its known children are read instead.
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import replace
 from typing import Final
 
 from .pointt import BatchItemResult, RefusalWave
 
 NOT_ACCEPTABLE: Final = 406
+# Answers that a path not offered by the device gives every time.
+SETTLED_REFUSALS: Final = frozenset({403, 404})
+_NONE: Final[Mapping[str, int]] = {}
 # Fewer readings than this cannot tell a wave from readings that are refused
 # for good; such answers stay explicit.
 MIN_WAVE_ITEMS: Final = 3
 
 
-def is_refusal_wave(results: Iterable[BatchItemResult]) -> bool:
+def settled_refusal(item: BatchItemResult, settled: Mapping[str, int]) -> bool:
+    """A reading of a path that answered 403 or 404 before, answering the same
+    again (``settled``: such paths with that answer, see
+    ``SETTLED_REFUSALS``)."""
+    return settled.get(item.path) == item.status
+
+
+def is_refusal_wave(
+    results: Iterable[BatchItemResult], settled: Mapping[str, int] = _NONE
+) -> bool:
     """At least three readings, none with data, each 406 or a server error,
-    at least one 406."""
-    items = tuple(results)
+    at least one 406. A path not offered by the device (``settled``) that
+    answers 403 or 404 as before says nothing about a wave and is left out."""
+    items = tuple(item for item in results if not settled_refusal(item, settled))
     return (
         len(items) >= MIN_WAVE_ITEMS
         and all(
@@ -48,10 +61,10 @@ def is_refusal_wave(results: Iterable[BatchItemResult]) -> bool:
 
 
 def without_refusal_wave(
-    results: tuple[BatchItemResult, ...],
+    results: tuple[BatchItemResult, ...], settled: Mapping[str, int] = _NONE
 ) -> tuple[BatchItemResult, ...]:
     """The results with the 406 items of a wave as answers without data."""
-    if not is_refusal_wave(results):
+    if not is_refusal_wave(results, settled):
         return results
     return tuple(
         replace(item, status=None, error=RefusalWave())
