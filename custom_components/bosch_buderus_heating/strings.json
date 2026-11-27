@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Holiday {number} – Delete"
       },
+      "name_part_holiday_heating": {
+        "name": "Holiday {number} – Heating"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Holiday {number} – Hot water"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Holiday {number} – Constant temperature"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Active heat source"
+      },
       "hybrid_control_strategy": {
         "name": "Hybrid control strategy",
         "state": {
