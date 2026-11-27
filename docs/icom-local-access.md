@@ -277,8 +277,10 @@ again. A fixed address (a reservation in the router) is still recommended.
 Beta: expected to work, not yet tested on a real gateway. The local access also
 reads the gateway's fault list and feeds it into the same fault tracking as the
 cloud: the same fault from both is one fault, an entry marked as history stays
-history, and while the cloud is unavailable the faults follow the local list.
-An empty local list alone never ends a fault the cloud still reports.
+history, a current fault the gateway moves to its history ends (and appears
+again when it recurs), and while the cloud is unavailable the faults follow the
+local list. An empty local list, or a history entry on it, alone never ends a
+fault the cloud still reports as current.
 
 ## Privacy and security
 
