@@ -25,7 +25,7 @@ from .control_presentation import control_category, control_icon, control_label
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .dhw_combi import COMBI_DURATION, combi_duration
 from .entity_resources import fresh_resource
-from .entry_sources import pointt_coordinators
+from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
 from .i18n import LANGUAGES, dialog_config
@@ -382,9 +382,11 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
         coordinators = pointt_coordinators(self._entry)
         if coordinators is None:
             return {}
+        # P16c: a system without a cloud (an iCom gateway) is operated
+        # through its local access, like its entities.
         return {
             gateway_notification_key(item.gateway.gateway_id): item
-            for item in coordinators
+            for item in (*coordinators, *local_control_views(self._entry))
         }
 
     async def async_step_controls(
@@ -447,6 +449,11 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
         self._control_source = coordinator
         current = controls(coordinator)
         reason, until = coordinator.control_status()
+        if reason is not None and getattr(coordinator, "without_cloud", False) is True:
+            # A system without a cloud: its local access cannot take a change
+            # now (starting, paused, waiting for new passwords); never the
+            # cloud's reasons.
+            reason, until = "local_unavailable", None
         if user_input is None and (reason is not None or not current):
             # Say why nothing can be operated instead of an empty dialog or
             # controls whose writes would be rejected right away.

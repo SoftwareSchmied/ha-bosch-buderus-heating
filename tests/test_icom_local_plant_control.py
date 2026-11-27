@@ -12,6 +12,7 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating import coordinator as coordinator_module
@@ -167,6 +168,51 @@ async def test_a_paused_access_refuses_a_change_without_a_request(
         await set_eco(hass, entry, 18.5)
     # Neither the write nor its fresh read is sent.
     assert gateway.writes == [] and len(gateway.requests) == sent
+    gateway.hang = False
+    gateway._released.set()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def open_controls(hass, entry):
+    manager = hass.config_entries.options
+    result = await manager.async_init(entry.entry_id)
+    return manager, await manager.async_configure(
+        result["flow_id"], {"next_step_id": "controls"}
+    )
+
+
+async def test_the_controls_dialog_operates_the_system_through_its_local_access(
+    hass, gateway, no_cloud
+):
+    entry, view = await started(hass, gateway)
+    manager, result = await open_controls(hass, entry)
+    # The only system: straight to its controls, never "only through the cloud".
+    assert result["type"] is FlowResultType.FORM, result.get("reason")
+    assert result["step_id"] == "operate"
+    result = await manager.async_configure(
+        result["flow_id"], {"controls": {"changes": {ECO: 18.5}}}
+    )
+    assert not result["errors"]
+    assert gateway.writes == [("POST", ECO, 18.5)]
+    assert view.data[ECO].resource.value == 18.5
+    assert view.last_write_route == "local"
+    no_cloud.assert_not_called()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_controls_dialog_names_the_local_access_when_it_cannot_write(
+    hass, gateway, monkeypatch, no_cloud
+):
+    monkeypatch.setattr(icom_source, "PAUSES", (5.0,))
+    entry, view = await started(hass, gateway)
+    source = source_of(entry)
+    gateway.hang = True
+    await cycles_until(hass, view, lambda: source.pause_reason is not None)
+    _manager, result = await open_controls(hass, entry)
+    assert result["type"] is FlowResultType.ABORT
+    # The reason is the local access, never one of the cloud.
+    assert result["reason"] == "controls_local_unavailable"
+    assert gateway.writes == []
     gateway.hang = False
     gateway._released.set()
     await hass.config_entries.async_unload(entry.entry_id)
