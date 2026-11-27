@@ -250,6 +250,48 @@ async def test_invalid_target_rejected_before_network(value):
     account._mqtt.publish.assert_not_called()
 
 
+@pytest.mark.parametrize(
+    ("minimum", "fahrenheit", "written"),
+    [(35, 130, 55), (33, 130, 53), (33, 140, 58), (35, 136, 60)],
+)
+async def test_a_fahrenheit_target_takes_the_nearest_step_from_the_minimum(
+    minimum, fahrenheit, written
+):
+    """Home Assistant hands over a target set in °F converted into °C; the
+    step grid counts from the minimum the device reports."""
+    from homeassistant.const import UnitOfTemperature
+    from homeassistant.util.unit_conversion import TemperatureConverter
+    from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+
+    account, heater, data = configured()
+    data["metadata"]["shadows"]["state"]["tempSetpoint"]["min"] = minimum
+    emit(account, "topics/meta", data["metadata"])
+    # The current target on the grid of that minimum.
+    data["shadow"]["version"] += 1
+    data["shadow"]["state"]["reported"]["tempSetpoint"] = 48 if minimum == 33 else 50
+    emit(account, "shadows/state/get/accepted", data["shadow"])
+    writes = responding(account, data)
+    heater.hass = SimpleNamespace(config=SimpleNamespace(units=US_CUSTOMARY_SYSTEM))
+    await heater.async_set_temperature(
+        temperature=TemperatureConverter.convert(
+            fahrenheit, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+        )
+    )
+    assert writes == [{"tempSetpoint": written}]
+
+
+async def test_a_fahrenheit_target_without_usable_limits_is_refused():
+    from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
+
+    account, heater, data = configured()
+    data["metadata"]["shadows"]["state"]["tempSetpoint"].pop("max")
+    emit(account, "topics/meta", data["metadata"])
+    heater.hass = SimpleNamespace(config=SimpleNamespace(units=US_CUSTOMARY_SYSTEM))
+    with pytest.raises(ServiceValidationError):
+        await heater.async_set_temperature(temperature=54.44)
+    account._mqtt.publish.assert_not_called()
+
+
 async def test_combined_settings_and_huge_integer_do_not_partially_write():
     account, heater, _ = configured()
     with pytest.raises(ServiceValidationError) as error:
