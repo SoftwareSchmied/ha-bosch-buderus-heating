@@ -21,6 +21,10 @@ RETRY_DELAYS = (60.0, 120.0, 300.0, 900.0, 1800.0)
 # discovery. Without a limit it was read every 30 minutes for good.
 MAX_MISSING_ANSWERS = 5
 _MISSING_CATEGORIES = frozenset({"http_403", "http_404", "http_406"})
+# P21.9: a batch refused as a whole (406 for every path). It is retried like a
+# server error and gives nothing up at once; it counts towards the missing
+# answers, so paths that keep being refused together end like missing ones.
+REFUSAL_WAVE = "refusal_wave"
 MAX_STARTUP_PATHS = 512
 _DIAGNOSTIC_PATHS = frozenset(
     {"/gateway/tosAccepted", "/system/dateTime", "/gateway/wifi/mac"}
@@ -156,10 +160,13 @@ class StartupRead:
     def failed(self, category: str, now: float) -> StartupRead:
         """Retain temporary failures without exhausting a lifetime retry budget."""
         failures = self.failures + 1
-        if category in _MISSING_CATEGORIES:
-            missing = self.missing_answers + 1
+        missing = self.missing_answers
+        wave = category == REFUSAL_WAVE
+        if wave or category in _MISSING_CATEGORIES:
+            missing += 1
             if missing >= MAX_MISSING_ANSWERS or (
-                not self.registered
+                not wave
+                and not self.registered
                 and not (self.advertised and is_startup_entity_path(self.path))
             ):
                 return replace(
@@ -168,16 +175,16 @@ class StartupRead:
                     missing_answers=missing,
                     result="unsupported",
                 )
-            return replace(
-                self,
-                failures=failures,
-                missing_answers=missing,
-                result=category,
-                next_attempt=now + RETRY_DELAYS[-1],
-            )
-        delay = RETRY_DELAYS[min(failures - 1, len(RETRY_DELAYS) - 1)]
+        if category in _MISSING_CATEGORIES:
+            delay = RETRY_DELAYS[-1]
+        else:
+            delay = RETRY_DELAYS[min(failures - 1, len(RETRY_DELAYS) - 1)]
         return replace(
-            self, failures=failures, result=category, next_attempt=now + delay
+            self,
+            failures=failures,
+            missing_answers=missing,
+            result=category,
+            next_attempt=now + delay,
         )
 
     def received(
