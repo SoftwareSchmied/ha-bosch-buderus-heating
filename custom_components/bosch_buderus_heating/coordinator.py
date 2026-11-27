@@ -377,6 +377,14 @@ def _server_error_item(result: BatchItemResult) -> bool:
     )
 
 
+def _slow_item(result: BatchItemResult) -> bool:
+    """A reading of an answered batch request the gateway did not answer: a
+    server error, or no answer in time (408, 499) like a gateway timeout."""
+    return _server_error_item(result) or (
+        result.resource is None and result.status in NO_ANSWER_IN_TIME_STATUSES
+    )
+
+
 def _precondition_refused(results: Iterable[BatchItemResult]) -> int | None:
     """#146, P01.8: the refusal of the cloud data the answers of a cycle show.
 
@@ -4587,8 +4595,9 @@ class BoschBuderusDataUpdateCoordinator(
             # read again as soon as the cloud answers.
             timeout_pause = successful > 0 or fault_sources.isdisjoint(chunk)
             # Read after other readings that answered, the fault sources are
-            # slow themselves with any server error, also when all of several
-            # failed together: paused, they fail no other cycle.
+            # slow themselves with any server error or without an answer in
+            # time (408, 499), also when all of several failed together:
+            # paused, they fail no other cycle.
             pause_slow_faults = (
                 faults_last and successful > 0 and not fault_sources.isdisjoint(chunk)
             )
@@ -4627,7 +4636,13 @@ class BoschBuderusDataUpdateCoordinator(
             if now_monotonic < self._cloud_backoff_until:
                 failed_chunks += 1
                 break
-            if _no_usable_item(results):
+            if _no_usable_item(results) and not any(
+                _answered(item) for item in bulk_item_fallback
+            ):
+                # No reading of the request answered, nor a single read of
+                # one: the gateway did not answer. A single read that answered
+                # (a batch with one reading, such as the fault list read
+                # alone) lets the cycle read on.
                 interrupted_paths.update(chunk)
                 failed_chunks += 1
                 gateway_failure = True
@@ -6301,7 +6316,8 @@ class BoschBuderusDataUpdateCoordinator(
         fault_sources: set[str],
         now_monotonic: float,
     ) -> None:
-        """Pause fault sources that kept a server error after answered readings.
+        """Pause fault sources that kept a server error, or got no answer in
+        time (408, 499), after answered readings.
 
         A single read that answered (a value or an explicit client error)
         keeps the source's cadence.
@@ -6317,7 +6333,7 @@ class BoschBuderusDataUpdateCoordinator(
             if (
                 item.path in fault_sources
                 and item.path not in answered
-                and _server_error_item(item)
+                and _slow_item(item)
             ):
                 self._negative_until[item.path] = until
 
