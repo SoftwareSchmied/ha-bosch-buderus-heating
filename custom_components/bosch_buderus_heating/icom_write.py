@@ -239,10 +239,19 @@ class IcomWriteClient:
 
     @property
     def request_seconds(self) -> float:
-        """D25: the longest a request of a change can take on this way: a
-        read already under way, the gap after it and the request itself
-        (the gateway's own time limit, not the cloud's)."""
-        return 2 * icom_client.REQUEST_TIMEOUT + icom_client.REQUEST_GAP
+        """D25: the time a change needs on this way besides its read-back
+        waits (the gateway's own time limit, not the cloud's).
+
+        The request: a read of the access already under way (T), the gap
+        after it (G) and the request itself (T). Then one read-back: the gap
+        (G) and the read (T); only with it can the change be confirmed. With
+        T = 10 s and G = 1 s that is 3 T + 2 G = 32 s, and 42 s with the
+        read-back waits of 10 s, out of the 60 s of a change. Even a read of
+        the access that starts before the read-back then still fits as long
+        as the gateway answers each request within 9.75 s.
+        """
+        timeout, gap = icom_client.REQUEST_TIMEOUT, icom_client.REQUEST_GAP
+        return 3 * timeout + 2 * gap
 
     async def get_resource(self, gateway_id: str, path: str) -> Resource:
         """A reading of a change (its checks and its read-back): it goes
