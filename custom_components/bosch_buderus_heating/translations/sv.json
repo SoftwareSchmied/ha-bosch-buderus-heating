@@ -1048,7 +1048,7 @@
       },
       "result_recordings_deleted": {
         "title": "Resultat",
-        "description": "Raderade överförda statistiker: {count}. Överföringen är avstängd."
+        "description": "Raderad överförd statistik: {count}. Överföringen är avstängd."
       },
       "result_recordings_delete_kept": {
         "title": "Resultat",

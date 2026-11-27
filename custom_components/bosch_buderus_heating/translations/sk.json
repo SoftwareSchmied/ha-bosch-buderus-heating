@@ -1703,7 +1703,7 @@
         "abort": {
           "entry_not_found": "Dotknutý záznam tejto integrácie už neexistuje.",
           "configuration_changed": "Prístup alebo systém sa zmenil. Znova otvorte opravu.",
-          "later": "Nič sa nezmenilo. Upozornenie zostáva v častiach Opravy, kým sa nerozhodnete.",
+          "later": "Nič sa nezmenilo. Upozornenie zostáva v časti Opravy, kým sa nerozhodnete.",
           "exchange_unavailable": "Integrácia nebeží. Spustite ju a znova otvorte opravu.",
           "cloud_unavailable": "Cloudový prístup momentálne nie je dosiahnuteľný. Skúste to neskôr.",
           "exchange_changed": "Brány v cloudovom prístupe sa zmenili. Znova otvorte opravu, keď sa opäť zobrazí.",
