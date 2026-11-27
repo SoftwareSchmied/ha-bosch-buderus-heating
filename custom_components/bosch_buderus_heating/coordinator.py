@@ -1041,8 +1041,11 @@ class BoschBuderusDataUpdateCoordinator(
         self._rescan_due: float | None = None
         self.rescan_result: str | None = None
         # P07.6: a sent program command waits for a search that starts after
-        # it; a discovery clears it when it starts.
+        # it; a discovery clears it when it starts and sets it again when it
+        # fails. A failed one is tried again after a growing wait.
         self._program_search_wanted = False
+        self._program_search_failures = 0
+        self._program_search_retry_at: float | None = None
         self._reconcile_attempts = 0
         self._reconcile_postponed = 0
         self._reconcile_result: str | None = None
@@ -2530,13 +2533,20 @@ class BoschBuderusDataUpdateCoordinator(
         run: not during a pause or while the cloud does not answer (asked
         again with each cycle), and not while a discovery runs or one is due
         now, which reads the programs too. A discovery due only later (after
-        a failed start or firmware discovery) does not hold it back."""
+        a failed start or firmware discovery) does not hold it back. After a
+        failed search it waits like the discovery recovery (5 min, 15 min,
+        1 h …)."""
         if not self._program_search_wanted or self.rescan_state() in (
             "paused",
             "unavailable",
         ):
             return
         now = monotonic()
+        if (
+            self._program_search_retry_at is not None
+            and now < self._program_search_retry_at
+        ):
+            return
         if (
             self._rescan_due is not None
             or self.rescan_result == "running"
@@ -4845,17 +4855,31 @@ class BoschBuderusDataUpdateCoordinator(
         """
         previous = (self.resources, self.data)
         # P07.6: this discovery reads every program that exists now.
+        program_search = self._program_search_wanted
         self._program_search_wanted = False
         self._partial_started = monotonic() if progressive else None
         self._partial_shown = False
         try:
-            return await self._async_discover_data_once(announce=announce)
+            discovered = await self._async_discover_data_once(announce=announce)
         except BaseException:
+            if program_search:
+                # The programs were not read: the search a program command
+                # waits for is not lost.
+                self._program_search_wanted = True
+                self._program_search_failures += 1
+                index = min(self._program_search_failures, len(RECOVERY_SCHEDULE))
+                self._program_search_retry_at = (
+                    monotonic() + RECOVERY_SCHEDULE[index - 1]
+                )
             if self._partial_shown:
                 # Nothing of it is a result: a new discovery starts from zero.
                 self.resources, self.data = previous
                 self._rebuild_poll_groups()
             raise
+        else:
+            self._program_search_failures = 0
+            self._program_search_retry_at = None
+            return discovered
         finally:
             self._partial_started = None
 
