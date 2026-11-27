@@ -219,11 +219,11 @@ async def test_the_readings_of_a_change_go_first(gateway):
     assert resource.path == LEVEL and asked == [True]
 
 
-def test_a_local_change_counts_the_gateway_s_own_time_limit(fast):
-    # A read under way, the gap after it and the change: never the cloud's
-    # longer write timeout.
+def test_a_local_change_counts_the_gateway_s_own_time_limit():
+    # A read under way, the gap after it and the change, then the gap and one
+    # read-back: never the cloud's longer write timeout.
     assert IcomWriteClient(None).request_seconds == (
-        2 * icom_client.REQUEST_TIMEOUT + icom_client.REQUEST_GAP
+        3 * icom_client.REQUEST_TIMEOUT + 2 * icom_client.REQUEST_GAP
     )
 
 
@@ -241,6 +241,70 @@ async def test_a_local_change_starts_within_the_gateway_s_time_limit(
     )
     assert posts(gateway) == [("POST", LEVEL, 62)]
     assert coordinator.last_write_route == "local"
+
+
+async def test_a_slow_gateway_leaves_a_local_change_time_for_its_read_back(
+    gateway, monkeypatch
+):
+    """A gateway that answers each request just under its time limit, with a
+    read of the access under way before each request of the change: sent at
+    the last moment its own budget allows, the change still has the time for
+    its read-back waits and one read-back, and is confirmed (test clock)."""
+    from custom_components.bosch_buderus_heating import write_window
+    from custom_components.bosch_buderus_heating.icom_profile import (
+        ICOM_READ_BACK_DELAYS,
+    )
+    from custom_components.bosch_buderus_heating.pointt.exceptions import (
+        RequestTimeout,
+    )
+    from custom_components.bosch_buderus_heating.writes import WriteService
+
+    # The longest answer the budget covers: 4 answers and 3 gaps (plus the
+    # first read-back wait) within 3 T + 2 G and the read-back waits.
+    answer = icom_client.REQUEST_TIMEOUT - icom_client.REQUEST_GAP / 4
+    now = [1000.0]
+    monkeypatch.setattr(write_window, "_now", lambda: now[0])
+    shown = resource_of(gateway, LEVEL)
+
+    class SlowGateway:
+        request_seconds = IcomWriteClient(None).request_seconds
+
+        def __init__(self) -> None:
+            self.value = shown.value
+            self.sent: list[float] = []
+
+        def _request(self) -> None:
+            # A read of the access under way, the gap, the request itself.
+            now[0] += answer + icom_client.REQUEST_GAP + answer
+            window = write_window.current_window()
+            if window is not None and window.remaining() < 0:
+                raise RequestTimeout("the time of the change ran out")
+
+        async def get_resource(self, gateway_id, path):
+            self._request()
+            return parse_resource(
+                {**gateway.documents[LEVEL], "value": self.value}, path=path
+            )
+
+        async def put_resource_value(self, gateway_id, path, value):
+            self.sent.append(value)
+            self._request()
+            self.value = value
+
+    async def sleep(seconds: float) -> None:
+        now[0] += seconds
+
+    slow = SlowGateway()
+    service = WriteService(slow, sleep=sleep, read_back_schedule=ICOM_READ_BACK_DELAYS)
+    budget = slow.request_seconds + sum(ICOM_READ_BACK_DELAYS)
+    with write_window.send_window(60.0) as window:
+        # The checks before took all the time the budget leaves.
+        now[0] += window.remaining() - budget
+        result = await service.async_write_number(
+            "000123", shown, 62, policy(shown), current=shown
+        )
+    assert slow.sent == [62]
+    assert result.resource.value == 62
 
 
 # ------------------------------------------------------ the transaction
