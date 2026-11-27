@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "iCom-gateway antwoordt niet zoals verwacht op zijn adres",
+      "description": "Het apparaat op {address} heeft de verzoeken van de lokale iCom-toegang meerdere keren achter elkaar geweigerd (een HTTP-fout zoals 400 of 410), waardoor de gateway daar niet kan worden herkend. Misschien heeft een ander apparaat nu dit adres, of hoort het adres niet bij de gateway. De lokale toegang pauzeert en blijft het zelf proberen; deze melding verdwijnt zodra de gateway weer antwoordt. Een cloudtoegang wordt niet beïnvloed.\n\nOm het adres of de wachtwoorden te controleren, open je bij de integratie **Configureren → Verbindingen**, kies je de iCom-toegang en selecteer je \"iCom-toegangsgegevens wijzigen\". Een vast adres voor de gateway (een reservering in de router) wordt aanbevolen."
+    },
     "recordings_statistics_left": {
       "title": "Geïmporteerde registraties blijven in de statistieken",
       "fix_flow": {

@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "iCom pristupnik ne odgovara na svojoj adresi kako se očekuje",
+      "description": "Uređaj na adresi {address} nekoliko je puta zaredom odbio zahtjeve lokalnog pristupa iCom (HTTP pogreška kao što je 400 ili 410), pa se pristupnik ondje ne može prepoznati. Možda sada drugi uređaj ima tu adresu ili adresa ne pripada pristupniku. Lokalni pristup pauzira i sam nastavlja pokušavati; ova obavijest nestaje čim pristupnik ponovno odgovori. Pristup putem oblaka nije pogođen.\n\nDa biste provjerili adresu ili lozinke, otvorite **Konfiguriraj → Veze** za integraciju, odaberite pristup iCom i odaberite „Promijeni podatke za pristup iCom”. Preporučuje se fiksna adresa pristupnika (rezervacija u usmjerivaču)."
+    },
     "recordings_statistics_left": {
       "title": "Preneseni zapisi ostaju u statistici",
       "fix_flow": {

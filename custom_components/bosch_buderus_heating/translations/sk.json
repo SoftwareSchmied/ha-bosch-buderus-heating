@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "Brána iCom na svojej adrese neodpovedá podľa očakávania",
+      "description": "Zariadenie na adrese {address} niekoľkokrát po sebe odmietlo požiadavky lokálneho prístupu iCom (chyba HTTP, napríklad 400 alebo 410), preto tam bránu nemožno rozpoznať. Možno má túto adresu teraz iné zariadenie, alebo adresa nepatrí bráne. Lokálny prístup sa pozastaví a ďalej to sám skúša; toto upozornenie zmizne, hneď ako brána znova odpovie. Cloudový prístup tým nie je dotknutý.\n\nAk chcete skontrolovať adresu alebo heslá, otvorte pri integrácii **Konfigurovať → Pripojenia**, vyberte prístup iCom a zvoľte „Zmeniť prístupové údaje iCom“. Odporúča sa pevná adresa brány (rezervácia v routeri)."
+    },
     "recordings_statistics_left": {
       "title": "Prevzatý záznam systému zostáva v štatistike",
       "fix_flow": {
