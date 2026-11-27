@@ -24,7 +24,11 @@ from custom_components.bosch_buderus_heating.pointt import (
     UnexpectedHttpStatus,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
-from custom_components.bosch_buderus_heating.rrc_energy import HistoryRefused
+from custom_components.bosch_buderus_heating.rrc_energy import (
+    UNSUPPORTED_WAIT,
+    HistoryRefused,
+    HistoryState,
+)
 from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     CADENCE,
     HYBRID_GAS_PATH,
@@ -36,6 +40,7 @@ from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     history_of,
     track,
 )
+from tests.test_entry import _entry
 from tests.test_rrc_energy_statistics import (
     ELECTRICITY,
     GAS_PRICE,
@@ -52,6 +57,7 @@ from tests.test_rrc_energy_statistics import (
     records,
     start,
     stop,
+    store_key,
 )
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -190,6 +196,74 @@ async def test_history_refused_in_both_forms_stops_for_a_week(
         assert history.state.unsupported
         assert history.state.next_due >= dt_util.utcnow() + timedelta(days=6, hours=23)
         assert recorder_loaded.call_count == 0
+    finally:
+        await stop(hass, entry, stack)
+
+
+async def test_a_stored_refusal_of_both_forms_asks_by_date_again_a_week_later(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    recorder_loaded,
+    hass_storage,
+) -> None:
+    """Both forms were refused six days before a restart, the import stored
+    in the form it had switched to (by entry). After the start it keeps that
+    form within the week, with no switching back and forth; a week after the
+    refusal it begins once more by date, the form of this firmware, and
+    imports the days that form answers."""
+    freezer.move_to(START)
+    refused_at = START - timedelta(days=6)
+    stored = HistoryState(
+        mode="entry",
+        switched=True,
+        unsupported=True,
+        unsupported_since=refused_at,
+        firmware="05.04.00",
+        statistics_checked=True,
+    )
+    entry = _entry(hass)
+    key = await store_key(hass, entry.entry_id)
+    hass_storage[key] = {
+        "version": 1,
+        "minor_version": 1,
+        "key": key,
+        "data": stored.to_dict(),
+    }
+    cloud = history_cloud(records())
+    plain_query = cloud.get_resource_query
+
+    async def query(gateway_id, path, query, **kwargs):
+        if "entry" in query:
+            cloud.history_queries.append(dict(query))
+            raise ResourceNotFound(HISTORY, 404)
+        return await plain_query(gateway_id, path, query, **kwargs)
+
+    cloud.get_resource_query = query
+    entry, stack = await start(hass, cloud, entry)
+    try:
+        history = history_of(entry.runtime_data.coordinators[0])
+        await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        assert history.state.reason == "history_unsupported"
+        assert cloud.history_queries
+        assert all("entry" in item for item in cloud.history_queries)
+        assert history.state.mode == "entry" and history.state.unsupported_since == (
+            refused_at
+        )
+        # The next cycle comes when the week since the refusal is over.
+        assert history.state.next_due == refused_at + UNSUPPORTED_WAIT
+        assert recorder_loaded.call_count == 0
+        cloud.history_queries.clear()
+        await advance(
+            hass,
+            freezer,
+            history.state.next_due - dt_util.utcnow() + timedelta(minutes=1),
+        )
+        assert cloud.history_queries
+        assert all("entry" not in item for item in cloud.history_queries)
+        assert history.state.mode == "date"
+        assert not history.state.switched and not history.state.unsupported
+        assert history.state.reason is None
+        assert recorder_loaded.call_count > 0
     finally:
         await stop(hass, entry, stack)
 
