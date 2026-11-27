@@ -188,3 +188,96 @@ async def test_the_baseline_is_saved_on_shutdown(hass, hass_storage) -> None:
     stored = hass_storage[coordinator.faults._store.key]["data"]["active"]
     assert [item["code"] for item in stored] == ["7"]
     assert stored[0]["family"] == "air_conditioner"
+
+
+# ------------------------------------------- the bell after a restart (P01.7)
+
+
+class _Connections:
+    """The connection state as the notification service reads it: one
+    binding whose source data is the air conditioner, once it runs."""
+
+    def __init__(self):
+        self.data = None
+        self.snapshot = SimpleNamespace(
+            bindings={"rac": object()}, connections={}, to_options=dict
+        )
+
+    def subscribe(self, _listener, *, local_values=True):
+        return lambda: None
+
+    def source_data(self, _binding):
+        return self.data
+
+    def retained_data(self, _binding):
+        return None
+
+    def target_views(self):
+        return {}
+
+
+async def test_the_bell_follows_the_air_conditioner_after_a_restart(hass) -> None:
+    from homeassistant.components import persistent_notification as pn
+    from homeassistant.core import callback
+
+    from custom_components.bosch_buderus_heating.aircon import AirconCoordinator
+    from custom_components.bosch_buderus_heating.managed_services import (
+        ManagedServices,
+    )
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from tests.aircon_helpers import CREATED
+
+    leak = {"ccd": "0", "dcd": "EHC1", "fc": "3", "dlv": "8"}
+    unit = _with_list(FakeUnit(), leak)
+    first, unit, _ = await make_coordinator(hass, unit)
+    assert first.faults.active
+    await first.async_shutdown()  # Home Assistant stops; the faults are saved
+
+    shown: dict = {}
+
+    @callback
+    def record(kind, notifications):
+        for key, value in notifications.items():
+            if kind is pn.UpdateType.REMOVED:
+                shown.pop(key, None)
+            else:
+                shown[key] = value
+
+    remove = pn.async_register_callback(hass, record)
+    connections = _Connections()
+    owner = SimpleNamespace(
+        hass=hass, entry=first.config_entry, connections=connections
+    )
+    services = ManagedServices(owner)
+    try:
+        # Started again: the unit is not polled yet, the bell shows the
+        # saved fault as not confirmed.
+        services.changed()
+        await hass.async_block_till_done()
+        (message,) = (item["message"] for item in shown.values())
+        assert "EHC1" in message and "not yet been confirmed" in message
+        second = AirconCoordinator(
+            hass, unit, Gateway(GATEWAY, device_type="rac"), first.config_entry
+        )
+        CREATED.append(second)
+        connections.data = second
+        services.changed()
+        await hass.async_block_till_done()
+        # The unit still reports the leak: the bell confirms it.
+        await second.async_refresh()
+        await hass.async_block_till_done()
+        (message,) = (item["message"] for item in shown.values())
+        assert "Active faults: 1" in message and "EHC1" in message
+        assert "not yet been confirmed" not in message
+        # The leak ends on the unit: the bell follows like on a heating system.
+        _with_list(unit)
+        await second.async_refresh()
+        await second.async_refresh()
+        await hass.async_block_till_done()
+        assert not second.faults.active
+        (message,) = (item["message"] for item in shown.values())
+        assert "Active faults" not in message
+        assert "no longer active" in message
+    finally:
+        await services.close()
+        remove()
