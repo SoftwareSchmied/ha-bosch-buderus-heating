@@ -236,7 +236,8 @@
       "p16_icom_other_id": "O gateway neste endereço comunica um ID do gateway diferente do introduzido. Verifique o ID do gateway e o endereço. Nada foi guardado.",
       "p16_icom_invalid_id": "Introduza o ID do gateway da etiqueta no gateway (pelo menos três letras ou algarismos).",
       "p16_icom_not_found": "Nenhum gateway da rede doméstica respondeu com estas palavras-passe. Verifique ambas as palavras-passe ou introduza o endereço do gateway.",
-      "p16_icom_several_found": "Mais do que um gateway respondeu com estas palavras-passe: {found}. Introduza o endereço do gateway pretendido."
+      "p16_icom_several_found": "Mais do que um gateway respondeu com estas palavras-passe: {found}. Introduza o endereço do gateway pretendido.",
+      "p16_icom_no_gateway_answer": "Um dispositivo responde neste endereço, mas recusa todos os pedidos da verificação, pelo que não foi reconhecido como gateway iCom. Verifique o endereço. Nada foi guardado."
     },
     "abort": {
       "configuration_changed": "As definições da ligação foram alteradas enquanto esta caixa de diálogo estava aberta. Feche-a e tente novamente.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "O gateway está ocupado. Tente novamente dentro de alguns minutos.",
       "p16_icom_not_found": "Nenhum gateway da rede doméstica respondeu com estas palavras-passe. Verifique ambas as palavras-passe ou introduza o endereço do gateway.",
       "p16_icom_several_found": "Mais do que um gateway respondeu com estas palavras-passe: {found}. Introduza o endereço do gateway pretendido.",
+      "icom_no_gateway_answer": "Um dispositivo responde neste endereço, mas recusa todos os pedidos da verificação, pelo que não foi reconhecido como gateway iCom. Verifique o endereço. Nada foi guardado.",
       "icom_other_gateway": "Este não é o gateway da instalação selecionada. Verifique o endereço.",
       "invalid_icom_identity": "O gateway foi reconhecido, mas o ID que indica não pôde ser guardado numa forma utilizável. Nada foi alterado. Tente novamente; se a mensagem se mantiver, comunique o problema.",
       "icom_invalid_host": "Introduza um endereço IP ou nome de anfitrião da sua rede doméstica.",

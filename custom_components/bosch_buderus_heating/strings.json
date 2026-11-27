@@ -236,7 +236,8 @@
       "p16_icom_other_id": "The gateway at this address reports another gateway ID than the one entered. Check the gateway ID and the address. Nothing was saved.",
       "p16_icom_invalid_id": "Enter the gateway ID from the sticker on the gateway (at least three letters or digits).",
       "p16_icom_not_found": "No gateway in the home network answered with these passwords. Check both passwords, or enter the gateway's address.",
-      "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want."
+      "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want.",
+      "p16_icom_no_gateway_answer": "A device answers at this address, but it refuses every request of the check, so it was not recognised as an iCom gateway. Check the address. Nothing was saved."
     },
     "abort": {
       "configuration_changed": "The connection settings changed while this dialog was open. Please close it and try again.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "The gateway is busy. Try again in a few minutes.",
       "p16_icom_not_found": "No gateway in the home network answered with these passwords. Check both passwords, or enter the gateway's address.",
       "p16_icom_several_found": "More than one gateway answered with these passwords: {found}. Enter the address of the one you want.",
+      "icom_no_gateway_answer": "A device answers at this address, but it refuses every request of the check, so it was not recognised as an iCom gateway. Check the address. Nothing was saved.",
       "icom_other_gateway": "This is not the gateway of the selected system. Check the address.",
       "invalid_icom_identity": "The gateway was recognised, but the ID it reports could not be stored in a usable form. Nothing was changed. Try again; if this message stays, please report it.",
       "icom_invalid_host": "Enter an IP address or hostname of your home network.",

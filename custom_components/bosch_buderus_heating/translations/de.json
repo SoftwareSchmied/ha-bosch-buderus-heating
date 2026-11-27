@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Das Gateway unter dieser Adresse meldet eine andere Gateway-ID als die eingegebene. Prüfe Gateway-ID und Adresse. Es wurde nichts gespeichert.",
       "p16_icom_invalid_id": "Gib die Gateway-ID vom Aufkleber am Gateway ein (mindestens drei Buchstaben oder Ziffern).",
       "p16_icom_not_found": "Kein Gateway im Heimnetz hat mit diesen Passwörtern geantwortet. Prüfe beide Passwörter oder gib die Adresse des Gateways ein.",
-      "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein."
+      "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein.",
+      "p16_icom_no_gateway_answer": "An dieser Adresse antwortet ein Gerät, lehnt aber jede Anfrage der Prüfung ab und wurde daher nicht als iCom-Gateway erkannt. Prüfe die Adresse. Es wurde nichts gespeichert."
     },
     "abort": {
       "configuration_changed": "Die Verbindungseinstellungen haben sich geändert, während dieser Dialog geöffnet war. Bitte schließe ihn und versuche es erneut.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Das Gateway ist ausgelastet. Versuche es in ein paar Minuten erneut.",
       "p16_icom_not_found": "Kein Gateway im Heimnetz hat mit diesen Passwörtern geantwortet. Prüfe beide Passwörter oder gib die Adresse des Gateways ein.",
       "p16_icom_several_found": "Mehr als ein Gateway hat mit diesen Passwörtern geantwortet: {found}. Gib die Adresse des gewünschten ein.",
+      "icom_no_gateway_answer": "An dieser Adresse antwortet ein Gerät, lehnt aber jede Anfrage der Prüfung ab und wurde daher nicht als iCom-Gateway erkannt. Prüfe die Adresse. Es wurde nichts gespeichert.",
       "icom_other_gateway": "Das ist nicht das Gateway der gewählten Anlage. Prüfe die Adresse.",
       "invalid_icom_identity": "Das Gateway wurde erkannt, aber die gemeldete Kennung ließ sich nicht in brauchbarer Form speichern. Es wurde nichts geändert. Versuche es erneut; bleibt die Meldung, melde das Problem bitte.",
       "icom_invalid_host": "Gib eine IP-Adresse oder einen Hostnamen deines Heimnetzes ein.",

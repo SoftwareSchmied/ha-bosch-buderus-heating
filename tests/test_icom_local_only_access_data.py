@@ -183,6 +183,11 @@ async def test_the_dialog_keeps_the_system_and_restarts_its_access(
     [
         ("wrong_password", "icom_invalid_auth"),
         ("other_gateway", "icom_other_gateway"),
+        # Without the ID path the passwords are proved on another answer.
+        ("no_id_path_wrong_password", "icom_invalid_auth"),
+        # Another device at the address refuses every path: no answer
+        # decrypts, so it is never taken for the gateway.
+        ("other_device", "icom_no_gateway_answer"),
     ],
 )
 async def test_a_failed_check_names_its_cause_and_saves_nothing(
@@ -194,7 +199,12 @@ async def test_a_failed_check_names_its_cause_and_saves_nothing(
         # Another gateway with the same passwords answers at the address.
         gateway.value(UUID_PATH, "999999")
         form = access_form(private_password=PRIVATE_PASSWORD)
+    elif change == "other_device":
+        gateway.status = 401
+        form = access_form(private_password=PRIVATE_PASSWORD)
     else:
+        if change == "no_id_path_wrong_password":
+            gateway.path_status[UUID_PATH] = 404
         form = access_form(private_password="wrong-one")
     manager, result = await open_access_data(hass, entry)
     failed = await manager.async_configure(result["flow_id"], form)
