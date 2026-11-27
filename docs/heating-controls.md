@@ -77,6 +77,11 @@ the controller stays as the group. Existing entity IDs, unique IDs, custom
 names, disabled states, history and device assignments remain intact, and a
 new installation still gets the short entity IDs of before (for example
 `number.…_hc_1_boost_duration`). No registry migration is needed.
+Since 0.9.3-beta.7 a sensor that reads the same value as a control of its
+device has *(state)* after its name (German *(Status)*), for example *Heating
+circuit 1 – Boost (state)* next to the switch *Heating circuit 1 – Boost*;
+only the shown name changes, its entity ID stays, and a name you set
+yourself stays.
 Controls on the device page still write individually when edited.
 The original heating-circuit mode and manual-target controls are under
 Configuration; the climate is the combined everyday control.
@@ -668,7 +673,7 @@ category, and are **expected, untested on a real installation**:
   sent. A value that would leave the limits the gateway reports for one of
   the three paths is refused before anything is sent. The three numbers exist
   only while all three paths are writable with both limits.
-- **Variable tariff: heating optimisation** and **hot water optimisation**
+- **Tariff optimization heating** and **Tariff optimization hot water**
   (`on`/`off`), **hot water at high price** and **hot water at low price**
   (`yes`/`no`): switches, only where the gateway advertises exactly these two
   values.
@@ -1304,8 +1309,12 @@ Die Anordnung bestimmt Home Assistant. Bestehende Entitäts-IDs, eindeutige
 Kennungen, eigene Namen, Deaktivierungen, Historien und Gerätezuordnungen
 bleiben erhalten. Bei einer neuen Installation können aus den kürzeren Namen
 auch kürzere Standard-Entitäts-IDs entstehen. Eine Registry-Migration ist
-nicht erforderlich. Änderungen auf der Geräteseite werden weiterhin einzeln
-geschrieben.
+nicht erforderlich. Seit 0.9.3-beta.7 trägt ein Sensor, der denselben Wert
+wie eine Steuerung seines Geräts liest, *(Status)* hinter seinem Namen, zum
+Beispiel *Heizkreis 1 – Boost (Status)* neben dem Schalter *Heizkreis 1 –
+Boost*; nur der angezeigte Name ändert sich, die Entitäts-ID bleibt, und ein
+selbst gesetzter Name bleibt ebenfalls. Änderungen auf der Geräteseite werden
+weiterhin einzeln geschrieben.
 Die bisherigen Einzelregler für Heizkreis-Betriebsart und manuellen Sollwert
 stehen unter Konfiguration. Die Klimaentität übernimmt die gemeinsame
 Alltagsbedienung.
@@ -1870,7 +1879,7 @@ Anlage ungetestet**:
   gemeldeten Grenzen eines der drei Pfade verlassen würde, wird abgelehnt,
   bevor etwas gesendet wird. Die drei Zahlen gibt es nur, solange alle drei
   Pfade mit beiden Grenzen schreibbar sind.
-- **Variabler Tarif: Heizungsoptimierung** und **Warmwasseroptimierung**
+- **Tarifoptimierung Heizen** und **Tarifoptimierung Warmwasser**
   (`on`/`off`), **Warmwasser bei hohem Preis** und **Warmwasser bei
   niedrigem Preis** (`yes`/`no`): Schalter, nur wenn das Gateway genau diese
   zwei Werte meldet.
