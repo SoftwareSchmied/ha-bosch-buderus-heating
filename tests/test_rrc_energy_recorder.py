@@ -402,6 +402,83 @@ async def test_a_beta6_store_prices_the_rewritten_gas_in_the_unit_of_the_control
             await stop(hass, entry, stack)
 
 
+@pytest.mark.parametrize(
+    ("heat_source", "prices", "held"),
+    [
+        ("Heatpump", {}, False),
+        ("Hybrid", {rrc_energy_statistics.HYBRID_GAS_PATH: 0.12}, False),
+        ("Boiler", {GAS_PRICE: 1.20}, True),
+    ],
+    ids=["heat_pump_without_gas_price", "hybrid_gas_tariff", "gas_price_per_unit"],
+)
+async def test_a_beta6_store_waits_for_an_unanswered_gas_unit_only_for_its_price(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+    hass_storage,
+    heat_source,
+    prices,
+    held,
+) -> None:
+    """After the update from beta.6 the gas unit is read again, and the
+    controller answers it with HTTP 500. Where no price follows the unit (a
+    heat pump without a gas price, the per-kWh gas tariff of a hybrid
+    system), the first cycle after the start reads the whole history as
+    before; only a gas price per unit of the selected gas unit waits for it."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    now = datetime(2026, 10, 28, 7, 0, tzinfo=UTC)
+    freezer.move_to(now)
+    today = date(2026, 10, 28)
+    days = [date(2026, 10, 20) + timedelta(days=n) for n in range(8)]
+    items = [day_record(day, eCh=1.0) for day in days]
+    stored = HistoryState(mode="date", firmware="05.04.00", gas_unit_confirmed=False)
+    merge(stored, parse_records([day_record(day) for day in days[4:]])[0], today)
+    stored.cursor = stored.last_day
+    stored.statistics_checked = True
+    stored.gas_checked_at = now - timedelta(hours=2)
+    data = {
+        key: value
+        for key, value in json.loads(json.dumps(stored.to_dict())).items()
+        if key in BETA6_FIELDS
+    }
+    entry = _entry(hass)
+    key = await store_key(hass, entry.entry_id)
+    hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": data}
+    cloud = history_cloud([*items, day_record(today)], page=10, heat_source=heat_source)
+    plain_get = cloud.get_resource
+
+    async def unit_down(gateway_id, path, **kwargs):
+        if path == "/energy/gas/unit":
+            raise ServiceUnavailable(500)
+        return await plain_get(gateway_id, path, **kwargs)
+
+    cloud.get_resource = unit_down  # type: ignore[method-assign]
+    readings = {path: reading(path, value) for path, value in prices.items()}
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+    with energy_view(readings):
+        entry, stack = await start(hass, cloud, entry)
+        try:
+            await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+            heating = await sid(hass, "heat_pump_electricity_heating")
+            rows = await recorded_rows(hass, {heating}, since)
+            history = history_of(entry.runtime_data.coordinators[0])
+            assert history.state.gas_unit is None
+            if held:
+                assert history.state.reason == "gas_unit_open"
+                assert heating not in rows
+                assert not cloud.history_queries  # type: ignore[attr-defined]
+            else:
+                assert history.state.reason is None, history.state.reason
+                assert history.state.reloaded
+                assert [row["sum"] for row in rows[heating]] == [
+                    float(n) for n in range(1, 9)
+                ]
+        finally:
+            await stop(hass, entry, stack)
+
+
 async def test_a_stored_reason_of_the_second_reading_does_not_block_it_after_a_restart(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,

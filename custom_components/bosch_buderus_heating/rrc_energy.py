@@ -741,6 +741,7 @@ class HistoryState:
         reason = data.get("reason")
         heat_source = data.get("heat_source")
         unit = data.get("gas_unit")
+        beta6_kwh = "gas_unit" not in data and gas is True
         rebuild = data.get("rebuild")
         rebuild_rows: dict[str, dict[date, float]] = {}
         raw_rows = data.get("rebuild_rows")
@@ -786,14 +787,20 @@ class HistoryState:
             active=_float_map(data.get("active")),
             digests=digests,
             gas_unit_confirmed=gas if isinstance(gas, bool) else None,
-            gas_unit=unit if unit in (*_GAS_UNITS, "other") else None,
+            gas_unit=(
+                unit if unit in (*_GAS_UNITS, "other") else "kwh" if beta6_kwh else None
+            ),
             gas_seen=data.get("gas_seen") is True,
             server_errors=integer("server_errors") or 0,
             # A state stored before the gas unit was kept (0.9.3-beta.6) has
             # the time of its last check but not the unit: the unit is read
             # again before any price, never taken as kWh until the next check.
+            # Only its confirmed kWh is certain (set only for an answer that
+            # read kWh) and is kept with the time of that check.
             gas_checked_at=(
-                _when(data.get("gas_checked_at")) if "gas_unit" in data else None
+                _when(data.get("gas_checked_at"))
+                if "gas_unit" in data or beta6_kwh
+                else None
             ),
             gas_unit_open_since=_when(data.get("gas_unit_open_since")),
             unsupported_since=_when(data.get("unsupported_since")),
@@ -1304,10 +1311,12 @@ async def run_cycle(
                 state.gas_checked_at = now
                 state.gas_unit_open_since = None
             state.gas_unit_confirmed = state.gas_unit == "kwh"
-        if unit_open:
+        if unit_open and _priced_by_gas_unit(prices):
             # The cycle reads no page: a day read now would keep its missing
             # gas price for good. Only after ``GAS_UNIT_WAIT`` are the days
             # taken without one, while the unit is still asked every cycle.
+            # Where no price follows the unit (no gas price, or a hybrid
+            # tariff per kWh), nothing waits: the unit would change no cost.
             since = state.gas_unit_open_since
             if since is None:
                 since = state.gas_unit_open_since = now
@@ -1611,6 +1620,14 @@ def _refused(state: HistoryState, mode: Mode, result: CycleResult) -> None:
         state.mode = _other(mode)
         state.switched = True
         state.reason = "history_form_switched"
+
+
+def _priced_by_gas_unit(
+    prices: Prices | Callable[[str | None], Prices] | None,
+) -> bool:
+    """Whether a price of this cycle depends on the gas unit: only a fuel
+    price per unit of the selected gas unit does."""
+    return callable(prices) and prices("kwh") != prices("other")
 
 
 def _error_token(err: PointTError) -> str:

@@ -644,12 +644,13 @@ async def test_an_unanswered_first_gas_unit_holds_the_cycle() -> None:
     result = await cycle(state, source, sink, prices=prices)
     assert result.reason == "gas_unit_open"
     assert source.queries() == [] and source.names() == ["gas_unit"]
-    assert seen == [] and sink.rows == {}
+    assert sink.rows == {} and state.prices == {}
     assert state.gas_checked_at is None and state.last_day is None
     assert state.gas_unit_open_since == NOW
     state = roundtrip(state)
     source.unit_error = None
     source.items.append(day_record(YESTERDAY, gCh=10.0))
+    seen.clear()
     later = NOW + timedelta(hours=3)
     result = await cycle(state, source, sink, prices=prices, now=later)
     assert result.reason is None
@@ -689,9 +690,10 @@ async def test_a_gas_unit_unanswered_for_a_day_no_longer_holds_the_import() -> N
         assert sink.rows == {}
         state = roundtrip(state)
     day_later = NOW + timedelta(hours=24)
+    seen.clear()
     result = await cycle(state, source, sink, prices=prices, now=day_later)
     assert result.reason is None
-    assert seen == ["other"]
+    assert seen[-1] == "other" and "m3" not in seen
     assert state.gas_checked_at is None
     assert state.prices[day] == {"electricity": 0.30}
     assert sink.rows["gas_heating"][day] == pytest.approx(10.0)
@@ -705,6 +707,47 @@ async def test_a_gas_unit_unanswered_for_a_day_no_longer_holds_the_import() -> N
     assert sink.rows["gas_heating_cost"] == {
         YESTERDAY: pytest.approx(10.0 * 1.20 * 0.12307692)
     }
+
+
+def electricity_only(unit: str | None) -> dict[str, float]:
+    """A heat pump without a gas price: no price follows the gas unit."""
+    return {"electricity": 0.30}
+
+
+def tariff_per_kwh(unit: str | None) -> dict[str, float]:
+    """A hybrid system: its gas tariff is a price per kWh whatever the unit."""
+    return {"electricity": 0.30, "fuel": 0.12}
+
+
+def priced_per_unit(unit: str | None) -> dict[str, float]:
+    """The gas price of the energy view, per unit of the selected gas unit."""
+    factor = rrc_energy.fuel_per_kwh(unit, "natural", "gas")
+    return {"electricity": 0.30} | ({} if factor is None else {"fuel": 1.20 * factor})
+
+
+@pytest.mark.parametrize(
+    "prices",
+    [None, electricity_only, tariff_per_kwh],
+    ids=["no_prices", "electricity_only", "tariff_per_kwh"],
+)
+async def test_an_unanswered_gas_unit_holds_nothing_when_no_price_follows_it(
+    prices,
+) -> None:
+    """No price depends on the gas unit: a unit answered with HTTP 500 holds
+    no day back (it would change no cost). The unit is still asked in the
+    next cycle."""
+    day = TODAY - timedelta(days=2)
+    source = Source([day_record(day, eCh=4.0)], gas_unit=None)
+    source.unit_error = ServiceUnavailable(500)
+    state, sink = HistoryState(), Sink()
+    result = await cycle(state, source, sink, prices=prices)
+    assert result.reason is None
+    assert sink.rows["heat_pump_electricity_heating"][day] == pytest.approx(4.0)
+    assert state.gas_checked_at is None and state.gas_unit_open_since is None
+    state = roundtrip(state)
+    source.calls.clear()
+    await cycle(state, source, sink, prices=prices, now=NOW + timedelta(hours=3))
+    assert source.names()[0] == "gas_unit"
 
 
 async def test_the_gas_unit_is_read_again_after_a_day() -> None:
@@ -1415,6 +1458,112 @@ def test_a_stored_gas_check_counts_only_with_the_unit_it_found(unit) -> None:
     assert restored.gas_checked_at == checked and restored.gas_unit == unit
     del stored["gas_unit"]
     assert HistoryState.from_dict(stored).gas_checked_at is None
+
+
+def beta6_store(items: list[dict[str, object]], *, gas: bool) -> HistoryState:
+    """``beta6_state`` as read after the update, with the gas unit checked
+    two hours before it (beta.6 stored the time of the check, not the unit)."""
+    data = json.loads(json.dumps(beta6_state(items, gas=gas).to_dict()))
+    data["gas_checked_at"] = (NOW - timedelta(hours=2)).isoformat()
+    return HistoryState.from_dict(
+        {key: value for key, value in data.items() if key in BETA6_FIELDS}
+    )
+
+
+async def cycles_until_rewritten(
+    state: HistoryState, source: Source, prices: object, hours: range
+) -> tuple[Replace, list[str | None]]:
+    """Cycles (each after a restart) until the second reading is written."""
+    replace, sink, reasons = Replace(), Sink(), []
+    for hour in hours:
+        state = roundtrip(state)
+        result = await cycle(
+            state,
+            source,
+            sink,
+            firmware=NEW_FIRMWARE,
+            replace=replace,
+            prices=prices,
+            now=NOW + timedelta(hours=hour),
+        )
+        reasons.append(result.reason)
+        if replace.calls:
+            break
+    return replace, reasons
+
+
+@pytest.mark.parametrize("prices", [None, electricity_only, tariff_per_kwh])
+async def test_a_beta6_store_without_a_unit_dependent_price_is_not_held(
+    prices,
+) -> None:
+    """After the update the gas unit is read again; a controller that
+    answers it with HTTP 500 holds nothing back while no price follows the
+    unit: the second reading runs in the first cycle, as before the update."""
+    items = history(40)
+    source = Source(items, page=50, gas_unit=None)
+    source.unit_error = ServiceUnavailable(500)
+    replace, reasons = await cycles_until_rewritten(
+        beta6_store(items, gas=False), source, prices, range(0, 6, 3)
+    )
+    assert reasons[0] is None, reasons
+    assert replace.calls
+    assert len(replace.calls[0]["heat_pump_electricity_heating"]) == 40
+
+
+async def test_a_beta6_store_with_a_price_per_gas_unit_waits_for_the_unit() -> None:
+    """With a gas price per unit of the selected gas unit, the update still
+    waits for the unit (at most a day), so no gas cost is priced per kWh
+    that the controller prices per m³."""
+    items = history(40, gCh=2.0)
+    source = Source(items, page=50, gas_unit="m3")
+    source.unit_error = ServiceUnavailable(500)
+    state = beta6_store(items, gas=False)
+    result = await cycle(
+        state, source, Sink(), firmware=NEW_FIRMWARE, prices=priced_per_unit
+    )
+    assert result.reason == "gas_unit_open"
+    source.unit_error = None
+    replace, _reasons = await cycles_until_rewritten(
+        state, source, priced_per_unit, range(3, 30, 3)
+    )
+    cost = replace.calls[0]["gas_heating_cost"]
+    assert cost[-1][1] == pytest.approx(
+        2.0 * 40 * 1.20 * rrc_energy.NATURAL_GAS_M3_PER_KWH
+    )
+
+
+async def test_a_beta6_store_with_kwh_confirmed_keeps_its_gas_cost() -> None:
+    """beta.6 stored a confirmed kWh only when the unit read kWh: that unit
+    is kept with the time of its check, so a server error on the first read
+    after the update neither holds the import nor drops the gas costs of the
+    second reading."""
+    items = history(40, gCh=2.0)
+    source = Source(items, page=50, gas_unit="kWh")
+    source.unit_error = ServiceUnavailable(503)
+    state = beta6_store(items, gas=True)
+    assert state.gas_unit == "kwh" and state.gas_checked_at is not None
+    replace, reasons = await cycles_until_rewritten(
+        state, source, priced_per_unit, range(0, 40, 3)
+    )
+    assert "gas_unit_open" not in reasons
+    cost = replace.calls[0]["gas_heating_cost"]
+    assert cost[-1][1] == pytest.approx(2.0 * 40 * 1.20)
+
+
+@pytest.mark.parametrize(
+    ("confirmed", "unit", "checked"),
+    [(True, "kwh", True), (False, None, False), (None, None, False)],
+)
+def test_a_beta6_store_keeps_only_a_confirmed_kwh(confirmed, unit, checked) -> None:
+    """Without the unit itself, only beta.6's confirmed kWh is certain (it
+    was set only for an answer reading kWh); any other state reads the unit
+    again."""
+    stored = HistoryState(gas_unit_confirmed=confirmed, gas_checked_at=NOW).to_dict()
+    del stored["gas_unit"]
+    restored = HistoryState.from_dict(json.loads(json.dumps(stored)))
+    assert restored.gas_unit == unit
+    assert (restored.gas_checked_at == NOW) is checked
+    assert (restored.gas_checked_at is None) is not checked
 
 
 def cooled(days: int, cooled_days: int) -> list[dict[str, object]]:
