@@ -74,6 +74,9 @@ MAX_SERVER_ERROR_CYCLES: Final = 3
 # A heat source type answered with 5xx holds the days with older keys for
 # this long; only then are they taken without those keys.
 HEAT_SOURCE_WAIT: Final = timedelta(hours=24)
+# A form refused in both shapes is tried again after this wait, like the
+# pause of the running import.
+UNSUPPORTED_WAIT: Final = timedelta(days=7)
 
 type Mode = Literal["date", "entry"]
 # "derived": calculated from other values of the same day and allowed to be
@@ -552,6 +555,8 @@ class HistoryState:
     # The other form after the chosen one was refused; never switched back.
     switched: bool = False
     unsupported: bool = False
+    # When the second reading found neither form (it tries again later).
+    unsupported_since: datetime | None = None
     firmware: str | None = None
     # By entry: the index of the first entry not known as a completed day.
     position: int | None = None
@@ -659,6 +664,9 @@ class HistoryState:
             "server_errors": self.server_errors,
             "gas_checked_at": (
                 self.gas_checked_at.isoformat() if self.gas_checked_at else None
+            ),
+            "unsupported_since": (
+                self.unsupported_since.isoformat() if self.unsupported_since else None
             ),
             "next_due": self.next_due.isoformat() if self.next_due else None,
             "reason": self.reason,
@@ -772,6 +780,7 @@ class HistoryState:
             gas_seen=data.get("gas_seen") is True,
             server_errors=integer("server_errors") or 0,
             gas_checked_at=_when(data.get("gas_checked_at")),
+            unsupported_since=_when(data.get("unsupported_since")),
             next_due=_when(data.get("next_due")),
             reason=reason if isinstance(reason, str) else None,
             cycles=integer("cycles") or 0,
@@ -1285,7 +1294,9 @@ async def run_cycle(
         await pages(state, source, call, legacy_for, today, hourly_write, current)
         if state.reason is None:
             state.caught_up = True
-        await _reload(state, source, call, legacy_for, today, write, current, replace)
+        await _reload(
+            state, source, call, legacy_for, today, write, current, replace, now
+        )
         await _hourly_pages(state, source, call, legacy_for, today, hourly_write)
         state.unsupported = False
         state.server_errors = 0
@@ -1386,30 +1397,32 @@ async def _reload(
     write: _Write,
     prices: Prices | None,
     replace: _Replace | None,
+    now: datetime,
 ) -> None:
     """The second reading of this cycle; its own refusals and server errors
     end only the second reading and never change the running import.
 
     A refused form switches the second reading to the other form once; when
     that is refused too (also after server errors in
-    ``MAX_SERVER_ERROR_CYCLES`` cycles in a row) it waits for another
-    firmware. A rate limit and the request budget end the cycle as before.
+    ``MAX_SERVER_ERROR_CYCLES`` cycles in a row) it waits a week
+    (``UNSUPPORTED_WAIT``) or for another firmware. A rate limit and the
+    request budget end the cycle as before.
     """
     try:
         await _rebuild_pages(
-            state, source, call, legacy_for, today, write, prices, replace
+            state, source, call, legacy_for, today, write, prices, replace, now
         )
     except HistoryRefused, ResourceError:
         # Refused, also the number of entries of the other form: only the
         # second reading is concerned.
-        _reload_refused(state)
+        _reload_refused(state, now)
         return
     except ServiceUnavailable as err:
         shadow = state.rebuild
         assert shadow is not None
         shadow.server_errors += 1
         if shadow.server_errors >= MAX_SERVER_ERROR_CYCLES:
-            _reload_refused(state)
+            _reload_refused(state, now)
         else:
             status = err.status
             state.reason = (
@@ -1423,13 +1436,14 @@ async def _reload(
         raise
 
 
-def _reload_refused(state: HistoryState) -> None:
+def _reload_refused(state: HistoryState, now: datetime) -> None:
     """The second reading's form was refused: switch it once, then wait."""
     shadow = state.rebuild
     assert shadow is not None
     shadow.server_errors = 0
     if shadow.switched or shadow.mode is None:
         shadow.unsupported = True
+        shadow.unsupported_since = now
         state.reason = "reload_unsupported"
     else:
         shadow.mode = _other(shadow.mode)
@@ -1446,6 +1460,7 @@ async def _rebuild_pages(
     write: _Write,
     prices: Prices | None,
     replace: _Replace | None,
+    now: datetime,
 ) -> None:
     """Go on with the second reading and finish it at the running day."""
     shadow = state.rebuild
@@ -1461,10 +1476,18 @@ async def _rebuild_pages(
     # cycle (also one stored before a restart) never holds it back.
     shadow.reason = None
     if shadow.unsupported:
-        # Neither form answered the second reading on this firmware.
-        if state.reason is None:
-            state.reason = "reload_unsupported"
-        return
+        since = shadow.unsupported_since
+        if since is None:
+            # Stored before the wait was kept: the wait starts now.
+            since = shadow.unsupported_since = now
+        if now - since < UNSUPPORTED_WAIT:
+            # Neither form answered the second reading on this firmware.
+            if state.reason is None:
+                state.reason = "reload_unsupported"
+            return
+        # A week later (a passing outage also ends this way): once more.
+        shadow.unsupported = False
+        shadow.unsupported_since = None
     staged = state.rebuild_rows
 
     def stage(rows: Rows) -> None:
