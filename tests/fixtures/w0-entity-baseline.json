@@ -1120,7 +1120,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 10 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn10:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1137,7 +1137,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 11 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn11:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1154,7 +1154,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 1 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1171,7 +1171,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 2 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn2:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1188,7 +1188,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 3 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn3:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1205,7 +1205,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 4 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn4:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1222,7 +1222,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 5 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn5:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1239,7 +1239,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 6 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn6:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1256,7 +1256,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 7 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn7:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1273,7 +1273,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 8 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn8:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1290,7 +1290,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Set manual heating setpoint",
+     "original_name": "Raum 9 \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn9:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -1473,7 +1473,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Select heating schedule",
+     "original_name": "Raum 10 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn10:clockProgram:control",
      "unit": null
@@ -1490,7 +1490,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 10 \u2013 Set heating mode",
+     "original_name": "Raum 10 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn10:userMode:control",
      "unit": null
@@ -1530,7 +1530,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Select heating schedule",
+     "original_name": "Raum 11 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn11:clockProgram:control",
      "unit": null
@@ -1547,7 +1547,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 11 \u2013 Set heating mode",
+     "original_name": "Raum 11 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn11:userMode:control",
      "unit": null
@@ -1587,7 +1587,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Select heating schedule",
+     "original_name": "Raum 1 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:clockProgram:control",
      "unit": null
@@ -1604,7 +1604,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 1 \u2013 Set heating mode",
+     "original_name": "Raum 1 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn1:userMode:control",
      "unit": null
@@ -1644,7 +1644,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Select heating schedule",
+     "original_name": "Raum 2 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn2:clockProgram:control",
      "unit": null
@@ -1661,7 +1661,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 2 \u2013 Set heating mode",
+     "original_name": "Raum 2 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn2:userMode:control",
      "unit": null
@@ -1701,7 +1701,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Select heating schedule",
+     "original_name": "Raum 3 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn3:clockProgram:control",
      "unit": null
@@ -1718,7 +1718,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 3 \u2013 Set heating mode",
+     "original_name": "Raum 3 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn3:userMode:control",
      "unit": null
@@ -1758,7 +1758,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Select heating schedule",
+     "original_name": "Raum 4 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram:control",
      "unit": null
@@ -1775,7 +1775,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 4 \u2013 Set heating mode",
+     "original_name": "Raum 4 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn4:userMode:control",
      "unit": null
@@ -1815,7 +1815,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Select heating schedule",
+     "original_name": "Raum 5 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn5:clockProgram:control",
      "unit": null
@@ -1832,7 +1832,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 5 \u2013 Set heating mode",
+     "original_name": "Raum 5 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn5:userMode:control",
      "unit": null
@@ -1872,7 +1872,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Select heating schedule",
+     "original_name": "Raum 6 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn6:clockProgram:control",
      "unit": null
@@ -1889,7 +1889,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 6 \u2013 Set heating mode",
+     "original_name": "Raum 6 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn6:userMode:control",
      "unit": null
@@ -1929,7 +1929,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Select heating schedule",
+     "original_name": "Raum 7 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn7:clockProgram:control",
      "unit": null
@@ -1946,7 +1946,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 7 \u2013 Set heating mode",
+     "original_name": "Raum 7 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn7:userMode:control",
      "unit": null
@@ -1986,7 +1986,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Select heating schedule",
+     "original_name": "Raum 8 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn8:clockProgram:control",
      "unit": null
@@ -2003,7 +2003,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 8 \u2013 Set heating mode",
+     "original_name": "Raum 8 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn8:userMode:control",
      "unit": null
@@ -2043,7 +2043,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Select heating schedule",
+     "original_name": "Raum 9 \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn9:clockProgram:control",
      "unit": null
@@ -2060,7 +2060,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Raum 9 \u2013 Set heating mode",
+     "original_name": "Raum 9 \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn9:userMode:control",
      "unit": null
@@ -8897,7 +8897,7 @@
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Set manual heating setpoint",
+     "original_name": "Wohnzimmer \u2013 Manual heating setpoint",
      "translation_key": "manual_room_setpoint",
      "unique_id": "gateway-one:zones:zn1:manualTemperatureHeating:control",
      "unit": "\u00b0C"
@@ -8917,7 +8917,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Select heating schedule",
+     "original_name": "Wohnzimmer \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn1:clockProgram:control",
      "unit": null
@@ -8934,7 +8934,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Wohnzimmer \u2013 Set heating mode",
+     "original_name": "Wohnzimmer \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn1:userMode:control",
      "unit": null
@@ -8954,7 +8954,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Flur \u2013 Select heating schedule",
+     "original_name": "Flur \u2013 Selected heating schedule",
      "translation_key": null,
      "unique_id": "gateway-one:zones:zn4:clockProgram:control",
      "unit": null
@@ -8971,7 +8971,7 @@
      "domain": "select",
      "entity_category": null,
      "original_icon": null,
-     "original_name": "Flur \u2013 Set heating mode",
+     "original_name": "Flur \u2013 Heating mode",
      "translation_key": "rrc_user_mode",
      "unique_id": "gateway-one:zones:zn4:userMode:control",
      "unit": null

@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Angiv zonens driftsform",
+        "name": "Zonens driftsform",
         "state": {
           "off": "Fra",
           "manual": "Manuel",

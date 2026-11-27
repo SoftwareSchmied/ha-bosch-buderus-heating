@@ -615,10 +615,24 @@ _LABELS: Final[Mapping[str, str]] = MappingProxyType(
 )
 
 
-def name(path: str, language: str, *, control: bool = False) -> str | None:
+def name(path: str, language: str) -> str | None:
+    """The name of a zone leaf; its control has the same name, the name of
+    the value it shows and changes (its reading then says "(state)")."""
     field = scalar_field(path)
     if field is None or field not in _LABELS:
         # The zone details are named by their own entities (W1).
         return None
-    prefix = "name_part_rrc_set_" if control else "name_part_rrc_"
-    return name_part(language, prefix + _LABELS[field])
+    return name_part(language, "name_part_rrc_" + _LABELS[field])
+
+
+def earlier_control_name(path: str, language: str) -> str | None:
+    """The name of a zone control before 0.9.3-beta.7 ("Set heating mode").
+
+    Only for the entity ID of a new entity (``KeptObjectId``); never shown.
+    The keys ``name_part_rrc_set_*`` keep these earlier names in every
+    language for this alone.
+    """
+    field = scalar_field(path)
+    if field is None or field not in _LABELS:
+        return None
+    return name_part(language, "name_part_rrc_set_" + _LABELS[field])

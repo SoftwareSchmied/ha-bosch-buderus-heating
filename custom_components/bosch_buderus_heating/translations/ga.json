@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Socraigh mód oibríochta an chriosa",
+        "name": "Mód oibríochta an chriosa",
         "state": {
           "off": "As",
           "manual": "Láimhe",

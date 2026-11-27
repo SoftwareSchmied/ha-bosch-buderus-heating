@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Angi driftsmodus for sonen",
+        "name": "Driftsmodus for sonen",
         "state": {
           "off": "Av",
           "manual": "Manuell",

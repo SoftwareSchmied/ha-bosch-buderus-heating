@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Set zone operating mode",
+        "name": "Zone operating mode",
         "state": {
           "off": "Off",
           "manual": "Manual",

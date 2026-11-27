@@ -306,9 +306,13 @@ def test_other_zone_families_and_commands_are_not_enabled(path):
 
 
 @pytest.mark.parametrize("language,needle", [("de", "einstellen"), ("en", "Set ")])
-async def test_controls_are_distinct_from_unchanged_readings_and_translated(
+async def test_controls_are_named_like_their_readings_and_translated(
     hass, environment, language, needle, enable_custom_integrations
 ):
+    """A control shows and changes the value of its reading and has its name
+    (the reading says "(state)" once both are set up, see test_state_twins);
+    the entity ID of a new control stays the one of its earlier "Set ..."
+    name."""
     coordinator, _, _ = environment
     hass.config.language = language
     coordinator.data = snapshots(*RESOURCES)
@@ -317,8 +321,10 @@ async def test_controls_are_distinct_from_unchanged_readings_and_translated(
         sensor = BoschBuderusSensor(
             coordinator, build_sensor_descriptions({resource.path: resource})[0]
         )
-        assert needle in control.name
-        assert control.name != sensor.name and control.unique_id != sensor.unique_id
+        assert needle not in control.name
+        assert control.name == sensor.name
+        assert control.unique_id == f"{sensor.unique_id}:control"
+        assert needle in control.suggested_object_id
     translations = await async_get_translations(hass, language, "entity", {DOMAIN})
     prefix = f"component.{DOMAIN}.entity.select.zone_operation_mode.state."
     assert [translations[prefix + value] for value in ("off", "manual", "auto")] == (

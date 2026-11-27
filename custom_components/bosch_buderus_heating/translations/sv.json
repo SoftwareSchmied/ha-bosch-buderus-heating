@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Ställ in zonens driftläge",
+        "name": "Zonens driftläge",
         "state": {
           "off": "Av",
           "manual": "Manuell",

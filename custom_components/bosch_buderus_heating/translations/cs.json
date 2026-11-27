@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Nastavit provozní režim zóny",
+        "name": "Provozní režim zóny",
         "state": {
           "off": "Vypnuto",
           "manual": "Ruční",

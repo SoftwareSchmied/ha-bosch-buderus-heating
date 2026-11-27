@@ -72,6 +72,11 @@ as on or off on purpose (child locks, whisper mode, away mode): device class
 enum and the options on and off, the child locks with the key of the on/off
 readings; only these 16 entries changed in the file (see
 test_rrc_flag_readings.py).
+The zone controls of the CT200 and TC100.2 trees are named like the value
+they show and change on purpose ("Raum 1 - Heating mode", "... - Manual
+heating setpoint", "... - Selected heating schedule" instead of "Set ..." and
+"Select ..."); only these 38 names changed in the file, the entity ID of a new
+entity stays (see test_control_value_names.py).
 """
 
 from __future__ import annotations
