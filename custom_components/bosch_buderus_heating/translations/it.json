@@ -4571,6 +4571,9 @@
       "name_part_program_aircon": {
         "name": "Programma orario {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Vacanza {number} – Eliminazione"
+      },
       "hybrid_control_strategy": {
         "name": "Strategia di regolazione ibrida",
         "state": {

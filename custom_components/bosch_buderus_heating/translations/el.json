@@ -4571,6 +4571,9 @@
       "name_part_program_aircon": {
         "name": "Χρονοπρόγραμμα {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Διακοπές {number} – Διαγραφή"
+      },
       "hybrid_control_strategy": {
         "name": "Στρατηγική υβριδικής ρύθμισης",
         "state": {

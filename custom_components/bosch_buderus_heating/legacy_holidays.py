@@ -15,6 +15,8 @@ from .unit_contracts import canonical_unit
 ICOM_HOLIDAY_ROOT = "/system/holidayModes"
 WDDW2_HOLIDAY_PATH = "/system/holidayMode"
 ICOM_SLOT_PATTERN = re.compile(r"/system/holidayModes/hm([1-9][0-9]{0,2})")
+# The delete marker of a slot ("TRUE" deletes the holiday of the slot).
+ICOM_DELETE_PATTERN = re.compile(r"/system/holidayModes/hm([1-9][0-9]{0,2})/delete")
 ICOM_FIELDS = ("startStop", "assignedTo", "hcMode", "dhwMode", "fixTemperature")
 ICOM_EMPTY_PERIODS = frozenset(
     {"2009-01-01/2009-01-01", "2016-01-01/2016-01-01", "2017-01-01/2017-01-01"}
@@ -98,6 +100,12 @@ def icom_components(resource: Resource | None) -> IcomComponents:
 def is_icom_slot(path: str) -> bool:
     """Accept bounded numeric slot identifiers, never guessed slots."""
     return ICOM_SLOT_PATTERN.fullmatch(path) is not None
+
+
+def icom_delete_slot(path: str) -> str | None:
+    """The number of the slot whose delete marker a path is, else None."""
+    match = ICOM_DELETE_PATTERN.fullmatch(path)
+    return match.group(1) if match is not None else None
 
 
 @lru_cache(maxsize=4096)
