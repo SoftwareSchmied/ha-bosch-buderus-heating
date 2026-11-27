@@ -75,7 +75,13 @@ Widerspruch (andere Version, anderer Typ oder andere Marke oder ein weit
 abweichender Livewert) stoppt die Einrichtung als anderes Gateway. Stimmt zu
 wenig überein (zum Beispiel, weil die Cloud noch keine aktuellen Werte hat), wird
 der Zugang **unbestätigt** eingerichtet: Er liest das Gateway ohne
-Kennungsprüfung, eine fehlende oder seltsame Kennung hält ihn also nie an. Der
+Kennungsprüfung, eine fehlende oder seltsame Kennung hält ihn also nie an. Auch
+dann muss sich mindestens eine Antwort der Prüfung mit beiden Passwörtern
+entschlüsseln lassen: Ist das noch bei keiner geschehen (kein Kennungspfad, kein
+Wert verglichen), liest die Einrichtung einen Pfad, den jedes iCom-Gateway
+beantwortet (die Firmware-Version, sonst das System- oder das
+Heizkreisverzeichnis). Ein Gerät, das jede Anfrage ablehnt, wird nie
+eingerichtet. Der
 verwendete Weg steht in der Diagnose (`identity_method`: `uuid`, `values`
 oder `unverified`), zusammen damit, was das Gateway als Kennung gemeldet hat
 (nur Art, Länge und ob sie nur Ziffern, Hex-Ziffern oder andere Zeichen enthält,
@@ -156,6 +162,14 @@ wird. Der lokale Zugang
   Zugang also nie an. Die letzte solche Prüfung steht
   in der Diagnose (`identity_check`); ein unbestätigter Zugang prüft gar keine
   Kennung;
+- bestätigt das Gateway bei jeder Prüfung nur mit einer Antwort dieser Prüfung,
+  die sich mit beiden Passwörtern entschlüsseln lässt; ein Gateway ohne
+  Kennungspfad wird dafür nach einem Pfad gefragt, den jedes iCom-Gateway
+  beantwortet. Lässt sich keine entschlüsseln, etwa weil ein anderes Gerät die
+  Adresse des Gateways bekommen hat und jede Anfrage ablehnt, werden die Werte
+  zurückgenommen, und der Zugang pausiert, als würde das Gateway nicht antworten;
+  damit startet auch die Suche danach (siehe [Gateway finden](#gateway-finden)).
+  Die Diagnose vermerkt das (`identity_check.answer_decrypted`);
 - stellt keine Anfragen, solange weder eine Cloud-Verbindung das System
   versorgt noch das System aus seinen lokalen Lesungen angezeigt wird, und macht
   von selbst weiter, sobald eines davon wieder zutrifft;
@@ -172,11 +186,18 @@ Integration **Nur lokaler Zugang**, dann **iCom-Gateway**, und gib die Adresse
 des Gateways (oder lass sie leer, um zu suchen, siehe unten), seine
 **Gateway-ID** vom Aufkleber und beide Passwörter ein. Es wird kein Cloud-Konto
 verwendet und nichts bei der Cloud abgefragt. Das Gateway wird allein an seinen
-Antworten erkannt: Sie müssen sich mit beiden Passwörtern entschlüsseln lassen.
-Meldet das Gateway eine brauchbare eigene Kennung, muss es die eingegebene sein,
+Antworten erkannt: Sie müssen sich mit beiden Passwörtern entschlüsseln lassen
+(bietet das Gateway seinen Kennungspfad nicht an, wird dafür ein anderer Pfad
+gelesen, den jedes iCom-Gateway beantwortet; ein Gerät, das jede Anfrage
+ablehnt, wird nicht eingerichtet). Meldet das Gateway eine brauchbare eigene Kennung, muss es die eingegebene sein,
 sonst wird nichts gespeichert; meldet es keine, wird die eingegebene ID
 übernommen (`identity_method: entered` in der Diagnose). Ein bereits
-eingerichtetes Gateway wird nicht ein zweites Mal hinzugefügt.
+eingerichtetes Gateway wird nicht ein zweites Mal hinzugefügt. Adresse oder
+Passwörter änderst du später, zum Beispiel nachdem das private Passwort in der
+App neu festgelegt wurde, indem du den Zugang unter **Verbindungen** öffnest und
+**iCom-Zugangsdaten ändern** wählst: Die neuen Daten werden nach derselben Regel
+geprüft, und nur Adresse und Passwörter werden ersetzt; die Anlage, ihre
+Gateway-ID und ihre Entitäten bleiben.
 
 Die Anlage bekommt dann dieselben Geräte und Entitäten wie mit einem
 Cloud-Zugang, mit denselben Namen und IDs, sodass ein später hinzugefügter
@@ -203,9 +224,14 @@ Cloud-Anlage (Heizkreis, Warmwasser, Zahlen, Auswahlen und Schalter), und jede
 Änderung nimmt den lokalen Weg aus [Schreiben](#schreiben-beta): direkt vorher
 gelesen, einmal gesendet, erst erledigt, wenn eine spätere Lesung den neuen
 Wert zeigt. Wie ihre Werte gehen auch ihre Änderungen nur über den lokalen
-Zugang; es gibt keine Cloud, die übernehmen könnte. Urlaubszeiten,
-Zeitprogramme und die eigenen Einstellungen des Gateways werden nicht
-geschrieben. Erwartet, an keinem echten Gateway getestet.
+Zugang; es gibt keine Cloud, die übernehmen könnte. **Anlage bedienen** in den
+Optionen der Integration bietet dieselben Bedienelemente; solange der lokale
+Zugang keine Änderung annehmen kann (er startet, pausiert oder braucht neue
+Passwörter), sagt der Dialog das. Urlaubszeiten, Zeitprogramme und die eigenen
+Einstellungen des Gateways werden nicht geschrieben. Eine solche Anlage hat
+keine Wahl **Lokale Werte für vorhandene Entitäten verwenden**: Ihre Werte und
+Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
+getestet.
 
 ## Schreiben (Beta)
 
@@ -241,9 +267,10 @@ wird sie nie über den anderen Weg gesendet; nur das Zurücklesen auf demselben
 Weg entscheidet, ob sie übernommen wurde. Eine Änderung wechselt nie hin und
 her zwischen den Wegen.
 
-**Längerer Cloud-Ausfall.** Solange die Cloud nicht antwortet, auch während
-sie auf eine neue Anmeldung wartet, und der lokale Zugang bereit ist, liest die
-Integration jede beschreibbare Einstellung und die übrigen Werte der Heiz- und
+**Längerer Cloud-Ausfall.** Antwortet die Cloud seit zwei Minuten nicht (ein
+einzelner fehlgeschlagener Zyklus reicht nicht), wartet sie auf eine neue
+Anmeldung, ist sie gestoppt oder nach einem Limit pausiert, und ist der lokale
+Zugang bereit, liest die Integration jede beschreibbare Einstellung und die übrigen Werte der Heiz- und
 Warmwasserkreise über den lokalen Zugang, außer denen, die der Zugang ohnehin
 liest; eine Anfrage nach der anderen und zwei Minuten Ruhe nach jedem
 Durchlauf. Jede Lesung zählt, sobald sie da ist, und bleibt länger als zwei
@@ -261,7 +288,11 @@ Antwortet die Cloud wieder, entscheiden wieder ihre Werte.
 Eine Änderung über den lokalen Zugang wird direkt vorher vom Gateway gelesen,
 gegen das geprüft, was das Gateway dafür meldet (beschreibbar, Optionen,
 Grenzen), einmal über das Heimnetz gesendet und erst als erledigt gemeldet,
-wenn eine spätere Lesung den neuen Wert zeigt. Eine Ablehnung des Gateways wird
+wenn eine spätere Lesung den neuen Wert zeigt. Ihre Lesungen gehen wie die
+Änderung selbst vor die wartenden Lesungen des Zugangs, und die Zeit, die sie
+für ihre Anfrage einplant, richtet sich nach den Grenzen des Gateways (eine
+laufende Lesung, die Pause und zehn Sekunden für die Anfrage), nicht nach denen
+der Cloud. Eine Ablehnung des Gateways wird
 als Ablehnung gezeigt; eine ausbleibende Antwort wird durch Lesen entschieden,
 nie durch erneutes Senden. Urlaubszeiten (auch der Urlaub eines Heizkreises an
 einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
@@ -286,8 +317,10 @@ nur ein Gerät, dessen Antwort sich mit beiden Passwörtern entschlüsseln läss
 zählt. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
 richtige Adresse eingeben kannst. Solange ein laufender Zugang pausiert, weil
 sein Gateway nicht antwortet, läuft dieselbe Suche (höchstens acht Prüfungen
-in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Antwortet das
-Gateway unter einer anderen Adresse, bietet ein Reparaturhinweis sie an;
+in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Eine Suche
+prüft Geräte höchstens eine Minute lang; scheitert das mDNS von Home Assistant,
+endet sie, und die Einrichtung meldet dann, dass kein Gateway geantwortet hat.
+Antwortet das Gateway unter einer anderen Adresse, bietet ein Reparaturhinweis sie an;
 gespeichert wird sie erst, wenn du bestätigst und das Gateway dort noch einmal
 geprüft wurde. Der Hinweis verschwindet, wenn das Gateway wieder unter seiner
 Adresse antwortet. Eine feste Adresse (Reservierung im Router) bleibt
@@ -329,9 +362,10 @@ Störung, die die Cloud noch als aktuell meldet.
 | Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
 | Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
 | Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet; später erneut versuchen. |
-| Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). |
+| Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |
 | Andere Gateway-ID als die eingegebene | Einrichtung ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die eingegebene ist. Prüfe Gateway-ID und Adresse. |
+| Ein Gerät antwortet, wurde aber nicht als iCom-Gateway erkannt | Ein Gerät unter dieser Adresse lehnt jede Anfrage der Prüfung ab, sodass sich keine Antwort entschlüsseln lässt (zum Beispiel hat ein Router oder eine Kamera diese Adresse bekommen). Prüfe die Adresse. Es wurde nichts gespeichert. |
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
 
