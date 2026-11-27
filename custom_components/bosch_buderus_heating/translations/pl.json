@@ -16,7 +16,7 @@
         "description": "Która bramka znajduje się w Twojej sieci domowej?",
         "menu_options": {
           "local_only_k40": "K40 lub MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "Brama iCom (na przykład KM200, IP inside, MB LAN 2 lub moduł IP, beta)"
+          "p16_icom_local": "Bramka iCom (na przykład KM200, IP inside, MB LAN 2 lub moduł IP, beta)"
         }
       },
       "cloud": {
@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "Potwierdź połączenie lokalne",
+        "title": "Potwierdź dostęp lokalny",
         "description": "Sprawdzenie odczytu dla **{host}** zakończyło się powodzeniem, a bramka **{gateway}** odpowiada wybranej instalacji. Zapisanie ponownie sprawdza bieżące dane i dodaje lub aktualizuje ten dostęp w istniejącej konfiguracji. Aby niczego nie zapisywać, zamknij zamiast tego okno dialogowe."
       },
       "local_retry": {
@@ -157,12 +157,12 @@
         "description": "Sprawdź poniższy komunikat i spróbuj ponownie, gdy będziesz gotowy. Żaden token nie jest tworzony ani zastępowany automatycznie."
       },
       "p16_icom_local": {
-        "title": "Brama iCom bez konta w chmurze (beta)",
+        "title": "Bramka iCom bez konta w chmurze (beta)",
         "description": "Beta: oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie. Home Assistant odczytuje bramę wyłącznie przez sieć domową; konto w chmurze nie jest używane. Instalacja otrzymuje te same urządzenia i encje co przy dostępie przez chmurę; zapisy instalacji, lista aktualizacji oprogramowania układowego i zoptymalizowane godziny taryfowe wymagają chmury. Ustawienia również są zmieniane przez dostęp lokalny. Podaj adres bramy, jej ID bramy i oba hasła. Hasła pozostają w tym wpisie i nigdzie nie są wysyłane.",
         "data": {
           "host": "Adres",
-          "gateway_id": "ID bramy",
-          "gateway_password": "Hasło bramy",
+          "gateway_id": "ID bramki",
+          "gateway_password": "Hasło bramki",
           "private_password": "Hasło prywatne"
         },
         "data_description": {
@@ -438,7 +438,7 @@
         }
       },
       "rrc_confirm": {
-        "title": "Zapisz punkt przełączania",
+        "title": "Zapisz punkt przełączenia",
         "description": "**{program}**\n\n**Przed:** {before}\n\n**Po:** {after}\n\nZmiana jest wysyłana raz, a następnie odczytywana ponownie. Dotyczy wszystkich przypisanych stref.\n\n{note}"
       },
       "rrc_day": {
@@ -592,7 +592,7 @@
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
           "local_setup": "Skonfiguruj dostęp lokalny",
-          "icom_setup": "Skonfiguruj dostęp lokalny (brama iCom)",
+          "icom_setup": "Skonfiguruj dostęp lokalny (bramka iCom)",
           "back": "← Wstecz"
         }
       },
@@ -661,7 +661,7 @@
         "description": "Test nie powiódł się: {kind}."
       },
       "connection": {
-        "title": "Zarządzaj połączeniem",
+        "title": "Zarządzaj dostępem",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Przetestuj połączenie teraz",
@@ -713,7 +713,7 @@
         "description": "Dane logowania zostaną usunięte z Home Assistanta. Token pozostanie na bramce, chyba że unieważnisz go przełącznikiem poniżej. Instalacje i encje są zachowane, nawet jeśli jest to ostatni dostęp; bez działającego dostępu nie pokazują wartości bieżących. Pozostaw górny przełącznik wyłączony, aby wrócić bez zmian.",
         "data": {
           "confirm": "Usuń ten dostęp",
-          "revoke": "Najpierw unieważnij token tego dostępu w bramie"
+          "revoke": "Najpierw unieważnij token tego dostępu w bramce"
         }
       },
       "connection_polling": {
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "Potwierdź połączenie lokalne",
+        "title": "Potwierdź dostęp lokalny",
         "description": "Sprawdzenie odczytu dla **{host}** zakończyło się powodzeniem, a bramka **{gateway}** odpowiada wybranej instalacji. Zapisanie ponownie sprawdza bieżące dane i dodaje lub aktualizuje ten dostęp w istniejącej konfiguracji. Aby niczego nie zapisywać, zamknij zamiast tego okno dialogowe."
       },
       "local_retry": {
@@ -923,7 +923,7 @@
         "description": "Unieważnić token tej integracji utworzony {created} na bramce pod adresem **{host}**?\n\nBramka usuwa go na stałe. Jeśli to token używany przez ten dostęp, dostęp lokalny się kończy: dostęp zostaje wyłączony i wymaga ponownego logowania za pomocą etykiety urządzenia. Lista jest odczytywana ponownie tuż przed tym, a żądanie jest wysyłane tylko raz. Pozostaw przełącznik wyłączony, aby wrócić bez unieważniania. {use} Włącz również drugi przełącznik, aby to potwierdzić.",
         "data": {
           "confirm": "Unieważnij ten token na bramce",
-          "confirm_end": "Dostęp lokalny używający tego tokenu się kończy"
+          "confirm_end": "Dostęp lokalny używający tego tokenu zostanie zakończony"
         }
       },
       "result_connection_removed": {
@@ -1063,7 +1063,7 @@
         "description": "Usunięte urządzenia komponentów: {count}. Po ponownym włączeniu w ciągu 30 dni wracają ze swoimi nazwami i obszarami."
       },
       "switch_program_week_rrc_dhw": {
-        "title": "Zmień program ciepłej wody",
+        "title": "Zmień program ciepłej wody użytkowej",
         "description": "**{program}**\n\n{week}\n\nNajwyżej {per_day} punktów przełączenia na dzień i {total} na tydzień, godziny w krokach co {raster} minut. Każdy punkt przełączenia obowiązuje do następnego; godziny powtarzają się co tydzień w czasie lokalnym instalacji grzewczej. Dni oznaczone * mają jeszcze niezapisane zmiany. Przed ostatnim krokiem nic nie jest wysyłane.\n\nPoziomy są takie jak w programie regulatora pokojowego. Program obowiązuje, dopóki ciepła woda podąża za własnym programem. Najwyżej sześć punktów przełączenia na dzień to stała granica, a nie granica zgłaszana przez regulator.",
         "data": {
           "action": "Następny krok",
@@ -1144,18 +1144,18 @@
         }
       },
       "icom_setup": {
-        "title": "Brama iCom: wybierz instalację",
+        "title": "Bramka iCom: wybierz instalację",
         "description": "Wybierz instalację, której brama ma być odczytywana lokalnie.",
         "data": {
           "target": "Instalacja"
         }
       },
       "icom_access": {
-        "title": "Dostęp lokalny do bramy iCom",
+        "title": "Dostęp lokalny do bramki iCom",
         "description": "Odczytuje wartości z bramy iCom (na przykład KM200, IP inside, MB LAN 2 lub modułu IP) w sieci domowej. Zmiany idą tą samą drogą co wartości (beta): przy włączonych wartościach lokalnych najpierw przez dostęp lokalny, w przeciwnym razie najpierw przez chmurę; druga droga przejmuje zmianę, gdy pierwsza nie może jej przyjąć. Podaj adres bramy, hasło bramy z naklejki oraz hasło prywatne (osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji lub w starej aplikacji urządzenia). Hasła pozostają w tym wpisie i nigdzie nie są wysyłane. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie.",
         "data": {
           "host": "Adres IP lub nazwa hosta",
-          "gateway_password": "Hasło bramy (naklejka na urządzeniu)",
+          "gateway_password": "Hasło bramki (naklejka na urządzeniu)",
           "private_password": "Hasło prywatne (aplikacja urządzenia)"
         },
         "data_description": {
@@ -1607,11 +1607,11 @@
       }
     },
     "p16_icom_address_moved": {
-      "title": "Brama iCom znaleziona pod nowym adresem",
+      "title": "Bramka iCom znaleziona pod nowym adresem",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Użyj nowego adresu bramy",
+            "title": "Użyj nowego adresu bramki",
             "description": "Dostęp lokalny nie może połączyć się ze swoją bramą iCom. Brama, której odpowiedzi dają się odszyfrować zapisanymi hasłami, odpowiada teraz pod adresem {address}.\n\nPotwierdź poniżej, aby zapisać nowy adres; brama zostanie tam najpierw jeszcze raz sprawdzona. Hasła pozostaną bez zmian. Aby uniknąć tego w przyszłości, zarezerwuj adres bramy w routerze (rezerwacja DHCP).\n\nJeśli nie chcesz użyć tego adresu, zamknij okno albo wybierz **Ignoruj**.",
             "data": {
               "confirm": "Użyj nowego adresu"
@@ -1714,7 +1714,7 @@
       }
     },
     "gateway_precondition": {
-      "title": "Chmura nie udostępnia danych tej bramy",
+      "title": "Chmura nie udostępnia danych tej bramki",
       "description": "Chmura odpowiada na zapytania o dane tej bramki komunikatem „precondition required” (HTTP 428), więc nie docierają żadne odczyty. Możliwe przyczyny: parowanie bramki z chmurą jest niekompletne, warunki korzystania w aplikacji nie zostały jeszcze zaakceptowane albo regulator pokojowy został przywrócony do ustawień fabrycznych lub zmieniono jego hasło. Otwórz bramkę w {app}, zaakceptuj oczekujące warunki, ustaw lub potwierdź jej osobiste hasło i, jeśli aplikacja to oferuje, usuń bramkę i dodaj ją ponownie. Integracja ponawia zapytanie po coraz dłuższych przerwach (5, 15 i 30 minut, potem co godzinę) i sama usuwa to powiadomienie, gdy tylko nadejdą dane. Aby zapytać ponownie od razu, przeładuj integrację."
     },
     "gateway_password_changed": {
@@ -1738,7 +1738,7 @@
       "description": "Wpis „{title}” nie ma jeszcze żadnego dostępu. Wybierz przy nim **Konfiguruj**, a następnie „Skonfiguruj dostęp lokalny” (albo połącz dostęp przez chmurę)."
     },
     "local_only_entities_continued": {
-      "title": "Encje odczytują teraz przez dostęp lokalny",
+      "title": "Encje są teraz odczytywane przez dostęp lokalny",
       "description": "{count} używanych encji pokazuje teraz swoją wartość przez dostęp lokalny, a wartość z chmury jest drugim źródłem: {entities}. Ich identyfikatory encji, ustawienia i historia pozostają, więc automatyzacje, skrypty i pulpity działają dalej. Ich nazwy, kategorie i stany wynikają teraz z wartości lokalnej. Możesz zignorować to powiadomienie; zniknie po następnym ponownym uruchomieniu."
     },
     "local_only_entities_kept": {
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Jak w sobotę",
         "fix_temperature": "Stała temperatura",
-        "off": "WYŁ.",
+        "off": "Wył.",
         "eco": "Obniżenie",
         "auto_sat": "Jak w sobotę",
         "fix_temp": "Stała temperatura"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Jak w sobotę",
-        "off": "WYŁ.",
+        "off": "Wył.",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Komfort",
-        "off_td": "WYŁ. z dezynfekcją termiczną",
+        "off_td": "Wył. z dezynfekcją termiczną",
         "auto_sat": "Jak w sobotę",
-        "td_off": "WYŁ. z dezynfekcją termiczną"
+        "td_off": "Wył. z dezynfekcją termiczną"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Jak w sobotę",
-        "off": "WYŁ.",
+        "off": "Wył.",
         "min": "Bieg wentylatora 1",
         "red": "Bieg wentylatora 2",
         "nom": "Bieg wentylatora 3",
@@ -2369,8 +2369,8 @@
     },
     "switch_program_read_only_reason": {
       "options": {
-        "program_limits_missing": "bramka nie zgłasza limitów dla swoich punktów przełączenia (na dzień, na tydzień, raster czasowy)",
-        "point_off_raster": "punkt przełączenia leży poza zgłoszonym rastrem czasowym",
+        "program_limits_missing": "bramka nie zgłasza limitów dla swoich punktów przełączenia (na dzień, na tydzień, siatka czasowa)",
+        "point_off_raster": "punkt przełączenia leży poza zgłoszoną siatką czasową",
         "point_at_end_of_day": "punkt przełączenia przypada na 24:00",
         "unknown_fields": "program ma dodatkowe pola, które zmiana by utraciła",
         "point_extra_keys": "punkty przełączenia zawierają dodatkowe wpisy",
@@ -2478,13 +2478,13 @@
     "rrc_event_type": {
       "options": {
         "away": "Nieobecność",
-        "mo": "Jak poniedziałek",
-        "tu": "Jak wtorek",
-        "we": "Jak środa",
-        "th": "Jak czwartek",
-        "fr": "Jak piątek",
-        "sa": "Jak sobota",
-        "su": "Jak niedziela"
+        "mo": "Jak w poniedziałek",
+        "tu": "Jak we wtorek",
+        "we": "Jak w środę",
+        "th": "Jak w czwartek",
+        "fr": "Jak w piątek",
+        "sa": "Jak w sobotę",
+        "su": "Jak w niedzielę"
       }
     },
     "rrc_special_day_choice": {
@@ -2554,7 +2554,7 @@
         "name": "Maksymalna temperatura zasilania"
       },
       "summer_winter_threshold": {
-        "name": "Zakończ grzanie przy temperaturze zewnętrznej"
+        "name": "Zatrzymanie grzania przy temperaturze zewnętrznej"
       },
       "cooling_room_setpoint": {
         "name": "Chłodzenie: wartość zadana pomieszczenia"
@@ -2569,7 +2569,7 @@
         "name": "Start chłodzenia przy temperaturze zewnętrznej"
       },
       "season_heating_threshold": {
-        "name": "Zakończ grzanie przy temperaturze zewnętrznej"
+        "name": "Zatrzymanie grzania przy temperaturze zewnętrznej"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura Boost"
@@ -2614,7 +2614,7 @@
         "name": "Temperatura przy otwartym oknie"
       },
       "rrc_temperature_offset": {
-        "name": "Przesunięcie temperatury"
+        "name": "Korekta temperatury"
       },
       "rrc_controller_temperature_offset": {
         "name": "Korekta temperatury regulatora"
@@ -2641,7 +2641,7 @@
         "name": "Wpływ pomieszczenia"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Zakończ grzanie przy temperaturze zewnętrznej"
+        "name": "Zatrzymanie grzania przy temperaturze zewnętrznej"
       },
       "rrc_night_threshold": {
         "name": "Obniżenie nocne do temperatury zewnętrznej"
@@ -2999,7 +2999,7 @@
           "heat_pump_preferred": "Pompa ciepła preferowana",
           "environment": "Najbardziej przyjazny dla klimatu",
           "boiler_only": "Tylko kocioł",
-          "bivalent_alternative": "Bivalentny alternatywny"
+          "bivalent_alternative": "Biwalentny alternatywny"
         }
       },
       "low_noise_mode": {
@@ -3066,7 +3066,7 @@
       "legacy_bus_activated_level": {
         "name": "Aktywny poziom ciepłej wody użytkowej",
         "state": {
-          "supersaver": "Super oszczędny",
+          "supersaver": "Superoszczędny",
           "eco": "Eco",
           "comfort": "Komfort"
         }
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Nawiew omijający mnie"
+        "name": "Nawiew omijający osoby"
       },
       "bacon_rac_display": {
         "name": "Wyświetlacz"
@@ -3303,7 +3303,7 @@
         "name": "Razem – wytworzone ciepło"
       },
       "environmental_energy": {
-        "name": "Razem – energia środowiska (obliczona)"
+        "name": "Razem – energia otoczenia (obliczona)"
       },
       "heating_electricity": {
         "name": "Grzanie – zużycie energii elektrycznej"
@@ -3361,19 +3361,19 @@
         "name": "Zasilanie powyżej wartości zadanej (obliczone)"
       },
       "calculated_cop": {
-        "name": "Bieżący COP (obliczone)"
+        "name": "Bieżący COP (obliczony)"
       },
       "calculated_performance_factor": {
-        "name": "Współczynnik efektywności (obliczone)"
+        "name": "Współczynnik efektywności (obliczony)"
       },
       "calculated_boiler_efficiency": {
         "name": "Sprawność kotła (obliczona)"
       },
       "calculated_primary_spread": {
-        "name": "Różnica temperatur obiegu pierwotnego (obliczone)"
+        "name": "Różnica temperatur obiegu pierwotnego (obliczona)"
       },
       "calculated_brine_spread": {
-        "name": "Różnica temperatur solanki (obliczone)"
+        "name": "Różnica temperatur solanki (obliczona)"
       },
       "heating_switch_program": {
         "name": "Program czasowy grzania",
@@ -3664,7 +3664,7 @@
       "isrc_installation_status": {
         "name": "Stan instalacji iSRC",
         "state": {
-          "timeout": "Przekroczono czas"
+          "timeout": "Przekroczono limit czasu"
         }
       },
       "heat_pump_type": {
@@ -3684,7 +3684,7 @@
           "boiler_oil": "Kocioł olejowy",
           "boiler_gas": "Kocioł gazowy",
           "boiler_unknown": "Nieznany kocioł",
-          "hybrid": "Układ hybrydowy"
+          "hybrid": "Instalacja hybrydowa"
         }
       },
       "system_type": {
@@ -3693,7 +3693,7 @@
           "heatpump_single": "Pojedyncza pompa ciepła",
           "heatpump_cascade": "Kaskada pomp ciepła",
           "boiler_single": "Pojedynczy kocioł",
-          "hybrid": "Układ hybrydowy"
+          "hybrid": "Instalacja hybrydowa"
         }
       },
       "energy_management_status": {
@@ -4183,7 +4183,7 @@
         "name": "Wynik dezynfekcji termicznej"
       },
       "rrc_dhw_program_level": {
-        "name": "Aktualny poziom programu ciepłej wody",
+        "name": "Bieżący poziom programu ciepłej wody użytkowej",
         "state": {
           "off": "Wyłączony",
           "low": "Eco",
@@ -4531,7 +4531,7 @@
         "state": {
           "inactive": "Nieaktywny",
           "active_heating": "Aktywny (ogrzewanie)",
-          "active_hot_water": "Aktywny (ciepła woda)",
+          "active_hot_water": "Aktywny (ciepła woda użytkowa)",
           "active_energy_manager": "Steruje stacją ładowania"
         }
       },
@@ -4541,7 +4541,7 @@
           "off": "Wyłączony",
           "auto": "Auto",
           "cool": "Chłodzenie",
-          "heat": "Ogrzewanie",
+          "heat": "Grzanie",
           "dry": "Osuszanie",
           "fan_only": "Tylko wentylator"
         }
@@ -4557,7 +4557,7 @@
           "heat_pump_preferred": "Pompa ciepła preferowana",
           "environment": "Najbardziej przyjazny dla klimatu",
           "boiler_only": "Tylko kocioł",
-          "bivalent_alternative": "Bivalentny alternatywny"
+          "bivalent_alternative": "Biwalentny alternatywny"
         }
       },
       "gateway_clock_deviation": {
@@ -4613,16 +4613,16 @@
         "name": "Waluta"
       },
       "name_part_energy_history_environmental_energy_heating": {
-        "name": "Energia środowiska – grzanie (obliczone, kWh, niepotwierdzone)"
+        "name": "Energia otoczenia – grzanie (obliczone, kWh, niepotwierdzone)"
       },
       "name_part_energy_history_environmental_energy_hot_water": {
-        "name": "Energia środowiska – ciepła woda użytkowa (obliczone, kWh, niepotwierdzone)"
+        "name": "Energia otoczenia – ciepła woda użytkowa (obliczone, kWh, niepotwierdzone)"
       },
       "name_part_energy_history_environmental_energy_cooling": {
-        "name": "Energia środowiska – chłodzenie (obliczone, kWh, niepotwierdzone)"
+        "name": "Energia otoczenia – chłodzenie (obliczone, kWh, niepotwierdzone)"
       },
       "name_part_energy_history_environmental_energy_total": {
-        "name": "Energia środowiska – łącznie (obliczone, kWh, niepotwierdzone)"
+        "name": "Energia otoczenia – łącznie (obliczone, kWh, niepotwierdzone)"
       },
       "name_part_energy_history_heat_pump_electricity_heating_cost": {
         "name": "Koszt energii elektrycznej pompy ciepła – grzanie (obliczony)"

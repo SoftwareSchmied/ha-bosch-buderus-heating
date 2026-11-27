@@ -592,7 +592,7 @@
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
           "local_setup": "Määritä paikallinen yhteys",
-          "icom_setup": "Määritä paikallinen käyttö (iCom-yhdyskäytävä)",
+          "icom_setup": "Määritä paikallinen yhteys (iCom-yhdyskäytävä)",
           "back": "← Takaisin"
         }
       },
@@ -713,7 +713,7 @@
         "description": "Tunnistetiedot poistetaan Home Assistantista. Tunnus jää yhdyskäytävään, ellet peru sitä alla olevalla kytkimellä. Järjestelmät ja entiteetit säilyvät, vaikka tämä olisi viimeinen yhteys; ilman käytettävissä olevaa yhteyttä ne eivät näytä ajantasaisia arvoja. Jätä ylin kytkin pois päältä palataksesi ilman muutoksia.",
         "data": {
           "confirm": "Poista tämä yhteys",
-          "revoke": "Peruuta ensin tämän käyttöoikeuden tunnus yhdyskäytävässä"
+          "revoke": "Peru ensin tämän yhteyden tunnus yhdyskäytävästä"
         }
       },
       "connection_polling": {
@@ -1063,7 +1063,7 @@
         "description": "Komponenttilaitteita poistettu: {count}. Jos tämä kytketään uudelleen päälle 30 päivän kuluessa, ne palaavat nimineen ja alueineen."
       },
       "switch_program_week_rrc_dhw": {
-        "title": "Muuta käyttöveden aikaohjelmaa",
+        "title": "Muuta lämpimän käyttöveden aikaohjelmaa",
         "description": "**{program}**\n\n{week}\n\nEnintään {per_day} kytkentäpistettä päivässä ja {total} viikossa, ajat {raster} minuutin portain. Kukin kytkentäpiste on voimassa seuraavaan asti; ajat toistuvat viikoittain lämmitysjärjestelmän paikallisessa ajassa. Merkinnällä * merkityillä päivillä on muutoksia, joita ei ole vielä tallennettu. Mitään ei lähetetä ennen viimeistä vaihetta.\n\nTasot ovat huonesäätimen ohjelman tasoja. Aikaohjelma on voimassa, kun käyttövesi noudattaa omaa ohjelmaansa. Enintään kuusi kytkentäpistettä päivässä on kiinteä raja, ei säätimen ilmoittama.",
         "data": {
           "action": "Seuraava vaihe",
@@ -1151,7 +1151,7 @@
         }
       },
       "icom_access": {
-        "title": "Paikallinen käyttö iCom-yhdyskäytävään",
+        "title": "Paikallinen yhteys iCom-yhdyskäytävään",
         "description": "Lukee iCom-yhdyskäytävän (esimerkiksi KM200, IP inside, MB LAN 2 tai IP-moduuli) arvot kotiverkosta. Muutokset kulkevat samaa reittiä kuin arvot (beta): kun paikalliset arvot ovat käytössä, ensin paikallisen yhteyden kautta, muuten ensin pilven kautta; toinen reitti ottaa muutoksen hoitaakseen, kun ensimmäinen ei voi ottaa sitä vastaan. Anna yhdyskäytävän osoite, tarrassa oleva yhdyskäytävän salasana ja yksityinen salasana (yhdyskäytävän henkilökohtainen salasana, joka asetetaan pariliitoksessa nykyisessä sovelluksessa tai vanhassa laitesovelluksessa). Salasanat pysyvät tässä merkinnässä, eikä niitä lähetetä minnekään. Odotetaan toimivan, mutta sitä ei ole vielä testattu oikealla yhdyskäytävällä.",
         "data": {
           "host": "IP-osoite tai isäntänimi",
@@ -1179,7 +1179,7 @@
         "title": "Erikoispäivä",
         "description": "Valitse, miten päivä kulkee, enintään 32 tavun nimi (vähemmän merkkejä, jos käytät ä:tä, ö:tä tai emojeja) sekä ensimmäinen ja viimeinen päivä. Erikoispäivät eivät saa olla päällekkäin, eivät edes ensimmäisenä tai viimeisenä päivänään, eikä viimeinen päivä saa olla menneisyydessä.",
         "data": {
-          "type": "Kulkee kuten",
+          "type": "Toimii kuten",
           "name": "Nimi",
           "start": "Ensimmäinen päivä",
           "end": "Viimeinen päivä"
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Kuten lauantai",
         "fix_temperature": "Vakiolämpötila",
-        "off": "POIS",
+        "off": "Pois",
         "eco": "Alennus",
         "auto_sat": "Kuten lauantai",
         "fix_temp": "Vakiolämpötila"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Kuten lauantai",
-        "off": "POIS",
+        "off": "Pois",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Mukavuus",
-        "off_td": "POIS lämpödesinfioinnilla",
+        "off_td": "Pois lämpödesinfioinnilla",
         "auto_sat": "Kuten lauantai",
-        "td_off": "POIS lämpödesinfioinnilla"
+        "td_off": "Pois lämpödesinfioinnilla"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Kuten lauantai",
-        "off": "POIS",
+        "off": "Pois",
         "min": "Puhallintaso 1",
         "red": "Puhallintaso 2",
         "nom": "Puhallintaso 3",
@@ -2596,10 +2596,10 @@
         "name": "Tunnelmavalon kirkkaus"
       },
       "bacon_purifier_timer_on": {
-        "name": "Päällekytkennän ajastin"
+        "name": "Päällekytkentäajastin"
       },
       "bacon_purifier_timer_off": {
-        "name": "Poiskytkennän ajastin"
+        "name": "Poiskytkentäajastin"
       },
       "bacon_rac_timer_on": {
         "name": "Päällekytkentäajastin"
@@ -2647,10 +2647,10 @@
         "name": "Yöalennus ulkolämpötilaan asti"
       },
       "rrc_boost_temperature": {
-        "name": "Boostin lämpötila"
+        "name": "Boost-lämpötila"
       },
       "rrc_boost_duration": {
-        "name": "Boostin kesto"
+        "name": "Boost-kesto"
       },
       "rrc_away_temperature": {
         "name": "Poissaolon lämpötila"
@@ -2671,13 +2671,13 @@
         "name": "Tehoraja"
       },
       "wallbox_current_limit_l1": {
-        "name": "Virtaraja vaihe L1"
+        "name": "Vaiheen L1 virtaraja"
       },
       "wallbox_current_limit_l2": {
-        "name": "Virtaraja vaihe L2"
+        "name": "Vaiheen L2 virtaraja"
       },
       "wallbox_current_limit_l3": {
-        "name": "Virtaraja vaihe L3"
+        "name": "Vaiheen L3 virtaraja"
       },
       "wallbox_electricity_price": {
         "name": "Sähkön hinta"
@@ -2710,13 +2710,13 @@
         "name": "Polttoaineen hinta"
       },
       "rrc_energy_annual_goal_electricity": {
-        "name": "Vuositavoite sähkö"
+        "name": "Sähkön vuositavoite"
       },
       "rrc_energy_annual_goal_gas": {
-        "name": "Vuositavoite kaasu"
+        "name": "Kaasun vuositavoite"
       },
       "rrc_energy_annual_goal_oil": {
-        "name": "Vuositavoite öljy"
+        "name": "Öljyn vuositavoite"
       },
       "rrc_energy_night_tariff_price": {
         "name": "Yötariffin hinta"
@@ -2872,7 +2872,7 @@
         "state": {
           "warm_white": "Lämmin valkoinen",
           "neutral_white": "Neutraali valkoinen",
-          "cool_white": "Kylmä valkoinen",
+          "cool_white": "Viileä valkoinen",
           "blue": "Sininen",
           "purple": "Violetti",
           "orange": "Oranssi",
@@ -2999,7 +2999,7 @@
           "heat_pump_preferred": "Lämpöpumppu ensisijainen",
           "environment": "Ilmastoystävällisin",
           "boiler_only": "Vain kattila",
-          "bivalent_alternative": "Bivalentti vaihtoehtoinen"
+          "bivalent_alternative": "Bivalentti vuorotteleva"
         }
       },
       "low_noise_mode": {
@@ -3143,7 +3143,7 @@
         "name": "Säästö +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Ilmavirta väistää"
+        "name": "Ilmavirta pois ihmisistä"
       },
       "bacon_rac_display": {
         "name": "Näyttö"
@@ -3194,7 +3194,7 @@
         "name": "Boost"
       },
       "wallbox_solar_supplement": {
-        "name": "Verkosta lisäys aurinkolatauksessa"
+        "name": "Verkkosähkön lisäys aurinkolataukseen"
       },
       "wallbox_home_battery_priority": {
         "name": "Suosi kotiakkua"
@@ -3212,7 +3212,7 @@
         "name": "Täysi teho"
       },
       "aircon_sleep": {
-        "name": "Yötila"
+        "name": "Unitila"
       },
       "aircon_setback_8": {
         "name": "Jäätymisenestolämmitys (8 °C)"
@@ -3257,7 +3257,7 @@
         "name": "Vedenlämmittimen virta"
       },
       "wddw2_recirculation": {
-        "name": "Kierrätys"
+        "name": "Käyttövesikierto"
       },
       "wddw2_safety_temperature": {
         "name": "Turvalämpötila"
@@ -3329,7 +3329,7 @@
           "heating": "Lämmitys",
           "cooling": "Jäähdytys",
           "defrosting": "Sulatus",
-          "idle": "Joutokäynti",
+          "idle": "Lepotila",
           "off": "Pois"
         }
       },
@@ -3370,10 +3370,10 @@
         "name": "Kattilan hyötysuhde (laskettu)"
       },
       "calculated_primary_spread": {
-        "name": "Ensiöpiirin lämpötilaero (laskettu)"
+        "name": "Primääripiirin lämpötilaero (laskettu)"
       },
       "calculated_brine_spread": {
-        "name": "Liuoksen lämpötilaero (laskettu)"
+        "name": "Keruuliuoksen lämpötilaero (laskettu)"
       },
       "heating_switch_program": {
         "name": "Lämmityksen aikaohjelma",
@@ -3910,13 +3910,13 @@
         }
       },
       "bacon_softener_regeneration_progress": {
-        "name": "Regeneroinnin edistyminen"
+        "name": "Regeneroinnin eteneminen"
       },
       "bacon_softener_regeneration_end": {
         "name": "Regeneroinnin loppu"
       },
       "bacon_softener_salt_alarm_level": {
-        "name": "Suolahälytyksen raja"
+        "name": "Suolahälytysraja"
       },
       "bacon_softener_regeneration_time_of_day": {
         "name": "Regeneroinnin kellonaika"
@@ -3994,7 +3994,7 @@
         "state": {
           "standalone": "Itsenäinen",
           "leader": "Johtava",
-          "follower": "Seuraava"
+          "follower": "Seuraaja"
         }
       },
       "wallbox_hardware_current_limit": {
@@ -4380,10 +4380,10 @@
         "name": "Sähkö lämpimään käyttöveteen (kWh, ei vahvistettu)"
       },
       "name_part_bacon_history_dhw_energy": {
-        "name": "Energiankulutus lämmin käyttövesi (kWh, ei vahvistettu)"
+        "name": "Energiankulutus lämpimään käyttöveteen (kWh, ei vahvistettu)"
       },
       "name_part_low_salt": {
-        "name": "Vähän suolaa"
+        "name": "Suola vähissä"
       },
       "name_part_hot_water_device_type": {
         "name": "Lämpimän käyttöveden laitteen tyyppi"
@@ -4482,7 +4482,7 @@
         "name": "Lämpimän käyttöveden aikaohjelma"
       },
       "wallbox_last_session_cost": {
-        "name": "Viimeisimmän latauksen hinta"
+        "name": "Viimeisen latauksen hinta"
       },
       "wallbox_wifi_state": {
         "name": "Wi-Fi-tila"
@@ -4531,7 +4531,7 @@
         "state": {
           "inactive": "Ei käytössä",
           "active_heating": "Käytössä (lämmitys)",
-          "active_hot_water": "Käytössä (lämmin vesi)",
+          "active_hot_water": "Käytössä (lämmin käyttövesi)",
           "active_energy_manager": "Ohjaa latausasemaa"
         }
       },
@@ -4557,7 +4557,7 @@
           "heat_pump_preferred": "Lämpöpumppu ensisijainen",
           "environment": "Ilmastoystävällisin",
           "boiler_only": "Vain kattila",
-          "bivalent_alternative": "Bivalentti vaihtoehtoinen"
+          "bivalent_alternative": "Bivalentti vuorotteleva"
         }
       },
       "gateway_clock_deviation": {
@@ -4678,7 +4678,7 @@
               "rate_limited": "Tauolla pyyntörajoituksen jälkeen",
               "protection_pause": "Suojatauko toistuvien virheiden jälkeen",
               "cloud_unreachable": "Pilveä ei tavoiteta",
-              "not_current": "Arvot eivät vielä ajantasaisia"
+              "not_current": "Arvot eivät ole vielä ajantasaisia"
             }
           },
           "until": {
@@ -4813,13 +4813,13 @@
         "name": "Sähkövastus"
       },
       "primary_flow_below_range": {
-        "name": "Ensiövirtaama mittausalueen alapuolella"
+        "name": "Primääripiirin virtaama mittausalueen alapuolella"
       },
       "circuit_1_flow_below_range": {
         "name": "Lämmityspiirin 1 virtaama mittausalueen alapuolella (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Vaihtuva tariffi käytössä"
+        "name": "Muuttuva tariffi käytössä"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid-optimoitu tunti"

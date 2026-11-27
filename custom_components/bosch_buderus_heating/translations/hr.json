@@ -331,7 +331,7 @@
           "holiday_start": "Početak",
           "holiday_end": "Kraj (od ovdje opet normalan rad)",
           "holiday_assigned_to": "Primijeni na",
-          "holiday_heating_mode": "Središnje grijanje",
+          "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
@@ -357,7 +357,7 @@
           "holiday_start": "Početak",
           "holiday_end": "Kraj (od ovdje opet normalan rad)",
           "holiday_assigned_to": "Primijeni na",
-          "holiday_heating_mode": "Središnje grijanje",
+          "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
@@ -375,7 +375,7 @@
           "holiday_start": "Početak",
           "holiday_end": "Kraj (prvi dan nakon odmora)",
           "holiday_assigned_to": "Primijeni na",
-          "holiday_heating_mode": "Središnje grijanje",
+          "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
@@ -391,7 +391,7 @@
           "holiday_start": "Početak",
           "holiday_end": "Kraj (prvi dan nakon odmora)",
           "holiday_assigned_to": "Primijeni na",
-          "holiday_heating_mode": "Središnje grijanje",
+          "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
           "holiday_ventilation_mode": "Ventilacija",
           "holiday_thermal_disinfection": "Termička dezinfekcija",
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Kao subota",
         "fix_temperature": "Stalna temperatura",
-        "off": "ISKLJUČENO",
+        "off": "Isključeno",
         "eco": "Sniženo",
         "auto_sat": "Kao subota",
         "fix_temp": "Stalna temperatura"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Kao subota",
-        "off": "ISKLJUČENO",
+        "off": "Isključeno",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Komfor",
-        "off_td": "ISKLJUČENO s termičkom dezinfekcijom",
+        "off_td": "Isključeno s termičkom dezinfekcijom",
         "auto_sat": "Kao subota",
-        "td_off": "ISKLJUČENO s termičkom dezinfekcijom"
+        "td_off": "Isključeno s termičkom dezinfekcijom"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Kao subota",
-        "off": "ISKLJUČENO",
+        "off": "Isključeno",
         "min": "Stupanj ventilatora 1",
         "red": "Stupanj ventilatora 2",
         "nom": "Stupanj ventilatora 3",
@@ -2554,7 +2554,7 @@
         "name": "Maksimalna temperatura polaznog voda"
       },
       "summer_winter_threshold": {
-        "name": "Zaustavi grijanje pri vanjskoj temperaturi"
+        "name": "Zaustavljanje grijanja pri vanjskoj temperaturi"
       },
       "cooling_room_setpoint": {
         "name": "Hlađenje: zadana vrijednost sobne temperature"
@@ -2569,13 +2569,13 @@
         "name": "Početak hlađenja pri vanjskoj temperaturi"
       },
       "season_heating_threshold": {
-        "name": "Zaustavi grijanje pri vanjskoj temperaturi"
+        "name": "Zaustavljanje grijanja pri vanjskoj temperaturi"
       },
       "heating_circuit_boost_temperature": {
-        "name": "Temperatura Boost"
+        "name": "Temperatura funkcije Boost"
       },
       "heating_circuit_boost_duration": {
-        "name": "Trajanje Boost"
+        "name": "Trajanje funkcije Boost"
       },
       "away_temperature": {
         "name": "Temperatura odsutnosti"
@@ -2596,16 +2596,16 @@
         "name": "Svjetlina ambijentalnog svjetla"
       },
       "bacon_purifier_timer_on": {
-        "name": "Timer uključivanja"
+        "name": "Tajmer uključivanja"
       },
       "bacon_purifier_timer_off": {
-        "name": "Timer isključivanja"
+        "name": "Tajmer isključivanja"
       },
       "bacon_rac_timer_on": {
-        "name": "Timer uključivanja"
+        "name": "Tajmer uključivanja"
       },
       "bacon_rac_timer_off": {
-        "name": "Timer isključivanja"
+        "name": "Tajmer isključivanja"
       },
       "rrc_window_duration": {
         "name": "Trajanje otvorenog prozora"
@@ -2641,7 +2641,7 @@
         "name": "Utjecaj prostorije"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Zaustavi grijanje pri vanjskoj temperaturi"
+        "name": "Zaustavljanje grijanja pri vanjskoj temperaturi"
       },
       "rrc_night_threshold": {
         "name": "Noćno sniženje do vanjske temperature"
@@ -2686,10 +2686,10 @@
         "name": "Otkupna cijena"
       },
       "aircon_timer_on": {
-        "name": "Timer uključivanja"
+        "name": "Tajmer uključivanja"
       },
       "aircon_timer_off": {
-        "name": "Timer isključivanja"
+        "name": "Tajmer isključivanja"
       },
       "hybrid_electricity_price": {
         "name": "Cijena električne energije"
@@ -2710,13 +2710,13 @@
         "name": "Cijena goriva"
       },
       "rrc_energy_annual_goal_electricity": {
-        "name": "Godišnji cilj električna energija"
+        "name": "Godišnji cilj za električnu energiju"
       },
       "rrc_energy_annual_goal_gas": {
-        "name": "Godišnji cilj plin"
+        "name": "Godišnji cilj za plin"
       },
       "rrc_energy_annual_goal_oil": {
-        "name": "Godišnji cilj loživo ulje"
+        "name": "Godišnji cilj za loživo ulje"
       },
       "rrc_energy_night_tariff_price": {
         "name": "Cijena noćne tarife"
@@ -3143,13 +3143,13 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Strujanje zraka mimo mene"
+        "name": "Strujanje zraka mimo osoba"
       },
       "bacon_rac_display": {
         "name": "Zaslon"
       },
       "bacon_rac_child_lock": {
-        "name": "Zaključavanje za djecu"
+        "name": "Dječja zaštita"
       },
       "bacon_dry_child_lock": {
         "name": "Dječja zaštita"
@@ -3352,7 +3352,7 @@
         "name": "Neto toplina (izračunato)"
       },
       "calculated_last_regeneration": {
-        "name": "Zadnja regeneracija (izračunano)"
+        "name": "Zadnja regeneracija (izračunato)"
       },
       "calculated_run_time_per_start_heating": {
         "name": "Prosječno vrijeme rada po pokretanju, grijanje (izračunato)"
@@ -3361,7 +3361,7 @@
         "name": "Polaz iznad zadane vrijednosti (izračunato)"
       },
       "calculated_cop": {
-        "name": "Trenutačni COP (izračunato)"
+        "name": "Trenutni COP (izračunato)"
       },
       "calculated_performance_factor": {
         "name": "Faktor učinkovitosti (izračunato)"
@@ -3440,7 +3440,7 @@
         }
       },
       "heating_circuit_summer_winter_switch_mode": {
-        "name": "Prebacivanje grijanje/hlađenje",
+        "name": "Prebacivanje grijanja/hlađenja",
         "state": {
           "off": "Mirovanje",
           "automatic": "Automatsko prebacivanje",
@@ -3507,7 +3507,7 @@
           "high": "Komfor",
           "ownprogram": "Automatski",
           "eco": "Eco+",
-          "follow_heating_program": "Prati program grijanja"
+          "follow_heating_program": "Prema programu grijanja"
         }
       },
       "hot_water_overall_status": {
@@ -3539,7 +3539,7 @@
         }
       },
       "four_way_valve_position": {
-        "name": "4-smjerni ventil",
+        "name": "Četveroputni ventil",
         "state": {
           "off": "Grijanje",
           "on": "Hlađenje/odmrzavanje"
@@ -3783,7 +3783,7 @@
             "name": "Gorivo",
             "state": {
               "gas": "Plin",
-              "oil": "Lož-ulje",
+              "oil": "Loživo ulje",
               "unknown": "Nepoznato"
             }
           },
@@ -3963,8 +3963,8 @@
           "authenticated": "Autentificirano",
           "preparing": "Priprema",
           "charging": "Punjenje",
-          "suspended_ev": "Pauzirano od vozila",
-          "suspended_evse": "Pauzirano od punionice",
+          "suspended_ev": "Vozilo je pauziralo",
+          "suspended_evse": "Punionica je pauzirala",
           "faulted": "Smetnja",
           "locked": "Zaključano",
           "limited": "Ograničeno",
@@ -3994,7 +3994,7 @@
         "state": {
           "standalone": "Samostalno",
           "leader": "Vodeći",
-          "follower": "Slijedeći"
+          "follower": "Podređeni"
         }
       },
       "wallbox_hardware_current_limit": {
@@ -4053,7 +4053,7 @@
         }
       },
       "signal_eebus_status": {
-        "name": "Status EEBus",
+        "name": "Stanje EEBus-a",
         "state": {
           "ok": "OK",
           "not_commissioned": "Nije pušteno u rad",
@@ -4069,7 +4069,7 @@
         }
       },
       "signal_eebus_commissioning": {
-        "name": "Puštanje EEBus u rad",
+        "name": "Puštanje EEBus-a u rad",
         "state": {
           "commissioned": "Pušteno u rad",
           "not_commissioned": "Nije pušteno u rad"
@@ -4123,7 +4123,7 @@
         "name": "Minute do sljedeće zadane vrijednosti"
       },
       "rrc_zone_status": {
-        "name": "Status zone",
+        "name": "Stanje zone",
         "state": {
           "idle": "Mirovanje",
           "heat_request": "Zahtjev za grijanje",
@@ -4299,22 +4299,22 @@
         "name": "Odabrani vremenski program grijanja"
       },
       "name_part_rrc_set_room_temperature": {
-        "name": "Postavi sobnu temperaturu"
+        "name": "Postavljena sobna temperatura"
       },
       "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Postavi aktivnu zadanu vrijednost grijanja"
+        "name": "Postavljena aktivna zadana vrijednost grijanja"
       },
       "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Postavi ručnu zadanu vrijednost grijanja"
+        "name": "Postavljena ručna zadana vrijednost grijanja"
       },
       "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Postavi privremenu zadanu vrijednost grijanja"
+        "name": "Postavljena privremena zadana vrijednost grijanja"
       },
       "name_part_rrc_set_heating_mode": {
-        "name": "Postavi način grijanja"
+        "name": "Postavljeni način grijanja"
       },
       "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Postavi odabrani vremenski program grijanja"
+        "name": "Postavljeni odabrani vremenski program grijanja"
       },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Struja dizalice topline za grijanje (kWh, nepotvrđeno)"
@@ -4505,7 +4505,7 @@
         "name": "Simbol valute"
       },
       "wallbox_limiter": {
-        "name": "Ograničeno od",
+        "name": "Uzrok ograničenja",
         "state": {
           "none": "Ništa",
           "no_car": "Nema vozila",
@@ -4964,7 +4964,7 @@
           "high": "Komfor",
           "ownprogram": "Automatski",
           "eco": "Eco+",
-          "follow_heating_program": "Prati vremenski program grijanja",
+          "follow_heating_program": "Prema vremenskom programu grijanja",
           "wddw2_eco": "Eco",
           "wddw2_manual": "Ručno",
           "wddw2_smart": "Pametno",
@@ -4981,7 +4981,7 @@
               "high": "Komfor",
               "ownprogram": "Automatski",
               "eco": "Eco+",
-              "follow_heating_program": "Prati vremenski program grijanja",
+              "follow_heating_program": "Prema vremenskom programu grijanja",
               "wddw2_eco": "Eco",
               "wddw2_manual": "Ručno",
               "wddw2_smart": "Pametno",
