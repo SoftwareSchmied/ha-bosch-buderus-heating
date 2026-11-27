@@ -21,9 +21,8 @@ to Home Assistant before its control; it is renamed when the control comes.
 
 from __future__ import annotations
 
-import weakref
 from types import MappingProxyType
-from typing import Any, Final
+from typing import Final
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -128,10 +127,9 @@ class _Twins:
     def __init__(self) -> None:
         self.controls: set[str] = set()
         # Control unique ID -> (platform, reading) of each reading of its value
-        # (a setting may have two, such as the silent mode of a K40). Weak:
-        # a reading refers to its coordinator, the key of this table, which
-        # must go when its entry is unloaded.
-        self.readings: dict[str, list[tuple[str, weakref.ref[StateTwinName]]]] = {}
+        # (a setting may have two, such as the silent mode of a K40). Also a
+        # disabled reading, which Home Assistant does not keep, is kept here.
+        self.readings: dict[str, list[tuple[str, StateTwinName]]] = {}
 
     def note(self, domain: str, entity: Entity) -> None:
         unique_id = entity.unique_id
@@ -143,23 +141,20 @@ class _Twins:
             control = control_unique_id(unique_id)
             readings = self.readings.setdefault(control, [])
             # A new entity object of the same reading replaces the earlier one.
-            readings[:] = [
-                item
-                for item in readings
-                if (known := item[1]()) is not None and known.unique_id != unique_id
-            ]
-            readings.append((domain, weakref.ref(entity)))
+            readings[:] = [item for item in readings if item[1].unique_id != unique_id]
+            readings.append((domain, entity))
             if control in self.controls:
                 entity.mark_state_twin(domain)
         elif unique_id.endswith(CONTROL_SUFFIX):
             self.controls.add(unique_id)
-            for found_domain, found in self.readings.get(unique_id, ()):
-                if (reading := found()) is not None:
-                    reading.mark_state_twin(found_domain)
+            for found_domain, reading in self.readings.get(unique_id, ()):
+                reading.mark_state_twin(found_domain)
 
 
-# One table per coordinator (source); it goes with it.
-_TWINS: weakref.WeakKeyDictionary[Any, _Twins] = weakref.WeakKeyDictionary()
+# The table of a coordinator (source) is an attribute of it: it goes with
+# the coordinator. A table kept elsewhere would keep it alive through its
+# readings, which refer to it.
+_ATTRIBUTE: Final = "_state_twins"
 
 
 @callback
@@ -169,10 +164,11 @@ def note_entity(domain: str, entity: Entity) -> None:
     coordinator = getattr(entity, "coordinator", None)
     if coordinator is None:
         return
-    try:
-        twins = _TWINS.get(coordinator)
-        if twins is None:
-            twins = _TWINS[coordinator] = _Twins()
-    except TypeError:  # pragma: no cover - a source without weak references
-        return
+    twins = getattr(coordinator, _ATTRIBUTE, None)
+    if not isinstance(twins, _Twins):
+        twins = _Twins()
+        try:
+            setattr(coordinator, _ATTRIBUTE, twins)
+        except AttributeError:  # pragma: no cover - a source without attributes
+            return
     twins.note(str(domain), entity)
