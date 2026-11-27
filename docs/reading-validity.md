@@ -236,7 +236,9 @@ Writing keeps its own strict checks (type, valid limits, step and options).
   no pressure and gives no pressure status. On other readings `na` stays an
   ordinary named state.
 - Unit spellings: `Celsius` is °C and `Fahrenheit` is °F, as are `C`,
-  `degC`, `°C`, `ºC` and `F`, `degF`, `°F`, `ºF`. A power in `w` or
+  `degC`, `°C`, `ºC` and `F`, `degF`, `°F`, `ºF`, also in another letter case
+  (`celsius`, `DEGC`); kelvin only as `K`. This holds for readings, settings
+  and recordings alike. A power in `w` or
   `Watt` is in watts. A sensor with one of these spellings gets its unit,
   device class and state class.
 - A temperature without a unit:

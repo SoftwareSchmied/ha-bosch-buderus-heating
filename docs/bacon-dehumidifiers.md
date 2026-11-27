@@ -57,7 +57,8 @@ There is no generic write service that bypasses these restrictions.
 | Idle state | Sensor `idleState` | Explicit boolean, no humidity comparison |
 | Reported device error | Information `error` | Object means reported error; explicit null means none |
 
-Temperature accepts `C`, `degC`, `Celsius`, `°C`, `degF` and `Fahrenheit`.
+Temperature accepts `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`, `ºF` and
+`Fahrenheit`, also in another letter case (`celsius`); a bare `F` stays unknown.
 Home Assistant handles the selected display unit. The local plausible room
 temperature envelope is -50..70 °C. Missing values, unknown units, invalid
 types and values outside declared bounds remain unavailable. Unlike the Air

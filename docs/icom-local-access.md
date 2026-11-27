@@ -209,7 +209,8 @@ readings, its changes go only through the local access; there is no cloud to
 take over. **Operate appliance** in the options of the integration offers the
 same controls; while the local access cannot take a change (starting, paused,
 new passwords needed) it says so. Holiday periods, time programs and the
-gateway's own settings are not written. Such a system has no choice of **Use
+gateway's own settings are not written; the dialogs for holiday periods and
+schedules say that they need the cloud access. Such a system has no choice of **Use
 local values for existing entities**: its readings and changes always take
 the local access. Expected to work, not yet tested on a real gateway.
 
@@ -286,8 +287,11 @@ reasons of the last ten changes; never a value, path, address or ID.
 Beta: expected to work, not yet tested on a real gateway. If you leave the
 address empty in the setup, the integration looks for the gateway in the home
 network: every device that announces a web interface (mDNS) gets one request
-without any data, and only a device whose answer decrypts with both passwords
-counts. One match is used; several are listed so you can enter the right one.
+without any data for the gateway's own ID. A device that answers that this
+path is missing or refused gets up to three more, for paths every iCom gateway
+answers, so a gateway without its own ID path is found as well. Only a device
+whose answer decrypts with both passwords counts; where it reports its own ID,
+that ID must be the gateway's. One match is used; several are listed so you can enter the right one.
 While a running access is paused because its gateway does not answer, the same
 search runs (at most eight checks in ten minutes, each address at most once in
 five minutes). A search checks devices for at most a minute; if Home
