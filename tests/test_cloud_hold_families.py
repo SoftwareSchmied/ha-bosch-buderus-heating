@@ -415,7 +415,7 @@ async def test_air_conditioner_entities_hold_three_failed_cycles(
     climate = _climate(hass, coordinator)
     switch = dict(_switches(coordinator))["airConditioning:sleepMode"]()
     switch.hass = hass
-    values = (climate.hvac_mode, climate.current_temperature, switch.is_on)
+    values = (climate.hvac_mode, climate.native_current_temperature, switch.is_on)
     assert None not in values and climate.available and switch.available
     heard: list[bool] = []
     coordinator.async_add_listener(lambda: heard.append(climate.available))
@@ -426,7 +426,11 @@ async def test_air_conditioner_entities_hold_three_failed_cycles(
         assert not coordinator.last_update_success
         assert coordinator.cloud_holding(), failed
         assert climate.available and switch.available
-        assert (climate.hvac_mode, climate.current_temperature, switch.is_on) == values
+        assert (
+            climate.hvac_mode,
+            climate.native_current_temperature,
+            switch.is_on,
+        ) == values
     assert coordinator.cloud_hold.failures == GRACE_CYCLES
 
     # The fourth failed cycle ends the hold, and the entities hear it.
@@ -438,7 +442,11 @@ async def test_air_conditioner_entities_hold_three_failed_cycles(
     unit.bulk_error = None
     await coordinator.async_refresh()
     assert coordinator.last_update_success and climate.available and switch.available
-    assert (climate.hvac_mode, climate.current_temperature, switch.is_on) == values
+    assert (
+        climate.hvac_mode,
+        climate.native_current_temperature,
+        switch.is_on,
+    ) == values
     hold = coordinator.diagnostics()["cloud_hold"]
     assert hold == {
         "grace_cycles": 3,
@@ -484,7 +492,7 @@ async def test_air_conditioner_holds_a_wave_of_406_answers(
     a short refusal of the whole gateway, held like a server error."""
     coordinator, unit, _ = await make_coordinator(hass)
     climate = _climate(hass, coordinator)
-    values = (climate.hvac_mode, climate.current_temperature)
+    values = (climate.hvac_mode, climate.native_current_temperature)
     paths = (*POLL_PATHS, *coordinator._program_paths())
     unit.status.update(dict.fromkeys(paths, 406))
     unit.status[paths[0]] = other
@@ -494,7 +502,7 @@ async def test_air_conditioner_holds_a_wave_of_406_answers(
         assert not coordinator.last_update_success
         assert coordinator.cloud_holding(), failed
         assert climate.available
-        assert (climate.hvac_mode, climate.current_temperature) == values
+        assert (climate.hvac_mode, climate.native_current_temperature) == values
     # It ends like any hold, and the next answer brings the unit back.
     await coordinator.async_refresh()
     assert not coordinator.cloud_holding() and not climate.available
@@ -958,7 +966,7 @@ async def test_air_conditioner_holds_a_wave_next_to_a_path_it_never_offers(
     coordinator, unit, _ = await make_coordinator(hass, unit)
     assert coordinator.last_update_success
     climate = _climate(hass, coordinator)
-    values = (climate.hvac_mode, climate.current_temperature)
+    values = (climate.hvac_mode, climate.native_current_temperature)
     paths = (*POLL_PATHS, *coordinator._program_paths())
     unit.status.update(dict.fromkeys(paths, 406))
     unit.status[NOTIFICATIONS] = settled
@@ -967,7 +975,7 @@ async def test_air_conditioner_holds_a_wave_next_to_a_path_it_never_offers(
         assert coordinator.error == "no_reading"
         assert coordinator.cloud_holding(), failed
         assert climate.available
-        assert (climate.hvac_mode, climate.current_temperature) == values
+        assert (climate.hvac_mode, climate.native_current_temperature) == values
     unit.status.clear()
     unit.status[NOTIFICATIONS] = settled
     await coordinator.async_refresh()
