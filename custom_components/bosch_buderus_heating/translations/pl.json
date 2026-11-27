@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "To powiadomienie nie jest już aktualne, na przykład po ponownym uruchomieniu. Nic nie zostało zmienione.",
-          "p16_icom_address_not_proved": "Nie udało się ponownie potwierdzić bramy pod nowym adresem. Nic nie zostało zmienione."
+          "p16_icom_address_not_proved": "Nie udało się ponownie potwierdzić bramy pod nowym adresem. Nic nie zostało zmienione.",
+          "configuration_changed": "Dostęp lub instalacja uległy zmianie. Otwórz naprawę ponownie."
         }
       }
     },

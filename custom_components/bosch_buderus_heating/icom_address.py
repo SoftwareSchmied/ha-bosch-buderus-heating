@@ -313,6 +313,7 @@ def offered(hass: HomeAssistant, identifier: str) -> tuple[str, str, str, int] |
 
 async def apply(hass: HomeAssistant, identifier: str) -> str:
     """Prove the gateway at the offered address once more, then save it."""
+    from .configuration import ConfigurationError
     from .configuration_management import ConfigurationManagement
     from .icom_access import IcomAccessError, load_icom_access
 
@@ -344,6 +345,11 @@ async def apply(hass: HomeAssistant, identifier: str) -> str:
         and not gateway_ids_match(reported, expected)
     ):
         return "p16_icom_address_not_proved"
-    management.set_icom_host(edit, host, port)
+    try:
+        management.set_icom_host(edit, host, port)
+    except ConfigurationError:
+        # The access or the system changed while the gateway was proved
+        # again (another dialog, the access switched off): nothing is saved.
+        return "configuration_changed"
     withdraw(hass, entry_id, connection_id)
     return "applied"

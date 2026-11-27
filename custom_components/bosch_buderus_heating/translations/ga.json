@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Níl an fógra seo reatha a thuilleadh, mar shampla tar éis atosú. Níor athraíodh aon rud.",
-          "p16_icom_address_not_proved": "Níorbh fhéidir an geata ag an seoladh nua a dheimhniú arís. Níor athraíodh aon rud."
+          "p16_icom_address_not_proved": "Níorbh fhéidir an geata ag an seoladh nua a dheimhniú arís. Níor athraíodh aon rud.",
+          "configuration_changed": "Tá an rochtain nó an córas athraithe. Oscail an deisiúchán arís."
         }
       }
     },

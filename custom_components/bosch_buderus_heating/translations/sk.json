@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Toto upozornenie už nie je aktuálne, napríklad po reštarte. Nič sa nezmenilo.",
-          "p16_icom_address_not_proved": "Bránu na novej adrese sa nepodarilo znova overiť. Nič sa nezmenilo."
+          "p16_icom_address_not_proved": "Bránu na novej adrese sa nepodarilo znova overiť. Nič sa nezmenilo.",
+          "configuration_changed": "Prístup alebo systém sa zmenil. Znova otvorte opravu."
         }
       }
     },

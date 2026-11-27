@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Cet avis n'est plus d'actualité, par exemple après un redémarrage. Rien n'a été modifié.",
-          "p16_icom_address_not_proved": "La passerelle à la nouvelle adresse n'a pas pu être confirmée une nouvelle fois. Rien n'a été modifié."
+          "p16_icom_address_not_proved": "La passerelle à la nouvelle adresse n'a pas pu être confirmée une nouvelle fois. Rien n'a été modifié.",
+          "configuration_changed": "L'accès ou l'installation a changé. Ouvrez à nouveau la réparation."
         }
       }
     },
