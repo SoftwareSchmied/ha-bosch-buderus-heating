@@ -7,7 +7,7 @@ import logging
 import re
 import time
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Container, Iterable, Mapping
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime, timedelta
 from enum import StrEnum
@@ -804,6 +804,8 @@ class FaultTracker:
         self._initialized = False
         self._supported_paths: set[str] = set()
         self._required_source_keys: set[str] = set()
+        # Z2-H9: sources that have not answered yet and are read again.
+        self._unanswered_source_keys: set[str] = set()
         self._unverified_restored: set[str] = set()
         # FAULT-2: source key -> (first of an unbroken run of 404 answers,
         # their number), and unverified fingerprint -> (first complete read
@@ -1193,8 +1195,14 @@ class FaultTracker:
         results: Iterable[BatchItemResult],
         *,
         observed_at: datetime | None = None,
+        read_again: Container[str] | None = None,
     ) -> None:
-        """Record bounded capability outcomes without response bodies."""
+        """Record bounded capability outcomes without response bodies.
+
+        ``read_again`` names the paths the cloud reads again (``None``: all
+        of them, as in a cycle); only those keep a source without an answer
+        waiting for one.
+        """
         now = observed_at or datetime.now(UTC)
         results = tuple(results)
         changed = self._learn_profile(
@@ -1224,6 +1232,12 @@ class FaultTracker:
             if not active_source:
                 continue
             key = _source_key(result.path)
+            if _no_answer(result) and (read_again is None or result.path in read_again):
+                # Z2-H9: no answer yet, and the cloud asks again: its list may
+                # still report faults.
+                self._unanswered_source_keys.add(key)
+            else:
+                self._unanswered_source_keys.discard(key)
             if result.resource is not None or result.status != 404:
                 # FAULT-2: an answer, or any other error (5xx, timeout, 403),
                 # ends a run of 404 answers; only an unbroken run counts.
@@ -1317,6 +1331,7 @@ class FaultTracker:
         makes sure this never happens silently.
         """
         self._required_source_keys -= keys
+        self._unanswered_source_keys -= keys
         for key in keys:
             self._sources_not_found.pop(key, None)
         self._removed_sources += len(keys)
@@ -1348,6 +1363,20 @@ class FaultTracker:
             )
         self._schedule_save()
         self._notify_state_listeners()
+
+    def record_unread_sources(self, paths: Iterable[str], *, read_again: bool) -> None:
+        """Fault sources whose request failed as a whole (Z2-H9).
+
+        Those the cloud reads again may still report faults; those it gives
+        up on no longer count as waiting for an answer.
+        """
+        keys = {
+            _source_key(path) for path in paths if is_active_fault_resource_path(path)
+        }
+        if read_again:
+            self._unanswered_source_keys |= keys
+        else:
+            self._unanswered_source_keys -= keys
 
     def record_deferred_paths(self, paths: Iterable[str]) -> None:
         """Do not retain an all-clear when active sources could not be polled."""
@@ -1604,9 +1633,14 @@ class FaultTracker:
         Not without a cloud (P49b), and not while the cloud has no fault
         source: it never answered one (refused, not found or not offered), or
         its sources are gone (FAULT-2). Then the local list is the only source
-        of its faults and decides alone, as without a cloud.
+        of its faults and decides alone, as without a cloud. A list that got
+        no answer yet (a server error, a limit, no answer in time, signing in
+        due) and is read again still counts: it may report the faults, and
+        the local list alone must not end one that it lists (Z2-H9).
         """
-        return not self.local_authority and bool(self._required_source_keys)
+        return not self.local_authority and bool(
+            self._required_source_keys or self._unanswered_source_keys
+        )
 
     def _cloud_confirms_absence(self, fingerprint: str) -> bool:
         if not self._cloud_lists_faults:
