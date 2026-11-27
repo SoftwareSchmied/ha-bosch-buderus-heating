@@ -388,12 +388,14 @@ async def verify_icom_local_only(
     gateway_password: str,
     private_password: str,
     port: int = ICOM_DEFAULT_PORT,
+    target_id: str = "",
 ) -> IcomVerification:
     """P16.1: prove a gateway without a cloud, by its answers alone.
 
     The answers must decrypt with both passwords (a reset private password
     saves nothing). A usable own ID must be the entered one; without one the
     entered ID is kept (``entered``). Nothing but the gateway is asked.
+    target_id names the plant whose access gets new data; empty for a new one.
     """
     gateway_id = entered_gateway_id(gateway_id)
     try:
@@ -431,7 +433,7 @@ async def verify_icom_local_only(
     check["method"] = method
     _log_check(check)
     return IcomVerification(
-        "",
+        target_id,
         gateway_id,
         gateway_id,
         address,
@@ -524,6 +526,14 @@ def local_only_configuration(
     )
 
 
+# The kinds of plants an iCom access is saved for, with the namespace of the
+# gateway ID each is known by: a plant of the cloud, or one without a cloud.
+GATEWAY_NAMESPACES = {
+    "pointt_object": GatewayNamespace.POINTT,
+    "local_installation": GatewayNamespace.K40_LOCAL,
+}
+
+
 def _section(data: JsonObject, key: str) -> dict[str, JsonObject]:
     return cast(dict[str, JsonObject], data[key])
 
@@ -535,18 +545,17 @@ def prepare_icom_configuration(
 
     A plant of the cloud gets its first local access, or a plant with an
     iCom access gets new data for it (new passwords, a new address). Another
-    kind of local access of the plant is never replaced.
+    kind of local access of the plant is never replaced. A plant set up
+    without a cloud (P16.1) only gets new data for the iCom access it has;
+    its identity and its binding stay.
     """
     target = current.targets.get(verification.target_id)
-    if target is None or target.kind != "pointt_object":
+    namespace = GATEWAY_NAMESPACES.get(target.kind) if target is not None else None
+    if target is None or namespace is None:
         raise IcomSetupError("local_target_unavailable")
     identities = cast(list[JsonObject], target.to_data()["identities"])
-    cloud_ids = [
-        item["value"]
-        for item in identities
-        if item["namespace"] == GatewayNamespace.POINTT
-    ]
-    if cloud_ids != [verification.gateway_id]:
+    known_ids = [item["value"] for item in identities if item["namespace"] == namespace]
+    if known_ids != [verification.gateway_id]:
         raise IcomSetupError("identity_contract_scope_changed")
     existing = [
         (key, binding)
@@ -560,6 +569,8 @@ def prepare_icom_configuration(
         )
     ):
         raise IcomSetupError("local_already_connected")
+    if not existing and namespace is GatewayNamespace.K40_LOCAL:
+        raise IcomSetupError("local_target_unavailable")
     if existing:
         binding_id, binding = existing[0]
         connection_id = binding.connection_id
