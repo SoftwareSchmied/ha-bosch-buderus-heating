@@ -151,16 +151,33 @@ def test_a_path_the_gateway_does_not_offer_has_no_form_error_of_its_own():
     assert not hasattr(icom_setup, "NO_IDENTITY")
 
 
-@pytest.mark.parametrize("answer", ["server_error", "empty"])
-async def test_a_failing_id_path_says_the_gateway_is_busy(gateway, session, answer):
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        # A server error, a request timeout or an empty answer: the gateway
+        # may only be busy, the dialog asks to try again later.
+        (500, "icom_busy"),
+        (503, "icom_busy"),
+        (504, "icom_busy"),
+        (408, "icom_busy"),
+        ("empty", "icom_busy"),
+        # Another refusal of the path names the address, as before.
+        (400, "icom_cannot_connect"),
+        (410, "icom_cannot_connect"),
+    ],
+)
+async def test_only_a_server_error_timeout_or_empty_id_answer_says_busy(
+    gateway, session, answer, code
+):
     # The gateway answers its other paths; only its own ID fails. Nothing
-    # else is asked and nothing is saved: the dialog asks to try again.
+    # else is asked and nothing is saved.
     if answer == "empty":
         gateway.path_raw["/gateway/uuid"] = b""
     else:
-        gateway.path_status["/gateway/uuid"] = 500
-    with pytest.raises(IcomSetupError, match="icom_busy"):
+        gateway.path_status["/gateway/uuid"] = answer
+    with pytest.raises(IcomSetupError) as raised:
         await verify(session, gateway, cloud_readings=CLOUD)
+    assert str(raised.value) == code
     assert gateway.requests == ["/gateway/uuid"]
 
 
