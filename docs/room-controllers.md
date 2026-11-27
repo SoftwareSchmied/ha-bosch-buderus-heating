@@ -767,7 +767,9 @@ and their battery and valve state look right.*
 - **Repeater function** (since 0.9.3-beta.7, *expected, untested on a real
   installation*): a switch for a plug-in repeater whose repeater leaf the
   controller reports as writable with the strings `true`/`false`, a
-  configuration entity disabled by default. Other device types are never
+  configuration entity disabled by default. Where the leaf is not writable,
+  there is no switch; its reading shows the repeater function as on or off
+  (a diagnostic entity, enabled). Other device types are never
   asked for it; the diagnostics count the device types and the form of the
   leaf, without identifiers.
 - **Never written:** the whisper mode. Radio devices are paired and removed
@@ -1124,7 +1126,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   `running`, solange gelesen wird, dann `confirmed`, `problem` oder
   `sent_not_confirmed`; ein zweiter Druck in dieser Zeit wird ohne Senden
   abgelehnt)
-  und Schalter **Repeater-Funktion** für Zwischenstecker-Repeater. Der
+  und Schalter **Repeater-Funktion** für Zwischenstecker-Repeater (ist der
+  Wert nicht schreibbar, gibt es keinen Schalter, und die Lesung zeigt die
+  Repeater-Funktion als ein oder aus, eine aktivierte Diagnose-Entität). Der
   Flüstermodus wird nie geschrieben. Funkgeräte werden am Regler oder in der
   App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht den
   Funkschlüssel des Geräts, den die Integration nie liest.

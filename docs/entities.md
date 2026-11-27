@@ -155,6 +155,10 @@ decreases of the produced heat during defrosting appear apart as
 - The confirmed installation reports 24 writable resources. Twenty are represented
   as readable entities. Sixteen settings have an explicitly validated Home
   Assistant control; administrative values remain locked.
+- Since 0.9.3-beta.7 the sensor of a value that also has a control on the same
+  device has *(state)* after its name (German *(Status)*), so that both can be
+  told apart; its entity ID and a name you set yourself stay (see
+  [heating controls](heating-controls.md)).
 
 ## Maturity and default activation
 
@@ -549,9 +553,12 @@ Some K30/K40 gateways report the supply temperature of a heating circuit as
 same *Supply temperature* sensor of the circuit, with the unique ID of the
 usual name; a circuit that reports both shows the usual one, never two
 sensors. The short name is read only where the circuit lists it. Earlier
-versions showed the short name as a disabled diagnostic sensor of its own;
-that entry is removed on the first start, and its value continues in the
-circuit's *Supply temperature* sensor.
+versions showed the short name as a disabled diagnostic sensor of its own.
+If you switched it on, named it or changed it otherwise, it becomes the
+circuit's *Supply temperature* sensor on the first start: its entity ID, your
+settings and its history stay. An entry the integration still keeps disabled
+is removed, and its value continues in the circuit's *Supply temperature*
+sensor.
 
 The software update status, the outdoor temperature source, the iSRC
 installation status and the variable-tariff support status rarely change.
