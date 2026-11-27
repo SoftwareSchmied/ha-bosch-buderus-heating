@@ -321,7 +321,9 @@ seconds for its answer; slow but successful answers of almost 30 seconds
 occur, and the earlier limit of 30 seconds lost them. A write request keeps 30
 seconds: its read-back tells whether a slow write took effect. Inside a write
 (its fresh reads and read-backs) every request gets 30 seconds, and at most the
-time the write has left. The sign-in keeps 90 seconds. The diagnostics list
+time the write has left. What a change only sets off for later (the next
+regular cycle, the follow-up read a few seconds after it) reads with the 60
+seconds of a read again. The sign-in keeps 90 seconds. The diagnostics list
 these limits under the request metrics (`timeouts_seconds`). A hanging cloud
 makes a failed cycle and an outage of an iCom gateway correspondingly longer.
 
@@ -608,8 +610,10 @@ Paket) bis zu 60 Sekunden auf die Antwort; langsame, aber erfolgreiche
 Antworten von fast 30 Sekunden kommen vor. Eine Schreibanfrage behält 30
 Sekunden, das Zurücklesen klärt, ob sie gewirkt hat. Innerhalb eines
 Schreibvorgangs (frische Prüfung, Zurücklesen) gelten für jede Anfrage 30
-Sekunden, höchstens die verbleibende Zeit des Vorgangs. Die Anmeldung behält 90
-Sekunden. Ein laufender Abfragezyklus lässt einem wartenden Schreibvorgang vor
+Sekunden, höchstens die verbleibende Zeit des Vorgangs. Was ein Schreibvorgang
+nur für später anstößt (der nächste reguläre Zyklus, das Nachlesen wenige
+Sekunden danach), liest wieder mit den 60 Sekunden einer Leseanfrage. Die
+Anmeldung behält 90 Sekunden. Ein laufender Abfragezyklus lässt einem wartenden Schreibvorgang vor
 jeder seiner Anfragen den Vortritt und liest danach weiter; ein
 Schreibvorgang wartet so höchstens auf die gerade laufende Anfrage statt auf den
 ganzen Zyklus. Ohne wartenden Schreibvorgang sendet der Zyklus dieselben
