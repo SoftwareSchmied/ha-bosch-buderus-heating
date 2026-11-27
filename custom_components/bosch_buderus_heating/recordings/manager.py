@@ -186,6 +186,9 @@ _UNIT_CLASS: Final = {
     Quantity.DURATION: "duration",
     Quantity.TEMPERATURE: "temperature",
     Quantity.VOLUME: "volume",
+    # Gas by volume (m³): the recorder converts it, and the energy dashboard
+    # offers it as a gas source.
+    Quantity.GAS: "volume",
     Quantity.COUNT: None,
 }
 _UNITS: Final = {
@@ -193,6 +196,7 @@ _UNITS: Final = {
     Quantity.DURATION: {"duration": "h"},
     Quantity.TEMPERATURE: {"temperature": "°C"},
     Quantity.VOLUME: {"volume": "L"},
+    Quantity.GAS: {"volume": "m³"},
     Quantity.COUNT: None,
 }
 

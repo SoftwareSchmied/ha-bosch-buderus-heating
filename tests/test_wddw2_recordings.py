@@ -23,6 +23,10 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceMetadata,
 )
 from custom_components.bosch_buderus_heating.recordings import gating
+from custom_components.bosch_buderus_heating.recordings.manager import (
+    OPTION_IMPORT,
+    statistic_id,
+)
 from custom_components.bosch_buderus_heating.recordings.measures import (
     entity_name,
     measures,
@@ -36,6 +40,9 @@ from custom_components.bosch_buderus_heating.recordings.series import (
 )
 from tests.test_icom_heat_pump_recordings import NOW, plant, recording, recordings
 from tests.test_recordings_manager import Clock
+from tests.test_start_counters import (
+    recorder_runtime_annotations,  # noqa: F401 - fixture
+)
 
 ELECTRICITY = BY_KEY["hs1_sensor_electricity"]
 GAS = BY_KEY["hs1_sensor_gas"]
@@ -243,3 +250,53 @@ async def test_a_heat_pump_never_asks_the_three_paths(hass: HomeAssistant) -> No
     await manager.async_run("start")
     assert not {path for path, _ in calls} & {item.path for item in WDDW2_SERIES}
     await coordinator.async_shutdown()
+
+
+async def test_the_gas_volume_is_imported_as_a_volume_statistic(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock: Any,
+    hass: HomeAssistant,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """With the import on, the gas measured by volume becomes a statistic in
+    m³ that the recorder can convert, in the hourly import run."""
+    from homeassistant.components.recorder import get_instance
+    from homeassistant.components.recorder.statistics import get_metadata
+
+    from tests.test_recordings_recorder import _rows
+
+    coordinator = await plant(hass, "k40_own")
+    wddw2(coordinator)
+    entry = coordinator.config_entry
+    if hass.config_entries.async_get_entry(entry.entry_id) is None:
+        entry.add_to_hass(hass)
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, OPTION_IMPORT: True}
+    )
+    clock = Clock(NOW)
+    manager, _calls = await recordings(
+        hass,
+        coordinator,
+        clock,
+        {GAS.path: lambda interval: recording(interval, 0.1, unit="m3")},
+    )
+    await manager.async_run("start")
+    clock.now += timedelta(days=3)
+    await manager.async_run("hourly")
+    gas = statistic_id(manager.digest, GAS_VOLUME)
+    rows = (await _rows(hass, gas))[gas]
+    assert rows and all(row["sum"] is not None for row in rows)
+    metadata = await get_instance(hass).async_add_executor_job(get_metadata, hass)
+    assert metadata[gas][1]["unit_of_measurement"] == "m³"
+    assert metadata[gas][1]["unit_class"] == "volume"
+    assert "Importing a recording failed" not in caplog.text
+    await coordinator.async_shutdown()
+
+
+def test_every_quantity_has_its_statistic_unit() -> None:
+    """Each kind of series can be imported, and its counters compared."""
+    from custom_components.bosch_buderus_heating.recordings import manager
+
+    assert set(manager._UNIT_CLASS) == set(Quantity) == set(manager._UNITS)
+    assert manager._UNIT_CLASS[Quantity.GAS] == "volume"
+    assert manager._UNITS[Quantity.GAS] == {"volume": "m³"}
