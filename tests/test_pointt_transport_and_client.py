@@ -1234,8 +1234,11 @@ async def test_a_repeated_read_attempt_lets_a_waiting_write_go_first() -> None:
             base_url=url,
             retry_policy=RetryPolicy(base_delay=0.0, maximum_delay=0.0),
         )
-        with transport.between_attempts(hook):
+        token = transport.set_between_attempts(hook)
+        try:
             await client.get_resource("gateway", "/system/x")
+        finally:
+            transport.reset_between_attempts(token)
         assert events == ["request", "hook", "request"]
         events.clear()
         await client.get_resource("gateway", "/system/x")
