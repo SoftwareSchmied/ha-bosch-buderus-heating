@@ -215,6 +215,10 @@ class DefrostMonitor:
         def unsubscribe() -> None:
             remove()
             self._unsubscribe = None
+            # The monitor holds its coordinator, so the registry would keep
+            # an unloaded coordinator in memory: its entry goes with it.
+            if existing_monitor(self._coordinator) is self:
+                del _MONITORS[self._coordinator]
 
         self._unsubscribe = unsubscribe
         entry.async_on_unload(unsubscribe)
