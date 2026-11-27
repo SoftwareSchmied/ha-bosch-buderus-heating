@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Resultado",
         "description": "O programa horário de aquecimento {program} foi eliminado; a lista de programas horários já não o mostra."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultado",
+        "description": "A cópia {name} foi enviada, mas não está totalmente confirmada: o novo programa horário de aquecimento pode existir sem os pontos de comutação copiados. Não é eliminado nem enviado novamente; verifique-o na lista de programas horários."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Uma alteração anterior dos eventos ainda não foi confirmada. Não foi enviado nada; aguarde até aparecer no calendário ou tente novamente dentro de dez minutos.",
       "rrc_event_lists_unreadable": "De momento não é possível ler todas as listas de eventos do regulador de ambiente, pelo que os eventos não podem ser verificados por completo. Não foi enviado nada; tente novamente mais tarde.",
       "rrc_event_type_invalid": "Escolha um dos tipos oferecidos.",
+      "rrc_event_changed": "O dia especial foi alterado ou já não consta da lista. Nada foi enviado; feche a caixa de diálogo e abra novamente os dias especiais.",
       "rrc_program_limit": "O regulador de ambiente já tem 24 programas horários de aquecimento, o máximo que a aplicação cria.",
       "rrc_program_name_invalid": "Introduza um nome com texto imprimível.",
-      "rrc_program_copy_partial": "O novo programa horário de aquecimento foi criado, mas os respetivos pontos de comutação não foram copiados ou não foram confirmados. Não é eliminado nem enviado novamente; verifique-o na lista de programas horários.",
       "rrc_program_pending": "Um novo programa horário de aquecimento anterior ainda não foi confirmado. Nada foi enviado; aguarde até aparecer na lista ou tente novamente dentro de dez minutos.",
-      "rrc_program_delete_confirm_required": "Ative o interruptor para confirmar a eliminação. Nada foi enviado."
+      "rrc_program_delete_confirm_required": "Ative o interruptor para confirmar a eliminação. Nada foi enviado.",
+      "rrc_program_last": "Este é o único programa horário de aquecimento do regulador de ambiente e não pode ser eliminado: sem um programa, não é possível criar um novo. Nada foi enviado."
     },
     "abort": {
       "no_notification_gateways": "Não está configurado nenhum sistema de aquecimento.",
@@ -2483,6 +2488,11 @@
         "back": "← Voltar",
         "new": "Novo dia especial",
         "list": "Dias especiais"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} a {end}"
       }
     },
     "rrc_program_admin": {

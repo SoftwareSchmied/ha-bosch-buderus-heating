@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Výsledek",
         "description": "Časový program topení {program} byl smazán; seznam časových programů ho již nezobrazuje."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Výsledek",
+        "description": "Kopie {name} byla odeslána, ale není plně potvrzena: nový časový program topení může existovat bez zkopírovaných spínacích bodů. Nesmaže se ani znovu neodešle; zkontrolujte ho v seznamu časových programů."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Dřívější změna událostí ještě není potvrzena. Nic nebylo odesláno; počkejte, až se zobrazí v kalendáři, nebo to zkuste znovu za deset minut.",
       "rrc_event_lists_unreadable": "Ne všechny seznamy událostí prostorového regulátoru lze právě přečíst, takže události nelze úplně zkontrolovat. Nic nebylo odesláno; zkuste to později.",
       "rrc_event_type_invalid": "Zvolte jeden z nabízených typů.",
+      "rrc_event_changed": "Zvláštní den se změnil nebo už není v seznamu. Nic nebylo odesláno; zavřete dialog a otevřete zvláštní dny znovu.",
       "rrc_program_limit": "Prostorový regulátor už má 24 časových programů topení, což je nejvíce, kolik jich aplikace vytvoří.",
       "rrc_program_name_invalid": "Zadejte název z tisknutelných znaků.",
-      "rrc_program_copy_partial": "Nový časový program topení byl vytvořen, ale jeho spínací body nebyly zkopírovány nebo potvrzeny. Nesmaže se ani znovu neodešle; zkontrolujte ho v seznamu časových programů.",
       "rrc_program_pending": "Dřívější nový časový program topení ještě není potvrzen. Nic nebylo odesláno; počkejte, až se zobrazí v seznamu, nebo to zkuste znovu za deset minut.",
-      "rrc_program_delete_confirm_required": "Pro potvrzení smazání zapněte přepínač. Nic nebylo odesláno."
+      "rrc_program_delete_confirm_required": "Pro potvrzení smazání zapněte přepínač. Nic nebylo odesláno.",
+      "rrc_program_last": "Toto je jediný časový program topení prostorového regulátoru a nelze ho smazat: bez programu nelze vytvořit nový. Nic nebylo odesláno."
     },
     "abort": {
       "no_notification_gateways": "Není nakonfigurována žádná topná soustava.",
@@ -2483,6 +2488,11 @@
         "back": "← Zpět",
         "new": "Nový zvláštní den",
         "list": "Zvláštní dny"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} až {end}"
       }
     },
     "rrc_program_admin": {

@@ -9,6 +9,7 @@ POST or PUT, read back by the fields. Every value is synthetic.
 from __future__ import annotations
 
 import base64
+from dataclasses import replace
 
 import pytest
 from homeassistant.core import HomeAssistant
@@ -188,16 +189,125 @@ async def test_a_name_of_32_bytes_with_umlauts_is_sent(hass, system):
     assert base64.b64decode(body[0]["name"]).decode("utf-8") == "ä" * 16
 
 
-async def test_an_overlap_is_refused_before_sending(hass, system):
+async def test_an_overlap_is_refused_in_the_form(hass, system):
+    """The days can be corrected where they were entered; nothing is read
+    from the cloud or sent for the check."""
     cloud, entry, _coordinator = system
     flow = make_flow(hass, entry)
     await open_day(flow)
-    await flow.async_step_rrc_special_day(
+    reads = len(cloud.single)
+    result = await flow.async_step_rrc_special_day(
         entry_values(start="2026-12-26", end="2026-12-28")
+    )
+    assert result["step_id"] == "rrc_special_day"
+    assert result["errors"] == {"base": "rrc_event_overlap"}
+    assert len(cloud.single) == reads
+    fixed = await flow.async_step_rrc_special_day(
+        entry_values(start="2026-12-29", end="2026-12-30")
+    )
+    assert fixed["step_id"] == "rrc_special_day_confirm"
+    assert await outcome(hass, await flow.async_step_rrc_special_day_confirm({})) == (
+        "rrc_special_day_saved"
+    )
+    assert cloud.calls["POST", "/events"] == 1
+
+
+async def test_an_overlap_found_only_when_sending_returns_to_the_filled_form(
+    hass, system
+):
+    """Another event appeared after the form: the write refuses it unsent,
+    and the dialog shows the entered values again to correct them."""
+    cloud, entry, _coordinator = system
+    flow = make_flow(hass, entry)
+    await open_day(flow)
+    values = entry_values(name="Ostern", start="2027-04-01", end="2027-04-03")
+    confirm = await flow.async_step_rrc_special_day(values)
+    assert confirm["step_id"] == "rrc_special_day_confirm"
+    cloud._create(
+        [
+            {
+                "name": base64.b64encode(b"Fremd").decode(),
+                "start": "2027-04-03",
+                "end": "2027-04-04",
+                "type": "away",
+            }
+        ]
     )
     result = await flow.async_step_rrc_special_day_confirm({})
     assert result["errors"] == {"base": "rrc_event_overlap"}
+    assert result["step_id"] == "rrc_special_day"
+    shown = {
+        str(key): key.description["suggested_value"]
+        for key in result["data_schema"].schema
+    }
+    assert shown == values
     assert cloud.written() == []
+    fixed = await flow.async_step_rrc_special_day({**values, "end": "2027-04-02"})
+    assert fixed["step_id"] == "rrc_special_day_confirm"
+    await flow.async_step_rrc_special_day_confirm({})
+    assert cloud.calls["POST", "/events"] == 1
+
+
+async def test_a_special_day_changed_elsewhere_names_the_special_day(hass, system):
+    cloud, entry, _coordinator = system
+    flow = make_flow(hass, entry)
+    days = await open_special_days(flow)
+    listed = [
+        item["value"]
+        for item in days["data_schema"].schema["event"].config["options"]
+        if item["value"] not in ("back", "new")
+    ]
+    await flow.async_step_rrc_special_days({"event": listed[0]})
+    original = flow._rrc_event_original
+    await flow.async_step_rrc_special_day(
+        {
+            **entry_values(),
+            "name": "Anders",
+            "start": original.fields.start.isoformat(),
+            "end": original.fields.end.isoformat(),
+        }
+    )
+    # The event is changed elsewhere before sending.
+    path = next(
+        list_path
+        for list_path in ("/events/list1", "/events/list2", "/events/list3")
+        if any(
+            item.get("id") == original.identifier
+            for item in cloud.tree[list_path].value or ()
+        )
+    )
+    cloud.tree[path] = replace(
+        cloud.tree[path],
+        value=[
+            {**item, "end": "2099-12-31"}
+            if item.get("id") == original.identifier
+            else item
+            for item in cloud.tree[path].value
+        ],
+    )
+    result = await flow.async_step_rrc_special_day_confirm({})
+    assert result["step_id"] == "rrc_special_day_confirm"
+    assert result["errors"] == {"base": "rrc_event_changed"}
+    assert cloud.written() == []
+
+
+async def test_the_days_of_a_special_day_are_shown_in_the_language(hass, system):
+    _cloud, entry, _coordinator = system
+    await hass.config.async_update(language="de")
+    flow = make_flow(hass, entry)
+    await open_day(flow)
+    confirm = await flow.async_step_rrc_special_day(
+        entry_values(start="2027-05-01", end="2027-05-03")
+    )
+    assert confirm["description_placeholders"]["after"] == (
+        r"Feiertag \(2027-05-01 bis 2027-05-03, Abwesend\)"
+    )
+    single = make_flow(hass, entry)
+    await open_day(single)
+    one_day = await single.async_step_rrc_special_day(entry_values())
+    assert one_day["description_placeholders"]["after"] == (
+        r"Feiertag \(2027-05-01, Abwesend\)"
+    )
 
 
 async def test_an_open_earlier_write_blocks_the_next_one(hass, system):

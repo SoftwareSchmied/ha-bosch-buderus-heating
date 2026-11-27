@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Ergebnis",
         "description": "Das Zeitprogramm {program} wurde gelöscht; die Programmliste zeigt es nicht mehr."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Ergebnis",
+        "description": "Die Kopie {name} wurde gesendet, ist aber nicht vollständig bestätigt: Das neue Zeitprogramm kann ohne die kopierten Schaltpunkte angelegt sein. Es wird nicht gelöscht oder erneut gesendet; prüfe es in der Programmliste."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Eine frühere Änderung der Termine ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis sie im Kalender erscheint, oder versuche es in zehn Minuten erneut.",
       "rrc_event_lists_unreadable": "Nicht jede Terminliste des Raumreglers lässt sich gerade lesen, deshalb können die Termine nicht vollständig geprüft werden. Es wurde nichts gesendet; versuche es später erneut.",
       "rrc_event_type_invalid": "Wähle eine der angebotenen Arten.",
+      "rrc_event_changed": "Der Sondertag hat sich geändert oder ist nicht mehr aufgeführt. Es wurde nichts gesendet; schließe den Dialog und öffne die Sondertage erneut.",
       "rrc_program_limit": "Der Raumregler hat bereits 24 Zeitprogramme, die höchste Anzahl, die die App anlegt.",
       "rrc_program_name_invalid": "Gib einen Namen aus druckbarem Text ein.",
-      "rrc_program_copy_partial": "Das neue Zeitprogramm wurde angelegt, aber seine Schaltpunkte wurden nicht kopiert oder nicht bestätigt. Es wird nicht gelöscht oder erneut gesendet; prüfe es in der Programmliste.",
       "rrc_program_pending": "Ein zuvor angelegtes Zeitprogramm ist noch nicht bestätigt. Es wurde nichts gesendet; warte, bis es in der Liste erscheint, oder versuche es in zehn Minuten erneut.",
-      "rrc_program_delete_confirm_required": "Schalte den Schalter ein, um das Löschen zu bestätigen. Es wurde nichts gesendet."
+      "rrc_program_delete_confirm_required": "Schalte den Schalter ein, um das Löschen zu bestätigen. Es wurde nichts gesendet.",
+      "rrc_program_last": "Das ist das einzige Zeitprogramm des Raumreglers. Es kann nicht gelöscht werden, denn ohne Programm lässt sich kein neues anlegen. Es wurde nichts gesendet."
     },
     "abort": {
       "no_notification_gateways": "Es ist keine Anlage konfiguriert.",
@@ -2483,6 +2488,11 @@
         "back": "← Zurück",
         "new": "Neuer Sondertag",
         "list": "Sondertage"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} bis {end}"
       }
     },
     "rrc_program_admin": {
