@@ -28,7 +28,10 @@ from homeassistant.exceptions import HomeAssistantError
 from custom_components.bosch_buderus_heating import aircon, family_hold
 from custom_components.bosch_buderus_heating.aircon_climate import AirconClimate
 from custom_components.bosch_buderus_heating.aircon_entities import _switches
-from custom_components.bosch_buderus_heating.aircon_policies import POLL_PATHS
+from custom_components.bosch_buderus_heating.aircon_policies import (
+    NOTIFICATIONS,
+    POLL_PATHS,
+)
 from custom_components.bosch_buderus_heating.bacon.models import BaconError
 from custom_components.bosch_buderus_heating.cloud_hold import (
     GRACE_CYCLES,
@@ -941,3 +944,81 @@ async def test_a_held_device_is_not_written() -> None:
         )
     account._mqtt.publish.assert_not_called()
     account._end_grace()
+
+
+@pytest.mark.parametrize("settled", [404, 403])
+async def test_air_conditioner_holds_a_wave_next_to_a_path_it_never_offers(
+    hass: HomeAssistant, settled: int
+) -> None:
+    """A path the unit has answered 404 or 403 for before (here its list of
+    notifications) answers the same during a wave of 406 answers: the wave is
+    still held like a server error."""
+    unit = FakeUnit()
+    unit.status[NOTIFICATIONS] = settled
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    assert coordinator.last_update_success
+    climate = _climate(hass, coordinator)
+    values = (climate.hvac_mode, climate.current_temperature)
+    paths = (*POLL_PATHS, *coordinator._program_paths())
+    unit.status.update(dict.fromkeys(paths, 406))
+    unit.status[NOTIFICATIONS] = settled
+    for failed in range(1, GRACE_CYCLES + 1):
+        await coordinator.async_refresh()
+        assert coordinator.error == "no_reading"
+        assert coordinator.cloud_holding(), failed
+        assert climate.available
+        assert (climate.hvac_mode, climate.current_temperature) == values
+    unit.status.clear()
+    unit.status[NOTIFICATIONS] = settled
+    await coordinator.async_refresh()
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success and climate.available
+
+
+async def test_air_conditioner_holds_server_errors_next_to_a_path_it_never_offers(
+    hass: HomeAssistant,
+) -> None:
+    unit = FakeUnit()
+    unit.status[NOTIFICATIONS] = 404
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    climate = _climate(hass, coordinator)
+    unit.status.update(dict.fromkeys((*POLL_PATHS, *coordinator._program_paths()), 503))
+    unit.status[NOTIFICATIONS] = 404
+    await coordinator.async_refresh()
+    assert coordinator.error == "no_reading"
+    assert coordinator.cloud_holding() and climate.available
+
+
+def paths_read(coordinator) -> bool:
+    return POLL_PATHS[0] in coordinator.data.resources
+
+
+async def test_air_conditioner_a_path_refused_for_the_first_time_is_no_wave(
+    hass: HomeAssistant,
+) -> None:
+    """A 404 of a path that answered before stays an explicit refusal: the
+    406 answers next to it are no wave, and nothing is held."""
+    coordinator, unit, _ = await make_coordinator(hass)
+    assert NOTIFICATIONS not in unit.status and paths_read(coordinator)
+    climate = _climate(hass, coordinator)
+    paths = (*POLL_PATHS, *coordinator._program_paths())
+    unit.status.update(dict.fromkeys(paths, 406))
+    unit.status[paths[0]] = 404
+    await coordinator.async_refresh()
+    assert not coordinator.cloud_holding() and not climate.available
+
+
+async def test_air_conditioner_a_settled_path_answering_otherwise_is_no_wave(
+    hass: HomeAssistant,
+) -> None:
+    """Only the same 404 or 403 as before is left out of the wave check: a
+    known path that answers 403 now (it answered 404 before) is a refusal."""
+    unit = FakeUnit()
+    unit.status[NOTIFICATIONS] = 404
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    climate = _climate(hass, coordinator)
+    paths = (*POLL_PATHS, *coordinator._program_paths())
+    unit.status.update(dict.fromkeys(paths, 406))
+    unit.status[NOTIFICATIONS] = 403
+    await coordinator.async_refresh()
+    assert not coordinator.cloud_holding() and not climate.available
