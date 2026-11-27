@@ -33,9 +33,13 @@ from custom_components.bosch_buderus_heating.rrc_program_admin import (
     MAX_PROGRAMS,
     RrcProgramCopyPartial,
     management_issue,
+    name_of,
     program_name,
     suggested_name,
     zones_using,
+)
+from custom_components.bosch_buderus_heating.rrc_programs import (
+    program_names as rrc_program_names,
 )
 from custom_components.bosch_buderus_heating.rrc_write import RrcWritePending
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
@@ -407,6 +411,70 @@ async def test_rename_sends_one_put_and_reads_it_back(coordinator, gateway):
     assert [(s.method, s.path, s.value) for s in gateway.sent] == [
         ("PUT", "/programs/pg1/name", b64("Wohnen"))
     ]
+
+
+async def test_rename_shows_the_new_name_from_the_list_at_once(coordinator, gateway):
+    """The list names the programs, and its name comes first: it is read
+    back with the name, so the selects show the new name at once."""
+    coordinator.data[LIST] = ResourceSnapshot(
+        resource=gateway.state[LIST],
+        available=True,
+        last_success=datetime.now(UTC),
+        last_attempt=datetime.now(UTC),
+    )
+    await coordinator.async_rename_rrc_program(1, "Programm 1", program_name("Wohnen"))
+    assert gateway.write_count("PUT", "/programs/pg1/name") == 1
+    assert LIST in gateway.read_backs
+    shown = coordinator.data[LIST].resource
+    assert rrc_program_names(shown)[1] == "Wohnen"
+
+
+async def test_rename_without_names_in_the_list_reads_only_the_name(
+    hass,
+):
+    found = [
+        replace(entry, value=[{"id": 1}, {"id": 2}]) if entry.path == LIST else entry
+        for entry in resources()
+    ]
+    gateway = ProgramGateway(*found)
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    coordinator._rrc_program_service.sleep = gateway.sleep
+    await coordinator.async_rename_rrc_program(1, "Programm 1", program_name("Wohnen"))
+    assert gateway.write_count("PUT", "/programs/pg1/name") == 1
+    assert LIST not in gateway.read_backs
+
+
+async def test_an_unreadable_list_after_a_rename_still_confirms_it(
+    coordinator, gateway
+):
+    single = gateway.client.get_resource.side_effect
+
+    async def list_down(gateway_id, path, **kwargs):
+        if path == LIST and gateway.sent:
+            raise write_error(500, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = list_down
+    await coordinator.async_rename_rrc_program(1, "Programm 1", program_name("Wohnen"))
+    assert gateway.write_count("PUT") == 1
+    assert name_of(coordinator.data["/programs/pg1/name"].resource, 1) == "Wohnen"
+
+
+async def test_an_unusable_list_after_a_rename_is_not_shown(coordinator, gateway):
+    single = gateway.client.get_resource.side_effect
+    before = coordinator.data[LIST].resource
+
+    async def list_broken(gateway_id, path, **kwargs):
+        if path == LIST and gateway.sent:
+            return item(LIST, "programArray", "not a list", writeable=0)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = list_broken
+    await coordinator.async_rename_rrc_program(
+        1, "Programm 1", program_name("Wohnen")
+    )
+    assert gateway.write_count("PUT") == 1
+    assert coordinator.data[LIST].resource == before
 
 
 async def test_rename_to_the_same_name_sends_nothing(coordinator, gateway):
