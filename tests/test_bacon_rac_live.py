@@ -25,6 +25,14 @@ NOW = 1_700_000_000.0
 ROOT = "custom_components.bosch_buderus_heating"
 
 
+async def until(predicate, *, timeout=10.0):  # noqa: ASYNC109
+    """Wait for what the real HTTP round trips lead to, however slow the
+    test machine is (no fixed sleep)."""
+    async with asyncio.timeout(timeout):
+        while not predicate():  # noqa: ASYNC110
+            await asyncio.sleep(0.005)
+
+
 def records(*items, errors=None):
     body = {"data": {"extended": {"items": list(items)}}}
     if errors is not None:
@@ -147,6 +155,8 @@ async def test_a_service_without_live_values_stops_once(monkeypatch, status):
         feed = rac_live.feed(account, "serial-A")
         logged = []
         release = feed.subscribe(Mock(), asyncio.create_task, logged.append)
+        await until(lambda: bool(logged))
+        # Several intervals later it is still the one request.
         await asyncio.sleep(0.3)
         release()
     assert calls == [1] and logged == ["history_unsupported"]
@@ -155,10 +165,16 @@ async def test_a_service_without_live_values_stops_once(monkeypatch, status):
 
 @pytest.mark.usefixtures("socket_enabled")
 async def test_live_values_follow_the_newest_record_and_age(monkeypatch):
-    answers = [records(record(NOW - 60)), records()]
+    calls = []
+    # The second answer waits until the test has checked the first one.
+    second = asyncio.Event()
 
     async def graphql(request):
-        return web.json_response(answers[0] if len(answers) == 1 else answers.pop(0))
+        calls.append(1)
+        if len(calls) == 1:
+            return web.json_response(records(record(NOW - 60)))
+        await second.wait()
+        return web.json_response(records())
 
     monkeypatch.setattr(rac_live, "INTERVAL", 0.1)
     async with (
@@ -184,7 +200,7 @@ async def test_live_values_follow_the_newest_record_and_age(monkeypatch):
             entity.records.subscribe(Mock(), start, Mock())
             for entity in (power, outdoor)
         ]
-        await asyncio.sleep(0.05)
+        await until(lambda: power.available)
         # One feed for both values.
         assert len(tasks) == 1 and power.records is outdoor.records
         assert power.available and power.native_value == 850.0
@@ -197,8 +213,9 @@ async def test_live_values_follow_the_newest_record_and_age(monkeypatch):
         assert not power.available and power.extra_state_attributes is None
         monkeypatch.setattr(rac_live, "time", lambda: NOW)
         # The next answer has no record in the window: nothing current.
-        await asyncio.sleep(0.12)
-        assert power.native_value is None
+        second.set()
+        await until(lambda: power.native_value is None)
+        assert len(calls) >= 2
         for release in releases:
             release()
         await asyncio.gather(*tasks, return_exceptions=True)
