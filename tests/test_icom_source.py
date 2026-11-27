@@ -1093,6 +1093,84 @@ async def test_without_the_id_path_another_answer_must_decrypt(
         await p.runtime.close()
 
 
+@pytest.mark.parametrize("answer", ["server_error", "empty", "partly_refused"])
+async def test_a_busy_gateway_without_the_id_path_is_not_taken_for_another_device(
+    hass, gateway, fast, monkeypatch, answer
+):
+    """No answer of a check decrypts, but not every path refused it (a
+    server error, an empty answer): the gateway may only be busy. The access
+    pauses for the identity with its readings kept and looks for no other
+    address; it reads on once the gateway answers again."""
+    gateway.path_status[UUID_PATH] = 404
+    p = build(hass, gateway, identity_method="unverified")
+    p.runtime.start()
+    try:
+        await until(hass, lambda: state(p) and state(p).current_observations)
+        assert state(p).condition is LocalCondition.READY
+        src = source(p)
+        searches = src.diagnostics()["address_search"]["searches"]
+        monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.2)
+        for path in PROOF_PATHS:
+            if answer == "empty":
+                gateway.path_raw[path] = b""
+            else:
+                gateway.path_status[path] = 500
+        if answer == "partly_refused":
+            gateway.path_status[PROOF_PATHS[0]] = 404
+            gateway.path_status[PROOF_PATHS[2]] = 403
+        await until(
+            hass, lambda: src.pause_reason == "identity_unavailable", seconds=15
+        )
+        assert src.diagnostics()["identity_check"]["answer_decrypted"] is False
+        # Not withdrawn as another device's readings would be.
+        assert state(p).condition is LocalCondition.PAUSED
+        assert state(p).identity_confirmed
+        assert src.diagnostics()["address_search"]["searches"] == searches
+        gateway.path_status = {UUID_PATH: 404}
+        gateway.path_raw.clear()
+        await until(
+            hass,
+            lambda: (
+                state(p).condition is LocalCondition.READY
+                and (src.diagnostics()["identity_check"] or {}).get("answer_decrypted")
+                is True
+            ),
+            seconds=15,
+        )
+    finally:
+        await p.runtime.close()
+
+
+async def test_a_text_of_the_gateway_that_is_no_object_confirms_the_access(
+    hass, gateway, fast, monkeypatch
+):
+    """An answer that decrypts with the passwords but is no JSON object still
+    shows that the key fits: the check confirms the gateway."""
+    gateway.path_status[UUID_PATH] = 404
+    p = build(hass, gateway, identity_method="unverified")
+    p.runtime.start()
+    try:
+        await until(hass, lambda: state(p) and state(p).current_observations)
+        src = source(p)
+        monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.2)
+        gateway.path_plain[PROOF_PATHS[0]] = b'["not an object"]'
+        before = gateway.count(PROOF_PATHS[0])
+        await until(
+            hass,
+            lambda: (
+                gateway.count(PROOF_PATHS[0]) >= before + 2
+                and (src.diagnostics()["identity_check"] or {}).get("answer_decrypted")
+                is True
+            ),
+        )
+        assert src.pause_reason is None
+        assert state(p).condition is LocalCondition.READY
+        # The first path was enough.
+        assert gateway.count("/system") == 0
+    finally:
+        await p.runtime.close()
+
+
 async def test_an_undecryptable_answer_instead_of_the_id_counts_for_the_passwords(
     hass, gateway, fast
 ):
