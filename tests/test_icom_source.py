@@ -18,6 +18,7 @@ from custom_components.bosch_buderus_heating.connection_runtime import (
     ConnectionRuntime,
 )
 from custom_components.bosch_buderus_heating.icom_access import icom_connection_data
+from custom_components.bosch_buderus_heating.icom_identity import PROOF_PATHS
 from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
 from custom_components.bosch_buderus_heating.local_polling.inventory import Freshness
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
@@ -1071,6 +1072,8 @@ async def test_without_the_id_path_another_answer_must_decrypt(
         assert state(p).condition is LocalCondition.READY
         check = source(p).diagnostics()["identity_check"]
         assert check["answer_decrypted"] is True
+        # The first path every gateway answers was enough.
+        assert gateway.count(PROOF_PATHS[0]) >= 1 and gateway.count("/system") == 0
         # Another device takes the address; the next check finds no answer
         # that decrypts.
         monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.2)
@@ -1082,6 +1085,32 @@ async def test_without_the_id_path_another_answer_must_decrypt(
         )
         assert source(p).diagnostics()["identity_check"]["answer_decrypted"] is False
         assert source(p).write_ready() is None
+        # Not the gateway: its readings are withdrawn at once, not kept
+        # through a first pause as a confirmed access's would be.
+        assert state(p).condition is LocalCondition.UNAVAILABLE
+        assert not state(p).identity_confirmed
+    finally:
+        await p.runtime.close()
+
+
+async def test_an_undecryptable_answer_instead_of_the_id_counts_for_the_passwords(
+    hass, gateway, fast
+):
+    # No ID path, and every other answer is undecryptable: the passwords
+    # are wrong, so the access stops instead of searching for the gateway.
+    gateway.path_status[UUID_PATH] = 404
+    gateway.noise = True
+    p = build(hass, gateway, identity_method="unverified")
+    p.runtime.start()
+    try:
+        await until(
+            hass,
+            lambda: (
+                state(p) is not None
+                and state(p).condition is LocalCondition.AUTH_REQUIRED
+            ),
+            seconds=15,
+        )
     finally:
         await p.runtime.close()
 
