@@ -9,11 +9,14 @@ simulated gateway (real HTTP and encryption).
 from contextlib import suppress
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
+from custom_components.bosch_buderus_heating import faults as faults_module
 from custom_components.bosch_buderus_heating.faults import (
+    FAULT_SOURCE_GONE_AFTER,
     FaultEventType,
     FaultFamily,
     FaultTracker,
@@ -34,7 +37,10 @@ from custom_components.bosch_buderus_heating.managed_pointt import (
     ManagedPointTCoordinator,
 )
 from custom_components.bosch_buderus_heating.pointt import BatchItemResult, Resource
-from custom_components.bosch_buderus_heating.pointt.exceptions import ResourceError
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ResourceError,
+    ResourceNotFound,
+)
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.ha_test_helpers import flush_store
 from tests.test_cloud_polling_plan import TICK, Clock, Cloud, _patched, _plant
@@ -679,6 +685,141 @@ async def test_during_a_cloud_outage_the_local_history_flag_waits_for_the_cloud(
         local_lists(ENDED)
     assert kinds() == ["resolved", "appeared", "resolved"]
     assert not faults.active and [item.code for item in faults.history] == ["1010"]
+
+
+class CloudCycles:
+    """Real cloud cycles of a plant whose cloud error list answers ``status``
+    (``None``: it answers normally), next to readings of the local list."""
+
+    def __init__(self, hass, *, status=None, baseline=()):
+        self.clock = Clock()
+        self.coordinator, self.cloud = _plant(hass, self.clock)
+        self.faults = self.coordinator.faults
+        self.faults.family = FaultFamily.ICOM
+        self.faults._clock = self.clock
+        self.events = []
+        self.faults.async_add_listener(self.events.append)
+        self.status = status
+        self.reading = 0.0
+        self.coordinator.client.get_resources_bulk.side_effect = self._bulk
+        self.coordinator.client.get_resource.side_effect = self._single
+        self.cloud.resources[FAULT_PATH] = Resource(
+            FAULT_PATH, values=tuple(map(dict, baseline)), has_values=True
+        )
+
+    async def _bulk(self, gateway_id, paths):
+        answers = await Cloud.bulk(self.cloud, gateway_id, paths)
+        return tuple(
+            BatchItemResult(gateway_id, item.path, self.status)
+            if self.status is not None and item.path == FAULT_PATH
+            else item
+            for item in answers
+        )
+
+    async def _single(self, path, *args, **kwargs):
+        error = ResourceNotFound if self.status == 404 else ResourceError
+        raise error(path, self.status or 503)
+
+    def _calendar(self):
+        """The fault tracking's own calendar follows the test clock too."""
+        clock = self.clock
+
+        class Calendar(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return clock.utc()
+
+        return patch.object(faults_module, "datetime", Calendar)
+
+    async def cycle(self, *, after=TICK):
+        """One cloud cycle that is due to read the error list."""
+        self.clock.now += after
+        self.coordinator._next_update[PollGroup.NOTIFICATIONS] = self.clock.now
+        with (
+            _patched(self.clock)[0],
+            _patched(self.clock)[1],
+            _patched(self.clock)[2],
+            self._calendar(),
+            suppress(UpdateFailed),
+        ):
+            self.coordinator.data = await self.coordinator._async_update_data()
+        return self.kinds()
+
+    def local(self, *entries):
+        self.clock.now += TICK
+        self.reading += 1.0
+        with self._calendar():
+            self.faults.process_local(
+                local_fault_resource(observation(*entries)),
+                reading=self.reading,
+                ready=True,
+                interval=60,
+                observed_at=self.clock.utc(),
+            )
+        return self.kinds()
+
+    def kinds(self):
+        return [event.event_type.value for event in self.events]
+
+    def codes(self):
+        return (
+            [item.code for item in self.faults.active],
+            [item.code for item in self.faults.history],
+        )
+
+
+@pytest.mark.parametrize("status", [403, 404])
+async def test_a_cloud_without_a_readable_error_list_leaves_the_end_to_the_local_list(
+    hass, status
+):
+    """The cloud takes part, but its error list never answers: the local list
+    is the only source of these faults. Its history flag ends a fault, and a
+    fault it no longer lists ends after two new readings, each once."""
+    plant = CloudCycles(hass, status=status)
+    await plant.cycle()  # the baseline, without a cloud error list
+    assert plant.local() == []
+    assert plant.local(ACTIVE) == ["appeared"]
+    await plant.cycle()
+    assert plant.local(ENDED) == ["appeared", "resolved"]
+    for _ in range(2):
+        await plant.cycle()
+        assert plant.local(ENDED) == ["appeared", "resolved"]
+    assert plant.codes() == ([], ["1010"])
+    # It recurs, then the gateway drops it from its list.
+    assert plant.local(ENDED, ACTIVE) == ["appeared", "resolved", "appeared"]
+    await plant.cycle()
+    assert plant.local() == ["appeared", "resolved", "appeared"]
+    await plant.cycle()
+    assert plant.local() == ["appeared", "resolved", "appeared", "resolved"]
+    for _ in range(2):
+        await plant.cycle()
+        plant.local()
+    assert plant.kinds() == ["appeared", "resolved", "appeared", "resolved"]
+    assert plant.codes() == ([], [])
+    assert not plant.faults.active_faults
+
+
+async def test_an_error_list_the_cloud_lost_leaves_the_end_to_the_local_list(hass):
+    """The cloud reported the fault as current, then its error list is gone
+    (not found for a day). Until then it still counts as current; once the
+    list is gone, the local history flag ends it once."""
+    plant = CloudCycles(hass, baseline=(ACTIVE,))
+    await plant.cycle()  # the baseline
+    plant.local(ACTIVE)
+    assert plant.codes() == (["1010"], [])
+    plant.status = 404
+    await plant.cycle()
+    for _ in range(3):
+        assert plant.local(ENDED) == []  # the cloud's list still counts
+    assert plant.codes() == (["1010"], [])
+    await plant.cycle(after=FAULT_SOURCE_GONE_AFTER.total_seconds())
+    assert not plant.faults._required_source_keys  # the cloud's list is gone
+    assert plant.local(ENDED) == ["resolved"]
+    for _ in range(2):
+        await plant.cycle()
+        plant.local(ENDED)
+    assert plant.kinds() == ["resolved"]
+    assert plant.codes() == ([], ["1010"])
 
 
 # --------------------------------------------- the time of a recurring fault
