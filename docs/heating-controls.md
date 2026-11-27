@@ -1306,12 +1306,16 @@ Vorabprüfung ist die betroffene Ressource bis zur nächsten erfolgreichen
 regulären Abfrage nicht verfügbar. Das Neuladen des Dialogs macht einen
 alten gespeicherten Wert nicht wieder zu einem aktuellen Messwert.
 
-Die Geräteseite erhält kürzere Namen, passende Symbole und Zahlenfelder.
-Die Anordnung bestimmt Home Assistant. Bestehende Entitäts-IDs, eindeutige
+Auf der Geräteseite verwende ich kurze Einstellungsnamen, passende Symbole
+und Zahlenfelder statt Schiebereglern. Die Anordnung bestimmt Home Assistant.
+Seit 0.9.3-beta.7 heißen die Steuerelemente wie alle übrigen Entitäten ihrer
+Gruppe, mit ausgeschriebener Gruppe: *Heizkreis 1 – Boost* statt *HK 1:
+Boost*, entsprechend *Warmwasser 1 – …* statt *WW 1: …*; ein am Regler
+gesetzter Kreisname bleibt die Gruppe. Bestehende Entitäts-IDs, eindeutige
 Kennungen, eigene Namen, Deaktivierungen, Historien und Gerätezuordnungen
-bleiben erhalten. Bei einer neuen Installation können aus den kürzeren Namen
-auch kürzere Standard-Entitäts-IDs entstehen. Eine Registry-Migration ist
-nicht erforderlich. Seit 0.9.3-beta.7 trägt ein Sensor, der denselben Wert
+bleiben erhalten, und auch eine neue Installation erhält die bisherigen
+kurzen Entitäts-IDs (zum Beispiel `number.…_hc_1_boost_duration`). Eine
+Registry-Migration ist nicht erforderlich. Seit 0.9.3-beta.7 trägt ein Sensor, der denselben Wert
 wie eine Steuerung seines Geräts liest, *(Status)* hinter seinem Namen, zum
 Beispiel *Heizkreis 1 – Boost (Status)* neben dem Schalter *Heizkreis 1 –
 Boost*; nur der angezeigte Name ändert sich, die Entitäts-ID bleibt, und ein

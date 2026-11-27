@@ -5,7 +5,7 @@ internal observation format. It records the source, saved access, installation,
 functional group, raw path, interpreted value or named parts, unit, validity and
 separate request, receive and device times. Missing values, empty answers,
 device error values and state markers never become zero. The format contains no
-write rights: controls keep using the cloud metadata of the access that writes.
+write rights: controls use the metadata of the access that writes.
 
 ## Verified pair catalog
 
@@ -66,8 +66,12 @@ current local values are shown whether the option is on or off. See
 
 Counters may use local readings too, but never count backwards when their
 source changes; see [source selection](source-selection.md#counters).
-Readings that can be adjusted through the cloud, climate and hot-water entities
-and all controls keep using the cloud. Type and unit must match the
+Readings that can be adjusted, climate and hot-water entities and all controls
+keep showing the cloud value while the cloud answers. On an iCom gateway with
+this option on, changes go through the local access first while it is ready,
+and during a longer cloud outage
+the controls read their values there (beta, see
+[writing](icom-local-access.md#writing-beta)). Type and unit must match the
 cloud resource that created the entity. Equivalent spellings of the same unit
 count as equal (`C` and `°C`, `min` and `mins`, `wh` and `Wh`); values with
 different units such as W and kW are never converted automatically.
