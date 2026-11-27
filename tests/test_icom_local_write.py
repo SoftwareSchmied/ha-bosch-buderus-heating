@@ -175,6 +175,52 @@ async def test_a_write_goes_before_reads_that_wait(gateway, fast):
     assert gateway.max_concurrent == 1
 
 
+async def test_a_reading_of_a_change_goes_before_reads_that_wait(gateway, fast):
+    import aiohttp
+
+    circuit = "/heatingCircuits/hc1/operationMode"
+    gateway.delay = 0.2
+    async with aiohttp.ClientSession() as session:
+        client = IcomClient(
+            session,
+            "127.0.0.1",
+            derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+            port=gateway.port,
+        )
+        first = asyncio.create_task(client.get(MODE))
+        await asyncio.sleep(0.05)
+        waiting = [asyncio.create_task(client.get(path)) for path in (LEVEL, MODE)]
+        await asyncio.sleep(0.01)
+        checked = asyncio.create_task(client.get(circuit, first=True))
+        await asyncio.gather(first, checked, *waiting)
+    assert gateway.handled[:2] == [("GET", MODE), ("GET", circuit)]
+    assert gateway.max_concurrent == 1
+
+
+def test_a_local_change_counts_the_gateway_s_own_time_limit(fast):
+    # A read under way, the gap after it and the change: never the cloud's
+    # longer write timeout.
+    assert IcomWriteClient(None).request_seconds == (
+        2 * icom_client.REQUEST_TIMEOUT + icom_client.REQUEST_GAP
+    )
+
+
+async def test_a_local_change_starts_within_the_gateway_s_time_limit(
+    hass, gateway, ready, monkeypatch
+):
+    from custom_components.bosch_buderus_heating import write_window
+
+    # A cloud request would no longer fit into the time of the change; one of
+    # the gateway still does, so the change is sent.
+    monkeypatch.setattr(write_window, "WRITE_TOTAL_TIMEOUT", 10_000.0)
+    coordinator, _cloud = plant(hass, ready, gateway)
+    await coordinator.async_write_control(
+        LEVEL, 62, policy(resource_of(gateway, LEVEL))
+    )
+    assert posts(gateway) == [("POST", LEVEL, 62)]
+    assert coordinator.last_write_route == "local"
+
+
 # ------------------------------------------------------ the transaction
 
 

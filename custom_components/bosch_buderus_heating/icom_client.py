@@ -260,10 +260,17 @@ class IcomClient:
             encoded=False,
         )
 
-    async def get(self, path: str) -> IcomReply:
-        """Read one resource. Raises IcomError; never retries."""
+    async def get(self, path: str, *, first: bool = False) -> IcomReply:
+        """Read one resource. Raises IcomError; never retries.
+
+        ``first``: a read of a change (its checks right before and its
+        read-back) goes before the reads that wait, like a write.
+        """
         _check_path(path)
-        await self._reader_turn()
+        if first:
+            await self._writer_turn()
+        else:
+            await self._reader_turn()
         try:
             return await self._timed(lambda: self._read(path))
         finally:
@@ -278,6 +285,15 @@ class IcomClient:
         """
         _check_path(path)
         body = encrypt(self._key, json.dumps({"value": value}).encode())
+        await self._writer_turn()
+        try:
+            return await self._timed(lambda: self._send(path, body))
+        finally:
+            self._lock.release()
+
+    async def _writer_turn(self) -> None:
+        """The lock for a write (or a read of a change), before the reads
+        that wait."""
         self._writers += 1
         self._no_writer.clear()
         try:
@@ -286,10 +302,6 @@ class IcomClient:
             self._writers -= 1
             if not self._writers:
                 self._no_writer.set()
-        try:
-            return await self._timed(lambda: self._send(path, body))
-        finally:
-            self._lock.release()
 
     async def _reader_turn(self) -> None:
         """The lock for a read, after every write that is waiting."""
