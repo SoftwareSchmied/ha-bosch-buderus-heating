@@ -56,8 +56,10 @@ from .icom_client import (
     RESET,
     IcomClient,
     IcomError,
+    IcomFailure,
     IcomProblem,
     IcomReply,
+    failure_kind,
     other_private_password,
 )
 from .icom_crypto import IcomCryptoError, derive_key
@@ -91,11 +93,13 @@ INVALID_ID = "p16_icom_invalid_id"
 # The device at the address answers, but none of its answers decrypts with
 # the passwords (no ID path, every path refused): not proved as the gateway.
 NO_GATEWAY_ANSWER = "icom_no_gateway_answer"
-# A gateway that does not offer a path (404, 403) is handled where the path
-# is read: its own ID is then missing, and the values decide (P16.6).
-_PROBLEM_CODES = {
-    IcomProblem.UNDECRYPTABLE: INVALID_AUTH,
-    IcomProblem.BUSY: BUSY,
+# The code of each kind of failure (failure_kind, the rule of the running
+# access too); every other one names the address. A gateway that does not
+# offer a path (404, 403) is handled where the path is read: its own ID is
+# then missing, and the values decide (P16.6).
+_FAILURE_CODES = {
+    IcomFailure.PASSWORDS: INVALID_AUTH,
+    IcomFailure.BUSY: BUSY,
 }
 
 
@@ -146,7 +150,7 @@ class IcomVerification:
 
 
 def _code(error: IcomError) -> str:
-    return _PROBLEM_CODES.get(error.problem, CANNOT_CONNECT)
+    return _FAILURE_CODES.get(failure_kind(error), CANNOT_CONNECT)
 
 
 class _CheckedReads:
@@ -208,42 +212,40 @@ async def _prove_passwords(reads: _CheckedReads) -> None:
     Only when none did yet (a gateway without its own ID path, or one whose
     paths of the check were all missing): a path every iCom gateway answers
     is read. A text of the gateway that is no JSON object proves the
-    passwords too; a missing or failing path tries the next; an
-    undecryptable answer names the passwords. Raises IcomSetupError, so
-    nothing is saved for another device or with unproved passwords:
-    NO_GATEWAY_ANSWER when every path refused the request (401, 403, 404),
-    BUSY when one failed otherwise (a server error, an empty answer), as a
-    busy gateway may.
+    passwords too; an undecryptable answer names the passwords. A path that
+    is missing or fails tries the next, by the rule of the ID path
+    (failure_kind). Raises IcomSetupError, so nothing is saved for another
+    device or with unproved passwords: BUSY when a path may only be busy (a
+    request timeout, a server error, an empty answer; an overload answer at
+    once, without a further request), else CANNOT_CONNECT when one refused
+    the request otherwise (for example 400 or 410, perhaps another device),
+    else NO_GATEWAY_ANSWER: every path refused the request (401, 403, 404).
     """
     if reads.proved:
         return
-    busy = False
+    failed: set[IcomFailure] = set()
     for path in PROOF_PATHS:
         try:
             await reads.get(path)
         except IcomError as error:
             if reads.proved:
                 return
-            if error.problem in PATH_PROBLEMS:
+            kind = failure_kind(error)
+            if kind is IcomFailure.PATH_MISSING:
                 continue
-            if error.problem in PATH_FAILURES:
-                busy = True
+            if (
+                kind in (IcomFailure.BUSY, IcomFailure.ADDRESS)
+                and error.problem is not IcomProblem.BUSY
+            ):
+                failed.add(kind)
                 continue
             raise IcomSetupError(_code(error)) from None
         return
-    raise IcomSetupError(BUSY if busy else NO_GATEWAY_ANSWER)
-
-
-def _may_be_busy(error: IcomError) -> bool:
-    """Whether a failed read of the ID path may come from a busy gateway.
-
-    An empty answer, a request timeout (408) or a server error (5xx) does;
-    another refusal (for example 400 or 410) does not: it names the address.
-    """
-    if error.problem is IcomProblem.EMPTY:
-        return True
-    status = error.status or 0
-    return status == 408 or status >= 500
+    if IcomFailure.BUSY in failed:
+        raise IcomSetupError(BUSY)
+    raise IcomSetupError(
+        CANNOT_CONNECT if IcomFailure.ADDRESS in failed else NO_GATEWAY_ANSWER
+    )
 
 
 async def _read_own_id(reads: _CheckedReads) -> tuple[object, bool]:
@@ -258,12 +260,12 @@ async def _read_own_id(reads: _CheckedReads) -> tuple[object, bool]:
     try:
         reply = await reads.get(UUID_PATH)
     except IcomError as error:
-        if error.problem in PATH_PROBLEMS:
+        kind = failure_kind(error)
+        if kind is IcomFailure.PATH_MISSING:
             return None, False
-        if error.problem is IcomProblem.UNUSABLE:
+        if kind is IcomFailure.UNUSABLE:
             return None, True
-        if _may_be_busy(error):
-            raise IcomSetupError(BUSY) from None
+        # BUSY for a gateway that may only be busy, else the address.
         raise IcomSetupError(_code(error)) from None
     return reply.document.get("value"), True
 

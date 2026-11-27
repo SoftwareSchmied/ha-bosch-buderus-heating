@@ -1,6 +1,7 @@
 """Setting up the local access of an iCom gateway: check, configuration, dialog."""
 
 import json
+import os
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -18,6 +19,7 @@ from custom_components.bosch_buderus_heating.icom_access import (
     ICOM_CONTRACT,
     load_icom_access,
 )
+from custom_components.bosch_buderus_heating.icom_crypto import encrypt
 from custom_components.bosch_buderus_heating.icom_identity import (
     PROOF_PATHS,
     CloudReading,
@@ -160,6 +162,9 @@ def test_a_path_the_gateway_does_not_offer_has_no_form_error_of_its_own():
         (503, "icom_busy"),
         (504, "icom_busy"),
         (408, "icom_busy"),
+        (599, "icom_busy"),
+        # An overload answer is busy as well.
+        (429, "icom_busy"),
         ("empty", "icom_busy"),
         # Another refusal of the path names the address, as before.
         (400, "icom_cannot_connect"),
@@ -664,6 +669,93 @@ async def test_a_gateway_failing_the_proof_paths_without_refusing_them_is_busy(
         await verify(session, gateway, cloud_readings={})
     assert str(raised.value) == "icom_busy"
     assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS]
+
+
+def answer_every_proof_path(gateway, answer):
+    """Every path of the password check answers alike: a status, an empty
+    answer or one that does not decrypt with the passwords."""
+    for path in PROOF_PATHS:
+        if answer == "empty":
+            gateway.path_raw[path] = b""
+        elif answer == "noise":
+            gateway.path_raw[path] = encrypt(os.urandom(32), b"x" * 32)
+        else:
+            gateway.path_status[path] = answer
+
+
+# Each answer of the paths every iCom gateway answers, by the rule of the ID
+# path: the code of the dialog and how many of the paths were asked.
+PROOF_ANSWERS = [
+    # Another refusal names the address; the next path is still asked first.
+    (400, "icom_cannot_connect", 3),
+    (409, "icom_cannot_connect", 3),
+    (410, "icom_cannot_connect", 3),
+    (499, "icom_cannot_connect", 3),
+    # A path that is refused or missing: no answer decrypts, the device is
+    # not recognised as an iCom gateway.
+    (401, "icom_no_gateway_answer", 3),
+    (403, "icom_no_gateway_answer", 3),
+    (404, "icom_no_gateway_answer", 3),
+    # A request timeout, a server error or an empty answer: perhaps busy.
+    (408, "icom_busy", 3),
+    (500, "icom_busy", 3),
+    (599, "icom_busy", 3),
+    ("empty", "icom_busy", 3),
+    # An overload answer asks for a pause: no further path is asked.
+    (429, "icom_busy", 1),
+    (503, "icom_busy", 1),
+    # An answer that does not decrypt names the passwords at once.
+    ("noise", "icom_invalid_auth", 1),
+]
+
+
+@pytest.mark.parametrize(("answer", "code", "asked"), PROOF_ANSWERS)
+async def test_each_answer_of_the_password_check_names_its_cause(
+    gateway, session, answer, code, asked
+):
+    # No ID path and no value to compare: the paths every gateway answers
+    # must prove the passwords. Nothing is saved.
+    gateway.path_status["/gateway/uuid"] = 404
+    answer_every_proof_path(gateway, answer)
+    with pytest.raises(IcomSetupError) as raised:
+        await verify(session, gateway, cloud_readings={})
+    assert str(raised.value) == code
+    assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS[:asked]]
+
+
+@pytest.mark.parametrize(
+    ("answers", "code"),
+    [
+        # A refusal naming the address beside paths that are not offered.
+        ((400, 404, 403), "icom_cannot_connect"),
+        ((404, 401, 410), "icom_cannot_connect"),
+        # A path that may only be busy outweighs a refusal: try again later.
+        ((400, 500, 404), "icom_busy"),
+        ((408, 410, 400), "icom_busy"),
+    ],
+)
+async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
+    gateway, session, answers, code
+):
+    gateway.path_status["/gateway/uuid"] = 404
+    for path, status in zip(PROOF_PATHS, answers, strict=True):
+        gateway.path_status[path] = status
+    with pytest.raises(IcomSetupError) as raised:
+        await verify(session, gateway, cloud_readings={})
+    assert str(raised.value) == code
+    assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS]
+
+
+@pytest.mark.parametrize("refusal", [400, 410])
+async def test_a_refused_path_of_the_password_check_tries_the_next_one(
+    gateway, session, refusal
+):
+    # Not stricter than needed: the next path proves the passwords.
+    gateway.path_status["/gateway/uuid"] = 404
+    gateway.path_status[PROOF_PATHS[0]] = refusal
+    proof = await verify(session, gateway, cloud_readings={})
+    assert proof.method == "unverified"
+    assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS[:2]]
 
 
 async def test_a_text_of_the_gateway_that_is_no_object_proves_the_passwords(
