@@ -197,6 +197,28 @@ async def test_a_reading_of_a_change_goes_before_reads_that_wait(gateway, fast):
     assert gateway.max_concurrent == 1
 
 
+async def test_the_readings_of_a_change_go_first(gateway):
+    from custom_components.bosch_buderus_heating.icom_client import IcomReply
+    from custom_components.bosch_buderus_heating.icom_write import LocalWriteStats
+
+    asked: list[bool] = []
+    document = gateway.documents[LEVEL]
+
+    class Client:
+        async def get(self, path, *, first=False):
+            asked.append(first)
+            return IcomReply(json.dumps(document).encode(), document)
+
+    class Source:
+        write_stats = LocalWriteStats()
+
+        def write_ready(self):
+            return Client()
+
+    resource = await IcomWriteClient(Source()).get_resource("000123", LEVEL)
+    assert resource.path == LEVEL and asked == [True]
+
+
 def test_a_local_change_counts_the_gateway_s_own_time_limit(fast):
     # A read under way, the gap after it and the change: never the cloud's
     # longer write timeout.
