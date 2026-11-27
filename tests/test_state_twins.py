@@ -114,9 +114,7 @@ async def test_a_reading_next_to_its_control_says_state(
     for row in rows:
         key = (row["platform"], row["unique_id"])
         if key in before and row["unique_id"] in pairs:
-            assert row["entity_id"] == OWN_ENTITY_IDS.get(
-                row["unique_id"], before[key]
-            )
+            assert row["entity_id"] == OWN_ENTITY_IDS.get(row["unique_id"], before[key])
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
