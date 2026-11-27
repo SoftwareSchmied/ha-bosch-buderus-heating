@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Tämä ilmoitus ei ole enää ajankohtainen, esimerkiksi uudelleenkäynnistyksen jälkeen. Mitään ei muutettu.",
-          "p16_icom_address_not_proved": "Uudessa osoitteessa olevaa yhdyskäytävää ei voitu vahvistaa uudelleen. Mitään ei muutettu."
+          "p16_icom_address_not_proved": "Uudessa osoitteessa olevaa yhdyskäytävää ei voitu vahvistaa uudelleen. Mitään ei muutettu.",
+          "configuration_changed": "Yhteys tai järjestelmä on muuttunut. Avaa korjaus uudelleen."
         }
       }
     },

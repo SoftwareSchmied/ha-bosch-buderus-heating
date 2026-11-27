@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Dieser Hinweis ist nicht mehr aktuell, zum Beispiel nach einem Neustart. Es wurde nichts geändert.",
-          "p16_icom_address_not_proved": "Das Gateway unter der neuen Adresse ließ sich nicht erneut bestätigen. Es wurde nichts geändert."
+          "p16_icom_address_not_proved": "Das Gateway unter der neuen Adresse ließ sich nicht erneut bestätigen. Es wurde nichts geändert.",
+          "configuration_changed": "Der Zugang oder die Anlage hat sich geändert. Öffne die Reparatur erneut."
         }
       }
     },

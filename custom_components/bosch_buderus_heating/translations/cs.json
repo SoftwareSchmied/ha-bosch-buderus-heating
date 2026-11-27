@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Toto upozornění již není aktuální, například po restartu. Nic nebylo změněno.",
-          "p16_icom_address_not_proved": "Bránu na nové adrese se nepodařilo znovu potvrdit. Nic nebylo změněno."
+          "p16_icom_address_not_proved": "Bránu na nové adrese se nepodařilo znovu potvrdit. Nic nebylo změněno.",
+          "configuration_changed": "Přístup nebo soustava se změnily. Znovu otevřete opravu."
         }
       }
     },

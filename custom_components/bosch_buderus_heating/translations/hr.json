@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Ova napomena više nije aktualna, na primjer nakon ponovnog pokretanja. Ništa nije promijenjeno.",
-          "p16_icom_address_not_proved": "Pristupnik na novoj adresi nije se mogao ponovno potvrditi. Ništa nije promijenjeno."
+          "p16_icom_address_not_proved": "Pristupnik na novoj adresi nije se mogao ponovno potvrditi. Ništa nije promijenjeno.",
+          "configuration_changed": "Pristup ili sustav se promijenio. Ponovno otvorite popravak."
         }
       }
     },
