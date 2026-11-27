@@ -220,7 +220,8 @@ A plant with a softener circuit and no heat source reads only the water
 recording. On a plant with local access the water or boiler paths are asked
 in a short cloud run after the local run; they cost at most one read per
 path and day while they do not answer. The recordings take part in the
-import into the statistics like the others (water in litres, energy in kWh);
+import into the statistics like the others (water in litres, energy in kWh,
+gas by volume in m³);
 no counter is calculated for them, so there is no *(calculated)* companion.
 
 The energy monitoring (*Total – Energy consumed*) answers samples of the mean
