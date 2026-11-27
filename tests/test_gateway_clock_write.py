@@ -173,7 +173,73 @@ def test_the_difference_has_no_year_limit_but_needs_the_set_form() -> None:
     assert gateway_clock.difference_seconds("2026-11-24T10:00:00Z", at, BERLIN) is None
 
 
+@pytest.mark.parametrize(
+    "utc",
+    [
+        # 02:30 comes twice in the night the summer time ends: a clock that
+        # is right shows it both times.
+        "2026-10-25T00:30:00+00:00",
+        "2026-10-25T01:30:00+00:00",
+        # The hours before and after.
+        "2026-10-24T23:30:00+00:00",
+        "2026-10-25T02:30:00+00:00",
+        # The night it starts.
+        "2026-03-29T00:59:30+00:00",
+        "2026-03-29T01:00:30+00:00",
+    ],
+)
+def test_a_right_clock_deviates_by_nothing_at_the_changes(utc: str) -> None:
+    at = datetime.fromisoformat(utc)
+    text = gateway_clock.clock_text(at, BERLIN)
+    assert gateway_clock.difference_seconds(text, at, BERLIN) == 0
+    assert gateway_clock.deviation_seconds(text, at, BERLIN) == 0
+
+
+def test_the_repeated_hour_is_read_the_way_closer_to_the_time() -> None:
+    # 01:35 UTC is 02:35 winter time; a gateway at the second 02:30 is 300 s
+    # behind, and the first 02:30 (an hour earlier) is not taken.
+    at = datetime(2026, 10, 25, 1, 35, tzinfo=UTC)
+    assert gateway_clock.difference_seconds("2026-10-25T02:30:00", at, BERLIN) == -300
+    assert gateway_clock.deviation_seconds("2026-10-25T02:30:00", at, BERLIN) == -300
+    # 00:25 UTC is the first 02:25; a gateway at 02:30 is 300 s ahead.
+    at = datetime(2026, 10, 25, 0, 25, tzinfo=UTC)
+    assert gateway_clock.difference_seconds("2026-10-25T02:30:00", at, BERLIN) == 300
+    # A time of Home Assistant given in local time counts as that moment.
+    local = datetime(2026, 10, 25, 2, 5, tzinfo=BERLIN)
+    assert gateway_clock.difference_seconds("2026-10-25T03:10:00", local, BERLIN) == (
+        7500
+    )
+    # A reading with its own offset keeps it.
+    assert (
+        gateway_clock.deviation_seconds("2026-10-25T02:30:00+02:00", at, BERLIN) == 300
+    )
+    assert (
+        gateway_clock.deviation_seconds("2026-10-25T02:30:00+01:00", at, BERLIN) == 3900
+    )
+
+
 # ------------------------------------------------------------- the write
+
+
+async def test_the_clock_is_set_in_the_repeated_hour_of_the_autumn_change(
+    hass, freezer
+) -> None:
+    """The second 02:30 of the night the summer time ends: a check and a
+    change work as at any other time."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to("2026-10-25T01:30:00+00:00")
+    async_setup_actions(hass)
+    gateway, _coordinator, device = plant(hass, *k40_tree(clock("2026-10-25T02:30:00")))
+    response = await set_clock(hass, device, validate_only=True)
+    assert response[device]["deviation_before"] == 0
+    assert gateway.write_count() == 0
+    gateway.state[CLOCK] = clock("2026-10-25T02:25:00")
+    gateway.read_back(CONFIRMED)
+    response = await set_clock(hass, device, confirm=True)
+    assert gateway.write_count("PUT", CLOCK) == 1
+    assert gateway.sent[0].value == "2026-10-25T02:30:00"
+    assert response[device]["deviation_before"] == -300
+    assert response[device]["deviation_after"] == 0
 
 
 @pytest.mark.usefixtures("berlin")
