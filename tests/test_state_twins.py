@@ -460,3 +460,32 @@ async def test_the_boost_readings_of_a_room_controller_say_state(
         assert _same_names_on_a_device(hass, entry) == []
     finally:
         await teardown(hass, entry, stack)
+
+
+def test_the_addition_passes_on_what_home_assistant_adds_to_the_name_lookup() -> None:
+    """A later Home Assistant may hand more to its name lookup: the reading
+    passes everything on and still says "(state)"."""
+    from homeassistant.helpers.entity import Entity
+
+    original = Entity._name_internal
+    handed: list[tuple[tuple[object, ...], dict[str, object]]] = []
+
+    def later(
+        self: Entity,
+        device_class_name: str | None,
+        platform_translations: dict[str, str],
+        *more: object,
+        **options: object,
+    ) -> Any:
+        handed.append((more, options))
+        return original(self, device_class_name, platform_translations)
+
+    reading = _Reading(None, "gw:heatingCircuits:hc1:boostMode")
+    reading.mark_state_twin("sensor")
+    with patch.object(Entity, "_name_internal", later):
+        assert reading._name_internal(None, {}, "more") == "Boost (state)"
+        assert reading._name_internal(None, {}, option=True) == "Boost (state)"
+        assert reading._name_internal(
+            device_class_name=None, platform_translations={}
+        ) == ("Boost (state)")
+    assert handed == [(("more",), {}), ((), {"option": True}), ((), {})]
