@@ -1136,24 +1136,26 @@ async def test_each_kind_of_request_has_its_timeout(method, path, total) -> None
 
 @pytest.fixture
 def scaled_timeouts(monkeypatch):
-    """The limits in tenths of a minute: a read 0.6 s, a write 0.3 s."""
+    """The limits shortened: a read 1.2 s, a write 0.3 s. An answer after
+    0.6 s lies half a second on either side of both, so a busy test machine
+    still tells them apart."""
     from custom_components.bosch_buderus_heating.pointt import transport
 
-    monkeypatch.setattr(transport, "READ_TOTAL_TIMEOUT", 0.6)
+    monkeypatch.setattr(transport, "READ_TOTAL_TIMEOUT", 1.2)
     monkeypatch.setattr(transport, "WRITE_TOTAL_TIMEOUT", 0.3)
     monkeypatch.setattr(transport, "MIN_REQUEST_SECONDS", 0.05)
 
 
 async def test_a_slow_answer_reaches_a_read_but_not_a_write(scaled_timeouts) -> None:
-    """An answer after 0.45 s (45 s at full scale) is read; a write ends
-    after 0.3 s (30 s) and is sent once."""
+    """An answer after 0.6 s is read (read limit 1.2 s); a write ends after
+    0.3 s (its limit) and is sent once."""
     from custom_components.bosch_buderus_heating.pointt import RequestTimeout, transport
 
     calls: list[str] = []
 
     async def slow(request: web.Request) -> web.Response:
         calls.append(request.method)
-        await asyncio.sleep(0.45)
+        await asyncio.sleep(0.6)
         if request.method == "POST":
             body = await request.json()
             return web.json_response(
