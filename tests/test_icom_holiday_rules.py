@@ -135,6 +135,18 @@ def _unreadable(state: dict[str, Resource]) -> None:
         state[path] = replace(state[path], value=value, has_value=True, values=())
 
 
+def test_hmi800_offers_no_change_of_a_date_it_reports_not_writable() -> None:
+    """P08.9: only the dates are changed, so a start date the gateway reports
+    as not writable leaves nothing to change; a writable one does."""
+    path = f"{SLOT}/startStop"
+    start = RESOURCES[path]
+    assert start.metadata.writable
+    resources = {**RESOURCES, SYSTEM_INFO_PATH: HMI800}
+    assert icom_write_configuration(resources, SLOT) is not None
+    resources[path] = replace(start, metadata=replace(start.metadata, writable=False))
+    assert icom_write_configuration(resources, SLOT) is None
+
+
 @pytest.mark.parametrize("hmi800", [True, False])
 def test_unreadable_settings_lock_the_dates_only_without_the_hmi800(hmi800) -> None:
     resources = dict(RESOURCES)

@@ -18,7 +18,7 @@ from unittest.mock import patch
 
 import pytest
 from homeassistant.components.climate.const import ClimateEntityFeature, HVACMode
-from homeassistant.exceptions import ServiceValidationError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOptionsFlow
 from custom_components.bosch_buderus_heating.heating_climate import (
@@ -348,8 +348,10 @@ async def test_a_failed_tbso_read_sends_nothing(hass):
 
     gateway.client.get_resources_bulk.side_effect = bulk
     gateway.client.get_resource.side_effect = single
-    with pytest.raises(Exception):  # noqa: B017 - the translated failure
+    with pytest.raises(HomeAssistantError) as caught:
         await entity.async_set_temperature(temperature=21.5)
+    # The read before the write failed: nothing is sent and it says so.
+    assert caught.value.translation_key == "write_failed"
     assert gateway.sent == []
 
 

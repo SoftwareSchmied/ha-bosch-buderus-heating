@@ -45,6 +45,7 @@ from tests.helpers.deprecation_guard import ha_deprecation_guard  # noqa: F401
 from tests.helpers.write_contract import (
     REFUSED_STATUSES,
     TIMEOUT,
+    UNREADABLE,
     ContractGateway,
     contract_coordinator,
 )
@@ -219,9 +220,40 @@ async def test_a_refused_period_sends_nothing_more(
     gateway.fail_next_write(status, path=PERIOD)
     with pytest.raises(HomeAssistantError) as raised:
         await async_set_holiday(coordinator, "hc1", start=START, end=END, active=True)
-    assert raised.value.translation_key != "legacy_bus_holiday_not_activated"
+    # Reported as refused (412: a missing precondition), not as a failure.
+    assert raised.value.translation_key == (
+        "write_refused_precondition" if status == 412 else "write_refused"
+    )
     assert puts(gateway) == [(PERIOD, NEW)]
     assert gateway.read_back_count() == 0
+
+
+@pytest.mark.parametrize(
+    ("applied", "sent", "key"),
+    [
+        # The period was taken: the read-back confirms it, the switch follows.
+        (True, [(PERIOD, NEW), (SWITCH, "ON")], None),
+        # It was not: the read-back never shows it, nothing more is sent.
+        (False, [(PERIOD, NEW)], "write_not_confirmed"),
+    ],
+)
+async def test_an_unreadable_answer_is_decided_by_the_read_back(
+    hass: HomeAssistant, applied: bool, sent: list, key: str | None
+) -> None:
+    gateway = gateway_for()
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    gateway.fail_next_write(UNREADABLE, applied=applied, path=PERIOD)
+    if key is None:
+        await async_set_holiday(coordinator, "hc1", start=START, end=END, active=True)
+        assert gateway.state[SWITCH].value == "ON"
+    else:
+        with pytest.raises(HomeAssistantError) as raised:
+            await async_set_holiday(
+                coordinator, "hc1", start=START, end=END, active=True
+            )
+        assert raised.value.translation_key == key
+    assert puts(gateway) == sent
+    assert gateway.read_back_count(PERIOD) >= 1
 
 
 async def test_an_unconfirmed_period_sends_nothing_more(hass: HomeAssistant) -> None:
