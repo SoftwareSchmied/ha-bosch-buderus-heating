@@ -168,7 +168,10 @@ new broker, like a token renewal, without a sign-in error. If the new list is no
 offered (404 or 405) or cannot be read before it has answered once in the
 session, the earlier EU list is used and the new list is asked again after an
 hour. Once the new list has answered, such an answer counts as a failed request
-like a server error: the region and the last device list stay. A server error,
+like a server error: the region and the last device list stay. If it still
+answers so an hour after the first such answer, without a valid answer in
+between, the new list counts as no longer offered: the earlier EU list is used
+again, and the new list is asked again after an hour. A server error,
 a request limit or a rejected sign-in is never a reason for the fallback. If
 the new list names none of the selected devices, the earlier list is asked once
 per session; if that one names one of them, it is used for the rest of the
