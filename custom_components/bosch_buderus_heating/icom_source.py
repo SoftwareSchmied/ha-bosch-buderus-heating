@@ -999,20 +999,29 @@ class IcomSource:
 
     async def _identity_by_answer(self) -> _Verdict:
         """Confirm the gateway only with an answer of this check that
-        decrypted with the passwords; a path every iCom gateway answers is
-        read when none did. Without one, the device at the address is not
-        the gateway (for example another device got its address): the
-        readings are withdrawn and the access pauses for its connection, so
-        the gateway is looked for at another address.
+        decrypted with the passwords (also a text that is no JSON object); a
+        path every iCom gateway answers is read when none did. Only when each
+        of them refuses the request (401, 403, 404) is the device at the
+        address not the gateway (for example another device got its
+        address): the readings are withdrawn and the access pauses for its
+        connection, so the gateway is looked for at another address. A server
+        error or an empty answer may be a busy gateway: the access pauses for
+        its identity, like a gateway whose ID cannot be read.
         """
         client = self.client
         assert client is not None
+        unclear: IcomError | None = None
         if client.metrics.decrypted <= self._decrypted_before_check:
             for path in PROOF_PATHS:
                 try:
                     await client.get(path)
                 except IcomError as error:
-                    if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                    if client.metrics.decrypted > self._decrypted_before_check:
+                        break  # the key fits; only the text is unusable
+                    if error.problem in PATH_PROBLEMS:
+                        continue
+                    if error.problem in PATH_FAILURES:
+                        unclear = error
                         continue
                     return self._after_identity_failure(error)
                 break
@@ -1021,6 +1030,12 @@ class IcomSource:
         answered = client.metrics.decrypted > self._decrypted_before_check
         if self._identity_check is not None:
             self._identity_check["answer_decrypted"] = answered
+        if not answered and unclear is not None:
+            _LOGGER.debug(
+                "iCom identity check while running: no answer decrypted, but "
+                "not every path was refused; checked again after a pause"
+            )
+            return self._after_identity_failure(unclear)
         if not answered:
             _LOGGER.debug(
                 "iCom identity check while running: no answer decrypted; "

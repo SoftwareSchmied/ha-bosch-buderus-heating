@@ -175,6 +175,9 @@ class _CheckedReads:
         try:
             reply = await self.client.get(path)
         except IcomError as error:
+            if error.problem is IcomProblem.UNUSABLE:
+                # A text of this gateway that is no JSON object: the key fits.
+                self._proved = True
             if (
                 self._proved
                 or error.problem is not IcomProblem.UNDECRYPTABLE
@@ -204,22 +207,31 @@ async def _prove_passwords(reads: _CheckedReads) -> None:
 
     Only when none did yet (a gateway without its own ID path, or one whose
     paths of the check were all missing): a path every iCom gateway answers
-    is read. A missing or unusable path tries the next; an undecryptable
-    answer names the passwords. Raises IcomSetupError (NO_GATEWAY_ANSWER when
-    no path decrypted), so nothing is saved for another device or with
-    unproved passwords.
+    is read. A text of the gateway that is no JSON object proves the
+    passwords too; a missing or failing path tries the next; an
+    undecryptable answer names the passwords. Raises IcomSetupError, so
+    nothing is saved for another device or with unproved passwords:
+    NO_GATEWAY_ANSWER when every path refused the request (401, 403, 404),
+    BUSY when one failed otherwise (a server error, an empty answer), as a
+    busy gateway may.
     """
     if reads.proved:
         return
+    busy = False
     for path in PROOF_PATHS:
         try:
             await reads.get(path)
         except IcomError as error:
-            if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+            if reads.proved:
+                return
+            if error.problem in PATH_PROBLEMS:
+                continue
+            if error.problem in PATH_FAILURES:
+                busy = True
                 continue
             raise IcomSetupError(_code(error)) from None
         return
-    raise IcomSetupError(NO_GATEWAY_ANSWER)
+    raise IcomSetupError(BUSY if busy else NO_GATEWAY_ANSWER)
 
 
 async def verify_icom_access(

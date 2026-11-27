@@ -402,7 +402,15 @@ class IcomClient:
         return self._decoded(body)
 
     def _decoded(self, body: bytes) -> IcomReply:
-        reply = decode_answer(self._key, body)
+        try:
+            reply = decode_answer(self._key, body)
+        except IcomError as error:
+            if error.problem is IcomProblem.UNUSABLE:
+                # A text of this gateway that is no JSON object: the key
+                # fits, only this answer cannot be used.
+                self.metrics.answered += 1
+                self.metrics.decrypted += 1
+            raise
         self.metrics.answered += 1
         self.metrics.decrypted += 1
         return reply

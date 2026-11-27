@@ -592,6 +592,40 @@ async def test_without_any_decrypted_value_the_next_path_proves_the_passwords(
     assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS[:2]]
 
 
+@pytest.mark.parametrize("answer", ["server_error", "empty", "partly_refused"])
+async def test_a_gateway_failing_the_proof_paths_without_refusing_them_is_busy(
+    gateway, session, answer
+):
+    # No ID path, and the paths every gateway answers fail without refusing
+    # the request: the gateway may only be busy, so the dialog says so
+    # instead of naming another device. Nothing is saved.
+    gateway.path_status["/gateway/uuid"] = 404
+    for path in PROOF_PATHS:
+        if answer == "empty":
+            gateway.path_raw[path] = b""
+        else:
+            gateway.path_status[path] = 500
+    if answer == "partly_refused":
+        gateway.path_status[PROOF_PATHS[0]] = 404
+        gateway.path_status[PROOF_PATHS[2]] = 403
+    with pytest.raises(IcomSetupError) as raised:
+        await verify(session, gateway, cloud_readings={})
+    assert str(raised.value) == "icom_busy"
+    assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS]
+
+
+async def test_a_text_of_the_gateway_that_is_no_object_proves_the_passwords(
+    gateway, session
+):
+    # The answer decrypts with the passwords, only its text is no JSON
+    # object: the key fits, so no further path is read.
+    gateway.path_status["/gateway/uuid"] = 404
+    gateway.path_plain[PROOF_PATHS[0]] = b'["not an object"]'
+    proof = await verify(session, gateway, cloud_readings={})
+    assert proof.method == "unverified"
+    assert gateway.requests == ["/gateway/uuid", PROOF_PATHS[0]]
+
+
 async def test_a_busy_gateway_during_the_value_check_is_a_cause_of_its_own(
     gateway, session
 ):
