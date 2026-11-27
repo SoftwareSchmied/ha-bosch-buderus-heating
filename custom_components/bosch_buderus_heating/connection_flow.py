@@ -18,6 +18,7 @@ from .configuration import (
     CLOUD_KIND,
     LOCAL_KIND,
     ConfigurationError,
+    local_values_choice_applies,
     local_values_enabled,
 )
 from .configuration_management import ConfigurationManagement, ConnectionEdit, section
@@ -170,7 +171,17 @@ class ConnectionOptionsFlow(NavigatingOptionsFlow):
                 "connection_enabled",
                 "connection_targets",
                 *(["local_polling"] if connection.kind == LOCAL_KIND else []),
-                *(["local_values"] if connection.kind == LOCAL_KIND and linked else []),
+                *(
+                    ["local_values"]
+                    if connection.kind == LOCAL_KIND
+                    and linked
+                    # A system without a cloud is always shown and changed
+                    # through its local access: no choice to offer.
+                    and local_values_choice_applies(
+                        current_snapshot, edit.connection_id
+                    )
+                    else []
+                ),
                 *(
                     ["local_setup"]
                     if connection.kind == LOCAL_KIND

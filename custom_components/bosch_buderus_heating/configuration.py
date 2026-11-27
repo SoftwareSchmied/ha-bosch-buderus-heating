@@ -255,6 +255,24 @@ def local_values_enabled(
     )
 
 
+def local_values_choice_applies(
+    snapshot: ConfigurationSnapshot, connection_id: str
+) -> bool:
+    """Whether the option "Use local values for existing entities" of a local
+    access changes anything: only for a system it reads that also has a
+    cloud access. A system without one is always shown from its local
+    readings and changed through its local access."""
+    targets = {
+        binding.target_id
+        for binding in snapshot.bindings.values()
+        if binding.connection_id == connection_id
+    }
+    return any(
+        binding.target_id in targets and binding.adapter != LOCAL_KIND
+        for binding in snapshot.bindings.values()
+    )
+
+
 def _connection(raw: JsonObject, minor_version: int) -> StoredConnection:
     kind = require_identifier(raw.get("kind"))
     epoch = _counter(raw.get("auth_epoch"))
