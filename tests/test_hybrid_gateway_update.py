@@ -226,3 +226,25 @@ def test_the_hybrid_rule_alone():
     report = _control_diagnostics(readings[hybrid.GAS_PATH])
     assert "gateway_update_required" not in report["hybrid"]
     assert replace(readings[hybrid.GAS_PATH]).path == hybrid.GAS_PATH
+
+
+async def test_unloading_the_entry_ends_the_notice(hass):
+    """Disabling or removing the connection unloads the entry: the notice goes
+    with it."""
+    from unittest.mock import AsyncMock, MagicMock
+
+    from custom_components.bosch_buderus_heating import async_unload_entry
+    from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+
+    coordinator = _hybrid_coordinator(hass, OLD)
+    await _start(hass, coordinator)
+    with clock() as now:
+        coordinator.client.get_resources_bulk.return_value = _answers(coordinator)
+        await _cycle(coordinator, now)
+    assert len(_issue(hass)) == 1
+    entry = coordinator.config_entry
+    entry.runtime_data = MagicMock(spec=ManagedEntry)
+    entry.runtime_data.unload = AsyncMock(return_value=True)
+    assert await async_unload_entry(hass, entry)
+    assert _issue(hass) == []
+    await coordinator.async_shutdown()

@@ -18,7 +18,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import issue_registry as ir
 
 from .const import DOMAIN
+from .hybrid_gateway_update import ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY
 from .item_errors import ItemErrorLog
+from .system_notice import SYSTEM_LOADING, SYSTEM_NOT_DETECTED
 
 if TYPE_CHECKING:
     from .pointt import Gateway
@@ -28,12 +30,17 @@ ISSUE_TRANSLATION_KEY = "gateway_precondition"
 # P01.8: the repair notice of a changed device password (HTTP 423).
 PASSWORD_CHANGED_TRANSLATION_KEY = "gateway_password_changed"
 # The notices an unloaded entry ends (P01.9: also the room controller the
-# cloud reports as not supported).
+# cloud reports as not supported; L-05: the system the gateway loads or has
+# not detected; P11.9: the hybrid manager that needs a gateway update). The
+# first cycle after a reload shows them again while they still apply.
 ISSUE_TRANSLATION_KEYS = frozenset(
     {
         ISSUE_TRANSLATION_KEY,
         PASSWORD_CHANGED_TRANSLATION_KEY,
         "room_controller_not_supported",
+        SYSTEM_LOADING,
+        SYSTEM_NOT_DETECTED,
+        HYBRID_UPDATE_ISSUE_KEY,
     }
 )
 PRECONDITION_STATUS = 428
