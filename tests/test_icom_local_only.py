@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_configuration import OWNER
 from tests.test_connection_runtime import Harness
+from tests.test_icom_setup import PROOF_ANSWERS, answer_every_proof_path
 from tests.test_icom_source import (
     GATEWAY_PASSWORD,
     PRIVATE_PASSWORD,
@@ -186,6 +187,49 @@ async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
+@pytest.mark.parametrize(("answer", "code", "asked"), PROOF_ANSWERS)
+async def test_each_answer_of_the_password_check_names_its_cause(
+    hass, gateway, loopback, answer, code, asked
+):
+    # Without the ID path the paths every gateway answers must prove the
+    # passwords, by the rule of the ID path. Nothing is saved.
+    gateway.path_status[UUID_PATH] = 404
+    answer_every_proof_path(gateway, answer)
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "p16_" + code}
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS[:asked]]
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+@pytest.mark.parametrize(
+    ("answers", "error"),
+    [
+        ((400, 404, 403), "p16_icom_cannot_connect"),
+        ((400, 500, 404), "p16_icom_busy"),
+    ],
+)
+async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
+    hass, gateway, loopback, answers, error
+):
+    gateway.path_status[UUID_PATH] = 404
+    for path, status in zip(PROOF_PATHS, answers, strict=True):
+        gateway.path_status[path] = status
+    result = await submit(hass, await open_form(hass))
+    assert result["errors"] == {"base": error}
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_a_refused_path_of_the_password_check_tries_the_next_one(
+    hass, gateway, loopback
+):
+    gateway.path_status[UUID_PATH] = 404
+    gateway.path_status[PROOF_PATHS[0]] = 410
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS[:2]]
+
+
 @pytest.mark.parametrize(
     ("answer", "error"),
     [
@@ -195,6 +239,8 @@ async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
         (503, "p16_icom_busy"),
         (504, "p16_icom_busy"),
         (408, "p16_icom_busy"),
+        (599, "p16_icom_busy"),
+        (429, "p16_icom_busy"),
         ("empty", "p16_icom_busy"),
         # Another refusal of the path asks to check the address, as before.
         (400, "p16_icom_cannot_connect"),

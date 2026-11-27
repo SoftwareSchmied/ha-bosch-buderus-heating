@@ -67,6 +67,51 @@ PATH_PROBLEMS: Final = frozenset({IcomProblem.NOT_FOUND, IcomProblem.FORBIDDEN})
 PATH_FAILURES: Final = frozenset(
     {IcomProblem.HTTP_ERROR, IcomProblem.EMPTY, IcomProblem.UNUSABLE}
 )
+
+
+class IcomFailure(StrEnum):
+    """What a failed read says about the device at the address.
+
+    One rule for the setup and the running access (failure_kind).
+    """
+
+    # The gateway does not offer the path: refused or missing (401, 403, 404).
+    PATH_MISSING = "path_missing"
+    # The gateway may only be busy: an overload answer (429, 503), a request
+    # timeout (408), a server error (5xx) or an empty answer.
+    BUSY = "busy"
+    # Another refusal (for example 400, 409, 410 or 499): perhaps another
+    # device answers at the address, or the address is not the gateway's.
+    ADDRESS = "address"
+    # No answer of a gateway: no connection, none in time, or an answer that
+    # is no encrypted text at all (a redirect, an oversized answer).
+    UNREACHABLE = "unreachable"
+    # An answer that does not decrypt with the passwords.
+    PASSWORDS = "passwords"
+    # A text of the gateway that is no JSON object: the passwords fit.
+    UNUSABLE = "unusable"
+
+
+def failure_kind(error: IcomError) -> IcomFailure:
+    """Sort a failed read: busy, a refusal naming the address, a path the
+    gateway does not offer, the passwords, or no answer at all."""
+    problem = error.problem
+    if problem in PATH_PROBLEMS:
+        return IcomFailure.PATH_MISSING
+    if problem is IcomProblem.UNUSABLE:
+        return IcomFailure.UNUSABLE
+    if problem is IcomProblem.UNDECRYPTABLE:
+        return IcomFailure.PASSWORDS
+    if problem in (IcomProblem.BUSY, IcomProblem.EMPTY):
+        return IcomFailure.BUSY
+    if problem is IcomProblem.HTTP_ERROR:
+        status = error.status or 0
+        if status == 408 or status >= 500:
+            return IcomFailure.BUSY
+        return IcomFailure.ADDRESS
+    return IcomFailure.UNREACHABLE
+
+
 # A text counts as one of the gateway when it starts like a JSON document and
 # at most this share of its characters is unreadable: a wrong key gives noise.
 _UNREADABLE_SHARE: Final = 0.1
