@@ -35,7 +35,7 @@ access; when it is back, the same entities carry on with their history.
 - **Cloud and local, with fallback:** a local access in your home network (K40/K40RF, iCom) adds faster readings and keeps readings and faults coming when the cloud is unavailable; on iCom gateways changes also take the other way when one is unavailable (beta).
 - **Gentle on the cloud:** grouped requests, fixed intervals, a cloud-saving profile and automatic pauses on rate limits or outages.
 - **Energy you can use:** the system's own recordings as long-term statistics, plus calculated COP, performance factors and boiler efficiency.
-- **Full control where the apps have it:** schedules, holidays, room-controller programs, hybrid strategy and tariffs, hot water and cooling.
+- **Everyday control where your system reports it:** schedules, holidays, room-controller programs, hybrid strategy and tariffs, hot water and cooling; a few settings stay in the app ([what stays in the app](docs/compatibility.md#done-in-the-app-and-deliberate-differences)).
 - **Built to be relied on:** fault texts and repairs, privacy-filtered diagnostics, 19 languages and more than 21,000 automated tests.
 
 > [!IMPORTANT]
@@ -188,8 +188,8 @@ its source, default state and polling interval.
 ## Controls and safety
 
 - Before a change, the integration checks again that the setting is writable and the value lies within the limits the system currently reports.
-- It sends one write request and never retries it blindly.
-- A separate read-back must confirm the result; otherwise Home Assistant reports the change as failed.
+- It sends one write request and never retries it blindly. A change that needs several requests, such as a variable tariff setpoint, sends each of them once; if the values read afterwards do not fit, the values from before are written back and the change is reported as failed.
+- A separate read-back must confirm the result; otherwise Home Assistant reports the change as failed. Where a device cannot confirm it, such as the valve calibration of a room controller, the result says so.
 - The integration changes nothing on its own; writes start only from you or your automations.
 
 See [heating controls](docs/heating-controls.md) and
