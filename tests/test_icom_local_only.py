@@ -199,6 +199,8 @@ async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
         # Another refusal of the path asks to check the address, as before.
         (400, "p16_icom_cannot_connect"),
         (410, "p16_icom_cannot_connect"),
+        (409, "p16_icom_cannot_connect"),
+        (499, "p16_icom_cannot_connect"),
     ],
 )
 async def test_only_a_server_error_timeout_or_empty_id_answer_says_busy(
