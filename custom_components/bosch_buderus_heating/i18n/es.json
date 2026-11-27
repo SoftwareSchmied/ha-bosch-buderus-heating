@@ -353,6 +353,7 @@
     "Like Tuesday": "Como el martes",
     "Like Wednesday": "Como el miércoles",
     "local": "local",
+    "state": "estado",
     "Local values for existing entities: {value}.": "Valores locales para las entidades existentes: {value}.",
     "Low price enabled": "Precio bajo activado",
     "Low system pressure": "Presión de la instalación baja",

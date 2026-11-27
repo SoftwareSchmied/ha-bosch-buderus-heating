@@ -64,7 +64,9 @@ P16e renames the controls of the CT200 tree and the K40 heat pump on purpose:
 like every other entity of their group ("Hot water 1 - Operating mode",
 "System - Away mode" instead of "DHW 1: Operating mode", "System: Away
 mode"); only these names changed in the file (the entity ID of a new entity
-stays, see test_p16e_names.py).
+stays, see test_p16e_names.py). K-E3 names a reading next to a control of
+the same value as its state on purpose ("Hot water 1 - Extra hot water
+(state)"); only these 83 names changed in the file (see test_state_twins.py).
 """
 
 from __future__ import annotations

@@ -114,10 +114,13 @@ is meant to change:
   now on, and the preferred way for a fixture plant. One row
   (``GoldenException``) per work item and set of plants: the work item ID
   (``P09.2``: ``P`` and two digits, optionally a letter as in ``P16e``,
-  a dot and a number), the affected plants only (golden file names), the
-  rules (``Allow``) and one sentence why. Rule kinds:
+  a dot and a number; or an entry of a review fix round such as ``K-E3``),
+  the affected plants only (golden file names), the rules (``Allow``) and
+  one sentence why. Rule kinds:
 
-  - ``new_entity``: unique ID pattern, optionally the platform;
+  - ``new_entity``: unique ID pattern, optionally the platform (only the
+    entity is checked here, not its state: the state of a new entity is
+    checked by the tests of its work item);
   - ``new_device``: one device identifier joined with ``:``;
   - ``new_attribute``: entity pattern and attribute, optionally its value;
   - ``changed_attribute``, ``changed_entity`` (a registry field such as
@@ -367,7 +370,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
 }
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?"
+# A work item (P09.2, P16e) or an entry of a review fix round (K-E3).
+WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -539,6 +543,81 @@ P16E_SIGNAL_FRIENDLY = Allow(
     platform="sensor",
     pair=_renamed_signal,
 )
+# K-E3: the controls added since the golden files were recorded, whose
+# readings are in the files already (P11.6: the variable tariff of a K30/K40;
+# the boost and the setpoint optimisation of a room controller's circuit).
+K_E3_NEW_CONTROLS = (
+    r"gateway-one:system:variableTariff:.+",
+    r"gateway-one:heatingCircuits:hc\d+:(?:boostMode|setpointOptimization)",
+)
+K_E3_SUFFIX = " (state)"
+
+
+def _plain_name(name: Any) -> bool:
+    return isinstance(name, str) and not name.endswith(K_E3_SUFFIX)
+
+
+def _state_name(name: Any) -> bool:
+    return isinstance(name, str) and name.endswith(K_E3_SUFFIX)
+
+
+def _with_state(before: Any, after: Any) -> bool:
+    """The new name is exactly the old one and "(state)"."""
+    return isinstance(before, str) and after == before + K_E3_SUFFIX
+
+
+def _k_e3_rows() -> Iterator[tuple[str, str, bool]]:
+    """Per plant: the pattern of the readings with a control of their value
+    (its unique ID is theirs with ":control", in the golden file or one of
+    K_E3_NEW_CONTROLS) and whether one of them is enabled (a state)."""
+    from custom_components.bosch_buderus_heating.state_twins import (
+        control_unique_id,
+    )
+
+    for plant in sorted(K_E3_PLANTS):
+        golden = json.loads((GOLDEN / f"{plant}.json").read_text(encoding="utf-8"))
+        ids = {row["unique_id"] for row in golden["entities"]}
+        readings = sorted(
+            row["unique_id"]
+            for row in golden["entities"]
+            if row["platform"] == "sensor"
+            and (
+                control_unique_id(row["unique_id"]) in ids
+                or any(re.fullmatch(p, row["unique_id"]) for p in K_E3_NEW_CONTROLS)
+            )
+        )
+        shown = any(f"sensor {unique_id}" in golden["states"] for unique_id in readings)
+        yield plant, "|".join(re.escape(item) for item in readings), shown
+
+
+K_E3_PLANTS = frozenset(
+    {
+        "connectkey_cooling_programs",
+        "connectkey_programs_ab",
+        "connectkey_variable_tariff",
+        "connectkey_zone_climate",
+        "connectkey_zone_controls",
+        "holidays_legacy",
+        "icom_gateway",
+        "icom_gateway_circuit_token_16",
+        "icom_gateway_hmi800_hp_light",
+        "icom_season_circuit",
+        "icom_temperature_levels",
+        "k40_cloud",
+        "k40_cloud_local",
+        "k40_own_cloud",
+        "rrc_absence",
+        "rrc_circuit",
+        "rrc_ct200",
+        "rrc_device_settings",
+        "rrc_dhw",
+        "rrc_tc100",
+        "rrc_zone_climate",
+        "rrc_zones_programs",
+    }
+)
+
+
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
@@ -1067,6 +1146,43 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 ),
             ),
         )
+    ),
+    # K-E3: a reading next to a control of the same value on the same device
+    # gets "(state)" after its name; only the name and the friendly name
+    # change, the entity ID stays (state_twins).
+    *(
+        GoldenException(
+            "K-E3",
+            frozenset({plant}),
+            (
+                Allow(
+                    "changed_entity",
+                    pattern,
+                    "original_name",
+                    _plain_name,
+                    _state_name,
+                    platform="sensor",
+                    pair=_with_state,
+                ),
+                *(
+                    (
+                        Allow(
+                            "changed_attribute",
+                            pattern,
+                            "friendly_name",
+                            _plain_name,
+                            _state_name,
+                            platform="sensor",
+                            pair=_with_state,
+                        ),
+                    )
+                    if friendly
+                    else ()
+                ),
+            ),
+            "A reading next to its control is named as its state.",
+        )
+        for plant, pattern, friendly in _k_e3_rows()
     ),
 )
 
@@ -3290,3 +3406,44 @@ def test_the_p16e_exception_allows_only_the_name_made_from_the_old_one():
 
     assert _allows(P16E_CONTROL_NAME, change(f"Heating circuit 1{dash}Boost"))
     assert not _allows(P16E_CONTROL_NAME, change(f"Heating circuit 2{dash}Boost"))
+
+
+def test_the_k_e3_exception_allows_only_the_state_of_a_reading_with_a_control():
+    """K-E3: only "(state)" added to the old name, only for a reading whose
+    control is in the golden file (or added since, K_E3_NEW_CONTROLS), on
+    the plants of its rows; never a control or another reading."""
+    assert _with_state(
+        "System \N{EN DASH} Away mode", "System \N{EN DASH} Away mode (state)"
+    )
+    assert not _with_state(
+        "System \N{EN DASH} Away mode", "System \N{EN DASH} Away (state)"
+    )
+    assert not _with_state("A", "A (state) (state)")
+    rows = {
+        item.plants: item.allows for item in NAMED_EXCEPTIONS if item.entry == "K-E3"
+    }
+    assert {plant for plants in rows for plant in plants} == K_E3_PLANTS
+    (allows,) = (rules for plants, rules in rows.items() if "k40_cloud_local" in plants)
+    name = allows[0]
+
+    def change(unique_id, before, after, platform="sensor"):
+        return Difference(
+            "entity_changed", f"{platform} {unique_id}", "original_name", before, after
+        )
+
+    silent = "gateway-one:local_only:system:powerConstraints:silentMode:status"
+    boost = "gateway-one:heatingCircuits:hc1:boostMode"
+    assert _allows(
+        name,
+        change(
+            silent,
+            "System \N{EN DASH} Silent mode",
+            "System \N{EN DASH} Silent mode (state)",
+        ),
+    )
+    assert _allows(name, change(boost, "B", "B (state)"))
+    # Another reading of the plant without a control, a control, another change.
+    other = "gateway-one:system:sensors:temperatures:outdoor_t1"
+    assert not _allows(name, change(other, "Outdoor", "Outdoor (state)"))
+    assert not _allows(name, change(boost + ":control", "B", "B (state)", "switch"))
+    assert not _allows(name, change(boost, "B", "C (state)"))
