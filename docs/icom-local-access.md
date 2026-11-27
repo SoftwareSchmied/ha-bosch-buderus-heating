@@ -72,7 +72,11 @@ with it). Only a clear contradiction (another version, type or brand, or a live
 value far off) stops the setup as another gateway. If too little agrees (for
 example because the cloud has no current values yet), the access is set up
 **unverified**: it reads the gateway without an identity check, so a missing or
-odd ID never stops it. The way used is shown in the diagnostics
+odd ID never stops it. Even then, at least one answer of the check must decrypt
+with both passwords: if no answer did yet (no ID path, no value compared), the
+setup reads one path every iCom gateway answers (the firmware version, else the
+system or the heating circuit directory). A device that refuses every request
+is never set up. The way used is shown in the diagnostics
 (`identity_method`: `uuid`, `values` or `unverified`), together with what
 the gateway reported as its ID (only its kind, length and whether it holds
 digits only, hex digits or other characters, never a character of the ID) and
@@ -145,6 +149,13 @@ therefore:
   or unverified. A firmware update therefore never stops the access. The
   diagnostics show the last such check (`identity_check`); an unverified
   access checks no ID at all;
+- confirms the gateway at each check only with an answer of that check that
+  decrypts with both passwords; a gateway that offers no ID path is asked for
+  one path every iCom gateway answers. If none decrypts, for example because
+  another device got the gateway's address and refuses every request, the
+  values are withdrawn and the access pauses as if the gateway did not answer,
+  which also starts the search for it (see [Finding the gateway](#finding-the-gateway)).
+  The diagnostics note it (`identity_check.answer_decrypted`);
 - makes no request while neither a cloud connection supplies the system nor
   the system is shown from its local readings, and goes on by itself when one
   does again;
@@ -161,7 +172,9 @@ integration, choose **Local access only**, then **iCom gateway**, and enter the
 gateway's address (or leave it empty to search, see below), its **gateway ID**
 from the sticker and both passwords. No cloud account is used, and nothing is
 asked of the cloud. The gateway is recognised by its answers alone: they must
-decrypt with both passwords. If the gateway reports a usable ID of its own, it
+decrypt with both passwords (a gateway that does not offer its ID path is
+asked for one other path every iCom gateway answers; a device that refuses
+every request is not set up). If the gateway reports a usable ID of its own, it
 must be the entered one, otherwise nothing is saved; if it reports none, the
 entered ID is kept (`identity_method: entered` in the diagnostics). A gateway
 that is set up already is not added a second time. To change the address or a
@@ -193,8 +206,12 @@ removed, the system continues in the same way.
 change takes the local way described in [Writing](#writing-beta): read right
 before, sent once, done only when a later reading shows the new value. Like its
 readings, its changes go only through the local access; there is no cloud to
-take over. Holiday periods, time programs and the gateway's own settings are
-not written. Expected to work, not yet tested on a real gateway.
+take over. **Operate appliance** in the options of the integration offers the
+same controls; while the local access cannot take a change (starting, paused,
+new passwords needed) it says so. Holiday periods, time programs and the
+gateway's own settings are not written. Such a system has no choice of **Use
+local values for existing entities**: its readings and changes always take
+the local access. Expected to work, not yet tested on a real gateway.
 
 ## Writing (beta)
 
@@ -227,8 +244,10 @@ was sent, a connection lost after sending, a server error), it is never sent on
 the other way; only reading it back on the same way decides whether it was
 applied. A change never goes back and forth between the ways.
 
-**A longer cloud outage.** While the cloud does not answer, also while it waits
-for a new sign-in, and the local access is ready, the integration reads every
+**A longer cloud outage.** While the cloud has not answered for two minutes (a
+single failed cycle is not enough), while it waits for a new sign-in, is
+stopped or paused after a rate limit, and the local access is ready, the
+integration reads every
 writable setting and the other readings of the heating and hot water circuits
 through the local access, apart from those the access reads anyway; one request
 at a time, and two minutes of rest after each pass. Each reading counts as soon
@@ -246,7 +265,10 @@ again, its readings decide again.
 A change through the local access is read from the gateway right before,
 checked against what the gateway reports for it (writable, options, limits),
 sent once over the home network and only reported as done when a later reading
-shows the new value. A refusal of the gateway is shown as a refusal; an answer
+shows the new value. Its readings go before the access's own reads that wait,
+like the change itself, and the time it reserves for its request follows the
+gateway's own limits (a read under way, the gap and ten seconds for the
+request), not the cloud's. A refusal of the gateway is shown as a refusal; an answer
 that does not arrive is decided by reading, never by sending again. Holiday
 periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
@@ -268,7 +290,9 @@ without any data, and only a device whose answer decrypts with both passwords
 counts. One match is used; several are listed so you can enter the right one.
 While a running access is paused because its gateway does not answer, the same
 search runs (at most eight checks in ten minutes, each address at most once in
-five minutes). If the gateway answers at another address, a repair note offers
+five minutes). A search checks devices for at most a minute; if Home
+Assistant's mDNS fails, it ends, and the setup then says that no gateway
+answered. If the gateway answers at another address, a repair note offers
 it; the address is saved only after you confirm it and the gateway is checked
 there once more. The note disappears when the gateway answers at its address
 again. A fixed address (a reservation in the router) is still recommended.
@@ -310,6 +334,7 @@ fault the cloud still reports as current.
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
 | Another gateway ID than the one entered | Setup without a cloud account: the gateway at this address reports a usable ID of its own that is not the entered one. Check the gateway ID and the address. |
+| A device answers, but it was not recognised as an iCom gateway | A device at this address refuses every request of the check, so no answer decrypts (for example a router or a camera got that address). Check the address. Nothing was saved. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
 
