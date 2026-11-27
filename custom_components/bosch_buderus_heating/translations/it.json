@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Scegli il dispositivo di un gateway di questa integrazione."
     },
+    "action_device_target_only": {
+      "message": "Questa azione accetta solo dispositivi. Scegli come destinazione dispositivi di questa integrazione; aree, piani, etichette ed entità non possono essere usati qui. Non è stato inviato nulla."
+    },
     "gateway_clock_not_supported": {
       "message": "L'orologio di questo impianto non può essere impostato qui. Un regolatore ambiente ha un proprio orologio; impostalo sul regolatore o nell'app. Non è stato inviato nulla."
     },

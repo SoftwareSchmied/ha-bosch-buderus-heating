@@ -20,6 +20,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating import can_holiday
+from custom_components.bosch_buderus_heating.action_targets import (
+    TARGET_FIELD_NAMES,
+)
 from custom_components.bosch_buderus_heating.can_holiday_action import (
     SERVICE_SCHEMA,
     SERVICE_SET_CAN_BUS_HOLIDAY,
@@ -412,7 +415,7 @@ async def test_the_action_needs_a_gateway_device(hass: HomeAssistant) -> None:
 def test_services_yaml_matches_the_schema_and_translations() -> None:
     services = yaml.safe_load((COMPONENT / "services.yaml").read_text("utf-8"))
     action = services[SERVICE_SET_CAN_BUS_HOLIDAY]
-    fields = {str(key) for key in SERVICE_SCHEMA.schema} - {"device_id"}
+    fields = {str(key) for key in SERVICE_SCHEMA.schema} - set(TARGET_FIELD_NAMES)
     assert set(action["fields"]) == fields
     assert action["target"]["device"] == {"integration": DOMAIN}
     icons = json.loads((COMPONENT / "icons.json").read_text("utf-8"))

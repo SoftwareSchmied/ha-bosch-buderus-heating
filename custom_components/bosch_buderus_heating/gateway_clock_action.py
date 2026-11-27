@@ -42,6 +42,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
+from .action_targets import DEVICE_TARGET_FIELDS, target_devices
 from .cloud_only_actions import refuse_cloudless_device, refuse_without_cloud
 from .const import DOMAIN
 from .control import cloud_down_error, refuse_in_hold, refused_error
@@ -76,7 +77,7 @@ SERVICE_SET_GATEWAY_CLOCK: Final = "set_gateway_clock"
 CONFIRM_TOLERANCE_SECONDS: Final = 60
 SERVICE_SCHEMA: Final = vol.Schema(
     {
-        vol.Required("device_id"): vol.All(cv.ensure_list, [cv.string]),
+        **DEVICE_TARGET_FIELDS,
         # Required in the dialog; missing here it is refused with a message.
         vol.Optional("confirm", default=False): cv.boolean,
         vol.Optional("validate_only", default=False): cv.boolean,
@@ -173,7 +174,7 @@ def _shows_time(zone: tzinfo) -> Callable[[Resource], bool]:
 async def async_set_gateway_clock(call: ServiceCall) -> ServiceResponse:
     """Handle the devices one after the other; the first failure ends it."""
     responses: dict[str, Any] = {}
-    for device_id in call.data["device_id"]:
+    for device_id in target_devices(call.data):
         coordinator = _coordinator(call.hass, device_id)
         responses[device_id] = await _async_set_one(call.hass, coordinator, call.data)
     return responses
