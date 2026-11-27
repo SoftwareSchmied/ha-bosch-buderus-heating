@@ -130,9 +130,10 @@ def test_the_hours_are_read_like_the_app():
     assert tbso_hours.parse_hours({"recording": [{"y": 5, "c": 0}]}) == (0.0,)
     assert tbso_hours.parse_hours({"recording": [{"y": 3, "c": 3}]}) == (1.0,)
     assert tbso_hours.parse_hours({"recording": [{"y": 1, "c": 2}]}) == (0.5,)
-    # At most 24 hours; an unreadable hour has no value, the others stay.
+    # At most 25 hours (the day the summer time ends); an unreadable hour
+    # has no value, the others stay.
     long = {"recording": [{"y": 1, "c": 1}] * 30}
-    assert len(tbso_hours.parse_hours(long)) == 24
+    assert len(tbso_hours.parse_hours(long)) == 25
     mixed = {"recording": [{"y": 1, "c": 1}, {"y": "x", "c": 1}, "x", {"y": 1}]}
     assert tbso_hours.parse_hours(mixed) == (1.0, None, None, None)
     for other in (None, [], "x", {"recording": None}, {"values": []}):
@@ -187,6 +188,118 @@ async def test_the_hour_follows_the_gateway_clock(hass, freezer, clock, monkeypa
     assert _sensor(hass, coordinator).is_on is True
     del coordinator.data["/gateway/DateTime"]
     assert _sensor(hass, coordinator).is_on is False
+
+
+def _answer(count: int, *optimised: int) -> dict:
+    """A synthetic answer of ``count`` hours, ``optimised`` at these places."""
+    return {
+        "recording": [
+            {"y": 1 if index in optimised else 0, "c": 1} for index in range(count)
+        ]
+    }
+
+
+async def _berlin_at(hass, freezer, utc: str) -> None:
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    freezer.move_to(utc)
+
+
+@pytest.mark.parametrize(
+    ("utc", "answer", "on", "shown"),
+    [
+        # The day the summer time starts has 23 hours: the fourth place is
+        # 04:00 local time, the last one 23:00.
+        ("2026-03-29T02:30:00+00:00", _answer(23, 3, 22), True, [4, 23]),
+        ("2026-03-29T01:30:00+00:00", _answer(23, 3, 22), False, [4, 23]),
+        ("2026-03-29T21:30:00+00:00", _answer(23, 3, 22), True, [4, 23]),
+        # The day it ends has 25 hours: the fourth place is the second hour
+        # from 02:00, the last one 23:00.
+        ("2026-10-25T01:30:00+00:00", _answer(25, 3, 24), True, [2, 23]),
+        ("2026-10-25T00:30:00+00:00", _answer(25, 3, 24), False, [2, 23]),
+        ("2026-10-25T22:30:00+00:00", _answer(25, 3, 24), True, [2, 23]),
+        # The hour that comes twice is shown once.
+        ("2026-10-25T00:30:00+00:00", _answer(25, 2, 3), True, [2]),
+    ],
+)
+async def test_the_hours_follow_the_length_of_the_day_at_the_changes(
+    hass, freezer, clock, monkeypatch, utc, answer, on, shown
+):
+    await _berlin_at(hass, freezer, utc)
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    coordinator.client.get_tariff_hours.return_value = answer
+    await _cycle(coordinator)
+    sensor = _sensor(hass, coordinator)
+    assert sensor.is_on is on
+    assert sensor.extra_state_attributes == {"optimised_hours": shown}
+
+
+@pytest.mark.parametrize(
+    ("utc", "optimised", "on"),
+    [
+        # 24 places on a 23-hour day: before the change both readings agree.
+        ("2026-03-29T00:30:00+00:00", (1,), True),
+        # 04:30 is the fourth or the fifth place; they differ: no value.
+        ("2026-03-29T02:30:00+00:00", (3,), None),
+        ("2026-03-29T02:30:00+00:00", (4,), None),
+        # Both places say the same: that value.
+        ("2026-03-29T02:30:00+00:00", (3, 4), True),
+        ("2026-03-29T02:30:00+00:00", (), False),
+        # 24 places on a 25-hour day: the second 02:30 is unclear, the last
+        # hour as well.
+        ("2026-10-25T00:30:00+00:00", (2,), True),
+        ("2026-10-25T01:30:00+00:00", (2,), None),
+        ("2026-10-25T22:30:00+00:00", (23,), None),
+    ],
+)
+async def test_an_unclear_hour_at_the_changes_has_no_value(
+    hass, freezer, clock, monkeypatch, utc, optimised, on
+):
+    await _berlin_at(hass, freezer, utc)
+    _heat_pump(monkeypatch)
+    coordinator = _plant(hass)
+    coordinator.client.get_tariff_hours.return_value = _answer(24, *optimised)
+    await _cycle(coordinator)
+    assert _sensor(hass, coordinator).is_on is on
+
+
+def test_an_hour_of_another_day_has_no_value():
+    zone = dt_util.get_time_zone("Europe/Berlin")
+    hours = tuple([1.0] * 24)
+    day = date(2026, 11, 20)
+    assert tbso_hours.optimised_at(
+        hours, day, datetime(2026, 11, 20, 23, 30, tzinfo=zone), zone
+    )
+    for other in (datetime(2026, 11, 21, 0, 30), datetime(2026, 11, 19, 23, 30)):
+        moment = other.replace(tzinfo=zone)
+        assert tbso_hours.optimised_at(hours, day, moment, zone) is None
+
+
+async def test_the_day_and_the_hour_come_from_the_gateway_clock(
+    hass, freezer, clock, monkeypatch
+):
+    """Five minutes before midnight the gateway, five minutes ahead, is in
+    the next day already: the hours of today say nothing about it."""
+    zone = dt_util.get_default_time_zone()
+    freezer.move_to(dt_util.as_utc(datetime(2026, 11, 20, 23, 55, tzinfo=zone)))
+    _heat_pump(monkeypatch)
+    readings = dict(variant(ICOM, "on"))
+    readings["/gateway/DateTime"] = parse_resource(
+        {
+            "id": "/gateway/DateTime",
+            "type": "stringValue",
+            "value": "2026-11-21T00:00:00",
+            "writeable": 0,
+        }
+    )
+    coordinator = _plant(hass, readings)
+    coordinator.client.get_tariff_hours.return_value = _answer(24, 0, 23)
+    await _cycle(coordinator)
+    sensor = _sensor(hass, coordinator)
+    assert sensor.is_on is None and not sensor.available
+    # Without the gateway clock the hour of Home Assistant counts.
+    del coordinator.data["/gateway/DateTime"]
+    assert sensor.is_on is True
 
 
 @pytest.mark.parametrize(
