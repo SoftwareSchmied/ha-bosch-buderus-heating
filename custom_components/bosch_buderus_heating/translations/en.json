@@ -1986,7 +1986,7 @@
       "message": "The start time must be a time of day between 00:00 and 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Choose a start time in steps of {step} minutes."
+      "message": "Choose a time in steps of {step} minutes."
     },
     "rrc_curve_order": {
       "message": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. Nothing was sent; change the other limit first."

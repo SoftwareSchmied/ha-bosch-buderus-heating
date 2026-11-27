@@ -1986,7 +1986,7 @@
       "message": "Starttiden måste vara en tid på dygnet mellan 00:00 och 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Välj en starttid i steg om {step} minuter."
+      "message": "Välj en tid i steg om {step} minuter."
     },
     "rrc_curve_order": {
       "message": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Inget skickades; ändra först den andra gränsen."

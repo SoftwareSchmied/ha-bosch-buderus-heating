@@ -181,6 +181,10 @@ def sensor_value(
     number = _number(resource.value)
     if number is None or (description.kind == "energy" and not energy_unit(resource)):
         return None
+    if description.kind == "percent" and number == 0:
+        # No factor set: the boiler values are imported with 100 %, as on
+        # the controller's own energy view (``applied_offset``).
+        return 100.0
     return number
 
 

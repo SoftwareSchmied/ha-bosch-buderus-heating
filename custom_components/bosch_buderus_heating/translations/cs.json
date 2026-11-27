@@ -1986,7 +1986,7 @@
       "message": "Čas zahájení musí být denní doba mezi 00:00 a 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Zvolte čas zahájení v krocích po {step} minutách."
+      "message": "Zvolte čas v krocích po {step} minutách."
     },
     "rrc_curve_order": {
       "message": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Nic nebylo odesláno; nejprve změňte druhou mez."

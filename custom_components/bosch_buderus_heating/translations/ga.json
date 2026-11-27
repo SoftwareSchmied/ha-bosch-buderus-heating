@@ -1986,7 +1986,7 @@
       "message": "Caithfidh an t-am tosaithe a bheith ina am den lá idir 00:00 agus 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Roghnaigh am tosaithe i gcéimeanna {step} nóiméad."
+      "message": "Roghnaigh am i gcéimeanna {step} nóiméad."
     },
     "rrc_curve_order": {
       "message": "Ní mór don chuar téimh agus do theorainneacha an tsreafa fanacht in ord: an bunphointe agus an íosteocht sreafa nach mó ná an críochphointe ná an uasteocht sreafa. Níor seoladh aon rud; athraigh an teorainn eile ar dtús."

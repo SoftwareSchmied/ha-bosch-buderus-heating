@@ -1986,7 +1986,7 @@
       "message": "La hora de inicio debe ser una hora del día entre las 00:00 y las 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Elige una hora de inicio en pasos de {step} minutos."
+      "message": "Elige una hora en pasos de {step} minutos."
     },
     "rrc_curve_order": {
       "message": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. No se envió nada; cambia primero el otro límite."

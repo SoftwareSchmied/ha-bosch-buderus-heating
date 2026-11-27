@@ -1986,7 +1986,7 @@
       "message": "De starttijd moet een tijdstip tussen 00:00 en 23:59 zijn."
     },
     "rrc_time_of_day_step": {
-      "message": "Kies een starttijd in stappen van {step} minuten."
+      "message": "Kies een tijd in stappen van {step} minuten."
     },
     "rrc_curve_order": {
       "message": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Er is niets verzonden; wijzig eerst de andere grens."
