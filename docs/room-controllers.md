@@ -564,6 +564,14 @@ on a TC100.2, nothing was switched or compared against the app.*
   is no extra confirmation step. A change reads the value
   again, is sent once and read back. The binary sensor **Hydraulic
   balancing** (disabled by default, diagnostic) stays as it was.
+- **Readings of `true`/`false`** (since 0.9.3-beta.7): the reading of
+  every setting the controller reports with the strings `true`/`false`
+  shows on or off, like its switch: child lock, repeater function, away
+  mode, fireplace function, automatic absence, notification light,
+  hydraulic balancing and cooling humidity synchronisation, and the
+  read-only whisper mode and valve calibration. Up to 0.9.3-beta.6 they
+  showed the raw value; automations that compare with `true` or `false`
+  need `on` or `off`.
 - **Total solar yield** per solar circuit (kWh, total increasing, only with
   the unit kWh) and **Hot water system** per hot water circuit (the
   controller's text, disabled by default, diagnostic).
@@ -753,7 +761,10 @@ and their battery and valve state look right.*
   the states.
 - **Settings** *(expected, untested, disabled by default):* the child lock,
   the temperature offset (only while the device uses it) and the
-  sensitivity of the open window detection (high, medium, low). The
+  sensitivity of the open window detection (high, medium, low). Where the
+  child lock is not writable, there is no switch; its reading shows the
+  child lock as on or off (a diagnostic entity, enabled; up to 0.9.3-beta.6
+  the raw value `true`/`false`). The
   sensitivity offers only the levels that lie within the limits and on the
   step the device reports; with limits that leave fewer than two levels
   there is no selection, and the diagnostics count it as
@@ -1064,6 +1075,16 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Abgleich“ (`true`/`false`, standardmäßig deaktivierte
   Konfigurationsentität; **wirkt auf alle Ventile**, ohne zusätzliche
   Rückfrage; erwartet, an keiner echten Anlage getestet).
+- **Lesewerte mit `true`/`false`** (seit 0.9.3-beta.7): Der Lesewert jeder
+  Einstellung, die der Regler mit den Zeichenketten `true`/`false` meldet,
+  zeigt wie ihr Schalter ein oder aus: Kindersicherung (ohne Schalter, weil
+  nicht schreibbar, ist ihr Lesewert eine aktivierte Diagnose-Entität),
+  Repeater-Funktion, Abwesenheit, Kaminfunktion, Auto-Abwesenheit,
+  Benachrichtigungslicht, Hydraulischer Abgleich und
+  Feuchte-Synchronisation Kühlung sowie die nur lesenden Werte Flüstermodus
+  und Ventilkalibrierung. Bis 0.9.3-beta.6 zeigten sie den Rohwert;
+  Automationen, die mit `true` oder `false` vergleichen, brauchen `on`
+  bzw. `off`.
 - **Energiehistorie:** Tageswerte als Statistiken mit dem Zusatz
   „(kWh erwartet)“, weil die Einheit nicht bestätigt ist. Gas kommt seit
   0.9.3-beta.7 immer als kWh („Gas Heizen (kWh erwartet)“), gleich welche

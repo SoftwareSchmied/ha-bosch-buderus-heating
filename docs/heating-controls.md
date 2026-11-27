@@ -677,8 +677,17 @@ category, and are **expected, untested on a real installation**:
   (`on`/`off`), **hot water at high price** and **hot water at low price**
   (`yes`/`no`): switches, only where the gateway advertises exactly these two
   values. The readings of heating and hot water say which one they are as
-  well (*Tariff optimization heating (state)*, *Tariff status hot water*);
-  their entity IDs stay.
+  well (*Tariff optimization heating (state)*, *Tariff status hot water*).
+  The heating readings keep their entity IDs. The hot water readings had the
+  same names up to 0.9.3-beta.6 and so an entity ID with `_2`
+  (`sensor.<device>_system_tariff_optimization_2`,
+  `sensor.<device>_system_status_2`); since 0.9.3-beta.7 they get the entity
+  IDs of their own names (`…_system_tariff_optimization_hot_water`,
+  `…_system_tariff_status_hot_water`). After the update the integration
+  changes such an `_2` entity ID once at the next start, if Home Assistant
+  gave it and the new entity ID is free; settings and history stay with the
+  entity. An entity ID you set yourself stays. Automations that use the
+  `_2` entity ID need the new one.
 - **Variable tariff: tariff**: a selection only over a list of tariffs the
   gateway advertises; without a list it stays a reading.
 
@@ -1889,8 +1898,17 @@ Anlage ungetestet**:
   (`on`/`off`), **Warmwasser bei hohem Preis** und **Warmwasser bei
   niedrigem Preis** (`yes`/`no`): Schalter, nur wenn das Gateway genau diese
   zwei Werte meldet. Auch die Lesewerte für Heizen und Warmwasser sagen, welcher
-  sie sind (*Tarifoptimierung Heizen (Status)*, *Tarifstatus Warmwasser*); ihre
-  Entitäts-IDs bleiben.
+  sie sind (*Tarifoptimierung Heizen (Status)*, *Tarifstatus Warmwasser*). Die
+  Lesewerte für Heizen behalten ihre Entitäts-IDs. Die Lesewerte für Warmwasser
+  hießen bis 0.9.3-beta.6 gleich und bekamen daher eine Entitäts-ID mit `_2`
+  (`sensor.<gerät>_anlage_tarifoptimierung_2`, `sensor.<gerät>_anlage_status_2`
+ ); seit 0.9.3-beta.7 bekommen sie die Entitäts-IDs
+  ihrer eigenen Namen (`…_anlage_tarifoptimierung_warmwasser`,
+  `…_anlage_tarifstatus_warmwasser`). Nach dem Update ändert die Integration
+  eine solche `_2`-Entitäts-ID einmal beim nächsten Start, wenn Home Assistant
+  sie vergeben hat und die neue Entitäts-ID frei ist; Einstellungen und
+  Verlauf bleiben bei der Entität. Eine selbst gesetzte Entitäts-ID bleibt.
+  Automationen mit der `_2`-Entitäts-ID brauchen die neue.
 - **Variabler Tarif: Tarif**: eine Auswahl nur über eine Liste von Tarifen,
   die das Gateway meldet; ohne Liste bleibt es eine Lesung.
 
