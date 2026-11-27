@@ -317,7 +317,7 @@ def test_a_reading_and_its_control_find_each_other_in_either_order() -> None:
             setup_platform(
                 entry,  # type: ignore[arg-type]
                 Platform(platform),
-                lambda new, *args, **kwargs: added.extend(new),
+                added.extend,  # type: ignore[arg-type]
                 build,
             )
         assert reading.name == "Boost (state)"

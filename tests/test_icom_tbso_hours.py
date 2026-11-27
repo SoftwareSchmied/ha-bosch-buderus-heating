@@ -496,7 +496,6 @@ async def test_the_client_asks_the_path_with_the_day():
     ]
 
 
-
 # --- the set-up integration ---------------------------------------------------
 
 

@@ -363,7 +363,7 @@ async def _upgrade(
             disabled_by=er.RegistryEntryDisabler.INTEGRATION,
             entity_category=EntityCategory.DIAGNOSTIC,
             has_entity_name=True,
-            original_name="Heating circuit 1 – Actual supply temp",
+            original_name="Heating circuit 1 \N{EN DASH} Actual supply temp",
         )
         assert item.entity_id == OLD_ENTITY_ID
         if former:
