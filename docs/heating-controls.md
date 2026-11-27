@@ -676,7 +676,9 @@ category, and are **expected, untested on a real installation**:
 - **Tariff optimization heating** and **Tariff optimization hot water**
   (`on`/`off`), **hot water at high price** and **hot water at low price**
   (`yes`/`no`): switches, only where the gateway advertises exactly these two
-  values.
+  values. The readings of heating and hot water say which one they are as
+  well (*Tariff optimization heating (state)*, *Tariff status hot water*);
+  their entity IDs stay.
 - **Variable tariff: tariff**: a selection only over a list of tariffs the
   gateway advertises; without a list it stays a reading.
 
@@ -1882,7 +1884,9 @@ Anlage ungetestet**:
 - **Tarifoptimierung Heizen** und **Tarifoptimierung Warmwasser**
   (`on`/`off`), **Warmwasser bei hohem Preis** und **Warmwasser bei
   niedrigem Preis** (`yes`/`no`): Schalter, nur wenn das Gateway genau diese
-  zwei Werte meldet.
+  zwei Werte meldet. Auch die Lesewerte für Heizen und Warmwasser sagen, welcher
+  sie sind (*Tarifoptimierung Heizen (Status)*, *Tarifstatus Warmwasser*); ihre
+  Entitäts-IDs bleiben.
 - **Variabler Tarif: Tarif**: eine Auswahl nur über eine Liste von Tarifen,
   die das Gateway meldet; ohne Liste bleibt es eine Lesung.
 
