@@ -357,7 +357,9 @@ markierter Eintrag bleibt Verlauf, eine aktuelle Störung, die das Gateway in
 den Verlauf verschiebt, endet (und erscheint erneut, wenn sie wiederkehrt), und
 solange die Cloud nicht verfügbar ist, folgen die Störungen der lokalen Liste.
 Eine leere lokale Liste oder ein Verlaufseintrag darin beendet allein nie eine
-Störung, die die Cloud noch als aktuell meldet.
+Störung, die die Cloud noch als aktuell meldet. Hat die Cloud nie eine eigene
+Störungsliste geliefert oder gibt es diese nicht mehr, entscheidet die lokale
+Liste allein.
 
 ## Datenschutz und Sicherheit
 
