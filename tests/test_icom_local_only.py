@@ -186,19 +186,32 @@ async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
-@pytest.mark.parametrize("answer", ["server_error", "empty"])
-async def test_a_failing_id_path_says_the_gateway_is_busy(
-    hass, gateway, loopback, answer
+@pytest.mark.parametrize(
+    ("answer", "error"),
+    [
+        # A server error, a request timeout or an empty answer: the gateway
+        # may only be busy, so the dialog asks to try again later.
+        (500, "p16_icom_busy"),
+        (503, "p16_icom_busy"),
+        (504, "p16_icom_busy"),
+        (408, "p16_icom_busy"),
+        ("empty", "p16_icom_busy"),
+        # Another refusal of the path asks to check the address, as before.
+        (400, "p16_icom_cannot_connect"),
+        (410, "p16_icom_cannot_connect"),
+    ],
+)
+async def test_only_a_server_error_timeout_or_empty_id_answer_says_busy(
+    hass, gateway, loopback, answer, error
 ):
-    # The gateway answers, only its own ID fails: it may be busy, so the
-    # dialog asks to try again later instead of to check the address.
+    # The gateway answers, only its own ID fails.
     if answer == "empty":
         gateway.path_raw[UUID_PATH] = b""
     else:
-        gateway.path_status[UUID_PATH] = 500
+        gateway.path_status[UUID_PATH] = answer
     result = await submit(hass, await open_form(hass))
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"base": "p16_icom_busy"}
+    assert result["errors"] == {"base": error}
     assert gateway.requests == [UUID_PATH]
     assert hass.config_entries.async_entries(DOMAIN) == []
 
