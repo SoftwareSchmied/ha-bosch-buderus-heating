@@ -128,7 +128,7 @@ async def test_other_server_errors_keep_their_own_rules(hass: HomeAssistant) -> 
         for _ in range(SERVER_ERROR_PAUSE_THRESHOLD + 2):
             await coordinator.async_refresh()
             now.now += STEP
-    assert coordinator.resource_pause_remaining_seconds(CORE) == 0
+        assert coordinator.resource_pause_remaining_seconds(CORE) == 0
 
 
 async def test_gateway_wide_500_pauses_and_counts_nothing(
@@ -150,9 +150,9 @@ async def test_gateway_wide_500_pauses_and_counts_nothing(
         # series starts at one, nothing is paused yet.
         _answers(client, _lasting_500)
         await coordinator.async_refresh()
-    assert coordinator.last_update_success
-    assert coordinator.resource_pause_remaining_seconds(CORE) == 0
-    assert coordinator._server_error_streak == {CORE: 1}
+        assert coordinator.last_update_success
+        assert coordinator.resource_pause_remaining_seconds(CORE) == 0
+        assert coordinator._server_error_streak == {CORE: 1}
 
 
 async def test_a_request_without_answer_neither_counts_nor_ends_the_series(
@@ -172,9 +172,9 @@ async def test_a_request_without_answer_neither_counts_nor_ends_the_series(
             if step < SERVER_ERROR_PAUSE_THRESHOLD:
                 assert coordinator.resource_pause_remaining_seconds(CORE) == 0, step
             now.now = max(now.now + STEP, coordinator._circuit_open_until + 1)
-    assert coordinator._server_error_streak[CORE] == SERVER_ERROR_PAUSE_THRESHOLD
-    assert coordinator.resource_pause_remaining_seconds(CORE) > 0
-    assert coordinator.resource_pause_remaining_seconds(OTHER) == 0
+        assert coordinator._server_error_streak[CORE] == SERVER_ERROR_PAUSE_THRESHOLD
+        assert coordinator.resource_pause_remaining_seconds(CORE) > 0
+        assert coordinator.resource_pause_remaining_seconds(OTHER) == 0
 
 
 @pytest.mark.parametrize("discovery", ["_async_rescan", "_async_firmware_discovery"])
@@ -210,9 +210,9 @@ async def test_a_lone_500_without_any_other_answer_counts_nothing(
             await coordinator.async_refresh()
             assert not coordinator.last_update_success
             now.now = max(now.now + STEP, coordinator._circuit_open_until + 1)
-    assert len(requested) == SERVER_ERROR_PAUSE_THRESHOLD + 2
-    assert not coordinator._server_error_streak
-    assert coordinator.resource_pause_remaining_seconds(CORE) == 0
+        assert len(requested) == SERVER_ERROR_PAUSE_THRESHOLD + 2
+        assert not coordinator._server_error_streak
+        assert coordinator.resource_pause_remaining_seconds(CORE) == 0
 
 
 async def test_a_lone_500_counts_after_another_request_of_the_cycle_answered(
@@ -229,10 +229,10 @@ async def test_a_lone_500_counts_after_another_request_of_the_cycle_answered(
             await coordinator.async_refresh()
             assert coordinator.last_update_success
             now.now += STEP
-    assert requested[0][-1:] != (CORE,)
-    assert requested[1] == (CORE,)
-    assert coordinator._server_error_streak == {CORE: SERVER_ERROR_PAUSE_THRESHOLD}
-    assert coordinator.resource_pause_remaining_seconds(CORE) > 0
+        assert requested[0][-1:] != (CORE,)
+        assert requested[1] == (CORE,)
+        assert coordinator._server_error_streak == {CORE: SERVER_ERROR_PAUSE_THRESHOLD}
+        assert coordinator.resource_pause_remaining_seconds(CORE) > 0
 
 
 async def test_a_500_next_to_an_explicit_refusal_counts(hass: HomeAssistant) -> None:
