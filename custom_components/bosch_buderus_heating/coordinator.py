@@ -2189,7 +2189,7 @@ class BoschBuderusDataUpdateCoordinator(
     ) -> None:
         """P03.4/P03.6: read the readings that follow a confirmed change once
         about five seconds later; after a mode change with a variable tariff
-        in use, once more a second after they came in."""
+        in use, once more about ten seconds after they came in."""
         paths = tuple(item for item in candidates if item in self.resources)
         self._second_pass = (
             SecondPass(paths) if paths and second_pass_candidate(path, value) else None
@@ -2200,7 +2200,8 @@ class BoschBuderusDataUpdateCoordinator(
         self, attempted: set[str], snapshots: dict[str, ResourceSnapshot]
     ) -> None:
         """P03.6: after the cycle that read the first follow-up, read the same
-        readings once more a second later if the tariff asks for it."""
+        readings once more about ten seconds later (``SECOND_PASS_DELAY``) if
+        the tariff asks for it."""
         second = self._second_pass
         if second is None or not second.armed or attempted.isdisjoint(second.paths):
             return
