@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from datetime import timedelta
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 
@@ -416,7 +416,8 @@ async def test_an_air_conditioner_outage_holds_its_fault_state(
             "refused": ResourceForbidden(NOTIFICATIONS, 403),
             "sign_in": AuthenticationError("synthetic rejection"),
         }[outage]
-    await coordinator.async_refresh()
+    with patch.object(coordinator.config_entry, "async_start_reauth"):
+        await coordinator.async_refresh()
     assert coordinator.faults.held is held
     assert not coordinator.faults.current_state_confirmed
 
