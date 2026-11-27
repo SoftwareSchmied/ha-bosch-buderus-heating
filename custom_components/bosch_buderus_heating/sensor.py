@@ -50,6 +50,7 @@ from . import (
     reading_placeholders,
     rrc,
     rrc_climate,
+    rrc_contract_devices,
     rrc_contract_zone,
     rrc_contracts,
     rrc_platforms,
@@ -1410,7 +1411,20 @@ def _rrc_presentation(
     resource: Resource | None = None,
 ) -> BoschBuderusSensorEntityDescription:
     """Apply an RRC contract's choices to a generic sensor (W1 to W6)."""
-    return generic_presentation(description, Platform.SENSOR, resource)
+    presented = generic_presentation(description, Platform.SENSOR, resource)
+    if presented.value_kind == "value" and re.fullmatch(
+        rrc_contract_devices.REPEATER_PATTERN, presented.resource_path
+    ):
+        # The repeater function reads "true" or "false": shown as on or off
+        # (where it is not writable, this reading is the only place it shows).
+        return replace(
+            presented,
+            value_kind="unknown_flag",
+            device_class=SensorDeviceClass.ENUM,
+            options=["on", "off"],
+            translation_key="on_off_state",
+        )
+    return presented
 
 
 def _pressure_status_description() -> BoschBuderusSensorEntityDescription:

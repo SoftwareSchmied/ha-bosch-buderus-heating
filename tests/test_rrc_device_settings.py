@@ -1365,6 +1365,38 @@ def test_the_repeater_switch_needs_exactly_the_two_strings(
     assert assessment.policy is rrc_contract_devices.REPEATER_POLICY
 
 
+REPEATER_SENSOR = ("sensor", "gateway-one:devices:device11:repeater:toggle")
+
+
+@pytest.mark.parametrize(
+    ("fields", "shown"),
+    [
+        ({"value": "true"}, "on"),
+        ({"value": "false"}, "off"),
+    ],
+)
+async def test_a_repeater_without_a_switch_shows_its_function_on_or_off(
+    hass: HomeAssistant, fields: dict[str, object], shown: str
+) -> None:
+    """Not writable: no switch; the reading is the only place the repeater
+    function shows, enabled, as on or off (not the raw value)."""
+    cloud = RrcCloud(_writable_repeater(**{"writeable": 0, **fields}))
+    entry, stack = await _setup(hass, cloud, Clock())
+    try:
+        entries = _entries(hass, entry)
+        assert REPEATER_ID not in entries
+        item = entries[REPEATER_SENSOR]
+        assert item.disabled_by is None
+        assert item.entity_category is EntityCategory.DIAGNOSTIC
+        assert item.translation_key == "on_off_state"
+        assert item.entity_id == "sensor.radio_repeater_11_repeater_function"
+        state = _state(hass, entry, *REPEATER_SENSOR)
+        assert state.state == shown
+        assert state.attributes["options"] == ["on", "off"]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 def test_only_a_repeater_reads_its_repeater_function() -> None:
     # The type in any case, as the device entities read it.
     for kind in ("repeater", "Repeater", " REPEATER "):
