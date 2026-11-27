@@ -112,7 +112,9 @@ def _mirror(hass: HomeAssistant, entry) -> er.RegistryEntry:
 # ----------------------------------------------------------------- contract
 
 
-@pytest.mark.parametrize("unit", ["C", "°C", "Celsius", "K"])
+@pytest.mark.parametrize(
+    "unit", ["C", "°C", "Celsius", "K", "ºC", "degC", "celsius", "DEGC", "°c"]
+)
 def test_the_offset_is_a_disabled_configuration_number(unit: str) -> None:
     resource = _offset(unit=unit, minimum=-3.0, maximum=3.0)
     assessment = assess_control(resource, RRC_CONTEXT)
@@ -136,6 +138,8 @@ def test_the_offset_is_a_disabled_configuration_number(unit: str) -> None:
         ({"minimum": None}, "missing_bounds"),
         ({"maximum": None}, "missing_bounds"),
         ({"unit": "F"}, "unsupported_unit"),
+        ({"unit": "fahrenheit"}, "unsupported_unit"),
+        ({"unit": "k"}, "unsupported_unit"),
         ({"unit": "%"}, "unsupported_unit"),
         ({"minimum": -50.0, "maximum": 50.0}, "implausible_bounds"),
     ],

@@ -23,6 +23,9 @@ from tests.test_bacon_dhw import responding
 from tests.test_bacon_session import emit, environment
 
 FIXTURES = Path(__file__).parent / "fixtures/contracts/bacon-rac"
+# Every spelling of the shared unit table, also in another letter case.
+CELSIUS_SPELLINGS = ("C", "degC", "Celsius", "°C", "ºC", "celsius", "CELSIUS", "degc")
+FAHRENHEIT_SPELLINGS = ("degF", "Fahrenheit", "°F", "ºF", "fahrenheit", "DEGF")
 
 
 def configured(name="ac_186i3", serial="serial-A", account=None):
@@ -111,9 +114,9 @@ def test_unproven_models_do_not_match(model):
 
 @pytest.mark.parametrize(
     "unit,value,expected",
-    [(u, 22.5, 22.5) for u in rac.CELSIUS]
-    + [(u, 72.5, 22.5) for u in rac.FAHRENHEIT]
-    + [(None, 20, None), ("K", 293, None), ("F", 72.5, None)],
+    [(u, 22.5, 22.5) for u in CELSIUS_SPELLINGS]
+    + [(u, 72.5, 22.5) for u in FAHRENHEIT_SPELLINGS]
+    + [(None, 20, None), ("K", 293, None), ("F", 72.5, None), ("f", 72.5, None)],
 )
 def test_sensor_units_are_explicit(unit, value, expected):
     account, entity, data = configured()

@@ -1042,20 +1042,21 @@ def _number_rejection_reason(
     if policy.free_unit:
         pass
     elif policy.accepted_units is not None:
-        if (metadata.unit or "") not in policy.accepted_units:
+        if not _unit_accepted(metadata.unit or "", policy.accepted_units):
             return "unsupported_unit"
     elif policy.unit in {"%", "d"}:
         supported_units = {"%"} if policy.unit == "%" else {"d", "days"}
         if softener_unit(resource) not in supported_units:
             return "unsupported_unit"
-    else:
-        supported_units = (
-            set(TEMPERATURE_UNITS)
-            if policy.unit == "C"
-            else {unit for unit, native in DURATION_UNITS.items() if native != "d"}
-        )
-        if metadata.unit not in supported_units:
+    elif policy.unit == "C":
+        # Every spelling of the temperature table, Celsius and Fahrenheit
+        # also in another letter case.
+        if metadata.unit not in TEMPERATURE_UNITS:
             return "unsupported_unit"
+    elif metadata.unit not in {
+        unit for unit, native in DURATION_UNITS.items() if native != "d"
+    }:
+        return "unsupported_unit"
     minimum, maximum = metadata.minimum, metadata.maximum
     if minimum is None or maximum is None:
         return "missing_bounds"
@@ -1085,6 +1086,16 @@ def _number_rejection_reason(
     ):
         return "invalid_softener_bounds"
     return None
+
+
+def _unit_accepted(unit: str, accepted: frozenset[str]) -> bool:
+    """A unit of the policy's list; a temperature in any of its spellings."""
+    if unit in accepted:
+        return True
+    native = TEMPERATURE_UNITS.get(unit)
+    return native is not None and any(
+        TEMPERATURE_UNITS.get(item) == native for item in accepted
+    )
 
 
 def _plausible_bounds(
