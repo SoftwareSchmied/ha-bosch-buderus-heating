@@ -559,6 +559,8 @@
     "Tariff optimization": "Βελτιστοποίηση τιμολογίου",
     "Tariff optimization heating": "Βελτιστοποίηση τιμολογίου θέρμανσης",
     "Tariff optimization hot water": "Βελτιστοποίηση τιμολογίου ζεστού νερού",
+    "Tariff status heating": "Κατάσταση τιμολογίου θέρμανσης",
+    "Tariff status hot water": "Κατάσταση τιμολογίου ζεστού νερού",
     "Temperature at the valve": "Θερμοκρασία στη βαλβίδα",
     "Temperature offset": "Διόρθωση θερμοκρασίας",
     "Temperature reduction during fault": "Μείωση θερμοκρασίας σε περίπτωση βλάβης",

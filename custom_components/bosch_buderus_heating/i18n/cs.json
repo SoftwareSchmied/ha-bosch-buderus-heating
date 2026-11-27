@@ -559,6 +559,8 @@
     "Tariff optimization": "Optimalizace tarifu",
     "Tariff optimization heating": "Optimalizace tarifu pro topení",
     "Tariff optimization hot water": "Optimalizace tarifu pro teplou vodu",
+    "Tariff status heating": "Stav tarifu pro topení",
+    "Tariff status hot water": "Stav tarifu pro teplou vodu",
     "Temperature at the valve": "Teplota na ventilu",
     "Temperature offset": "Posun teploty",
     "Temperature reduction during fault": "Snížení teploty při poruše",
