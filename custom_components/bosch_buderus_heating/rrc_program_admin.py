@@ -63,6 +63,9 @@ PENDING: Final = "rrc_program_pending"
 LIMIT: Final = "rrc_program_limit"
 INVALID_NAME: Final = "rrc_program_name_invalid"
 CHANGED: Final = "rrc_program_changed"
+# The only program of the controller is not deleted: without one, none can
+# be created any more.
+LAST: Final = "rrc_program_last"
 
 
 class RrcProgramCopyPartial(WriteError):
@@ -150,7 +153,21 @@ def suggested_name(base: str, taken: Iterable[str]) -> str:
     ]
     if not numbers:
         return base
-    return f"{base} {max(numbers) + 1}"
+    names = {name.strip() for name in taken}
+    number = max(numbers) + 1
+    while True:
+        # A long base is cut so that the number stays within the 32 bytes
+        # a name keeps; a cut name already taken counts on.
+        suffix = f" {number}"
+        candidate = (
+            rrc_events.shorten_utf8(
+                base, rrc_events.MAX_NAME_BYTES - len(suffix.encode("utf-8"))
+            )
+            + suffix
+        )
+        if candidate not in names:
+            return candidate
+        number += 1
 
 
 def zones_using(resources: Mapping[str, Resource], identifier: int) -> tuple[int, ...]:
@@ -334,6 +351,8 @@ class RrcProgramAdminService:
             or identifier not in identifiers
         ):
             raise ContractRejected(CHANGED)
+        if identifiers == (identifier,):
+            raise ContractRejected(LAST)
 
         async def preflight() -> None:
             return None

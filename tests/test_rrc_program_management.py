@@ -233,6 +233,16 @@ def test_event_names_over_32_bytes_stay_refused():
     assert rrc_events.encode_name("ä" * 16) == b64("ä" * 16)
 
 
+def test_suggested_names_keep_their_number_within_32_bytes():
+    long = "x" * 32
+    assert suggested_name(long, [long]) == "x" * 30 + " 2"
+    # The cut name of an earlier copy counts on.
+    assert suggested_name(long, [long, "x" * 30 + " 2"]) == "x" * 30 + " 3"
+    umlauts = "ä" * 16
+    assert suggested_name(umlauts, [umlauts]) == "ä" * 15 + " 2"
+    assert len(suggested_name("y" * 32, ["y" * 32, "y" * 32 + " 9"]).encode()) <= 32
+
+
 def test_suggested_names_count_like_the_app():
     assert suggested_name("New schedule", ["Programm 1"]) == "New schedule"
     assert suggested_name("New schedule", ["New schedule"]) == "New schedule 2"
@@ -685,9 +695,89 @@ async def test_dialog_copy_reports_a_partial_copy(hass, coordinator, gateway):
     assert defaults == {"name": "Programm 1 2"}
     gateway.fail_next_write(400, method="PUT")
     result = await flow.async_step_rrc_program_copy({"name": "Kopie"})
-    assert result["errors"] == {"base": "rrc_program_copy_partial"}
+    # Not the form again: sending the same copy once more would create a
+    # second program.
+    assert result["step_id"] == "result_rrc_program_copy_partial"
+    assert result["description_placeholders"] == {"name": "Kopie"}
+    assert await outcome(hass, result) == "rrc_program_copy_partial"
+    again = await flow.async_step_rrc_program_copy({"name": "Kopie"})
+    assert again["step_id"] == "rrc_programs"
     assert gateway.write_count("POST") == 1
     assert gateway.write_count("PUT") == 1
+
+
+async def test_dialog_copy_with_an_open_creation_is_not_sent_again(
+    hass, coordinator, gateway
+):
+    """The creation timed out and the list does not show it yet: perhaps
+    created, so the dialog does not offer to send it again."""
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    await flow.async_step_rrc_schedule({"action": "copy_program"})
+    gateway.fail_next_write(TIMEOUT, method="POST")
+    result = await flow.async_step_rrc_program_copy({"name": "Kopie"})
+    assert await outcome(hass, result) == "rrc_program_copy_partial"
+    assert gateway.write_count("POST") == 1
+    assert gateway.write_count("PUT") == 0
+
+
+async def test_the_only_program_is_not_deleted(hass):
+    """Without a program none can be created any more: the last one is
+    refused with a hint, and nothing is sent."""
+    gateway = ProgramGateway(*resources(count=1))
+    coordinator = contract_coordinator(hass, gateway, device_type="rrc2")
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    ask = await flow.async_step_rrc_schedule({"action": "delete"})
+    assert ask["step_id"] == "rrc_program_delete"
+    assert ask["errors"] == {"base": "rrc_program_last"}
+    refused = await flow.async_step_rrc_program_delete({"confirm": True})
+    assert refused["errors"] == {"base": "rrc_program_last"}
+    with pytest.raises(ContractRejected) as last:
+        await coordinator.async_delete_rrc_program(1)
+    assert last.value.reason == "rrc_program_last"
+    assert gateway.sent == []
+
+
+async def test_a_program_left_alone_meanwhile_is_not_deleted(
+    hass, coordinator, gateway
+):
+    """The dialog showed two programs; another one was deleted elsewhere
+    since: the fresh list decides, nothing is sent."""
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    ask = await flow.async_step_rrc_schedule({"action": "delete"})
+    assert ask["errors"] == {}
+    gateway.state[LIST] = replace(
+        gateway.state[LIST], value=[{"id": 1, "name": b64("Programm 1")}]
+    )
+    refused = await flow.async_step_rrc_program_delete({"confirm": True})
+    assert refused["errors"] == {"base": "rrc_program_last"}
+    assert gateway.sent == []
+
+
+@pytest.mark.parametrize("action", ["rename", "copy_program", "delete"])
+async def test_program_steps_end_when_the_controller_was_reloaded(
+    hass, coordinator, gateway, action
+):
+    """The entry was reloaded while the dialog was open: nothing is sent
+    through the old coordinator."""
+    flow = make_flow(hass, coordinator, gateway)
+    await open_program(flow)
+    form = await flow.async_step_rrc_schedule({"action": action})
+    other = contract_coordinator(hass, gateway, device_type="rrc2")
+    flow._entry.runtime_data = replace(flow._entry.runtime_data, coordinators=(other,))
+    step = {
+        "rename": flow.async_step_rrc_program_rename,
+        "copy_program": flow.async_step_rrc_program_copy,
+        "delete": flow.async_step_rrc_program_delete,
+    }[action]
+    values = {"confirm": True} if action == "delete" else {"name": "Neu"}
+    assert form["type"] == "form"
+    result = await step(values)
+    assert result["type"] == "abort"
+    assert result["reason"] == "no_rrc_schedules"
+    assert gateway.sent == []
 
 
 async def test_dialog_names_a_refused_creation(hass, coordinator, gateway):

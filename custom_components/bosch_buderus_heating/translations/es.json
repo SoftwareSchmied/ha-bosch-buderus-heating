@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Resultado",
         "description": "El programa horario de calefacción {program} se ha eliminado; la lista de programas horarios ya no lo muestra."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultado",
+        "description": "La copia {name} se ha enviado, pero no está totalmente confirmada: el nuevo programa horario de calefacción puede existir sin los puntos de conmutación copiados. No se elimina ni se vuelve a enviar; compruébalo en la lista de programas horarios."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Un cambio anterior de los eventos aún no está confirmado. No se envió nada; espera a que aparezca en el calendario o inténtalo de nuevo en diez minutos.",
       "rrc_event_lists_unreadable": "Ahora no se pueden leer todas las listas de eventos del regulador de ambiente, por lo que los eventos no se pueden comprobar por completo. No se envió nada; inténtalo de nuevo más tarde.",
       "rrc_event_type_invalid": "Elige uno de los tipos ofrecidos.",
+      "rrc_event_changed": "El día especial ha cambiado o ya no aparece en la lista. No se ha enviado nada; cierra el diálogo y vuelve a abrir los días especiales.",
       "rrc_program_limit": "El regulador de ambiente ya tiene 24 programas horarios de calefacción, el máximo que crea la aplicación.",
       "rrc_program_name_invalid": "Introduce un nombre de texto imprimible.",
-      "rrc_program_copy_partial": "El nuevo programa horario de calefacción se ha creado, pero sus puntos de conmutación no se han copiado o no se han confirmado. No se elimina ni se vuelve a enviar; compruébalo en la lista de programas horarios.",
       "rrc_program_pending": "Un nuevo programa horario de calefacción anterior aún no está confirmado. No se envió nada; espera a que aparezca en la lista o inténtalo de nuevo en diez minutos.",
-      "rrc_program_delete_confirm_required": "Activa el interruptor para confirmar la eliminación. No se envió nada."
+      "rrc_program_delete_confirm_required": "Activa el interruptor para confirmar la eliminación. No se envió nada.",
+      "rrc_program_last": "Este es el único programa horario de calefacción del regulador de ambiente y no se puede eliminar: sin un programa no se puede crear uno nuevo. No se ha enviado nada."
     },
     "abort": {
       "no_notification_gateways": "No hay ninguna instalación de calefacción configurada.",
@@ -2483,6 +2488,11 @@
         "back": "← Atrás",
         "new": "Nuevo día especial",
         "list": "Días especiales"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "del {start} al {end}"
       }
     },
     "rrc_program_admin": {

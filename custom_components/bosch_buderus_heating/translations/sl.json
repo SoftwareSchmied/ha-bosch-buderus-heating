@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Rezultat",
         "description": "Časovni program ogrevanja {program} je bil izbrisan; seznam časovnih programov ga ne prikazuje več."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Rezultat",
+        "description": "Kopija {name} je bila poslana, vendar ni v celoti potrjena: nov časovni program ogrevanja morda obstaja brez kopiranih preklopnih točk. Ne bo izbrisan ali znova poslan; preverite ga na seznamu časovnih programov."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Prejšnja sprememba dogodkov še ni potrjena. Nič ni bilo poslano; počakajte, da se prikaže v koledarju, ali poskusite znova čez deset minut.",
       "rrc_event_lists_unreadable": "Trenutno ni mogoče prebrati vseh seznamov dogodkov sobnega regulatorja, zato dogodkov ni mogoče v celoti preveriti. Nič ni bilo poslano; poskusite znova pozneje.",
       "rrc_event_type_invalid": "Izberite eno od ponujenih vrst.",
+      "rrc_event_changed": "Posebni dan se je spremenil ali ni več na seznamu. Nič ni bilo poslano; zaprite pogovorno okno in znova odprite posebne dni.",
       "rrc_program_limit": "Sobni regulator že ima 24 časovnih programov ogrevanja, kolikor jih aplikacija največ ustvari.",
       "rrc_program_name_invalid": "Vnesite ime iz tiskljivega besedila.",
-      "rrc_program_copy_partial": "Nov časovni program ogrevanja je bil ustvarjen, vendar njegove preklopne točke niso bile kopirane ali niso bile potrjene. Ne bo izbrisan ali znova poslan; preverite ga na seznamu časovnih programov.",
       "rrc_program_pending": "Prejšnji nov časovni program ogrevanja še ni potrjen. Nič ni bilo poslano; počakajte, da se prikaže na seznamu, ali poskusite znova čez deset minut.",
-      "rrc_program_delete_confirm_required": "Za potrditev brisanja vklopite stikalo. Nič ni bilo poslano."
+      "rrc_program_delete_confirm_required": "Za potrditev brisanja vklopite stikalo. Nič ni bilo poslano.",
+      "rrc_program_last": "To je edini časovni program ogrevanja sobnega regulatorja in ga ni mogoče izbrisati: brez programa ni mogoče ustvariti novega. Nič ni bilo poslano."
     },
     "abort": {
       "no_notification_gateways": "Noben ogrevalni sistem ni nastavljen.",
@@ -2483,6 +2488,11 @@
         "back": "← Nazaj",
         "new": "Nov posebni dan",
         "list": "Posebni dnevi"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} do {end}"
       }
     },
     "rrc_program_admin": {

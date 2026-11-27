@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Resultat",
         "description": "Värmeprogrammet {program} togs bort; listan över program visar det inte längre."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultat",
+        "description": "Kopian {name} skickades men är inte helt bekräftad: det nya värmeprogrammet kan finnas utan de kopierade växlingspunkterna. Det tas inte bort och skickas inte igen; kontrollera det i listan över program."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "En tidigare ändring av händelserna är ännu inte bekräftad. Inget skickades; vänta tills den syns i kalendern eller försök igen om tio minuter.",
       "rrc_event_lists_unreadable": "Alla händelselistor i rumsregulatorn kan inte läsas just nu, så händelserna kan inte kontrolleras helt. Inget skickades; försök igen senare.",
       "rrc_event_type_invalid": "Välj en av de erbjudna typerna.",
+      "rrc_event_changed": "Specialdagen har ändrats eller finns inte längre i listan. Ingenting skickades; stäng dialogen och öppna specialdagarna igen.",
       "rrc_program_limit": "Rumsregulatorn har redan 24 värmeprogram, det största antal som appen skapar.",
       "rrc_program_name_invalid": "Ange ett namn med utskrivbar text.",
-      "rrc_program_copy_partial": "Det nya värmeprogrammet skapades, men dess växlingspunkter kopierades inte eller bekräftades inte. Det tas inte bort och skickas inte igen; kontrollera det i listan över program.",
       "rrc_program_pending": "Ett tidigare nytt värmeprogram är ännu inte bekräftat. Inget skickades; vänta tills det syns i listan eller försök igen om tio minuter.",
-      "rrc_program_delete_confirm_required": "Slå på omkopplaren för att bekräfta borttagningen. Inget skickades."
+      "rrc_program_delete_confirm_required": "Slå på omkopplaren för att bekräfta borttagningen. Inget skickades.",
+      "rrc_program_last": "Det här är rumsregulatorns enda värmeprogram och kan inte tas bort: utan ett program kan inget nytt skapas. Ingenting skickades."
     },
     "abort": {
       "no_notification_gateways": "Inget värmesystem är konfigurerat.",
@@ -2483,6 +2488,11 @@
         "back": "← Tillbaka",
         "new": "Ny specialdag",
         "list": "Specialdagar"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} till {end}"
       }
     },
     "rrc_program_admin": {

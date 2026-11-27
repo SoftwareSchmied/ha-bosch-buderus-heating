@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Výsledok",
         "description": "Vykurovací časový program {program} bol vymazaný; zoznam časových programov ho už nezobrazuje."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Výsledok",
+        "description": "Kópia {name} bola odoslaná, ale nie je úplne potvrdená: nový vykurovací časový program môže existovať bez skopírovaných spínacích bodov. Nevymaže sa ani znova neodošle; skontrolujte ho v zozname časových programov."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Predchádzajúca zmena udalostí ešte nie je potvrdená. Nič nebolo odoslané; počkajte, kým sa prejaví v kalendári, alebo to skúste znova o desať minút.",
       "rrc_event_lists_unreadable": "Nie všetky zoznamy udalostí izbového regulátora sa dajú teraz prečítať, preto nemožno udalosti úplne skontrolovať. Nič nebolo odoslané; skúste to neskôr znova.",
       "rrc_event_type_invalid": "Vyberte jeden z ponúkaných typov.",
+      "rrc_event_changed": "Špeciálny deň sa zmenil alebo už nie je v zozname. Nič nebolo odoslané; zatvorte dialóg a otvorte špeciálne dni znova.",
       "rrc_program_limit": "Izbový regulátor už má 24 vykurovacích časových programov, čo je maximum, ktoré aplikácia vytvorí.",
       "rrc_program_name_invalid": "Zadajte názov z tlačiteľného textu.",
-      "rrc_program_copy_partial": "Nový vykurovací časový program bol vytvorený, ale jeho spínacie body sa neskopírovali alebo neboli potvrdené. Nevymaže sa ani znova neodošle; skontrolujte ho v zozname časových programov.",
       "rrc_program_pending": "Predchádzajúci nový vykurovací časový program ešte nie je potvrdený. Nič nebolo odoslané; počkajte, kým sa zobrazí v zozname, alebo to skúste znova o desať minút.",
-      "rrc_program_delete_confirm_required": "Na potvrdenie vymazania zapnite prepínač. Nič sa neodoslalo."
+      "rrc_program_delete_confirm_required": "Na potvrdenie vymazania zapnite prepínač. Nič sa neodoslalo.",
+      "rrc_program_last": "Toto je jediný vykurovací časový program izbového regulátora a nedá sa vymazať: bez programu nie je možné vytvoriť nový. Nič nebolo odoslané."
     },
     "abort": {
       "no_notification_gateways": "Nie je nakonfigurovaný žiadny vykurovací systém.",
@@ -2483,6 +2488,11 @@
         "back": "← Späť",
         "new": "Nový špeciálny deň",
         "list": "Špeciálne dni"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} až {end}"
       }
     },
     "rrc_program_admin": {

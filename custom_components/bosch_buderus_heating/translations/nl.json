@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Resultaat",
         "description": "Het verwarmingstijdprogramma {program} is verwijderd; de lijst met tijdprogramma's toont het niet meer."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultaat",
+        "description": "De kopie {name} is verzonden, maar niet volledig bevestigd: het nieuwe verwarmingstijdprogramma kan bestaan zonder de gekopieerde schakelpunten. Het wordt niet verwijderd of opnieuw verzonden; controleer het in de lijst met tijdprogramma's."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Een eerdere wijziging van de gebeurtenissen is nog niet bevestigd. Er is niets verzonden; wacht tot ze in de kalender verschijnt of probeer het over tien minuten opnieuw.",
       "rrc_event_lists_unreadable": "Niet alle gebeurtenislijsten van de kamerregelaar kunnen op dit moment worden gelezen, dus de gebeurtenissen kunnen niet volledig worden gecontroleerd. Er is niets verzonden; probeer het later opnieuw.",
       "rrc_event_type_invalid": "Kies een van de aangeboden types.",
+      "rrc_event_changed": "De bijzondere dag is gewijzigd of staat niet meer in de lijst. Er is niets verzonden; sluit het dialoogvenster en open de bijzondere dagen opnieuw.",
       "rrc_program_limit": "De kamerregelaar heeft al 24 verwarmingstijdprogramma's, het maximum dat de app aanmaakt.",
       "rrc_program_name_invalid": "Voer een naam in van afdrukbare tekst.",
-      "rrc_program_copy_partial": "Het nieuwe verwarmingstijdprogramma is aangemaakt, maar de schakelpunten zijn niet gekopieerd of niet bevestigd. Het wordt niet verwijderd of opnieuw verzonden; controleer het in de lijst met tijdprogramma's.",
       "rrc_program_pending": "Een eerder nieuw verwarmingstijdprogramma is nog niet bevestigd. Er is niets verzonden; wacht tot het in de lijst verschijnt of probeer het over tien minuten opnieuw.",
-      "rrc_program_delete_confirm_required": "Schakel de schakelaar in om het verwijderen te bevestigen. Er is niets verzonden."
+      "rrc_program_delete_confirm_required": "Schakel de schakelaar in om het verwijderen te bevestigen. Er is niets verzonden.",
+      "rrc_program_last": "Dit is het enige verwarmingstijdprogramma van de kamerregelaar en kan niet worden verwijderd: zonder tijdprogramma kan er geen nieuw worden aangemaakt. Er is niets verzonden."
     },
     "abort": {
       "no_notification_gateways": "Er is geen verwarmingsinstallatie geconfigureerd.",
@@ -2483,6 +2488,11 @@
         "back": "← Terug",
         "new": "Nieuwe bijzondere dag",
         "list": "Bijzondere dagen"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} tot {end}"
       }
     },
     "rrc_program_admin": {
