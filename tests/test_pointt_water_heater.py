@@ -6,7 +6,10 @@ from unittest.mock import AsyncMock, Mock
 
 import pytest
 from homeassistant.components.water_heater import WaterHeaterEntityFeature
+from homeassistant.const import UnitOfTemperature
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util.unit_conversion import TemperatureConverter
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.coordinator import (
@@ -474,6 +477,54 @@ async def test_the_active_level_is_the_temperature_control(hass):
         last_success=datetime.now(UTC) + timedelta(seconds=1),
     )
     assert heater.native_target_temperature == 52
+
+
+def _from_fahrenheit(value: float) -> float:
+    """The °C value Home Assistant hands to the entity for a °F target."""
+    return TemperatureConverter.convert(
+        value, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+    )
+
+
+@pytest.mark.parametrize(
+    ("path", "minimum", "fahrenheit", "written"),
+    [
+        (LEVEL + "high", 30, 125, 52.0),
+        (LEVEL + "high", 30, 120, 49.0),
+        # Whole degrees, not counted from a minimum between two degrees.
+        (LEVEL + "high", 30.5, 125, 52.0),
+        # A writable current setpoint takes the same whole-degree grid.
+        (TARGET, 30, 125, 52.0),
+        (TARGET, 30, 116, 47.0),
+    ],
+)
+async def test_a_fahrenheit_target_takes_the_nearest_whole_degree(
+    hass, path, minimum, fahrenheit, written
+):
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    _, coordinator, heater, plant = control_setup(
+        hass, "high", bounded(path, 48, minimum, 60)
+    )
+    assert heater.capability_attributes["target_temp_step"] == 1.8
+    await heater.async_set_temperature(temperature=_from_fahrenheit(fahrenheit))
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", path, written
+    )
+    assert plant[path].value == written
+
+
+async def test_a_celsius_target_is_written_as_set_or_refused(hass):
+    """In °C nothing is rounded to the grid: a value between two degrees is
+    refused unsent; float noise of an exact degree is not sent along."""
+    _, coordinator, heater, _ = control_setup(hass, "high", bounded(LEVEL + "high", 48))
+    assert heater.capability_attributes["target_temp_step"] == 1.0
+    with pytest.raises(ServiceValidationError):
+        await heater.async_set_temperature(temperature=51.67)
+    coordinator.client.put_resource_value.assert_not_awaited()
+    await heater.async_set_temperature(temperature=49.999999999999996)
+    coordinator.client.put_resource_value.assert_awaited_once_with(
+        "gateway", LEVEL + "high", 50.0
+    )
 
 
 @pytest.mark.parametrize(
