@@ -876,6 +876,10 @@ class IcomSource:
         try:
             reply = await client.get(access.identity_path)
         except IcomError as error:
+            if error.problem is IcomProblem.UNUSABLE:
+                # A text of the gateway that is no JSON object: the passwords
+                # fit, only no ID was read; judged like an unusable ID.
+                return await self._identity_by_values(None, offered=True)
             if error.problem in PATH_PROBLEMS:
                 if access.identity_method == IDENTITY_UNVERIFIED:
                     # An unverified access has nothing to confirm: a gateway
@@ -1111,8 +1115,8 @@ class IcomSource:
 
     def _after_identity_failure(self, error: IcomError) -> _Verdict:
         if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
-            # A gateway without an ID (or an unusable answer for it) cannot be
-            # confirmed: tried again later.
+            # A gateway without an ID, or one whose answer failed (a server
+            # error, an empty answer), cannot be confirmed: tried again later.
             return self._pause_for(error, "identity_unavailable")
         verdict = self._failed(error, first_check=True)
         if verdict is _OK:

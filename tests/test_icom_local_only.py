@@ -186,6 +186,45 @@ async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
+@pytest.mark.parametrize("answer", ["server_error", "empty"])
+async def test_a_failing_id_path_says_the_gateway_is_busy(
+    hass, gateway, loopback, answer
+):
+    # The gateway answers, only its own ID fails: it may be busy, so the
+    # dialog asks to try again later instead of to check the address.
+    if answer == "empty":
+        gateway.path_raw[UUID_PATH] = b""
+    else:
+        gateway.path_status[UUID_PATH] = 500
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "p16_icom_busy"}
+    assert gateway.requests == [UUID_PATH]
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_a_gateway_that_cannot_be_reached_still_names_the_connection(
+    hass, gateway, loopback
+):
+    await gateway.stop()
+    result = await submit(hass, await open_form(hass))
+    assert result["errors"] == {"base": "p16_icom_cannot_connect"}
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_a_text_of_the_gateway_instead_of_its_id_keeps_the_entered_id(
+    hass, gateway, loopback
+):
+    # The answer decrypts with the passwords but is no JSON object: no ID,
+    # like a gateway without the ID path; the answer proves the passwords.
+    gateway.path_plain[UUID_PATH] = b'["not an object"]'
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    access = access_of(result["result"])
+    assert access.identity_method == "entered" and access.gateway_id == "000123"
+    assert gateway.requests == [UUID_PATH]
+
+
 async def test_the_passwords_are_hidden_while_typed(hass, gateway, loopback):
     schema = (await open_form(hass))["data_schema"].schema
     kinds = {str(key): value.config["type"] for key, value in schema.items()}

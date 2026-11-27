@@ -1004,6 +1004,28 @@ async def test_an_unusable_id_at_the_start_never_stops_the_access(
         await p.runtime.close()
 
 
+@pytest.mark.parametrize("method", [None, "unverified"])
+async def test_a_text_of_the_gateway_instead_of_its_id_keeps_the_access_reading(
+    hass, gateway, fast, method
+):
+    """The ID path answers with a text of the gateway that is no JSON object:
+    the passwords fit, only an ID is missing. Like a gateway without the ID
+    path, the access reads on instead of pausing for its ID."""
+    gateway.path_plain[UUID_PATH] = b'["not an object"]'
+    p = build(hass, gateway, identity_method=method)
+    p.runtime.start()
+    try:
+        await until(hass, lambda: state(p) and state(p).current_observations)
+        assert state(p).condition is LocalCondition.READY
+        assert source(p).pause_reason is None
+        diagnostics = source(p).diagnostics()
+        assert diagnostics["identity_check"]["answer_decrypted"] is True
+        reasons = [item["reason"] for item in diagnostics["condition_changes"]]
+        assert "identity_unavailable" not in reasons
+    finally:
+        await p.runtime.close()
+
+
 async def test_a_different_id_after_an_unusable_one_is_judged_by_the_values(
     hass, gateway, running, monkeypatch
 ):
