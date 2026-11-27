@@ -325,6 +325,13 @@ def test_no_number_is_no_placeholder(value: object) -> None:
         ("/dhwCircuits/dhw1/sensor/heatExchangerFlueGasTemperature", "°C", 250, False),
         ("/system/sensors/temperatures/chimney", "°C", 250, False),
         ("/heatSources/hs1/burnerTemperature", "°C", 250, False),
+        # A solar collector at standstill: no upper bound, the lower one holds.
+        ("/solarCircuits/sc1/collectorTemperature", "°C", 250, False),
+        ("/solarCircuits/sc1/collectorTemperature", "°C", 1000, False),
+        ("/solarCircuits/sc2/CollectorTemperature", "°F", 600, False),
+        ("/solarCircuits/sc1/collectorTemperature", "°C", -100, False),
+        ("/solarCircuits/sc1/collectorTemperature", "°C", -101, True),
+        ("/solarCircuits/sc1/collectorTemperature", "°F", -150, True),
         ("/ventilation/zone1/sensors/exhaustTemp", "°C", 250, True),
         ("/heatSources/actualModulation", "%", -1, True),
         ("/heatSources/actualModulation", "%", 0, False),
