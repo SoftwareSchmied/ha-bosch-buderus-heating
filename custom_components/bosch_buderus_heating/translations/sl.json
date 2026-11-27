@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "To obvestilo ni več aktualno, na primer po ponovnem zagonu. Nič ni bilo spremenjeno.",
-          "p16_icom_address_not_proved": "Prehoda na novem naslovu ni bilo mogoče znova potrditi. Nič ni bilo spremenjeno."
+          "p16_icom_address_not_proved": "Prehoda na novem naslovu ni bilo mogoče znova potrditi. Nič ni bilo spremenjeno.",
+          "configuration_changed": "Dostop ali sistem se je spremenil. Znova odprite popravilo."
         }
       }
     },

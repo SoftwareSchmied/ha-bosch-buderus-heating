@@ -315,6 +315,50 @@ async def test_a_confirmed_address_is_proved_again_and_saved(
     assert await icom_address.apply(hass, "unknown") == "p16_icom_address_expired"
 
 
+async def test_a_configuration_changed_during_the_repair_saves_nothing(
+    hass, gateway, network
+):
+    import asyncio
+
+    from custom_components.bosch_buderus_heating.repairs import (
+        IcomAddressRepairFlow,
+    )
+
+    moved = SimulatedIcomGateway(
+        gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
+    )
+    await moved.start()
+    p = build(hass, gateway)
+    identifier = issue_id(p.entry.entry_id, "local")
+    icom_address._state(hass).offers[identifier] = (
+        p.entry.entry_id,
+        "local",
+        "127.0.0.1",
+        moved.port,
+    )
+    flow = IcomAddressRepairFlow(identifier)
+    flow.hass = hass
+    try:
+        assert (await flow.async_step_init())["step_id"] == "confirm"
+        # The gateway is slow to answer the proof; meanwhile the access is
+        # switched off in another dialog.
+        moved.delay = 0.5
+        confirmed = asyncio.create_task(flow.async_step_confirm({"confirm": True}))
+        await until(hass, lambda: UUID_PATH in moved.requests)
+        management = p.runtime.management
+        management.set_enabled(management.edit("local"), False)
+        result = await confirmed
+    finally:
+        await moved.stop()
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "configuration_changed"
+    record = management.current().connections["local"].to_data()
+    assert load_icom_access(record).port == gateway.port
+    strings = json.loads((MANIFEST.parent / "strings.json").read_text(encoding="utf-8"))
+    aborts = strings["issues"]["p16_icom_address_moved"]["fix_flow"]["abort"]
+    assert "configuration_changed" in aborts
+
+
 def test_the_key_of_a_search_is_the_access_key():
     assert derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD) != derive_key(
         GATEWAY_PASSWORD, "other"

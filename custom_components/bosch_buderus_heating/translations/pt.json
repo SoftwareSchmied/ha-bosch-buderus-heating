@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Esta nota já não está atual, por exemplo após um reinício. Nada foi alterado.",
-          "p16_icom_address_not_proved": "Não foi possível confirmar novamente o gateway no novo endereço. Nada foi alterado."
+          "p16_icom_address_not_proved": "Não foi possível confirmar novamente o gateway no novo endereço. Nada foi alterado.",
+          "configuration_changed": "O acesso ou a instalação foi alterado. Abra novamente a reparação."
         }
       }
     },
