@@ -3236,10 +3236,10 @@
         "name": "Sinhronizacija vlažnosti pri hlajenju"
       },
       "vtn_ch_optimization": {
-        "name": "Spremenljiva tarifa: optimizacija ogrevanja"
+        "name": "Optimizacija tarife za ogrevanje"
       },
       "vtn_dhw_optimization": {
-        "name": "Spremenljiva tarifa: optimizacija tople vode"
+        "name": "Optimizacija tarife za toplo vodo"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Spremenljiva tarifa: topla voda pri visoki ceni"

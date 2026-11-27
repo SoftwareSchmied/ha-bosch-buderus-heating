@@ -3236,10 +3236,10 @@
         "name": "Fuktsynkronisering vid kyla"
       },
       "vtn_ch_optimization": {
-        "name": "Rörlig tariff: värmeoptimering"
+        "name": "Tariffoptimering värme"
       },
       "vtn_dhw_optimization": {
-        "name": "Rörlig tariff: varmvattenoptimering"
+        "name": "Tariffoptimering varmvatten"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Rörlig tariff: varmvatten vid högt pris"

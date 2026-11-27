@@ -3236,10 +3236,10 @@
         "name": "Synchronizacja wilgotności przy chłodzeniu"
       },
       "vtn_ch_optimization": {
-        "name": "Taryfa zmienna: optymalizacja grzania"
+        "name": "Optymalizacja taryfy dla grzania"
       },
       "vtn_dhw_optimization": {
-        "name": "Taryfa zmienna: optymalizacja ciepłej wody użytkowej"
+        "name": "Optymalizacja taryfy dla ciepłej wody użytkowej"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Taryfa zmienna: ciepła woda użytkowa przy wysokiej cenie"

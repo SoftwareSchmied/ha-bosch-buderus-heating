@@ -556,6 +556,8 @@
     "Target temperature": "Temperatura pretendida",
     "Tariff ID": "ID da tarifa",
     "Tariff optimization": "Otimização tarifária",
+    "Tariff optimization heating": "Otimização tarifária do aquecimento",
+    "Tariff optimization hot water": "Otimização tarifária da água quente",
     "Temperature at the valve": "Temperatura na válvula",
     "Temperature offset": "Desvio de temperatura",
     "Temperature reduction during fault": "Redução da temperatura em caso de avaria",

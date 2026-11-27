@@ -3236,10 +3236,10 @@
         "name": "Synkronisering av luftfuktighet ved kjøling"
       },
       "vtn_ch_optimization": {
-        "name": "Variabel tariff: optimalisering av oppvarming"
+        "name": "Tariffoptimalisering av oppvarming"
       },
       "vtn_dhw_optimization": {
-        "name": "Variabel tariff: optimalisering av varmtvann"
+        "name": "Tariffoptimalisering av varmtvann"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Variabel tariff: varmtvann ved høy pris"

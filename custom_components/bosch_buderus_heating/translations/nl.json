@@ -3236,10 +3236,10 @@
         "name": "Vochtsynchronisatie bij koelen"
       },
       "vtn_ch_optimization": {
-        "name": "Variabel tarief: optimalisatie verwarming"
+        "name": "Tariefoptimalisatie verwarmen"
       },
       "vtn_dhw_optimization": {
-        "name": "Variabel tarief: optimalisatie warm water"
+        "name": "Tariefoptimalisatie warm water"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Variabel tarief: warm water bij hoge prijs"

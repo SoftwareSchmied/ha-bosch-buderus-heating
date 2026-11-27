@@ -3236,10 +3236,10 @@
         "name": "Synchronisation de l'humidité en rafraîchissement"
       },
       "vtn_ch_optimization": {
-        "name": "Tarif variable : optimisation du chauffage"
+        "name": "Optimisation tarifaire du chauffage"
       },
       "vtn_dhw_optimization": {
-        "name": "Tarif variable : optimisation de l'eau chaude"
+        "name": "Optimisation tarifaire de l'eau chaude"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Tarif variable : eau chaude à prix élevé"
