@@ -32,6 +32,24 @@ def pointt_coordinators(
     return None
 
 
+def local_control_views(
+    entry: ConfigEntry[Any],
+) -> tuple[BoschBuderusDataUpdateCoordinator, ...]:
+    """P16c: the systems without a cloud whose controls take changes through
+    their local access (an iCom gateway), like their entities do."""
+    from .managed_entry import ManagedEntry
+
+    runtime = getattr(entry, "runtime_data", None)
+    if not isinstance(runtime, ManagedEntry):
+        return ()
+    return tuple(
+        view
+        for view in runtime.connections.target_views().values()
+        if isinstance(view, BoschBuderusDataUpdateCoordinator)
+        and getattr(view, "offers_controls", False) is True
+    )
+
+
 def notification_gateways(entry: ConfigEntry[Any]) -> tuple[str, ...]:
     """Include retained PointT targets even after their last access is removed."""
     if entry.version != 4:
