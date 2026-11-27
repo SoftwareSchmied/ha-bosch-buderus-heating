@@ -16,6 +16,7 @@ from custom_components.bosch_buderus_heating.ha_compat import (
     device_entry_ids,
     identifier_owned_elsewhere,
     local_header_limits,
+    via_device,
 )
 from tests.ha_test_helpers import MockConfigEntry
 
@@ -207,3 +208,26 @@ def test_device_entry_ids_never_touch_the_deprecated_set_when_not_needed(
             raise AssertionError("deprecated set read")
 
     assert device_entry_ids(Guarded()) == (entry.entry_id,)
+
+
+@pytest.mark.parametrize("current", [True, False])
+def test_a_device_is_placed_below_its_parent_only_once_it_is_registered(
+    hass, current: bool
+) -> None:
+    """Before 2026.9 Home Assistant takes the parent's identifier and reports
+    a parent it does not know; the device is linked once the parent is there
+    (``_consolidate_logical_devices``)."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+    registry = dr.async_get(hass)
+    keys = frozenset(dr.DeviceInfo.__optional_keys__)
+    keys = keys | {"via_device_id"} if current else keys - {"via_device_id"}
+    with patch.object(dr.DeviceInfo, "__optional_keys__", keys):
+        assert via_device(registry, IDENTIFIER, entry.entry_id) == {}
+        parent = registry.async_get_or_create(
+            config_entry_id=entry.entry_id, identifiers={IDENTIFIER}
+        )
+        expected = (
+            {"via_device_id": parent.id} if current else {"via_device": IDENTIFIER}
+        )
+        assert via_device(registry, IDENTIFIER, entry.entry_id) == expected

@@ -110,9 +110,13 @@ def via_device(
 
     Home Assistant 2026.9 takes the parent's device ID (``via_device_id``);
     the identifier form ``via_device`` is deprecated there. Older releases
-    know only the identifier. Without a registered parent nothing is set.
+    know only the identifier. Without a registered parent nothing is set, in
+    every release (an older one reports a parent it does not know); the
+    device is linked once its parent is registered.
     """
+    parent = device_by_identifier(registry, identifier, config_entry_id)
+    if parent is None:
+        return {}
     if "via_device_id" not in dr.DeviceInfo.__optional_keys__:
         return {"via_device": identifier}
-    parent = device_by_identifier(registry, identifier, config_entry_id)
-    return {"via_device_id": parent.id} if parent is not None else {}
+    return {"via_device_id": parent.id}
