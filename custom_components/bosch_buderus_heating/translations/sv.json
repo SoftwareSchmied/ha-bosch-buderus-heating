@@ -1164,9 +1164,27 @@
           "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå."
         }
       },
+      "icom_access_local_only": {
+        "title": "Lokal åtkomst till en iCom-gateway",
+        "description": "Ändrar åtkomstuppgifterna för iCom-gatewayen i den här anläggningen. Anläggningen har inget moln: dess värden läses och dess ändringar skickas bara via den här lokala åtkomsten (ändringar är beta). Ange gatewayens adress, gatewaylösenordet från etiketten och det privata lösenordet (gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen eller i den gamla enhetsappen). Lösenorden stannar i den här posten och skickas aldrig någon annanstans. Förväntas fungera, men har ännu inte testats på en riktig gateway.",
+        "data": {
+          "host": "IP-adress eller värdnamn",
+          "gateway_password": "Gatewaylösenord (etikett på enheten)",
+          "private_password": "Privat lösenord (enhetsappen)"
+        },
+        "data_description": {
+          "gateway_password": "Lösenordet på enhetens etikett; bindestreck och mellanslag ignoreras.",
+          "private_password": "Gatewayens personliga lösenord, som anges vid parkoppling i den aktuella appen (HomeCom Easy, MyBuderus) eller i den gamla enhetsappen (till exempel MyDevice). Det är inte kontolösenordet i den nya appen.",
+          "host": "Lämna tomt för att söka i hemnätverket: endast en gateway vars svar kan dekrypteras med båda lösenorden används. En fast adress (en reservation i routern) rekommenderas ändå."
+        }
+      },
       "result_icom_connected": {
         "title": "Resultat",
         "description": "Den lokala åtkomsten sparades. Den läser i lugn takt, ungefär var andra minut. Dina befintliga entiteter visar nu dess värden, och ändringar går först via den så länge den är redo; vill du behålla molnet först slår du av lokala värden för anläggningen under anslutningen. Förväntas fungera, men har ännu inte testats på en riktig gateway."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Resultat",
+        "description": "De nya åtkomstuppgifterna sparades; anläggningens lokala åtkomst använder dem från och med nu. Den läser i lugn takt, ungefär var andra minut. Ändringar går via den så länge den är redo. Förväntas fungera, men har ännu inte testats på en riktig gateway."
       },
       "rrc_special_days": {
         "title": "Specialdagar",

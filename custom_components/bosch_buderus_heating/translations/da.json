@@ -1164,9 +1164,27 @@
           "host": "Lad feltet være tomt for at søge i hjemmenetværket: kun en gateway, hvis svar kan dekrypteres med begge adgangskoder, bliver valgt. En fast adresse (en reservation i routeren) anbefales stadig."
         }
       },
+      "icom_access_local_only": {
+        "title": "Lokal adgang til en iCom-gateway",
+        "description": "Ændrer adgangsdataene for iCom-gatewayen i dette anlæg. Anlægget har ingen sky: dets værdier læses, og dets ændringer sendes kun via denne lokale adgang (ændringer er beta). Angiv gatewayens adresse, gatewayens adgangskode fra mærkatet og den private adgangskode (gatewayens personlige adgangskode, valgt ved parring i den aktuelle app eller i den gamle enheds-app). Adgangskoderne bliver i denne post og sendes aldrig nogen steder hen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway.",
+        "data": {
+          "host": "IP-adresse eller værtsnavn",
+          "gateway_password": "Gateway-adgangskode (mærkat på enheden)",
+          "private_password": "Privat adgangskode (enheds-app)"
+        },
+        "data_description": {
+          "gateway_password": "Adgangskoden på enhedens mærkat; bindestreger og mellemrum ignoreres.",
+          "private_password": "Gatewayens personlige adgangskode, valgt ved parring i den aktuelle app (HomeCom Easy, MyBuderus) eller i den gamle enheds-app (for eksempel MyDevice). Det er ikke kontoadgangskoden i den nye app.",
+          "host": "Lad feltet være tomt for at søge i hjemmenetværket: kun en gateway, hvis svar kan dekrypteres med begge adgangskoder, bliver valgt. En fast adresse (en reservation i routeren) anbefales stadig."
+        }
+      },
       "result_icom_connected": {
         "title": "Resultat",
         "description": "Den lokale adgang er gemt. Den læser i roligt tempo, cirka hvert andet minut. Dine eksisterende entiteter viser nu dens værdier, og ændringer går først via den, så længe den er klar; vil du beholde skyen først, skal du slå lokale værdier fra for anlægget under forbindelsen. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Resultat",
+        "description": "De nye adgangsdata er gemt; anlæggets lokale adgang bruger dem fra nu af. Den læser i roligt tempo, cirka hvert andet minut. Ændringer går via den, så længe den er klar. Forventes at fungere, men er endnu ikke testet på en rigtig gateway."
       },
       "rrc_special_days": {
         "title": "Særlige dage",

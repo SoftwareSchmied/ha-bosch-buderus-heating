@@ -1164,9 +1164,27 @@
           "host": "Deixe vazio para pesquisar a rede doméstica: só é aceite um gateway cuja resposta possa ser desencriptada com ambas as palavras-passe. Ainda assim, recomenda-se um endereço fixo (uma reserva no router)."
         }
       },
+      "icom_access_local_only": {
+        "title": "Acesso local a um gateway iCom",
+        "description": "Altera os dados de acesso do gateway iCom desta instalação. Esta instalação não tem nuvem: os seus valores são lidos e as suas alterações enviadas apenas através deste acesso local (alterações em beta). Introduza o endereço do gateway, a palavra-passe do gateway da etiqueta e a palavra-passe privada (a palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual ou na antiga aplicação do aparelho). As palavras-passe ficam nesta entrada e nunca são enviadas para lado nenhum. Espera-se que funcione, mas ainda não foi testado com um gateway real.",
+        "data": {
+          "host": "Endereço IP ou nome de anfitrião",
+          "gateway_password": "Palavra-passe do gateway (etiqueta do aparelho)",
+          "private_password": "Palavra-passe privada (aplicação do aparelho)"
+        },
+        "data_description": {
+          "gateway_password": "A palavra-passe da etiqueta do aparelho; os hífenes e os espaços são ignorados.",
+          "private_password": "A palavra-passe pessoal do gateway, definida ao emparelhá-lo na aplicação atual (HomeCom Easy, MyBuderus) ou na antiga aplicação do aparelho (por exemplo MyDevice). Não é a palavra-passe da conta da nova aplicação.",
+          "host": "Deixe vazio para pesquisar a rede doméstica: só é aceite um gateway cuja resposta possa ser desencriptada com ambas as palavras-passe. Ainda assim, recomenda-se um endereço fixo (uma reserva no router)."
+        }
+      },
       "result_icom_connected": {
         "title": "Resultado",
         "description": "O acesso local foi guardado. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As entidades existentes mostram agora os seus valores e as alterações passam primeiro por ele enquanto estiver pronto; para manter a nuvem primeiro, desative os valores locais desta instalação na ligação. Espera-se que funcione, mas ainda não foi testado com um gateway real."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Resultado",
+        "description": "Os novos dados de acesso foram guardados; o acesso local desta instalação passa a usá-los. Lê a um ritmo cuidadoso, cerca de dois em dois minutos. As alterações passam por ele enquanto estiver pronto. Espera-se que funcione, mas ainda não foi testado com um gateway real."
       },
       "rrc_special_days": {
         "title": "Dias especiais",

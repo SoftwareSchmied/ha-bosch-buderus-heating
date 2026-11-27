@@ -1164,9 +1164,27 @@
           "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée."
         }
       },
+      "icom_access_local_only": {
+        "title": "Accès local à une passerelle iCom",
+        "description": "Modifie les données d'accès de la passerelle iCom de cette installation. Cette installation n'a pas de cloud : ses valeurs sont lues et ses modifications envoyées uniquement par cet accès local (modifications en bêta). Saisissez l'adresse de la passerelle, son mot de passe figurant sur l'étiquette et le mot de passe privé (le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle ou dans l'ancienne application de l'appareil). Les mots de passe restent dans cette entrée et ne sont envoyés nulle part. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle.",
+        "data": {
+          "host": "Adresse IP ou nom d'hôte",
+          "gateway_password": "Mot de passe de la passerelle (étiquette de l'appareil)",
+          "private_password": "Mot de passe privé (application de l'appareil)"
+        },
+        "data_description": {
+          "gateway_password": "Le mot de passe de l'étiquette de l'appareil ; les tirets et les espaces sont ignorés.",
+          "private_password": "Le mot de passe personnel de la passerelle, défini lors de l'appairage dans l'application actuelle (HomeCom Easy, MyBuderus) ou dans l'ancienne application de l'appareil (par exemple MyDevice). Ce n'est pas le mot de passe du compte de la nouvelle application.",
+          "host": "Laissez vide pour rechercher dans le réseau domestique : seule une passerelle dont la réponse peut être déchiffrée avec les deux mots de passe est retenue. Une adresse fixe (une réservation dans le routeur) reste recommandée."
+        }
+      },
       "result_icom_connected": {
         "title": "Résultat",
         "description": "L'accès local a été enregistré. Il lit à un rythme prudent, environ toutes les deux minutes. Vos entités existantes affichent maintenant ses valeurs, et les modifications passent d'abord par lui tant qu'il est prêt ; pour garder le cloud en premier, désactivez les valeurs locales de cette installation sous la connexion. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Résultat",
+        "description": "Les nouvelles données d'accès ont été enregistrées ; l'accès local de cette installation les utilise désormais. Il lit à un rythme prudent, environ toutes les deux minutes. Les modifications passent par lui tant qu'il est prêt. Fonctionnement attendu, mais pas encore testé sur une vraie passerelle."
       },
       "rrc_special_days": {
         "title": "Jours spéciaux",

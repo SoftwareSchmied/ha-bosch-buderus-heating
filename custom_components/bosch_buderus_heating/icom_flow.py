@@ -177,11 +177,21 @@ class IcomSetupFlow(NavigatingOptionsFlow):
                 return ""
         return ""
 
+    async def async_step_icom_access_local_only(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """The same form for a plant without a cloud, with its own text."""
+        return await self.async_step_icom_access(user_input)
+
     async def async_step_icom_access(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         target = self._icom_target
         if target is None or setup_support(self.hass) is None:
+            return self.async_abort(reason="configuration_changed")
+        try:
+            local_only = _local_only(self._icom_snapshot(), target)
+        except ConfigurationError:
             return self.async_abort(reason="configuration_changed")
         errors: dict[str, str] = {}
         placeholders = {"found": ""}
@@ -200,7 +210,9 @@ class IcomSetupFlow(NavigatingOptionsFlow):
                 self._icom_attempt(None)
                 return result
         return self.async_show_form(
-            step_id="icom_access",
+            # A plant without a cloud has neither a cloud way nor the choice
+            # of local values: its form names its local access only.
+            step_id="icom_access_local_only" if local_only else "icom_access",
             data_schema=vol.Schema(
                 {
                     vol.Optional("host", default=self._icom_host): TextSelector(
@@ -235,7 +247,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
         if gateway is None:
             raise ConfigurationError("configuration_changed")
         # A plant without a cloud is checked like at its setup (P16.1).
-        local_only = snapshot.targets[target_id].kind == "local_installation"
+        local_only = _local_only(snapshot, target_id)
         gateway_password = str(user_input.get("gateway_password", ""))
         private_password = str(user_input.get("private_password", ""))
         host = str(user_input.get("host") or "").strip()
@@ -280,7 +292,16 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             )
         commit_icom_setup(ConfigurationManagement(self.hass, self._entry), verification)
         self._icom_target = None
-        return await self.async_return_to_menu("connections", "icom_connected")
+        return await self.async_return_to_menu(
+            "connections",
+            "icom_local_only_connected" if local_only else "icom_connected",
+        )
+
+
+def _local_only(snapshot: Any, target_id: str) -> bool:
+    """Whether the plant was set up without a cloud (P16.1)."""
+    target = snapshot.targets.get(target_id)
+    return target is not None and target.kind == "local_installation"
 
 
 def _has_icom_access(snapshot: Any, target_id: str) -> bool:
