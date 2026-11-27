@@ -540,7 +540,8 @@ async def test_a_taken_entity_id_stays_with_its_owner(hass, freezer, caplog):
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_only_the_readings_of_this_gateway_move(hass, freezer):
     """Another gateway's reading, another integration's entity and another
-    platform keep their entity IDs, even where they look like given ones."""
+    platform keep their entity IDs, even where they look like given ones
+    (without a device Home Assistant makes the entity ID of the name alone)."""
     entry = _entry(hass, freezer)
     await _as_before_the_update(hass, entry, _before("en"))
     registry = er.async_get(hass)
@@ -548,19 +549,19 @@ async def test_only_the_readings_of_this_gateway_move(hass, freezer):
         "sensor",
         DOMAIN,
         _key(3, "delete", "gateway-two"),
-        suggested_object_id="heating_system_delete_3",
+        suggested_object_id="system_delete_3",
     )
     foreign = registry.async_get_or_create(
         "sensor",
         "other_integration",
         _key(5, "delete"),
-        suggested_object_id="heating_system_delete_5",
+        suggested_object_id="system_delete_5",
     )
     switch = registry.async_get_or_create(
         "switch",
         DOMAIN,
         _key(5, "delete"),
-        suggested_object_id="heating_system_delete",
+        suggested_object_id="system_delete",
         config_entry=entry,
     )
     ids, changed = await _start(hass, entry)
