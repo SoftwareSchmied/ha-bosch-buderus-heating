@@ -370,8 +370,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
 }
-# A work item (P09.2, P16e) or an entry of a review fix round (K-E3).
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+"
+# A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5).
+WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z2-[A-Z]\d+"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -1182,6 +1182,32 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             )
         ),
         "Heating and hot water tell their tariff readings apart.",
+    ),
+    # Z2-F8 (question 8): a new installation gives the hot water tariff
+    # readings the entity IDs of their own names instead of the heating
+    # reading's with "_2" (an update moves an "_2" Home Assistant gave).
+    GoldenException(
+        "Z2-F8",
+        frozenset({"connectkey_variable_tariff"}),
+        tuple(
+            Allow(
+                "changed_entity",
+                re.escape(f"gateway-one:system:variableTariff:dhw:{leaf}"),
+                "entity_id",
+                f"sensor.heating_system_{before}_2",
+                f"sensor.heating_system_{after}",
+                platform="sensor",
+            )
+            for leaf, before, after in (
+                (
+                    "optimization",
+                    "tariff_optimization",
+                    "tariff_optimization_hot_water",
+                ),
+                ("status", "status", "tariff_status_hot_water"),
+            )
+        ),
+        "The hot water tariff readings have entity IDs of their own.",
     ),
     # K-E3: a reading next to a control of the same value on the same device
     # gets "(state)" after its name; only the name and the friendly name

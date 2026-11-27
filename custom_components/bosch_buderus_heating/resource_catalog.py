@@ -10,6 +10,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from functools import lru_cache
+from types import MappingProxyType
 
 from . import rrc, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
@@ -2048,25 +2049,39 @@ def resource_name(
 
 
 # Readings that say heating or hot water since 0.9.3-beta.7 (both report
-# them); a new installation keeps the entity ID of the name before.
-_RENAMED_TARIFF_READINGS = frozenset(
+# them). A heating reading keeps the entity ID of the name before, also on a
+# new installation. A hot water reading had the same name as its heating
+# reading, so Home Assistant gave it that entity ID with "_2": it gets the
+# entity ID of its own name (hot water reading -> its heating reading).
+HOT_WATER_TARIFF_READINGS: Mapping[str, str] = MappingProxyType(
     {
-        "/system/variableTariff/ch/optimization",
-        "/system/variableTariff/dhw/optimization",
-        "/system/variableTariff/ch/status",
-        "/system/variableTariff/dhw/status",
+        "/system/variableTariff/dhw/optimization": (
+            "/system/variableTariff/ch/optimization"
+        ),
+        "/system/variableTariff/dhw/status": "/system/variableTariff/ch/status",
     }
+)
+_RENAMED_TARIFF_READINGS = frozenset(
+    {*HOT_WATER_TARIFF_READINGS, *HOT_WATER_TARIFF_READINGS.values()}
 )
 
 
 def earlier_resource_name(path: str, language: str) -> str | None:
-    """The name a renamed reading had before (for its entity ID), else None."""
+    """The name a renamed reading had before, else None."""
     if path not in _RENAMED_TARIFF_READINGS:
         return None
     tail = path.rsplit("/", 1)[-1]
     if tail in _ENGLISH_NAMES:
         return _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
     return _humanize(tail)
+
+
+def kept_entity_id_name(path: str, language: str) -> str | None:
+    """The name before of a renamed reading that keeps the entity ID of it
+    (also for a new entity), else None."""
+    if path in HOT_WATER_TARIFF_READINGS:
+        return None
+    return earlier_resource_name(path, language)
 
 
 def _name(

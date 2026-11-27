@@ -16,7 +16,9 @@ import json
 
 import pytest
 from homeassistant.const import EntityCategory
+from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
@@ -629,7 +631,8 @@ async def test_the_readings_of_heating_and_hot_water_have_their_own_names(
         f"System{dash}Tariff status hot water"
     )
     assert [name for name, count in Counter(names.values()).items() if count > 1] == []
-    # Only the names: the entity IDs of before stay.
+    # The entity IDs of before stay, but for the hot water readings, which had
+    # them with "_2" (see test_the_update_gives_the_hot_water_readings_...).
     recorded = {
         row["unique_id"].split(":", 1)[1]: row["entity_id"]
         for row in json.loads(
@@ -637,5 +640,275 @@ async def test_the_readings_of_heating_and_hot_water_have_their_own_names(
         )["entities"]
     }
     for key, row in readings.items():
-        if key in recorded:
+        if key in HOT_WATER_IDS:
+            assert (recorded[key], row["entity_id"]) == HOT_WATER_IDS[key]
+        elif key in recorded:
             assert row["entity_id"] == recorded[key]
+
+
+# --- the entity IDs of the hot water readings ---------------------------------
+
+TARIFF_PLANT = "connectkey_variable_tariff"
+# Before 0.9.3-beta.7 the hot water readings had the names of the heating
+# ones and so an entity ID with "_2"; they take the one of their own name.
+HOT_WATER_IDS = {
+    "system:variableTariff:dhw:optimization": (
+        "sensor.heating_system_tariff_optimization_2",
+        "sensor.heating_system_tariff_optimization_hot_water",
+    ),
+    "system:variableTariff:dhw:status": (
+        "sensor.heating_system_status_2",
+        "sensor.heating_system_tariff_status_hot_water",
+    ),
+}
+HEATING_IDS = {
+    "system:variableTariff:ch:optimization": (
+        "sensor.heating_system_tariff_optimization"
+    ),
+    "system:variableTariff:ch:status": "sensor.heating_system_status",
+}
+OPTIMIZATION = "system:variableTariff:dhw:optimization"
+STATUS = "system:variableTariff:dhw:status"
+
+
+def _tariff_entry(hass, freezer):
+    from tests import test_x40_golden as golden
+
+    freezer.move_to(golden.FROZEN)
+    return golden.managed_entry(hass, golden.PLANTS[TARIFF_PLANT].gateway)
+
+
+def _tariff_ids(hass, entry) -> dict[str, str]:
+    return {
+        item.unique_id.split(":", 1)[1]: item.entity_id
+        for item in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+        if item.domain == "sensor" and ":variableTariff:" in item.unique_id
+    }
+
+
+async def _start_tariff_plant(hass, entry) -> tuple[dict[str, str], list[str]]:
+    """One start of the variable tariff plant (managed entry, real setup):
+    the entity IDs of its tariff readings and the entity IDs that changed
+    during the start; then it stops."""
+    from tests import test_x40_golden as golden
+
+    plant = golden.PLANTS[TARIFF_PLANT]
+    changed: list[str] = []
+
+    @callback
+    def note(event) -> None:
+        if "old_entity_id" in event.data:
+            changed.append(
+                f"{event.data['old_entity_id']} -> {event.data['entity_id']}"
+            )
+
+    unsubscribe = hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, note)
+    try:
+        with golden.cloud_patches(plant.build(), golden.Clock(), plant.gateway):
+            assert await hass.config_entries.async_setup(entry.entry_id)
+            await golden.wait_for_sources(hass, entry, 1)
+            await hass.async_block_till_done()
+            ids = _tariff_ids(hass, entry)
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
+    finally:
+        unsubscribe()
+    return ids, changed
+
+
+def _as_before_the_update(hass, ids: dict[str, str]) -> dict[str, str]:
+    """The registry of 0.9.3-beta.6: the hot water readings with "_2"; the
+    registry entry of each (its settings and its history go with it)."""
+    registry = er.async_get(hass)
+    for key, (before, _after) in HOT_WATER_IDS.items():
+        registry.async_update_entity(ids[key], new_entity_id=before)
+    return {
+        key: registry.async_get(before).id for key, (before, _) in HOT_WATER_IDS.items()
+    }
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    ("language", "hot_water"),
+    [
+        (
+            "en",
+            {
+                OPTIMIZATION: "sensor.heating_system_tariff_optimization_hot_water",
+                STATUS: "sensor.heating_system_tariff_status_hot_water",
+            },
+        ),
+        (
+            "de",
+            {
+                OPTIMIZATION: "sensor.heating_anlage_tarifoptimierung_warmwasser",
+                STATUS: "sensor.heating_anlage_tarifstatus_warmwasser",
+            },
+        ),
+    ],
+)
+async def test_a_new_installation_gives_the_hot_water_readings_ids_of_their_own(
+    hass, freezer, language, hot_water
+):
+    """A new installation: the hot water readings get the entity IDs of their
+    own names, the heating ones keep theirs, and no reading gets "_2"."""
+    hass.config.language = language
+    ids, changed = await _start_tariff_plant(hass, _tariff_entry(hass, freezer))
+    assert {key: ids[key] for key in hot_water} == hot_water
+    if language == "en":
+        assert {key: ids[key] for key in HEATING_IDS} == HEATING_IDS
+    assert not [entity_id for entity_id in ids.values() if entity_id.endswith("_2")]
+    assert changed == []
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_update_gives_the_hot_water_readings_ids_of_their_own_once(
+    hass, freezer
+):
+    """An installation of 0.9.3-beta.6: at the next start the hot water
+    readings with "_2" take the entity IDs of their own names, before their
+    entities are added. Each keeps its registry entry, so its settings and
+    its history stay; the heating readings keep theirs. A second start
+    changes nothing."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    kept = _as_before_the_update(hass, ids)
+    registry = er.async_get(hass)
+    # A name and an activation set in Home Assistant are no entity ID.
+    registry.async_update_entity(
+        HOT_WATER_IDS[STATUS][0], name="Hot water tariff", disabled_by=None
+    )
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert {key: updated[key] for key in HOT_WATER_IDS} == {
+        key: after for key, (_before, after) in HOT_WATER_IDS.items()
+    }
+    assert {key: updated[key] for key in HEATING_IDS} == HEATING_IDS
+    assert sorted(changed) == sorted(
+        f"{before} -> {after}" for before, after in HOT_WATER_IDS.values()
+    )
+    for key, (_before, after) in HOT_WATER_IDS.items():
+        assert registry.async_get(after).id == kept[key]
+    status = registry.async_get(HOT_WATER_IDS[STATUS][1])
+    assert (status.name, status.disabled_by) == ("Hot water tariff", None)
+    # A second start: nothing left to do.
+    again, changed = await _start_tariff_plant(hass, entry)
+    assert (again, changed) == (updated, [])
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_an_entity_id_that_is_taken_stays_with_its_owner(hass, freezer):
+    """The entity ID of its own name is taken (here by another integration):
+    the hot water reading keeps its entity ID; the other one moves."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    _as_before_the_update(hass, ids)
+    registry = er.async_get(hass)
+    taken = registry.async_get_or_create(
+        "sensor",
+        "other_integration",
+        "tariff",
+        suggested_object_id="heating_system_tariff_optimization_hot_water",
+    )
+    assert taken.entity_id == HOT_WATER_IDS[OPTIMIZATION][1]
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert updated[OPTIMIZATION] == HOT_WATER_IDS[OPTIMIZATION][0]
+    assert updated[STATUS] == HOT_WATER_IDS[STATUS][1]
+    assert changed == [" -> ".join(HOT_WATER_IDS[STATUS])]
+    assert registry.async_get(taken.entity_id).platform == "other_integration"
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_an_entity_id_that_is_shown_by_another_entity_stays_with_it(
+    hass, freezer
+):
+    """The entity ID of its own name has a state of an entity without a
+    registry entry: the hot water reading keeps its entity ID."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    _as_before_the_update(hass, ids)
+    hass.states.async_set(HOT_WATER_IDS[STATUS][1], "on")
+    updated, _ = await _start_tariff_plant(hass, entry)
+    assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
+    assert updated[OPTIMIZATION] == HOT_WATER_IDS[OPTIMIZATION][1]
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    "own",
+    [
+        "sensor.hot_water_tariff_optimization",
+        "sensor.heating_system_tariff_optimization_3",
+        "sensor.heating_system_tariff_optimization_2_2",
+        "sensor.basement_heating_system_tariff_optimization_2",
+    ],
+)
+async def test_an_entity_id_set_in_home_assistant_stays(hass, freezer, own):
+    """An entity ID the user set (anything but the "_2" Home Assistant gave)
+    stays; the reading whose entity ID is still the given one moves."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    _as_before_the_update(hass, ids)
+    registry = er.async_get(hass)
+    registry.async_update_entity(HOT_WATER_IDS[OPTIMIZATION][0], new_entity_id=own)
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert updated[OPTIMIZATION] == own
+    assert updated[STATUS] == HOT_WATER_IDS[STATUS][1]
+    assert changed == [" -> ".join(HOT_WATER_IDS[STATUS])]
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_part_in_front_of_the_name_stays(hass, freezer):
+    """Home Assistant puts the device name (on some versions also the area)
+    in front of the name; the hot water reading keeps what its heating
+    reading has in front, only the name part changes."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    registry = er.async_get(hass)
+    for key, entity_id in (
+        (
+            "system:variableTariff:ch:optimization",
+            "sensor.basement_heating_system_tariff_optimization",
+        ),
+        (OPTIMIZATION, "sensor.basement_heating_system_tariff_optimization_2"),
+        ("system:variableTariff:ch:status", "sensor.system_status"),
+        (STATUS, "sensor.system_status_2"),
+    ):
+        registry.async_update_entity(ids[key], new_entity_id=entity_id)
+    updated, _ = await _start_tariff_plant(hass, entry)
+    assert updated[OPTIMIZATION] == (
+        "sensor.basement_heating_system_tariff_optimization_hot_water"
+    )
+    assert updated[STATUS] == "sensor.system_tariff_status_hot_water"
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_a_heating_reading_named_in_home_assistant_keeps_its_twin(hass, freezer):
+    """Without the heating reading's given entity ID the "_2" of the hot
+    water reading cannot be told from one set by hand: it stays."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    _as_before_the_update(hass, ids)
+    registry = er.async_get(hass)
+    registry.async_update_entity(
+        ids["system:variableTariff:ch:status"], new_entity_id="sensor.tariff_status"
+    )
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
+    assert changed == [" -> ".join(HOT_WATER_IDS[OPTIMIZATION])]
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_an_entity_id_of_another_language_stays(hass, freezer):
+    """Entity IDs made in another language than the one of Home Assistant
+    now are not taken for the given ones: they stay."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    _as_before_the_update(hass, ids)
+    hass.config.language = "de"
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert {key: updated[key] for key in HOT_WATER_IDS} == {
+        key: before for key, (before, _after) in HOT_WATER_IDS.items()
+    }
+    assert changed == []
