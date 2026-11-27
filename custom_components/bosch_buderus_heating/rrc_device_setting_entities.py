@@ -534,6 +534,9 @@ class ValveCalibrationButton(
         self._result: str | None = None
         self._finished_at: str | None = None
         self._task: asyncio.Task[None] | None = None
+        # Set from the start of a press until its request is sent or
+        # refused: a second press meanwhile sends nothing.
+        self._pressing = False
 
     @property
     def available(self) -> bool:
@@ -553,7 +556,7 @@ class ValveCalibrationButton(
 
     @property
     def running(self) -> bool:
-        return self._task is not None and not self._task.done()
+        return self._pressing or (self._task is not None and not self._task.done())
 
     async def async_press(self) -> None:
         if self.running:
@@ -561,6 +564,13 @@ class ValveCalibrationButton(
                 translation_domain=DOMAIN,
                 translation_key="rrc_valve_calibration_running",
             )
+        self._pressing = True
+        try:
+            await self._async_press()
+        finally:
+            self._pressing = False
+
+    async def _async_press(self) -> None:
         coordinator = self.coordinator
         gateway_id = coordinator.gateway.gateway_id
         path = self.resource_path

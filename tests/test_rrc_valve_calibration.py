@@ -378,6 +378,74 @@ async def test_a_second_press_while_checking_is_refused_unsent(
         await _teardown(hass, entry, stack)
 
 
+class SlowTriggerCloud(SequenceCloud):
+    """The fresh read of the trigger takes a moment, so that a second press
+    arrives while the first one has not sent yet."""
+
+    async def get_resource(self, gateway_id, path, **kwargs):
+        if path == CALIBRATION:
+            await asyncio.sleep(0.05)
+        return await super().get_resource(gateway_id, path, **kwargs)
+
+
+async def test_two_presses_at_once_send_one_request(
+    hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A double click or two automations: the second press arrives before
+    the first one has sent; it is refused and sends nothing."""
+    release = asyncio.Event()
+
+    async def sleep(_delay: float) -> None:
+        await release.wait()
+
+    monkeypatch.setattr(rrc_device_setting_entities, "_sleep", sleep)
+    cloud = SlowTriggerCloud(tree())
+    entry, stack = await _ready(hass, cloud)
+    try:
+        cloud.sequence[STATUS] = [[], DONE]
+        entity_id = _button(hass, entry).entity_id
+        results = await asyncio.gather(
+            *(
+                hass.services.async_call(
+                    "button", "press", {"entity_id": entity_id}, blocking=True
+                )
+                for _ in range(2)
+            ),
+            return_exceptions=True,
+        )
+        assert cloud.written() == [("PUT", CALIBRATION, "true")]
+        refused = [item for item in results if isinstance(item, Exception)]
+        assert len(refused) == 1
+        assert isinstance(refused[0], ServiceValidationError)
+        assert refused[0].translation_key == "rrc_valve_calibration_running"
+        release.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
+        assert _button(hass, entry).attributes["calibration_result"] == "confirmed"
+    finally:
+        release.set()
+        await _teardown(hass, entry, stack)
+
+
+async def test_a_press_refused_by_the_cloud_allows_the_next_press(
+    hass: HomeAssistant, waits: list[float]
+) -> None:
+    """The lock of a press ends with it: after a refusal a later press is
+    sent again."""
+    cloud = SequenceCloud(tree())
+    entry, stack = await _ready(hass, cloud)
+    try:
+        cloud.put_errors[CALIBRATION] = write_error(403, CALIBRATION)
+        with pytest.raises(HomeAssistantError):
+            await _press(hass, entry)
+        del cloud.put_errors[CALIBRATION]
+        cloud.sequence[STATUS] = [[], DONE]
+        await _press(hass, entry)
+        assert cloud.written() == [("PUT", CALIBRATION, "true")] * 2
+        assert _button(hass, entry).attributes["calibration_result"] == "confirmed"
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_a_trigger_no_longer_writable_is_refused_unsent(
     hass: HomeAssistant, waits: list[float]
 ) -> None:
