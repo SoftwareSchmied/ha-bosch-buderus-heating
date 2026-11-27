@@ -51,6 +51,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
+from ..ha_compat import device_by_identifier
 from ..log_helpers import log_failure
 from ..name_translations import name_part
 from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
@@ -1075,8 +1076,8 @@ class DeviceHistory:
         from homeassistant.helpers import device_registry as dr
 
         part = name_part(self._hass.config.language, name_key(slug))
-        entry = dr.async_get(self._hass).async_get_device(
-            identifiers={(DOMAIN, self._identity)}
+        entry = device_by_identifier(
+            dr.async_get(self._hass), (DOMAIN, self._identity), self._entry_id
         )
         device = entry.name_by_user or entry.name if entry is not None else None
         return f"{device} {part}" if device else part

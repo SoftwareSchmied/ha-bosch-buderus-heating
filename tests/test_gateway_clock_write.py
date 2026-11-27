@@ -29,6 +29,7 @@ from custom_components.bosch_buderus_heating.gateway_clock_action import (
 from custom_components.bosch_buderus_heating.pointt import Gateway, Resource
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.runtime import BoschBuderusRuntimeData
+from tests.helpers.deprecation_guard import ha_deprecation_guard  # noqa: F401
 from tests.helpers.rrc_cloud import load_tree
 from tests.helpers.write_contract import (
     CONFIRMED,
@@ -45,7 +46,9 @@ NOW = "2026-11-24T09:05:00+00:00"
 LOCAL_NOW = "2026-11-24T10:05:00"
 BERLIN = ZoneInfo("Europe/Berlin")
 
-pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
+pytestmark = pytest.mark.usefixtures(
+    "enable_custom_integrations", "ha_deprecation_guard"
+)
 
 
 def clock(value: object, *, path: str = CLOCK, writeable: int = 1) -> Resource:
