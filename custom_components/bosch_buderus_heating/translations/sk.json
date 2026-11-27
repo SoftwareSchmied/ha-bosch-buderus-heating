@@ -93,7 +93,7 @@
         "title": "Adresa lokálnej brány",
         "description": "Vyberte nájdenú adresu alebo zadajte adresu IP alebo názov hostiteľa. Tip: rezervujte adresu brány v routeri (rezervácia DHCP), aby zostala rovnaká.",
         "data": {
-          "address": "Adresa IP alebo názov hostiteľa"
+          "address": "IP adresa alebo názov hostiteľa"
         }
       },
       "local_method": {
@@ -592,7 +592,7 @@
           "connection_open_11": "{connection_open_11}",
           "connection_open_12": "{connection_open_12}",
           "local_setup": "Nastaviť lokálny prístup",
-          "icom_setup": "Nastaviť miestny prístup (brána iCom)",
+          "icom_setup": "Nastaviť lokálny prístup (brána iCom)",
           "back": "← Späť"
         }
       },
@@ -666,7 +666,7 @@
         "menu_options": {
           "connection_test": "Otestovať pripojenie teraz",
           "connection_enabled": "Zapnúť alebo vypnúť prístup",
-          "connection_forget": "Zabudnúť zrušené systémy",
+          "connection_forget": "Zabudnúť nevybrané systémy",
           "connection_targets": "Použiť pre systémy a zariadenia",
           "connection_reauthenticate": "Prihlásiť sa znova",
           "connection_remove": "Odstrániť prístup",
@@ -688,7 +688,7 @@
         }
       },
       "connection_forget": {
-        "title": "Zabudnúť zrušené systémy",
+        "title": "Zabudnúť nevybrané systémy",
         "description": "Tieto systémy sú pre tento prístup vypnuté. Zabudnuté systémy sa tu už nezobrazujú a nové prihlásenie ich už nemusí nájsť. Ich zariadenia a entity zostávajú v Home Assistant, kým ich neodstránite. Ak sa brána vymenila, ponechajte systém radšej zapnutý: oprava vám potom ponúkne pokračovanie systému s jeho históriou.",
         "data": {
           "bindings": "Systémy"
@@ -713,7 +713,7 @@
         "description": "Prihlasovacie údaje sa odstránia z Home Assistantu. Token zostane na bráne, ak ho neodvoláte prepínačom nižšie. Systémy a entity zostanú zachované, aj keď ide o posledný prístup; bez dostupného prístupu nezobrazujú aktuálne hodnoty. Nechajte horný prepínač vypnutý, ak sa chcete vrátiť bez zmien.",
         "data": {
           "confirm": "Odstrániť tento prístup",
-          "revoke": "Najprv odvolať token tohto prístupu v bráne"
+          "revoke": "Najprv odvolať token tohto prístupu na bráne"
         }
       },
       "connection_polling": {
@@ -779,7 +779,7 @@
         "title": "Adresa lokálnej brány",
         "description": "Vyberte nájdenú adresu alebo zadajte adresu IP alebo názov hostiteľa. Tip: rezervujte adresu brány v routeri (rezervácia DHCP), aby zostala rovnaká.",
         "data": {
-          "address": "Adresa IP alebo názov hostiteľa"
+          "address": "IP adresa alebo názov hostiteľa"
         }
       },
       "local_method": {
@@ -1063,7 +1063,7 @@
         "description": "Odstránené zariadenia komponentov: {count}. Po opätovnom zapnutí do 30 dní sa vrátia so svojimi názvami a oblasťami."
       },
       "switch_program_week_rrc_dhw": {
-        "title": "Zmena programu teplej vody",
+        "title": "Zmena časového programu teplej vody",
         "description": "**{program}**\n\n{week}\n\nNajviac {per_day} spínacích bodov za deň a {total} za týždeň, časy v krokoch po {raster} minútach. Každý spínací bod platí až do ďalšieho; časy sa opakujú každý týždeň v miestnom čase vykurovacieho systému. Dni označené * majú zatiaľ neuložené zmeny. Pred posledným krokom sa nič neodosiela.\n\nÚrovne sú tie z programu izbového regulátora. Program platí, kým sa teplá voda riadi vlastným programom. Najviac šesť spínacích bodov za deň je pevná hranica, nie hranica hlásená regulátorom.",
         "data": {
           "action": "Ďalší krok",
@@ -1144,14 +1144,14 @@
         }
       },
       "icom_setup": {
-        "title": "Brána iCom: vyberte sústavu",
+        "title": "Brána iCom: vyberte systém",
         "description": "Vyberte sústavu, ktorej brána sa má čítať lokálne.",
         "data": {
-          "target": "Sústava"
+          "target": "Systém"
         }
       },
       "icom_access": {
-        "title": "Miestny prístup k bráne iCom",
+        "title": "Lokálny prístup k bráne iCom",
         "description": "Číta hodnoty brány iCom (napríklad KM200, IP inside, MB LAN 2 alebo IP modul) z domácej siete. Zmeny idú rovnakou cestou ako hodnoty (beta): so zapnutými lokálnymi hodnotami najprv cez lokálny prístup, inak najprv cez cloud; druhá cesta prevezme zmenu, keď ju prvá nemôže prijať. Zadajte adresu brány, heslo brány zo štítka a súkromné heslo (osobné heslo brány, nastavené pri párovaní v aktuálnej aplikácii alebo v starej aplikácii zariadenia). Heslá zostávajú v tomto zázname a nikam sa neposielajú. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej bráne.",
         "data": {
           "host": "IP adresa alebo názov hostiteľa",
@@ -1738,7 +1738,7 @@
       "description": "Záznam „{title}“ zatiaľ nemá žiadny prístup. Vyberte pri ňom **Konfigurovať** a potom „Nastaviť lokálny prístup“ (alebo pripojte cloudový prístup)."
     },
     "local_only_entities_continued": {
-      "title": "Entity teraz čítajú cez miestny prístup",
+      "title": "Entity sa teraz čítajú cez lokálny prístup",
       "description": "{count} používaných entít teraz zobrazuje svoju hodnotu cez miestny prístup, hodnota z cloudu je druhým zdrojom: {entities}. Ich ID entít, nastavenia a história zostávajú, takže automatizácie, skripty a dashboardy ďalej fungujú. Ich názvy, kategórie a stavy sa teraz riadia miestnou hodnotou. Toto upozornenie môžete ignorovať; po ďalšom reštarte zmizne."
     },
     "local_only_entities_kept": {
@@ -2572,10 +2572,10 @@
         "name": "Zastaviť vykurovanie pri vonkajšej teplote"
       },
       "heating_circuit_boost_temperature": {
-        "name": "Teplota Boost"
+        "name": "Teplota funkcie Boost"
       },
       "heating_circuit_boost_duration": {
-        "name": "Trvanie Boost"
+        "name": "Trvanie funkcie Boost"
       },
       "away_temperature": {
         "name": "Teplota pri neprítomnosti"
@@ -2710,13 +2710,13 @@
         "name": "Cena paliva"
       },
       "rrc_energy_annual_goal_electricity": {
-        "name": "Ročný cieľ elektrina"
+        "name": "Ročný cieľ pre elektrinu"
       },
       "rrc_energy_annual_goal_gas": {
-        "name": "Ročný cieľ plyn"
+        "name": "Ročný cieľ pre plyn"
       },
       "rrc_energy_annual_goal_oil": {
-        "name": "Ročný cieľ olej"
+        "name": "Ročný cieľ pre olej"
       },
       "rrc_energy_night_tariff_price": {
         "name": "Cena nočnej tarify"
@@ -2845,7 +2845,7 @@
         }
       },
       "summer_winter_switching": {
-        "name": "Letné/zimné prepínanie",
+        "name": "Prepínanie leto/zima",
         "state": {
           "automatic": "Automaticky",
           "forced": "Iba vykurovanie",
@@ -2920,7 +2920,7 @@
         }
       },
       "rrc_summer_winter_mode": {
-        "name": "Letné/zimné prepínanie",
+        "name": "Prepínanie leto/zima",
         "state": {
           "off": "Vypnuté",
           "automatic": "Automaticky"
@@ -2954,7 +2954,7 @@
         "state": {
           "manual": "Manuálne",
           "boost": "Boost",
-          "solar": "Solárne (eco)"
+          "solar": "Solárny (eco)"
         }
       },
       "wallbox_charging_strategy": {
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Prúdenie mimo mňa"
+        "name": "Prúdenie vzduchu mimo osôb"
       },
       "bacon_rac_display": {
         "name": "Displej"
@@ -3215,10 +3215,10 @@
         "name": "Režim spánku"
       },
       "aircon_setback_8": {
-        "name": "Protimrazové kúrenie (8 °C)"
+        "name": "Protimrazové vykurovanie (8 °C)"
       },
       "aircon_setback_10": {
-        "name": "Protimrazové kúrenie (10 °C)"
+        "name": "Protimrazové vykurovanie (10 °C)"
       },
       "aircon_air_purification": {
         "name": "Čistenie vzduchu"
@@ -3838,7 +3838,7 @@
         "name": "Kvalita vzduchu",
         "state": {
           "good": "Dobrá",
-          "fair": "Primeraná",
+          "fair": "Uspokojivá",
           "poor": "Slabá",
           "bad": "Zlá"
         }
@@ -3993,8 +3993,8 @@
         "name": "Úloha nabíjacej stanice (wallbox)",
         "state": {
           "standalone": "Samostatná",
-          "leader": "Vedúca",
-          "follower": "Nasledujúca"
+          "leader": "Riadiaca",
+          "follower": "Podriadená"
         }
       },
       "wallbox_hardware_current_limit": {
@@ -4541,7 +4541,7 @@
           "off": "Vypnuté",
           "auto": "Automaticky",
           "cool": "Chladenie",
-          "heat": "Kúrenie",
+          "heat": "Vykurovanie",
           "dry": "Odvlhčovanie",
           "fan_only": "Iba ventilátor"
         }
@@ -4819,7 +4819,7 @@
         "name": "Prietok vykurovacieho okruhu 1 pod rozsahom merania (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Premenlivá tarifa aktívna"
+        "name": "Variabilná tarifa aktívna"
       },
       "tbso_optimised_hour": {
         "name": "Optimalizovaná hodina SmartGrid"
@@ -4851,7 +4851,7 @@
         "name": "Obdobia dovolenky"
       },
       "rrc_events": {
-        "name": "Neprítomnosti a osobitné dni",
+        "name": "Neprítomnosti a špeciálne dni",
         "state_attributes": {
           "stale": {
             "name": "Udalosti môžu byť zastarané"

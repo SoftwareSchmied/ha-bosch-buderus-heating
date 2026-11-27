@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "Deimhnigh an nasc áitiúil",
+        "title": "Deimhnigh an rochtain áitiúil",
         "description": "D'éirigh leis an tseiceáil léamh do **{host}** agus tá geata **{gateway}** ag teacht leis an tsuiteáil roghnaithe. Seiceálann an tsábháil na sonraí reatha arís agus cuireann sí an rochtain seo leis an socrú atá ann cheana nó nuashonraíonn sí í. Chun gan aon rud a shábháil, dún an dialóg ina ionad sin."
       },
       "local_retry": {
@@ -331,7 +331,7 @@
           "holiday_start": "Tosú",
           "holiday_end": "Deireadh (gnáthoibriú as seo amach)",
           "holiday_assigned_to": "Bailí do",
-          "holiday_heating_mode": "Lárthéamh",
+          "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
@@ -357,7 +357,7 @@
           "holiday_start": "Tosú",
           "holiday_end": "Deireadh (gnáthoibriú as seo amach)",
           "holiday_assigned_to": "Bailí do",
-          "holiday_heating_mode": "Lárthéamh",
+          "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
@@ -375,7 +375,7 @@
           "holiday_start": "Tosú",
           "holiday_end": "Deireadh (an chéad lá tar éis na laethanta saoire)",
           "holiday_assigned_to": "Bailí do",
-          "holiday_heating_mode": "Lárthéamh",
+          "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
@@ -391,7 +391,7 @@
           "holiday_start": "Tosú",
           "holiday_end": "Deireadh (an chéad lá tar éis na laethanta saoire)",
           "holiday_assigned_to": "Bailí do",
-          "holiday_heating_mode": "Lárthéamh",
+          "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
           "holiday_ventilation_mode": "Aeráil",
           "holiday_thermal_disinfection": "Díghalrú teirmeach",
@@ -661,11 +661,11 @@
         "description": "Theip ar an tástáil: {kind}."
       },
       "connection": {
-        "title": "Bainistigh an nasc",
+        "title": "Bainistigh an rochtain",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Tástáil an nasc anois",
-          "connection_enabled": "Cas nó múch rochtain",
+          "connection_enabled": "Cas air nó múch an rochtain",
           "connection_forget": "Déan dearmad ar chórais dhíroghnaithe",
           "connection_targets": "Úsáid do chórais agus do ghléasanna",
           "connection_reauthenticate": "Sínigh isteach arís",
@@ -681,10 +681,10 @@
         }
       },
       "connection_enabled": {
-        "title": "Cas nó múch rochtain",
+        "title": "Cas air nó múch an rochtain",
         "description": "Ní théann díchumasú i bhfeidhm ach ar an rochtain seo. Leanann naisc eile ar aghaidh ag rith. Coinnítear córais agus aonáin.",
         "data": {
-          "enabled": "Rochtain casta"
+          "enabled": "Rochtain ar siúl"
         }
       },
       "connection_forget": {
@@ -713,7 +713,7 @@
         "description": "Bainfear na dintiúir de Home Assistant. Fanann an comhartha ar an ngeata mura gcúlghairmeann tú é leis an lasc thíos. Coinnítear córais agus aonáin, fiú más í seo an rochtain dheireanach; gan rochtain atá ar fáil, ní thaispeánann siad luachanna reatha. Fág an lasc uachtarach múchta chun filleadh gan athruithe.",
         "data": {
           "confirm": "Bain an rochtain seo",
-          "revoke": "Cúlghair comhartha na rochtana seo ar an tairseach ar dtús"
+          "revoke": "Cúlghair comhartha na rochtana seo ar an ngeata ar dtús"
         }
       },
       "connection_polling": {
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "Deimhnigh an nasc áitiúil",
+        "title": "Deimhnigh an rochtain áitiúil",
         "description": "D'éirigh leis an tseiceáil léamh do **{host}** agus tá geata **{gateway}** ag teacht leis an tsuiteáil roghnaithe. Seiceálann an tsábháil na sonraí reatha arís agus cuireann sí an rochtain seo leis an socrú atá ann cheana nó nuashonraíonn sí í. Chun gan aon rud a shábháil, dún an dialóg ina ionad sin."
       },
       "local_retry": {
@@ -1063,11 +1063,11 @@
         "description": "Gléasanna comhpháirte bainte: {count}. Má chuirtear ar siúl arís é laistigh de 30 lá, tagann siad ar ais lena n-ainmneacha agus a limistéir."
       },
       "switch_program_week_rrc_dhw": {
-        "title": "Athraigh clár an uisce the",
+        "title": "Athraigh sceideal an uisce te",
         "description": "**{program}**\n\n{week}\n\n{per_day} pointe lasctha ar a mhéad in aghaidh an lae agus {total} in aghaidh na seachtaine, amanna i gcéimeanna {raster} nóiméad. Bíonn feidhm ag gach pointe lasctha go dtí an chéad cheann eile; athdhéantar na hamanna gach seachtain in am áitiúil an chórais téimh. Tá athruithe nach bhfuil sábháilte fós ar na laethanta atá marcáilte le *. Ní sheoltar aon rud roimh an gcéim dheireanach.\n\nIs iad na leibhéil iad siúd de chlár rialaitheoir an tseomra. Bíonn feidhm ag an gclár fad a leanann an t-uisce te a chlár féin. Is é sé phointe lasctha in aghaidh an lae ar a mhéad teorainn sheasta, ní teorainn a thuairiscíonn an rialaitheoir.",
         "data": {
           "action": "An chéad chéim eile",
-          "day": "Lá na seachtaine",
+          "day": "Lá den tseachtain",
           "week_view": "Amharc seachtainiúil"
         }
       },
@@ -1139,7 +1139,7 @@
           "time": "Am",
           "mode": "Modh",
           "value": "Teocht",
-          "fan": "Luas an lucht aeraithe",
+          "fan": "Luas an fhean",
           "delete": "Scrios an pointe lasctha seo"
         }
       },
@@ -1714,7 +1714,7 @@
       }
     },
     "gateway_precondition": {
-      "title": "Ní thugann an scamall sonraí an gheata seo",
+      "title": "Ní thugann an néal sonraí an gheata seo",
       "description": "Freagraíonn an néal iarratais sonraí an gheata seo le “precondition required” (HTTP 428), mar sin ní thagann aon léamh. Cúiseanna féideartha: níl péireáil néil an gheata críochnaithe, níor deimhníodh téarmaí úsáide san aip fós, nó athshocraíodh rialaitheoir seomra go dtí socruithe na monarchan nó athraíodh a phasfhocal. Oscail an geata in {app}, deimhnigh aon téarmaí atá ar feitheamh, socraigh nó deimhnigh a phasfhocal pearsanta agus, má thairgeann an aip é, bain an geata agus cuir leis arís é. Fiafraíonn an comhtháthú arís tar éis sosanna atá ag dul i bhfad (5, 15 agus 30 nóiméad, ansin gach uair an chloig) agus baineann sé an fógra seo leis féin a luaithe a thagann sonraí. Chun fiafraí arís láithreach, athlódáil an comhtháthú."
     },
     "gateway_password_changed": {
@@ -1738,11 +1738,11 @@
       "description": "Níl aon rochtain ag an iontráil “{title}” go fóill. Roghnaigh **Cumraigh** uirthi agus ansin “Socraigh rochtain áitiúil” (nó ceangail rochtain néil)."
     },
     "local_only_entities_continued": {
-      "title": "Léann na heintitis anois tríd an rochtain áitiúil",
+      "title": "Léitear na haonáin anois ón rochtain áitiúil",
       "description": "Taispeánann {count} eintiteas atá in úsáid a luach anois tríd an rochtain áitiúil, agus luach an scamaill mar an dara foinse: {entities}. Fanann a n-aitheantais eintitis, a socruithe agus a stair, mar sin leanann uathoibrithe, scripteanna agus deaise ag obair. Leanann a n-ainmneacha, a gcatagóirí agus a staideanna an luach áitiúil anois. Is féidir leat neamhaird a dhéanamh den fhógra seo; imíonn sé tar éis an chéad atosú eile."
     },
     "local_only_entities_kept": {
-      "title": "Ní sholáthraítear na heintitis a thuilleadh",
+      "title": "Ní sholáthraítear na haonáin a thuilleadh",
       "description": "Ní sholáthraítear {count} eintiteas scamaill a thuilleadh mar go dtaispeánann eintiteas eile den chomhtháthú seo an luach céanna tríd an rochtain áitiúil (sean → nua): {entities}. Ba cheart d'uathoibrithe, scripteanna agus deaiseanna a úsáideann an sean-eintiteas an ceann nua a úsáid. Bain an sean-eintiteas nuair nach mbíonn sé de dhíth ort a thuilleadh; fanann a stair go dtí sin. Is féidir leat neamhaird a dhéanamh den fhógra seo; feictear arís é ag an gcéad atosú eile fad is atá an sean-eintiteas ann."
     },
     "sign_in_answer_lost": {
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Mar an Satharn",
         "fix_temperature": "Teocht sheasmhach",
-        "off": "AS",
+        "off": "As",
         "eco": "Teocht laghdaithe",
         "auto_sat": "Mar an Satharn",
         "fix_temp": "Teocht sheasmhach"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Mar an Satharn",
-        "off": "AS",
+        "off": "As",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Compord",
-        "off_td": "AS le díghalrú teirmeach",
+        "off_td": "As le díghalrú teirmeach",
         "auto_sat": "Mar an Satharn",
-        "td_off": "AS le díghalrú teirmeach"
+        "td_off": "As le díghalrú teirmeach"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Mar an Satharn",
-        "off": "AS",
+        "off": "As",
         "min": "Leibhéal an fhean 1",
         "red": "Leibhéal an fhean 2",
         "nom": "Leibhéal an fhean 3",
@@ -2420,8 +2420,8 @@
     },
     "switch_points_mode": {
       "options": {
-        "replace_week": "Athsholáthar an tseachtain ar fad",
-        "replace_days": "Athsholáthar na laethanta a tugadh amháin"
+        "replace_week": "Athsholáthair an tseachtain ar fad",
+        "replace_days": "Athsholáthair na laethanta a tugadh amháin"
       }
     },
     "switch_point": {
@@ -2554,7 +2554,7 @@
         "name": "Uasteocht an tsreafa"
       },
       "summer_winter_threshold": {
-        "name": "Stop an téamh ag teocht lasmuigh"
+        "name": "Deireadh an téimh ag teocht lasmuigh"
       },
       "cooling_room_setpoint": {
         "name": "Fuarú: socphointe an tseomra"
@@ -2569,7 +2569,7 @@
         "name": "Tosú an fhuaraithe ag teocht lasmuigh"
       },
       "season_heating_threshold": {
-        "name": "Stop an téamh ag teocht lasmuigh"
+        "name": "Deireadh an téimh ag teocht lasmuigh"
       },
       "heating_circuit_boost_temperature": {
         "name": "Teocht Boost"
@@ -2596,10 +2596,10 @@
         "name": "Gile an tsolais thimpeallaigh"
       },
       "bacon_purifier_timer_on": {
-        "name": "Amadóir lasctha air"
+        "name": "Lasc ama chun lasadh"
       },
       "bacon_purifier_timer_off": {
-        "name": "Amadóir lasctha as"
+        "name": "Lasc ama chun múchadh"
       },
       "bacon_rac_timer_on": {
         "name": "Lasc ama chun lasadh"
@@ -2641,7 +2641,7 @@
         "name": "Tionchar an tseomra"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Stop an téamh ag teocht lasmuigh"
+        "name": "Deireadh an téimh ag teocht lasmuigh"
       },
       "rrc_night_threshold": {
         "name": "Íslithe oíche síos go teocht lasmuigh"
@@ -2695,7 +2695,7 @@
         "name": "Praghas leictreachais"
       },
       "hybrid_gas_price": {
-        "name": "Praghas gháis"
+        "name": "Praghas gáis"
       },
       "hybrid_oil_price": {
         "name": "Praghas ola"
@@ -2713,7 +2713,7 @@
         "name": "Sprioc bhliantúil leictreachais"
       },
       "rrc_energy_annual_goal_gas": {
-        "name": "Sprioc bhliantúil gháis"
+        "name": "Sprioc bhliantúil gáis"
       },
       "rrc_energy_annual_goal_oil": {
         "name": "Sprioc bhliantúil ola"
@@ -2841,7 +2841,7 @@
           "power_vent": "Aeráil dhian",
           "fireplace": "Teallach",
           "fall_asleep": "Titim ina chodladh",
-          "freefct": "Feidhm saor"
+          "freefct": "Feidhm shaor"
         }
       },
       "summer_winter_switching": {
@@ -2978,7 +2978,7 @@
         }
       },
       "aircon_active_schedule": {
-        "name": "Sceideal roghnaithe",
+        "name": "Sceideal gníomhach",
         "state": {
           "program1": "Clár 1",
           "program2": "Clár 2",
@@ -2999,11 +2999,11 @@
           "heat_pump_preferred": "Caidéal teasa mar rogha",
           "environment": "An rogha is cairdiúla don aeráid",
           "boiler_only": "Coire amháin",
-          "bivalent_alternative": "Malartach débhalbhach"
+          "bivalent_alternative": "Malartach défhiúsach"
         }
       },
       "low_noise_mode": {
-        "name": "Mód oibriúcháin ísealtorainn",
+        "name": "Mód oibríochta ísealtorainn",
         "state": {
           "inactive": "Neamhghníomhach",
           "active_off": "Gníomhach (as)",
@@ -3077,7 +3077,7 @@
         "name": "Uisce te breise"
       },
       "reduce_temperature_on_alarm": {
-        "name": "Laghdú teochta le linn locht"
+        "name": "Laghdú teochta le linn loicht"
       },
       "away_mode": {
         "name": "Mód as baile"
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Seachain mé leis an ngaoth"
+        "name": "Aer ag seachaint daoine"
       },
       "bacon_rac_display": {
         "name": "Taispeántas"
@@ -3224,7 +3224,7 @@
         "name": "Íonú aeir"
       },
       "aircon_schedule_enabled": {
-        "name": "Sceideal gníomhach"
+        "name": "Sceideal cumasaithe"
       },
       "rrc_repeater": {
         "name": "Feidhm athsheoltóra"
@@ -3358,7 +3358,7 @@
         "name": "Meán-am rite in aghaidh an tosaithe, téamh (ríofa)"
       },
       "calculated_supply_overshoot": {
-        "name": "Soláthar os cionn an tacphointe (ríofa)"
+        "name": "Soláthar os cionn an tsocphointe (ríofa)"
       },
       "calculated_cop": {
         "name": "COP reatha (ríofa)"
@@ -3655,7 +3655,7 @@
       "isrc_support_status": {
         "name": "Tacaíocht iSRC",
         "state": {
-          "not_supported_incompatible_controller": "Gan tacaíocht: rialaitheoir neamh-chomhoiriúnach",
+          "not_supported_incompatible_controller": "Gan tacaíocht: rialaitheoir neamhchomhoiriúnach",
           "not_supported_pairing_enabled": "Gan tacaíocht: péireáil cumasaithe",
           "supported": "Le tacaíocht",
           "in_evaluation": "Á meas"
@@ -3769,10 +3769,10 @@
           "plant_kind": {
             "name": "Cineál córais",
             "state": {
-              "heat_pump": "Teaschaidéal",
+              "heat_pump": "Caidéal teasa",
               "hybrid": "Córas hibrideach",
               "boiler": "Coire",
-              "ventilation": "Aerú",
+              "ventilation": "Aeráil",
               "none": "Gan foinse teasa"
             }
           },
@@ -3806,7 +3806,7 @@
         }
       },
       "outdoor_unit_software_version": {
-        "name": "Leagan bogearraí an aonaid lasmuigh"
+        "name": "Leagan bogearraí an aonaid amuigh"
       },
       "pointt_api_requests_total": {
         "name": "Iarratais chuig an néal san iomlán"
@@ -3850,19 +3850,19 @@
         "name": "Fuinneamh leictreach iomlán (téamh)"
       },
       "bacon_rac_energy_cooling": {
-        "name": "Fuinneamh leictreach iomlán (fuaraithe)"
+        "name": "Fuinneamh leictreach iomlán (fuarú)"
       },
       "bacon_rac_energy_dry": {
-        "name": "Fuinneamh leictreach iomlán (dí-taise)"
+        "name": "Fuinneamh leictreach iomlán (dí-taisiú)"
       },
       "bacon_rac_energy_fan": {
-        "name": "Fuinneamh leictreach iomlán (gaothrán amháin)"
+        "name": "Fuinneamh leictreach iomlán (fean amháin)"
       },
       "bacon_rac_energy_heat_output_heating": {
         "name": "Aschur teasa iomlán (téamh)"
       },
       "bacon_rac_energy_heat_output_cooling": {
-        "name": "Aschur teasa iomlán (fuaraithe)"
+        "name": "Aschur teasa iomlán (fuarú)"
       },
       "bacon_rac_live_power": {
         "name": "Cumhacht leictreach"
@@ -3928,10 +3928,10 @@
         "name": "Athghiniúint (luach amh)"
       },
       "bacon_purifier_filter_life": {
-        "name": "Fad saoil fágtha na scagaire"
+        "name": "Fad saoil fágtha an scagaire"
       },
       "bacon_purifier_filter_status": {
-        "name": "Stádas na scagaire",
+        "name": "Stádas an scagaire",
         "state": {
           "ok": "OK",
           "warning": "Athsholáthar ag druidim leis",
@@ -4001,7 +4001,7 @@
         "name": "Teorainn srutha na crua-earraí"
       },
       "wallbox_history_last_session_start": {
-        "name": "Tús an luchtaithe deiridh"
+        "name": "Tús an luchtaithe dheiridh"
       },
       "wallbox_history_last_session_end": {
         "name": "Deireadh an luchtaithe dheiridh"
@@ -4013,7 +4013,7 @@
         "name": "Fuinneamh an luchtaithe dheiridh"
       },
       "wallbox_history_month_grid_energy": {
-        "name": "Luchtaithe ón ngréasán an mhí seo"
+        "name": "Luchtaithe ón eangach an mhí seo"
       },
       "wallbox_history_month_solar_energy": {
         "name": "Luchtaithe le fuinneamh gréine an mhí seo"
@@ -4161,7 +4161,7 @@
         "name": "Réamhaisnéis ar fhilleadh abhaile"
       },
       "rrc_presence_sensitivity": {
-        "name": "Socrú an braiteora láithreachta"
+        "name": "Socrú an bhraiteora láithreachta"
       },
       "rrc_solar_total_yield": {
         "name": "Aschur gréine iomlán"
@@ -4206,7 +4206,7 @@
         "name": "Socphointe theocht an tsreafa"
       },
       "rrc_min_outdoor_temperature": {
-        "name": "Teocht lasmuigh deartha"
+        "name": "Teocht dearaidh lasmuigh"
       },
       "rrc_display_code": {
         "name": "Cód taispeána"
@@ -4227,7 +4227,7 @@
         "name": "Teocht an aeir ag an rialaitheoir"
       },
       "rrc_indoor_chip_temperature": {
-        "name": "Teocht an chliabháin den rialaitheoir"
+        "name": "Teocht na slise den rialaitheoir"
       },
       "rrc_indoor_board_temperature": {
         "name": "Teocht an chláir den rialaitheoir"
@@ -4374,7 +4374,7 @@
         "name": "Leictreachas – dí-taisiú (kWh, gan deimhniú)"
       },
       "name_part_bacon_history_rac_electricity_fan": {
-        "name": "Leictreachas – gaothrán amháin (kWh, gan deimhniú)"
+        "name": "Leictreachas – fean amháin (kWh, gan deimhniú)"
       },
       "name_part_bacon_history_hpwh_electricity": {
         "name": "Leictreachas – uisce te (kWh, gan deimhniú)"
@@ -4464,7 +4464,7 @@
         "name": "Clár ama (teochtaí)"
       },
       "wddw2_switch_program": {
-        "name": "Clár ama an uisce the (teochtaí)"
+        "name": "Clár ama an uisce te (teochtaí)"
       },
       "name_part_program_cooling": {
         "name": "Clár ama fuaraithe"
@@ -4479,7 +4479,7 @@
         "name": "Clár ama aeraithe"
       },
       "name_part_program_hot_water": {
-        "name": "Clár ama an uisce the"
+        "name": "Clár ama an uisce te"
       },
       "wallbox_last_session_cost": {
         "name": "Costas an luchtaithe dheiridh"
@@ -4505,7 +4505,7 @@
         "name": "Siombail airgeadra"
       },
       "wallbox_limiter": {
-        "name": "Teoranaithe ag",
+        "name": "Teorannaithe ag",
         "state": {
           "none": "Faic",
           "no_car": "Gan feithicil",
@@ -4540,10 +4540,10 @@
         "state": {
           "off": "As",
           "auto": "Uathoibríoch",
-          "cool": "Fuaraigh",
-          "heat": "Teas",
+          "cool": "Fuarú",
+          "heat": "Téamh",
           "dry": "Tirim",
-          "fan_only": "Lucht aeraithe amháin"
+          "fan_only": "Fean amháin"
         }
       },
       "name_part_program_aircon": {
@@ -4557,11 +4557,11 @@
           "heat_pump_preferred": "Caidéal teasa mar rogha",
           "environment": "An rogha is cairdiúla don aeráid",
           "boiler_only": "Coire amháin",
-          "bivalent_alternative": "Malartach débhalbhach"
+          "bivalent_alternative": "Malartach défhiúsach"
         }
       },
       "gateway_clock_deviation": {
-        "name": "Diall chlog na geata (ríofa)"
+        "name": "Diall chlog an gheata (ríofa)"
       },
       "hybrid_active_heat_source": {
         "name": "Foinse teasa ghníomhach",
@@ -4576,7 +4576,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Mód oibriúcháin ísealtorainn",
+        "name": "Mód oibríochta ísealtorainn",
         "state": {
           "inactive": "Neamhghníomhach",
           "active_off": "Gníomhach (as)",
@@ -4708,7 +4708,7 @@
               "paused": "Ar sos",
               "starting": "Ag tosú",
               "sign_in_required": "Síniú isteach ag teastáil",
-              "certificate_changed": "Athraíodh an teastas",
+              "certificate_changed": "Athraíodh an deimhniú",
               "not_in_use": "Gan úsáid"
             }
           },
@@ -5182,7 +5182,7 @@
   },
   "services": {
     "set_switch_points": {
-      "name": "Socraigh pointí lasctha clár ama",
+      "name": "Socraigh pointí lasctha cláir ama",
       "description": "Socraíonn sé pointí lasctha clár ama seachtainiúil amháin nó níos mó den chóras téimh, léite as an nua agus seiceáilte i gcomparáid leis na teorainneacha a thuairiscíonn an córas. Seoltar gach clár uair amháin agus léitear ar ais é; ní athdhéantar tada go huathoibríoch. Scríobhtar seachtain téimh nó uisce te gan luachanna athdhéanta: cumasctar pointe lasctha a bhfuil an luach céanna aige leis an gceann roimhe, agus luann an freagra líon na bpointí cumaiscthe (merged_switch_points).",
       "fields": {
         "mode": {

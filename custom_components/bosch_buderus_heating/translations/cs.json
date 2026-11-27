@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "Potvrzení místního připojení",
+        "title": "Potvrzení místního přístupu",
         "description": "Kontrola čtení pro **{host}** proběhla úspěšně a brána **{gateway}** odpovídá vybrané instalaci. Uložení znovu zkontroluje aktuální data a přidá nebo aktualizuje tento přístup u existující konfigurace. Pokud nechcete nic uložit, místo toho dialog zavřete."
       },
       "local_retry": {
@@ -331,7 +331,7 @@
           "holiday_start": "Začátek",
           "holiday_end": "Konec (odtud znovu normální provoz)",
           "holiday_assigned_to": "Použít pro",
-          "holiday_heating_mode": "Ústřední topení",
+          "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
@@ -357,7 +357,7 @@
           "holiday_start": "Začátek",
           "holiday_end": "Konec (odtud znovu normální provoz)",
           "holiday_assigned_to": "Použít pro",
-          "holiday_heating_mode": "Ústřední topení",
+          "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
@@ -375,7 +375,7 @@
           "holiday_start": "Začátek",
           "holiday_end": "Konec (první den po dovolené)",
           "holiday_assigned_to": "Použít pro",
-          "holiday_heating_mode": "Ústřední topení",
+          "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
@@ -391,7 +391,7 @@
           "holiday_start": "Začátek",
           "holiday_end": "Konec (první den po dovolené)",
           "holiday_assigned_to": "Použít pro",
-          "holiday_heating_mode": "Ústřední topení",
+          "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
           "holiday_ventilation_mode": "Větrání",
           "holiday_thermal_disinfection": "Termická dezinfekce",
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "Potvrzení místního připojení",
+        "title": "Potvrzení místního přístupu",
         "description": "Kontrola čtení pro **{host}** proběhla úspěšně a brána **{gateway}** odpovídá vybrané instalaci. Uložení znovu zkontroluje aktuální data a přidá nebo aktualizuje tento přístup u existující konfigurace. Pokud nechcete nic uložit, místo toho dialog zavřete."
       },
       "local_retry": {
@@ -1063,7 +1063,7 @@
         "description": "Odstraněná zařízení komponent: {count}. Po opětovném zapnutí do 30 dnů se vrátí se svými názvy a oblastmi."
       },
       "switch_program_week_rrc_dhw": {
-        "title": "Změna programu teplé vody",
+        "title": "Změna časového programu teplé vody",
         "description": "**{program}**\n\n{week}\n\nNejvýše {per_day} spínacích bodů za den a {total} za týden, časy v krocích po {raster} minutách. Každý spínací bod platí až do dalšího; časy se opakují každý týden v místním čase topné soustavy. Dny označené * mají dosud neuložené změny. Před posledním krokem se nic neodesílá.\n\nÚrovně jsou ty z programu pokojového regulátoru. Program platí, dokud se teplá voda řídí vlastním programem. Nejvýše šest spínacích bodů za den je pevná mez, nikoli mez hlášená regulátorem.",
         "data": {
           "action": "Další krok",
@@ -2572,10 +2572,10 @@
         "name": "Zastavit topení při venkovní teplotě"
       },
       "heating_circuit_boost_temperature": {
-        "name": "Teplota Boost"
+        "name": "Teplota funkce Boost"
       },
       "heating_circuit_boost_duration": {
-        "name": "Doba Boost"
+        "name": "Doba funkce Boost"
       },
       "away_temperature": {
         "name": "Teplota při nepřítomnosti"
@@ -2620,7 +2620,7 @@
         "name": "Posun teploty regulátoru"
       },
       "rrc_extra_dhw_duration": {
-        "name": "Trvání extra ohřevu"
+        "name": "Doba extra ohřevu"
       },
       "rrc_hot_water_temperature": {
         "name": "Teplota teplé vody"
@@ -2650,7 +2650,7 @@
         "name": "Teplota funkce Boost"
       },
       "rrc_boost_duration": {
-        "name": "Trvání funkce Boost"
+        "name": "Doba funkce Boost"
       },
       "rrc_away_temperature": {
         "name": "Teplota při nepřítomnosti"
@@ -2698,7 +2698,7 @@
         "name": "Cena plynu"
       },
       "hybrid_oil_price": {
-        "name": "Cena oleje"
+        "name": "Cena topného oleje"
       },
       "hybrid_feed_in_price": {
         "name": "Výkupní cena"
@@ -2716,7 +2716,7 @@
         "name": "Roční cíl – plyn"
       },
       "rrc_energy_annual_goal_oil": {
-        "name": "Roční cíl – olej"
+        "name": "Roční cíl – topný olej"
       },
       "rrc_energy_night_tariff_price": {
         "name": "Cena nočního tarifu"
@@ -2845,7 +2845,7 @@
         }
       },
       "summer_winter_switching": {
-        "name": "Letní/zimní přepínání",
+        "name": "Přepínání léto/zima",
         "state": {
           "automatic": "Automatický",
           "forced": "Pouze topení",
@@ -2920,7 +2920,7 @@
         }
       },
       "rrc_summer_winter_mode": {
-        "name": "Letní/zimní přepínání",
+        "name": "Přepínání léto/zima",
         "state": {
           "off": "Vypnuto",
           "automatic": "Automatický"
@@ -2999,7 +2999,7 @@
           "heat_pump_preferred": "Přednost tepelného čerpadla",
           "environment": "Nejšetrnější ke klimatu",
           "boiler_only": "Pouze kotel",
-          "bivalent_alternative": "Bivalentní alternativní"
+          "bivalent_alternative": "Bivalentně alternativní"
         }
       },
       "low_noise_mode": {
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Proud vzduchu mimo mě"
+        "name": "Proudění vzduchu mimo osoby"
       },
       "bacon_rac_display": {
         "name": "Displej"
@@ -4087,10 +4087,10 @@
         "state": {
           "none": "Žádný",
           "auto_sat": "Automaticky (AUTO_SAT)",
-          "off": "Vyp.",
-          "on_eco": "Zap. – eco",
-          "on_low": "Zap. – nízký",
-          "on_high": "Zap. – vysoký"
+          "off": "Vypnuto",
+          "on_eco": "Zapnuto – eco",
+          "on_low": "Zapnuto – nízký",
+          "on_high": "Zapnuto – vysoký"
         }
       },
       "signal_true_false": {
@@ -4221,7 +4221,7 @@
         "name": "Tlak v soustavě"
       },
       "rrc_indoor_humidity": {
-        "name": "Vlhkost vzduchu v místnosti"
+        "name": "Vnitřní vlhkost"
       },
       "rrc_indoor_air_temperature": {
         "name": "Teplota vzduchu na regulátoru"
@@ -4437,7 +4437,7 @@
         "name": "Chlazení"
       },
       "name_part_cooling_energy_produced": {
-        "name": "Vyrobená energie chlazení"
+        "name": "Vyrobená chladicí energie"
       },
       "tariff_id": {
         "name": "ID tarifu"
@@ -4530,7 +4530,7 @@
         "name": "Energetický manažer",
         "state": {
           "inactive": "Neaktivní",
-          "active_heating": "Aktivní (vytápění)",
+          "active_heating": "Aktivní (topení)",
           "active_hot_water": "Aktivní (teplá voda)",
           "active_energy_manager": "Řídí nabíjecí stanici"
         }
@@ -4557,7 +4557,7 @@
           "heat_pump_preferred": "Přednost tepelného čerpadla",
           "environment": "Nejšetrnější ke klimatu",
           "boiler_only": "Pouze kotel",
-          "bivalent_alternative": "Bivalentní alternativní"
+          "bivalent_alternative": "Bivalentně alternativní"
         }
       },
       "gateway_clock_deviation": {
@@ -4741,7 +4741,7 @@
         "name": "Režim dovolené"
       },
       "bacon_softener_low_salt": {
-        "name": "Málo soli"
+        "name": "Nízká hladina soli"
       },
       "bacon_dhw_energy_saving": {
         "name": "Úsporný provoz aktivní"
@@ -4819,7 +4819,7 @@
         "name": "Průtok topného okruhu 1 pod rozsahem měření (PC1)"
       },
       "variable_tariff_active": {
-        "name": "Proměnný tarif aktivní"
+        "name": "Variabilní tarif aktivní"
       },
       "tbso_optimised_hour": {
         "name": "SmartGrid: optimalizovaná hodina"
@@ -5204,7 +5204,7 @@
       }
     },
     "start_room_boost": {
-      "name": "Spustit Boost místností",
+      "name": "Spustit Boost pro místnosti",
       "description": "Spustí funkci Boost prostorového regulátoru pro zvolené místnosti, s volitelnou dobou trvání a teplotou. Boost, jeho místnosti a limity se nejprve čerstvě načtou; Boost se odešle jednou a zpětně načte. Běžící Boost se nemění. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
       "fields": {
         "zones": {

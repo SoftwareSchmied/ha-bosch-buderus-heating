@@ -72,10 +72,10 @@
         "description": "Den aktuelle gatewayliste kunne ikke indlæses. Kontrollér Home Assistants internetforbindelse, vent et øjeblik, og vælg **Send**."
       },
       "local_owner": {
-        "title": "Vælg det eksisterende setup",
+        "title": "Vælg den eksisterende opsætning",
         "description": "Vælg det setup, som denne lokale gateway hører til, eller opret den som et nyt setup kun med lokal adgang.",
         "data": {
-          "owner": "Setup"
+          "owner": "Opsætning"
         }
       },
       "local_discovered": {
@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "Bekræft den lokale forbindelse",
+        "title": "Bekræft den lokale adgang",
         "description": "Læsekontrollen for **{host}** lykkedes, og gatewayen **{gateway}** passer til det valgte anlæg. Når du gemmer, kontrolleres de aktuelle data igen, og denne adgang tilføjes til eller opdateres i det eksisterende setup. Luk i stedet dialogen for ikke at gemme noget."
       },
       "local_retry": {
@@ -293,7 +293,7 @@
           "connection_add_cloud": "Forbind cloudadgang",
           "local_setup": "Opsæt lokal adgang",
           "rescan": "Søg i anlægget igen",
-          "recordings": "Anlæggets registrering",
+          "recordings": "Anlæggets registreringer",
           "components": "Anlæggets komponenter",
           "wallbox": "Ladeboks"
         }
@@ -331,7 +331,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slut (herfra normal drift igen)",
           "holiday_assigned_to": "Gælder for",
-          "holiday_heating_mode": "Centralvarme",
+          "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
@@ -357,7 +357,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slut (herfra normal drift igen)",
           "holiday_assigned_to": "Gælder for",
-          "holiday_heating_mode": "Centralvarme",
+          "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
@@ -375,7 +375,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slut (første dag efter ferien)",
           "holiday_assigned_to": "Gælder for",
-          "holiday_heating_mode": "Centralvarme",
+          "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
@@ -391,7 +391,7 @@
           "holiday_start": "Start",
           "holiday_end": "Slut (første dag efter ferien)",
           "holiday_assigned_to": "Gælder for",
-          "holiday_heating_mode": "Centralvarme",
+          "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
           "holiday_ventilation_mode": "Ventilation",
           "holiday_thermal_disinfection": "Termisk desinfektion",
@@ -438,7 +438,7 @@
         }
       },
       "rrc_confirm": {
-        "title": "Gem skiftepunkt",
+        "title": "Gem koblingspunkt",
         "description": "**{program}**\n\n**Før:** {before}\n\n**Efter:** {after}\n\nÆndringen sendes én gang og læses derefter igen. Den gælder for alle tilknyttede zoner.\n\n{note}"
       },
       "rrc_day": {
@@ -661,7 +661,7 @@
         "description": "Test mislykkedes: {kind}."
       },
       "connection": {
-        "title": "Administrer forbindelse",
+        "title": "Administrer adgang",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Test forbindelsen nu",
@@ -762,10 +762,10 @@
         "description": "Valget er ikke blevet ændret. Prøv igen for at indlæse en ny liste."
       },
       "local_owner": {
-        "title": "Vælg det eksisterende setup",
+        "title": "Vælg den eksisterende opsætning",
         "description": "Vælg det setup, som denne lokale gateway hører til, eller opret den som et nyt setup kun med lokal adgang.",
         "data": {
-          "owner": "Setup"
+          "owner": "Opsætning"
         }
       },
       "local_target": {
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "Bekræft den lokale forbindelse",
+        "title": "Bekræft den lokale adgang",
         "description": "Læsekontrollen for **{host}** lykkedes, og gatewayen **{gateway}** passer til det valgte anlæg. Når du gemmer, kontrolleres de aktuelle data igen, og denne adgang tilføjes til eller opdateres i det eksisterende setup. Luk i stedet dialogen for ikke at gemme noget."
       },
       "local_retry": {
@@ -861,7 +861,7 @@
         "description": "Søger igen i anlægget efter dele og måleværdier via cloudadgangen og den lokale adgang. Brug det, når du har tilføjet eller ændret komponenter. Søgningen kører ved næste almindelige opdatering og inden for de sædvanlige grænser for forespørgsler; den fjerner aldrig en entitet, og måleværdier, den ikke finder igen, forbliver, som de er."
       },
       "recordings": {
-        "title": "Anlæggets registrering",
+        "title": "Anlæggets registreringer",
         "description": "Varmepumpen registrerer energi, starter og driftstid pr. time. Integrationen viser dem som entiteter og kan overføre timeværdierne til langtidsstatistikken (energidashboard, statistikkort). Fundne serier: {series}, overført: {imported}.",
         "data": {
           "recordings_import": "Overfør timeværdierne til langtidsstatistikken",
@@ -1629,7 +1629,7 @@
       }
     },
     "recordings_statistics_left": {
-      "title": "Overført registrering bliver i statistikken",
+      "title": "Overførte registreringer bliver i statistikken",
       "fix_flow": {
         "step": {
           "confirm": {
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Som lørdag",
         "fix_temperature": "Konstant temperatur",
-        "off": "FRA",
+        "off": "Fra",
         "eco": "Nedsænkning",
         "auto_sat": "Som lørdag",
         "fix_temp": "Konstant temperatur"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Som lørdag",
-        "off": "FRA",
+        "off": "Fra",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Komfort",
-        "off_td": "FRA med termisk desinfektion",
+        "off_td": "Fra med termisk desinfektion",
         "auto_sat": "Som lørdag",
-        "td_off": "FRA med termisk desinfektion"
+        "td_off": "Fra med termisk desinfektion"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Som lørdag",
-        "off": "FRA",
+        "off": "Fra",
         "min": "Blæserniveau 1",
         "red": "Blæserniveau 2",
         "nom": "Blæserniveau 3",
@@ -2410,7 +2410,7 @@
     },
     "local_owner": {
       "options": {
-        "new_entry": "Nyt setup (kun lokal adgang)"
+        "new_entry": "Ny opsætning (kun lokal adgang)"
       }
     },
     "navigation": {
@@ -2477,7 +2477,7 @@
     },
     "rrc_event_type": {
       "options": {
-        "away": "Fraværende",
+        "away": "Fravær",
         "mo": "Som mandag",
         "tu": "Som tirsdag",
         "we": "Som onsdag",
@@ -2524,7 +2524,7 @@
         "name": "Ønsket pooltemperatur"
       },
       "filter_maximum_run_time": {
-        "name": "Maksimal filterlevetid"
+        "name": "Maksimal filterdriftstid"
       },
       "ventilation_summer_bypass_duration": {
         "name": "Varighed af sommerbypass"
@@ -2596,10 +2596,10 @@
         "name": "Lysstyrke for stemningslys"
       },
       "bacon_purifier_timer_on": {
-        "name": "Tændingstimer"
+        "name": "Tænd-timer"
       },
       "bacon_purifier_timer_off": {
-        "name": "Slukningstimer"
+        "name": "Sluk-timer"
       },
       "bacon_rac_timer_on": {
         "name": "Tænd-timer"
@@ -2647,7 +2647,7 @@
         "name": "Natsænkning ned til udetemperatur"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatur for boost"
+        "name": "Boost-temperatur"
       },
       "rrc_boost_duration": {
         "name": "Varighed af boost"
@@ -2958,7 +2958,7 @@
         }
       },
       "wallbox_charging_strategy": {
-        "name": "Opladningstilstand",
+        "name": "Ladetilstand",
         "state": {
           "manual": "Normal",
           "solar": "Sol"
@@ -3131,7 +3131,7 @@
         "name": "Avanceret ionisator"
       },
       "bacon_rac_sleep": {
-        "name": "Søvntilstand"
+        "name": "Sovetilstand"
       },
       "bacon_rac_setback": {
         "name": "8° opvarmning"
@@ -3358,7 +3358,7 @@
         "name": "Gennemsnitlig driftstid pr. start, opvarmning (beregnet)"
       },
       "calculated_supply_overshoot": {
-        "name": "Fremløb over setpunkt (beregnet)"
+        "name": "Fremløb over sætpunkt (beregnet)"
       },
       "calculated_cop": {
         "name": "Aktuel COP (beregnet)"
@@ -3573,7 +3573,7 @@
           "cooling": "Køling af bolig",
           "dhw": "Varmt brugsvand",
           "pool": "Opvarmning af svømmebassin",
-          "pool_heat": "Bolig + svømmebassin",
+          "pool_heat": "Opvarmning af bolig + svømmebassin",
           "defrost": "Afrimning",
           "alarm": "Blokeret"
         }
@@ -3585,7 +3585,7 @@
           "heating": "Opvarmning af bolig",
           "dhw": "Varmt brugsvand",
           "pool": "Opvarmning af svømmebassin",
-          "pool_heat": "Bolig + svømmebassin",
+          "pool_heat": "Opvarmning af bolig + svømmebassin",
           "defrost": "Afrimning",
           "alarm": "Blokeret"
         }
@@ -3780,7 +3780,7 @@
             "name": "Belæg for anlægstypen"
           },
           "fuel": {
-            "name": "Brændstof",
+            "name": "Brændsel",
             "state": {
               "gas": "Gas",
               "oil": "Olie",
@@ -3819,8 +3819,8 @@
       },
       "softener_regeneration_phase": {
         "state": {
-          "end": "Slut",
-          "backwash": "Tilbageskylning",
+          "end": "Afslutning",
+          "backwash": "Returskylning",
           "rinse": "Skylning",
           "normal": "Normal drift",
           "brine_draw": "Brine-indsugning",
@@ -3856,7 +3856,7 @@
         "name": "Elektrisk energi i alt (affugtning)"
       },
       "bacon_rac_energy_fan": {
-        "name": "Elektrisk energi i alt (kun ventilator)"
+        "name": "Elektrisk energi i alt (kun blæser)"
       },
       "bacon_rac_energy_heat_output_heating": {
         "name": "Afgivet varmeenergi i alt (opvarmning)"
@@ -3916,7 +3916,7 @@
         "name": "Regenerering slut"
       },
       "bacon_softener_salt_alarm_level": {
-        "name": "Alarmgrænse for salt"
+        "name": "Grænse for saltadvarsel"
       },
       "bacon_softener_regeneration_time_of_day": {
         "name": "Tidspunkt for regenerering"
@@ -4374,7 +4374,7 @@
         "name": "El til affugtning (kWh, ikke bekræftet)"
       },
       "name_part_bacon_history_rac_electricity_fan": {
-        "name": "El kun ventilator (kWh, ikke bekræftet)"
+        "name": "El kun blæser (kWh, ikke bekræftet)"
       },
       "name_part_bacon_history_hpwh_electricity": {
         "name": "El til varmt brugsvand (kWh, ikke bekræftet)"
@@ -4437,7 +4437,7 @@
         "name": "Køling"
       },
       "name_part_cooling_energy_produced": {
-        "name": "Produceret kølenergi"
+        "name": "Produceret køleenergi"
       },
       "tariff_id": {
         "name": "Tarif-id"
@@ -4531,7 +4531,7 @@
         "state": {
           "inactive": "Inaktiv",
           "active_heating": "Aktiv (opvarmning)",
-          "active_hot_water": "Aktiv (varmt vand)",
+          "active_hot_water": "Aktiv (varmt brugsvand)",
           "active_energy_manager": "Styrer ladeboksen"
         }
       },
@@ -4675,7 +4675,7 @@
             "state": {
               "auth_required": "Login påkrævet",
               "cloud_stopped": "Cloudadgang stoppet",
-              "rate_limited": "Sat på pause efter en hastighedsgrænse",
+              "rate_limited": "Sat på pause efter begrænsning af anmodninger",
               "protection_pause": "Beskyttelsespause efter gentagne fejl",
               "cloud_unreachable": "Cloud ikke tilgængelig",
               "not_current": "Værdier endnu ikke aktuelle"
@@ -4786,7 +4786,7 @@
         "name": "Hjemkomst forventet"
       },
       "rrc_hydraulic_balancing": {
-        "name": "Hydraulisk afbalancering"
+        "name": "Hydraulisk indregulering"
       },
       "rrc_heat_source_connected": {
         "name": "Varmekilde tilsluttet"
@@ -5270,7 +5270,7 @@
           "description": "Feriens sidste dag (nødvendig for at indstille en ferie)."
         },
         "active": {
-          "name": "Ferie til",
+          "name": "Ferie slået til",
           "description": "Til indstiller perioden og slår ferien til; fra afslutter ferien og beholder perioden."
         }
       }

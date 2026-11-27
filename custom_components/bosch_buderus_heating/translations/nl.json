@@ -149,7 +149,7 @@
         }
       },
       "local_result": {
-        "title": "De lokale verbinding bevestigen",
+        "title": "De lokale toegang bevestigen",
         "description": "De leescontrole voor **{host}** is geslaagd en gateway **{gateway}** komt overeen met de geselecteerde installatie. Bij het opslaan worden de actuele gegevens opnieuw gecontroleerd en wordt deze toegang toegevoegd aan of bijgewerkt in de bestaande configuratie. Sluit in plaats daarvan het dialoogvenster om niets op te slaan."
       },
       "local_retry": {
@@ -331,7 +331,7 @@
           "holiday_start": "Begin",
           "holiday_end": "Einde (vanaf hier weer normaal bedrijf)",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
@@ -357,7 +357,7 @@
           "holiday_start": "Begin",
           "holiday_end": "Einde (vanaf hier weer normaal bedrijf)",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
@@ -375,7 +375,7 @@
           "holiday_start": "Begin",
           "holiday_end": "Einde (eerste dag na de vakantie)",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
@@ -391,7 +391,7 @@
           "holiday_start": "Begin",
           "holiday_end": "Einde (eerste dag na de vakantie)",
           "holiday_assigned_to": "Toepassen voor",
-          "holiday_heating_mode": "Centrale verwarming",
+          "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
           "holiday_ventilation_mode": "Ventilatie",
           "holiday_thermal_disinfection": "Thermische desinfectie",
@@ -661,7 +661,7 @@
         "description": "Test mislukt: {kind}."
       },
       "connection": {
-        "title": "Verbinding beheren",
+        "title": "Toegang beheren",
         "description": "{status}",
         "menu_options": {
           "connection_test": "Verbinding nu testen",
@@ -835,7 +835,7 @@
         }
       },
       "local_result": {
-        "title": "De lokale verbinding bevestigen",
+        "title": "De lokale toegang bevestigen",
         "description": "De leescontrole voor **{host}** is geslaagd en gateway **{gateway}** komt overeen met de geselecteerde installatie. Bij het opslaan worden de actuele gegevens opnieuw gecontroleerd en wordt deze toegang toegevoegd aan of bijgewerkt in de bestaande configuratie. Sluit in plaats daarvan het dialoogvenster om niets op te slaan."
       },
       "local_retry": {
@@ -864,8 +864,8 @@
         "title": "Registraties van de installatie",
         "description": "De warmtepomp registreert energie, starts en bedrijfstijd per uur. De integratie toont ze als entiteiten en kan de uurwaarden in de langetermijnstatistieken overnemen (energiedashboard, statistiekkaarten). Gevonden reeksen: {series}, overgenomen: {imported}.",
         "data": {
-          "recordings_import": "Uurwaarden in de langetermijnstatistieken overnemen",
-          "delete_statistics": "Overgenomen statistieken verwijderen"
+          "recordings_import": "Uurwaarden importeren in de langetermijnstatistieken",
+          "delete_statistics": "Geïmporteerde statistieken verwijderen"
         },
         "data_description": {
           "recordings_import": "Gebruik in het energiedashboard deze statistieken of de entiteiten van de tellers, niet allebei. Bij uitschakelen blijft het overgenomene behouden.",
@@ -873,10 +873,10 @@
         }
       },
       "recordings_delete": {
-        "title": "Overgenomen statistieken verwijderen",
+        "title": "Geïmporteerde statistieken verwijderen",
         "description": "Verwijdert alle statistieken die uit de registraties van de installatie van deze vermelding zijn overgenomen en schakelt het overnemen uit. De entiteiten en de eigen registraties van de installatie blijven. Dit kan niet ongedaan worden gemaakt.",
         "data": {
-          "confirm": "Ja, overgenomen statistieken verwijderen"
+          "confirm": "Ja, geïmporteerde statistieken verwijderen"
         }
       },
       "components": {
@@ -1063,7 +1063,7 @@
         "description": "Componentapparaten verwijderd: {count}. Binnen 30 dagen opnieuw ingeschakeld, komen ze terug met hun namen en ruimtes."
       },
       "switch_program_week_rrc_dhw": {
-        "title": "Warmwaterprogramma wijzigen",
+        "title": "Warmwatertijdprogramma wijzigen",
         "description": "**{program}**\n\n{week}\n\nHoogstens {per_day} schakelpunten per dag en {total} per week, tijden in stappen van {raster} minuten. Elk schakelpunt geldt tot het volgende; de tijden herhalen zich wekelijks in de lokale tijd van de verwarmingsinstallatie. Dagen met * hebben wijzigingen die nog niet zijn opgeslagen. Vóór de laatste stap wordt niets verzonden.\n\nDe niveaus zijn die van het programma van de kamerregelaar. Het programma geldt zolang het warme water zijn eigen programma volgt. Hoogstens zes schakelpunten per dag is een vaste grens, niet een grens die de regelaar meldt.",
         "data": {
           "action": "Volgende stap",
@@ -1072,7 +1072,7 @@
         }
       },
       "switch_program_reset_rrc_dhw": {
-        "title": "Warmwaterprogramma terugzetten",
+        "title": "Warmwatertijdprogramma terugzetten",
         "description": "**{program}**\n\nHet warmwaterprogramma wordt vervangen door het standaardprogramma van de kamerregelaar; de regelaar bepaalt wat het bevat. Wijzigingen die nog niet zijn opgeslagen, worden verworpen. Het verzoek wordt één keer verzonden, daarna wordt het tijdprogramma teruggelezen.",
         "data": {
           "confirm": "Het tijdprogramma vervangen door het standaardprogramma"
@@ -1629,11 +1629,11 @@
       }
     },
     "recordings_statistics_left": {
-      "title": "Overgenomen registraties blijven in de statistieken",
+      "title": "Geïmporteerde registraties blijven in de statistieken",
       "fix_flow": {
         "step": {
           "confirm": {
-            "title": "Overgenomen statistieken verwijderen",
+            "title": "Geïmporteerde statistieken verwijderen",
             "description": "De verwijderde vermelding heeft {count} statistieken uit de registraties van de installatie overgenomen; Home Assistant bewaart ze. Kies **Verzenden** om ze te verwijderen; dit kan niet ongedaan worden gemaakt. Kies **Negeren** om ze te bewaren. Deze melding verdwijnt na de volgende herstart."
           }
         },
@@ -2295,7 +2295,7 @@
       "options": {
         "saturday": "Als zaterdag",
         "fix_temperature": "Constante temperatuur",
-        "off": "UIT",
+        "off": "Uit",
         "eco": "Verlaagd",
         "auto_sat": "Als zaterdag",
         "fix_temp": "Constante temperatuur"
@@ -2304,19 +2304,19 @@
     "holiday_dhw_mode": {
       "options": {
         "saturday": "Als zaterdag",
-        "off": "UIT",
+        "off": "Uit",
         "eco": "Eco+",
         "low": "Eco",
         "high": "Comfort",
-        "off_td": "UIT met thermische desinfectie",
+        "off_td": "Uit met thermische desinfectie",
         "auto_sat": "Als zaterdag",
-        "td_off": "UIT met thermische desinfectie"
+        "td_off": "Uit met thermische desinfectie"
       }
     },
     "holiday_ventilation_mode": {
       "options": {
         "saturday": "Als zaterdag",
-        "off": "UIT",
+        "off": "Uit",
         "min": "Ventilatorstand 1",
         "red": "Ventilatorstand 2",
         "nom": "Ventilatorstand 3",
@@ -2626,10 +2626,10 @@
         "name": "Warmwatertemperatuur"
       },
       "rrc_heat_curve_min": {
-        "name": "Stooklijn voetpunt"
+        "name": "Voetpunt stooklijn"
       },
       "rrc_heat_curve_max": {
-        "name": "Stooklijn eindpunt"
+        "name": "Eindpunt stooklijn"
       },
       "rrc_min_supply": {
         "name": "Minimale aanvoertemperatuur"
@@ -2647,10 +2647,10 @@
         "name": "Nachtverlaging tot buitentemperatuur"
       },
       "rrc_boost_temperature": {
-        "name": "Temperatuur boost"
+        "name": "Boosttemperatuur"
       },
       "rrc_boost_duration": {
-        "name": "Duur boost"
+        "name": "Boostduur"
       },
       "rrc_away_temperature": {
         "name": "Afwezigheidstemperatuur"
@@ -2994,9 +2994,9 @@
       "hybrid_control_strategy": {
         "name": "Hybride regelstrategie",
         "state": {
-          "cost": "Kostengeoptimaliseerd",
-          "max_renewable_share": "Warmtepompgeoptimaliseerd",
-          "heat_pump_preferred": "Warmtepomp voorkeur",
+          "cost": "Geoptimaliseerd op kosten",
+          "max_renewable_share": "Geoptimaliseerd voor warmtepomp",
+          "heat_pump_preferred": "Voorkeur warmtepomp",
           "environment": "Meest klimaatvriendelijk",
           "boiler_only": "Alleen ketel",
           "bivalent_alternative": "Bivalent alternatief"
@@ -3017,7 +3017,7 @@
         "name": "Regelstrategie",
         "state": {
           "weather": "Weersafhankelijk",
-          "room": "Ruimtegeregeld"
+          "room": "Kamergeregeld"
         }
       },
       "vtn_tariff_id": {
@@ -3143,7 +3143,7 @@
         "name": "Save +"
       },
       "bacon_rac_breeze_away": {
-        "name": "Wind niet op mij"
+        "name": "Luchtstroom weg van personen"
       },
       "bacon_rac_display": {
         "name": "Display"
@@ -3358,7 +3358,7 @@
         "name": "Gemiddelde looptijd per start, verwarming (berekend)"
       },
       "calculated_supply_overshoot": {
-        "name": "Aanvoer boven setpoint (berekend)"
+        "name": "Aanvoer boven instelwaarde (berekend)"
       },
       "calculated_cop": {
         "name": "Actuele COP (berekend)"
@@ -3507,7 +3507,7 @@
           "high": "Comfort",
           "ownprogram": "Auto",
           "eco": "Eco+",
-          "follow_heating_program": "Verwarmingsprogramma volgen"
+          "follow_heating_program": "Verwarmingstijdprogramma volgen"
         }
       },
       "hot_water_overall_status": {
@@ -3676,7 +3676,7 @@
         }
       },
       "heat_source_type": {
-        "name": "Type warmteopwekker",
+        "name": "Type warmtebron",
         "state": {
           "no_appliance": "Geen apparaat",
           "heatpump": "Warmtepomp",
@@ -3905,7 +3905,7 @@
           "brine_preparation": "Brine voorbereiden",
           "brine_draw": "Brine aanzuigen",
           "backwash": "Terugspoelen",
-          "rinse": "Naspoelen",
+          "rinse": "Spoelen",
           "end": "Einde"
         }
       },
@@ -3916,7 +3916,7 @@
         "name": "Einde regeneratie"
       },
       "bacon_softener_salt_alarm_level": {
-        "name": "Alarmdrempel zout"
+        "name": "Drempel zoutmelding"
       },
       "bacon_softener_regeneration_time_of_day": {
         "name": "Tijdstip regeneratie"
@@ -4552,9 +4552,9 @@
       "hybrid_control_strategy": {
         "name": "Hybride regelstrategie",
         "state": {
-          "cost": "Kostengeoptimaliseerd",
-          "max_renewable_share": "Warmtepompgeoptimaliseerd",
-          "heat_pump_preferred": "Warmtepomp voorkeur",
+          "cost": "Geoptimaliseerd op kosten",
+          "max_renewable_share": "Geoptimaliseerd voor warmtepomp",
+          "heat_pump_preferred": "Voorkeur warmtepomp",
           "environment": "Meest klimaatvriendelijk",
           "boiler_only": "Alleen ketel",
           "bivalent_alternative": "Bivalent alternatief"
@@ -4601,7 +4601,7 @@
         "name": "Aandeel warmtepomp in de warmte (berekend)"
       },
       "rrc_energy_electricity_last_24h": {
-        "name": "Stroom laatste 24 h"
+        "name": "Stroom laatste 24 uur"
       },
       "rrc_energy_electricity_daily_average_30d": {
         "name": "Stroom daggemiddelde 30 dagen"
@@ -4675,7 +4675,7 @@
             "state": {
               "auth_required": "Aanmelding vereist",
               "cloud_stopped": "Cloudtoegang gestopt",
-              "rate_limited": "Gepauzeerd na een limiet",
+              "rate_limited": "Gepauzeerd na een aanvraaglimiet",
               "protection_pause": "Beveiligingspauze na herhaalde fouten",
               "cloud_unreachable": "Cloud niet bereikbaar",
               "not_current": "Waarden nog niet actueel"
@@ -4786,7 +4786,7 @@
         "name": "Thuiskomst verwacht"
       },
       "rrc_hydraulic_balancing": {
-        "name": "Hydraulische balancering"
+        "name": "Hydraulisch inregelen"
       },
       "rrc_heat_source_connected": {
         "name": "Warmteopwekker verbonden"
@@ -5186,7 +5186,7 @@
       "description": "Stelt de schakelpunten van een of meer wekelijkse tijdprogramma's van de verwarmingsinstallatie in, vers uitgelezen en gecontroleerd aan de hand van de grenzen die de installatie meldt. Elk programma wordt één keer verzonden en teruggelezen; niets wordt automatisch herhaald. Een week voor verwarming of warm water wordt zonder herhaalde waarden geschreven: een schakelpunt met dezelfde waarde als het vorige wordt samengevoegd, en het antwoord noemt het aantal samengevoegde punten (merged_switch_points).",
       "fields": {
         "mode": {
-          "name": "Wijze",
+          "name": "Modus",
           "description": "De hele week vervangen, of alleen de dagen die in de schakelpunten voorkomen (de overige dagen blijven zoals uitgelezen)."
         },
         "switch_points": {
