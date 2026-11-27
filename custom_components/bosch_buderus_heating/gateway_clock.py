@@ -9,7 +9,9 @@ reading of the regular cycle. The action ``set_gateway_clock``
 its wire format are here.
 
 A reading without a zone is taken as local time of the installation, the
-time zone of Home Assistant; a reading with a zone keeps it. If the gateway
+time zone of Home Assistant; a reading with a zone keeps it. In the hour that
+comes twice when the summer time ends, such a reading is taken in the way
+closer to the time of Home Assistant. If the gateway
 reports another convention, the deviation shows a multiple of whole hours
 instead. A reading that is not a time, or a deviation of more than a year,
 gives no value. Diagnostic, disabled by default.
@@ -19,7 +21,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
-from datetime import datetime, timedelta, tzinfo
+from datetime import UTC, datetime, timedelta, tzinfo
 from functools import partial
 from typing import TYPE_CHECKING, Final
 
@@ -105,13 +107,26 @@ def clock_text(moment: datetime, zone: tzinfo) -> str:
     return moment.astimezone(zone).strftime(WIRE_FORMAT)
 
 
+def _difference(reported: datetime, at: datetime) -> timedelta:
+    """``reported`` minus ``at``. A local time without a zone in the hour that
+    comes twice when the summer time ends (and in the hour that is skipped
+    when it starts) has two readings (``fold`` 0 and 1): the one closer to
+    ``at`` counts, so a clock that is right never seems an hour off. A
+    reading with its own offset has one reading only."""
+    moment = at.astimezone(UTC)
+    return min(
+        (reported.replace(fold=fold) - moment for fold in (0, 1)),
+        key=abs,
+    )
+
+
 def difference_seconds(value: object, at: datetime, zone: tzinfo) -> int | None:
     """P13.1: a reading in the set form minus ``at``, in whole seconds,
     without the one-year limit of the sensor; None for any other form."""
     if not plain_clock(value):
         return None
     reported = datetime.fromisoformat(str(value)).replace(tzinfo=zone)
-    return round((reported - at).total_seconds())
+    return round(_difference(reported, at).total_seconds())
 
 
 def hour_convention(seconds: int) -> bool:
@@ -132,7 +147,7 @@ def deviation_seconds(
     reported = parse_clock(value, zone)
     if reported is None:
         return None
-    difference = reported - received_at
+    difference = _difference(reported, received_at)
     if abs(difference) > MAX_DEVIATION:
         return None
     return round(difference.total_seconds())
