@@ -236,9 +236,11 @@ async def test_the_temperature_control_through_the_services(
         assert (state.attributes["min_temp"], state.attributes["max_temp"]) == (
             (104, 131) if fahrenheit else (40, 55)
         )
-        assert state.attributes["target_temp_step"] == 1.0
+        # The step of whole degrees Celsius, shown in the unit of the system.
+        step = 1.8 if fahrenheit else 1.0
+        assert state.attributes["target_temp_step"] == step
         capabilities = registry.async_get(heater_id).capabilities
-        assert capabilities["target_temp_step"] == 1.0
+        assert capabilities["target_temp_step"] == step
         await hass.services.async_call(
             "water_heater",
             "set_temperature",
@@ -269,6 +271,42 @@ async def test_the_temperature_control_through_the_services(
                 blocking=True,
             )
         assert coordinator.client.put_resource_value.await_count == 2
+        assert await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("fahrenheit", "written"),
+    [(120, 49.0), (122, 50.0), (125, 52.0), (126, 52.0), (130, 54.0), (131, 55.0)],
+)
+@pytest.mark.usefixtures("legacy_platform_runtime")
+async def test_a_fahrenheit_target_writes_the_nearest_whole_degree(
+    hass, enable_custom_integrations, fahrenheit, written
+):
+    """Home Assistant converts a target set in °F into °C (125 °F is
+    51.67 °C): the nearest whole degree is written once, never refused for
+    lying between two degrees."""
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    entry, coordinator, expected, plant = setup(hass, mode="high")
+    with_readings(coordinator, plant, bounded(LEVEL + "high", 48))
+    registry = er.async_get(hass)
+    first, second = _platform_patches(
+        entry.runtime_data, coordinator, [Platform.WATER_HEATER]
+    )
+    with first, second:
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        heater_id = registry.async_get_entity_id(
+            "water_heater", DOMAIN, expected.unique_id
+        )
+        await hass.services.async_call(
+            "water_heater",
+            "set_temperature",
+            {"entity_id": heater_id, "temperature": fahrenheit},
+            blocking=True,
+        )
+        coordinator.client.put_resource_value.assert_awaited_once_with(
+            "gateway", LEVEL + "high", written
+        )
         assert await hass.config_entries.async_unload(entry.entry_id)
 
 
