@@ -27,7 +27,7 @@ from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
 from custom_components.bosch_buderus_heating.icom_setup import IcomSetupError
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from tests.helpers.icom_gateway import SimulatedIcomGateway
-from tests.test_icom_local_only import open_form, submit
+from tests.test_icom_local_only import loopback, open_form, submit
 from tests.test_icom_source import (
     GATEWAY_PASSWORD,
     PRIVATE_PASSWORD,
@@ -40,7 +40,7 @@ from tests.test_icom_source import (
 )
 from tests.test_local_flow import supported as supported
 
-__all__ = ("fast", "gateway")
+__all__ = ("fast", "gateway", "loopback")
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 MANIFEST = (
     Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/manifest.json"
@@ -233,6 +233,83 @@ async def test_the_search_never_starts_an_mdns_of_its_own(hass, monkeypatch):
     assert "zeroconf" not in hass.config.components
     assert await browse_http(hass) == []
     assert "zeroconf" not in hass.config.components
+
+
+@pytest.fixture
+def broken_mdns(hass, monkeypatch):
+    """Home Assistant's mDNS is loaded, but fails when it is asked."""
+    from homeassistant.components import zeroconf
+
+    async def failing(*_args):
+        raise OSError("mdns")
+
+    monkeypatch.setattr(zeroconf, "async_get_async_instance", failing)
+    hass.config.components.add("zeroconf")
+
+
+@pytest.mark.usefixtures("broken_mdns")
+async def test_a_failing_mdns_ends_the_search_with_its_own_message(hass, loopback):
+    assert await icom_address.browse_http(hass, seconds=0.0) == []
+    result = await submit(hass, await open_form(hass), host="")
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "p16_icom_not_found"}
+
+
+async def test_a_name_that_cannot_be_resolved_is_left_out(hass, monkeypatch):
+    import zeroconf.asyncio as zeroconf_asyncio
+    from homeassistant.components import zeroconf
+    from zeroconf import ServiceStateChange
+
+    class Instance:
+        zeroconf = object()
+
+    async def instance(_hass):
+        return Instance()
+
+    class Browser:
+        def __init__(self, zc, service_type, handlers):
+            for name in ("broken._http._tcp.local.", "good._http._tcp.local."):
+                handlers[0](
+                    zeroconf=zc,
+                    service_type=service_type,
+                    name=name,
+                    state_change=ServiceStateChange.Added,
+                )
+
+        async def async_cancel(self):
+            return None
+
+    class Info:
+        def __init__(self, service_type, name):
+            self.name, self.port = name, 8080
+
+        async def async_request(self, *_args):
+            if self.name.startswith("broken"):
+                raise OSError("no answer")
+            return True
+
+        def parsed_addresses(self):
+            return ["192.0.2.10"]
+
+    monkeypatch.setattr(zeroconf, "async_get_async_instance", instance)
+    monkeypatch.setattr(zeroconf_asyncio, "AsyncServiceBrowser", Browser)
+    monkeypatch.setattr(zeroconf_asyncio, "AsyncServiceInfo", Info)
+    hass.config.components.add("zeroconf")
+    found = await icom_address.browse_http(hass, seconds=0.0)
+    assert found == [Candidate("192.0.2.10", 8080, "good._http._tcp.local.")]
+
+
+async def test_a_long_search_ends_at_its_time_limit(
+    hass, gateway, fast, network, monkeypatch
+):
+    announced, _calls = network
+    # Ten announced devices that never answer.
+    gateway.hang = True
+    announced += [Candidate("127.0.0.1", gateway.port, str(n)) for n in range(10)]
+    monkeypatch.setattr(icom_address, "SEARCH_SECONDS", 0.5)
+    with pytest.raises(IcomSetupError, match="p16_icom_not_found"):
+        await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    assert 1 <= icom_address.diagnostics(hass)["checked"] < 10
 
 
 def test_web_devices_never_start_a_setup():
