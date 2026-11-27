@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Nyní to není možné: cloud je nedosažitelný. Nic nebylo odesláno. Zkuste to znovu, až se zobrazí aktuální hodnoty."
     },
+    "action_needs_cloud_account": {
+      "message": "Možné jen přes cloudový přístup: tento systém je nastaven bez cloudového účtu. Nic nebylo odesláno."
+    },
     "holiday_end_not_after_start": {
       "message": "Konec musí být po začátku. Zvolte pozdější konec."
     },

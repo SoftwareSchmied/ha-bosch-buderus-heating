@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Teraz niemożliwe: chmura jest nieosiągalna. Nic nie wysłano. Spróbuj ponownie, gdy pojawią się aktualne wartości."
     },
+    "action_needs_cloud_account": {
+      "message": "Możliwe tylko przez dostęp przez chmurę: ten system skonfigurowano bez konta w chmurze. Nic nie wysłano."
+    },
     "holiday_end_not_after_start": {
       "message": "Koniec musi być po początku. Wybierz późniejszy koniec."
     },

@@ -12,7 +12,9 @@ switch (`holidayMode/activated` = `ON`). When the first step fails,
 nothing else is sent. When the second fails, the period stays as written
 (it is not taken back) and the action says that the period is set but the
 holiday is not switched on. Ending a holiday (`active` false) sends only
-`OFF`. Expected, untested on a real installation.
+`OFF`. Only the
+cloud sets the holiday: a system without a cloud account refuses the action
+(`cloud_only_actions`). Expected, untested on a real installation.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
 from . import can_holiday
+from .cloud_only_actions import refuse_cloudless_device, refuse_without_cloud
 from .const import DOMAIN
 from .control import cloud_down_error, refuse_in_hold, refused_error
 from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -94,6 +97,7 @@ def _coordinator(
                 identifier = coordinator.plant_model.gateway_device.identifier
                 if (DOMAIN, identifier) in device.identifiers:
                     return coordinator
+        refuse_cloudless_device(hass, device)
     raise _error("legacy_bus_holiday_no_target")
 
 
@@ -140,6 +144,7 @@ async def async_set_holiday(
     active: bool,
 ) -> None:
     """Set (or end) the holiday of one heating circuit; see the module notes."""
+    refuse_without_cloud(coordinator)
     if (down := cloud_down_error(coordinator)) is not None:
         raise down
     period_path, switch_path = _writable_paths(coordinator, circuit)

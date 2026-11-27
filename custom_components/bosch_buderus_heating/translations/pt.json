@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Não é possível agora: a cloud está inacessível. Nada foi enviado. Tente novamente quando forem mostrados valores atuais."
     },
+    "action_needs_cloud_account": {
+      "message": "Só é possível através do acesso à cloud: este sistema está configurado sem conta na cloud. Nada foi enviado."
+    },
     "holiday_end_not_after_start": {
       "message": "O fim tem de ser posterior ao início. Escolha um fim mais tardio."
     },

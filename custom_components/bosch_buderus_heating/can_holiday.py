@@ -5,8 +5,9 @@ An iCom gateway on a CAN bus keeps one holiday per heating circuit:
 `YYYY-MM-DD/YYYY-MM-DD` and `.../holidayMode/activated` switches it with
 `ON` and `OFF` (read in any case). The holiday applies while it is on and
 the gateway's date lies within the period: from the start of the first day
-to the start of the last day (the last day is not extended to its end).
-Expected, untested on a real installation.
+to the start of the last day (the last day is not extended to its end). A
+holiday of a single day (first and last day the same) applies for that whole
+day. Expected, untested on a real installation.
 
 Pure logic without Home Assistant imports.
 """
@@ -15,7 +16,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Callable, Mapping
-from datetime import date, datetime, time, tzinfo
+from datetime import date, datetime, time, timedelta, tzinfo
 from typing import Final
 
 from .legacy_bus_controls import HOLIDAY_ACTIVATED_SUFFIX, HOLIDAY_PERIOD_SUFFIX
@@ -103,5 +104,8 @@ def circuit_holiday(
     if dates is None:
         return None, None, None
     start = datetime.combine(dates[0], time.min, timezone)
-    end = datetime.combine(dates[1], time.min, timezone)
+    # A holiday of a single day (first and last day the same) applies for
+    # that whole day.
+    last = dates[1] + timedelta(days=1) if dates[1] == dates[0] else dates[1]
+    end = datetime.combine(last, time.min, timezone)
     return start <= now < end, start, end

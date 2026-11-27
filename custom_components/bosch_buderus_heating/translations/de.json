@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Gerade nicht möglich: Die Cloud ist nicht erreichbar. Es wurde nichts gesendet. Versuche es erneut, sobald aktuelle Werte angezeigt werden."
     },
+    "action_needs_cloud_account": {
+      "message": "Nur über den Cloud-Zugang möglich: Diese Anlage ist ohne Cloud-Konto eingerichtet. Es wurde nichts gesendet."
+    },
     "holiday_end_not_after_start": {
       "message": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende."
     },
