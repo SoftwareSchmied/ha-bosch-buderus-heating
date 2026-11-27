@@ -2116,9 +2116,15 @@ async def _run_pointt(
 
 
 async def _add_platforms(
-    hass: HomeAssistant, entry: ConfigEntry, coordinator: Any
+    hass: HomeAssistant,
+    entry: ConfigEntry,
+    coordinator: Any,
+    *,
+    translations: bool = False,
 ) -> list[Any]:
-    """The platform builders of the managed runtime for one coordinator."""
+    """The platform builders of the managed runtime for one coordinator;
+    with the entity names of Home Assistant's translations only where
+    ``translations`` says so (the golden files are made without them)."""
     import importlib
     import logging
     from datetime import timedelta
@@ -2143,6 +2149,8 @@ async def _add_platforms(
         )
         entity_platform.config_entry = entry
         entity_platform.async_prepare()
+        if translations:
+            await entity_platform.platform_data.async_load_translations()
         module._setup_entities(
             PlatformScope(
                 entry_id=entry.entry_id if platform is Platform.SENSOR else "",
