@@ -460,6 +460,64 @@ async def test_an_unreadable_list_after_a_rename_still_confirms_it(
     assert name_of(coordinator.data["/programs/pg1/name"].resource, 1) == "Wohnen"
 
 
+@pytest.mark.parametrize("status", [429, 401])
+async def test_a_refused_list_after_a_confirmed_rename_keeps_it_confirmed(
+    coordinator, gateway, status
+):
+    """The name already reads back; only the list read after it is refused.
+    The rename stays confirmed and shows the new name, while a rate limit
+    still pauses the cloud access and a refused sign-in still asks for a new
+    one."""
+    single = gateway.client.get_resource.side_effect
+    refused: list[str] = []
+
+    async def list_refused(gateway_id, path, **kwargs):
+        if path == LIST and gateway.sent:
+            refused.append(path)
+            raise write_error(status, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = list_refused
+    with patch.object(coordinator, "_request_reauthentication") as sign_in:
+        await coordinator.async_rename_rrc_program(
+            1, "Programm 1", program_name("Wohnen")
+        )
+    assert gateway.write_count("PUT") == 1
+    assert refused == [LIST]
+    shown = coordinator.data["/programs/pg1/name"]
+    assert shown.available and name_of(shown.resource, 1) == "Wohnen"
+    assert (coordinator._cloud_backoff_until > 0) is (status == 429)
+    assert sign_in.called is (status == 401)
+
+
+@pytest.mark.parametrize("status", [429, 401])
+async def test_a_refused_name_read_back_leaves_the_rename_unconfirmed(
+    coordinator, gateway, status
+):
+    """The read-back of the name itself is refused: the outcome is unknown,
+    nothing is sent again, and the rate limit or the refused sign-in behind
+    it still pauses the cloud access or asks for a new sign-in."""
+    path = "/programs/pg1/name"
+    single = gateway.client.get_resource.side_effect
+
+    async def name_refused(gateway_id, read, **kwargs):
+        if read == path and gateway.sent:
+            raise write_error(status, read)
+        return await single(gateway_id, read, **kwargs)
+
+    gateway.client.get_resource.side_effect = name_refused
+    with (
+        patch.object(coordinator, "_request_reauthentication") as sign_in,
+        pytest.raises(WriteNotConfirmed),
+    ):
+        await coordinator.async_rename_rrc_program(
+            1, "Programm 1", program_name("Wohnen")
+        )
+    assert gateway.write_count("PUT") == 1
+    assert (coordinator._cloud_backoff_until > 0) is (status == 429)
+    assert sign_in.called is (status == 401)
+
+
 async def test_an_unusable_list_after_a_rename_is_not_shown(coordinator, gateway):
     single = gateway.client.get_resource.side_effect
     before = coordinator.data[LIST].resource
@@ -664,6 +722,37 @@ async def test_a_rate_limit_on_the_new_week_is_not_waited_out(coordinator, gatew
     with pytest.raises(RrcProgramCopyPartial):
         await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
     assert len(reads) == 1
+
+
+@pytest.mark.parametrize("status", [429, 401])
+@pytest.mark.parametrize("step", ["new_week", "written_week"])
+async def test_a_refused_read_of_a_partial_copy_still_pauses_or_asks_to_sign_in(
+    coordinator, gateway, status, step
+):
+    """The week of the new program cannot be read for a rate limit or a
+    refused sign-in, before it was written or in its read-back: the copy
+    stays partly done, and the cloud access still pauses or a new sign-in is
+    asked for."""
+    single = gateway.client.get_resource.side_effect
+
+    async def refused(gateway_id, path, **kwargs):
+        if path == "/programs/pg3/week" and (
+            step == "new_week" or gateway.write_count("PUT")
+        ):
+            raise write_error(status, path)
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = refused
+    source = gateway.state["/programs/pg1/week"]
+    with (
+        patch.object(coordinator, "_request_reauthentication") as sign_in,
+        pytest.raises(RrcProgramCopyPartial),
+    ):
+        await coordinator.async_copy_rrc_program(source, program_name("Kopie"))
+    assert gateway.write_count("POST") == 1
+    assert gateway.write_count("PUT") == (1 if step == "written_week" else 0)
+    assert (coordinator._cloud_backoff_until > 0) is (status == 429)
+    assert sign_in.called is (status == 401)
 
 
 class _Clock:

@@ -129,6 +129,7 @@ from .pointt import (
     ResourceError,
     ResourceOmitted,
     SignInUnavailable,
+    WriteError,
     WriteNotConfirmed,
     WriteRefused,
     WriteRejected,
@@ -1248,6 +1249,14 @@ class BoschBuderusDataUpdateCoordinator(
     async def async_load_fault_state(self) -> None:
         """Load the persisted active-fault baseline before the first refresh."""
         await self.faults.async_load()
+
+    def _cloud_refusal(self, error: BaseException) -> None:
+        """A rate limit pauses the cloud access, a refused sign-in asks for a
+        new one; any other error changes neither."""
+        if isinstance(error, RateLimited):
+            self._activate_rate_limit_backoff(error, monotonic())
+        if isinstance(error, AuthenticationError):
+            self._request_reauthentication()
 
     def _request_reauthentication(self) -> None:
         """Managed sources override this to repair only their owning access."""
@@ -2499,6 +2508,7 @@ class BoschBuderusDataUpdateCoordinator(
                 name,
                 on_sent=lambda: self.note_rrc_write_sent(path),
                 read_list=read_list,
+                on_list_error=self._cloud_refusal,
             ),
             late_check=lambda resource: name_of(resource, identifier) == name.text,
         )
@@ -2696,10 +2706,10 @@ class BoschBuderusDataUpdateCoordinator(
                     # Stopped before the request went out; nothing was
                     # sent, nothing is unconfirmed, the reading stays.
                     raise
-                if isinstance(err, RateLimited):
-                    self._activate_rate_limit_backoff(err, monotonic())
-                if isinstance(err, AuthenticationError):
-                    self._request_reauthentication()
+                # C32: a read-back ended by a rate limit or a refused sign-in
+                # leaves the step unconfirmed (also inside a partly done
+                # copy); its cause still pauses the cloud or asks to sign in.
+                self._cloud_refusal(_write_cause(err))
                 self._record_capability(
                     path,
                     "rrc_write_unconfirmed"
@@ -6828,6 +6838,14 @@ def _keep_module_probes(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
         set_probe_results(coordinator, results)
     except Exception:  # the stored row never disturbs a discovery
         _LOGGER.debug("Results of targeted reads not kept", exc_info=True)
+
+
+def _write_cause(error: BaseException) -> BaseException:
+    """The error behind a write step that ended unconfirmed or partly done
+    (C32): the read-back failure it was raised from, else the error."""
+    while isinstance(error, WriteError) and error.__cause__ is not None:
+        error = error.__cause__
+    return error
 
 
 def _pointt_result(error: PointTError | None) -> str:
