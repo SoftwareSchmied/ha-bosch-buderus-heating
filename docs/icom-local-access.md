@@ -77,9 +77,13 @@ with both passwords: if no answer did yet (no ID path, no value compared), the
 setup reads one path every iCom gateway answers (the firmware version, else the
 system or the heating circuit directory); an answer that decrypts to readable
 text that is no JSON object counts as well. A device that refuses every request
-(401, 403, 404) is never set up. If those paths answer with a server error or an
-empty answer instead, the gateway may only be busy: the setup asks you to try
-again later, and nothing is saved. The same holds when the gateway's own ID
+(401, 403, 404) is never set up. These paths follow the rule of the ID path
+below: if they answer with a server error, a request timeout (HTTP 408), an
+overload message or an empty answer instead, the gateway may only be busy:
+the setup asks you to try again later, and nothing is saved. Another refusal
+(for example HTTP 400 or 410) asks you to check the address; a later path
+that decrypts still sets the gateway up, and a busy path outweighs a
+refusal. The same holds when the gateway's own ID
 path answers with a server error, a request timeout (HTTP 408) or an empty
 answer; any other refusal of the ID path asks you to check the address. An ID
 path that answers with readable text that is no JSON object counts as a gateway without an ID. The way used is shown in the diagnostics
@@ -169,6 +173,17 @@ therefore:
   access pauses with the reason `identity_unavailable`, keeps its values
   through a first pause and looks for no other address. The diagnostics note
   it (`identity_check.answer_decrypted`);
+- pauses the same way when the device at the address refuses the check
+  otherwise (for example HTTP 400 or 410 on the ID path or, without one, on
+  those paths) and tries again after the pause. When three checks in a row end
+  like this (about three minutes after the first refusal), a repair note says
+  that the iCom gateway does not answer as expected at its address, names the
+  address and points to **Change iCom access data**. Any other result of a
+  check (the gateway recognised, busy, a missing path) starts the count again.
+  The note disappears as soon as the gateway is recognised again, when the
+  entry is unloaded or removed, and when the access gets new data; it is not
+  kept over a restart of Home Assistant, where the checks after the start
+  decide again. A cloud connection of the same system reads on as before;
 - makes no request while neither a cloud connection supplies the system nor
   the system is shown from its local readings, and goes on by itself when one
   does again;
@@ -349,14 +364,15 @@ keeps reading it.
 
 | Text | Meaning |
 |---|---|
-| The gateway did not answer | No connection within the time limit; check the address and port 80. |
+| The gateway did not answer | No connection within the time limit, or the device at the address refused the check otherwise (for example HTTP 400 or 410, perhaps another device); check the address and port 80. |
 | The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
 | No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
-| The gateway is busy | It answered with an overload message, its own ID path answered with a server error, a request timeout (HTTP 408) or an empty answer, or every path of the check failed with a server error or an empty answer; try again later. |
+| The gateway is busy | It answered with an overload message, its own ID path answered with a server error, a request timeout (HTTP 408) or an empty answer, or every path of the check failed with a server error, a request timeout or an empty answer (one such path outweighs a refusal of the others); try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
 | Another gateway ID than the one entered | Setup without a cloud account: the gateway at this address reports a usable ID of its own that is not the entered one. Check the gateway ID and the address. |
 | A device answers, but it was not recognised as an iCom gateway | A device at this address refuses every request of the check, so no answer decrypts (for example a router or a camera got that address). Check the address. Nothing was saved. |
+| iCom gateway does not answer as expected at its address (repair note) | A running access was refused at its address in three checks in a row (for example HTTP 400 or 410). Check the address or the passwords via **Change iCom access data**; the note disappears once the gateway is recognised again. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
 
