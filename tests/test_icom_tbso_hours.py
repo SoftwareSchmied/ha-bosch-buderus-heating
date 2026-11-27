@@ -28,6 +28,7 @@ from custom_components.bosch_buderus_heating.circuit_control_writes import (
 from custom_components.bosch_buderus_heating.plant_detection import PlantResult
 from custom_components.bosch_buderus_heating.pointt import (
     AccessTokenRejected,
+    Gateway,
     InvalidPayload,
     PointTClient,
     RateLimited,
@@ -493,3 +494,48 @@ async def test_the_client_asks_the_path_with_the_day():
     assert seen == [
         ("/gateways/gw/resource/gservice_tariff/relativePrice/3", "interval=2026-11-20")
     ]
+
+
+
+# --- the set-up integration ---------------------------------------------------
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_a_set_up_plant_reads_the_hours_from_the_simulated_cloud(
+    hass, freezer, monkeypatch
+):
+    """The harness of the golden master answers the tariff service: a plant
+    with the optimisation on is set up and runs its cycle without the real
+    transport, and the hours of the day are asked once."""
+    from tests import test_x40_golden as golden
+    from tests.helpers.rrc_cloud import RrcCloud, with_containers
+
+    _heat_pump(monkeypatch)
+    freezer.move_to(golden.FROZEN)
+    clouds: list[RrcCloud] = []
+
+    def build() -> RrcCloud:
+        clouds.append(
+            RrcCloud(
+                with_containers(variant(ICOM, "on")),
+                forbidden=set(),
+                missing_as_500=False,
+            )
+        )
+        return clouds[-1]
+
+    plant = golden.Plant(
+        "icom_tbso_on",
+        "pointt",
+        "the tariff optimisation on",
+        ICOM,
+        build,
+        Gateway(golden.GATEWAY_ID, device_type="icom"),
+    )
+    snapshot = await golden.build_snapshot(hass, plant)
+    (cloud,) = clouds
+    assert cloud.tariff_requests == [(3, "2026-11-20")]
+    assert any(
+        row["unique_id"] == f"{golden.GATEWAY_ID}:tbso:optimised_hour"
+        for row in snapshot["entities"]
+    )
