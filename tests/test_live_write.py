@@ -34,6 +34,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ResourceNotFound,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.write_follow_up import SECOND_PASS_DELAY
 from custom_components.bosch_buderus_heating.write_window import _WINDOW
 from custom_components.bosch_buderus_heating.writes import (
     WriteBusy,
@@ -389,7 +390,7 @@ async def test_a_slow_live_read_that_uses_up_the_send_window_sends_nothing(hass)
 
 # P03.6 (L-22): the readings that follow a heating circuit's mode or room
 # setpoint are read again about five seconds after a confirmed change; with a
-# variable tariff in use once more a second after they came in.
+# variable tariff in use once more about ten seconds after they came in.
 
 HC = "/heatingCircuits/hc1"
 HC_MODE = f"{HC}/operationMode"
@@ -525,7 +526,7 @@ async def test_the_second_reading_follows_the_tariff(
         gateway.state[HC_MODE] = coordinator.data[HC_MODE].resource
         coordinator.resources[HC_MODE] = coordinator.data[HC_MODE].resource
     delays, reads = await _write_and_follow(coordinator, gateway, path, value)
-    assert delays == [5.0, 1.0][:passes]
+    assert delays == [5.0, SECOND_PASS_DELAY][:passes]
     assert reads == [WITH_TARIFF] * passes
 
 
@@ -542,3 +543,46 @@ async def test_an_unconfirmed_or_refused_change_reads_nothing_after(hass, outcom
         await _write_and_follow(coordinator, gateway, HC_MODE, "manual")
     assert not coordinator._zone_follow_up
     assert coordinator._second_pass is None
+
+
+async def test_the_second_reading_comes_when_the_refresh_cooldown_ends(hass):
+    """The real refresh requests of Home Assistant: the first reading comes
+    five seconds after the change, the second about ten seconds after it, when
+    the cooldown of the refresh requests ends (an earlier request would only
+    wait for it). One read each and never a third."""
+    from datetime import timedelta
+
+    from homeassistant.helpers.update_coordinator import (
+        REQUEST_REFRESH_DEFAULT_COOLDOWN,
+    )
+    from homeassistant.util import dt as dt_util
+
+    from custom_components.bosch_buderus_heating.rrc_contract_zone import (
+        FOLLOW_UP_DELAY,
+    )
+    from tests.ha_test_helpers import async_fire_time_changed
+
+    assert SECOND_PASS_DELAY >= REQUEST_REFRESH_DEFAULT_COOLDOWN
+    gateway, coordinator = _circuit_plant(hass)
+    await coordinator.async_write_control(
+        HC_MODE, "off", policy_of(coordinator.resources[HC_MODE])
+    )
+    start = dt_util.utcnow()
+
+    async def reads_until(seconds: float) -> list[str]:
+        before = len(gateway.reads)
+        async_fire_time_changed(hass, start + timedelta(seconds=seconds))
+        await hass.async_block_till_done()
+        return sorted(gateway.reads[before:])
+
+    # The helper fires half a second later than asked.
+    assert await reads_until(FOLLOW_UP_DELAY - 1) == []
+    assert await reads_until(FOLLOW_UP_DELAY) == WITH_TARIFF
+    assert await reads_until(FOLLOW_UP_DELAY + 2) == []
+    assert (
+        await reads_until(FOLLOW_UP_DELAY + REQUEST_REFRESH_DEFAULT_COOLDOWN + 1)
+        == WITH_TARIFF
+    )
+    assert await reads_until(FOLLOW_UP_DELAY + 120) == []
+    assert coordinator._second_pass is None
+    await coordinator.async_shutdown()
