@@ -41,7 +41,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable, held_snapshot
 from .platform_scope import DiscoveryLifecycle
-from .pointt import Resource
+from .pointt import PointTError, Resource, refusal_from
 from .rrc_event_calendar import async_run_rrc_write
 from .rrc_platforms import Tracker
 from .writes import ContractRejected, ControlContext
@@ -226,12 +226,18 @@ async def async_set_mode(
                 else None
             )
 
-        return await coordinator.rrc_struct_writes.async_write(
-            preflight=preflight,
-            send=send,
-            confirm=confirm,
-            on_sent=lambda: coordinator.note_rrc_write_sent(PATH),
-        )
+        try:
+            return await coordinator.rrc_struct_writes.async_write(
+                preflight=preflight,
+                send=send,
+                confirm=confirm,
+                on_sent=lambda: coordinator.note_rrc_write_sent(PATH),
+            )
+        except PointTError as err:
+            if (refused := refusal_from(err)) is not None:
+                # P03.3: refused, nothing changed; the message says so.
+                raise refused from err
+            raise
 
     def late(resource: Resource) -> bool:
         parsed = low_noise.parse(resource)

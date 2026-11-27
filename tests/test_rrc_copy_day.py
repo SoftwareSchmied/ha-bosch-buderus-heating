@@ -218,15 +218,25 @@ async def test_dialog_copy_without_a_change_sends_nothing(hass, gateway):
     assert gateway.puts == 0
 
 
-async def test_dialog_shows_a_refused_week(hass, gateway):
+@pytest.mark.parametrize(
+    ("status", "key"),
+    [
+        (400, "switch_program_rejected"),
+        (403, "switch_program_rejected"),
+        (412, "write_refused_precondition"),
+    ],
+)
+async def test_dialog_shows_a_refused_week(hass, gateway, status, key):
+    """A refused week names a missing precondition (HTTP 412) like the other
+    write paths."""
     flow = make_flow(hass, gateway)
     await open_schedule(flow)
     await flow.async_step_rrc_schedule({"action": "copy", "day": "mo"})
     await flow.async_step_rrc_copy({"days": ["tu"]})
-    gateway.client.put_resource_value.side_effect = write_error(412, WEEK)
+    gateway.client.put_resource_value.side_effect = write_error(status, WEEK)
     result = await flow.async_step_rrc_copy_confirm({})
     assert result["step_id"] == "rrc_copy_confirm"
-    assert result["errors"] == {"base": "switch_program_rejected"}
+    assert result["errors"] == {"base": key}
     assert gateway.client.put_resource_value.await_count == 1
 
 
