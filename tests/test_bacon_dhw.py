@@ -153,7 +153,9 @@ def test_invalid_current_temperature_is_never_zero(value):
     assert heater.native_current_temperature is None
 
 
-@pytest.mark.parametrize("unit", ["C", "°C", "degC", "Celsius"])
+@pytest.mark.parametrize(
+    "unit", ["C", "°C", "degC", "Celsius", "ºC", "celsius", "DEGC", " °c"]
+)
 def test_every_celsius_spelling_of_the_device_families_is_accepted(unit):
     account, heater, data = configured()
     data["metadata"]["topics"]["sensor"]["currentTemp"]["unit"] = unit

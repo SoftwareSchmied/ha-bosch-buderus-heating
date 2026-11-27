@@ -313,6 +313,13 @@ def _offered_options(
     return tuple(offered)
 
 
+def shown_unit(unit: str | None) -> str:
+    """The unit of a control as shown: a temperature or duration in its
+    usual form (also "celsius"), any other unit as reported."""
+    text = unit or ""
+    return TEMPERATURE_UNITS.get(text) or DURATION_UNITS.get(text, text)
+
+
 def _missing_cloud_reason(entry: ConfigEntry) -> str:
     """Why no cloud appliance is loaded: sign-in, unreachable, starting or none."""
     from .configuration import CLOUD_KIND
@@ -709,9 +716,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                     "step": assessment.ui_step,
                     "unit": (hybrid_controls.display_unit(assessment.unit) or "")
                     if hybrid_controls.is_price_path(path)
-                    else {**TEMPERATURE_UNITS, **DURATION_UNITS}.get(
-                        assessment.unit or "", assessment.unit or ""
-                    ),
+                    else shown_unit(assessment.unit),
                     "icon": control_icon(
                         path,
                         numeric=assessment.platform == "number",

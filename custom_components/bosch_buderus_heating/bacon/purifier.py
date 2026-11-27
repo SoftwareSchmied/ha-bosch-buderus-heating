@@ -8,7 +8,7 @@ from typing import Any
 from homeassistant.const import UnitOfTemperature
 from homeassistant.util.unit_conversion import TemperatureConverter
 
-from .metadata import CELSIUS, metadata, writable
+from .metadata import is_celsius, is_fahrenheit, metadata, writable
 from .models import Device
 
 FAMILIES = {
@@ -56,7 +56,6 @@ SENSORS = {
     "filter_status": "filterCapacity",
 }
 QUALITY = {1: "good", 2: "fair", 3: "poor", 4: "bad"}
-FAHRENHEIT = ("degF", "Fahrenheit")
 
 
 def family(device: Device) -> str | None:
@@ -262,9 +261,9 @@ def reading(device: Device, key: str) -> tuple[str | int | float, str | None] | 
         return None
     unit = meta.get("unit")
     if key == "temperature":
-        if unit in CELSIUS:
+        if is_celsius(unit):
             celsius = float(value)
-        elif unit in FAHRENHEIT:
+        elif is_fahrenheit(unit):
             celsius = TemperatureConverter.convert(value, "°F", "°C")
         else:
             return None
