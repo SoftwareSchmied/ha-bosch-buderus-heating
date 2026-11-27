@@ -218,6 +218,55 @@ async def test_the_controls_dialog_names_the_local_access_when_it_cannot_write(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_the_controls_dialog_names_the_local_access_when_it_pauses_while_open(
+    hass, gateway, monkeypatch, no_cloud
+):
+    """The dialog was opened while the access was ready; then it paused. A
+    change names the local access instead of an invalid input, and nothing
+    is sent."""
+    monkeypatch.setattr(icom_source, "PAUSES", (5.0,))
+    entry, view = await started(hass, gateway)
+    manager, result = await open_controls(hass, entry)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "operate"
+    source = source_of(entry)
+    gateway.hang = True
+    await cycles_until(hass, view, lambda: source.pause_reason is not None)
+    result = await manager.async_configure(
+        result["flow_id"], {"controls": {"changes": {ECO: 18.5}}}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "local_busy"}
+    assert gateway.writes == []
+    gateway.hang = False
+    gateway._released.set()
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_controls_dialog_names_the_local_access_when_a_change_finds_it_paused(
+    hass, gateway, monkeypatch, no_cloud
+):
+    """The access stops being ready between two cycles of the system (its
+    hourly check finds another device at the address): the change itself
+    finds the access unable to write and the dialog names it."""
+    entry, view = await started(hass, gateway)
+    manager, result = await open_controls(hass, entry)
+    assert result["type"] is FlowResultType.FORM and result["step_id"] == "operate"
+    source = source_of(entry)
+    monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.2)
+    gateway.status = 401
+    await until(hass, lambda: source.pause_reason == "connection")
+    # No cycle of the system since: it still offers its controls.
+    assert view.control_status() == (None, None)
+    result = await manager.async_configure(
+        result["flow_id"], {"controls": {"changes": {ECO: 18.5}}}
+    )
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "local_busy"}
+    assert gateway.writes == []
+    gateway.status = None
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_a_holiday_is_not_written_through_the_local_access(
     hass, gateway, no_cloud
 ):
