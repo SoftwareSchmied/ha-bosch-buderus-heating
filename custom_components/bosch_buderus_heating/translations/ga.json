@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Ní féidir anois: níl an néal inrochtana. Níor seoladh aon rud. Déan iarracht arís nuair a thaispeántar luachanna reatha."
     },
+    "action_needs_cloud_account": {
+      "message": "Ní féidir é seo ach tríd an rochtain néil: socraíodh an córas seo gan chuntas néil. Níor seoladh aon rud."
+    },
     "holiday_end_not_after_start": {
       "message": "Caithfidh an deireadh a bheith tar éis an tosaithe. Roghnaigh deireadh níos déanaí."
     },

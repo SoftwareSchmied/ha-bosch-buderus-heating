@@ -19,8 +19,9 @@ the gateway; it counts as set when the gateway then deviates by at most 60
 seconds. A refusal of the gateway (HTTP 4xx) is reported as such and not
 read back; after a request without an answer only the read-back decides.
 Nothing is sent again. ``validate_only`` reads and checks and answers with
-the value and the deviation, without sending. Expected, untested on a real
-installation.
+the value and the deviation, without sending. The clock is set only through
+the cloud access; a system without a cloud account refuses the action
+(``cloud_only_actions``). Expected, untested on a real installation.
 """
 
 from __future__ import annotations
@@ -41,6 +42,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
+from .cloud_only_actions import refuse_cloudless_device, refuse_without_cloud
 from .const import DOMAIN
 from .control import cloud_down_error, refuse_in_hold, refused_error
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
@@ -116,6 +118,7 @@ def _coordinator(
                 identifier = coordinator.plant_model.gateway_device.identifier
                 if (DOMAIN, identifier) in device.identifiers:
                     return coordinator
+        refuse_cloudless_device(hass, device)
     raise _error("gateway_clock_no_target")
 
 
@@ -181,6 +184,7 @@ async def _async_set_one(
     coordinator: BoschBuderusDataUpdateCoordinator,
     data: Mapping[str, Any],
 ) -> dict[str, Any]:
+    refuse_without_cloud(coordinator)
     if (down := cloud_down_error(coordinator)) is not None:
         raise down
     zone = _zone(hass)

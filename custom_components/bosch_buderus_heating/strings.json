@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Not possible right now: the cloud is not reachable. Nothing was sent. Try again once current values are shown."
     },
+    "action_needs_cloud_account": {
+      "message": "Only possible through the cloud access: this system is set up without a cloud account. Nothing was sent."
+    },
     "holiday_end_not_after_start": {
       "message": "The end must be after the start. Please choose a later end."
     },

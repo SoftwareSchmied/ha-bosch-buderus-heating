@@ -13,14 +13,20 @@ import asyncio
 import json
 import re
 from collections import Counter
+from datetime import date
 from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
+from custom_components.bosch_buderus_heating import gateway_clock_action as clock_action
 from custom_components.bosch_buderus_heating import icom_plant, icom_source
+from custom_components.bosch_buderus_heating.can_holiday_action import (
+    async_set_holiday,
+)
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.icom_plant import (
     IcomPlantCoordinator,
@@ -336,6 +342,89 @@ async def test_wrong_passwords_stop_the_reads_of_the_system(hass, gateway):
     await cycle(hass, view)
     assert len(gateway.requests) == sent
     assert view.control_status()[0] == "auth_required"
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+@pytest.mark.parametrize(
+    ("service", "data"),
+    [
+        ("set_gateway_clock", {"confirm": True}),
+        ("set_gateway_clock", {"validate_only": True}),
+        (
+            "set_can_bus_holiday",
+            {"circuit": "hc1", "start_date": "2031-07-01", "end_date": "2031-07-14"},
+        ),
+        ("set_can_bus_holiday", {"circuit": "hc1", "active": False}),
+    ],
+)
+async def test_the_cloud_only_actions_say_so_without_a_cloud(
+    hass, gateway, service, data
+):
+    """The gateway clock and the holiday of a CAN circuit are set only
+    through the cloud. A system without a cloud account refuses them with
+    that reason, before any request."""
+    entry, view = await started(hass, gateway)
+    identifier = (DOMAIN, view.plant_model.gateway_device.identifier)
+    (device,) = (
+        item
+        for item in dr.async_entries_for_config_entry(
+            dr.async_get(hass), entry.entry_id
+        )
+        if identifier in item.identifiers
+    )
+    sent, written = len(gateway.requests), len(gateway.writes)
+    with pytest.raises(ServiceValidationError) as raised:
+        await hass.services.async_call(
+            DOMAIN,
+            service,
+            {"device_id": device.id, **data},
+            blocking=True,
+            return_response=service == "set_gateway_clock",
+        )
+    assert raised.value.translation_key == "action_needs_cloud_account"
+    asked = [
+        path
+        for path in gateway.requests[sent:]
+        if "holidayMode" in str(path) or "ateTime" in str(path)
+    ]
+    assert asked == [] and gateway.writes[written:] == []
+    # Another device of the entry is no gateway: the usual message.
+    other = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={(DOMAIN, "another-device")}
+    )
+    with pytest.raises(ServiceValidationError) as raised:
+        await hass.services.async_call(
+            DOMAIN,
+            service,
+            {"device_id": other.id, **data},
+            blocking=True,
+            return_response=service == "set_gateway_clock",
+        )
+    assert raised.value.translation_key.endswith("_no_target")
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
+async def test_the_cloud_only_actions_refuse_the_system_itself(hass, gateway):
+    """Called with the system's own coordinator, each action refuses it as
+    well, before any request."""
+    entry, view = await started(hass, gateway)
+    sent = len(gateway.requests)
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_set_holiday(
+            view, "hc1", start=date(2031, 7, 1), end=date(2031, 7, 14), active=True
+        )
+    assert raised.value.translation_key == "action_needs_cloud_account"
+    with pytest.raises(ServiceValidationError) as raised:
+        await clock_action._async_set_one(
+            hass, view, {"confirm": True, "validate_only": False}
+        )
+    assert raised.value.translation_key == "action_needs_cloud_account"
+    asked = [
+        path
+        for path in gateway.requests[sent:]
+        if "holidayMode" in str(path) or "ateTime" in str(path)
+    ]
+    assert asked == []
     await hass.config_entries.async_unload(entry.entry_id)
 
 

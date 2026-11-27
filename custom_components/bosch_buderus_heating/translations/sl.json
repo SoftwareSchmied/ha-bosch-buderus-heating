@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Trenutno ni mogoče: oblak ni dosegljiv. Nič ni bilo poslano. Poskusite znova, ko bodo prikazane trenutne vrednosti."
     },
+    "action_needs_cloud_account": {
+      "message": "Mogoče samo prek dostopa prek oblaka: ta sistem je nastavljen brez računa v oblaku. Nič ni bilo poslano."
+    },
     "holiday_end_not_after_start": {
       "message": "Konec mora biti po začetku. Izberite poznejši konec."
     },

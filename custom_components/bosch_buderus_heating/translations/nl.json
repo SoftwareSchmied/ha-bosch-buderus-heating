@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Nu niet mogelijk: de cloud is niet bereikbaar. Er is niets verzonden. Probeer het opnieuw zodra actuele waarden worden getoond."
     },
+    "action_needs_cloud_account": {
+      "message": "Alleen mogelijk via de cloudtoegang: dit systeem is ingesteld zonder cloudaccount. Er is niets verzonden."
+    },
     "holiday_end_not_after_start": {
       "message": "Het einde moet na het begin liggen. Kies een later einde."
     },
