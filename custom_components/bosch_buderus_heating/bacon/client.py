@@ -46,6 +46,9 @@ V2_RETRY_SECONDS = 3600.0
 # Failures of the check of the earlier list that are raised (never only a
 # missing check): a rejected sign-in, another account, a stopped source.
 _CHECK_FATAL = frozenset({"authentication", "account_changed", "source_stopped"})
+# The failure of the check that is still an answer of the earlier list; any
+# other (a server error, no connection, a pause) is asked again an hour later.
+_CHECK_ANSWERED = frozenset({"invalid_device_list"})
 # A label for the default of ``v2_url``: the record list next to the default
 # list only (a list of another address has no record list).
 _DEFAULT = ""
@@ -109,7 +112,10 @@ class BaconClient:
         # The earlier list named a selected device the record list lacked:
         # it gives the list for the rest of the session.
         self._v1_preferred = False
+        # The earlier list answered the check; until then, after a check
+        # without an answer, the next one comes an hour later at the earliest.
         self._v1_checked = False
+        self._v1_check_after: float | None = None
         self.region = DEFAULT_REGION
         # Which list gave the last device list: "v2" or "v1_fallback".
         self.device_list_source: str | None = None
@@ -239,20 +245,29 @@ class BaconClient:
         self, token: str, serials: tuple[str, ...], selected: frozenset[str]
     ) -> tuple[str, ...] | None:
         """The earlier list, when the record list lacks every selected device
-        and the earlier one names one of them; asked once per session.
+        and the earlier one names one of them; asked until it answers once
+        per session.
 
         Such an account keeps the earlier list (and the EU) for the session.
-        A failed check leaves the record list's answer.
+        A failed check leaves the record list's answer; one without an
+        answer of the earlier list is made again an hour later.
         """
         if not selected or selected.intersection(serials) or self._v1_checked:
             return None
-        self._v1_checked = True
+        now = self.clock()
+        if self._v1_check_after is not None and now < self._v1_check_after:
+            return None
+        # Set before the request: a listing at the same time asks no second
+        # time.
+        self._v1_check_after = now + V2_RETRY_SECONDS
         try:
             _token, (earlier, _region) = await self._list(token, self.url)
         except BaconError as err:
             if err.category in _CHECK_FATAL:
                 raise
+            self._v1_checked = err.category in _CHECK_ANSWERED
             return None
+        self._v1_checked = True
         if not selected.intersection(earlier):
             return None
         self._v1_preferred = True
