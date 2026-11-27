@@ -79,7 +79,8 @@ zurück; nichts wird wiederholt.
   ist hier nicht das „Eco+“ der übrigen Gateways.
 - **Manuelle Temperatur** (`manualsetpoint`, auch `manualSetpoint`) mit den
   Grenzen und dem Schritt des Geräts (ohne Schritt ganze Grad). Im manuellen
-  Modus stellt auch der Warmwasserbereiter diese Temperatur ein.
+  Modus stellt auch der Warmwasserbereiter diese Temperatur ein; ein dort in
+  °F gesetztes Ziel geht auf den nächsten Schritt ab dem Minimum.
 - **Boost** (`charge`): eine Auswahl über genau die Werte, die das Gerät
   auflistet (mindestens zwei, der aktuelle darunter). Listet es genau `start`
   und `stop`, bleibt der übliche Schalter Extra-Warmwasser.
@@ -171,7 +172,8 @@ one request and reads it back; nothing is sent again.
   gateways.
 - **Manual temperature** (`manualsetpoint`, also `manualSetpoint`) with the
   device's limits and step (whole degrees without a step). In the manual mode
-  the water heater sets this temperature too.
+  the water heater sets this temperature too; a target set there in °F goes
+  to the nearest step counted from the minimum.
 - **Boost** (`charge`): a selection over exactly the values the device lists
   (at least two, the current one among them). Where it lists exactly `start`
   and `stop`, the usual extra hot water switch stays.
