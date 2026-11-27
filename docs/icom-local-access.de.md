@@ -82,10 +82,14 @@ Wert verglichen), liest die Einrichtung einen Pfad, den jedes iCom-Gateway
 beantwortet (die Firmware-Version, sonst das System- oder das
 Heizkreisverzeichnis); eine Antwort, die sich zu lesbarem Text entschlüsseln
 lässt, aber kein JSON-Objekt ist, zählt ebenfalls. Ein Gerät, das jede Anfrage
-ablehnt (401, 403, 404), wird nie eingerichtet. Antworten diese Pfade
-stattdessen mit einem Serverfehler oder einer leeren Antwort, ist das Gateway
-womöglich nur ausgelastet: Die Einrichtung bittet, es später erneut zu
-versuchen, und speichert nichts. Das gilt auch, wenn schon der eigene
+ablehnt (401, 403, 404), wird nie eingerichtet. Diese Pfade folgen der Regel
+des Kennungspfads unten: Antworten sie stattdessen mit einem Serverfehler,
+einer Zeitüberschreitung der Anfrage (HTTP 408), einer Überlastungsmeldung oder
+einer leeren Antwort, ist das Gateway womöglich nur ausgelastet: Die
+Einrichtung bittet, es später erneut zu versuchen, und speichert nichts. Eine
+andere Ablehnung (etwa HTTP 400 oder 410) bittet, die Adresse zu prüfen; ein
+späterer Pfad, der sich entschlüsseln lässt, richtet das Gateway trotzdem ein,
+und ein ausgelasteter Pfad wiegt schwerer als eine Ablehnung. Das gilt auch, wenn schon der eigene
 Kennungspfad des Gateways mit einem Serverfehler, einer Zeitüberschreitung der
 Anfrage (HTTP 408) oder einer leeren Antwort antwortet; lehnt er die Anfrage
 anders ab, bittet die Einrichtung, die Adresse zu prüfen. Antwortet er mit
@@ -187,6 +191,18 @@ wird. Der lokale Zugang
   dem Grund `identity_unavailable`, behält seine Werte über eine erste Pause
   und sucht keine andere Adresse. Die Diagnose vermerkt das
   (`identity_check.answer_decrypted`);
+- pausiert ebenso, wenn das Gerät unter der Adresse die Prüfung anders ablehnt
+  (etwa mit HTTP 400 oder 410 am Kennungspfad oder, ohne ihn, an diesen
+  Pfaden), und versucht es nach der Pause erneut. Enden drei Prüfungen
+  hintereinander so (etwa drei Minuten nach der ersten Ablehnung), meldet ein
+  Reparaturhinweis, dass das iCom-Gateway unter seiner Adresse nicht wie
+  erwartet antwortet, nennt die Adresse und verweist auf **iCom-Zugangsdaten
+  ändern**. Jedes andere Ergebnis einer Prüfung (Gateway erkannt, ausgelastet,
+  fehlender Pfad) beginnt die Zählung neu. Der Hinweis verschwindet, sobald das
+  Gateway wieder erkannt ist, wenn der Eintrag entladen oder entfernt wird und
+  wenn der Zugang neue Daten bekommt; über einen Neustart von Home Assistant
+  bleibt er nicht erhalten, dort entscheiden die Prüfungen nach dem Start neu.
+  Eine Cloud-Verbindung derselben Anlage liest wie bisher weiter;
 - stellt keine Anfragen, solange weder eine Cloud-Verbindung das System
   versorgt noch das System aus seinen lokalen Lesungen angezeigt wird, und macht
   von selbst weiter, sobald eines davon wieder zutrifft;
@@ -386,14 +402,15 @@ solange die Cloud sie erneut liest.
 
 | Text | Bedeutung |
 |---|---|
-| Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit; Adresse und Port 80 prüfen. |
+| Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit, oder das Gerät unter der Adresse hat die Prüfung anders abgelehnt (etwa HTTP 400 oder 410, vielleicht ein anderes Gerät); Adresse und Port 80 prüfen. |
 | Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
 | Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
-| Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, sein eigener Kennungspfad lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage (HTTP 408) oder eine leere Antwort, oder jeder Pfad der Prüfung lieferte einen Serverfehler oder eine leere Antwort; später erneut versuchen. |
+| Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, sein eigener Kennungspfad lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage (HTTP 408) oder eine leere Antwort, oder jeder Pfad der Prüfung lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage oder eine leere Antwort (ein solcher Pfad wiegt schwerer als eine Ablehnung der anderen); später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |
 | Andere Gateway-ID als die eingegebene | Einrichtung ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die eingegebene ist. Prüfe Gateway-ID und Adresse. |
 | Ein Gerät antwortet, wurde aber nicht als iCom-Gateway erkannt | Ein Gerät unter dieser Adresse lehnt jede Anfrage der Prüfung ab, sodass sich keine Antwort entschlüsseln lässt (zum Beispiel hat ein Router oder eine Kamera diese Adresse bekommen). Prüfe die Adresse. Es wurde nichts gespeichert. |
+| iCom-Gateway antwortet unter seiner Adresse nicht wie erwartet (Reparaturhinweis) | Ein laufender Zugang wurde bei drei Prüfungen hintereinander unter seiner Adresse abgelehnt (etwa HTTP 400 oder 410). Prüfe Adresse oder Passwörter über **iCom-Zugangsdaten ändern**; der Hinweis verschwindet, sobald das Gateway wieder erkannt ist. |
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
 
