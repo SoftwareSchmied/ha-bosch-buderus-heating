@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Ikke mulig akkurat nå: skyen kan ikke nås. Ingenting ble sendt. Prøv igjen når gjeldende verdier vises."
     },
+    "action_needs_cloud_account": {
+      "message": "Bare mulig via skytilgangen: dette anlegget er satt opp uten skykonto. Ingenting ble sendt."
+    },
     "holiday_end_not_after_start": {
       "message": "Slutten må være etter starten. Velg en senere slutt."
     },

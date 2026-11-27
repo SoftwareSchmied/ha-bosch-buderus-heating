@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Non possibile al momento: il cloud non è raggiungibile. Non è stato inviato nulla. Riprova quando vengono mostrati valori attuali."
     },
+    "action_needs_cloud_account": {
+      "message": "Possibile solo tramite l'accesso cloud: questo impianto è configurato senza account cloud. Non è stato inviato nulla."
+    },
     "holiday_end_not_after_start": {
       "message": "La fine deve essere successiva all'inizio. Scegli una fine più tarda."
     },

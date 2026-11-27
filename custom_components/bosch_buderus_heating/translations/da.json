@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Ikke muligt lige nu: cloud'en kan ikke nås. Der blev ikke sendt noget. Prøv igen, når der vises aktuelle værdier."
     },
+    "action_needs_cloud_account": {
+      "message": "Kun muligt via cloudadgangen: dette anlæg er sat op uden cloudkonto. Der blev ikke sendt noget."
+    },
     "holiday_end_not_after_start": {
       "message": "Slutningen skal ligge efter starten. Vælg en senere slutning."
     },

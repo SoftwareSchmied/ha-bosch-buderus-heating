@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Ei mahdollista juuri nyt: pilveä ei tavoiteta. Mitään ei lähetetty. Yritä uudelleen, kun ajantasaiset arvot näkyvät."
     },
+    "action_needs_cloud_account": {
+      "message": "Mahdollista vain pilviyhteyden kautta: tämä järjestelmä on määritetty ilman pilvitiliä. Mitään ei lähetetty."
+    },
     "holiday_end_not_after_start": {
       "message": "Päättymisen on oltava alkamisen jälkeen. Valitse myöhäisempi päättymisaika."
     },

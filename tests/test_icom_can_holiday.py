@@ -137,6 +137,31 @@ def test_the_holiday_of_a_circuit(
     assert not is_legacy_holiday_path("/dhwCircuits/dhw1/holidayMode/startStop")
 
 
+@pytest.mark.parametrize(
+    ("now", "active"),
+    [
+        (datetime(2031, 6, 30, 23, 59, tzinfo=UTC), False),
+        (datetime(2031, 7, 1, 0, 0, tzinfo=UTC), True),
+        (datetime(2031, 7, 1, 23, 59, tzinfo=UTC), True),
+        (datetime(2031, 7, 2, 0, 0, tzinfo=UTC), False),
+    ],
+)
+def test_a_holiday_of_a_single_day_applies_on_that_day(
+    now: datetime, active: bool
+) -> None:
+    """First and last day the same: the holiday applies for that whole day."""
+    state = circuit_holiday_state(
+        circuit("ON", "2031-07-01/2031-07-01"), "hc1", now=now
+    )
+    assert state.active is active
+    if active:
+        assert state.period is not None
+        assert (state.period.start, state.period.end) == (
+            datetime(2031, 7, 1, tzinfo=UTC),
+            datetime(2031, 7, 2, tzinfo=UTC),
+        )
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_circuit_shows_its_holiday(hass: HomeAssistant) -> None:
     tree, forbidden = plant()
