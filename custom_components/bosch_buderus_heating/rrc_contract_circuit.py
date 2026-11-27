@@ -388,10 +388,7 @@ _SETTINGS: Final[Mapping[str, tuple[tuple[str, str], str, str]]] = MappingProxyT
             "mdi:home-thermometer-outline",
         ),
         "suWiThreshold": (
-            (
-                "Heizbetrieb bis Außentemperatur",
-                "Stop heating at outdoor temperature",
-            ),
+            ("Heizgrenze Außentemperatur", "Heating limit outdoor temperature"),
             "rrc_summer_winter_threshold",
             "mdi:sun-thermometer-outline",
         ),

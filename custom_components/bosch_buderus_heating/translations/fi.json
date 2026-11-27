@@ -2572,22 +2572,22 @@
         "name": "Suurin menolämpötila"
       },
       "summer_winter_threshold": {
-        "name": "Lopeta lämmitys ulkolämpötilassa"
+        "name": "Lämmitysraja ulkolämpötilan mukaan"
       },
       "cooling_room_setpoint": {
         "name": "Jäähdytys: huoneen asetusarvo"
       },
       "cooling_outdoor_threshold": {
-        "name": "Aloita jäähdytys ulkolämpötilassa"
+        "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
       "circuit_cooling_threshold": {
-        "name": "Aloita jäähdytys ulkolämpötilassa"
+        "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
       "season_cooling_threshold": {
-        "name": "Aloita jäähdytys ulkolämpötilassa"
+        "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
       },
       "season_heating_threshold": {
-        "name": "Lopeta lämmitys ulkolämpötilassa"
+        "name": "Lämmitysraja ulkolämpötilan mukaan"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost-lämpötila"
@@ -2659,7 +2659,7 @@
         "name": "Huoneen vaikutus"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Lopeta lämmitys ulkolämpötilassa"
+        "name": "Lämmitysraja ulkolämpötilan mukaan"
       },
       "rrc_night_threshold": {
         "name": "Yöalennus ulkolämpötilaan asti"

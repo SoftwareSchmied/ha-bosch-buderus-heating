@@ -2572,22 +2572,22 @@
         "name": "Maksimal fremløbstemperatur"
       },
       "summer_winter_threshold": {
-        "name": "Stop opvarmning ved udetemperatur"
+        "name": "Opvarmningsgrænse efter udetemperatur"
       },
       "cooling_room_setpoint": {
         "name": "Køling: rumsætpunkt"
       },
       "cooling_outdoor_threshold": {
-        "name": "Start køling ved udetemperatur"
+        "name": "Kølestart efter udetemperatur"
       },
       "circuit_cooling_threshold": {
-        "name": "Start køling ved udetemperatur"
+        "name": "Kølestart efter udetemperatur"
       },
       "season_cooling_threshold": {
-        "name": "Start køling ved udetemperatur"
+        "name": "Kølestart efter udetemperatur"
       },
       "season_heating_threshold": {
-        "name": "Stop opvarmning ved udetemperatur"
+        "name": "Opvarmningsgrænse efter udetemperatur"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost-temperatur"
@@ -2659,7 +2659,7 @@
         "name": "Rumpåvirkning"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Stop opvarmning ved udetemperatur"
+        "name": "Opvarmningsgrænse efter udetemperatur"
       },
       "rrc_night_threshold": {
         "name": "Natsænkning ned til udetemperatur"

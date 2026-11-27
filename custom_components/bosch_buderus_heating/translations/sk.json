@@ -2572,22 +2572,22 @@
         "name": "Maximálna výstupná teplota"
       },
       "summer_winter_threshold": {
-        "name": "Zastaviť vykurovanie pri vonkajšej teplote"
+        "name": "Limit vykurovania podľa vonkajšej teploty"
       },
       "cooling_room_setpoint": {
         "name": "Chladenie: požadovaná hodnota v miestnosti"
       },
       "cooling_outdoor_threshold": {
-        "name": "Spustiť chladenie pri vonkajšej teplote"
+        "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
       "circuit_cooling_threshold": {
-        "name": "Spustiť chladenie pri vonkajšej teplote"
+        "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
       "season_cooling_threshold": {
-        "name": "Spustiť chladenie pri vonkajšej teplote"
+        "name": "Začiatok chladenia podľa vonkajšej teploty"
       },
       "season_heating_threshold": {
-        "name": "Zastaviť vykurovanie pri vonkajšej teplote"
+        "name": "Limit vykurovania podľa vonkajšej teploty"
       },
       "heating_circuit_boost_temperature": {
         "name": "Teplota funkcie Boost"
@@ -2659,7 +2659,7 @@
         "name": "Vplyv miestnosti"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Zastaviť vykurovanie pri vonkajšej teplote"
+        "name": "Limit vykurovania podľa vonkajšej teploty"
       },
       "rrc_night_threshold": {
         "name": "Nočný útlm do vonkajšej teploty"

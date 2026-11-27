@@ -2572,22 +2572,22 @@
         "name": "Temperatura di mandata massima"
       },
       "summer_winter_threshold": {
-        "name": "Interrompi il riscaldamento alla temperatura esterna"
+        "name": "Limite di riscaldamento in base alla temperatura esterna"
       },
       "cooling_room_setpoint": {
         "name": "Raffrescamento: setpoint ambiente"
       },
       "cooling_outdoor_threshold": {
-        "name": "Avvia il raffrescamento alla temperatura esterna"
+        "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
       "circuit_cooling_threshold": {
-        "name": "Avvia il raffrescamento alla temperatura esterna"
+        "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
       "season_cooling_threshold": {
-        "name": "Avvia il raffrescamento alla temperatura esterna"
+        "name": "Inizio raffrescamento in base alla temperatura esterna"
       },
       "season_heating_threshold": {
-        "name": "Interrompi il riscaldamento alla temperatura esterna"
+        "name": "Limite di riscaldamento in base alla temperatura esterna"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura boost"
@@ -2659,7 +2659,7 @@
         "name": "Influenza dell'ambiente"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Interrompi il riscaldamento alla temperatura esterna"
+        "name": "Limite di riscaldamento in base alla temperatura esterna"
       },
       "rrc_night_threshold": {
         "name": "Riduzione notturna fino alla temperatura esterna"

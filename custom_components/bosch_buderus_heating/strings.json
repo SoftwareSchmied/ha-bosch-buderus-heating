@@ -2572,22 +2572,22 @@
         "name": "Maximum supply temperature"
       },
       "summer_winter_threshold": {
-        "name": "Stop heating at outdoor temperature"
+        "name": "Heating limit outdoor temperature"
       },
       "cooling_room_setpoint": {
         "name": "Cooling: room setpoint"
       },
       "cooling_outdoor_threshold": {
-        "name": "Start cooling at outdoor temperature"
+        "name": "Cooling start outdoor temperature"
       },
       "circuit_cooling_threshold": {
-        "name": "Start cooling at outdoor temperature"
+        "name": "Cooling start outdoor temperature"
       },
       "season_cooling_threshold": {
-        "name": "Start cooling at outdoor temperature"
+        "name": "Cooling start outdoor temperature"
       },
       "season_heating_threshold": {
-        "name": "Stop heating at outdoor temperature"
+        "name": "Heating limit outdoor temperature"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost temperature"
@@ -2659,7 +2659,7 @@
         "name": "Room influence"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Stop heating at outdoor temperature"
+        "name": "Heating limit outdoor temperature"
       },
       "rrc_night_threshold": {
         "name": "Night setback down to outdoor temperature"

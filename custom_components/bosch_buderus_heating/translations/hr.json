@@ -2572,22 +2572,22 @@
         "name": "Maksimalna temperatura polaznog voda"
       },
       "summer_winter_threshold": {
-        "name": "Zaustavljanje grijanja pri vanjskoj temperaturi"
+        "name": "Granica grijanja prema vanjskoj temperaturi"
       },
       "cooling_room_setpoint": {
         "name": "Hlađenje: zadana vrijednost sobne temperature"
       },
       "cooling_outdoor_threshold": {
-        "name": "Početak hlađenja pri vanjskoj temperaturi"
+        "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
       "circuit_cooling_threshold": {
-        "name": "Početak hlađenja pri vanjskoj temperaturi"
+        "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
       "season_cooling_threshold": {
-        "name": "Početak hlađenja pri vanjskoj temperaturi"
+        "name": "Početak hlađenja prema vanjskoj temperaturi"
       },
       "season_heating_threshold": {
-        "name": "Zaustavljanje grijanja pri vanjskoj temperaturi"
+        "name": "Granica grijanja prema vanjskoj temperaturi"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura funkcije Boost"
@@ -2659,7 +2659,7 @@
         "name": "Utjecaj prostorije"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Zaustavljanje grijanja pri vanjskoj temperaturi"
+        "name": "Granica grijanja prema vanjskoj temperaturi"
       },
       "rrc_night_threshold": {
         "name": "Noćno sniženje do vanjske temperature"

@@ -1041,8 +1041,8 @@ _APP_PATH_NAMES = {
         "Away temperature",
     ),
     "/heatingCircuits/*/cooling/outdoorThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlbeginn Außentemperatur",
+        "Cooling start outdoor temperature",
     ),
     "/heatingCircuits/*/cooling/roomTempSetpoint": (
         "Kühlen: Raum-Solltemperatur",
@@ -1075,16 +1075,16 @@ _APP_PATH_NAMES = {
         "Open window detection",
     ),
     "/heatingCircuits/*/suWiCoolingThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlbeginn Außentemperatur",
+        "Cooling start outdoor temperature",
     ),
     "/heatingCircuits/*/suWiSwitchMode": (
         "Sommer-/Winterumschaltung",
         "Summer/winter switching",
     ),
     "/heatingCircuits/*/suWiThreshold": (
-        "Heizbetrieb bis Außentemperatur",
-        "Stop heating at outdoor temperature",
+        "Heizgrenze Außentemperatur",
+        "Heating limit outdoor temperature",
     ),
     "/heatingCircuits/*/temporaryRoomSetpoint": (
         "Vorübergehender Raum-Sollwert",
@@ -1127,12 +1127,12 @@ _APP_PATH_NAMES = {
         "LED switch-off time",
     ),
     "/system/seasonOptimizer/coolingThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlbeginn Außentemperatur",
+        "Cooling start outdoor temperature",
     ),
     "/system/seasonOptimizer/heatingThreshold": (
-        "Heizbetrieb bis Außentemperatur",
-        "Stop heating at outdoor temperature",
+        "Heizgrenze Außentemperatur",
+        "Heating limit outdoor temperature",
     ),
     "/ventilation/*/sensors/supplyTemp": ("Zulufttemperatur", "Supply air temperature"),
     # P22.2: the manual release of the summer bypass, not its flap position.
@@ -2074,10 +2074,40 @@ _RENAMED_TARIFF_READINGS = frozenset(
 )
 
 
+# The outdoor temperature thresholds hold a value and are named like it
+# since 0.9.3-beta.7 ("Heating limit outdoor temperature"); up to
+# 0.9.3-beta.6 they were named as a command. The earlier name only makes the
+# entity ID of a new entity (readings and controls); it is never shown.
+_EARLIER_HEATING_THRESHOLD = (
+    "Heizbetrieb bis Außentemperatur",
+    "Stop heating at outdoor temperature",
+)
+_EARLIER_COOLING_THRESHOLD = (
+    "Kühlbetrieb ab Außentemperatur",
+    "Start cooling at outdoor temperature",
+)
+EARLIER_THRESHOLD_NAMES: Mapping[str, tuple[str, str]] = MappingProxyType(
+    {
+        "/heatingCircuits/*/suWiThreshold": _EARLIER_HEATING_THRESHOLD,
+        "/system/seasonOptimizer/heatingThreshold": _EARLIER_HEATING_THRESHOLD,
+        "/heatingCircuits/*/cooling/outdoorThreshold": _EARLIER_COOLING_THRESHOLD,
+        "/heatingCircuits/*/suWiCoolingThreshold": _EARLIER_COOLING_THRESHOLD,
+        "/system/seasonOptimizer/coolingThreshold": _EARLIER_COOLING_THRESHOLD,
+    }
+)
+
+
+def earlier_threshold_name(path: str, language: str) -> str | None:
+    """The name of an outdoor temperature threshold up to 0.9.3-beta.6, else
+    None."""
+    names = EARLIER_THRESHOLD_NAMES.get(_APP_PATH_ROOT.sub(r"/\1/*/", path))
+    return None if names is None else localize(language, *names)
+
+
 def earlier_resource_name(path: str, language: str) -> str | None:
     """The name a renamed reading had before, else None."""
     if path not in _RENAMED_TARIFF_READINGS:
-        return None
+        return earlier_threshold_name(path, language)
     tail = path.rsplit("/", 1)[-1]
     if tail in _ENGLISH_NAMES:
         return _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)

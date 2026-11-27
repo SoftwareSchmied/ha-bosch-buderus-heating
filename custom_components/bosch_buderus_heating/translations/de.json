@@ -2572,22 +2572,22 @@
         "name": "Maximale Vorlauftemperatur"
       },
       "summer_winter_threshold": {
-        "name": "Heizbetrieb bis Außentemperatur"
+        "name": "Heizgrenze Außentemperatur"
       },
       "cooling_room_setpoint": {
         "name": "Kühlen: Raum-Solltemperatur"
       },
       "cooling_outdoor_threshold": {
-        "name": "Kühlbetrieb ab Außentemperatur"
+        "name": "Kühlbeginn Außentemperatur"
       },
       "circuit_cooling_threshold": {
-        "name": "Kühlbetrieb ab Außentemperatur"
+        "name": "Kühlbeginn Außentemperatur"
       },
       "season_cooling_threshold": {
-        "name": "Kühlbetrieb ab Außentemperatur"
+        "name": "Kühlbeginn Außentemperatur"
       },
       "season_heating_threshold": {
-        "name": "Heizbetrieb bis Außentemperatur"
+        "name": "Heizgrenze Außentemperatur"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost-Temperatur"
@@ -2659,7 +2659,7 @@
         "name": "Raumeinfluss"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Heizbetrieb bis Außentemperatur"
+        "name": "Heizgrenze Außentemperatur"
       },
       "rrc_night_threshold": {
         "name": "Nachtabsenkung bis Außentemperatur"
