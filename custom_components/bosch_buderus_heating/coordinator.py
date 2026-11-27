@@ -148,7 +148,7 @@ from .pointt.exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
-from .pointt.models import NO_ANSWER_IN_TIME_STATUSES, BatchItemResult
+from .pointt.models import BatchItemResult, no_answer_in_time
 from .pointt.redaction import resource_path_template
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .poll_slots import plan_poll_slots
@@ -382,7 +382,7 @@ def _slow_item(result: BatchItemResult) -> bool:
     """A reading of an answered batch request the gateway did not answer: a
     server error, or no answer in time (408, 499) like a gateway timeout."""
     return _server_error_item(result) or (
-        result.resource is None and result.status in NO_ANSWER_IN_TIME_STATUSES
+        result.resource is None and no_answer_in_time(result.status)
     )
 
 
@@ -411,7 +411,7 @@ def _no_usable_item(results: tuple[BatchItemResult, ...]) -> bool:
         or (
             result.resource is None
             and result.status is not None
-            and (result.status >= 500 or result.status in NO_ANSWER_IN_TIME_STATUSES)
+            and (result.status >= 500 or no_answer_in_time(result.status))
         )
         for result in results
     )
@@ -4653,6 +4653,8 @@ class BoschBuderusDataUpdateCoordinator(
                 # one: the gateway did not answer. A single read that answered
                 # (a batch with one reading, such as the fault list read
                 # alone) lets the cycle read on.
+                if successful > 0 and len(results) == 1:
+                    self._pause_lone_unanswered_reading(results[0], now_monotonic)
                 interrupted_paths.update(chunk)
                 failed_chunks += 1
                 gateway_failure = True
@@ -6135,7 +6137,8 @@ class BoschBuderusDataUpdateCoordinator(
         """Apply partial results without discarding last-good values.
 
         ``pause_readings`` false: a failure pauses no reading of its own (B02).
-        ``timeout_pause`` false: a gateway timeout pauses no reading.
+        ``timeout_pause`` false: a gateway timeout, or no answer in time (408,
+        499), pauses no reading.
         ``count_server_errors`` false: no other reading answered, so an HTTP
         500 neither counts towards nor ends the pause of its reading (P21.6).
         """
@@ -6221,7 +6224,9 @@ class BoschBuderusDataUpdateCoordinator(
                     ended=previous.ended or not no_answer,
                 )
                 snapshots[result.path] = failed
-                if pause_readings and (timeout_pause or result.status != 504):
+                if pause_readings and (
+                    timeout_pause or not no_answer_in_time(result.status)
+                ):
                     self._pause_failed_resource(failed, result.status, now_monotonic)
             elif result.status in (403, 404):
                 if result.status == 404 and (
@@ -6290,12 +6295,30 @@ class BoschBuderusDataUpdateCoordinator(
             status == 403 and snapshot.consecutive_failures >= FORBIDDEN_PAUSE_THRESHOLD
         ):
             pause = FORBIDDEN_PAUSE
-        elif status == 504:
+        elif no_answer_in_time(status):
+            # P03.2: no answer in time (408, 499) waits like a gateway timeout.
             pause = GATEWAY_TIMEOUT_PAUSE
         if pause is not None:
             self._negative_until[snapshot.resource.path] = (
                 now_monotonic + pause.total_seconds()
             )
+
+    def _pause_lone_unanswered_reading(
+        self, result: BatchItemResult, now_monotonic: float
+    ) -> None:
+        """A reading read in a batch of its own got no answer, nor did its single
+        read, while other readings of the cycle answered: it is slow itself.
+
+        It waits like a gateway timeout (15 minutes), so its group does not stay
+        due and it is not requested every minute beside a probe. A lasting HTTP
+        500 keeps its own count (P21.6). A fault source read like this is paused
+        the same way (``_pause_slow_fault_sources``).
+        """
+        if result.status == 500:
+            return
+        self._negative_until[result.path] = (
+            now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        )
 
     def _pause_lasting_server_error(
         self, result: BatchItemResult, now_monotonic: float

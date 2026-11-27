@@ -384,8 +384,9 @@ async def test_fault_entities_keep_the_confirmed_state_and_read_it_again(
         await coordinator.async_shutdown()
 
 
+@pytest.mark.parametrize("item_status", [504, 408, 499])
 async def test_the_fault_list_alone_timing_out_is_no_reason_to_pause_it(
-    hass: HomeAssistant,
+    hass: HomeAssistant, item_status: int
 ) -> None:
     clock = Clock()
     with _plant(hass, clock) as (coordinator, cloud):
@@ -394,7 +395,7 @@ async def test_the_fault_list_alone_timing_out_is_no_reason_to_pause_it(
         # Only the fault list is due; its batch and its single read time out.
         clock.now += 30.0
         _due(coordinator, clock, PollGroup.NOTIFICATIONS)
-        cloud.failing = {NOTIFICATIONS: 504}
+        cloud.failing = {NOTIFICATIONS: item_status}
         cloud.get_status = 504
         await _refresh(coordinator)
         assert cloud.batches[-1][1] == (NOTIFICATIONS,)
@@ -799,14 +800,15 @@ async def test_a_fault_list_with_a_lasting_server_error_fails_no_further_cycle(
         await coordinator.async_shutdown()
 
 
+@pytest.mark.parametrize("item_status", [504, 408, 499])
 async def test_several_fault_sources_timing_out_together_fail_no_further_cycle(
-    hass: HomeAssistant,
+    hass: HomeAssistant, item_status: int
 ) -> None:
     clock = Clock()
     with _plant(hass, clock) as (coordinator, cloud):
         _second_fault_source(coordinator, cloud, clock)
         await _confirmed_start(coordinator, cloud, clock)
-        cloud.failing = {NOTIFICATIONS: 504, ACTIVE_FAILURE: 504}
+        cloud.failing = {NOTIFICATIONS: item_status, ACTIVE_FAILURE: item_status}
         cloud.get_status = 504
         sent = len(cloud.batches)
         await _cycles_with_failing_fault_sources(
@@ -843,6 +845,37 @@ async def test_a_fault_list_without_an_answer_in_time_at_its_own_cadence(
         assert len(requests) == 2
         remaining = coordinator.resource_pause_remaining_seconds(NOTIFICATIONS)
         assert 0 < remaining <= GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize("item_status", [504, 408, 499])
+async def test_a_fault_list_without_an_answer_in_time_keeps_the_held_state(
+    hass: HomeAssistant, item_status: int
+) -> None:
+    """No answer in time (408, 499) for the fault list says as little about
+    the faults as a gateway timeout: the last confirmed state stays shown
+    within its validity limit while the other readings answer."""
+    clock = Clock()
+    with _plant(hass, clock) as (coordinator, cloud):
+        await _confirmed_start(coordinator, cloud, clock)
+        fault = BoschBuderusSystemFaultBinarySensor(coordinator)
+        cloud.failing = {NOTIFICATIONS: item_status}
+        cloud.get_status = 503
+        for cycle in range(3):
+            clock.now += INTERVAL
+            _due(coordinator, clock, PollGroup.NOTIFICATIONS)
+            await _refresh(coordinator)
+            assert coordinator.faults.held, cycle
+            assert coordinator.faults.has_known_state, cycle
+            assert fault.available and not fault.is_on, cycle
+            assert not coordinator.faults.current_state_confirmed, cycle
+        # The fault list answers again after its pause: confirmed again.
+        cloud.failing, cloud.get_status = {}, None
+        clock.now += GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        _due(coordinator, clock, PollGroup.NOTIFICATIONS)
+        await _refresh(coordinator)
+        assert coordinator.faults.current_state_confirmed
+        assert fault.available
         await coordinator.async_shutdown()
 
 
