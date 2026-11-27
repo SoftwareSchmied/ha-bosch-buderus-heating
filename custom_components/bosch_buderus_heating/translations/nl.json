@@ -2641,7 +2641,7 @@
         "name": "Duur extra warm water"
       },
       "rrc_hot_water_temperature": {
-        "name": "Warmwatertemperatuur"
+        "name": "Instelwaarde warm water"
       },
       "rrc_heat_curve_min": {
         "name": "Voetpunt stooklijn"

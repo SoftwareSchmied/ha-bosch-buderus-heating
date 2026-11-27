@@ -10,6 +10,7 @@ from . import (
     circuit_controls,
     hc_controls_extra,
     hybrid_controls,
+    rrc_contract_dhw,
     rrc_contracts,
     system_controls_extra,
     variable_tariff_controls,
@@ -135,7 +136,9 @@ def _earlier_control_name(
     if not _heating_presentation(path):
         return grouped_entity_name(coordinator, path, fallback)
     language = coordinator.hass.config.language
-    name = control_label(path, fallback, language, contract=contract)
+    name = _earlier_contract_label(path, language, contract=contract) or (
+        control_label(path, fallback, language, contract=contract)
+    )
     grouped = grouped_entity_name(coordinator, path, name)
     group = grouped.removesuffix(" \N{EN DASH} " + name)
     for generic, short in (
@@ -151,6 +154,17 @@ def _earlier_control_name(
         if match is not None:
             group = f"{short} {match.group(1)}"
     return f"{group}: {name}"
+
+
+def _earlier_contract_label(path: str, language: str, *, contract: bool) -> str | None:
+    """The name of a contract control before it was renamed (the hot water
+    setpoint of a room controller was its "Hot water temperature")."""
+    if not contract:
+        return None
+    for pattern, names in rrc_contract_dhw.EARLIER_NAMES.items():
+        if re.fullmatch(pattern, path):
+            return localize(language, *names)
+    return None
 
 
 def control_icon(

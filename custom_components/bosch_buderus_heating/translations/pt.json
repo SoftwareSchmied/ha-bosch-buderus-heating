@@ -2641,7 +2641,7 @@
         "name": "Duração da água quente extra"
       },
       "rrc_hot_water_temperature": {
-        "name": "Temperatura da água quente"
+        "name": "Valor de referência da água quente"
       },
       "rrc_heat_curve_min": {
         "name": "Ponto base da curva de aquecimento"

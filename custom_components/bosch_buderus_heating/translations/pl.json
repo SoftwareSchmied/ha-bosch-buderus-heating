@@ -2641,7 +2641,7 @@
         "name": "Czas trwania dodatkowej ciepłej wody"
       },
       "rrc_hot_water_temperature": {
-        "name": "Temperatura ciepłej wody użytkowej"
+        "name": "Wartość zadana ciepłej wody użytkowej"
       },
       "rrc_heat_curve_min": {
         "name": "Punkt początkowy krzywej grzewczej"

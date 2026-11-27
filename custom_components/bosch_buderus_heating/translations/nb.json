@@ -2641,7 +2641,7 @@
         "name": "Varighet for ekstra varmtvann"
       },
       "rrc_hot_water_temperature": {
-        "name": "Varmtvanntemperatur"
+        "name": "Settpunkt for varmtvann"
       },
       "rrc_heat_curve_min": {
         "name": "Varmekurvens startpunkt"

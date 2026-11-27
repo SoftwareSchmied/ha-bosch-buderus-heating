@@ -2641,7 +2641,7 @@
         "name": "Lisälämpimän käyttöveden kesto"
       },
       "rrc_hot_water_temperature": {
-        "name": "Lämpimän käyttöveden lämpötila"
+        "name": "Lämpimän käyttöveden asetusarvo"
       },
       "rrc_heat_curve_min": {
         "name": "Lämmityskäyrän alkupiste"
