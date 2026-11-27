@@ -373,6 +373,29 @@ async def test_a_fahrenheit_target_takes_the_nearest_step_of_the_device(
     assert [(item.path, item.value) for item in gateway.sent] == [(SETPOINT, written)]
 
 
+@pytest.mark.parametrize(
+    ("step", "shown", "fahrenheit"),
+    [(0.5, 0.5, 0.9), (2.0, 2.0, 3.6), (None, 1.0, 1.8)],
+)
+async def test_the_water_heater_offers_the_step_of_the_device(
+    hass, step, shown, fahrenheit
+):
+    """The temperature control offers the step the device reports (whole
+    degrees without one), the one a change is sent in."""
+    entity, gateway = heater(
+        hass, **{MODE: mode("manual"), SETPOINT: number(SETPOINT, 50.0, step=step)}
+    )
+    assert entity.target_temperature_step == shown
+    assert entity._live_capabilities()["target_temp_step"] == shown
+    # One step up from the current target is accepted and sent once.
+    await entity.async_set_temperature(temperature=50.0 + shown)
+    assert [(item.path, item.value) for item in gateway.sent] == [
+        (SETPOINT, 50.0 + shown)
+    ]
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    assert entity._live_capabilities()["target_temp_step"] == fahrenheit
+
+
 async def test_no_target_temperature_outside_the_manual_mode(hass):
     entity, gateway = heater(hass)
     with pytest.raises(ServiceValidationError):
