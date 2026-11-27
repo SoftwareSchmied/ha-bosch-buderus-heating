@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Start",
-          "holiday_end": "End (normal operation from here)",
+          "holiday_end": "End",
           "holiday_assigned_to": "Apply to",
           "holiday_heating_mode": "Heating",
           "holiday_dhw_mode": "Hot water",
@@ -339,7 +339,8 @@
           "holiday_delete": "Delete holiday period completely"
         },
         "data_description": {
-          "holiday_name": "Leave empty to use the default name."
+          "holiday_name": "Leave empty to use the default name.",
+          "holiday_end": "With whole days, the last day of the holiday; with a time, the moment normal operation resumes."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Start",
-          "holiday_end": "End (normal operation from here)",
+          "holiday_end": "End",
           "holiday_assigned_to": "Apply to",
           "holiday_heating_mode": "Heating",
           "holiday_dhw_mode": "Hot water",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Constant temperature"
         },
         "data_description": {
-          "holiday_name": "Leave empty to use the default name."
+          "holiday_name": "Leave empty to use the default name.",
+          "holiday_end": "With whole days, the last day of the holiday; with a time, the moment normal operation resumes."
         }
       },
       "legacy_holiday": {
         "title": "Holiday period",
-        "description": "Adjust **{holiday}**. This device stores whole holiday days. The end date is the first day after the holiday. Times and custom names are not supported. Only settings and free holiday slots reported by the device are offered.",
+        "description": "Adjust **{holiday}**. This device stores whole holiday days. The end date is the last day of the holiday; for a single day, choose the same start and end. Times and custom names are not supported. Only settings and free holiday slots reported by the device are offered.",
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Start",
-          "holiday_end": "End (first day after the holiday)",
+          "holiday_end": "End (last day of the holiday)",
           "holiday_assigned_to": "Apply to",
           "holiday_heating_mode": "Heating",
           "holiday_dhw_mode": "Hot water",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Holiday period",
-        "description": "Choose the dates and settings. This device stores whole holiday days. The end date is the first day after the holiday. Times and custom names are not supported. Only settings and free holiday slots reported by the device are offered.",
+        "description": "Choose the dates and settings. This device stores whole holiday days. The end date is the last day of the holiday; for a single day, choose the same start and end. Times and custom names are not supported. Only settings and free holiday slots reported by the device are offered.",
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Start",
-          "holiday_end": "End (first day after the holiday)",
+          "holiday_end": "End (last day of the holiday)",
           "holiday_assigned_to": "Apply to",
           "holiday_heating_mode": "Heating",
           "holiday_dhw_mode": "Hot water",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "The cloud is currently limiting requests. Wait before trying again.",
       "write_validation_failed": "At least one selection is no longer supported by the heating system. Close the dialog, refresh the integration, and try again.",
       "holiday_end_not_after_start": "The end must be after the start. Please choose a later end.",
+      "holiday_end_before_start": "The end must not be before the start. For a single day, choose the same date.",
       "rrc_time": "Choose a time in five-minute steps, without seconds.",
       "rrc_temperature": "Enter a temperature from 5 to 30 °C in 0.5 °C steps.",
       "rrc_point_invalid": "Check the time and temperature. Two switch points on the same day cannot have the same time.",

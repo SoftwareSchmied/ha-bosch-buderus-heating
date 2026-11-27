@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Beginn",
-          "holiday_end": "Ende (ab hier wieder Normalbetrieb)",
+          "holiday_end": "Ende",
           "holiday_assigned_to": "Anwenden auf",
           "holiday_heating_mode": "Heizung",
           "holiday_dhw_mode": "Warmwasser",
@@ -339,7 +339,8 @@
           "holiday_delete": "Urlaubszeit vollständig löschen"
         },
         "data_description": {
-          "holiday_name": "Leer lassen, um den Standardnamen zu verwenden."
+          "holiday_name": "Leer lassen, um den Standardnamen zu verwenden.",
+          "holiday_end": "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, ab dem wieder der normale Betrieb gilt."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Beginn",
-          "holiday_end": "Ende (ab hier wieder Normalbetrieb)",
+          "holiday_end": "Ende",
           "holiday_assigned_to": "Anwenden auf",
           "holiday_heating_mode": "Heizung",
           "holiday_dhw_mode": "Warmwasser",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Konstante Temperatur"
         },
         "data_description": {
-          "holiday_name": "Leer lassen, um den Standardnamen zu verwenden."
+          "holiday_name": "Leer lassen, um den Standardnamen zu verwenden.",
+          "holiday_end": "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, ab dem wieder der normale Betrieb gilt."
         }
       },
       "legacy_holiday": {
         "title": "Urlaubszeit",
-        "description": "Passe **{holiday}** an. Dieses Gerät speichert ganze Urlaubstage. Das Enddatum ist der erste Tag nach dem Urlaub. Es gibt keine Uhrzeiten und keinen frei wählbaren Namen. Es werden nur Einstellungen und freie Urlaubsplätze angeboten, die das Gerät meldet.",
+        "description": "Passe **{holiday}** an. Dieses Gerät speichert ganze Urlaubstage. Das Enddatum ist der letzte Urlaubstag; für einen einzelnen Tag wähle Beginn und Ende gleich. Es gibt keine Uhrzeiten und keinen frei wählbaren Namen. Es werden nur Einstellungen und freie Urlaubsplätze angeboten, die das Gerät meldet.",
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Beginn",
-          "holiday_end": "Ende (erster Tag nach dem Urlaub)",
+          "holiday_end": "Ende (letzter Urlaubstag)",
           "holiday_assigned_to": "Anwenden auf",
           "holiday_heating_mode": "Heizung",
           "holiday_dhw_mode": "Warmwasser",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Urlaubszeit",
-        "description": "Lege den Zeitraum und die Einstellungen fest. Dieses Gerät speichert ganze Urlaubstage. Das Enddatum ist der erste Tag nach dem Urlaub. Es gibt keine Uhrzeiten und keinen frei wählbaren Namen. Es werden nur Einstellungen und freie Urlaubsplätze angeboten, die das Gerät meldet.",
+        "description": "Lege den Zeitraum und die Einstellungen fest. Dieses Gerät speichert ganze Urlaubstage. Das Enddatum ist der letzte Urlaubstag; für einen einzelnen Tag wähle Beginn und Ende gleich. Es gibt keine Uhrzeiten und keinen frei wählbaren Namen. Es werden nur Einstellungen und freie Urlaubsplätze angeboten, die das Gerät meldet.",
         "data": {
           "holiday_name": "Name",
           "holiday_start": "Beginn",
-          "holiday_end": "Ende (erster Tag nach dem Urlaub)",
+          "holiday_end": "Ende (letzter Urlaubstag)",
           "holiday_assigned_to": "Anwenden auf",
           "holiday_heating_mode": "Heizung",
           "holiday_dhw_mode": "Warmwasser",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Die Cloud begrenzt derzeit die Anfragen. Warte, bevor du die Änderung erneut versuchst.",
       "write_validation_failed": "Mindestens eine Auswahl wird von der Heizungsanlage nicht mehr unterstützt. Schließe den Dialog, aktualisiere die Integration und versuche es erneut.",
       "holiday_end_not_after_start": "Das Ende muss nach dem Beginn liegen. Bitte wähle ein späteres Ende.",
+      "holiday_end_before_start": "Das Ende darf nicht vor dem Beginn liegen. Für einen einzelnen Tag wähle dasselbe Datum.",
       "rrc_time": "Bitte wähle eine Uhrzeit in Schritten von fünf Minuten, ohne Sekunden.",
       "rrc_temperature": "Bitte gib eine Temperatur von 5 bis 30 °C in Schritten von 0,5 °C ein.",
       "rrc_point_invalid": "Bitte prüfe Uhrzeit und Temperatur. Zwei Schaltpunkte am selben Tag dürfen nicht dieselbe Uhrzeit haben.",

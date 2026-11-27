@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Ime",
           "holiday_start": "Začetek",
-          "holiday_end": "Konec (od tu naprej običajno delovanje)",
+          "holiday_end": "Konec",
           "holiday_assigned_to": "Uporabi za",
           "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
@@ -339,7 +339,8 @@
           "holiday_delete": "Popolnoma izbriši obdobje počitnic"
         },
         "data_description": {
-          "holiday_name": "Pustite prazno, če želite uporabiti privzeto ime."
+          "holiday_name": "Pustite prazno, če želite uporabiti privzeto ime.",
+          "holiday_end": "Pri celih dnevih zadnji dan počitnic, s časom trenutek, od katerega se nadaljuje običajno delovanje."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Ime",
           "holiday_start": "Začetek",
-          "holiday_end": "Konec (od tu naprej običajno delovanje)",
+          "holiday_end": "Konec",
           "holiday_assigned_to": "Uporabi za",
           "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Stalna temperatura"
         },
         "data_description": {
-          "holiday_name": "Pustite prazno, če želite uporabiti privzeto ime."
+          "holiday_name": "Pustite prazno, če želite uporabiti privzeto ime.",
+          "holiday_end": "Pri celih dnevih zadnji dan počitnic, s časom trenutek, od katerega se nadaljuje običajno delovanje."
         }
       },
       "legacy_holiday": {
         "title": "Obdobje počitnic",
-        "description": "Prilagodite **{holiday}**. Ta naprava shranjuje cele dneve počitnic. Končni datum je prvi dan po počitnicah. Časi in imena po meri niso podprti. Ponujene so le nastavitve in prosta mesta za počitnice, ki jih sporoča naprava.",
+        "description": "Prilagodite **{holiday}**. Ta naprava shranjuje cele dneve počitnic. Končni datum je zadnji dan počitnic; za en sam dan izberite enak datum začetka in konca. Časi in imena po meri niso podprti. Ponujene so le nastavitve in prosta mesta za počitnice, ki jih sporoča naprava.",
         "data": {
           "holiday_name": "Ime",
           "holiday_start": "Začetek",
-          "holiday_end": "Konec (prvi dan po počitnicah)",
+          "holiday_end": "Konec (zadnji dan počitnic)",
           "holiday_assigned_to": "Uporabi za",
           "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Obdobje počitnic",
-        "description": "Izberite datume in nastavitve. Ta naprava shranjuje cele dneve počitnic. Končni datum je prvi dan po počitnicah. Časi in imena po meri niso podprti. Ponujene so le nastavitve in prosta mesta za počitnice, ki jih sporoča naprava.",
+        "description": "Izberite datume in nastavitve. Ta naprava shranjuje cele dneve počitnic. Končni datum je zadnji dan počitnic; za en sam dan izberite enak datum začetka in konca. Časi in imena po meri niso podprti. Ponujene so le nastavitve in prosta mesta za počitnice, ki jih sporoča naprava.",
         "data": {
           "holiday_name": "Ime",
           "holiday_start": "Začetek",
-          "holiday_end": "Konec (prvi dan po počitnicah)",
+          "holiday_end": "Konec (zadnji dan počitnic)",
           "holiday_assigned_to": "Uporabi za",
           "holiday_heating_mode": "Ogrevanje",
           "holiday_dhw_mode": "Topla voda",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Oblak trenutno omejuje zahteve. Počakajte, preden poskusite znova.",
       "write_validation_failed": "Ogrevalni sistem vsaj ene izbire ne podpira več. Zaprite pogovorni okvir, osvežite integracijo in poskusite znova.",
       "holiday_end_not_after_start": "Konec mora biti po začetku. Izberite poznejši konec.",
+      "holiday_end_before_start": "Konec ne sme biti pred začetkom. Za en sam dan izberite enak datum.",
       "rrc_time": "Izberite čas v korakih po pet minut, brez sekund.",
       "rrc_temperature": "Vnesite temperaturo od 5 do 30 °C v korakih po 0,5 °C.",
       "rrc_point_invalid": "Preverite čas in temperaturo. Dve preklopni točki istega dne ne smeta imeti enakega časa.",
