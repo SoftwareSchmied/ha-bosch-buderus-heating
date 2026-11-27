@@ -774,6 +774,11 @@ _GERMAN_PATH_NAMES = {
     "/system/iSRC/supportStatus": "iSRC-Unterstützung",
     "/system/iSRC/installationStatus": "iSRC-Installationsstatus",
     "/system/variableTariff/supportStatus": "Variabler Tarif \N{EN DASH} Unterstützung",
+    # Heating and hot water each report these two: their readings say which.
+    "/system/variableTariff/ch/optimization": "Tarifoptimierung Heizen",
+    "/system/variableTariff/dhw/optimization": "Tarifoptimierung Warmwasser",
+    "/system/variableTariff/ch/status": "Tarifstatus Heizen",
+    "/system/variableTariff/dhw/status": "Tarifstatus Warmwasser",
     # P17b (P17.2 b, d): the names of the usual readings.
     CAN_OUTDOOR_PATH: "Außentemperatur",
     COMPRESSOR_PATH: "Status Kompressor",
@@ -943,6 +948,10 @@ _ENGLISH_PATH_NAMES = {
     "/system/iSRC/supportStatus": "iSRC support",
     "/system/iSRC/installationStatus": "iSRC installation status",
     "/system/variableTariff/supportStatus": "Variable tariff \N{EN DASH} support",
+    "/system/variableTariff/ch/optimization": "Tariff optimization heating",
+    "/system/variableTariff/dhw/optimization": "Tariff optimization hot water",
+    "/system/variableTariff/ch/status": "Tariff status heating",
+    "/system/variableTariff/dhw/status": "Tariff status hot water",
     CAN_OUTDOOR_PATH: "Outdoor temperature",
     COMPRESSOR_PATH: "Compressor status",
 }
@@ -2036,6 +2045,28 @@ def resource_name(
     if subkey is None:
         return base
     return f"{base} {_subkey_name(language, subkey)}"
+
+
+# Readings that say heating or hot water since 0.9.3-beta.7 (both report
+# them); a new installation keeps the entity ID of the name before.
+_RENAMED_TARIFF_READINGS = frozenset(
+    {
+        "/system/variableTariff/ch/optimization",
+        "/system/variableTariff/dhw/optimization",
+        "/system/variableTariff/ch/status",
+        "/system/variableTariff/dhw/status",
+    }
+)
+
+
+def earlier_resource_name(path: str, language: str) -> str | None:
+    """The name a renamed reading had before (for its entity ID), else None."""
+    if path not in _RENAMED_TARIFF_READINGS:
+        return None
+    tail = path.rsplit("/", 1)[-1]
+    if tail in _ENGLISH_NAMES:
+        return _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
+    return _humanize(tail)
 
 
 def _name(

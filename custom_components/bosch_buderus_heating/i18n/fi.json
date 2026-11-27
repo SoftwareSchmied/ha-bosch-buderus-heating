@@ -559,6 +559,8 @@
     "Tariff optimization": "Tariffin optimointi",
     "Tariff optimization heating": "Tariffin optimointi, lämmitys",
     "Tariff optimization hot water": "Tariffin optimointi, lämmin käyttövesi",
+    "Tariff status heating": "Tariffin tila, lämmitys",
+    "Tariff status hot water": "Tariffin tila, lämmin käyttövesi",
     "Temperature at the valve": "Venttiilin lämpötila",
     "Temperature offset": "Lämpötilakorjaus",
     "Temperature reduction during fault": "Lämpötilan alennus vian aikana",
