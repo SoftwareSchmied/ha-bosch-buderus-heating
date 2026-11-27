@@ -13,8 +13,9 @@ lost:
 
 On an iCom gateway (KM200, KM100, KM50, MB LAN 2, ...) a reading is also shown
 as unknown outside a plausible range: a temperature outside -100 to 200 °C
-(flue gas, chimney and burner temperatures excepted), a negative percentage
-and a pressure outside 0 to 20 bar. Other gateways keep every other value.
+(flue gas, chimney and burner temperatures excepted; a solar collector only
+below -100 °C), a negative percentage and a pressure outside 0 to 20 bar.
+Other gateways keep every other value.
 
 Pure logic without Home Assistant imports.
 """
@@ -39,6 +40,9 @@ ICOM_TEMPERATURE_RANGE_C: Final = (-100.0, 200.0)
 ICOM_PRESSURE_RANGE_BAR: Final = (0.0, 20.0)
 # Flue gas, chimney and burner temperatures can lie above 200 °C.
 _HOT_TEMPERATURES: Final = re.compile(r"fluegas|abgas|burner|chimney", re.IGNORECASE)
+# A solar collector at standstill can lie far above 200 °C; only the lower
+# bound holds for it.
+_COLLECTOR: Final = re.compile(r"collector", re.IGNORECASE)
 _PRESSURE_TO_BAR: Final = {
     "bar": 1.0,
     "mbar": 0.001,
@@ -92,6 +96,8 @@ def outside_icom_range(path: str, unit: str | None, value: object) -> bool:
             return False
         celsius = (number - 32.0) * 5 / 9 if temperature == "°F" else number
         low, high = ICOM_TEMPERATURE_RANGE_C
+        if _COLLECTOR.search(path):
+            return celsius < low
         return not low <= celsius <= high
     if unit == "%":
         return number < 0
