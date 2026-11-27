@@ -623,7 +623,9 @@ async def test_a_write_goes_first_between_two_batches_of_a_cycle(hass):
 
 async def test_a_write_never_waits_for_the_whole_cycle(hass):
     """Five slow batches take longer than the write may wait for the lock;
-    the write waits for one batch only and is never reported busy."""
+    the write waits for one batch only and is never reported busy. One batch
+    takes 0.3 s, the write may wait 1 s and the five batches take 1.5 s, so
+    a busy test machine keeps both margins."""
     coordinator, entity, cloud, log, _entered, _release = _polling_write_plant(
         hass, slow_first=False
     )
@@ -633,7 +635,7 @@ async def test_a_write_never_waits_for_the_whole_cycle(hass):
     async def slow(gateway, paths, **kwargs):
         if paths[0] in POLLED:
             started.set()
-            await asyncio.sleep(0.1)
+            await asyncio.sleep(0.3)
         return await bulk(gateway, paths, **kwargs)
 
     coordinator.client.get_resources_bulk.side_effect = slow
@@ -642,7 +644,7 @@ async def test_a_write_never_waits_for_the_whole_cycle(hass):
         patch.object(
             coordinator_module,
             "WRITE_LOCK_TIMEOUT",
-            coordinator_module.timedelta(seconds=0.25),
+            coordinator_module.timedelta(seconds=1.0),
         ),
     ):
         cycle = asyncio.create_task(coordinator.async_refresh())
