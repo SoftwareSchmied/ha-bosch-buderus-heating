@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Wähle das Gerät eines Gateways dieser Integration."
     },
+    "action_device_target_only": {
+      "message": "Diese Aktion nimmt nur Geräte. Wähle Geräte dieser Integration als Ziel; Bereiche, Etagen, Labels und Entitäten sind hier nicht möglich. Es wurde nichts gesendet."
+    },
     "gateway_clock_not_supported": {
       "message": "Die Uhr dieser Anlage kann hier nicht gestellt werden. Ein Raumregler führt seine eigene Uhr; stelle sie am Regler oder in der App. Es wurde nichts gesendet."
     },

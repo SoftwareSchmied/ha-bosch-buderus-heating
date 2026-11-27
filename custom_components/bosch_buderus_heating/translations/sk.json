@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Vyberte zariadenie brány tejto integrácie."
     },
+    "action_device_target_only": {
+      "message": "Táto akcia pracuje len so zariadeniami. Ako cieľ vyberte zariadenia tejto integrácie; oblasti, podlažia, štítky a entity tu použiť nemožno. Nič sa neodoslalo."
+    },
     "gateway_clock_not_supported": {
       "message": "Hodiny tohto systému tu nemožno nastaviť. Izbový regulátor má vlastné hodiny; nastavte ich na regulátore alebo v aplikácii. Nič sa neodoslalo."
     },

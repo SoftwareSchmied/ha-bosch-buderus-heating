@@ -29,6 +29,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 
 from . import can_holiday
+from .action_targets import DEVICE_TARGET_FIELDS, target_devices
 from .cloud_only_actions import refuse_cloudless_device, refuse_without_cloud
 from .const import DOMAIN
 from .control import cloud_down_error, refuse_in_hold, refused_error
@@ -55,7 +56,7 @@ from .writes import WriteBusy
 SERVICE_SET_CAN_BUS_HOLIDAY: Final = "set_can_bus_holiday"
 SERVICE_SCHEMA: Final = vol.Schema(
     {
-        vol.Required("device_id"): vol.All(cv.ensure_list, [cv.string]),
+        **DEVICE_TARGET_FIELDS,
         vol.Required("circuit"): cv.string,
         vol.Optional("start_date"): cv.date,
         vol.Optional("end_date"): cv.date,
@@ -104,7 +105,7 @@ def _coordinator(
 async def async_set_can_bus_holiday(call: ServiceCall) -> None:
     """Handle the devices one after the other; the first failure ends it."""
     data = call.data
-    for device_id in data["device_id"]:
+    for device_id in target_devices(data):
         await async_set_holiday(
             _coordinator(call.hass, device_id),
             data["circuit"],

@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Roghnaigh gléas geata den chomhtháthú seo."
     },
+    "action_device_target_only": {
+      "message": "Ní ghlacann an gníomh seo ach le gléasanna. Roghnaigh gléasanna den chomhtháthú seo mar sprioc; ní féidir limistéir, urláir, lipéid ná aonáin a úsáid anseo. Níor seoladh aon rud."
+    },
     "gateway_clock_not_supported": {
       "message": "Ní féidir clog an chórais seo a shocrú anseo. Coinníonn rialaitheoir seomra a chlog féin; socraigh é ar an rialaitheoir nó san aip. Níor seoladh aon rud."
     },
