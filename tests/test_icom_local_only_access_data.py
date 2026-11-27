@@ -146,6 +146,42 @@ async def test_new_passwords_bring_a_stopped_access_of_the_system_back(
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+async def test_a_system_without_a_cloud_offers_no_choice_of_local_values(
+    hass, gateway, loopback, fast
+):
+    form = await open_form(hass)
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"],
+        {
+            "host": "127.0.0.1",
+            "gateway_id": "000123",
+            "gateway_password": GATEWAY_PASSWORD,
+            "private_password": PRIVATE_PASSWORD,
+        },
+    )
+    entry = result["result"]
+    await until(hass, lambda: getattr(entry, "runtime_data", None) is not None)
+    manager = hass.config_entries.options
+    result = await manager.async_init(entry.entry_id)
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "connections"}
+    )
+    (opened,) = (
+        item
+        for item in list(result["menu_options"])
+        if item.startswith("connection_open_")
+    )
+    result = await manager.async_configure(result["flow_id"], {"next_step_id": opened})
+    # Its readings and its changes always take the local access: the choice
+    # would change nothing, and its status names none.
+    assert "local_values" not in list(result["menu_options"])
+    assert "local_polling" in list(result["menu_options"])
+    status = result["description_placeholders"]["status"]
+    assert "Last local answer" in status
+    assert "Local values for existing entities" not in status
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 # ------------------------------------------------------------------ dialog
 
 
