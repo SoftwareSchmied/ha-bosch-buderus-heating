@@ -5028,6 +5028,9 @@ class BoschBuderusDataUpdateCoordinator(
                     # A rate limit (also one the targeted reads met before):
                     # the fault sources are read after the pause.
                     self._fault_candidates_pending = candidates
+                self.faults.record_unread_sources(
+                    candidates, read_again=isinstance(err, RateLimited)
+                )
                 _LOGGER.warning(
                     "Optional PointT fault-resource discovery failed; "
                     "continuing with the main resource tree"
@@ -5036,7 +5039,9 @@ class BoschBuderusDataUpdateCoordinator(
                 self._fault_candidates_pending = _rate_limited_paths(
                     candidates, probe_results
                 )
-                self.faults.record_results(probe_results)
+                self.faults.record_results(
+                    probe_results, read_again=self._fault_candidates_pending
+                )
                 for result in probe_results:
                     if result.resource is not None:
                         successful_resources[result.path] = result.resource
@@ -5638,13 +5643,14 @@ class BoschBuderusDataUpdateCoordinator(
             return
         except PointTError:
             self._fault_candidates_pending = ()
+            self.faults.record_unread_sources(candidates, read_again=False)
             _LOGGER.warning(
                 "Optional PointT fault-resource discovery failed; "
                 "continuing with the main resource tree"
             )
             return
         self._fault_candidates_pending = _rate_limited_paths(candidates, results)
-        self.faults.record_results(results)
+        self.faults.record_results(results, read_again=self._fault_candidates_pending)
         added = {
             result.path: result.resource
             for result in results
