@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Risultato",
         "description": "Il programma di riscaldamento {program} è stato eliminato; l'elenco dei programmi non lo mostra più."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Risultato",
+        "description": "La copia {name} è stata inviata, ma non è confermata del tutto: il nuovo programma di riscaldamento potrebbe esistere senza i punti di commutazione copiati. Non viene eliminato né inviato di nuovo; controllalo nell'elenco dei programmi."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Una modifica precedente degli eventi non è ancora confermata. Non è stato inviato nulla; attendi che compaia nel calendario o riprova tra dieci minuti.",
       "rrc_event_lists_unreadable": "Al momento non è possibile leggere tutti gli elenchi di eventi del regolatore ambiente, quindi gli eventi non possono essere verificati completamente. Non è stato inviato nulla; riprova più tardi.",
       "rrc_event_type_invalid": "Scegli uno dei tipi offerti.",
+      "rrc_event_changed": "Il giorno speciale è cambiato o non è più nell'elenco. Non è stato inviato nulla; chiudi la finestra di dialogo e apri di nuovo i giorni speciali.",
       "rrc_program_limit": "Il regolatore ambiente ha già 24 programmi di riscaldamento, il numero massimo che l'app crea.",
       "rrc_program_name_invalid": "Inserisci un nome composto da testo stampabile.",
-      "rrc_program_copy_partial": "Il nuovo programma di riscaldamento è stato creato, ma i suoi punti di commutazione non sono stati copiati o non sono stati confermati. Non viene eliminato né inviato di nuovo; controllalo nell'elenco dei programmi.",
       "rrc_program_pending": "Un nuovo programma di riscaldamento creato in precedenza non è ancora confermato. Non è stato inviato nulla; attendi che compaia nell'elenco o riprova tra dieci minuti.",
-      "rrc_program_delete_confirm_required": "Attiva l'interruttore per confermare l'eliminazione. Non è stato inviato nulla."
+      "rrc_program_delete_confirm_required": "Attiva l'interruttore per confermare l'eliminazione. Non è stato inviato nulla.",
+      "rrc_program_last": "Questo è l'unico programma di riscaldamento del regolatore ambiente e non può essere eliminato: senza un programma non se ne può creare uno nuovo. Non è stato inviato nulla."
     },
     "abort": {
       "no_notification_gateways": "Nessun impianto di riscaldamento configurato.",
@@ -2483,6 +2488,11 @@
         "back": "← Indietro",
         "new": "Nuovo giorno speciale",
         "list": "Giorni speciali"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "dal {start} al {end}"
       }
     },
     "rrc_program_admin": {

@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Tulos",
         "description": "Lämmitysaikaohjelma {program} poistettiin; aikaohjelmien luettelo ei enää näytä sitä."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Tulos",
+        "description": "Kopio {name} lähetettiin, mutta sitä ei ole vahvistettu kokonaan: uusi lämmitysaikaohjelma voi olla olemassa ilman kopioituja kytkentäpisteitä. Sitä ei poisteta eikä lähetetä uudelleen; tarkista se aikaohjelmien luettelosta."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Tapahtumien aiempaa muutosta ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy kalenterissa, tai yritä uudelleen kymmenen minuutin kuluttua.",
       "rrc_event_lists_unreadable": "Kaikkia huonesäätimen tapahtumaluetteloita ei voi lukea juuri nyt, joten tapahtumia ei voi tarkistaa kokonaan. Mitään ei lähetetty; yritä myöhemmin uudelleen.",
       "rrc_event_type_invalid": "Valitse jokin tarjotuista tyypeistä.",
+      "rrc_event_changed": "Erikoispäivä on muuttunut tai se ei ole enää luettelossa. Mitään ei lähetetty; sulje valintaikkuna ja avaa erikoispäivät uudelleen.",
       "rrc_program_limit": "Huonesäätimessä on jo 24 lämmitysaikaohjelmaa, mikä on enimmäismäärä, jonka sovellus luo.",
       "rrc_program_name_invalid": "Anna nimi tulostettavana tekstinä.",
-      "rrc_program_copy_partial": "Uusi lämmitysaikaohjelma luotiin, mutta sen kytkentäpisteitä ei kopioitu tai niitä ei vahvistettu. Sitä ei poisteta eikä lähetetä uudelleen; tarkista se aikaohjelmien luettelosta.",
       "rrc_program_pending": "Aiemmin luotua uutta lämmitysaikaohjelmaa ei ole vielä vahvistettu. Mitään ei lähetetty; odota, kunnes se näkyy luettelossa, tai yritä uudelleen kymmenen minuutin kuluttua.",
-      "rrc_program_delete_confirm_required": "Ota kytkin käyttöön vahvistaaksesi poiston. Mitään ei lähetetty."
+      "rrc_program_delete_confirm_required": "Ota kytkin käyttöön vahvistaaksesi poiston. Mitään ei lähetetty.",
+      "rrc_program_last": "Tämä on huonesäätimen ainoa lämmitysaikaohjelma, eikä sitä voi poistaa: ilman aikaohjelmaa uutta ei voi luoda. Mitään ei lähetetty."
     },
     "abort": {
       "no_notification_gateways": "Lämmitysjärjestelmää ei ole määritetty.",
@@ -2483,6 +2488,11 @@
         "back": "← Takaisin",
         "new": "Uusi erikoispäivä",
         "list": "Erikoispäivät"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start}–{end}"
       }
     },
     "rrc_program_admin": {

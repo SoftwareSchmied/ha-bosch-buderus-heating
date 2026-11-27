@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Result",
         "description": "The heating schedule {program} was deleted; the list of schedules no longer shows it."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Result",
+        "description": "The copy {name} was sent, but it is not fully confirmed: the new heating schedule may exist without the copied switch points. It is not deleted or sent again; check it in the list of schedules."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "An earlier change of the events is not confirmed yet. Nothing was sent; wait until it shows in the calendar or try again in ten minutes.",
       "rrc_event_lists_unreadable": "Not every event list of the room controller can be read right now, so the events cannot be checked completely. Nothing was sent; try again later.",
       "rrc_event_type_invalid": "Choose one of the offered types.",
+      "rrc_event_changed": "The special day has changed or is no longer listed. Nothing was sent; close the dialog and open the special days again.",
       "rrc_program_limit": "The room controller already has 24 heating schedules, the most the app creates.",
       "rrc_program_name_invalid": "Enter a name of printable text.",
-      "rrc_program_copy_partial": "The new heating schedule was created, but its switch points were not copied or not confirmed. It is not deleted or sent again; check it in the list of schedules.",
       "rrc_program_pending": "An earlier new heating schedule is not confirmed yet. Nothing was sent; wait until it shows in the list or try again in ten minutes.",
-      "rrc_program_delete_confirm_required": "Turn on the switch to confirm the deletion. Nothing was sent."
+      "rrc_program_delete_confirm_required": "Turn on the switch to confirm the deletion. Nothing was sent.",
+      "rrc_program_last": "This is the room controller's only heating schedule and cannot be deleted: without a schedule, no new one can be created. Nothing was sent."
     },
     "abort": {
       "no_notification_gateways": "No heating system is configured.",
@@ -2483,6 +2488,11 @@
         "back": "← Back",
         "new": "New special day",
         "list": "Special days"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} to {end}"
       }
     },
     "rrc_program_admin": {

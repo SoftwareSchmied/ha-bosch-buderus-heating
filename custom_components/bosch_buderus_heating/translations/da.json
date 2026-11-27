@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Resultat",
         "description": "Varmeprogrammet {program} blev slettet; listen over programmer viser det ikke længere."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultat",
+        "description": "Kopien {name} blev sendt, men er ikke fuldt bekræftet: det nye varmeprogram kan findes uden de kopierede koblingspunkter. Det slettes ikke og sendes ikke igen; kontrollér det på listen over programmer."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "En tidligere ændring af hændelserne er endnu ikke bekræftet. Der blev ikke sendt noget; vent, til den vises i kalenderen, eller prøv igen om ti minutter.",
       "rrc_event_lists_unreadable": "Ikke alle rumregulatorens hændelseslister kan læses lige nu, så hændelserne kan ikke kontrolleres fuldstændigt. Der blev ikke sendt noget; prøv igen senere.",
       "rrc_event_type_invalid": "Vælg en af de tilbudte typer.",
+      "rrc_event_changed": "Den særlige dag er ændret eller findes ikke længere på listen. Intet blev sendt; luk dialogen, og åbn de særlige dage igen.",
       "rrc_program_limit": "Rumregulatoren har allerede 24 varmeprogrammer, det maksimale antal, som appen opretter.",
       "rrc_program_name_invalid": "Indtast et navn med skrivbar tekst.",
-      "rrc_program_copy_partial": "Det nye varmeprogram blev oprettet, men dets koblingspunkter blev ikke kopieret eller ikke bekræftet. Det slettes ikke og sendes ikke igen; kontrollér det på listen over programmer.",
       "rrc_program_pending": "Et tidligere nyt varmeprogram er endnu ikke bekræftet. Der blev ikke sendt noget; vent, til det vises på listen, eller prøv igen om ti minutter.",
-      "rrc_program_delete_confirm_required": "Slå kontakten til for at bekræfte sletningen. Der blev ikke sendt noget."
+      "rrc_program_delete_confirm_required": "Slå kontakten til for at bekræfte sletningen. Der blev ikke sendt noget.",
+      "rrc_program_last": "Dette er rumregulatorens eneste varmeprogram og kan ikke slettes: uden et program kan der ikke oprettes et nyt. Intet blev sendt."
     },
     "abort": {
       "no_notification_gateways": "Der er ikke konfigureret noget varmeanlæg.",
@@ -2483,6 +2488,11 @@
         "back": "← Tilbage",
         "new": "Ny særlig dag",
         "list": "Særlige dage"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} til {end}"
       }
     },
     "rrc_program_admin": {

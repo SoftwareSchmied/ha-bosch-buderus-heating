@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Wynik",
         "description": "Program czasowy grzania {program} został usunięty; lista programów czasowych już go nie pokazuje."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Wynik",
+        "description": "Kopia {name} została wysłana, ale nie została w pełni potwierdzona: nowy program czasowy grzania może istnieć bez skopiowanych punktów przełączenia. Program nie zostanie usunięty ani wysłany ponownie; sprawdź go na liście programów czasowych."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Wcześniejsza zmiana wydarzeń nie została jeszcze potwierdzona. Nic nie wysłano; poczekaj, aż pojawi się w kalendarzu, lub spróbuj ponownie za dziesięć minut.",
       "rrc_event_lists_unreadable": "Nie wszystkie listy wydarzeń regulatora pokojowego można teraz odczytać, więc wydarzeń nie da się w pełni sprawdzić. Nic nie wysłano; spróbuj ponownie później.",
       "rrc_event_type_invalid": "Wybierz jeden z oferowanych typów.",
+      "rrc_event_changed": "Dzień specjalny zmienił się lub nie ma go już na liście. Nic nie zostało wysłane; zamknij okno dialogowe i otwórz dni specjalne ponownie.",
       "rrc_program_limit": "Regulator pokojowy ma już 24 programy czasowe grzania, czyli najwięcej, ile tworzy aplikacja.",
       "rrc_program_name_invalid": "Wpisz nazwę z drukowalnego tekstu.",
-      "rrc_program_copy_partial": "Nowy program czasowy grzania został utworzony, ale jego punkty przełączenia nie zostały skopiowane lub nie zostały potwierdzone. Program nie zostanie usunięty ani wysłany ponownie; sprawdź go na liście programów czasowych.",
       "rrc_program_pending": "Wcześniej utworzony nowy program czasowy grzania nie został jeszcze potwierdzony. Nic nie wysłano; poczekaj, aż pojawi się na liście, lub spróbuj ponownie za dziesięć minut.",
-      "rrc_program_delete_confirm_required": "Włącz przełącznik, aby potwierdzić usunięcie. Nic nie wysłano."
+      "rrc_program_delete_confirm_required": "Włącz przełącznik, aby potwierdzić usunięcie. Nic nie wysłano.",
+      "rrc_program_last": "To jedyny program czasowy grzania regulatora pokojowego i nie można go usunąć: bez programu nie można utworzyć nowego. Nic nie zostało wysłane."
     },
     "abort": {
       "no_notification_gateways": "Nie skonfigurowano żadnej instalacji grzewczej.",
@@ -2483,6 +2488,11 @@
         "back": "← Wstecz",
         "new": "Nowy dzień specjalny",
         "list": "Dni specjalne"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} do {end}"
       }
     },
     "rrc_program_admin": {

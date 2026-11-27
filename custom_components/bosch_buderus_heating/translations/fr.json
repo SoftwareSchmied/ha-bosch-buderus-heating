@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Résultat",
         "description": "Le programme de chauffage {program} a été supprimé ; la liste des programmes ne l'affiche plus."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Résultat",
+        "description": "La copie {name} a été envoyée, mais elle n'est pas entièrement confirmée : le nouveau programme de chauffage peut exister sans les points de commutation copiés. Il n'est ni supprimé ni renvoyé ; vérifiez-le dans la liste des programmes."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Une modification antérieure des événements n'est pas encore confirmée. Rien n'a été envoyé ; attendez qu'elle apparaisse dans le calendrier ou réessayez dans dix minutes.",
       "rrc_event_lists_unreadable": "Toutes les listes d'événements du régulateur d'ambiance ne peuvent pas être lues pour le moment ; les événements ne peuvent donc pas être entièrement vérifiés. Rien n'a été envoyé ; réessayez plus tard.",
       "rrc_event_type_invalid": "Choisissez l'un des types proposés.",
+      "rrc_event_changed": "Le jour spécial a changé ou ne figure plus dans la liste. Rien n'a été envoyé ; fermez la boîte de dialogue et ouvrez à nouveau les jours spéciaux.",
       "rrc_program_limit": "Le régulateur d'ambiance a déjà 24 programmes de chauffage, le maximum que l'application crée.",
       "rrc_program_name_invalid": "Saisissez un nom en texte imprimable.",
-      "rrc_program_copy_partial": "Le nouveau programme de chauffage a été créé, mais ses points de commutation n'ont pas été copiés ou pas confirmés. Il n'est ni supprimé ni renvoyé ; vérifiez-le dans la liste des programmes.",
       "rrc_program_pending": "Un nouveau programme de chauffage créé précédemment n'est pas encore confirmé. Rien n'a été envoyé ; attendez qu'il apparaisse dans la liste ou réessayez dans dix minutes.",
-      "rrc_program_delete_confirm_required": "Activez l'interrupteur pour confirmer la suppression. Rien n'a été envoyé."
+      "rrc_program_delete_confirm_required": "Activez l'interrupteur pour confirmer la suppression. Rien n'a été envoyé.",
+      "rrc_program_last": "C'est le seul programme de chauffage du régulateur d'ambiance ; il ne peut pas être supprimé, car sans programme, aucun nouveau ne peut être créé. Rien n'a été envoyé."
     },
     "abort": {
       "no_notification_gateways": "Aucune installation de chauffage n'est configurée.",
@@ -2483,6 +2488,11 @@
         "back": "← Retour",
         "new": "Nouveau jour spécial",
         "list": "Jours spéciaux"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "du {start} au {end}"
       }
     },
     "rrc_program_admin": {
