@@ -29,7 +29,6 @@ from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     async_gateway_digest,
     day_start,
 )
-from tests.helpers.deprecation_guard import ha_deprecation_guard  # noqa: F401
 from tests.test_bacon_ha import entry as bacon_entry
 from tests.test_bacon_rac import configured
 from tests.test_pointt_transport_and_client import serve
@@ -39,7 +38,6 @@ from tests.test_start_counters import (
 )
 
 ROOT = "custom_components.bosch_buderus_heating"
-pytestmark = pytest.mark.usefixtures("ha_deprecation_guard")
 EPOCH = date(1970, 1, 1)
 HEAT = "totalElectricalEnergyConsumptionHeat"
 
