@@ -486,6 +486,13 @@ def test_icom_diagnostics_survive_a_bus_that_is_no_string(
     assert report["bus_hint"] is None
 
 
+def test_icom_diagnostics_without_a_bus_reading(hass: HomeAssistant) -> None:
+    coordinator = _icom_coordinator(hass, "icom", HMI800)
+    report = _gateway_diagnostics(1, coordinator)["icom"]
+    assert report["bus"] is None
+    assert report["bus_hint"] is None
+
+
 def test_the_bus_hint_names_no_app() -> None:
     assert "app" not in BUS_HINT.split("_")
     assert BUS_HINT == "bus_possibly_unsupported_reported_values_only"
