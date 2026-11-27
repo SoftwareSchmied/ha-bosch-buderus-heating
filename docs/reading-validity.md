@@ -36,8 +36,8 @@ beyond those 15 minutes plus the limit.
   response, a reading missing from the response and readings not reached in an
   interrupted cycle. Since 0.9.3-beta.7 an answer with HTTP 408 or 499 (the
   cloud got no answer in time itself) counts the same: the read is repeated
-  once (a single reading of a batch by itself), and the last good value stays
-  displayed within its limit; the air conditioners and wallboxes hold it as
+  once (a single reading of a batch by itself, when other readings of the
+  batch answer), and the last good value stays displayed within its limit; the air conditioners and wallboxes hold it as
   well. An HTTP 409 for a value of the variable tariff
   (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
   counts as a reading missing from the response while a good value is stored:
