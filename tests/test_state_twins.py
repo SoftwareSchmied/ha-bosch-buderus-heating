@@ -370,3 +370,93 @@ def test_the_table_keeps_no_source_alive() -> None:
     gc.collect()
     assert gone() is None
     assert entity() is None
+
+
+def _same_names_on_a_device(hass: HomeAssistant, entry: Any) -> list[list[str]]:
+    """Enabled entities of one device that show the same name."""
+    registry = er.async_get(hass)
+    shown: dict[tuple[str | None, str], list[str]] = {}
+    for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+        state = hass.states.get(item.entity_id)
+        if item.disabled_by is not None or state is None:
+            continue
+        name = state.attributes.get("friendly_name")
+        shown.setdefault((item.device_id, str(name)), []).append(item.entity_id)
+    return [sorted(ids) for ids in shown.values() if len(ids) > 1]
+
+
+def _only_readable(tree: dict[str, Any], path: str) -> None:
+    from custom_components.bosch_buderus_heating.pointt.parsers import (
+        parse_resource,
+    )
+    from tests.helpers.rrc_absence import _raw
+
+    resource = tree[path]
+    raw = {**_raw(resource), "writeable": 0, "value": resource.value}
+    for key, attribute in (
+        ("minValue", "minimum"),
+        ("maxValue", "maximum"),
+        ("unitOfMeasure", "unit"),
+    ):
+        if (value := getattr(resource.metadata, attribute, None)) is not None:
+            raw[key] = value
+    tree[path] = parse_resource(raw)
+
+
+BOOST_PAIRS = (
+    (("switch", "boostShortcut:switch"), "boostMode"),
+    (("number", "boostShortcut:temperature"), "boostTemperature"),
+    (("number", "boostShortcut:duration"), "boostDuration"),
+)
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    "readable_only", [False, True], ids=["writable_leaves", "boost_shortcut_only"]
+)
+async def test_the_boost_readings_of_a_room_controller_say_state(
+    hass: HomeAssistant, readable_only: bool
+) -> None:
+    """A CT200 or TC100.2 writes its boost through one structure; the switch
+    and the numbers of it are the controls of the boost readings."""
+    from unittest.mock import AsyncMock
+
+    from tests.helpers.rrc_absence import absence_tree, setup, teardown
+    from tests.helpers.rrc_cloud import RrcCloud
+
+    tree = absence_tree()
+    if readable_only:
+        # The TC100.2 reports the boost leaves as readings only.
+        _only_readable(tree, "/heatingCircuits/hc1/boostMode")
+        _only_readable(tree, "/heatingCircuits/hc1/boostTemperature")
+    with patch(
+        "custom_components.bosch_buderus_heating.async_migrate_entry",
+        AsyncMock(return_value=True),
+    ):
+        entry, _coordinator, _clock, _sleeps, stack = await setup(hass, RrcCloud(tree))
+    try:
+        registry = er.async_get(hass)
+        prefix = "gateway-one:heatingCircuits:hc1:"
+        for (domain, control), reading in BOOST_PAIRS:
+            control_id = registry.async_get_entity_id(domain, DOMAIN, prefix + control)
+            reading_id = registry.async_get_entity_id(
+                "sensor", DOMAIN, prefix + reading
+            )
+            assert control_id is not None and reading_id is not None
+            # Also a disabled reading (the boost duration) is renamed.
+            assert registry.async_get(reading_id).original_name == (
+                f"{registry.async_get(control_id).original_name} (state)"
+            )
+            if (reading_state := hass.states.get(reading_id)) is not None:
+                control_name = hass.states.get(control_id).attributes["friendly_name"]
+                assert reading_state.attributes["friendly_name"] == (
+                    f"{control_name} (state)"
+                )
+            # Only the name: the entity ID comes from the name without it.
+            assert reading_id == control_id.replace(
+                f"{domain}.room_controller_hc_1_",
+                "sensor.room_controller_heating_circuit_1_",
+            )
+        assert _same_names_on_a_device(hass, entry) == []
+    finally:
+        await teardown(hass, entry, stack)

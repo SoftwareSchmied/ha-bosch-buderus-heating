@@ -571,7 +571,7 @@ def _k_e3_rows() -> Iterator[tuple[str, str, bool]]:
     (its unique ID is theirs with ":control", in the golden file or one of
     K_E3_NEW_CONTROLS) and whether one of them is enabled (a state)."""
     from custom_components.bosch_buderus_heating.state_twins import (
-        control_unique_id,
+        control_unique_ids,
     )
 
     for plant in sorted(K_E3_PLANTS):
@@ -582,7 +582,9 @@ def _k_e3_rows() -> Iterator[tuple[str, str, bool]]:
             for row in golden["entities"]
             if row["platform"] == "sensor"
             and (
-                control_unique_id(row["unique_id"]) in ids
+                # Z2-S4: also a control that writes the value through another
+                # path (the boost of an RRC 2.0 room controller).
+                any(control in ids for control in control_unique_ids(row["unique_id"]))
                 or any(re.fullmatch(p, row["unique_id"]) for p in K_E3_NEW_CONTROLS)
             )
         )
