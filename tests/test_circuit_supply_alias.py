@@ -409,20 +409,23 @@ async def test_a_former_sensor_the_user_changed_becomes_the_usual_one(
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize("name", [None, "Mine"])
 async def test_a_former_sensor_next_to_the_usual_one_goes(
-    hass: HomeAssistant, freezer: Any
+    hass: HomeAssistant, freezer: Any, name: str | None
 ) -> None:
     """Both names reported before: the usual sensor exists already, so the
-    former one (switched on, otherwise unchanged) is removed."""
+    former one (switched on) is removed; one the user named stays as it is."""
     original = golden.managed_entry
 
     def with_both(hass: HomeAssistant, gateway: Gateway) -> MockConfigEntry:
         entry = original(hass, gateway)
         registry = er.async_get(hass)
         for unique_id in (FORMER, ENTITY.split(" ", 1)[1]):
-            registry.async_get_or_create(
+            item = registry.async_get_or_create(
                 "sensor", DOMAIN, unique_id, config_entry=entry, has_entity_name=True
             )
+            if unique_id == FORMER and name is not None:
+                registry.async_update_entity(item.entity_id, name=name)
         return entry
 
     with patch.object(golden, "managed_entry", with_both):
@@ -430,5 +433,5 @@ async def test_a_former_sensor_next_to_the_usual_one_goes(
             hass, freezer, _plant("k40_cloud", _k40(alias=31.5, usual=None))
         )
     rows = _rows(snapshot)
-    assert f"sensor {FORMER}" not in rows
+    assert (f"sensor {FORMER}" in rows) is (name is not None)
     assert ENTITY in rows
