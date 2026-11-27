@@ -6,6 +6,7 @@ unit whose bulk answer carries the notification list (or a 404).
 
 from __future__ import annotations
 
+from datetime import timedelta
 from types import SimpleNamespace
 from unittest.mock import Mock
 
@@ -281,3 +282,134 @@ async def test_the_bell_follows_the_air_conditioner_after_a_restart(hass) -> Non
     finally:
         await services.close()
         remove()
+
+
+# ------------------------------------- the bell of an air conditioner outage
+
+
+async def _bell(hass, coordinator):
+    """The bell notification of the unit, recorded as Home Assistant shows it."""
+    from homeassistant.components import persistent_notification as pn
+    from homeassistant.core import callback
+
+    from custom_components.bosch_buderus_heating.notifications import (
+        FaultNotifications,
+    )
+
+    shown: dict = {}
+
+    @callback
+    def record(kind, notifications):
+        for key, value in notifications.items():
+            if kind is pn.UpdateType.REMOVED:
+                shown.pop(key, None)
+            else:
+                shown[key] = value
+
+    remove = pn.async_register_callback(hass, record)
+    manager = FaultNotifications(hass, coordinator.config_entry, coordinator)
+    await manager.async_start()
+    await hass.async_block_till_done()
+
+    async def close() -> None:
+        await manager.async_close()
+        remove()
+
+    return shown, close
+
+
+def _only(shown: dict) -> dict:
+    (notification,) = shown.values()
+    return notification
+
+
+LEAK = {"ccd": "0", "dcd": "EHC1", "fc": "3", "dlv": "8"}
+
+
+def _outage(unit: FakeUnit, kind: str) -> None:
+    from custom_components.bosch_buderus_heating.pointt import ServiceUnavailable
+    from custom_components.bosch_buderus_heating.pointt.exceptions import (
+        RequestTimeout,
+    )
+
+    if kind == "request_timeout":
+        unit.bulk_error = RequestTimeout("synthetic timeout")
+    elif kind == "server_error":
+        unit.bulk_error = ServiceUnavailable(503)
+    elif kind == "unit_offline":
+        unit.status = {path: 503 for path in (*unit.resources, NOTIFICATIONS)}
+    else:  # only the notification list does not answer
+        unit.status = {NOTIFICATIONS: 503}
+
+
+@pytest.mark.parametrize(
+    "kind", ["request_timeout", "server_error", "unit_offline", "list_only"]
+)
+async def test_the_bell_of_an_air_conditioner_is_unconfirmed_during_an_outage(
+    hass, kind
+) -> None:
+    """Like on a heating system: without an answer the bell keeps the fault
+    but says that its current status is not confirmed; the next answered list
+    confirms it again."""
+    unit = _with_list(FakeUnit(), LEAK)
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    shown, close = await _bell(hass, coordinator)
+    try:
+        message = _only(shown)["message"]
+        assert "EHC1" in message and "not yet been confirmed" not in message
+        _outage(unit, kind)
+        for _ in range(3):
+            await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert not coordinator.faults.current_state_confirmed
+        assert coordinator.faults.active  # nothing is resolved meanwhile
+        message = _only(shown)["message"]
+        assert "EHC1" in message and "not yet been confirmed" in message
+        # The unit answers again.
+        unit.bulk_error = None
+        unit.status = {}
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert coordinator.faults.current_state_confirmed
+        message = _only(shown)["message"]
+        assert "EHC1" in message and "not yet been confirmed" not in message
+    finally:
+        await close()
+
+
+@pytest.mark.parametrize(
+    ("outage", "held"),
+    [
+        ("server_error", True),
+        ("list_only", True),
+        ("refused", False),
+        ("sign_in", False),
+    ],
+)
+async def test_an_air_conditioner_outage_holds_its_fault_state(
+    hass, outage, held
+) -> None:
+    """No answer keeps the last confirmed state within its validity limit; an
+    explicit refusal of the request or a rejected sign-in ends it at once."""
+    from custom_components.bosch_buderus_heating.pointt import (
+        AuthenticationError,
+        ServiceUnavailable,
+    )
+    from custom_components.bosch_buderus_heating.pointt.exceptions import (
+        ResourceForbidden,
+    )
+
+    unit = _with_list(FakeUnit(), LEAK)
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    coordinator.faults.state_limit = lambda _confirmed: timedelta(minutes=15)
+    if outage == "list_only":
+        unit.status = {NOTIFICATIONS: 503}
+    else:
+        unit.bulk_error = {
+            "server_error": ServiceUnavailable(503),
+            "refused": ResourceForbidden(NOTIFICATIONS, 403),
+            "sign_in": AuthenticationError("synthetic rejection"),
+        }[outage]
+    await coordinator.async_refresh()
+    assert coordinator.faults.held is held
+    assert not coordinator.faults.current_state_confirmed

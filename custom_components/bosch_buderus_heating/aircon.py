@@ -198,6 +198,14 @@ class AirconSnapshot:
     received: float = 0.0
 
 
+def _no_answer(err: Exception) -> bool:
+    """A failed cycle that got no answer: no connection, a timeout, a server
+    error or a limit, but no explicit refusal of the request."""
+    return isinstance(err, UpdateFailed) and not explicit_refusal(
+        getattr(err.__cause__, "status", None)
+    )
+
+
 class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
     """Poll one air conditioner and write its controls.
 
@@ -322,6 +330,14 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         async with self._lock:
             try:
                 return await self.hold_cycle(self._read)
+            except Exception as err:
+                # As on a heating system: without an answer the last confirmed
+                # fault state stays shown within its validity limit (held) but
+                # is no longer confirmed, and the bell and the entities learn
+                # it. An explicit refusal, a rejected sign-in, a stopped source
+                # or an unexpected error ends it.
+                self.faults.mark_unavailable(hold=_no_answer(err))
+                raise
             finally:
                 self.settle_hold()
 
@@ -406,6 +422,11 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
         if listed:
             self.notifications_read = True
             self.faults.process_resources(listed, successful_paths=set(listed))
+        elif answers:
+            # Read without data: the state is no longer confirmed, and the bell
+            # and the entities learn it. Whether it stays held is decided above
+            # by the answer of the list.
+            self.faults.mark_unavailable(hold=True)
 
     async def async_shutdown(self) -> None:
         await super().async_shutdown()
