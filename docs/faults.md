@@ -389,7 +389,12 @@ does not offer its error list) or its sources no longer exist (see
 [fault sources that no longer exist](#fault-sources-that-no-longer-exist)),
 the local list is the only source of these faults: as without the cloud, a
 fault it reported ends once the list marks it as history or no longer lists it
-in two new readings, and a fault only the cloud knew stays.
+in two new readings, and a fault only the cloud knew stays. A cloud error list
+that has only got no answer so far (a server error, a request limit, no answer
+in time or a sign-in that is due) still counts while the cloud keeps reading
+it: until it answers, refuses or is not found, the local list alone ends
+nothing, so a fault the cloud then still reports as current does not end in
+between and appear again.
 
 The local list takes part while it delivers new readings. After 15 minutes
 without one (or three local query intervals, if that is longer), for example
