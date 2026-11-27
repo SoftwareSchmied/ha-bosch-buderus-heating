@@ -677,7 +677,12 @@ class WriteService:
         # cover this request and its read-back.
         from .write_window import ensure_send_window
 
-        ensure_send_window(sum(self.read_back_delays(context, policy)))
+        # The local way of an iCom gateway has its own, shorter time limit.
+        own = getattr(self._client, "request_seconds", None)
+        ensure_send_window(
+            sum(self.read_back_delays(context, policy)),
+            own if isinstance(own, int | float) else None,
+        )
         if on_sent is not None:
             on_sent()
         try:
