@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Tuairiscíonn an geata ag an seoladh seo ID geata eile seachas an ceann a cuireadh isteach. Seiceáil ID an gheata agus an seoladh. Níor sábháladh aon rud.",
       "p16_icom_invalid_id": "Cuir isteach ID an gheata ón lipéad ar an ngeata (trí litir nó digit ar a laghad).",
       "p16_icom_not_found": "Níor fhreagair aon gheata sa líonra baile leis na pasfhocail seo. Seiceáil an dá phasfhocal, nó cuir isteach seoladh an gheata.",
-      "p16_icom_several_found": "D'fhreagair níos mó ná geata amháin leis na pasfhocail seo: {found}. Cuir isteach seoladh an chinn atá uait."
+      "p16_icom_several_found": "D'fhreagair níos mó ná geata amháin leis na pasfhocail seo: {found}. Cuir isteach seoladh an chinn atá uait.",
+      "p16_icom_no_gateway_answer": "Freagraíonn gléas ag an seoladh seo, ach diúltaíonn sé do gach iarratas den seiceáil, mar sin níor aithníodh é mar gheata iCom. Seiceáil an seoladh. Níor sábháladh aon rud."
     },
     "abort": {
       "configuration_changed": "Athraíodh na socruithe nasctha cé go raibh an dialóg seo oscailte. Dún í agus déan iarracht arís.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Tá an geata gnóthach. Bain triail eile as i gceann cúpla nóiméad.",
       "p16_icom_not_found": "Níor fhreagair aon gheata sa líonra baile leis na pasfhocail seo. Seiceáil an dá phasfhocal, nó cuir isteach seoladh an gheata.",
       "p16_icom_several_found": "D'fhreagair níos mó ná geata amháin leis na pasfhocail seo: {found}. Cuir isteach seoladh an chinn atá uait.",
+      "icom_no_gateway_answer": "Freagraíonn gléas ag an seoladh seo, ach diúltaíonn sé do gach iarratas den seiceáil, mar sin níor aithníodh é mar gheata iCom. Seiceáil an seoladh. Níor sábháladh aon rud.",
       "icom_other_gateway": "Ní hé seo geata an chórais roghnaithe. Seiceáil an seoladh.",
       "invalid_icom_identity": "Aithníodh an geata, ach níorbh fhéidir an t-aitheantas a thuairiscíonn sé a shábháil i bhfoirm inúsáidte. Níor athraíodh aon rud. Bain triail eile as; má fhanann an teachtaireacht, tuairiscigh an fhadhb le do thoil.",
       "icom_invalid_host": "Cuir isteach seoladh IP nó óstainm de do líonra baile.",

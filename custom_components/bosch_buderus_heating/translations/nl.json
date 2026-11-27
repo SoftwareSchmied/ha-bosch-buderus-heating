@@ -236,7 +236,8 @@
       "p16_icom_other_id": "De gateway op dit adres meldt een andere gateway-ID dan de ingevoerde. Controleer de gateway-ID en het adres. Er is niets opgeslagen.",
       "p16_icom_invalid_id": "Voer de gateway-ID van het etiket op de gateway in (minstens drie letters of cijfers).",
       "p16_icom_not_found": "Geen enkele gateway in het thuisnetwerk heeft met deze wachtwoorden geantwoord. Controleer beide wachtwoorden of voer het adres van de gateway in.",
-      "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt."
+      "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt.",
+      "p16_icom_no_gateway_answer": "Op dit adres antwoordt een apparaat, maar het weigert elk verzoek van de controle en is daarom niet herkend als iCom-gateway. Controleer het adres. Er is niets opgeslagen."
     },
     "abort": {
       "configuration_changed": "De verbindingsinstellingen zijn gewijzigd terwijl dit dialoogvenster open was. Sluit het en probeer het opnieuw.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "De gateway is bezet. Probeer het over enkele minuten opnieuw.",
       "p16_icom_not_found": "Geen enkele gateway in het thuisnetwerk heeft met deze wachtwoorden geantwoord. Controleer beide wachtwoorden of voer het adres van de gateway in.",
       "p16_icom_several_found": "Meer dan één gateway heeft met deze wachtwoorden geantwoord: {found}. Voer het adres in van de gateway die je wilt.",
+      "icom_no_gateway_answer": "Op dit adres antwoordt een apparaat, maar het weigert elk verzoek van de controle en is daarom niet herkend als iCom-gateway. Controleer het adres. Er is niets opgeslagen.",
       "icom_other_gateway": "Dit is niet de gateway van de gekozen installatie. Controleer het adres.",
       "invalid_icom_identity": "De gateway is herkend, maar het ID dat hij meldt kon niet in een bruikbare vorm worden opgeslagen. Er is niets gewijzigd. Probeer het opnieuw; blijft de melding staan, meld het probleem dan.",
       "icom_invalid_host": "Voer een IP-adres of hostnaam van je thuisnetwerk in.",

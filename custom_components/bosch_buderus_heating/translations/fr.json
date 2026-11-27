@@ -236,7 +236,8 @@
       "p16_icom_other_id": "La passerelle à cette adresse indique un autre ID de passerelle que celui saisi. Vérifiez l'ID de passerelle et l'adresse. Rien n'a été enregistré.",
       "p16_icom_invalid_id": "Saisissez l'ID de passerelle figurant sur l'étiquette de la passerelle (au moins trois lettres ou chiffres).",
       "p16_icom_not_found": "Aucune passerelle du réseau domestique n'a répondu avec ces mots de passe. Vérifiez les deux mots de passe ou saisissez l'adresse de la passerelle.",
-      "p16_icom_several_found": "Plusieurs passerelles ont répondu avec ces mots de passe : {found}. Saisissez l'adresse de celle que vous voulez."
+      "p16_icom_several_found": "Plusieurs passerelles ont répondu avec ces mots de passe : {found}. Saisissez l'adresse de celle que vous voulez.",
+      "p16_icom_no_gateway_answer": "Un appareil répond à cette adresse, mais il refuse toutes les requêtes de la vérification ; il n'a donc pas été reconnu comme passerelle iCom. Vérifiez l'adresse. Rien n'a été enregistré."
     },
     "abort": {
       "configuration_changed": "Les paramètres de connexion ont changé pendant que cette boîte de dialogue était ouverte. Veuillez la fermer et réessayer.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "La passerelle est occupée. Réessayez dans quelques minutes.",
       "p16_icom_not_found": "Aucune passerelle du réseau domestique n'a répondu avec ces mots de passe. Vérifiez les deux mots de passe ou saisissez l'adresse de la passerelle.",
       "p16_icom_several_found": "Plusieurs passerelles ont répondu avec ces mots de passe : {found}. Saisissez l'adresse de celle que vous voulez.",
+      "icom_no_gateway_answer": "Un appareil répond à cette adresse, mais il refuse toutes les requêtes de la vérification ; il n'a donc pas été reconnu comme passerelle iCom. Vérifiez l'adresse. Rien n'a été enregistré.",
       "icom_other_gateway": "Ce n'est pas la passerelle de l'installation sélectionnée. Vérifiez l'adresse.",
       "invalid_icom_identity": "La passerelle a été reconnue, mais l'identifiant qu'elle communique n'a pas pu être enregistré sous une forme utilisable. Rien n'a été modifié. Réessayez ; si le message persiste, signalez le problème.",
       "icom_invalid_host": "Saisissez une adresse IP ou un nom d'hôte de votre réseau domestique.",

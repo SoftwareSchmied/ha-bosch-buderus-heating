@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Gatewayen på denne adressen oppgir en annen gateway-ID enn den som ble angitt. Kontroller gateway-ID-en og adressen. Ingenting ble lagret.",
       "p16_icom_invalid_id": "Oppgi gateway-ID-en fra etiketten på gatewayen (minst tre bokstaver eller sifre).",
       "p16_icom_not_found": "Ingen gateway i hjemmenettverket svarte med disse passordene. Kontroller begge passordene, eller oppgi gatewayens adresse.",
-      "p16_icom_several_found": "Mer enn én gateway svarte med disse passordene: {found}. Oppgi adressen til den du vil bruke."
+      "p16_icom_several_found": "Mer enn én gateway svarte med disse passordene: {found}. Oppgi adressen til den du vil bruke.",
+      "p16_icom_no_gateway_answer": "En enhet svarer på denne adressen, men den avviser alle forespørsler i kontrollen og ble derfor ikke gjenkjent som en iCom-gateway. Kontroller adressen. Ingenting ble lagret."
     },
     "abort": {
       "configuration_changed": "Tilkoblingsinnstillingene endret seg mens denne dialogen var åpen. Lukk den og prøv igjen.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Gatewayen er opptatt. Prøv igjen om noen minutter.",
       "p16_icom_not_found": "Ingen gateway i hjemmenettverket svarte med disse passordene. Kontroller begge passordene, eller oppgi gatewayens adresse.",
       "p16_icom_several_found": "Mer enn én gateway svarte med disse passordene: {found}. Oppgi adressen til den du vil bruke.",
+      "icom_no_gateway_answer": "En enhet svarer på denne adressen, men den avviser alle forespørsler i kontrollen og ble derfor ikke gjenkjent som en iCom-gateway. Kontroller adressen. Ingenting ble lagret.",
       "icom_other_gateway": "Dette er ikke gatewayen til det valgte anlegget. Kontroller adressen.",
       "invalid_icom_identity": "Gatewayen ble gjenkjent, men ID-en den rapporterer kunne ikke lagres i en brukbar form. Ingenting ble endret. Prøv igjen; hvis meldingen blir stående, rapporter problemet.",
       "icom_invalid_host": "Oppgi en IP-adresse eller et vertsnavn i hjemmenettverket ditt.",

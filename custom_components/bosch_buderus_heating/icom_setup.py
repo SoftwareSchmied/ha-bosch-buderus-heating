@@ -63,6 +63,7 @@ from .icom_client import (
 from .icom_crypto import IcomCryptoError, derive_key
 from .icom_identity import (
     FALLBACK_PATHS,
+    PROOF_PATHS,
     CloudReading,
     Verdict,
     compare,
@@ -87,6 +88,9 @@ OTHER_ID = "p16_icom_other_id"
 # The port of a gateway set up without a cloud.
 SETUP_PORT = ICOM_DEFAULT_PORT
 INVALID_ID = "p16_icom_invalid_id"
+# The device at the address answers, but none of its answers decrypts with
+# the passwords (no ID path, every path refused): not proved as the gateway.
+NO_GATEWAY_ANSWER = "icom_no_gateway_answer"
 # A gateway that does not offer a path (404, 403) is handled where the path
 # is read: its own ID is then missing, and the values decide (P16.6).
 _PROBLEM_CODES = {
@@ -162,6 +166,11 @@ class _CheckedReads:
         self.variant = EXACT
         self._proved = False
 
+    @property
+    def proved(self) -> bool:
+        """Whether an answer of this check decrypted with the passwords."""
+        return self._proved
+
     async def get(self, path: str) -> IcomReply:
         try:
             reply = await self.client.get(path)
@@ -188,6 +197,29 @@ class _CheckedReads:
         self.client.use_key(found.key)
         self.private_password, self.variant = found.private_password, found.variant
         return found.reply
+
+
+async def _prove_passwords(reads: _CheckedReads) -> None:
+    """At least one answer of the check must decrypt with the passwords.
+
+    Only when none did yet (a gateway without its own ID path, or one whose
+    paths of the check were all missing): a path every iCom gateway answers
+    is read. A missing or unusable path tries the next; an undecryptable
+    answer names the passwords. Raises IcomSetupError (NO_GATEWAY_ANSWER when
+    no path decrypted), so nothing is saved for another device or with
+    unproved passwords.
+    """
+    if reads.proved:
+        return
+    for path in PROOF_PATHS:
+        try:
+            await reads.get(path)
+        except IcomError as error:
+            if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                continue
+            raise IcomSetupError(_code(error)) from None
+        return
+    raise IcomSetupError(NO_GATEWAY_ANSWER)
 
 
 async def verify_icom_access(
@@ -340,6 +372,9 @@ async def _verify_by_values(
                 continue
             raise IcomSetupError(_code(error)) from None
         local[path] = reply.document.get("value")
+    # Too little agreement sets the access up unverified, but never without
+    # one answer that decrypts with the passwords.
+    await _prove_passwords(reads)
     outcome = compare(local, cloud)
     check["values_verdict"] = outcome.verdict.value
     check["values_matching"] = outcome.matches
@@ -393,8 +428,9 @@ async def verify_icom_local_only(
     """P16.1: prove a gateway without a cloud, by its answers alone.
 
     The answers must decrypt with both passwords (a reset private password
-    saves nothing). A usable own ID must be the entered one; without one the
-    entered ID is kept (``entered``). Nothing but the gateway is asked.
+    saves nothing); a gateway without its own ID path is proved on another
+    answer. A usable own ID must be the entered one; without one the entered
+    ID is kept (``entered``). Nothing but the gateway is asked.
     target_id names the plant whose access gets new data; empty for a new one.
     """
     gateway_id = entered_gateway_id(gateway_id)
@@ -424,6 +460,8 @@ async def verify_icom_local_only(
         "uuid_matches_cloud": None,
         "cloud": False,
     }
+    # Without the ID path the passwords are proved on another answer.
+    await _prove_passwords(reads)
     if usable and not gateway_ids_match(reported, gateway_id):
         check["uuid_matches_entered"] = False
         _log_check(check)

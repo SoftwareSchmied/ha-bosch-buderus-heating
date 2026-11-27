@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Tässä osoitteessa oleva yhdyskäytävä ilmoittaa eri yhdyskäytävän tunnuksen kuin annettu. Tarkista yhdyskäytävän tunnus ja osoite. Mitään ei tallennettu.",
       "p16_icom_invalid_id": "Anna yhdyskäytävän tunnus yhdyskäytävän tarrasta (vähintään kolme kirjainta tai numeroa).",
       "p16_icom_not_found": "Mikään kotiverkon yhdyskäytävä ei vastannut näillä salasanoilla. Tarkista molemmat salasanat tai anna yhdyskäytävän osoite.",
-      "p16_icom_several_found": "Useampi kuin yksi yhdyskäytävä vastasi näillä salasanoilla: {found}. Anna haluamasi yhdyskäytävän osoite."
+      "p16_icom_several_found": "Useampi kuin yksi yhdyskäytävä vastasi näillä salasanoilla: {found}. Anna haluamasi yhdyskäytävän osoite.",
+      "p16_icom_no_gateway_answer": "Tässä osoitteessa vastaa laite, mutta se hylkää kaikki tarkistuksen pyynnöt, joten sitä ei tunnistettu iCom-yhdyskäytäväksi. Tarkista osoite. Mitään ei tallennettu."
     },
     "abort": {
       "configuration_changed": "Yhteysasetukset muuttuivat tämän ikkunan ollessa auki. Sulje se ja yritä uudelleen.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Yhdyskäytävä on varattu. Yritä uudelleen muutaman minuutin kuluttua.",
       "p16_icom_not_found": "Mikään kotiverkon yhdyskäytävä ei vastannut näillä salasanoilla. Tarkista molemmat salasanat tai anna yhdyskäytävän osoite.",
       "p16_icom_several_found": "Useampi kuin yksi yhdyskäytävä vastasi näillä salasanoilla: {found}. Anna haluamasi yhdyskäytävän osoite.",
+      "icom_no_gateway_answer": "Tässä osoitteessa vastaa laite, mutta se hylkää kaikki tarkistuksen pyynnöt, joten sitä ei tunnistettu iCom-yhdyskäytäväksi. Tarkista osoite. Mitään ei tallennettu.",
       "icom_other_gateway": "Tämä ei ole valitun järjestelmän yhdyskäytävä. Tarkista osoite.",
       "invalid_icom_identity": "Yhdyskäytävä tunnistettiin, mutta sen ilmoittamaa tunnusta ei voitu tallentaa käyttökelpoisessa muodossa. Mitään ei muutettu. Yritä uudelleen; jos ilmoitus ei poistu, ilmoita ongelmasta.",
       "icom_invalid_host": "Anna kotiverkkosi IP-osoite tai isäntänimi.",

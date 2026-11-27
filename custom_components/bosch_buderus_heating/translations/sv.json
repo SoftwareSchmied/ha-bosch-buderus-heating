@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Gatewayen på den här adressen rapporterar ett annat gateway-ID än det som angavs. Kontrollera gateway-ID:t och adressen. Inget sparades.",
       "p16_icom_invalid_id": "Ange gateway-ID:t från etiketten på gatewayen (minst tre bokstäver eller siffror).",
       "p16_icom_not_found": "Ingen gateway i hemnätverket svarade med dessa lösenord. Kontrollera båda lösenorden eller ange gatewayens adress.",
-      "p16_icom_several_found": "Mer än en gateway svarade med dessa lösenord: {found}. Ange adressen till den du vill använda."
+      "p16_icom_several_found": "Mer än en gateway svarade med dessa lösenord: {found}. Ange adressen till den du vill använda.",
+      "p16_icom_no_gateway_answer": "En enhet svarar på den här adressen, men den avvisar alla förfrågningar i kontrollen och kändes därför inte igen som en iCom-gateway. Kontrollera adressen. Inget sparades."
     },
     "abort": {
       "configuration_changed": "Anslutningsinställningarna ändrades medan den här dialogrutan var öppen. Stäng den och försök igen.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Gatewayen är upptagen. Försök igen om några minuter.",
       "p16_icom_not_found": "Ingen gateway i hemnätverket svarade med dessa lösenord. Kontrollera båda lösenorden eller ange gatewayens adress.",
       "p16_icom_several_found": "Mer än en gateway svarade med dessa lösenord: {found}. Ange adressen till den du vill använda.",
+      "icom_no_gateway_answer": "En enhet svarar på den här adressen, men den avvisar alla förfrågningar i kontrollen och kändes därför inte igen som en iCom-gateway. Kontrollera adressen. Inget sparades.",
       "icom_other_gateway": "Det här är inte gatewayen för den valda anläggningen. Kontrollera adressen.",
       "invalid_icom_identity": "Gatewayen kändes igen, men det ID den rapporterar kunde inte sparas i en användbar form. Inget ändrades. Försök igen; om meddelandet finns kvar, rapportera problemet.",
       "icom_invalid_host": "Ange en IP-adress eller ett värdnamn i ditt hemnätverk.",

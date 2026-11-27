@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Gatewayen på denne adresse melder et andet gateway-id end det indtastede. Kontrollér gateway-id'et og adressen. Der blev ikke gemt noget.",
       "p16_icom_invalid_id": "Indtast gateway-id'et fra mærkatet på gatewayen (mindst tre bogstaver eller cifre).",
       "p16_icom_not_found": "Ingen gateway i hjemmenetværket svarede med disse adgangskoder. Kontrollér begge adgangskoder, eller indtast gatewayens adresse.",
-      "p16_icom_several_found": "Mere end én gateway svarede med disse adgangskoder: {found}. Indtast adressen på den, du vil bruge."
+      "p16_icom_several_found": "Mere end én gateway svarede med disse adgangskoder: {found}. Indtast adressen på den, du vil bruge.",
+      "p16_icom_no_gateway_answer": "En enhed svarer på denne adresse, men den afviser alle forespørgsler i kontrollen og blev derfor ikke genkendt som en iCom-gateway. Kontrollér adressen. Intet blev gemt."
     },
     "abort": {
       "configuration_changed": "Forbindelsesindstillingerne blev ændret, mens denne dialog var åben. Luk den, og prøv igen.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Gatewayen er optaget. Prøv igen om nogle minutter.",
       "p16_icom_not_found": "Ingen gateway i hjemmenetværket svarede med disse adgangskoder. Kontrollér begge adgangskoder, eller indtast gatewayens adresse.",
       "p16_icom_several_found": "Mere end én gateway svarede med disse adgangskoder: {found}. Indtast adressen på den, du vil bruge.",
+      "icom_no_gateway_answer": "En enhed svarer på denne adresse, men den afviser alle forespørgsler i kontrollen og blev derfor ikke genkendt som en iCom-gateway. Kontrollér adressen. Intet blev gemt.",
       "icom_other_gateway": "Det er ikke gatewayen til det valgte anlæg. Kontrollér adressen.",
       "invalid_icom_identity": "Gatewayen blev genkendt, men det ID, den rapporterer, kunne ikke gemmes i en brugbar form. Intet blev ændret. Prøv igen; hvis meddelelsen bliver ved, så rapportér det venligst.",
       "icom_invalid_host": "Angiv en IP-adresse eller et værtsnavn i dit hjemmenetværk.",
