@@ -12,8 +12,10 @@ from dataclasses import replace
 
 import pytest
 from homeassistant.components.sensor import SensorDeviceClass
-from homeassistant.const import EntityCategory
+from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.util.unit_conversion import TemperatureConverter
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.bosch_buderus_heating.discovery_containers import (
     _KNOWN_CHILDREN,
@@ -341,6 +343,34 @@ async def test_the_target_temperature_in_the_manual_mode(hass):
     assert (entity.min_temp, entity.max_temp) == (30.0, 75.0)
     await entity.async_set_temperature(temperature=52.0)
     assert [(item.path, item.value) for item in gateway.sent] == [(SETPOINT, 52.0)]
+
+
+@pytest.mark.parametrize(
+    ("minimum", "step", "fahrenheit", "written"),
+    [
+        # The advertised step counts from the minimum: 125 °F is 51.67 °C.
+        (30.25, 0.5, 125, 51.75),
+        (30.0, 0.5, 125, 51.5),
+        # Without an advertised step: whole degrees from the minimum.
+        (30.0, None, 125, 52.0),
+    ],
+)
+async def test_a_fahrenheit_target_takes_the_nearest_step_of_the_device(
+    hass, minimum, step, fahrenheit, written
+):
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    entity, gateway = heater(
+        hass,
+        **{
+            MODE: mode("manual"),
+            SETPOINT: number(SETPOINT, 50.25, minimum=minimum, step=step),
+        },
+    )
+    celsius = TemperatureConverter.convert(
+        fahrenheit, UnitOfTemperature.FAHRENHEIT, UnitOfTemperature.CELSIUS
+    )
+    await entity.async_set_temperature(temperature=celsius)
+    assert [(item.path, item.value) for item in gateway.sent] == [(SETPOINT, written)]
 
 
 async def test_no_target_temperature_outside_the_manual_mode(hass):

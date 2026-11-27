@@ -17,6 +17,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
+from homeassistant.util.unit_conversion import TemperatureDeltaConverter
 
 from . import rrc
 from .const import DOMAIN
@@ -26,7 +27,7 @@ from .device import device_info_for_resource, grouped_entity_name
 from .device_family import FAMILY_WDDW2
 from .dhw_instant import is_instant_zero
 from .entity_resources import fresh_resource, temperature
-from .ha_compat import temperature_members
+from .ha_compat import temperature_members, temperature_unit
 from .held_readings import cloud_usable, held_snapshot
 from .hot_water_type import (
     COMBINATION_BOILER,
@@ -40,6 +41,7 @@ from .legacy_bus_controls import (
     EMS1_DHW_MODE_POLICY,
     LEGACY_BUSES,
 )
+from .number_temperature import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
@@ -505,7 +507,19 @@ class PointTWaterHeater(
         # HA's base defaults would invent temperature-control bounds: only a
         # temperature control (P09.1) has limits and a step.
         if self._target_control() is not None:
-            return super()._live_capabilities()
+            capabilities = dict(super()._live_capabilities() or {})
+            if (step := capabilities.get("target_temp_step")) is not None:
+                # HA converts the limits, but passes the step through: one
+                # degree Celsius is 1.8 °F.
+                capabilities["target_temp_step"] = round(
+                    TemperatureDeltaConverter.convert(
+                        step,
+                        temperature_unit(self),
+                        self.hass.config.units.temperature_unit,
+                    ),
+                    4,
+                )
+            return capabilities
         return {"operation_list": self.operation_list} if self.operation_list else {}
 
     @property
@@ -552,7 +566,7 @@ class PointTWaterHeater(
         await async_set_control(
             self.coordinator,
             control.resource.path,
-            float(value),
+            self._native_target(float(value), control),
             control.policy,
             expected=control.guards,
             fresh=(control.resource,),
@@ -562,6 +576,23 @@ class PointTWaterHeater(
             self._target_not_before = datetime.now(UTC)
             if self.entity_id is not None:
                 self.async_write_ha_state()
+
+    def _native_target(self, value: float, control: TargetControl) -> float:
+        """The value to write, in °C and without float noise.
+
+        Home Assistant converts a target set in °F into °C (125 °F is
+        51.67 °C), which never lies exactly on the device's grid: the nearest
+        value of the grid is written instead (as the climates do, C31), whole
+        degrees or the advertised step counted from the minimum. A target set
+        in °C is written as set, so one between two steps is still refused.
+        """
+        if self.hass.config.units.temperature_unit == temperature_unit(self):
+            return round(value, 6)
+        policy = control.policy
+        assessment = assess_control(control.resource, context_of(self.coordinator))
+        step = assessment.ui_step or policy.step
+        base = control.minimum if policy.live_step or policy.strict_grid else 0.0
+        return snap_to_grid(value, base, step)
 
 
 def _latest(*times: datetime | None) -> datetime | None:
