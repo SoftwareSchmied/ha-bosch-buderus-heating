@@ -38,6 +38,7 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Final
 
+from . import icom_client
 from .configuration import LOCAL_KIND, local_values_enabled
 from .icom_access import is_icom_connection
 from .icom_client import IcomClient, IcomError, IcomProblem
@@ -236,10 +237,19 @@ class IcomWriteClient:
             raise LocalWriteUnavailable("The local access cannot write now")
         return client
 
+    @property
+    def request_seconds(self) -> float:
+        """D25: the longest a request of a change can take on this way: a
+        read already under way, the gap after it and the request itself
+        (the gateway's own time limit, not the cloud's)."""
+        return 2 * icom_client.REQUEST_TIMEOUT + icom_client.REQUEST_GAP
+
     async def get_resource(self, gateway_id: str, path: str) -> Resource:
+        """A reading of a change (its checks and its read-back): it goes
+        before the access's own reads that wait, like the change itself."""
         client = self._client()
         try:
-            reply = await client.get(path)
+            reply = await client.get(path, first=True)
         except IcomError as error:
             raise _error(path, error) from None
         return parse_resource(reply.document, path=path)

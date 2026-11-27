@@ -70,16 +70,24 @@ def current_window() -> SendWindow | None:
     return window
 
 
-def send_budget(read_back_seconds: float) -> float:
-    """The time one request and its read-back need: the write timeout and
-    the read-back waits."""
-    return WRITE_TOTAL_TIMEOUT + read_back_seconds
+def send_budget(
+    read_back_seconds: float, request_seconds: float | None = None
+) -> float:
+    """The time one request and its read-back need: the request's time limit
+    (the cloud's write timeout unless the way has its own) and the
+    read-back waits."""
+    limit = WRITE_TOTAL_TIMEOUT if request_seconds is None else request_seconds
+    return limit + read_back_seconds
 
 
-def ensure_send_window(read_back_seconds: float) -> None:
+def ensure_send_window(
+    read_back_seconds: float, request_seconds: float | None = None
+) -> None:
     """Allow the next request, or refuse before anything is sent.
 
-    The time left must cover the request timeout and the read-back waits
+    The time left must cover the request's time limit (``request_seconds``,
+    the cloud's write timeout unless the way has its own, such as the local
+    access of an iCom gateway) and the read-back waits
     (``read_back_seconds``). Before the first request the refusal is
     ``WriteBusy`` (nothing was sent, the change may be tried again); after a
     request of the same transaction went out it is ``WriteDeadlineExceeded``
@@ -89,7 +97,7 @@ def ensure_send_window(read_back_seconds: float) -> None:
     window = current_window()
     if window is None:
         return
-    if window.remaining() < send_budget(read_back_seconds):
+    if window.remaining() < send_budget(read_back_seconds, request_seconds):
         if window.sent:
             raise WriteDeadlineExceeded(
                 "The time of the change ran out; nothing more is sent"
