@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     ResourceForbidden,
     ResourceNotFound,
+    ServiceUnavailable,
     UnexpectedHttpStatus,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -184,6 +185,39 @@ async def test_history_refused_in_both_forms_stops_for_a_week(
         assert history.state.unsupported
         assert history.state.next_due >= dt_util.utcnow() + timedelta(days=6, hours=23)
         assert recorder_loaded.call_count == 0
+    finally:
+        await stop(hass, entry, stack)
+
+
+async def test_an_unanswered_first_gas_unit_is_asked_again_in_the_next_cycle(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
+) -> None:
+    """The gas unit answers HTTP 500 before it was ever read: the cycle
+    reads no history and writes nothing; the next cycle asks again and
+    imports the days."""
+    cloud = history_cloud(records())
+    plain_get = cloud.get_resource
+    unit_error: list[Exception] = [ServiceUnavailable(500)]
+
+    async def get(gateway_id, path, **kwargs):
+        if path == "/energy/gas/unit" and unit_error:
+            raise unit_error[0]
+        return await plain_get(gateway_id, path, **kwargs)
+
+    cloud.get_resource = get
+    entry, stack, history = await first_cycle(hass, freezer, cloud)
+    try:
+        assert history.state.reason == "gas_unit_open"
+        assert history.diagnostics()["reason"] == "gas_unit_open"
+        assert cloud.history_queries == []
+        assert recorder_loaded.call_count == 0
+        assert history.state.next_due == dt_util.utcnow() + CADENCE
+        unit_error.clear()
+        await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+        assert history.state.reason != "gas_unit_open"
+        assert history.state.gas_unit == "kwh"
+        assert cloud.history_queries
+        assert recorder_loaded.call_count > 0
     finally:
         await stop(hass, entry, stack)
 
