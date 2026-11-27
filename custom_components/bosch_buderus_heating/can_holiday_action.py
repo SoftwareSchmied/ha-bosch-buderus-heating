@@ -12,7 +12,7 @@ switch (`holidayMode/activated` = `ON`). When the first step fails,
 nothing else is sent. When the second fails, the period stays as written
 (it is not taken back) and the action says that the period is set but the
 holiday is not switched on. Ending a holiday (`active` false) sends only
-`OFF`. Only the
+`OFF`. A value the fresh reading already shows is not sent again. Only the
 cloud sets the holiday: a system without a cloud account refuses the action
 (`cloud_only_actions`). Expected, untested on a real installation.
 """
@@ -207,8 +207,16 @@ async def _async_step(
             delays=coordinator.write_read_back_delays(),
         )
         try:
+            current = await preflight()
+            if shows(current):
+                # The gateway holds the value already: nothing is sent.
+                return (current,)
+
+            async def checked() -> Resource:
+                return current
+
             return await writer.async_write(
-                preflight=preflight,
+                preflight=checked,
                 send=send,
                 confirm=confirm,
                 on_sent=lambda: coordinator.note_rrc_write_sent(path),
