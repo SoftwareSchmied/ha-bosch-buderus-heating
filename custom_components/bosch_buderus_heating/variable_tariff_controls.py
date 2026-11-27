@@ -35,6 +35,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
 
+from .i18n import localize
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
@@ -123,6 +124,21 @@ SELECTION_KEY: Final = "vtn_tariff_id"
 def switch_key(policy: object) -> str | None:
     """The translation key of one of the switches, else None."""
     return next((key for item, key in _SWITCHES if item is policy), None)
+
+
+def switch_label(policy: object, language: object) -> str | None:
+    """The name of an optimisation switch, which says what it optimises
+    (heating or hot water both report ``optimization``); None for any other
+    switch, which keeps the name of its reading."""
+    if policy is CH_OPTIMIZATION_POLICY:
+        return localize(
+            language, "Tarifoptimierung Heizen", "Tariff optimization heating"
+        )
+    if policy is DHW_OPTIMIZATION_POLICY:
+        return localize(
+            language, "Tarifoptimierung Warmwasser", "Tariff optimization hot water"
+        )
+    return None
 
 
 def selection_key(policy: object) -> str | None:

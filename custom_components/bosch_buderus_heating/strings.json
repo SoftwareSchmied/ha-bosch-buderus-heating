@@ -3236,10 +3236,10 @@
         "name": "Cooling humidity synchronisation"
       },
       "vtn_ch_optimization": {
-        "name": "Variable tariff: heating optimisation"
+        "name": "Tariff optimization heating"
       },
       "vtn_dhw_optimization": {
-        "name": "Variable tariff: hot water optimisation"
+        "name": "Tariff optimization hot water"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Variable tariff: hot water at high price"

@@ -3236,10 +3236,10 @@
         "name": "Synchronizace vlhkosti při chlazení"
       },
       "vtn_ch_optimization": {
-        "name": "Variabilní tarif: optimalizace topení"
+        "name": "Optimalizace tarifu pro topení"
       },
       "vtn_dhw_optimization": {
-        "name": "Variabilní tarif: optimalizace teplé vody"
+        "name": "Optimalizace tarifu pro teplou vodu"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Variabilní tarif: teplá voda při vysoké ceně"

@@ -556,6 +556,8 @@
     "Target temperature": "Желана температура",
     "Tariff ID": "Идентификатор на тарифата",
     "Tariff optimization": "Оптимизация по тарифа",
+    "Tariff optimization heating": "Оптимизация по тарифа за отопление",
+    "Tariff optimization hot water": "Оптимизация по тарифа за гореща вода",
     "Temperature at the valve": "Температура при вентила",
     "Temperature offset": "Корекция на температурата",
     "Temperature reduction during fault": "Понижаване на температурата при повреда",

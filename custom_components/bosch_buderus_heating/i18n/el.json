@@ -556,6 +556,8 @@
     "Target temperature": "Επιθυμητή θερμοκρασία",
     "Tariff ID": "Αναγνωριστικό τιμολογίου",
     "Tariff optimization": "Βελτιστοποίηση τιμολογίου",
+    "Tariff optimization heating": "Βελτιστοποίηση τιμολογίου θέρμανσης",
+    "Tariff optimization hot water": "Βελτιστοποίηση τιμολογίου ζεστού νερού",
     "Temperature at the valve": "Θερμοκρασία στη βαλβίδα",
     "Temperature offset": "Διόρθωση θερμοκρασίας",
     "Temperature reduction during fault": "Μείωση θερμοκρασίας σε περίπτωση βλάβης",

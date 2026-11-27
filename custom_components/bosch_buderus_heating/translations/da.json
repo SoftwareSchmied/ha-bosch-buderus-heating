@@ -3236,10 +3236,10 @@
         "name": "Synkronisering af luftfugtighed ved køling"
       },
       "vtn_ch_optimization": {
-        "name": "Variabel tarif: optimering af opvarmning"
+        "name": "Tarifoptimering af opvarmning"
       },
       "vtn_dhw_optimization": {
-        "name": "Variabel tarif: optimering af varmt brugsvand"
+        "name": "Tarifoptimering af varmt brugsvand"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Variabel tarif: varmt brugsvand ved høj pris"
