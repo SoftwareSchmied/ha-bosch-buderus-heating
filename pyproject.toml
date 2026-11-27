@@ -54,6 +54,9 @@ testpaths = ["tests"]
 # D49: a hanging test fails on its own and is named, instead of holding the
 # CI job until its time limit.
 timeout = 120
+markers = [
+  "chaos: property-based and stateful tests; a long run selects them with -m chaos",
+]
 
 [tool.coverage.run]
 source = ["custom_components/bosch_buderus_heating"]
