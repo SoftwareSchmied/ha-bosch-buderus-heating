@@ -2641,7 +2641,7 @@
         "name": "Durée de l'eau chaude supplémentaire"
       },
       "rrc_hot_water_temperature": {
-        "name": "Température de l'eau chaude"
+        "name": "Consigne d'eau chaude"
       },
       "rrc_heat_curve_min": {
         "name": "Point de base de la courbe de chauffe"

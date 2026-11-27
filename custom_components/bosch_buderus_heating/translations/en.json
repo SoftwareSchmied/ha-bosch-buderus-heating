@@ -2641,7 +2641,7 @@
         "name": "Extra hot water duration"
       },
       "rrc_hot_water_temperature": {
-        "name": "Hot water temperature"
+        "name": "Hot water setpoint"
       },
       "rrc_heat_curve_min": {
         "name": "Heating curve base point"

@@ -2641,7 +2641,7 @@
         "name": "Trajanje dodatne tople vode"
       },
       "rrc_hot_water_temperature": {
-        "name": "Temperatura tople vode"
+        "name": "Zadana vrijednost tople vode"
       },
       "rrc_heat_curve_min": {
         "name": "Početna točka krivulje grijanja"

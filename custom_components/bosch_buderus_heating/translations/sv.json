@@ -2641,7 +2641,7 @@
         "name": "Varaktighet extra varmvatten"
       },
       "rrc_hot_water_temperature": {
-        "name": "Varmvattentemperatur"
+        "name": "Börvärde varmvatten"
       },
       "rrc_heat_curve_min": {
         "name": "Värmekurvans startpunkt"

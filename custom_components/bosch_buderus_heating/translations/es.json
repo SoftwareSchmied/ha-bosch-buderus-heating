@@ -2641,7 +2641,7 @@
         "name": "Duración del agua caliente extra"
       },
       "rrc_hot_water_temperature": {
-        "name": "Temperatura del agua caliente"
+        "name": "Consigna del agua caliente"
       },
       "rrc_heat_curve_min": {
         "name": "Punto base de la curva de calefacción"

@@ -2641,7 +2641,7 @@
         "name": "Trvanie extra ohrevu"
       },
       "rrc_hot_water_temperature": {
-        "name": "Teplota teplej vody"
+        "name": "Požadovaná hodnota teplej vody"
       },
       "rrc_heat_curve_min": {
         "name": "Počiatočný bod vykurovacej krivky"
