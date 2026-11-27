@@ -1208,3 +1208,162 @@ async def test_a_reloaded_heat_pump_is_not_kept_in_memory(
         finally:
             assert await hass.config_entries.async_unload(entry.entry_id)
             await hass.async_block_till_done()
+
+
+class _StubCoordinator:
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.gateway = SimpleNamespace(gateway_id="gateway-one")
+        self.listeners: list[Any] = []
+
+    def async_add_listener(self, listener: Any) -> Any:
+        self.listeners.append(listener)
+        return lambda: self.listeners.remove(listener)
+
+    def followers(self) -> list[object]:
+        return [listener.__self__ for listener in self.listeners]
+
+
+class _StubScope:
+    def __init__(self) -> None:
+        self.unloads: list[Any] = []
+
+    def async_on_unload(self, listener: Any) -> None:
+        self.unloads.append(listener)
+
+    def unload(self) -> None:
+        for listener in self.unloads:
+            listener()
+        self.unloads.clear()
+
+
+async def test_the_shared_defrost_monitor_follows_while_a_platform_uses_it(
+    hass: HomeAssistant,
+) -> None:
+    """The binary sensor, sensor and event platforms share one monitor. It
+    follows the coordinator as long as one of them uses it, also when only
+    one platform is set up again, and stops with the last one."""
+    coordinator = _StubCoordinator(hass)
+    binary_sensor, sensor = _StubScope(), _StubScope()
+    first = derived_defrost.defrost_monitor(coordinator, binary_sensor)  # type: ignore[arg-type]
+    assert derived_defrost.defrost_monitor(coordinator, sensor) is first  # type: ignore[arg-type]
+    assert coordinator.followers() == [first]
+    # Only the binary sensor platform of this source is set up again (for
+    # example after a failed attachment); the sensors keep "first".
+    binary_sensor.unload()
+    assert coordinator.followers() == [first], "the sensors' monitor stopped"
+    again = _StubScope()
+    assert derived_defrost.defrost_monitor(coordinator, again) is first  # type: ignore[arg-type]
+    await hass.async_block_till_done()
+    assert coordinator.followers() == [first]
+    sensor.unload()
+    assert coordinator.followers() == [first]
+    again.unload()
+    assert coordinator.followers() == []
+    # A platform set up after all had stopped follows again with the same
+    # monitor (the coordinator is still the same).
+    later = _StubScope()
+    assert derived_defrost.defrost_monitor(coordinator, later) is first  # type: ignore[arg-type]
+    assert coordinator.followers() == [first]
+
+
+def test_the_defrost_monitor_does_not_keep_its_coordinator_alive(
+    hass: HomeAssistant,
+) -> None:
+    import gc
+    import weakref
+
+    coordinator = _StubCoordinator(hass)
+    monitor = DefrostMonitor(coordinator, derived_store(hass))  # type: ignore[arg-type]
+    gone = weakref.ref(coordinator)
+    del coordinator
+    gc.collect()
+    assert gone() is None
+    with pytest.raises(RuntimeError, match="coordinator of the defrost monitor"):
+        monitor.update()
+
+
+async def test_a_platform_set_up_again_keeps_the_shared_defrost_monitor(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """One platform after the other attaches its defrost entities again; the
+    first attempt fails, the next source update attaches them. The other
+    platforms keep their entities meanwhile. Every defrost entity then shows
+    the one monitor, and it follows the coordinator."""
+    import asyncio
+    from unittest.mock import patch
+
+    from homeassistant.const import Platform
+    from homeassistant.helpers import entity_platform
+
+    from custom_components.bosch_buderus_heating import managed_platforms
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from tests.helpers.managed_runtime import wait_for_sources
+    from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
+    from tests.test_x40_golden import k40_tree, managed_entry, source_of
+
+    record = managed_platforms._Platform._record
+    failing: list[str] = []
+
+    def record_once_failing(self: Any, entity: Any, source: Any) -> bool:
+        if self.name in failing and isinstance(entity, derived_defrost._DefrostEntity):
+            failing.remove(self.name)
+            raise RuntimeError("attachment fails once")
+        return record(self, entity, source)
+
+    async def settled(owner: Any) -> None:
+        for controller in tuple(owner.platforms._platforms.values()):
+            await asyncio.gather(*controller.jobs, return_exceptions=True)
+        await hass.async_block_till_done()
+
+    def shown_and_following(coordinator: Any) -> tuple[set[int], list[object]]:
+        shown = [
+            entity._monitor
+            for platform in entity_platform.async_get_platforms(hass, DOMAIN)
+            for entity in platform.entities.values()
+            if isinstance(entity, derived_defrost._DefrostEntity)
+        ]
+        assert len(shown) == 3
+        following = [
+            getattr(listener, "__self__", None)
+            for listener, _context in coordinator._listeners.values()
+        ]
+        return {id(monitor) for monitor in shown}, following
+
+    gateway = Gateway("gateway-one", device_type="k40")
+    cloud = RrcCloud(k40_tree(), forbidden=set(), missing_as_500=False)
+    entry = managed_entry(hass, gateway)
+    with (
+        cloud_patches(cloud, Clock(), gateway),
+        patch.object(managed_platforms._Platform, "_record", record_once_failing),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for_sources(hass, entry, 1)
+        owner = entry.runtime_data
+        await settled(owner)
+        try:
+            coordinator = source_of(entry)
+            for name in ("binary_sensor", "sensor", "event"):
+                controller = owner.platforms._platforms[Platform(name)]
+                failing.append(name)
+                # Only this platform attaches its entities again (as after an
+                # unload of the entry that the other platforms refused).
+                controller.suspend()
+                controller.resume()
+                await settled(owner)
+                assert not failing, f"the {name} attachment did not fail"
+                # The next source update attaches the platform again.
+                controller.changed()
+                await settled(owner)
+                monitor = derived_defrost.existing_monitor(coordinator)
+                assert monitor is not None
+                shown, following = shown_and_following(coordinator)
+                assert shown == {id(monitor)}, (
+                    f"after {name}: a second monitor next to the one the entities hold"
+                )
+                assert following.count(monitor) == 1, (
+                    f"after {name}: the monitor does not follow"
+                )
+        finally:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
