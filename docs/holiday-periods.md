@@ -62,7 +62,9 @@ integration's **Configure → Manage holiday periods** dialog and select
 same form, then choose the form’s submit button. If several gateways
 can create holidays, select the installation first. The **New holiday** option
 follows your profile language, independently of the server language. A date-only gateway
-uses date selectors. The end date is exclusive, matching the HA calendar.
+uses date selectors. There the end is the last day of the holiday, and a
+holiday of one day has the same start and end; the calendar keeps its
+exclusive end.
 
 Both dates are initially empty. Select them explicitly; this avoids invalid
 automatic date values in affected Home Assistant frontends. On installations
@@ -146,8 +148,10 @@ merely that it accepted the request.
 4. Choose the form’s submit button. If an input needs correction, the entered values remain
    in the form. Times use quarter-hour steps, with no automatic rounding.
 
-The end is exclusive. For example, an all-day holiday from August 1 through
-August 8 has August 9 as its end date. For installations supporting clock
+With clock times the end is exclusive. For example, an all-day holiday from
+August 1 through August 8 ends on August 9 at 00:00. On a date-only gateway
+the end is the last day of the holiday, August 8; the list of holidays names
+whole days from the first to the last day. For installations supporting clock
 times, October 29 at 00:00 is sent as October 29 at 00:00, without conversion
 to the previous day at 24:00 and without rounding to 23:45. Existing responses
 using 24:00 are still read as the equivalent next-day 00:00.
