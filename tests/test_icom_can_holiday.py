@@ -289,6 +289,59 @@ async def test_an_end_read_fresh_as_not_writable_is_not_sent(
     assert gateway.state[SWITCH].value == "ON"
 
 
+@pytest.mark.parametrize(
+    ("period", "switch", "sent"),
+    [
+        # Both already as asked: nothing is sent.
+        (NEW, "ON", []),
+        (NEW, "on", []),
+        # Only what differs is sent.
+        (NEW, "OFF", [(SWITCH, "ON")]),
+        (OLD, "ON", [(PERIOD, NEW)]),
+    ],
+)
+async def test_a_value_already_set_is_not_sent_again(
+    hass: HomeAssistant, period: str, switch: str, sent: list
+) -> None:
+    gateway = ContractGateway(
+        text(PERIOD, period),
+        text(SWITCH, switch),
+        text("/system/bus", "CAN", writable=False),
+    )
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    await async_set_holiday(coordinator, "hc1", start=START, end=END, active=True)
+    assert puts(gateway) == sent
+    # Each value was read fresh before the decision.
+    assert PERIOD in gateway.reads and SWITCH in gateway.reads
+
+
+async def test_ending_a_holiday_that_is_off_sends_nothing(hass: HomeAssistant) -> None:
+    gateway = gateway_for(switch="Off")
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    await async_set_holiday(coordinator, "hc1", start=None, end=None, active=False)
+    assert puts(gateway) == []
+    assert SWITCH in gateway.reads
+
+
+async def test_a_value_already_set_still_needs_the_right_to_write(
+    hass: HomeAssistant,
+) -> None:
+    """The fresh reading decides: a value shown as writable that the gateway
+    now reports as read only refuses the action, also when it would not
+    change."""
+    gateway = ContractGateway(
+        text(PERIOD, NEW),
+        text(SWITCH, "ON"),
+        text("/system/bus", "CAN", writable=False),
+    )
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    gateway.state[PERIOD] = text(PERIOD, NEW, writable=False)
+    with pytest.raises(ServiceValidationError) as raised:
+        await async_set_holiday(coordinator, "hc1", start=START, end=END, active=True)
+    assert raised.value.translation_key == "legacy_bus_holiday_not_writable"
+    assert puts(gateway) == []
+
+
 async def test_ending_a_holiday_sends_only_off(hass: HomeAssistant) -> None:
     gateway = gateway_for(switch="ON")
     coordinator = contract_coordinator(hass, gateway, device_type="icom")
