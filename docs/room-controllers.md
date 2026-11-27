@@ -363,10 +363,12 @@ is expected, untested.*
   count such lists (`operation_mode_options_empty`). Both cases are expected,
   untested. If the controller reports the hot water mode as not available,
   there is no water heater entity.
-- The hot water temperature (`temperatureLevels/high`) as a number. Since
-  0.9.0 it is named **Hot water temperature**; before it was called
-  "Comfort start temperature", the name this level has on other gateways.
-  Its entity ID stays; a name you set yourself stays as well. It follows the
+- The hot water setpoint (`temperatureLevels/high`) as a number. Since
+  0.9.3-beta.7 it is named **Hot water setpoint**, apart from the measured
+  hot water temperature next to it; from 0.9.0 it was called "Hot water
+  temperature", before that "Comfort start temperature", the name this level
+  has on other gateways. Its entity ID stays, also on a new installation; a
+  name you set yourself stays as well. It follows the
   step the controller reports; without one, since 0.9.3-beta.7 it takes 0.5 °C
   steps from its minimum (expected, untested). Above 60 °C a notice about
   the risk of scalding follows a confirmed change.
@@ -960,8 +962,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Grenzen gelten 1 bis 8 Stunden und 5 bis 30 °C in Schritten von 0,5; ohne
   Dauer läuft der Boost 8 Stunden, wenn die Grenzen das zulassen, sonst mit
   der Dauer des Reglers; einmal gesendet und zurückgelesen.
-- **Warmwasser:** Betriebsart, Warmwassertemperatur (seit 0.9.0 so benannt,
-  vorher „Komfort-Starttemperatur“), Extra-Warmwasser mit
+- **Warmwasser:** Betriebsart, Warmwasser-Sollwert (seit 0.9.3-beta.7 so
+  benannt, getrennt von der gemessenen Warmwassertemperatur daneben; ab 0.9.0
+  „Warmwassertemperatur“, vorher „Komfort-Starttemperatur“; die Entitäts-ID
+  bleibt), Extra-Warmwasser mit
   Dauer, thermische Desinfektion (Startzeit in 5-Minuten-Schritten; seit
   0.9.3 Schalter, Tag und Startzeit bei Neuinstallation standardmäßig aktiv,
   wo der Regler sie als beschreibbar meldet; Ausschalten zeigt danach einen
@@ -980,7 +984,7 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   alle fünf, sodass Eco nach Komfort wieder wählbar ist (seit 0.9.3-beta.7 zählt
   ein Hybridsystem hier wie ein Kessel); eine leere Liste lässt die
   Betriebsart nur lesbar. Extra-Warmwasser schaltet nicht mit der Dauer 0
-  ein. Meldet der Regler für die Warmwassertemperatur keine Schrittweite,
+  ein. Meldet der Regler für den Warmwasser-Sollwert keine Schrittweite,
   gilt seit 0.9.3-beta.7 0,5 °C ab dem Minimum (erwartet, ungetestet); über
   60 °C folgt einer bestätigten Änderung ein Hinweis zur Verbrühungsgefahr.
   Jede Warmwasser-Entität folgt den Kennzeichen „genutzt“ und „verfügbar“
