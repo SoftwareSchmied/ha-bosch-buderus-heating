@@ -41,6 +41,11 @@ FALLBACK_PATHS: Final = (*STATIC_PATHS, *LIVE_LIMITS, STARTS_PATH)
 # The reading the stored fingerprint is made of: the one that stays the same
 # through a firmware update comes first.
 FINGERPRINT_PATHS: Final = (HARDWARE_PATH, FIRMWARE_PATH)
+# Paths every iCom gateway answers, read when no answer of a check decrypted
+# yet (a gateway without its own ID path): no access counts as proved without
+# at least one answer that decrypts with its passwords. In this order; the
+# first that decrypts ends the look.
+PROOF_PATHS: Final = (FIRMWARE_PATH, "/system", "/heatingCircuits")
 # A cloud reading older than this says nothing about the gateway right now.
 MAX_CLOUD_AGE: Final = 900.0
 MIN_MATCHES: Final = 2

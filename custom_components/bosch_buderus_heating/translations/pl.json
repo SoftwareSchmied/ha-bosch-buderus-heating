@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Brama pod tym adresem zgłasza inne ID bramy niż wpisane. Sprawdź ID bramy i adres. Nic nie zostało zapisane.",
       "p16_icom_invalid_id": "Podaj ID bramy z naklejki na bramie (co najmniej trzy litery lub cyfry).",
       "p16_icom_not_found": "Żadna brama w sieci domowej nie odpowiedziała przy użyciu tych haseł. Sprawdź oba hasła lub podaj adres bramy.",
-      "p16_icom_several_found": "Więcej niż jedna brama odpowiedziała przy użyciu tych haseł: {found}. Podaj adres tej, której chcesz użyć."
+      "p16_icom_several_found": "Więcej niż jedna brama odpowiedziała przy użyciu tych haseł: {found}. Podaj adres tej, której chcesz użyć.",
+      "p16_icom_no_gateway_answer": "Pod tym adresem odpowiada urządzenie, ale odrzuca każde żądanie sprawdzenia, dlatego nie zostało rozpoznane jako brama iCom. Sprawdź adres. Nic nie zostało zapisane."
     },
     "abort": {
       "configuration_changed": "Ustawienia połączenia zmieniły się, gdy to okno było otwarte. Zamknij je i spróbuj ponownie.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Brama jest zajęta. Spróbuj ponownie za kilka minut.",
       "p16_icom_not_found": "Żadna brama w sieci domowej nie odpowiedziała przy użyciu tych haseł. Sprawdź oba hasła lub podaj adres bramy.",
       "p16_icom_several_found": "Więcej niż jedna brama odpowiedziała przy użyciu tych haseł: {found}. Podaj adres tej, której chcesz użyć.",
+      "icom_no_gateway_answer": "Pod tym adresem odpowiada urządzenie, ale odrzuca każde żądanie sprawdzenia, dlatego nie zostało rozpoznane jako brama iCom. Sprawdź adres. Nic nie zostało zapisane.",
       "icom_other_gateway": "To nie jest brama wybranej instalacji. Sprawdź adres.",
       "invalid_icom_identity": "Brama została rozpoznana, ale podawanego przez nią identyfikatora nie udało się zapisać w użytecznej postaci. Nic nie zostało zmienione. Spróbuj ponownie; jeśli komunikat nie zniknie, zgłoś problem.",
       "icom_invalid_host": "Podaj adres IP lub nazwę hosta w swojej sieci domowej.",

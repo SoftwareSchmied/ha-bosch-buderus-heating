@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Brána na tejto adrese hlási iné ID brány, než aké bolo zadané. Skontrolujte ID brány a adresu. Nič sa neuložilo.",
       "p16_icom_invalid_id": "Zadajte ID brány zo štítka na bráne (aspoň tri písmená alebo číslice).",
       "p16_icom_not_found": "Žiadna brána v domácej sieti neodpovedala s týmito heslami. Skontrolujte obe heslá alebo zadajte adresu brány.",
-      "p16_icom_several_found": "S týmito heslami odpovedala viac ako jedna brána: {found}. Zadajte adresu tej, ktorú chcete."
+      "p16_icom_several_found": "S týmito heslami odpovedala viac ako jedna brána: {found}. Zadajte adresu tej, ktorú chcete.",
+      "p16_icom_no_gateway_answer": "Na tejto adrese odpovedá zariadenie, ale odmieta všetky požiadavky kontroly, a preto nebolo rozpoznané ako brána iCom. Skontrolujte adresu. Nič nebolo uložené."
     },
     "abort": {
       "configuration_changed": "Nastavenia pripojenia sa zmenili, kým bolo toto okno otvorené. Zatvorte ho a skúste to znova.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Brána je zaneprázdnená. Skúste to znova o niekoľko minút.",
       "p16_icom_not_found": "Žiadna brána v domácej sieti neodpovedala s týmito heslami. Skontrolujte obe heslá alebo zadajte adresu brány.",
       "p16_icom_several_found": "S týmito heslami odpovedala viac ako jedna brána: {found}. Zadajte adresu tej, ktorú chcete.",
+      "icom_no_gateway_answer": "Na tejto adrese odpovedá zariadenie, ale odmieta všetky požiadavky kontroly, a preto nebolo rozpoznané ako brána iCom. Skontrolujte adresu. Nič nebolo uložené.",
       "icom_other_gateway": "Toto nie je brána vybranej sústavy. Skontrolujte adresu.",
       "invalid_icom_identity": "Brána bola rozpoznaná, ale ID, ktoré hlási, sa nepodarilo uložiť v použiteľnej podobe. Nič sa nezmenilo. Skúste to znova; ak správa zostane, nahláste prosím problém.",
       "icom_invalid_host": "Zadajte IP adresu alebo názov hostiteľa vo svojej domácej sieti.",

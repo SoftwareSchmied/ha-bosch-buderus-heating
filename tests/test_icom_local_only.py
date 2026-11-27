@@ -18,6 +18,7 @@ from custom_components.bosch_buderus_heating.connection_runtime import (
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.icom_access import load_icom_access
+from custom_components.bosch_buderus_heating.icom_identity import PROOF_PATHS
 from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
 from custom_components.bosch_buderus_heating.icom_setup import (
     IcomSetupError,
@@ -126,6 +127,53 @@ async def test_a_gateway_without_the_id_path_keeps_the_entered_id(
     gateway.path_status[UUID_PATH] = status
     result = await submit(hass, await open_form(hass))
     assert access_of(result["result"]).identity_method == "entered"
+    # The passwords were proved on the first path every gateway answers.
+    assert gateway.requests == [UUID_PATH, PROOF_PATHS[0]]
+
+
+@pytest.mark.parametrize("status", [404, 500])
+async def test_without_the_id_path_the_next_answer_that_decrypts_proves_the_gateway(
+    hass, gateway, loopback, status
+):
+    gateway.path_status[UUID_PATH] = 404
+    gateway.path_status[PROOF_PATHS[0]] = status
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS[:2]]
+
+
+async def test_without_the_id_path_a_wrong_private_password_saves_nothing(
+    hass, gateway, loopback
+):
+    gateway.path_status[UUID_PATH] = 404
+    result = await submit(hass, await open_form(hass), private_password="wrong-one")
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "p16_icom_invalid_auth"}
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+async def test_a_device_refusing_every_path_is_not_set_up_as_the_gateway(
+    hass, gateway, loopback, status
+):
+    # Another web device at the address: it answers, but nothing decrypts.
+    gateway.status = status
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "p16_icom_no_gateway_answer"}
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS]
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
+async def test_the_passwords_are_hidden_while_typed(hass, gateway, loopback):
+    schema = (await open_form(hass))["data_schema"].schema
+    kinds = {str(key): value.config["type"] for key, value in schema.items()}
+    assert kinds == {
+        "host": "text",
+        "gateway_id": "text",
+        "gateway_password": "password",
+        "private_password": "password",
+    }
 
 
 async def test_another_usable_id_saves_nothing(hass, gateway, loopback):
