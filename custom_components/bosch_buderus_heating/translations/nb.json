@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Koble til Home Comfort",
-        "description": "Velg hvordan Home Assistant skal koble til anlegget ditt.\n\n**Skytilgang** logger på kontoen din. Den gir tilgang til styring, tidsprogrammer, ferier og anleggsinformasjon.\n\n**Lokal tilgang** kobler til gatewayen i hjemmenettverket ditt. Den kan bare lese: ingen styring og ingen innstillinger. Mange måleverdier oppdateres oftere, og den kan legge til tekniske måleverdier som skyen ikke tilbyr, for eksempel kuldemediekretsen, pumper og interne signaler.\n\nHver tilgang har måleverdier som den andre ikke har. Hvis begge er mulige, anbefales **sky- og lokal tilgang**. En iCom-gateway kan også settes opp lokalt uten skykonto (beta) og styres da også via den lokale tilgangen sin.",
+        "description": "Velg hvordan Home Assistant skal koble til anlegget ditt.\n\n**Skytilgang** logger på kontoen din. Den gir tilgang til styring, tidsprogrammer, ferier og anleggsinformasjon.\n\n**Lokal tilgang** kobler til gatewayen i hjemmenettverket ditt. Den leser; bare en iCom-gateway tar også imot endringer av styringen sin gjennom den (ingen tidsprogrammer, ingen ferier). Mange måleverdier oppdateres oftere, og den kan legge til tekniske måleverdier som skyen ikke tilbyr, for eksempel kuldemediekretsen, pumper og interne signaler.\n\nHver tilgang har måleverdier som den andre ikke har. Hvis begge er mulige, anbefales **sky- og lokal tilgang**. En iCom-gateway kan også settes opp lokalt uten skykonto (beta) og styres da også via den lokale tilgangen sin.",
         "menu_options": {
           "cloud": "Skytilgang",
           "cloud_local": "Sky- og lokal tilgang (anbefalt)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Fjern skytilgang",
-        "description": "Påloggingen fjernes. Valgte anlegg med aktivert lokal tilgang viser fortsatt sine lokale måleverdier (skrivebeskyttet, ingen styring; tellere fortsetter fra siste viste verdi). Andre anlegg beholder entitetene sine uten gjeldende verdier. Hvis du logger på igjen senere, fortsetter de samme entitetene. For en midlertidig pause slår du heller av tilgangen.",
+        "description": "Påloggingen fjernes. Valgte anlegg med aktivert lokal tilgang viser fortsatt sine lokale måleverdier (tellere fortsetter fra siste viste verdi); et iCom-anlegg beholder også styringen sin via den lokale tilgangen, alle andre anlegg er skrivebeskyttet. Anlegg uten slik tilgang beholder entitetene sine uten gjeldende verdier. Hvis du logger på igjen senere, fortsetter de samme entitetene. For en midlertidig pause slår du heller av tilgangen.",
         "data": {
           "confirm": "Fjern denne tilgangen"
         }

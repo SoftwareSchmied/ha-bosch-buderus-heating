@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Collega Home Comfort",
-        "description": "Scegli come Home Assistant si collega al tuo impianto.\n\n**Accesso cloud** effettua il login al tuo account. Offre comandi, programmi orari, vacanze e informazioni sull'impianto.\n\n**Accesso locale** si collega al gateway nella tua rete domestica. Esegue solo letture: nessun comando e nessuna impostazione. Aggiorna molti valori più spesso e può aggiungere valori tecnici che il cloud non offre, come il circuito del refrigerante, le pompe e i segnali interni.\n\nOgni accesso ha valori che l'altro non ha. Se entrambi sono possibili, si consiglia **accesso cloud e locale**. Un gateway iCom può anche essere configurato in locale senza account cloud (beta) e viene allora comandato anche tramite il suo accesso locale.",
+        "description": "Scegli come Home Assistant si collega al tuo impianto.\n\n**Accesso cloud** effettua il login al tuo account. Offre comandi, programmi orari, vacanze e informazioni sull'impianto.\n\n**Accesso locale** si collega al gateway nella tua rete domestica. Legge; solo un gateway iCom accetta tramite esso anche modifiche dei suoi comandi (niente programmi orari né vacanze). Aggiorna molti valori più spesso e può aggiungere valori tecnici che il cloud non offre, come il circuito del refrigerante, le pompe e i segnali interni.\n\nOgni accesso ha valori che l'altro non ha. Se entrambi sono possibili, si consiglia **accesso cloud e locale**. Un gateway iCom può anche essere configurato in locale senza account cloud (beta) e viene allora comandato anche tramite il suo accesso locale.",
         "menu_options": {
           "cloud": "Accesso cloud",
           "cloud_local": "Accesso cloud e locale (consigliato)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Rimuovi accesso cloud",
-        "description": "Il login verrà rimosso. Gli impianti selezionati con un accesso locale abilitato continuano a mostrare i loro valori locali (sola lettura, nessun comando; i contatori proseguono dall'ultimo valore mostrato). Gli altri impianti mantengono le loro entità senza valori aggiornati. Se in seguito effettui di nuovo il login, le stesse entità proseguono. Per una pausa temporanea, disattiva invece l'accesso.",
+        "description": "Il login verrà rimosso. Gli impianti selezionati con un accesso locale abilitato continuano a mostrare i loro valori locali (i contatori proseguono dall'ultimo valore mostrato); un impianto iCom mantiene inoltre i suoi comandi tramite l'accesso locale, ogni altro impianto è in sola lettura. Gli impianti senza tale accesso mantengono le loro entità senza valori aggiornati. Se in seguito effettui di nuovo il login, le stesse entità proseguono. Per una pausa temporanea, disattiva invece l'accesso.",
         "data": {
           "confirm": "Rimuovi questo accesso"
         }

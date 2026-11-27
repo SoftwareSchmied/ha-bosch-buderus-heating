@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Ceangail Home Comfort",
-        "description": "Roghnaigh conas a nascann Home Assistant le do chóras.\n\nSíníonn **rochtain néil** isteach i do chuntas. Cuireann sí rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras ar fáil.\n\nNascann **rochtain áitiúil** leis an ngeata i do líonra baile. Ní dhéanann sí ach léamh: gan rialuithe agus gan socruithe. Nuashonraíonn sí a lán léamh níos minice agus is féidir léi léamh teicniúla nach gcuireann an néal ar fáil a chur leis, mar shampla ciorcad an chuisneáin, caidéil agus comharthaí inmheánacha.\n\nTá léamh ag gach rochtain nach bhfuil ag an rochtain eile. Más féidir an dá cheann, moltar **rochtain néil agus áitiúil**. Is féidir geata iCom a shocrú go háitiúil freisin gan chuntas néil (béite) agus ansin rialaítear é trína rochtain áitiúil freisin.",
+        "description": "Roghnaigh conas a nascann Home Assistant le do chóras.\n\nSíníonn **rochtain néil** isteach i do chuntas. Cuireann sí rialuithe, sceidil, laethanta saoire agus eolas faoin gcóras ar fáil.\n\nNascann **rochtain áitiúil** leis an ngeata i do líonra baile. Léann sí; ní ghlacann ach geata iCom athruithe ar a rialuithe tríthi freisin (gan sceidil, gan laethanta saoire). Nuashonraíonn sí a lán léamh níos minice agus is féidir léi léamh teicniúla nach gcuireann an néal ar fáil a chur leis, mar shampla ciorcad an chuisneáin, caidéil agus comharthaí inmheánacha.\n\nTá léamh ag gach rochtain nach bhfuil ag an rochtain eile. Más féidir an dá cheann, moltar **rochtain néil agus áitiúil**. Is féidir geata iCom a shocrú go háitiúil freisin gan chuntas néil (béite) agus ansin rialaítear é trína rochtain áitiúil freisin.",
         "menu_options": {
           "cloud": "Rochtain néil",
           "cloud_local": "Rochtain néil agus áitiúil (molta)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Bain rochtain néil",
-        "description": "Bainfear an síniú isteach. Coinníonn córais roghnaithe a bhfuil rochtain áitiúil chumasaithe acu a léamh áitiúla á dtaispeáint (inléite amháin, gan rialuithe; leanann na háireamháin ón luach deireanach a taispeánadh). Coinníonn córais eile a n-aonáin gan luachanna reatha. Má shíníonn tú isteach arís níos déanaí, leanann na haonáin chéanna ar aghaidh. Le haghaidh sosa sealadach, múch an rochtain ina ionad.",
+        "description": "Bainfear an síniú isteach. Coinníonn córais roghnaithe a bhfuil rochtain áitiúil chumasaithe acu a léamh áitiúla á dtaispeáint (leanann na háireamháin ón luach deireanach a taispeánadh); coinníonn córas iCom a rialuithe tríd an rochtain áitiúil freisin, tá gach córas eile inléite amháin. Coinníonn córais gan rochtain den sórt sin a n-aonáin gan luachanna reatha. Má shíníonn tú isteach arís níos déanaí, leanann na haonáin chéanna ar aghaidh. Le haghaidh sosa sealadach, múch an rochtain ina ionad.",
         "data": {
           "confirm": "Bain an rochtain seo"
         }

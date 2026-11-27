@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connecter Home Comfort",
-        "description": "Choisissez comment Home Assistant se connecte à votre installation.\n\nL'**accès cloud** se connecte à votre compte. Il propose des commandes, des programmes horaires, les vacances et des informations sur l'installation.\n\nL'**accès local** se connecte à la passerelle de votre réseau domestique. Il est en lecture seule : ni commandes ni réglages. Il actualise de nombreuses valeurs plus souvent et peut ajouter des valeurs techniques que le cloud ne propose pas, comme le circuit frigorifique, les pompes et les signaux internes.\n\nChaque accès fournit des valeurs que l'autre n'a pas. Si les deux sont possibles, l'**accès cloud et local** est recommandé. Une passerelle iCom peut aussi être configurée en local sans compte cloud (bêta) ; elle est alors aussi commandée via son accès local.",
+        "description": "Choisissez comment Home Assistant se connecte à votre installation.\n\nL'**accès cloud** se connecte à votre compte. Il propose des commandes, des programmes horaires, les vacances et des informations sur l'installation.\n\nL'**accès local** se connecte à la passerelle de votre réseau domestique. Il lit ; seule une passerelle iCom accepte aussi par lui des modifications de ses commandes (ni programmes horaires ni vacances). Il actualise de nombreuses valeurs plus souvent et peut ajouter des valeurs techniques que le cloud ne propose pas, comme le circuit frigorifique, les pompes et les signaux internes.\n\nChaque accès fournit des valeurs que l'autre n'a pas. Si les deux sont possibles, l'**accès cloud et local** est recommandé. Une passerelle iCom peut aussi être configurée en local sans compte cloud (bêta) ; elle est alors aussi commandée via son accès local.",
         "menu_options": {
           "cloud": "Accès cloud",
           "cloud_local": "Accès cloud et local (recommandé)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Supprimer l'accès cloud",
-        "description": "La connexion au compte sera supprimée. Les installations sélectionnées dotées d'un accès local activé continuent d'afficher leurs valeurs locales (lecture seule, sans commandes ; les compteurs repartent de la dernière valeur affichée). Les autres installations conservent leurs entités sans valeurs actuelles. Si vous vous reconnectez plus tard, les mêmes entités continuent. Pour une pause temporaire, désactivez plutôt l'accès.",
+        "description": "La connexion au compte sera supprimée. Les installations sélectionnées dotées d'un accès local activé continuent d'afficher leurs valeurs locales (les compteurs repartent de la dernière valeur affichée) ; une installation iCom conserve en outre ses commandes via l'accès local, toute autre installation passe en lecture seule. Les installations sans un tel accès conservent leurs entités sans valeurs actuelles. Si vous vous reconnectez plus tard, les mêmes entités continuent. Pour une pause temporaire, désactivez plutôt l'accès.",
         "data": {
           "confirm": "Supprimer cet accès"
         }

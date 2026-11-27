@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Yhdistä Home Comfort",
-        "description": "Valitse, miten Home Assistant yhdistää järjestelmääsi.\n\n**Pilviyhteys** kirjautuu tilillesi. Se tarjoaa ohjaukset, aikaohjelmat, lomajaksot ja järjestelmätiedot.\n\n**Paikallinen yhteys** muodostaa yhteyden kotiverkkosi yhdyskäytävään. Se vain lukee: ei ohjauksia eikä asetuksia. Se päivittää monia mittausarvoja useammin ja voi lisätä teknisiä mittausarvoja, joita pilvi ei tarjoa, kuten kylmäainepiiri, pumput ja sisäiset signaalit.\n\nMolemmilla yhteystavoilla on mittausarvoja, joita toisella ei ole. Jos molemmat ovat mahdollisia, **pilvi- ja paikallinen yhteys** on suositeltava. iCom-yhdyskäytävän voi myös määrittää paikallisesti ilman pilvitiliä (beta), ja silloin sitä ohjataan myös sen paikallisen yhteyden kautta.",
+        "description": "Valitse, miten Home Assistant yhdistää järjestelmääsi.\n\n**Pilviyhteys** kirjautuu tilillesi. Se tarjoaa ohjaukset, aikaohjelmat, lomajaksot ja järjestelmätiedot.\n\n**Paikallinen yhteys** muodostaa yhteyden kotiverkkosi yhdyskäytävään. Se lukee; vain iCom-yhdyskäytävä ottaa sen kautta vastaan myös ohjaustensa muutoksia (ei aikaohjelmia eikä lomajaksoja). Se päivittää monia mittausarvoja useammin ja voi lisätä teknisiä mittausarvoja, joita pilvi ei tarjoa, kuten kylmäainepiiri, pumput ja sisäiset signaalit.\n\nMolemmilla yhteystavoilla on mittausarvoja, joita toisella ei ole. Jos molemmat ovat mahdollisia, **pilvi- ja paikallinen yhteys** on suositeltava. iCom-yhdyskäytävän voi myös määrittää paikallisesti ilman pilvitiliä (beta), ja silloin sitä ohjataan myös sen paikallisen yhteyden kautta.",
         "menu_options": {
           "cloud": "Pilviyhteys",
           "cloud_local": "Pilvi- ja paikallinen yhteys (suositus)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Poista pilviyhteys",
-        "description": "Kirjautuminen poistetaan. Valitut järjestelmät, joilla on käytössä oleva paikallinen yhteys, näyttävät edelleen paikalliset mittausarvonsa (vain luku, ei ohjauksia; laskurit jatkavat viimeksi näytetystä arvosta). Muut järjestelmät säilyttävät entiteettinsä ilman ajantasaisia arvoja. Jos kirjaudut myöhemmin uudelleen, samat entiteetit jatkavat. Tilapäistä taukoa varten kytke yhteys pois päältä.",
+        "description": "Kirjautuminen poistetaan. Valitut järjestelmät, joilla on käytössä oleva paikallinen yhteys, näyttävät edelleen paikalliset mittausarvonsa (laskurit jatkavat viimeksi näytetystä arvosta); iCom-järjestelmä säilyttää lisäksi ohjauksensa paikallisen yhteyden kautta, muut järjestelmät ovat vain luku -tilassa. Järjestelmät ilman tällaista yhteyttä säilyttävät entiteettinsä ilman ajantasaisia arvoja. Jos kirjaudut myöhemmin uudelleen, samat entiteetit jatkavat. Tilapäistä taukoa varten kytke yhteys pois päältä.",
         "data": {
           "confirm": "Poista tämä yhteys"
         }
