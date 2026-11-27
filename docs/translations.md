@@ -225,6 +225,15 @@ Style: sentence case; Swedish, Norwegian and Danish address the user with
 "du", Finnish with the second person singular, as Home Assistant does.
 Brand names of manufacturers do not appear in labels.
 
+Each language uses one form of address in all its texts: German "du", the
+languages above as stated, the others as their glossary says. Names of
+entities, options and actions keep the button style of Home Assistant in
+that language. The sign-in steps quote the labels of Chrome and its
+developer tools in English in every language (**Console**, **Preserve log**,
+**Filter**, **Copy link address**), as the screenshots of the setup guide
+show them; German also names the German label first, with the English one
+in brackets. `tests/test_translation_style.py` checks both.
+
 ## Contributing corrections
 
 1. Look up the term in the glossary of your language (the table above links
@@ -236,7 +245,8 @@ Brand names of manufacturers do not appear in labels.
    exactly as they are; only translate the text.
 3. If a glossary term is wrong, please say so in the pull request and correct
    it in the glossary as well, so it can be changed everywhere at once.
-4. Run `pytest tests/test_translations.py` (and `npm test` for the dialogs).
+4. Run `pytest tests/test_translations.py tests/test_translation_style.py`
+   (and `npm test` for the dialogs).
    No other file needs to change; the tests read the languages and the
    expected texts from the data files.
 
