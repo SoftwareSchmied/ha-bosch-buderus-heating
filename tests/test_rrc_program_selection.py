@@ -212,21 +212,24 @@ async def test_manual_zone_shows_selects_and_writes_its_program(environment):
 
 
 @pytest.mark.parametrize(
-    ("language", "expected"),
+    ("language", "expected", "earlier"),
     [
-        ("de", "Zeitprogramm wählen"),
-        ("de-AT", "Zeitprogramm wählen"),
-        ("en", "Select heating schedule"),
-        ("eo", "Select heating schedule"),
-        ("sv", "Välj värmeprogram"),
-        ("nb", "Velg tidsprogram for oppvarming"),
-        ("fi", "Valitse lämmitysaikaohjelma"),
-        ("da", "Vælg varmeprogram"),
+        ("de", "Gewähltes Zeitprogramm", "Zeitprogramm wählen"),
+        ("de-AT", "Gewähltes Zeitprogramm", "Zeitprogramm wählen"),
+        ("en", "Selected heating schedule", "Select heating schedule"),
+        ("eo", "Selected heating schedule", "Select heating schedule"),
+        ("sv", "Valt värmeprogram", "Välj värmeprogram"),
+        ("nb", "Valgt tidsprogram for oppvarming", "Velg tidsprogram for oppvarming"),
+        ("fi", "Valittu lämmitysaikaohjelma", "Valitse lämmitysaikaohjelma"),
+        ("da", "Valgt varmeprogram", "Vælg varmeprogram"),
     ],
 )
 async def test_program_selection_is_named_in_the_system_language(
-    environment, language, expected
+    environment, language, expected, earlier
 ):
+    """Named like the selected schedule it shows and changes (as its
+    reading); the entity ID of a new entity stays the one of the earlier
+    name."""
     coordinator, _, _ = environment
     state = wire_coordinator(environment, program_list(), manual_selection())
     (description,) = descriptions(state)
@@ -234,6 +237,10 @@ async def test_program_selection_is_named_in_the_system_language(
     entity = RrcProgramSelect(coordinator, description)
     assert entity.name.endswith(expected)
     assert entity.name != expected  # grouped under the zone
+    assert entity.suggested_object_id.endswith(earlier)
+    assert entity.suggested_object_id.removesuffix(earlier) == (
+        entity.name.removesuffix(expected)
+    )
 
 
 @pytest.mark.parametrize(

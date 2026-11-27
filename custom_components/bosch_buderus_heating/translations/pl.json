@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Ustaw tryb pracy strefy",
+        "name": "Tryb pracy strefy",
         "state": {
           "off": "Wyłączony",
           "manual": "Ręczny",

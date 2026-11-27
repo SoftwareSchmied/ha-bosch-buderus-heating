@@ -17,7 +17,6 @@ from . import (
     BoschBuderusConfigEntry,
     family_controls,
     hybrid_controls,
-    rrc,
     rrc_contracts,
     rrc_platforms,
     variable_tariff_controls,
@@ -33,7 +32,12 @@ from .circuit_control_writes import async_set_guarded
 from .circuit_controls import SUMMER_WINTER_MODE_POLICY, SUMMER_WINTER_VALUES
 from .const import DOMAIN
 from .control import HeldCapabilities, track_control_entities
-from .control_presentation import control_category, control_icon, control_names
+from .control_presentation import (
+    control_category,
+    control_icon,
+    control_names,
+    earlier_value_name,
+)
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -83,7 +87,6 @@ from .writes import (
     enum_policy_for_resource,
     is_switch_policy,
 )
-from .zone_controls import zone_control_name
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -305,6 +308,7 @@ class BoschBuderusSelect(
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
+        earlier: str | None = None
         if description.write_policy is SILENT_MODE_POLICY:
             display_name = localize(
                 coordinator.hass.config.language, "Flüstermodus", "Silent mode"
@@ -322,24 +326,20 @@ class BoschBuderusSelect(
         ):
             display_name = label
         else:
-            display_name = (
-                rrc.name(
-                    description.resource_path,
-                    coordinator.hass.config.language,
-                    control=True,
-                )
-                or zone_control_name(
-                    description.resource_path, coordinator.hass.config.language
-                )
-                or resource_name(
-                    description.resource_path, language=coordinator.hass.config.language
-                )
+            # Named like its reading (resource_name), the value it shows and
+            # changes.
+            display_name = resource_name(
+                description.resource_path, language=coordinator.hass.config.language
+            )
+            earlier = earlier_value_name(
+                description.resource_path, coordinator.hass.config.language
             )
         self._attr_name, self._kept_object_id = control_names(
             coordinator,
             description.resource_path,
             display_name,
             contract=rrc_contracts.owns(description.write_policy),
+            earlier_fallback=earlier,
         )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"

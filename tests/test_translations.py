@@ -536,7 +536,11 @@ def test_rrc_zone_names_in_every_language(field: str) -> None:
     path = f"/zones/zn2/{field}"
     for control, (german, english) in enumerate(_RRC_NAMES[field]):
         names = {
-            language: rrc.name(path, language, control=bool(control))
+            # The control is named like its reading; the earlier "Set ..."
+            # name only makes the entity ID of a new entity.
+            language: (rrc.earlier_control_name if control else rrc.name)(
+                path, language
+            )
             for language in ("de", "DE-ch", "en", "en-GB", "eo", *i18n.CATALOGS)
         }
         assert names["de"] == names["DE-ch"] == german
@@ -549,7 +553,7 @@ def test_rrc_zone_names_in_every_language(field: str) -> None:
             assert names[language] == parts[language][key]
             assert names[language] not in {german, english}, language
     assert rrc.name("/zones/znx/userMode", "sv") is None
-    assert rrc.name("/zones/zn2/unknown", "sv", control=True) is None
+    assert rrc.earlier_control_name("/zones/zn2/unknown", "sv") is None
 
 
 def test_local_only_names_in_a_new_language() -> None:
