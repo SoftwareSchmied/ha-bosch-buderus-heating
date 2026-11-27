@@ -209,6 +209,9 @@ class IcomMetrics:
 
     requests: int = 0
     answered: int = 0
+    # Answers that decrypted with the key: proof that the gateway at the
+    # address is the one of the passwords (a write's answer proves nothing).
+    decrypted: int = 0
     failures: dict[str, int] = field(default_factory=dict)
     last_duration_ms: int | None = None
 
@@ -389,6 +392,7 @@ class IcomClient:
     def _decoded(self, body: bytes) -> IcomReply:
         reply = decode_answer(self._key, body)
         self.metrics.answered += 1
+        self.metrics.decrypted += 1
         return reply
 
 
