@@ -28,6 +28,7 @@ from custom_components.bosch_buderus_heating.rrc_energy import (
     HEAT_SOURCE_TYPE_PATH,
     HEAT_SOURCE_WAIT,
     MAX_REQUESTS,
+    UNSUPPORTED_WAIT,
     HistoryRefused,
     HistoryState,
     continue_from,
@@ -454,7 +455,10 @@ async def test_new_firmware_reads_by_date_from_the_last_known_day() -> None:
     assert source.queries() == [{"date": "2026-10-10"}]
 
 
-async def test_a_refused_form_switches_once_and_never_back() -> None:
+async def test_a_refused_form_switches_once_and_not_back_within_the_week() -> None:
+    """No ping-pong between the forms: a refused form switches once, and
+    once both are refused the reads stop for a week. Only a week after that
+    refusal (or with another firmware) is the preferred form asked again."""
     source = Source(records(), refuse=frozenset({"date"}))
     state = HistoryState()
     result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
@@ -474,11 +478,179 @@ async def test_a_refused_form_switches_once_and_never_back() -> None:
     assert result.defer == timedelta(days=7)
     assert state.mode == "entry"
     assert state.unsupported
+    # A cycle within the week (for example after a restart) keeps the form
+    # switched to and waits only for what is left of the week.
+    state = roundtrip(state)
+    source.calls.clear()
+    result = await cycle(
+        state, source, Sink(), firmware=NEW_FIRMWARE, now=NOW + timedelta(days=6)
+    )
+    assert result.reason == "history_unsupported"
+    assert source.queries() and all("entry" in query for query in source.queries())
+    assert state.mode == "entry" and state.switched
+    assert result.defer == timedelta(days=1)
     # A firmware update chooses again.
     source.refuse = set()
     source.calls.clear()
     result = await cycle(state, source, Sink(), firmware="05.05.00")
     assert state.mode == "date" and not state.switched and not state.unsupported
+    assert state.unsupported_since is None
+
+
+def forms(source: Source) -> list[str]:
+    """The forms of the history reads, in order, each once."""
+    asked = [next(iter(query), "date") for query in source.queries()]
+    return list(dict.fromkeys(asked))
+
+
+async def test_a_week_after_both_forms_refused_the_preferred_form_returns() -> None:
+    """The form switched to may be one this firmware refuses for good (the
+    preferred one was perhaps refused only by a passing fault): a week after
+    both were refused, the import begins again in the preferred form, also
+    across a restart, and keeps it when it answers."""
+    source = Source(records(), refuse=frozenset({"date", "entry"}))
+    state = HistoryState()
+    first = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    refused_at = NOW + timedelta(hours=3)
+    second = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, now=refused_at)
+    assert (first.reason, second.reason) == (
+        "history_form_switched",
+        "history_unsupported",
+    )
+    assert state.unsupported_since == refused_at
+    source.refuse = {"entry"}
+    state = roundtrip(state)
+    source.calls.clear()
+    sink = Sink()
+    result = await cycle(
+        state, source, sink, firmware=NEW_FIRMWARE, now=refused_at + UNSUPPORTED_WAIT
+    )
+    assert result.reason is None
+    assert forms(source) == ["date"]
+    assert state.mode == "date" and not state.switched and not state.unsupported
+    assert state.unsupported_since is None
+    assert sink.rows["heat_pump_electricity_heating"]
+
+
+async def test_after_the_week_the_preferred_form_is_asked_once_then_waits() -> None:
+    """Still refused after the week: one more switch, then another week of
+    waiting; within it, no further switching back and forth."""
+    source = Source(records(), refuse=frozenset({"date", "entry"}))
+    state = HistoryState()
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    await cycle(
+        state, source, Sink(), firmware=NEW_FIRMWARE, now=NOW + timedelta(hours=3)
+    )
+    when = NOW + timedelta(hours=3) + UNSUPPORTED_WAIT
+    reasons, asked, waiting = [], [], []
+    for _ in range(3):
+        state = roundtrip(state)
+        source.calls.clear()
+        result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, now=when)
+        reasons.append(result.reason)
+        asked.append(forms(source))
+        waiting.append(state.unsupported)
+        when += timedelta(hours=3)
+    assert reasons == [
+        "history_form_switched",
+        "history_unsupported",
+        "history_unsupported",
+    ]
+    assert asked == [["date"], ["entry"], ["entry"]]
+    assert waiting == [False, True, True]
+    assert state.unsupported_since == NOW + timedelta(hours=3) + UNSUPPORTED_WAIT + (
+        timedelta(hours=3)
+    )
+
+
+async def test_a_form_that_answers_again_within_the_week_ends_the_wait() -> None:
+    """The form switched to answers again within the week: the wait ends, and
+    a later refusal of both forms starts a new week of its own."""
+    source = Source(records(), refuse=frozenset({"date", "entry"}))
+    state = HistoryState()
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    assert state.unsupported_since == NOW
+    source.refuse = {"date"}
+    later = NOW + timedelta(days=2)
+    result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, now=later)
+    assert result.reason is None
+    assert state.mode == "entry" and not state.unsupported
+    assert state.unsupported_since is None
+    source.refuse = {"date", "entry"}
+    state.position = 0
+    result = await cycle(
+        state, source, Sink(), firmware=NEW_FIRMWARE, now=later + timedelta(days=1)
+    )
+    assert result.reason == "history_unsupported"
+    assert result.defer == UNSUPPORTED_WAIT
+
+
+async def test_another_firmware_refused_in_both_forms_waits_a_week_of_its_own() -> None:
+    """A new firmware chooses its form again and forgets the earlier wait:
+    refused in both forms, it waits a full week from its own refusal."""
+    source = Source(records(), refuse=frozenset({"date", "entry"}))
+    state = HistoryState()
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    assert state.unsupported_since == NOW
+    updated = NOW + timedelta(days=1)
+    first = await cycle(state, source, Sink(), firmware="05.05.00", now=updated)
+    later = updated + timedelta(hours=3)
+    second = await cycle(state, source, Sink(), firmware="05.05.00", now=later)
+    assert (first.reason, second.reason) == (
+        "history_form_switched",
+        "history_unsupported",
+    )
+    assert state.unsupported_since == later
+    assert second.defer == UNSUPPORTED_WAIT
+
+
+async def test_a_refusal_stored_without_its_time_keeps_the_time_it_was_found() -> None:
+    """The week of a refusal stored without its time starts with the first
+    cycle that finds it, also when that cycle ends early (a rate limit)."""
+    source = Source(records(), refuse=frozenset({"date", "entry"}))
+    state = HistoryState()
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    stored = json.loads(json.dumps(state.to_dict()))
+    del stored["unsupported_since"]
+    state = HistoryState.from_dict(stored)
+    found = NOW + timedelta(days=30)
+    source.calls.clear()
+    source.errors[1] = RateLimited(retry_after=60)
+    result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, now=found)
+    assert result.reason == "rate_limited"
+    state = roundtrip(state)
+    assert state.unsupported and state.unsupported_since == found
+
+
+async def test_a_refusal_stored_without_its_time_waits_a_week_from_now() -> None:
+    """A state stored before the time of the refusal was kept: the week
+    starts with the first cycle that finds it."""
+    source = Source(records(), refuse=frozenset({"date", "entry"}))
+    state = HistoryState()
+    await cycle(state, source, Sink(), firmware=NEW_FIRMWARE)
+    await cycle(
+        state, source, Sink(), firmware=NEW_FIRMWARE, now=NOW + timedelta(hours=3)
+    )
+    stored = json.loads(json.dumps(state.to_dict()))
+    del stored["unsupported_since"]
+    state = HistoryState.from_dict(stored)
+    assert state.unsupported and state.unsupported_since is None
+    source.refuse = {"entry"}
+    found = NOW + timedelta(days=30)
+    source.calls.clear()
+    result = await cycle(state, source, Sink(), firmware=NEW_FIRMWARE, now=found)
+    assert result.reason == "history_unsupported"
+    assert forms(source) == ["entry"]
+    assert state.unsupported_since == found
+    assert result.defer == UNSUPPORTED_WAIT
+    source.calls.clear()
+    result = await cycle(
+        state, source, Sink(), firmware=NEW_FIRMWARE, now=found + UNSUPPORTED_WAIT
+    )
+    assert result.reason is None and forms(source) == ["date"]
 
 
 async def test_a_rate_limit_while_paging_keeps_what_was_read() -> None:
