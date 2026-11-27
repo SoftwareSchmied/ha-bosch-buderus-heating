@@ -372,8 +372,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "requests": frozenset({"request_count", "request_new"}),
 }
 # A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6).
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z2-[A-Z]\d+"
+# Z2-F6, Z3-F1).
+WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z[23]-[A-Z]\d+"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -1266,6 +1266,40 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "A child lock reads on or off.",
+    ),
+    # Z3-F1: the delete marker of each holiday slot shows on or off instead
+    # of the raw "true"/"false" and is named with the number of its slot, so
+    # each gets an entity ID of its own instead of the first one's with "_2"
+    # (an update moves the entity IDs Home Assistant gave).
+    GoldenException(
+        "Z3-F1",
+        frozenset({"holidays_legacy"}),
+        tuple(
+            Allow(
+                "changed_entity",
+                re.escape(f"gateway-one:system:holidayModes:hm{slot}:delete"),
+                name,
+                before,
+                after,
+                platform="sensor",
+            )
+            for slot, given in ((2, ""), (4, "_2"))
+            for name, before, after in (
+                (
+                    "entity_id",
+                    f"sensor.heating_system_delete{given}",
+                    f"sensor.heating_system_holiday_{slot}_delete",
+                ),
+                (
+                    "original_name",
+                    f"System{_DASH}Delete",
+                    f"System{_DASH}Holiday {slot}{_DASH}Delete",
+                ),
+                ("translation_key", None, "on_off_state"),
+            )
+        ),
+        "Each holiday slot's delete marker reads on or off and has an entity "
+        "ID of its own.",
     ),
     # K-E3: a reading next to a control of the same value on the same device
     # gets "(state)" after its name; only the name and the friendly name
@@ -3604,6 +3638,42 @@ def test_the_z2_f6_exception_allows_only_the_value_name_of_a_zone_control():
             f"Flur{dash}Selected heating schedule",
         ),
     )
+
+
+def test_the_z3_f1_exception_allows_only_the_delete_markers_of_the_slots():
+    """Z3-F1: only the delete markers of the slots 2 and 4 of the plant with
+    the older holiday format, each from its old entity ID, name and key to
+    its own new ones; never on a K40 plant, another slot, another field of a
+    slot, another platform or another change."""
+    (row,) = [item for item in NAMED_EXCEPTIONS if item.entry == "Z3-F1"]
+    assert row.plants == frozenset({"holidays_legacy"})
+    dash = _DASH
+
+    def change(slot, field, before, after, platform="sensor", leaf="delete"):
+        key = f"{platform} gateway-one:system:holidayModes:hm{slot}:{leaf}"
+        return Difference("entity_changed", key, field, before, after)
+
+    def allowed(diff):
+        return any(_allows(rule, diff) for rule in row.allows)
+
+    two, four = (f"sensor.heating_system_holiday_{slot}_delete" for slot in (2, 4))
+    old, new = f"System{dash}Delete", f"System{dash}Holiday 4{dash}Delete"
+    assert allowed(change(2, "entity_id", "sensor.heating_system_delete", two))
+    assert allowed(change(4, "entity_id", "sensor.heating_system_delete_2", four))
+    assert allowed(change(4, "original_name", old, new))
+    assert allowed(change(2, "translation_key", None, "on_off_state"))
+    # Each pair stays with its slot.
+    assert not allowed(change(2, "entity_id", "sensor.heating_system_delete", four))
+    assert not allowed(change(4, "entity_id", "sensor.heating_system_delete", four))
+    assert not allowed(change(2, "original_name", old, new))
+    # Another slot, field, platform or change.
+    assert not allowed(change(1, "translation_key", None, "on_off_state"))
+    assert not allowed(change(2, "translation_key", None, "on_off_state", leaf="x"))
+    assert not allowed(
+        change(2, "translation_key", None, "on_off_state", platform="switch")
+    )
+    assert not allowed(change(2, "disabled_by", "integration", None))
+    assert not allowed(change(2, "translation_key", None, "rrc_whisper_mode"))
 
 
 def test_the_k_e3_exception_allows_only_the_state_of_a_reading_with_a_control():

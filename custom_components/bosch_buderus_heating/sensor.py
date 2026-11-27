@@ -128,6 +128,7 @@ from .faults import (
 from .gateway_clock import track_clock_deviation_sensor
 from .hc_controls_extra import plant_has_heat_pump
 from .heat_generator_sensor import track_heat_generator_sensor
+from .holiday_delete_ids import give_holiday_delete_markers_their_ids
 from .holidays import (
     HolidayPeriod,
     HolidayState,
@@ -686,6 +687,7 @@ def _setup_entities(
         enable_promoted_defaults(coordinator)
         # Before the entities are added: no entity changes its ID while shown.
         give_hot_water_tariff_readings_their_ids(coordinator)
+        give_holiday_delete_markers_their_ids(coordinator)
     if (account := entry.bacon) is not None:
         track_dry_entities(entry, account, async_add_entities, "sensor")
         track_rac_entities(entry, account, async_add_entities, "sensor")
