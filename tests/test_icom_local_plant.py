@@ -45,6 +45,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ResourceNotFound,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.state_twins import control_unique_id
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_configuration import OWNER
 from tests.test_icom_source import (
@@ -207,7 +208,10 @@ async def test_the_system_gets_the_cloud_entities_without_a_cloud(
         item = cloud[key]
         assert entity.domain == item["platform"]
         assert entity.translation_key == item["translation_key"]
-        if entity.original_name != item["original_name"]:
+        if entity.original_name == f"{item['original_name']} (state)":
+            # K-E3: a reading next to a control of its value is its state.
+            assert control_unique_id(key) in entities
+        elif entity.original_name != item["original_name"]:
             # P16e: a control is named like every other entity of its group.
             assert re.fullmatch(P16E_CONTROL_NAME.pattern, item["unique_id"])
             assert P16E_CONTROL_NAME.before(item["original_name"])
