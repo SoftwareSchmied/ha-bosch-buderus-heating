@@ -38,12 +38,15 @@ from custom_components.bosch_buderus_heating.managed_pointt import (
 )
 from custom_components.bosch_buderus_heating.pointt import BatchItemResult, Resource
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    RateLimited,
+    RequestTimeout,
     ResourceError,
     ResourceNotFound,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.ha_test_helpers import flush_store
 from tests.test_cloud_polling_plan import TICK, Clock, Cloud, _patched, _plant
+from tests.test_fault_sources import HEAT_SOURCE, DiscoveryCloud
 from tests.test_icom_source import build, fast, gateway, source, state, until
 from tests.test_notification_notices import _shown, bell
 
@@ -689,7 +692,8 @@ async def test_during_a_cloud_outage_the_local_history_flag_waits_for_the_cloud(
 
 class CloudCycles:
     """Real cloud cycles of a plant whose cloud error list answers ``status``
-    (``None``: it answers normally), next to readings of the local list."""
+    (``None``: it answers normally, ``"timeout"``: no answer in time), next
+    to readings of the local list."""
 
     def __init__(self, hass, *, status=None, baseline=()):
         self.clock = Clock()
@@ -710,13 +714,20 @@ class CloudCycles:
     async def _bulk(self, gateway_id, paths):
         answers = await Cloud.bulk(self.cloud, gateway_id, paths)
         return tuple(
-            BatchItemResult(gateway_id, item.path, self.status)
+            self._failure(gateway_id, item.path)
             if self.status is not None and item.path == FAULT_PATH
             else item
             for item in answers
         )
 
+    def _failure(self, gateway_id, path):
+        if self.status == "timeout":
+            return BatchItemResult(gateway_id, path, None, error=RequestTimeout())
+        return BatchItemResult(gateway_id, path, self.status)
+
     async def _single(self, path, *args, **kwargs):
+        if self.status == "timeout":
+            raise RequestTimeout()
         error = ResourceNotFound if self.status == 404 else ResourceError
         raise error(path, self.status or 503)
 
@@ -744,6 +755,16 @@ class CloudCycles:
         ):
             self.coordinator.data = await self.coordinator._async_update_data()
         return self.kinds()
+
+    async def until_read(self):
+        """Cloud cycles until the cloud has read its error list again; a
+        cloud that pauses after a limit requests nothing meanwhile."""
+        for _ in range(30):
+            reads = len(self.cloud.batches)
+            await self.cycle(after=10 * TICK)
+            if any(FAULT_PATH in paths for _, paths in self.cloud.batches[reads:]):
+                return self.kinds()
+        raise AssertionError("the cloud never read its error list")
 
     def local(self, *entries):
         self.clock.now += TICK
@@ -820,6 +841,194 @@ async def test_an_error_list_the_cloud_lost_leaves_the_end_to_the_local_list(has
         plant.local(ENDED)
     assert plant.kinds() == ["resolved"]
     assert plant.codes() == ([], ["1010"])
+
+
+@pytest.mark.parametrize("status", [401, 408, 429, 499, 500, 503, "timeout"])
+async def test_an_unanswered_first_read_of_the_cloud_list_keeps_the_cloud_in_charge(
+    hass, status
+):
+    """A new setup whose first read of the cloud error list gets no answer
+    (signing in due, a limit, a server error, no answer in time): the cloud
+    may still list the fault, so the local history flag alone does not end
+    it. When the cloud answers with the fault still current, nothing ends and
+    nothing appears again; once both report it as ended, it ends once."""
+    plant = CloudCycles(hass, status=status, baseline=(ACTIVE,))
+    await plant.cycle()  # the first cycle: the cloud's list gets no answer
+    assert plant.local(ACTIVE) == ["appeared"]
+    for _ in range(3):
+        assert plant.local(ENDED) == ["appeared"]
+    assert plant.codes() == (["1010"], [])
+    plant.status = None
+    assert await plant.until_read() == ["appeared"]  # still current there
+    assert plant.codes() == (["1010"], [])
+    plant.cloud.resources[FAULT_PATH] = Resource(
+        FAULT_PATH, values=(dict(ENDED),), has_values=True
+    )
+    await plant.until_read()
+    for _ in range(2):
+        plant.local(ENDED)
+        await plant.until_read()
+    assert plant.kinds() == ["appeared", "resolved"]
+    assert plant.codes() == ([], ["1010"])
+
+
+@pytest.mark.parametrize("refusal", [403, 404])
+async def test_an_unanswered_then_refused_cloud_list_leaves_the_end_to_the_local_list(
+    hass, refusal
+):
+    """No answer first, then the cloud refuses its error list or does not
+    find it: from then on the local list is the only source and ends the
+    fault once."""
+    plant = CloudCycles(hass, status=503, baseline=(ACTIVE,))
+    await plant.cycle()
+    assert plant.local(ACTIVE) == ["appeared"]
+    assert plant.local(ENDED) == ["appeared"]  # the cloud may still answer
+    plant.status = refusal
+    await plant.cycle()
+    assert plant.local(ENDED) == ["appeared", "resolved"]
+    for _ in range(2):
+        await plant.cycle()
+        plant.local(ENDED)
+    assert plant.kinds() == ["appeared", "resolved"]
+    assert plant.codes() == ([], ["1010"])
+
+
+def test_a_retired_source_no_longer_waits_for_an_answer(hass):
+    """A device error list got no answer, then the discovery no longer finds
+    it and it is retired, like the cloud's system list after a day of 404
+    answers. Nothing waits for an answer any more: the local list ends the
+    fault."""
+    device = "/devices/device3/errors"
+    faults = tracker(hass)
+    events = []
+    faults.async_add_listener(events.append)
+    empty = Resource(FAULT_PATH, values=(), has_values=True)
+    faults.process_resources(
+        {FAULT_PATH: empty, device: Resource(device, values=(), has_values=True)},
+        observed_at=NOW,
+    )
+    for at, answers in (
+        (NOW, (404, 503)),
+        # The device list is no longer read once the discovery lost it.
+        (NOW + FAULT_SOURCE_GONE_AFTER, (404,)),
+    ):
+        faults.record_results(
+            (
+                BatchItemResult("gateway", path, status)
+                for path, status in zip((FAULT_PATH, device), answers, strict=False)
+            ),
+            observed_at=at,
+        )
+        faults.reconcile_discovery({}, observed_at=at)
+    assert not faults._required_source_keys  # both sources are retired
+    for minute, entries in ((1, (ACTIVE,)), (2, (ENDED,))):
+        faults.process_local(
+            local_fault_resource(observation(*entries)),
+            reading=float(minute),
+            ready=True,
+            interval=60,
+            observed_at=NOW + FAULT_SOURCE_GONE_AFTER + timedelta(minutes=minute),
+        )
+    assert [event.event_type.value for event in events] == ["appeared", "resolved"]
+
+
+class ProbeCloud(DiscoveryCloud):
+    """The reference plant's tree without a readable system error list; the
+    request with the heat source's fault list can fail as a whole."""
+
+    def __init__(self, resources, answer):
+        super().__init__(resources)
+        self.failing[FAULT_PATH] = BatchItemResult("gateway-1", FAULT_PATH, 403)
+        self.answer = answer
+        self.probes = 0
+
+    @property
+    def answer(self):
+        return self._answer
+
+    @answer.setter
+    def answer(self, answer):
+        self._answer = answer
+        self.failing.pop(HEAT_SOURCE, None)
+        if isinstance(answer, BatchItemResult):
+            self.failing[HEAT_SOURCE] = answer
+
+    async def bulk(self, gateway, paths):
+        if HEAT_SOURCE in paths:
+            self.probes += 1
+            if isinstance(self.answer, Exception):
+                raise self.answer
+        return await super().bulk(gateway, paths)
+
+
+@pytest.mark.parametrize(
+    ("answer", "given_up"),
+    [
+        (BatchItemResult("gateway-1", HEAT_SOURCE, 503), None),
+        (BatchItemResult("gateway-1", HEAT_SOURCE, None, error=RequestTimeout()), None),
+        (RequestTimeout(), None),
+        (BatchItemResult("gateway-1", HEAT_SOURCE, 429), RequestTimeout()),
+        (
+            RateLimited(retry_after=None),
+            BatchItemResult("gateway-1", HEAT_SOURCE, 503),
+        ),
+    ],
+    ids=["503", "item-timeout", "timeout", "429", "rate-limited"],
+)
+async def test_a_fault_source_the_discovery_missed_counts_while_it_is_read_again(
+    hass, answer, given_up
+):
+    """The cloud refuses its system error list, and the discovery gets no
+    answer for the heat source's fault list. After a limit the cloud reads
+    that list again, so it may still report the fault and the local history
+    flag alone does not end it, until the cloud gives the list up. Otherwise
+    the local list is the only source and ends the fault at once."""
+    clock = Clock()
+    coordinator, plant = _plant(hass, clock)
+    cloud = ProbeCloud(dict(plant.resources), answer)
+    coordinator.client.get_resources_bulk.side_effect = cloud.bulk
+    coordinator.client.get_resource.side_effect = cloud.single
+    faults = coordinator.faults
+    faults.family = FaultFamily.ICOM
+    faults._clock = clock
+    events = []
+    faults.async_add_listener(events.append)
+    coordinator.resources = {}
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await coordinator._async_discover_data()
+    assert cloud.probes == 1
+
+    def local(*entries):
+        clock.now += TICK
+        faults.process_local(
+            local_fault_resource(observation(*entries)),
+            reading=clock.now,
+            ready=True,
+            interval=60,
+            observed_at=clock.utc(),
+        )
+        return [event.event_type.value for event in events]
+
+    assert local(ACTIVE) == ["appeared"]
+    if given_up is None:
+        assert local(ENDED) == ["appeared", "resolved"]
+        return
+    assert local(ENDED) == ["appeared"]
+    # The cloud reads the list again after the pause and gives it up.
+    cloud.answer = given_up
+    for _ in range(30):
+        clock.now += 10 * TICK
+        with (
+            _patched(clock)[0],
+            _patched(clock)[1],
+            _patched(clock)[2],
+            suppress(UpdateFailed),
+        ):
+            coordinator.data = await coordinator._async_update_data()
+        if cloud.probes > 1:
+            break
+    assert cloud.probes == 2
+    assert local(ENDED) == ["appeared", "resolved"]
 
 
 # --------------------------------------------- the time of a recurring fault
