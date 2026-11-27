@@ -1060,6 +1060,64 @@ async def test_another_device_at_the_address_is_never_taken_for_the_gateway(
     assert state(p).identity_confirmed and src.write_ready() is not None
 
 
+async def test_paths_refused_by_another_device_are_read_again_once_the_gateway_is_back(
+    hass, gateway, fast, monkeypatch
+):
+    """Another device answers at the gateway's address while the access is
+    ready (an address conflict): it refuses every path and every circuit
+    directory. The hourly check finds no answer of the gateway and withdraws
+    the readings. Once the gateway answers at its address again, its paths
+    and circuits are read at once, not only after a week or a day."""
+    monkeypatch.setattr(icom_source, "DISCOVERY_PERIOD", 0.3)
+    p = build(hass, gateway)
+    p.runtime.start()
+
+    def shown():
+        current = state(p)
+        if current is None:
+            return set()
+        return {o.request.path for o in current.current_observations}
+
+    def circuit_shown():
+        return any(path.startswith("/heatingCircuits/hc1/") for path in shown())
+
+    try:
+        await until(hass, lambda: OUTDOOR in shown() and circuit_shown())
+        src = source(p)
+        gateway.status = 401
+        await until(
+            hass,
+            lambda: (
+                OUTDOOR in src._records
+                and src._records[OUTDOOR].absent
+                and src._circuits.get("hc") == ()
+            ),
+            seconds=10,
+        )
+        # The directories are refused once more with the regular period: the
+        # next directory read is a day away.
+        monkeypatch.setattr(icom_source, "DISCOVERY_PERIOD", 86400.0)
+        await until(
+            hass,
+            lambda: src._discovery_due > icom_source.monotonic() + 3600,
+            seconds=10,
+        )
+        assert src._records[OUTDOOR].due > icom_source.monotonic() + 6 * 86400
+        monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.3)
+        await until(hass, lambda: src.pause_reason == "connection", seconds=15)
+        assert state(p).condition is LocalCondition.UNAVAILABLE
+        # What the other device refused is not taken for the gateway's.
+        assert not any(item["absent"] for item in src.diagnostics()["resources"])
+        monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 3600.0)
+        gateway.status = None
+        await until(
+            hass, lambda: state(p).condition is LocalCondition.READY, seconds=15
+        )
+        await until(hass, lambda: OUTDOOR in shown() and circuit_shown(), seconds=10)
+    finally:
+        await p.runtime.close()
+
+
 @pytest.mark.parametrize("method", ["unverified", "uuid"])
 async def test_without_the_id_path_another_answer_must_decrypt(
     hass, gateway, fast, monkeypatch, method
