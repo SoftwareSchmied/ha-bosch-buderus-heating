@@ -48,6 +48,10 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 SERVICE_TYPE: Final = "_http._tcp.local."
 BROWSE_SECONDS: Final = 3.0
+# The names found are resolved to addresses for at most this long.
+RESOLVE_SECONDS: Final = 10.0
+# A search checks candidates for at most this long; the rest is left out.
+SEARCH_SECONDS: Final = 60.0
 MAX_CANDIDATES: Final = 32
 CHECK_INTERVAL: Final = 300.0
 MAX_CHECKS: Final = 8
@@ -126,7 +130,11 @@ def diagnostics(hass: HomeAssistant) -> dict[str, object]:
 async def browse_http(
     hass: HomeAssistant, seconds: float = BROWSE_SECONDS
 ) -> list[Candidate]:
-    """The web devices announced in the home network within a short time."""
+    """The web devices announced in the home network within a short time.
+
+    A failure of the home network's mDNS ends the browsing with what was
+    found until then (often nothing); it never fails the caller.
+    """
     if "zeroconf" not in hass.config.components:
         # Only Home Assistant's own mDNS, never one started for this search.
         return []
@@ -134,27 +142,46 @@ async def browse_http(
     from zeroconf import ServiceStateChange
     from zeroconf.asyncio import AsyncServiceBrowser, AsyncServiceInfo
 
-    instance = await zeroconf.async_get_async_instance(hass)
     names: list[str] = []
+    found: list[Candidate] = []
 
     def changed(zeroconf: Any, service_type: str, name: str, state_change: Any) -> None:
         if state_change is ServiceStateChange.Added and len(names) < MAX_CANDIDATES:
             names.append(name)
 
-    browser = AsyncServiceBrowser(instance.zeroconf, SERVICE_TYPE, handlers=[changed])
     try:
-        await asyncio.sleep(seconds)
-    finally:
-        await browser.async_cancel()
-    found: list[Candidate] = []
-    for name in names:
-        info = AsyncServiceInfo(SERVICE_TYPE, name)
-        if not await info.async_request(instance.zeroconf, 1000):
-            continue
-        for address in info.parsed_addresses():
-            if ":" not in address:  # IPv4 only, like the setup
-                found.append(Candidate(address, info.port or 80, name))
+        instance = await zeroconf.async_get_async_instance(hass)
+        browser = AsyncServiceBrowser(
+            instance.zeroconf, SERVICE_TYPE, handlers=[changed]
+        )
+        try:
+            await asyncio.sleep(seconds)
+        finally:
+            await browser.async_cancel()
+        resolve_until = monotonic() + RESOLVE_SECONDS
+        for name in names:
+            if monotonic() >= resolve_until:
                 break
+            info = AsyncServiceInfo(SERVICE_TYPE, name)
+            try:
+                if not await info.async_request(instance.zeroconf, 1000):
+                    continue
+                addresses = info.parsed_addresses()
+            except Exception as error:  # one name only
+                _LOGGER.debug(
+                    "A web device of the home network could not be resolved (%s)",
+                    type(error).__name__,
+                )
+                continue
+            for address in addresses:
+                if ":" not in address:  # IPv4 only, like the setup
+                    found.append(Candidate(address, info.port or 80, name))
+                    break
+    except Exception as error:  # the search only helps
+        _LOGGER.debug(
+            "The home network could not be browsed for web devices (%s)",
+            type(error).__name__,
+        )
     return found
 
 
@@ -185,6 +212,7 @@ async def search(
     """
     state = _state(hass)
     state.counts["searches"] += 1
+    deadline = monotonic() + SEARCH_SECONDS
     candidates = await browse_http(hass)
     state.counts["candidates"] += len(candidates)
     session = async_get_clientsession(hass)
@@ -192,6 +220,10 @@ async def search(
     found: list[Found] = []
     now = monotonic()
     for candidate in candidates:
+        if monotonic() >= deadline:
+            # A long search ends; what was found so far counts.
+            _LOGGER.debug("The search for the iCom gateway reached its time limit")
+            break
         if (candidate.host, candidate.port) in skipped:
             continue
         if limited and not state.admit(candidate.host, now):
