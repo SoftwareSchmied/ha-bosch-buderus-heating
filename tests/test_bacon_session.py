@@ -619,7 +619,7 @@ async def test_removed_devices_and_malformed_messages_during_stream():
     account._factory = Mock(return_value=mqtt)
     removed = asyncio.Event()
 
-    async def listed():
+    async def listed(_selected):
         if account.client.get_devices.await_count == 1:
             return ("serial-A",)
         removed.set()
@@ -872,7 +872,7 @@ async def test_failed_periodic_device_list_keeps_the_connection(category):
     mqtt = Mqtt()
     calls, during = [], []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(1)
         if len(calls) == 2:
             raise BaconError(category)
@@ -902,7 +902,7 @@ async def test_paused_periodic_device_list_skips_the_state_reads(category):
     mqtt = Mqtt()
     calls = []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(1)
         if len(calls) == 1:
             return ("serial-A",)
@@ -925,7 +925,7 @@ async def test_fatal_periodic_device_list_failure_still_ends_the_connection(
     mqtt = Mqtt()
     calls = []
 
-    async def listed():
+    async def listed(_selected):
         calls.append(1)
         if len(calls) == 1:
             return ("serial-A",)

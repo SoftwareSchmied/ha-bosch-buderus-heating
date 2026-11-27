@@ -358,7 +358,7 @@ class BaconAccount:
         self._live.new_connection()
         # C52: a planned renewal reuses the recent device list.
         if not (renewing and self._membership_current()):
-            offered = await self.client.get_devices()
+            offered = await self.client.get_devices(self.selected)
             self._synced_at = monotonic()
             self._set_membership(offered)
             for serial in self.selected:
@@ -492,7 +492,7 @@ class BaconAccount:
         or a stopped source still end the connection.
         """
         try:
-            offered = await self.client.get_devices()
+            offered = await self.client.get_devices(self.selected)
         except BaconError as err:
             if err.category in FATAL_SYNC_ERRORS:
                 raise
