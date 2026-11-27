@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "La pasarela iCom no responde como se espera en su dirección",
+      "description": "El dispositivo en {address} ha rechazado varias veces seguidas las solicitudes del acceso local iCom (un error HTTP como 400 o 410), por lo que la pasarela no se puede reconocer allí. Quizá otro dispositivo tenga ahora esta dirección, o la dirección no sea la de la pasarela. El acceso local hace una pausa y sigue intentándolo por sí solo; este aviso desaparece en cuanto la pasarela vuelve a responder. Un acceso en la nube no se ve afectado.\n\nPara comprobar la dirección o las contraseñas, abre **Configurar → Conexiones** en la integración, elige el acceso iCom y selecciona «Cambiar los datos de acceso iCom». Se recomienda una dirección fija para la pasarela (una reserva en el router)."
+    },
     "recordings_statistics_left": {
       "title": "Los registros importados permanecen en las estadísticas",
       "fix_flow": {

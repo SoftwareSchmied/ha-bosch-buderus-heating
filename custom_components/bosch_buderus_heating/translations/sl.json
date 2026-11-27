@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "Prehod iCom na svojem naslovu ne odgovarja, kot je pričakovano",
+      "description": "Naprava na naslovu {address} je večkrat zapored zavrnila zahteve lokalnega dostopa iCom (napaka HTTP, kot je 400 ali 410), zato prehoda tam ni mogoče prepoznati. Morda ima ta naslov zdaj druga naprava ali pa naslov ne pripada prehodu. Lokalni dostop se začasno ustavi in sam poskuša znova; to obvestilo izgine, takoj ko prehod spet odgovori. Dostop prek oblaka ni prizadet.\n\nČe želite preveriti naslov ali gesli, pri integraciji odprite **Konfiguriraj → Povezave**, izberite dostop iCom in izberite »Spremeni podatke za dostop iCom«. Priporočamo stalen naslov prehoda (rezervacijo v usmerjevalniku)."
+    },
     "recordings_statistics_left": {
       "title": "Preneseni zapisi ostanejo v statistiki",
       "fix_flow": {

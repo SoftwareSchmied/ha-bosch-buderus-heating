@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "Il gateway iCom non risponde come previsto al suo indirizzo",
+      "description": "Il dispositivo all'indirizzo {address} ha rifiutato più volte di seguito le richieste dell'accesso locale iCom (un errore HTTP come 400 o 410), quindi lì il gateway non può essere riconosciuto. Forse ora un altro dispositivo ha questo indirizzo, oppure l'indirizzo non è quello del gateway. L'accesso locale si mette in pausa e continua a riprovare da solo; questo avviso scompare non appena il gateway risponde di nuovo. Un accesso cloud non è interessato.\n\nPer controllare l'indirizzo o le password, apri **Configura → Connessioni** per l'integrazione, scegli l'accesso iCom e seleziona \"Modifica i dati di accesso iCom\". Si consiglia un indirizzo fisso per il gateway (una prenotazione nel router)."
+    },
     "recordings_statistics_left": {
       "title": "Le registrazioni importate restano nelle statistiche",
       "fix_flow": {

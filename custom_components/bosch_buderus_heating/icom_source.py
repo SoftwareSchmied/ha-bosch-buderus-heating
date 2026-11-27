@@ -21,7 +21,10 @@ requests, so the access is careful:
 * a wrong password (answers that cannot be decrypted) stops the access for
   good until the passwords are entered again;
 * the gateway ID read locally must stay the cloud's gateway ID; it is checked
-  at the start, hourly and after every pause. Another gateway stops the access.
+  at the start, hourly and after every pause. Another gateway stops the access;
+* a check that the device at the address refuses (for example 400 or 410)
+  pauses the access like a busy gateway; three such checks in a row show a
+  repair note that names the address, until the gateway is recognised again.
 
 For a system without a cloud (P16b.1, beta) the access reads none of these
 readings itself: the system's view reads the whole tree through it
@@ -44,6 +47,7 @@ from typing import Any, Protocol, cast
 import aiohttp
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
 from homeassistant.util import dt as dt_util
 
@@ -54,6 +58,7 @@ from .configuration import (
     StoredConnection,
 )
 from .connection_runtime import ConnectionRuntime, SourceContext
+from .const import DOMAIN
 from .gateway_identity import GatewayNamespace
 from .icom_access import (
     IDENTITY_UNVERIFIED,
@@ -72,8 +77,10 @@ from .icom_client import (
     RESET,
     IcomClient,
     IcomError,
+    IcomFailure,
     IcomProblem,
     IcomReply,
+    failure_kind,
     other_private_password,
 )
 from .icom_identity import (
@@ -122,6 +129,13 @@ PATH_FAILURES_BEFORE_PAUSE = 6
 # a single one (after a restart too) is looked at again after RETRY_SECONDS.
 UNDECRYPTABLE_BEFORE_STOP = 2
 IDENTITY_PERIOD = 3600.0
+# Checks of the gateway in a row that the device at the address refuses
+# (failure_kind ADDRESS, for example 400 or 410) before a repair note names
+# the address. Each such check pauses the access, the next one follows after
+# the pause (one minute, then two): about three minutes after the first
+# refusal, never for a single one.
+REFUSALS_BEFORE_NOTE = 3
+REFUSAL_NOTE = "icom_address_refused"
 DISCOVERY_PERIOD = 86400.0
 DISCOVERY_RETRY = 900.0
 # A reading that failed once is asked again after this long, at most.
@@ -264,6 +278,10 @@ class IcomSource:
         # a check confirms only with one more (another device may answer
         # at the gateway's old address, refusing every path).
         self._decrypted_before_check = 0
+        # Checks in a row that ended with a refusal naming the address, and
+        # whether the running check ended so.
+        self._refusals = 0
+        self._refused = False
         self._pauses = 0
         self._pause_total = 0
         self._pause_until: float | None = None
@@ -872,6 +890,15 @@ class IcomSource:
             and monotonic() - self._identity_at < IDENTITY_PERIOD
         ):
             return _OK
+        self._refused = False
+        verdict = await self._check_identity_once(client, access)
+        self._count_refusals()
+        return verdict
+
+    async def _check_identity_once(
+        self, client: IcomClient, access: IcomAccess
+    ) -> _Verdict:
+        """One check of the gateway, judged as _check_identity says."""
         self._decrypted_before_check = client.metrics.decrypted
         try:
             reply = await client.get(access.identity_path)
@@ -1025,7 +1052,10 @@ class IcomSource:
                     if error.problem in PATH_PROBLEMS:
                         continue
                     if error.problem in PATH_FAILURES:
-                        unclear = error
+                        # A path that may only be busy outweighs a refusal,
+                        # as at setup.
+                        if unclear is None or failure_kind(error) is IcomFailure.BUSY:
+                            unclear = error
                         continue
                     return self._after_identity_failure(error)
                 break
@@ -1104,6 +1134,8 @@ class IcomSource:
     def _identity_confirmed(self) -> None:
         self._succeeded()
         self._identity_at = monotonic()
+        # The gateway answers at its address: no refusal to note.
+        self._withdraw_refusal_note()
         if not self._confirmed or self._condition is not LocalCondition.READY:
             self._confirmed = True
             self._publish(LocalCondition.READY)
@@ -1113,7 +1145,55 @@ class IcomSource:
             factory = self.connection.factory
             withdraw(factory.hass, factory.entry.entry_id, self.connection.identifier)
 
+    def _count_refusals(self) -> None:
+        """Count a check that ended with a refusal naming the address; any
+        other end of a check (confirmed, busy, no answer, a missing path that
+        another answer replaced, another gateway) starts the count again.
+        From REFUSALS_BEFORE_NOTE in a row a repair note names the address;
+        the access pauses and tries again as before."""
+        if not self._refused:
+            self._refusals = 0
+            return
+        self._refusals += 1
+        if self._refusals >= REFUSALS_BEFORE_NOTE:
+            self._show_refusal_note()
+
+    def _show_refusal_note(self) -> None:
+        """The repair note of a gateway that keeps refusing at its address.
+
+        It names the address only (never a password or an ID) and points to
+        Change iCom access data. Not kept over a restart of Home Assistant:
+        the checks after the start decide again.
+        """
+        from .icom_address import address
+
+        access = self._access
+        assert access is not None  # a check runs with its access
+        factory = self.connection.factory
+        entry_id, connection_id = factory.entry.entry_id, self.connection.identifier
+        ir.async_create_issue(
+            factory.hass,
+            DOMAIN,
+            refusal_issue_id(entry_id, connection_id),
+            is_fixable=False,
+            is_persistent=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key=REFUSAL_NOTE,
+            translation_placeholders={"address": address(access.host, access.port)},
+            data={"entry_id": entry_id, "connection_id": connection_id},
+        )
+
+    def _withdraw_refusal_note(self) -> None:
+        factory = self.connection.factory
+        ir.async_delete_issue(
+            factory.hass,
+            DOMAIN,
+            refusal_issue_id(factory.entry.entry_id, self.connection.identifier),
+        )
+
     def _after_identity_failure(self, error: IcomError) -> _Verdict:
+        # A refusal naming the address counts for the repair note.
+        self._refused = failure_kind(error) is IcomFailure.ADDRESS
         if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
             # A gateway without an ID, or one whose answer failed (a server
             # error, an empty answer), cannot be confirmed: tried again later.
@@ -1297,6 +1377,9 @@ class IcomSource:
     async def close(self) -> None:
         self._closed = True
         self._wake.set()
+        # Unloaded, removed, switched off or started again with new data:
+        # the next access decides again.
+        self._withdraw_refusal_note()
         if self._follow is not None and not self._follow.done():
             self._follow.cancel()
         if self._expiry is not None:
@@ -1315,6 +1398,11 @@ class IcomSource:
                     "A connection resource could not be closed",
                     error=error,
                 )
+
+
+def refusal_issue_id(entry_id: str, connection_id: str) -> str:
+    """The repair note of one iCom access that keeps being refused."""
+    return f"{REFUSAL_NOTE}_{entry_id}_{connection_id}"
 
 
 def _address_diagnostics(hass: HomeAssistant) -> dict[str, object]:

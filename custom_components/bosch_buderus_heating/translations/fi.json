@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "iCom-yhdyskäytävä ei vastaa osoitteessaan odotetusti",
+      "description": "Osoitteessa {address} oleva laite on hylännyt paikallisen iCom-yhteyden pyynnöt useita kertoja peräkkäin (HTTP-virhe, kuten 400 tai 410), joten yhdyskäytävää ei voida tunnistaa siinä osoitteessa. Ehkä toisella laitteella on nyt tämä osoite, tai osoite ei kuulu yhdyskäytävälle. Paikallinen yhteys pitää tauon ja yrittää itse uudelleen; tämä ilmoitus katoaa heti, kun yhdyskäytävä vastaa taas. Tämä ei vaikuta pilviyhteyteen.\n\nJos haluat tarkistaa osoitteen tai salasanat, avaa integraatiossa **Määritä → Yhteydet**, valitse iCom-yhteys ja valitse ”Muuta iCom-käyttötietoja”. Yhdyskäytävälle suositellaan kiinteää osoitetta (varaus reitittimessä)."
+    },
     "recordings_statistics_left": {
       "title": "Siirretyt tallenteet jäävät tilastoihin",
       "fix_flow": {
