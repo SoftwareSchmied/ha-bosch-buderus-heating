@@ -1042,9 +1042,22 @@ class IcomSource:
                 "the gateway is looked for again"
             )
             self._confirmed = False
+            self._forget_refusals()
             return _Verdict(delay=self._grown_pause(), reason="connection")
         self._identity_confirmed()
         return _OK
+
+    def _forget_refusals(self) -> None:
+        """Another device answers at the address: the paths and circuit
+        directories it refused say nothing about the gateway. They are read
+        again as soon as the gateway is recognised again, not only after a
+        week (paths) or a day (directories)."""
+        now = monotonic()
+        for record in self._records.values():
+            if record.absent:
+                record.absent = False
+                record.due = now
+        self._discovery_due = now
 
     def _renew_fingerprint(self, local: Mapping[str, object]) -> None:
         """After a confirming check, recognise the gateway by its new version.
