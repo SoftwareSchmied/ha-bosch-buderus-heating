@@ -439,6 +439,13 @@ def _icom_coordinator(
         ("CAN", "CAN", BUS_HINT),
         ("EMS1_0", "EMS1_0", BUS_HINT),
         ("No_Bus", "No_Bus", BUS_HINT),
+        ("MODBUS", "MODBUS", None),
+        # Read like the rest of the integration reads the bus
+        # (``device_family.bus_of``): case and separators do not matter.
+        ("can", "CAN", BUS_HINT),
+        ("EMS2-0", "EMS2_0", None),
+        (" ems1 0 ", "EMS1_0", BUS_HINT),
+        ("no bus", "No_Bus", BUS_HINT),
         ("private-value", "other", None),
     ],
 )
