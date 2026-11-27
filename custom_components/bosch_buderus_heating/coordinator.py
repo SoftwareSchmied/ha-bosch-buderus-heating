@@ -307,6 +307,11 @@ COUNTER_HELD_CATEGORY = "counter_held"
 # Counters switch to the local access with the option off only for a durable
 # outage: an unreachable cloud counts after this many seconds of failed cycles.
 COUNTER_OUTAGE_SECONDS = 15 * 60
+# P16c.3: an unreachable cloud starts the local reading of the controls only
+# after this long (two to three failed cycles): a single failed cycle sends
+# no pass of requests to a slow gateway. A sign-in, a stopped cloud, a pause
+# and a view kept for local readings count at once.
+LOCAL_CONTROLS_OUTAGE_SECONDS = 120
 NO_ANSWER_PREFIX = "no_answer_"
 # Categories of failures that are no answer for the reading itself: the last
 # good value stays displayed within its validity limit. Explicit answers for
@@ -3522,7 +3527,7 @@ class BoschBuderusDataUpdateCoordinator(
     def _update_local_controls(self) -> None:
         """P16c.3: decide once per update pass whether the controls are kept
         local, and start a local reading of them when one is due."""
-        if self.read_only_view or not self.cloud_unavailable():
+        if self.read_only_view or not self._cloud_outage(LOCAL_CONTROLS_OUTAGE_SECONDS):
             self._local_controls_live = False
             if self._local_controls:
                 # The cloud answers again: its readings decide alone.
@@ -3708,13 +3713,18 @@ class BoschBuderusDataUpdateCoordinator(
         therefore never switches a counter to the local access, whose higher
         value would hold the lagging cloud counter afterwards.
         """
+        return self._cloud_outage(COUNTER_OUTAGE_SECONDS)
+
+    def _cloud_outage(self, seconds: float) -> bool:
+        """Without a cloud for at least ``seconds`` when it is unreachable;
+        a sign-in, a stopped cloud, a pause and a kept view count at once."""
         if self.local_retained:
             return True
         reason = self._cloud_down()[0]
         if reason != "cloud_unreachable":
             return reason is not None
         since = self._unreachable_since
-        return since is not None and monotonic() - since >= COUNTER_OUTAGE_SECONDS
+        return since is not None and monotonic() - since >= seconds
 
     @property
     def last_update_success(self) -> bool:

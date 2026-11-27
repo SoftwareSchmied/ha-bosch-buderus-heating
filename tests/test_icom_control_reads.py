@@ -201,10 +201,60 @@ async def test_a_slow_pass_over_many_readings_leaves_no_gap(
     assert samples.count(False) == 0
 
 
+async def test_a_single_failed_cycle_sends_no_pass_to_the_gateway(
+    hass, gateway, ready, monkeypatch
+):
+    await local_values_off(hass, ready)
+    clock = Clock()
+    read: list[str] = []
+    original = IcomWriteClient.read_control
+
+    async def counted(self, gateway_id, path):
+        read.append(path)
+        return await original(self, gateway_id, path)
+
+    monkeypatch.setattr(IcomWriteClient, "read_control", counted)
+    with ExitStack() as stack:
+        for item in _patched(clock):
+            stack.enter_context(item)
+        cloud = ContractGateway(*readings_of(gateway), gateway_id="000123")
+        coordinator = contract_coordinator(hass, cloud, device_type="icom")
+        coordinator.write_route = lambda: write_route(
+            ready.runtime, ready.target, cloud_down=coordinator.cloud_unavailable()
+        )
+        cloud.client.get_resources_bulk.side_effect = ServiceUnavailable(503)
+        cloud.client.get_resource.side_effect = ServiceUnavailable(503)
+        coordinator._rebuild_poll_groups()
+
+        async def failed_cycle() -> None:
+            coordinator._next_update = {}
+            # Only the failed cycles count here, not a protection pause.
+            coordinator._circuit_open_until = 0.0
+            await coordinator.async_refresh()
+            await until(hass, lambda: coordinator._local_controls_task is None)
+
+        # Two failed cycles a minute apart: the cloud may be back at once,
+        # so the slow gateway is not asked for the controls yet.
+        await failed_cycle()
+        clock.now += CYCLE
+        await failed_cycle()
+        assert coordinator.cloud_down_reason() == "cloud_unreachable"
+        assert read == [] and not coordinator.controls_local()
+        # Two minutes without the cloud: the controls are read locally.
+        clock.now += CYCLE
+        await failed_cycle()
+        assert read and coordinator.controls_local()
+        await coordinator.async_shutdown()
+
+
 # --------------------------------------------- H4: nothing is read twice
 
 
-async def test_what_the_access_reads_itself_is_not_read_again(hass, gateway, ready):
+async def test_what_the_access_reads_itself_is_not_read_again(
+    hass, gateway, ready, monkeypatch
+):
+    # One failed cycle stands for a longer outage here.
+    monkeypatch.setattr(coordinator_module, "LOCAL_CONTROLS_OUTAGE_SECONDS", 0)
     await local_values_off(hass, ready)
     cloud = ContractGateway(*readings_of(gateway), gateway_id="000123")
     coordinator = contract_coordinator(hass, cloud, device_type="icom")
@@ -261,6 +311,8 @@ async def test_what_the_access_reads_itself_is_not_read_again(hass, gateway, rea
 async def test_failed_readings_end_a_pass_and_count_for_the_access(
     hass, gateway, ready, monkeypatch
 ):
+    # One failed cycle stands for a longer outage here.
+    monkeypatch.setattr(coordinator_module, "LOCAL_CONTROLS_OUTAGE_SECONDS", 0)
     await local_values_off(hass, ready)
     cloud = ContractGateway(*readings_of(gateway), gateway_id="000123")
     coordinator = contract_coordinator(hass, cloud, device_type="icom")
