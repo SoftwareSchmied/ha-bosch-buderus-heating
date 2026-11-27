@@ -23,6 +23,7 @@ from custom_components.bosch_buderus_heating.config_flow import BoschBuderusOpti
 from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
 from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
+    RequestTimeout,
     WriteNotConfirmed,
     WriteRefused,
     WriteValidationError,
@@ -923,3 +924,97 @@ async def test_a_discovery_due_only_later_does_not_hold_the_search_back(hass, cl
     await coordinator.async_create_rrc_program(program_name("Neu"))
     await cycle(coordinator, clock)
     assert len(searches) == 1 and new_name_read(coordinator)
+
+
+def unanswered(gateway: TreeGateway, *, search_only: bool = False) -> list[bool]:
+    """While the returned flag is set, every read of the gateway times out
+    (``search_only``: the reads of a search, the regular ones answer)."""
+    down = [False]
+    bulk = gateway.client.get_resources_bulk.side_effect
+    single = gateway.client.get_resource.side_effect
+
+    async def bulk_read(gateway_id, paths, **kwargs):
+        if down[0] and (not search_only or "/programs" in paths):
+            raise RequestTimeout("no answer")
+        return await bulk(gateway_id, paths, **kwargs)
+
+    async def single_read(gateway_id, path, **kwargs):
+        if down[0] and (not search_only or path == "/programs"):
+            raise RequestTimeout("no answer")
+        return await single(gateway_id, path, **kwargs)
+
+    gateway.client.get_resources_bulk.side_effect = bulk_read
+    gateway.client.get_resource.side_effect = single_read
+    return down
+
+
+async def test_a_failed_search_after_a_new_program_is_tried_again(hass, clock):
+    """The search a creation asked for fails once: it is not lost, but tried
+    again after a wait (no search in every cycle)."""
+    coordinator, gateway, searches = await started(hass, clock)
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 3
+    down = unanswered(gateway)
+    down[0] = True
+    await cycle(coordinator, clock)
+    down[0] = False
+    assert len(searches) == 1 and coordinator.rescan_result == "failed"
+    assert not new_name_read(coordinator)
+    for _ in range(4):
+        await cycle(coordinator, clock)  # within the first wait of 5 minutes
+    assert len(searches) == 1
+    await cycle(coordinator, clock)
+    assert len(searches) == 2 and coordinator.rescan_result == "success"
+    assert new_name_read(coordinator)
+    assert coordinator.rrc_program_admin_issue() is None
+    for _ in range(6):
+        await cycle(coordinator, clock, 600.0)
+    assert len(searches) == 2  # no search loop
+
+
+async def test_failed_searches_wait_longer_each_time(hass, clock):
+    coordinator, gateway, searches = await started(hass, clock)
+    await coordinator.async_delete_rrc_program(2)
+    down = unanswered(gateway, search_only=True)
+    down[0] = True
+    await cycle(coordinator, clock)
+    assert len(searches) == 1
+    for _ in range(5):
+        await cycle(coordinator, clock)  # 5 minutes after the first failure
+    assert len(searches) == 2
+    for _ in range(14):
+        await cycle(coordinator, clock)  # less than 15 minutes later
+    assert len(searches) == 2
+    await cycle(coordinator, clock)
+    assert len(searches) == 3
+    down[0] = False
+    for _ in range(61):
+        await cycle(coordinator, clock)  # the next wait is an hour
+    assert len(searches) == 4 and coordinator.rescan_result == "success"
+    assert coordinator.rrc_program_admin_issue() is None
+    # A later failure starts the waits from the beginning.
+    await coordinator.async_create_rrc_program(program_name("Neu"))
+    down[0] = True
+    await cycle(coordinator, clock)
+    down[0] = False
+    assert len(searches) == 5
+    for _ in range(5):
+        await cycle(coordinator, clock)
+    assert len(searches) == 6 and new_name_read(coordinator, 2)
+
+
+async def test_a_search_that_succeeds_ends_the_wait(hass, clock):
+    """A search asked for by hand during the wait reads the programs; the
+    next command is searched in the next cycle again."""
+    coordinator, gateway, searches = await started(hass, clock)
+    assert await coordinator.async_create_rrc_program(program_name("Neu")) == 3
+    down = unanswered(gateway, search_only=True)
+    down[0] = True
+    await cycle(coordinator, clock)
+    down[0] = False
+    assert len(searches) == 1 and not new_name_read(coordinator)
+    assert coordinator.request_rescan() == "planned"
+    await cycle(coordinator, clock)
+    assert len(searches) == 2 and new_name_read(coordinator)
+    await coordinator.async_delete_rrc_program(3)
+    await cycle(coordinator, clock)
+    assert len(searches) == 3
