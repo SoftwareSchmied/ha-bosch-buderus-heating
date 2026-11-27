@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Povezava s sistemom Home Comfort",
-        "description": "Izberite, kako se Home Assistant poveže z vašim sistemom.\n\n**Dostop prek oblaka** se prijavi v vaš račun. Ponuja upravljanje, časovne programe, počitnice in podatke o sistemu.\n\n**Lokalni dostop** se poveže s prehodom v vašem domačem omrežju. Samo bere: brez upravljanja in brez nastavitev. Številne izmerjene vrednosti posodablja pogosteje in lahko doda tehnične vrednosti, ki jih oblak ne ponuja, na primer hladilni krog, črpalke in notranje signale.\n\nVsak dostop ima vrednosti, ki jih drugi nima. Če sta možna oba, priporočamo **dostop prek oblaka in lokalni dostop**. Prehod iCom je mogoče nastaviti tudi lokalno brez računa v oblaku (beta) in se ga nato upravlja tudi prek njegovega lokalnega dostopa.",
+        "description": "Izberite, kako se Home Assistant poveže z vašim sistemom.\n\n**Dostop prek oblaka** se prijavi v vaš račun. Ponuja upravljanje, časovne programe, počitnice in podatke o sistemu.\n\n**Lokalni dostop** se poveže s prehodom v vašem domačem omrežju. Bere; le prehod iCom prek njega sprejema tudi spremembe svojega upravljanja (brez časovnih programov in počitnic). Številne izmerjene vrednosti posodablja pogosteje in lahko doda tehnične vrednosti, ki jih oblak ne ponuja, na primer hladilni krog, črpalke in notranje signale.\n\nVsak dostop ima vrednosti, ki jih drugi nima. Če sta možna oba, priporočamo **dostop prek oblaka in lokalni dostop**. Prehod iCom je mogoče nastaviti tudi lokalno brez računa v oblaku (beta) in se ga nato upravlja tudi prek njegovega lokalnega dostopa.",
         "menu_options": {
           "cloud": "Dostop prek oblaka",
           "cloud_local": "Dostop prek oblaka in lokalni dostop (priporočeno)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstranitev dostopa prek oblaka",
-        "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (samo branje, brez upravljanja; števci se nadaljujejo od zadnje prikazane vrednosti). Drugi sistemi obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za začasen premor raje izklopite dostop.",
+        "description": "Prijava bo odstranjena. Izbrani sistemi z omogočenim lokalnim dostopom še naprej prikazujejo svoje lokalne izmerjene vrednosti (števci se nadaljujejo od zadnje prikazane vrednosti); sistem iCom pri tem obdrži tudi upravljanje prek lokalnega dostopa, vsak drug sistem je samo za branje. Sistemi brez takšnega dostopa obdržijo svoje entitete brez trenutnih vrednosti. Če se pozneje znova prijavite, se iste entitete nadaljujejo. Za začasen premor raje izklopite dostop.",
         "data": {
           "confirm": "Odstrani ta dostop"
         }

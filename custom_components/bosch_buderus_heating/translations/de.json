@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest nur: keine Bedienung und keine Einstellungen. Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten (Beta) und wird dann auch über seinen lokalen Zugang bedient.",
+        "description": "Wähle, wie Home Assistant deine Anlage verbindet.\n\n**Cloud-Zugang** meldet sich mit deinem Konto an. Er bietet Bedienung, Zeitprogramme, Urlaube und Systeminformationen.\n\n**Lokaler Zugang** verbindet sich mit dem Gateway in deinem Heimnetz. Er liest; nur ein iCom-Gateway nimmt über ihn auch Änderungen seiner Bedienung an (keine Zeitprogramme, keine Urlaube). Er aktualisiert viele Werte häufiger und kann technische Werte ergänzen, die die Cloud nicht bietet, etwa zum Kältekreis, zu Pumpen und internen Signalen.\n\nJeder Zugang hat Werte, die der andere nicht hat. Wenn beides möglich ist, wird **Cloud und lokaler Zugang** empfohlen. Ein iCom-Gateway lässt sich auch ohne Cloud-Konto lokal einrichten (Beta) und wird dann auch über seinen lokalen Zugang bedient.",
         "menu_options": {
           "cloud": "Cloud-Zugang",
           "cloud_local": "Cloud und lokaler Zugang (empfohlen)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloud-Zugang entfernen",
-        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (nur lesend, keine Bedienung; Zähler laufen ab dem zuletzt gezeigten Stand weiter). Andere Anlagen behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine vorübergehende Pause schalte den Zugang besser aus.",
+        "description": "Die Anmeldung wird entfernt. Ausgewählte Anlagen mit eingeschaltetem lokalem Zugang zeigen weiter ihre lokalen Werte (Zähler laufen ab dem zuletzt gezeigten Stand weiter); eine iCom-Anlage behält dabei ihre Bedienung über den lokalen Zugang, jede andere Anlage ist nur lesend. Anlagen ohne solchen Zugang behalten ihre Entitäten ohne aktuelle Werte. Meldest du dich später wieder an, laufen dieselben Entitäten weiter. Für eine vorübergehende Pause schalte den Zugang besser aus.",
         "data": {
           "confirm": "Diesen Zugang entfernen"
         }

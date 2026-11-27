@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Home Comfort verbinden",
-        "description": "Kies hoe Home Assistant verbinding maakt met je installatie.\n\n**Cloudtoegang** meldt je aan bij je account. Het biedt bediening, tijdprogramma's, vakanties en installatie-informatie.\n\n**Lokale toegang** maakt verbinding met de gateway in je thuisnetwerk. Deze leest alleen: geen bediening en geen instellingen. Veel meetwaarden worden vaker bijgewerkt en er kunnen technische meetwaarden bij komen die de cloud niet biedt, zoals het koudemiddelcircuit, pompen en interne signalen.\n\nElke toegang heeft meetwaarden die de andere niet heeft. Als beide mogelijk zijn, wordt **cloud- en lokale toegang** aanbevolen. Een iCom-gateway kan ook zonder cloudaccount lokaal worden ingesteld (bèta) en wordt dan ook via zijn lokale toegang bediend.",
+        "description": "Kies hoe Home Assistant verbinding maakt met je installatie.\n\n**Cloudtoegang** meldt je aan bij je account. Het biedt bediening, tijdprogramma's, vakanties en installatie-informatie.\n\n**Lokale toegang** maakt verbinding met de gateway in je thuisnetwerk. Deze leest; alleen een iCom-gateway neemt er ook wijzigingen van zijn bediening mee aan (geen tijdprogramma's, geen vakanties). Veel meetwaarden worden vaker bijgewerkt en er kunnen technische meetwaarden bij komen die de cloud niet biedt, zoals het koudemiddelcircuit, pompen en interne signalen.\n\nElke toegang heeft meetwaarden die de andere niet heeft. Als beide mogelijk zijn, wordt **cloud- en lokale toegang** aanbevolen. Een iCom-gateway kan ook zonder cloudaccount lokaal worden ingesteld (bèta) en wordt dan ook via zijn lokale toegang bediend.",
         "menu_options": {
           "cloud": "Cloudtoegang",
           "cloud_local": "Cloud- en lokale toegang (aanbevolen)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Cloudtoegang verwijderen",
-        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (alleen-lezen, geen bediening; tellers gaan verder vanaf de laatst getoonde waarde). Andere installaties behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een tijdelijke pauze liever uit.",
+        "description": "De aanmelding wordt verwijderd. Geselecteerde installaties met een ingeschakelde lokale toegang blijven hun lokale meetwaarden tonen (tellers gaan verder vanaf de laatst getoonde waarde); een iCom-installatie behoudt daarbij haar bediening via de lokale toegang, elke andere installatie is alleen-lezen. Installaties zonder zo'n toegang behouden hun entiteiten zonder actuele waarden. Als je je later opnieuw aanmeldt, gaan dezelfde entiteiten verder. Schakel de toegang voor een tijdelijke pauze liever uit.",
         "data": {
           "confirm": "Deze toegang verwijderen"
         }

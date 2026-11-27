@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Ligar o Home Comfort",
-        "description": "Escolha como o Home Assistant se liga à sua instalação.\n\n**Acesso à cloud** inicia sessão na sua conta. Oferece controlos, programas horários, férias e informações da instalação.\n\n**Acesso local** liga-se ao gateway na sua rede doméstica. Apenas lê: sem controlos e sem definições. Atualiza muitos valores com mais frequência e pode acrescentar valores técnicos que a cloud não oferece, como o circuito do fluido refrigerante, as bombas e os sinais internos.\n\nCada acesso tem valores que o outro não tem. Se ambos forem possíveis, recomenda-se **acesso à cloud e local**. Um gateway iCom também pode ser configurado localmente sem conta na cloud (beta) e é então também controlado através do respetivo acesso local.",
+        "description": "Escolha como o Home Assistant se liga à sua instalação.\n\n**Acesso à cloud** inicia sessão na sua conta. Oferece controlos, programas horários, férias e informações da instalação.\n\n**Acesso local** liga-se ao gateway na sua rede doméstica. Lê; apenas um gateway iCom aceita também através dele alterações dos seus controlos (sem programas horários nem férias). Atualiza muitos valores com mais frequência e pode acrescentar valores técnicos que a cloud não oferece, como o circuito do fluido refrigerante, as bombas e os sinais internos.\n\nCada acesso tem valores que o outro não tem. Se ambos forem possíveis, recomenda-se **acesso à cloud e local**. Um gateway iCom também pode ser configurado localmente sem conta na cloud (beta) e é então também controlado através do respetivo acesso local.",
         "menu_options": {
           "cloud": "Acesso à cloud",
           "cloud_local": "Acesso à cloud e local (recomendado)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Remover acesso à cloud",
-        "description": "O início de sessão será removido. As instalações selecionadas com um acesso local ativado continuam a mostrar os respetivos valores locais (apenas leitura, sem controlos; os contadores continuam a partir do último valor apresentado). As outras instalações mantêm as suas entidades sem valores atuais. Se iniciar sessão novamente mais tarde, as mesmas entidades continuam. Para uma pausa temporária, desative antes o acesso.",
+        "description": "O início de sessão será removido. As instalações selecionadas com um acesso local ativado continuam a mostrar os respetivos valores locais (os contadores continuam a partir do último valor apresentado); uma instalação iCom mantém também os seus controlos através do acesso local, qualquer outra instalação fica apenas de leitura. As instalações sem esse acesso mantêm as suas entidades sem valores atuais. Se iniciar sessão novamente mais tarde, as mesmas entidades continuam. Para uma pausa temporária, desative antes o acesso.",
         "data": {
           "confirm": "Remover este acesso"
         }

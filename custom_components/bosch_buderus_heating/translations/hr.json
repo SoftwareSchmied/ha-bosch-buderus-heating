@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Povezivanje s Home Comfortom",
-        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Samo čita: bez upravljanja i bez postavki. Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku (beta) i tada se njime upravlja i putem njegova lokalnog pristupa.",
+        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Čita; samo iCom pristupnik preko njega prima i promjene svojeg upravljanja (bez vremenskih programa i odmora). Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku (beta) i tada se njime upravlja i putem njegova lokalnog pristupa.",
         "menu_options": {
           "cloud": "Pristup putem oblaka",
           "cloud_local": "Pristup putem oblaka i lokalni pristup (preporučeno)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Uklanjanje pristupa putem oblaka",
-        "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (samo čitanje, bez upravljanja; brojila nastavljaju od zadnje prikazane vrijednosti). Ostali sustavi zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za privremenu stanku umjesto toga isključite pristup.",
+        "description": "Prijava će se ukloniti. Odabrani sustavi s uključenim lokalnim pristupom i dalje prikazuju svoje lokalne mjerne vrijednosti (brojila nastavljaju od zadnje prikazane vrijednosti); iCom sustav pritom zadržava i upravljanje putem lokalnog pristupa, svaki drugi sustav je samo za čitanje. Sustavi bez takvog pristupa zadržavaju svoje entitete bez trenutnih vrijednosti. Ako se kasnije ponovno prijavite, isti entiteti nastavljaju raditi. Za privremenu stanku umjesto toga isključite pristup.",
         "data": {
           "confirm": "Ukloni ovaj pristup"
         }

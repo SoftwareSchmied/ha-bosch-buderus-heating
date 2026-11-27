@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Connect Home Comfort",
-        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It only reads: no controls and no settings. It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account (beta) and is then also controlled through its local access.",
+        "description": "Choose how Home Assistant connects to your system.\n\n**Cloud access** signs in to your account. It offers controls, time programs, holidays and system information.\n\n**Local access** connects to the gateway in your home network. It reads; only an iCom gateway also takes changes of its controls through it (no time programs, no holidays). It updates many readings more often and can add technical readings the cloud does not offer, such as the refrigerant circuit, pumps and internal signals.\n\nEach access has readings the other does not have. If both are possible, **cloud and local access** is recommended. An iCom gateway can also be set up locally without a cloud account (beta) and is then also controlled through its local access.",
         "menu_options": {
           "cloud": "Cloud access",
           "cloud_local": "Cloud and local access (recommended)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Remove cloud access",
-        "description": "The sign-in will be removed. Selected systems with an enabled local access keep showing their local readings (read-only, no controls; counters continue from the last shown value). Other systems keep their entities without current values. If you sign in again later, the same entities continue. For a temporary pause, switch the access off instead.",
+        "description": "The sign-in will be removed. Selected systems with an enabled local access keep showing their local readings (counters continue from the last shown value); an iCom system also keeps its controls through the local access, every other system is read-only. Systems without such an access keep their entities without current values. If you sign in again later, the same entities continue. For a temporary pause, switch the access off instead.",
         "data": {
           "confirm": "Remove this access"
         }
