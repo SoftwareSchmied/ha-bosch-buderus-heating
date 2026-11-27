@@ -59,7 +59,11 @@ from .pointt import (
 )
 from .pointt.const import WRITE_TOTAL_TIMEOUT
 from .pointt.exceptions import RateLimited, SourceStopped
-from .refusal_wave import without_refusal_wave
+from .refusal_wave import (
+    SETTLED_REFUSALS,
+    settled_refusal,
+    without_refusal_wave,
+)
 from .switch_program_edit import edit_issue
 from .switch_program_service import (
     SwitchProgramChanged,
@@ -329,10 +333,14 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
                 self.error = None
                 return AirconSnapshot(received=monotonic())
             paths = (*POLL_PATHS, *self._program_paths())
+            # Paths the unit does not offer (403 or 404 in the last cycle with
+            # readings, for example its notifications) answer so every time.
+            settled = self._settled_refusals()
             # P21.9: a wave of 406 answers is a short refusal of the whole
             # gateway; its items count as answers without data (held).
             results = without_refusal_wave(
-                await self.client.get_resources_bulk(self.gateway.gateway_id, paths)
+                await self.client.get_resources_bulk(self.gateway.gateway_id, paths),
+                settled,
             )
         except AuthenticationError as err:
             self.error = "authentication"
@@ -364,11 +372,24 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
             # the hold over a short blip) and the unit is not detected again.
             # An explicit refusal is never held.
             self.error = "no_reading"
-            if any(explicit_refusal(item.status) for item in results):
+            if any(
+                explicit_refusal(item.status) and not settled_refusal(item, settled)
+                for item in results
+            ):
                 self.hold_refuses()
             raise UpdateFailed("The air conditioner answered no path")
         self.error = None
         return AirconSnapshot(resources, missing, monotonic())
+
+    def _settled_refusals(self) -> dict[str, int]:
+        """The paths that answered 403 or 404 in the last cycle with readings,
+        with that answer."""
+        return {
+            path: status
+            for status in SETTLED_REFUSALS
+            for path, reason in self.data.missing.items()
+            if reason == f"http_{status}"
+        }
 
     async def _read_notifications(self, results: tuple[BatchItemResult, ...]) -> None:
         """P01.7: the notifications of the bulk answer, as on a heating gateway."""
