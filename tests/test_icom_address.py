@@ -297,6 +297,9 @@ async def test_a_name_that_cannot_be_resolved_is_left_out(hass, monkeypatch):
     hass.config.components.add("zeroconf")
     found = await icom_address.browse_http(hass, seconds=0.0)
     assert found == [Candidate("192.0.2.10", 8080, "good._http._tcp.local.")]
+    # Resolving the names ends at its time limit.
+    monkeypatch.setattr(icom_address, "RESOLVE_SECONDS", 0.0)
+    assert await icom_address.browse_http(hass, seconds=0.0) == []
 
 
 async def test_a_long_search_ends_at_its_time_limit(
