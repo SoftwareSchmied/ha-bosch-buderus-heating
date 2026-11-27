@@ -1164,9 +1164,27 @@
           "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze)."
         }
       },
+      "icom_access_local_only": {
+        "title": "Dostęp lokalny do bramki iCom",
+        "description": "Zmienia dane dostępowe bramy iCom tej instalacji. Ta instalacja nie ma chmury: jej wartości są odczytywane, a zmiany wysyłane wyłącznie przez ten dostęp lokalny (zmiany w wersji beta). Podaj adres bramy, hasło bramy z naklejki oraz hasło prywatne (osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji lub w starej aplikacji urządzenia). Hasła pozostają w tym wpisie i nigdzie nie są wysyłane. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie.",
+        "data": {
+          "host": "Adres IP lub nazwa hosta",
+          "gateway_password": "Hasło bramki (naklejka na urządzeniu)",
+          "private_password": "Hasło prywatne (aplikacja urządzenia)"
+        },
+        "data_description": {
+          "gateway_password": "Hasło z naklejki na urządzeniu; myślniki i spacje są pomijane.",
+          "private_password": "Osobiste hasło bramy, ustawiane podczas parowania w aktualnej aplikacji (HomeCom Easy, MyBuderus) lub w starej aplikacji urządzenia (na przykład MyDevice). To nie jest hasło konta nowej aplikacji.",
+          "host": "Pozostaw puste, aby przeszukać sieć domową: przyjmowana jest tylko brama, której odpowiedź da się odszyfrować oboma hasłami. Mimo to zalecany jest stały adres (rezerwacja w routerze)."
+        }
+      },
       "result_icom_connected": {
         "title": "Wynik",
         "description": "Dostęp lokalny został zapisany. Odczytuje w spokojnym tempie, mniej więcej co dwie minuty. Istniejące encje pokazują teraz jego wartości, a zmiany idą najpierw przez niego, dopóki jest gotowy; aby chmura pozostała pierwsza, wyłącz wartości lokalne tej instalacji w ustawieniach połączenia. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Wynik",
+        "description": "Nowe dane dostępowe zostały zapisane; dostęp lokalny tej instalacji używa ich od teraz. Odczytuje w spokojnym tempie, mniej więcej co dwie minuty. Zmiany idą przez niego, dopóki jest gotowy. Oczekuje się, że działa, ale nie zostało jeszcze sprawdzone na prawdziwej bramie."
       },
       "rrc_special_days": {
         "title": "Dni specjalne",

@@ -46,6 +46,7 @@ RESULT_REASONS: Final = frozenset(
         "holiday_unchanged",
         "holiday_updated",
         "icom_connected",
+        "icom_local_only_connected",
         "local_token_access_end_failed",
         "local_token_access_ended",
         "local_token_not_removed",

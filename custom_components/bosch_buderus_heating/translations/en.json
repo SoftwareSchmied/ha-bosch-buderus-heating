@@ -1164,9 +1164,27 @@
           "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended."
         }
       },
+      "icom_access_local_only": {
+        "title": "Local access to an iCom gateway",
+        "description": "Changes the access data of the iCom gateway of this system. This system has no cloud: its values are read and its changes are sent through this local access only (changes are beta). Enter the gateway's address, the gateway password from its sticker and the private password (the personal password of the gateway, set when pairing it in the current app or in the old device app). The passwords stay in this entry and are never sent anywhere. Expected to work, but not yet tested on a real gateway.",
+        "data": {
+          "host": "IP address or hostname",
+          "gateway_password": "Gateway password (device sticker)",
+          "private_password": "Private password (device app)"
+        },
+        "data_description": {
+          "gateway_password": "The password on the device sticker; dashes and spaces are ignored.",
+          "private_password": "The personal password of the gateway, set when pairing it in the current app (HomeCom Easy, MyBuderus) or in the old device app (for example MyDevice). It is not the account password of the new app.",
+          "host": "Leave empty to search the home network: only a gateway whose answer can be decrypted with both passwords is taken. A fixed address (a reservation in the router) is still recommended."
+        }
+      },
       "result_icom_connected": {
         "title": "Result",
         "description": "The local access was saved. It reads at a gentle pace, about every two minutes. Your existing entities now show its values, and changes go through it first while it is ready; to keep the cloud first, switch off local values for this system under the connection. Expected to work, but not yet tested on a real gateway."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Result",
+        "description": "The new access data were saved; the local access of this system uses them from now on. It reads at a gentle pace, about every two minutes. Changes go through it while it is ready. Expected to work, but not yet tested on a real gateway."
       },
       "rrc_special_days": {
         "title": "Special days",

@@ -1164,9 +1164,27 @@
           "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
         }
       },
+      "icom_access_local_only": {
+        "title": "Lokalni pristup iCom pristupniku",
+        "description": "Mijenja pristupne podatke iCom pristupnika ovog sustava. Ovaj sustav nema oblak: njegove se vrijednosti čitaju, a promjene šalju samo preko ovog lokalnog pristupa (promjene su beta). Unesite adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
+        "data": {
+          "host": "IP adresa ili naziv hosta",
+          "gateway_password": "Lozinka pristupnika (naljepnica na uređaju)",
+          "private_password": "Privatna lozinka (aplikacija uređaja)"
+        },
+        "data_description": {
+          "gateway_password": "Lozinka s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
+          "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
+          "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
+        }
+      },
       "result_icom_connected": {
         "title": "Rezultat",
         "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Postojeći entiteti sada prikazuju njegove vrijednosti, a promjene idu najprije preko njega dok je spreman; da oblak ostane prvi, isključite lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Rezultat",
+        "description": "Novi pristupni podaci su spremljeni; lokalni pristup ovog sustava od sada ih koristi. Čita mirnim tempom, otprilike svake dvije minute. Promjene idu preko njega dok je spreman. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
       },
       "rrc_special_days": {
         "title": "Posebni dani",

@@ -1164,9 +1164,27 @@
           "host": "Pustite prazno, da se preišče domače omrežje: upošteva se samo prehod, katerega odgovor je mogoče dešifrirati z obema gesloma. Kljub temu priporočamo stalen naslov (rezervacijo v usmerjevalniku)."
         }
       },
+      "icom_access_local_only": {
+        "title": "Lokalni dostop do prehoda iCom",
+        "description": "Spremeni podatke za dostop prehoda iCom tega sistema. Ta sistem nima oblaka: njegove vrednosti se berejo, spremembe pa pošiljajo samo prek tega lokalnega dostopa (spremembe so beta). Vnesite naslov prehoda, geslo prehoda z nalepke in zasebno geslo (osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji ali v stari aplikaciji naprave). Gesli ostaneta v tem vnosu in se nikamor ne pošiljata. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu.",
+        "data": {
+          "host": "Naslov IP ali ime gostitelja",
+          "gateway_password": "Geslo prehoda (nalepka na napravi)",
+          "private_password": "Zasebno geslo (aplikacija naprave)"
+        },
+        "data_description": {
+          "gateway_password": "Geslo z nalepke na napravi; vezaji in presledki se prezrejo.",
+          "private_password": "Osebno geslo prehoda, nastavljeno ob seznanitvi v trenutni aplikaciji (HomeCom Easy, MyBuderus) ali v stari aplikaciji naprave (na primer MyDevice). To ni geslo računa nove aplikacije.",
+          "host": "Pustite prazno, da se preišče domače omrežje: upošteva se samo prehod, katerega odgovor je mogoče dešifrirati z obema gesloma. Kljub temu priporočamo stalen naslov (rezervacijo v usmerjevalniku)."
+        }
+      },
       "result_icom_connected": {
         "title": "Rezultat",
         "description": "Lokalni dostop je shranjen. Bere v mirnem tempu, približno vsaki dve minuti. Obstoječe entitete zdaj prikazujejo njegove vrednosti, spremembe pa gredo najprej prek njega, dokler je pripravljen; če želite, da oblak ostane prvi, izklopite lokalne vrednosti za ta sistem pri povezavi. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Rezultat",
+        "description": "Novi podatki za dostop so shranjeni; lokalni dostop tega sistema jih odslej uporablja. Bere v mirnem tempu, približno vsaki dve minuti. Spremembe gredo prek njega, dokler je pripravljen. Pričakuje se, da deluje, vendar še ni preizkušeno na pravem prehodu."
       },
       "rrc_special_days": {
         "title": "Posebni dnevi",
