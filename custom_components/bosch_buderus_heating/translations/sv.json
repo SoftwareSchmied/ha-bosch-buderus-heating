@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "Inte möjligt just nu: molnet går inte att nå. Inget skickades. Försök igen när aktuella värden visas."
     },
+    "action_needs_cloud_account": {
+      "message": "Endast möjligt via molnåtkomsten: det här systemet är konfigurerat utan molnkonto. Inget skickades."
+    },
     "holiday_end_not_after_start": {
       "message": "Slutet måste ligga efter starten. Välj ett senare slut."
     },

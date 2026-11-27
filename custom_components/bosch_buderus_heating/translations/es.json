@@ -1865,6 +1865,9 @@
     "command_cloud_unreachable": {
       "message": "No es posible ahora: la nube no es accesible. No se envió nada. Inténtalo de nuevo cuando se muestren valores actuales."
     },
+    "action_needs_cloud_account": {
+      "message": "Solo es posible a través del acceso a la nube: este sistema está configurado sin cuenta en la nube. No se envió nada."
+    },
     "holiday_end_not_after_start": {
       "message": "El fin debe ser posterior al inicio. Elige un fin posterior."
     },
