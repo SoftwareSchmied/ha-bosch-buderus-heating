@@ -195,8 +195,9 @@ installation is designed for it.
 **Software older than 4.0.0:** there boost is a charging mode of its own.
 Such a wallbox gets the selection **Charging mode** (disabled by default)
 with manual, boost and, with a connected external meter and a writable
-`conf/chargingStrategy`, solar charging; the boost switch and the mode
-selection described above stay away. The shown mode is boost while
+`conf/chargingStrategy`, solar charging; while the wallbox charges by solar,
+solar stays listed and shown, but a change from there also needs the writable
+strategy. The boost switch and the mode selection described above stay away. The shown mode is boost while
 `telemetry/forceActive` is on, otherwise solar with a connected meter and the
 strategy `solar-eco`, otherwise manual. A change sends these requests, one
 after the other, each confirmed by reading before the next one and at least
@@ -490,7 +491,9 @@ die Installation dafür ausgelegt ist.
 **Software älter als 4.0.0:** Dort ist Boost eine eigene Ladebetriebsart.
 Eine solche Wallbox bekommt die Auswahl **Ladebetriebsart** (standardmäßig
 deaktiviert) mit Manuell, Boost und, bei verbundenem externem Zähler und
-schreibbarer `conf/chargingStrategy`, Solar; Boost-Schalter und die oben
+schreibbarer `conf/chargingStrategy`, Solar; solange die Wallbox mit Solar
+lädt, bleibt Solar in der Liste und wird angezeigt, ein Wechsel von dort
+braucht aber ebenfalls die schreibbare Strategie. Boost-Schalter und die oben
 beschriebene Auswahl entfallen. Angezeigt wird Boost, solange
 `telemetry/forceActive` an ist, sonst Solar bei verbundenem Zähler und der
 Strategie `solar-eco`, sonst Manuell. Ein Wechsel sendet diese Anfragen,
