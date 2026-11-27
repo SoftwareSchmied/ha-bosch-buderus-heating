@@ -54,7 +54,12 @@ from tests.test_icom_source import (
     fast,
     gateway,
 )
-from tests.test_x40_golden import NAMED_EXCEPTIONS, P16E_CONTROL_NAME
+from tests.test_x40_golden import (
+    NAMED_EXCEPTIONS,
+    P16E_CONTROL_NAME,
+    Difference,
+    _allows,
+)
 
 __all__ = ("fast", "gateway")
 pytestmark = pytest.mark.usefixtures(
@@ -94,6 +99,24 @@ def cloud_additions() -> tuple[re.Pattern[str], ...]:
         if "icom_gateway" in row.plants
         for allow in row.allows
         if allow.kind == "new_entity"
+    )
+
+
+def named_threshold_name(item: dict, name: str | None) -> bool:
+    """Z3-F2: the summer/winter threshold of a circuit is named like its
+    value; the named exception of the golden master allows only that name."""
+    change = Difference(
+        "entity_changed",
+        f"{item['platform']} {item['unique_id']}",
+        "original_name",
+        item["original_name"],
+        name,
+    )
+    return any(
+        _allows(allow, change)
+        for row in NAMED_EXCEPTIONS
+        if row.entry == "Z3-F2" and "icom_gateway" in row.plants
+        for allow in row.allows
     )
 
 
@@ -211,7 +234,9 @@ async def test_the_system_gets_the_cloud_entities_without_a_cloud(
         if entity.original_name == f"{item['original_name']} (state)":
             # K-E3: a reading next to a control of its value is its state.
             assert control_unique_id(key) in entities
-        elif entity.original_name != item["original_name"]:
+        elif entity.original_name != item["original_name"] and not (
+            named_threshold_name(item, entity.original_name)
+        ):
             # P16e: a control is named like every other entity of its group.
             assert re.fullmatch(P16E_CONTROL_NAME.pattern, item["unique_id"])
             assert P16E_CONTROL_NAME.before(item["original_name"])
