@@ -123,7 +123,8 @@ with a variable tariff its heating circuit status and optimization. Only
 values the circuit reports are read, in one batch. With a variable tariff in
 use (a tariff ID), a new mode other than manual heating (manual cooling
 counts) and a tariff status other than off, the same values are read exactly
-once more a second after the first reading came in. A change that was not
+once more about ten seconds after the first reading came in, with the next
+refresh Home Assistant allows after it. A change that was not
 confirmed or was refused reads nothing afterwards. The zones of a room
 controller keep their own list.
 
@@ -1324,8 +1325,9 @@ Sollwerte sowie bei variablem Tarif dessen Heizkreisstatus und Optimierung.
 Gelesen werden nur Werte, die der Kreis meldet, in einer Anfrage. Ist ein
 variabler Tarif in Gebrauch (eine Tarif-ID), die neue Betriebsart nicht
 manuelles Heizen (manuelles Kühlen zählt mit) und der Tarifstatus nicht aus,
-werden dieselben Werte genau einmal mehr gelesen, eine Sekunde nachdem die
-erste Lesung angekommen ist. Eine nicht bestätigte oder abgelehnte Änderung
+werden dieselben Werte genau einmal mehr gelesen, etwa zehn Sekunden nachdem
+die erste Lesung angekommen ist, mit der nächsten Aktualisierung, die Home
+Assistant danach zulässt. Eine nicht bestätigte oder abgelehnte Änderung
 liest danach nichts. Die Zonen eines Raumreglers behalten ihre eigene Liste.
 
 Meldet der Heizkreis die Regelungsart `constants` (`controlType`), behandle
