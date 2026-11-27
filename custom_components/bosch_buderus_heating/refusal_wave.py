@@ -8,7 +8,8 @@ data for the reading (``RefusalWave``), so the polling holds the last good
 values within their validity limit and treats the request like one in which
 every reading answered a server error: no reading is ended, paused or marked
 as not supported, and the circuit breaker handles the outage. The
-supplementary reads keep such paths pending instead of giving them up.
+supplementary reads keep such paths pending at first; a refusal that lasts
+counts towards their missing answers, so they are not read for good.
 
 A 406 in a request with fewer than three readings, or next to a reading with
 data or another client error, stays an explicit answer for that reading. The

@@ -15,6 +15,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
     RefusalWave,
     Resource,
+    ResourceMetadata,
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.transport import RateLimitBackoff
@@ -23,7 +24,11 @@ from custom_components.bosch_buderus_heating.refusal_wave import (
     is_refusal_wave,
     without_refusal_wave,
 )
-from custom_components.bosch_buderus_heating.startup_data import StartupGatewayData
+from custom_components.bosch_buderus_heating.startup_data import (
+    MAX_MISSING_ANSWERS,
+    RETRY_DELAYS,
+    StartupGatewayData,
+)
 from custom_components.bosch_buderus_heating.startup_reader import StartupReader
 from tests.test_coordinator import _success
 from tests.test_coordinator_outages import CORE, OTHER, THIRD, _polling, clock
@@ -196,7 +201,7 @@ async def test_supplementary_reads_keep_a_wave_pending() -> None:
         return_value=100,
     ):
         result = await service.async_read_batch(())
-    assert set(dict(result.outcomes).values()) == {"service_unavailable"}
+    assert set(dict(result.outcomes).values()) == {"refusal_wave"}
     for path in paths:
         assert state.reads[path].pending
         assert state.reads[path].result != "unsupported"
@@ -228,3 +233,84 @@ def test_other_refusals_are_never_a_wave(status: int) -> None:
             for path in PATHS
         )
     )
+
+
+async def test_supplementary_reads_give_up_a_lasting_wave() -> None:
+    """Paths that keep answering 406 together are no short refusal for ever:
+    after the fifth such answer they count as not supported, until the next
+    discovery, and the retries follow the delays of a server error."""
+    paths = ("/devices/synthetic/productName", "/devices/a/b", "/devices/c/d")
+    client = Mock()
+    client.backoff = RateLimitBackoff()
+    client.get_resources_bulk = AsyncMock(return_value=_wave(*paths, gateway="one"))
+    state = StartupGatewayData()
+    for path in paths:
+        state.schedule(path, 2, referenced_child=True)
+    service = StartupReader(client, "one", state, roots=("/devices",))
+    now = 100.0
+    delays = []
+    for _ in range(MAX_MISSING_ANSWERS + 3):
+        if not state.due(now):
+            break
+        with patch(
+            "custom_components.bosch_buderus_heating.startup_reader.monotonic",
+            return_value=now,
+        ):
+            await service.async_read_batch(())
+        if not state.reads[paths[0]].pending:
+            break
+        delays.append(state.reads[paths[0]].next_attempt - now)
+        now = state.reads[paths[0]].next_attempt
+    assert client.get_resources_bulk.await_count == MAX_MISSING_ANSWERS
+    assert delays == list(RETRY_DELAYS[: MAX_MISSING_ANSWERS - 1])
+    for path in paths:
+        assert state.reads[path].result == "unsupported"
+        assert not state.reads[path].pending
+
+    # A new discovery asks once more.
+    state.begin_discovery()
+    for path in paths:
+        assert state.reads[path].result == "pending"
+        assert state.reads[path].missing_answers == 0
+
+
+async def test_a_short_wave_then_data_starts_the_count_anew() -> None:
+    paths = ("/devices/synthetic/productName", "/devices/a/b", "/devices/c/d")
+    client = Mock()
+    client.backoff = RateLimitBackoff()
+    client.get_resources_bulk = AsyncMock(return_value=_wave(*paths, gateway="one"))
+    state = StartupGatewayData()
+    for path in paths:
+        state.schedule(path, 2, referenced_child=True)
+    service = StartupReader(client, "one", state, roots=("/devices",))
+    with patch(
+        "custom_components.bosch_buderus_heating.startup_reader.monotonic",
+        return_value=100.0,
+    ):
+        result = await service.async_read_batch(())
+    assert set(dict(result.outcomes).values()) == {"refusal_wave"}
+    assert all(state.reads[path].missing_answers == 1 for path in paths)
+    assert all(state.reads[path].result == "refusal_wave" for path in paths)
+    assert all(state.reads[path].next_attempt == 160.0 for path in paths)
+
+    client.get_resources_bulk.return_value = tuple(
+        BatchItemResult(
+            "one",
+            path,
+            200,
+            Resource(
+                path,
+                value="MX300",
+                has_value=True,
+                metadata=ResourceMetadata(resource_type="stringValue"),
+            ),
+        )
+        for path in paths
+    )
+    with patch(
+        "custom_components.bosch_buderus_heating.startup_reader.monotonic",
+        return_value=160.0,
+    ):
+        await service.async_read_batch(())
+    assert all(state.reads[path].missing_answers == 0 for path in paths)
+    assert all(not state.reads[path].pending for path in paths)

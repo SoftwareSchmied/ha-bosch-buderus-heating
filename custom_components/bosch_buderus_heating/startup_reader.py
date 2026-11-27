@@ -20,8 +20,13 @@ from .pointt import (
     ServiceUnavailable,
 )
 from .pointt.redaction import resource_path_template
-from .refusal_wave import without_refusal_wave
-from .startup_data import LICENSE_PATH, STARTUP_BUDGET_SECONDS, StartupGatewayData
+from .refusal_wave import is_wave_item, without_refusal_wave
+from .startup_data import (
+    LICENSE_PATH,
+    REFUSAL_WAVE,
+    STARTUP_BUDGET_SECONDS,
+    StartupGatewayData,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -103,7 +108,8 @@ class StartupReader:
         known_paths: Collection[str],
     ) -> StartupBatchResult:
         """Apply only this gateway's requested replies to its pending reads."""
-        # P21.9: 406 for every path is a short refusal, no missing data.
+        # P21.9: 406 for every path is a short refusal, no missing data at
+        # first; a refusal that lasts counts towards the missing answers.
         results = without_refusal_wave(results)
         by_path = {
             item.path: item
@@ -146,6 +152,8 @@ class StartupReader:
             result.status is not None and 200 <= result.status < 300
         ):
             category = "invalid_value"
+        elif is_wave_item(result):
+            category = REFUSAL_WAVE
         else:
             category = _failure_category(result.error, result.status)
         self._state.fail((path,), category, monotonic())
