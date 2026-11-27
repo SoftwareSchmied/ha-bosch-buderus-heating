@@ -670,8 +670,9 @@ and hot water and the daily mean outdoor temperature.
   still running when it was read is completed later. Controllers from
   firmware 5.3.0 are asked by date (the first time without a date), older
   ones by entry number. A controller that refuses both forms is asked again
-  a week later, in the form that suits its firmware. A day without a record, a full history that drops
-  its oldest day and a history that starts again do not stop the import.
+  a week later, in the form that suits its firmware. A day without a record,
+  a full history that drops its oldest day and a history that starts again
+  do not stop the import.
 - Older firmware reports two values under other keys (`eCH`, `eHW`). On a
   heat pump or hybrid system they count as the heat pump's electricity; on
   a boiler, without a heat source or with an unknown heat source type they
