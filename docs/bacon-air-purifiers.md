@@ -90,7 +90,8 @@ PM2.5 accepts `µg/m3`, `µg/m³`, `mg/m3` and `mg/m³`; milligrams are multipli
 by 1,000 once. Both spellings of the PM2.5 field are supported. Conflicting
 values or metadata under the two names make the reading unavailable.
 
-Temperature accepts `C`, `degC`, `Celsius`, `°C`, `degF` and `Fahrenheit`.
+Temperature accepts `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`, `ºF` and
+`Fahrenheit`, also in another letter case (`celsius`); a bare `F` stays unknown.
 Home Assistant handles the selected display unit. The local room-temperature
 guard is -50..70 °C. Humidity and filter percentage remain within 0..100.
 Filter metadata may omit its unit because the field's percentage meaning is
