@@ -11,10 +11,13 @@ before Home Assistant, so this module has no module-wide fixtures.
 
 from __future__ import annotations
 
+import gc
+import weakref
 from datetime import UTC, date, datetime, timedelta
 from types import SimpleNamespace
 from unittest.mock import patch
 
+import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
@@ -23,7 +26,6 @@ from custom_components.bosch_buderus_heating.pointt import Gateway
 from custom_components.bosch_buderus_heating.rrc_energy_metric_sensors import (
     MetricsEngine,
     RrcEnergyMetricSensor,
-    engine_of,
     metric_name,
 )
 from custom_components.bosch_buderus_heating.rrc_energy_metrics import (
@@ -122,6 +124,30 @@ def _state(hass: HomeAssistant, role: str, period: str):
     return hass.states.get(entity_id)
 
 
+@pytest.fixture
+def engines(monkeypatch: pytest.MonkeyPatch) -> list[MetricsEngine]:
+    """Every engine started in the test, in order."""
+    started: list[MetricsEngine] = []
+    original = MetricsEngine.start
+
+    def start(self: MetricsEngine) -> None:
+        started.append(self)
+        original(self)
+
+    monkeypatch.setattr(MetricsEngine, "start", start)
+    return started
+
+
+def engine_of(engines: list[MetricsEngine], coordinator) -> MetricsEngine | None:
+    """The running engine of this coordinator."""
+    found = [
+        engine
+        for engine in engines
+        if engine._coordinator is coordinator and not engine._stopped
+    ]
+    return found[-1] if found else None
+
+
 async def _settle(hass: HomeAssistant) -> None:
     from tests.ha_recorder_helpers import async_wait_recording_done
 
@@ -136,6 +162,7 @@ async def test_the_periods_come_from_the_recorded_statistics(
     enable_custom_integrations,
     hass: HomeAssistant,
     freezer,
+    engines: list[MetricsEngine],
 ) -> None:
     await hass.config.async_update(time_zone="Europe/Berlin")
     # 22:40 in Berlin: the first cycle runs before midnight.
@@ -146,10 +173,10 @@ async def test_the_periods_come_from_the_recorded_statistics(
         coordinator = entry.runtime_data.coordinators[0]
         # Before the first import nothing is known: no calculated value yet.
         assert _metric_ids(hass, entry) == set()
-        assert engine_of(coordinator).sums is None
+        assert engine_of(engines, coordinator).sums is None
         await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
         await _settle(hass)
-        engine = engine_of(coordinator)
+        engine = engine_of(engines, coordinator)
         assert engine is not None
         assert engine.today == date(2026, 11, 3)
         assert engine.sums is not None
@@ -246,6 +273,7 @@ async def test_after_a_restart_the_values_come_back_without_an_import(
     enable_custom_integrations,
     hass: HomeAssistant,
     freezer,
+    engines: list[MetricsEngine],
 ) -> None:
     await hass.config.async_update(time_zone="Europe/Berlin")
     freezer.move_to(datetime(2026, 11, 3, 7, 0, tzinfo=UTC))
@@ -254,7 +282,7 @@ async def test_after_a_restart_the_values_come_back_without_an_import(
     try:
         await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
         await _settle(hass)
-        assert engine_of(entry.runtime_data.coordinators[0]).readings >= 1
+        assert engine_of(engines, entry.runtime_data.coordinators[0]).readings >= 1
     finally:
         await stop(hass, entry, stack)
     requests = history_reads(cloud)
@@ -262,12 +290,42 @@ async def test_after_a_restart_the_values_come_back_without_an_import(
     try:
         await _settle(hass)
         coordinator = entry.runtime_data.coordinators[0]
-        engine = engine_of(coordinator)
+        engine = engine_of(engines, coordinator)
         assert engine is not None and engine.readings == 1
         assert float(_state(hass, "rrc_energy_cop_total", "current_month").state) == 2.3
         # No import cycle ran: the values come from the recorder alone.
         assert history_reads(cloud) == requests
         assert history_of(coordinator).state.cycles == 1
+    finally:
+        await stop(hass, entry, stack)
+
+
+async def test_an_unloaded_controller_is_not_kept_in_memory(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+) -> None:
+    """A reload leaves nothing of the old coordinator behind: neither its
+    engine nor anything else of the calculated values holds it."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    freezer.move_to(datetime(2026, 11, 3, 7, 0, tzinfo=UTC))
+    cloud = history_cloud(ITEMS, page=10)
+    entry, stack = await start(hass, cloud)
+    try:
+        await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        await _settle(hass)
+        assert _metric_ids(hass, entry)
+        old = weakref.ref(entry.runtime_data.coordinators[0])
+    finally:
+        await stop(hass, entry, stack)
+    entry, stack = await start(hass, cloud, entry=entry)
+    try:
+        await _settle(hass)
+        assert entry.runtime_data.coordinators[0] is not old()
+        gc.collect()
+        assert old() is None
     finally:
         await stop(hass, entry, stack)
 
@@ -279,6 +337,7 @@ async def test_a_failed_reading_keeps_the_last_values(
     hass: HomeAssistant,
     freezer,
     caplog,
+    engines: list[MetricsEngine],
 ) -> None:
     """The recorder cannot be read after a later import cycle: the values of
     the last reading stay; the next cycle reads again."""
@@ -290,7 +349,7 @@ async def test_a_failed_reading_keeps_the_last_values(
         await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
         await _settle(hass)
         coordinator = entry.runtime_data.coordinators[0]
-        engine = engine_of(coordinator)
+        engine = engine_of(engines, coordinator)
         assert engine is not None
         readings = engine.readings
         sums = engine.sums
@@ -339,7 +398,10 @@ async def test_a_heat_pump_alone_has_no_boiler_values(
 
 
 async def test_a_pointt_gateway_gets_no_room_controller_values(
-    hass: HomeAssistant, enable_custom_integrations, freezer
+    hass: HomeAssistant,
+    enable_custom_integrations,
+    freezer,
+    engines: list[MetricsEngine],
 ) -> None:
     """S11: a K40 heat pump gateway has no history import and none of these
     values; its own performance factors are not touched."""
@@ -357,7 +419,7 @@ async def test_a_pointt_gateway_gets_no_room_controller_values(
         await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
         coordinator = entry.runtime_data.coordinators[0]
         assert history_of(coordinator) is None
-        assert engine_of(coordinator) is None
+        assert engine_of(engines, coordinator) is None
         unique_ids = [
             item.unique_id
             for item in er.async_entries_for_config_entry(
