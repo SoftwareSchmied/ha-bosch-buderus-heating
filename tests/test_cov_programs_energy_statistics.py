@@ -27,6 +27,7 @@ from custom_components.bosch_buderus_heating.pointt.parsers import parse_resourc
 from custom_components.bosch_buderus_heating.rrc_energy import HistoryRefused
 from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     CADENCE,
+    HYBRID_GAS_PATH,
     START_DELAY,
     EnergyHistory,
     _CloudSource,
@@ -36,13 +37,17 @@ from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     track,
 )
 from tests.test_rrc_energy_statistics import (
+    ELECTRICITY,
+    GAS_PRICE,
     HISTORY,
     START,
     advance,
     day_record,
+    energy_view,
     history_cloud,
     last_rows,  # noqa: F401 - fixture
     legacy_setup_path,  # noqa: F401 - fixture
+    reading,
     recorder_loaded,  # noqa: F401 - fixture
     records,
     start,
@@ -192,10 +197,11 @@ async def test_history_refused_in_both_forms_stops_for_a_week(
 async def test_an_unanswered_first_gas_unit_is_asked_again_in_the_next_cycle(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
 ) -> None:
-    """The gas unit answers HTTP 500 before it was ever read: the cycle
-    reads no history and writes nothing; the next cycle asks again and
-    imports the days."""
-    cloud = history_cloud(records())
+    """The gas unit answers HTTP 500 before it was ever read, and the gas
+    price of the energy view is per unit of that gas unit: the cycle reads
+    no history and writes nothing; the next cycle asks again and imports
+    the days."""
+    cloud = history_cloud(records(), heat_source="Boiler")
     plain_get = cloud.get_resource
     unit_error: list[Exception] = [ServiceUnavailable(500)]
 
@@ -205,21 +211,68 @@ async def test_an_unanswered_first_gas_unit_is_asked_again_in_the_next_cycle(
         return await plain_get(gateway_id, path, **kwargs)
 
     cloud.get_resource = get
-    entry, stack, history = await first_cycle(hass, freezer, cloud)
-    try:
-        assert history.state.reason == "gas_unit_open"
-        assert history.diagnostics()["reason"] == "gas_unit_open"
-        assert cloud.history_queries == []
-        assert recorder_loaded.call_count == 0
-        assert history.state.next_due == dt_util.utcnow() + CADENCE
-        unit_error.clear()
-        await advance(hass, freezer, CADENCE + timedelta(minutes=1))
-        assert history.state.reason != "gas_unit_open"
-        assert history.state.gas_unit == "kwh"
-        assert cloud.history_queries
-        assert recorder_loaded.call_count > 0
-    finally:
-        await stop(hass, entry, stack)
+    with energy_view({GAS_PRICE: reading(GAS_PRICE, 1.20)}):
+        entry, stack, history = await first_cycle(hass, freezer, cloud)
+        try:
+            assert history.state.reason == "gas_unit_open"
+            assert history.diagnostics()["reason"] == "gas_unit_open"
+            assert cloud.history_queries == []
+            assert recorder_loaded.call_count == 0
+            assert history.state.next_due == dt_util.utcnow() + CADENCE
+            unit_error.clear()
+            await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+            assert history.state.reason != "gas_unit_open"
+            assert history.state.gas_unit == "kwh"
+            assert cloud.history_queries
+            assert recorder_loaded.call_count > 0
+        finally:
+            await stop(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("heat_source", "prices"),
+    [
+        ("Heatpump", {}),
+        ("Hybrid", {HYBRID_GAS_PATH: 0.12, ELECTRICITY: 0.30}),
+        ("Boiler", {ELECTRICITY: 0.30}),
+    ],
+    ids=["heat_pump", "hybrid_gas_tariff", "without_gas_price"],
+)
+async def test_an_unanswered_first_gas_unit_holds_no_plant_whose_prices_ignore_it(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    recorder_loaded,
+    heat_source,
+    prices,
+) -> None:
+    """No price follows the gas unit: a unit answered with HTTP 500 holds
+    nothing back, the first cycle imports the days and the next cycle asks
+    for the unit again."""
+    cloud = history_cloud(records(), heat_source=heat_source)
+    plain_get = cloud.get_resource
+    unit_reads: list[str] = []
+
+    async def get(gateway_id, path, **kwargs):
+        if path == "/energy/gas/unit":
+            unit_reads.append(path)
+            raise ServiceUnavailable(500)
+        return await plain_get(gateway_id, path, **kwargs)
+
+    cloud.get_resource = get
+    readings = {path: reading(path, value) for path, value in prices.items()}
+    with energy_view(readings):
+        entry, stack, history = await first_cycle(hass, freezer, cloud)
+        try:
+            assert history.state.reason != "gas_unit_open"
+            assert cloud.history_queries
+            assert recorder_loaded.call_count > 0
+            assert history.state.gas_unit_open_since is None
+            assert len(unit_reads) == 1
+            await advance(hass, freezer, CADENCE + timedelta(minutes=1))
+            assert len(unit_reads) == 2
+            assert history.state.reason != "gas_unit_open"
+        finally:
+            await stop(hass, entry, stack)
 
 
 async def test_unexpected_status_keeps_the_regular_cadence(
