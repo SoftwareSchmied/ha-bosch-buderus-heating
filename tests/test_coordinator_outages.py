@@ -204,3 +204,72 @@ async def test_idle_cycle_while_successful_stays_successful(
     assert client.get_resources_bulk.await_count == 1
     assert coordinator.last_update_success
     assert coordinator.last_exception is None
+
+
+def _no_answer_in_time(path: str, status: int) -> BatchItemResult:
+    """The cloud answered the request, but got no answer in time for this item
+    (408 or 499)."""
+    return BatchItemResult("gateway-one", path, status, server_status=status)
+
+
+@pytest.mark.parametrize(
+    "statuses", [(408, 408, 408), (499, 499, 499), (408, 499, 504)]
+)
+async def test_no_answer_in_time_for_every_reading_is_an_outage(
+    hass: HomeAssistant, statuses: tuple[int, int, int]
+) -> None:
+    """408/499 for every item: the gateway itself did not answer, like 504.
+
+    No single reads go to the silent gateway, the cycle fails, and after the
+    usual failed cycles the circuit breaker pauses the requests.
+    """
+    client = AsyncMock()
+    paths = (CORE, OTHER, THIRD)
+    coordinator = _polling(hass, client, *paths)
+    client.get_resources_bulk.return_value = tuple(
+        _no_answer_in_time(path, status)
+        for path, status in zip(paths, statuses, strict=True)
+    )
+    client.get_resource.return_value = _resource(CORE, 5.0)
+    threshold = coordinator_module.CIRCUIT_FAILURE_THRESHOLD
+    with clock() as now:
+        for cycle in range(threshold + 2):
+            await coordinator.async_refresh()
+            assert not coordinator.last_update_success, cycle
+            now.now += 60
+
+        assert coordinator._circuit_open_until > now.now
+        assert coordinator._gateway_failure_count >= threshold
+    client.get_resource.assert_not_awaited()
+    # One request per cycle until the breaker opened, none while it is open.
+    assert client.get_resources_bulk.await_count == threshold
+    assert not coordinator._negative_until
+    for path in paths:
+        snapshot = coordinator.data[path]
+        assert not snapshot.available
+        assert not snapshot.ended
+        assert snapshot.resource.value == 1.0
+
+
+@pytest.mark.parametrize("status", [408, 499])
+async def test_no_answer_in_time_next_to_answered_readings_is_read_alone(
+    hass: HomeAssistant, status: int
+) -> None:
+    """One item 408/499 next to readings with data: read once on its own."""
+    client = AsyncMock()
+    coordinator = _polling(hass, client, CORE, OTHER, THIRD)
+    client.get_resources_bulk.return_value = (
+        _no_answer_in_time(CORE, status),
+        _success(OTHER, 2.0),
+        _success(THIRD, 2.0),
+    )
+    client.get_resource.return_value = _resource(CORE, 5.0)
+    with clock():
+        await coordinator.async_refresh()
+
+    assert coordinator.last_update_success
+    assert coordinator._gateway_failure_count == 0
+    client.get_resource.assert_awaited_once()
+    assert client.get_resource.await_args.args[1] == CORE
+    assert coordinator.data[CORE].resource.value == 5.0
+    assert coordinator.data[OTHER].resource.value == 2.0
