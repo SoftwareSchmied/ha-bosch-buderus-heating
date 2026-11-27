@@ -194,7 +194,7 @@ postpone recovery. Missed deadlines do not cause a burst of catch-up batches.
 | Timeout, connection/service failure, malformed response, missing requested item or unusable value, including an empty HTTP 200 | Keep the affected paths pending. The delay after successive failures is **60, 120, 300, 900, then 1800 seconds**. Further failures keep the 1800-second delay; there is no lifetime attempt limit. |
 | HTTP 403, 404 or 406 for an advertised metadata sensor or an existing registered metadata sensor | Retain it as expected and retry no earlier than **1800 seconds** later. After the fifth such answer (since 0.9.0-alpha.6) it counts as unsupported until the next discovery, so a replaced device is not read every 30 minutes for good. These local errors do not fail the complete integration. |
 | HTTP 403, 404 or 406 for diagnostic-only data or an unconfirmed optional candidate | Mark it unsupported for this load. Do not keep requesting an unsupported informational path. A new explicit discovery can reconsider it. |
-| HTTP 406 for every path of a batch of at least three paths, none with data, the others answering a server error (since 0.9.3-beta.7) | A short refusal of the whole gateway, not an answer about the single paths: keep every path pending with the delays above, like a server error. Nothing is marked unsupported at once; each such answer counts towards the five answers, so paths the gateway keeps refusing together are given up after the fifth one until the next discovery. |
+| HTTP 406 for every path of a batch of at least three paths, none with data, the others answering a server error or no answer in time (408, 499) (since 0.9.3-beta.7) | A short refusal of the whole gateway, not an answer about the single paths: keep every path pending with the delays above, like a server error. Nothing is marked unsupported at once; each such answer counts towards the five answers, so paths the gateway keeps refusing together are given up after the fifth one until the next discovery. |
 | HTTP 429, including a rate-limited item inside a successful bulk envelope | Respect the account-wide pause before any further PointT read. Use `Retry-After` where supplied, bounded to 60 through 3600 seconds; otherwise pause for 300 seconds. Per-path deadlines still apply afterward. |
 | An expired access token that can be refreshed | Keep the existing single token refresh and repeat the PointT request once. This is distinct from a transport retry. |
 | A 401 for a single item inside an accepted bulk request | Treat it like the regular poll does: a temporary failure of that path only, retried with the delays above. The request itself was accepted with the current token, so no new sign-in is requested. |
@@ -336,7 +336,13 @@ gateway itself did not answer, as with a gateway timeout: no single reads
 follow, the cycle fails, and the circuit breaker handles a longer outage. A
 batch with a single reading, such as the fault list read by itself, is read
 once more by itself instead; when that single read answers, the cycle reads
-on.
+on. A reading whose single read gets no answer either waits 15 minutes, as
+after a gateway timeout (504), and its last good value stays within its
+validity limit. The same holds for a reading read in a batch of its own that
+gets no answer (408, 499 or a server error), nor from its single read, while
+other readings of the cycle answered: it is not requested again every minute.
+A lasting HTTP 500 keeps its own count (see below), and the fault sources keep
+their own rules (see [faults](faults.md)).
 
 Since 0.9.3-beta.7 a write the cloud refuses with a client error (HTTP 400 to
 499 except 401, 408, 429 and 499; for example 400, 403, 404, 409, 412 or 423)
@@ -448,8 +454,9 @@ expected, untested.
 Some gateways answer HTTP 406 for every reading of a batch for a while, mostly
 right after a gateway timeout, for example for the firmware version, while the
 appliance keeps working. Since 0.9.3-beta.7 a batch of at least three readings
-in which no reading has data, every reading answers 406 or a server error and
-at least one answers 406 counts as such a short refusal of the whole gateway.
+in which no reading has data, every reading answers 406, a server error or no
+answer in time (408, 499) and at least one answers 406 counts as such a short
+refusal of the whole gateway.
 It is handled like a batch in which every reading answered a server error: the
 last good values stay within their validity limit, no reading is ended, paused
 or marked as not supported, no single reads follow, and the circuit breaker
@@ -652,10 +659,17 @@ das Gateway selbst nicht geantwortet: Es folgen keine Einzelabrufe, der Zyklus
 gilt als gescheitert, und den längeren Ausfall übernimmt der Schutzschalter.
 Ein Paket mit nur einem Wert, etwa die allein gelesene Störungsliste, wird
 stattdessen noch einmal einzeln gelesen; antwortet dieser Abruf, liest der
-Zyklus weiter.
+Zyklus weiter. Bekommt auch der Einzelabruf keine Antwort, wartet der Wert wie
+nach einer Gateway-Zeitüberschreitung (504) 15 Minuten; sein letzter gültiger
+Wert bleibt innerhalb seiner Gültigkeit stehen. Das gilt auch für einen Wert
+allein in einem Paket, der keine Antwort bekommt (408, 499 oder ein
+Serverfehler), auch nicht beim Einzelabruf, während andere Werte des Zyklus
+antworten: Er wird nicht jede Minute erneut abgefragt. Ein dauerhaftes HTTP 500
+behält seine eigene Zählung, und die Störungsquellen haben ihre eigenen Regeln.
 
-Antworten in einem Paket mit mindestens drei Werten alle Werte mit HTTP 406
-oder einem Serverfehler (mindestens einer mit 406, keiner mit Daten), gilt das
+Antworten in einem Paket mit mindestens drei Werten alle Werte mit HTTP 406,
+einem Serverfehler oder ohne Antwort in der Zeit (408, 499) (mindestens einer
+mit 406, keiner mit Daten), gilt das
 seit 0.9.3-beta.7 als kurze Abweisung des ganzen Gateways, meist direkt nach
 einer Zeitüberschreitung. Die letzten gültigen Werte bleiben innerhalb ihrer
 Gültigkeit stehen, kein Wert wird beendet, pausiert oder als nicht unterstützt
