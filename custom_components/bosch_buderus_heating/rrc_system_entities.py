@@ -72,7 +72,7 @@ from .rrc_contract_system import (
 )
 from .rrc_platforms import Tracker
 from .sensor import _semantic_key
-from .unit_contracts import TEMPERATURE_UNITS
+from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
 from .write_policies import ControlContext
 from .writes import assess_control
 
@@ -150,6 +150,8 @@ def _sensor(
 
 
 _CELSIUS = frozenset({"c", "°c"})
+# A value outside these fixed states still gets its entity, as unknown.
+_UNKNOWN_SHOWN = frozenset({"smart_grid_mode"})
 PRESSURE: Final = _sensor(
     SYSTEM_PRESSURE,
     "rrc_system_pressure",
@@ -336,10 +338,15 @@ def _number(value: object) -> float | None:
 
 
 def _unit_fits(description: SystemSensorDescription, resource: Resource) -> bool:
+    """The reported unit in any spelling the shared aliases know ("°C",
+    "C", "ºC", "degC", "Celsius")."""
     if not description.units:
         return True
     unit = resource.metadata.unit
-    return isinstance(unit, str) and unit.strip().casefold() in description.units
+    if not isinstance(unit, str):
+        return False
+    text = unit.strip()
+    return (canonical_unit(text) or text).casefold() in description.units
 
 
 def sensor_value(
@@ -414,10 +421,11 @@ def build_sensors(
     descriptions: list[SystemSensorDescription] = [APPLIANCE_CONNECTION]
     for description in (*SENSORS, *SERVICE_SENSORS):
         resource = resources.get(description.resource_path)
+        if resource is None or not _usable(resource):
+            continue
         if (
-            resource is None
-            or not _usable(resource)
-            or sensor_value(description, resource) is None
+            sensor_value(description, resource) is None
+            and description.kind not in _UNKNOWN_SHOWN
         ):
             continue
         descriptions.append(description)
