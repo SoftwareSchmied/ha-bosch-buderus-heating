@@ -2572,22 +2572,22 @@
         "name": "Temperatura de ida máxima"
       },
       "summer_winter_threshold": {
-        "name": "Parar aquecimento à temperatura exterior"
+        "name": "Limite de aquecimento conforme a temperatura exterior"
       },
       "cooling_room_setpoint": {
         "name": "Arrefecimento: valor de referência ambiente"
       },
       "cooling_outdoor_threshold": {
-        "name": "Iniciar arrefecimento à temperatura exterior"
+        "name": "Início do arrefecimento conforme a temperatura exterior"
       },
       "circuit_cooling_threshold": {
-        "name": "Iniciar arrefecimento à temperatura exterior"
+        "name": "Início do arrefecimento conforme a temperatura exterior"
       },
       "season_cooling_threshold": {
-        "name": "Iniciar arrefecimento à temperatura exterior"
+        "name": "Início do arrefecimento conforme a temperatura exterior"
       },
       "season_heating_threshold": {
-        "name": "Parar aquecimento à temperatura exterior"
+        "name": "Limite de aquecimento conforme a temperatura exterior"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura do Boost"
@@ -2659,7 +2659,7 @@
         "name": "Influência da divisão"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Parar aquecimento à temperatura exterior"
+        "name": "Limite de aquecimento conforme a temperatura exterior"
       },
       "rrc_night_threshold": {
         "name": "Redução noturna até à temperatura exterior"

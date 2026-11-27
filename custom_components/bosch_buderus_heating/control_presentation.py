@@ -20,6 +20,7 @@ from . import (
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import grouped_entity_name
 from .i18n import localize
+from .resource_catalog import earlier_threshold_name
 
 # Keep the meaning of each setting, especially DHW start temperatures.
 _LABELS = {
@@ -37,8 +38,8 @@ _LABELS = {
     "additionalHeater/operationMode": ("Zuheizer", "Auxiliary heater"),
     "awayTemperature": ("Abwesenheitstemperatur", "Away temperature"),
     "cooling/outdoorThreshold": (
-        "Kühlbetrieb ab Außentemperatur",
-        "Start cooling at outdoor temperature",
+        "Kühlbeginn Außentemperatur",
+        "Cooling start outdoor temperature",
     ),
     "cooling/temperatureLevels/on": ("Kühltemperatur", "Cooling temperature"),
     # Own names, so that the cooling mode does not read as the second
@@ -151,13 +152,18 @@ def _earlier_control_name(
 ) -> str:
     """The name before 0.9.3-beta.7: a short group and a colon ("HC 1: Boost").
 
-    Only for the entity ID of a new entity; never shown.
+    Only for the entity ID of a new entity; never shown. An outdoor
+    temperature threshold had the name of a command up to then ("Stop heating
+    at outdoor temperature").
     """
-    if not _heating_presentation(path):
-        return grouped_entity_name(coordinator, path, fallback)
     language = coordinator.hass.config.language
-    name = _earlier_contract_label(path, language, contract=contract) or (
-        control_label(path, fallback, language, contract=contract)
+    threshold = earlier_threshold_name(path, language)
+    if not _heating_presentation(path):
+        return grouped_entity_name(coordinator, path, threshold or fallback)
+    name = (
+        _earlier_contract_label(path, language, contract=contract)
+        or threshold
+        or control_label(path, fallback, language, contract=contract)
     )
     grouped = grouped_entity_name(coordinator, path, name)
     group = grouped.removesuffix(" \N{EN DASH} " + name)

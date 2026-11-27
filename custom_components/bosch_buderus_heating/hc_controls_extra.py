@@ -232,17 +232,17 @@ _NUMBERS: Final = (
     (
         HEATING_THRESHOLD_PATTERN,
         "season_heating_threshold",
-        "Heizbetrieb bis Außentemperatur",
+        "Heizgrenze Außentemperatur",
     ),
     (
         COOLING_THRESHOLD_PATTERN,
         "season_cooling_threshold",
-        "Kühlbetrieb ab Außentemperatur",
+        "Kühlbeginn Außentemperatur",
     ),
     (
         CIRCUIT_COOLING_THRESHOLD_PATTERN,
         "circuit_cooling_threshold",
-        "Kühlbetrieb ab Außentemperatur",
+        "Kühlbeginn Außentemperatur",
     ),
 )
 

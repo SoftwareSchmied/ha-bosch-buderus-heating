@@ -2572,22 +2572,22 @@
         "name": "Température de départ maximale"
       },
       "summer_winter_threshold": {
-        "name": "Arrêt du chauffage à la température extérieure"
+        "name": "Limite de chauffage selon la température extérieure"
       },
       "cooling_room_setpoint": {
         "name": "Rafraîchissement : consigne ambiante"
       },
       "cooling_outdoor_threshold": {
-        "name": "Démarrer le rafraîchissement à la température extérieure"
+        "name": "Début du rafraîchissement selon la température extérieure"
       },
       "circuit_cooling_threshold": {
-        "name": "Démarrer le rafraîchissement à la température extérieure"
+        "name": "Début du rafraîchissement selon la température extérieure"
       },
       "season_cooling_threshold": {
-        "name": "Démarrer le rafraîchissement à la température extérieure"
+        "name": "Début du rafraîchissement selon la température extérieure"
       },
       "season_heating_threshold": {
-        "name": "Arrêt du chauffage à la température extérieure"
+        "name": "Limite de chauffage selon la température extérieure"
       },
       "heating_circuit_boost_temperature": {
         "name": "Température du Boost"
@@ -2659,7 +2659,7 @@
         "name": "Influence de la pièce"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Arrêt du chauffage à la température extérieure"
+        "name": "Limite de chauffage selon la température extérieure"
       },
       "rrc_night_threshold": {
         "name": "Réduction de nuit jusqu'à la température extérieure"
