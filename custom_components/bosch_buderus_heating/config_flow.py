@@ -9,7 +9,7 @@ import re
 from collections.abc import Mapping
 from contextlib import suppress
 from dataclasses import dataclass, replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from time import monotonic
 from typing import Any, cast, override
 
@@ -1713,7 +1713,11 @@ class BoschBuderusOptionsFlow(
                 end: date | datetime
                 if date_only:
                     start = date.fromisoformat(user_input["holiday_start"])
-                    end = date.fromisoformat(user_input["holiday_end"])
+                    # PR #149: whole days end on the last holiday day, shown
+                    # and entered as such; the start may be that day too.
+                    end = date.fromisoformat(user_input["holiday_end"]) + timedelta(
+                        days=1
+                    )
                 else:
                     start = _holiday_datetime_input(user_input["holiday_start"])
                     end = _holiday_datetime_input(user_input["holiday_end"])
@@ -1833,7 +1837,12 @@ class BoschBuderusOptionsFlow(
                         holiday_id, values, expected=current
                     )
             except HolidayTimeRangeError as err:
-                errors = {"holiday_end": err.translation_key}
+                # PR #149: whole days may end on their start day.
+                errors = {
+                    "holiday_end": "holiday_end_before_start"
+                    if choice.configuration.date_time_mode == "date"
+                    else err.translation_key
+                }
             except HolidayTimeStepError as err:
                 errors = {err.field: err.translation_key}
             except HolidayTimeError as err:
@@ -2207,17 +2216,22 @@ def _creation_capacity(
 
 
 def _holiday_date_suggestions(choice: _HolidayChoice) -> dict[str, str]:
-    """Use selector-compatible local dates, including exclusive end dates."""
+    """Use selector-compatible local dates: whole days end on the last
+    holiday day (PR #149), a time on the exclusive end."""
     suggestions: dict[str, str] = {}
     for field, value in (
         ("holiday_start", choice.period.start),
         ("holiday_end", choice.period.end),
     ):
-        suggestions[field] = (
-            value.date().isoformat()
-            if choice.configuration.date_time_mode == "date"
-            else value.replace(tzinfo=None).isoformat(timespec="minutes")
-        )
+        if choice.configuration.date_time_mode == "date":
+            day = value.date()
+            if field == "holiday_end":
+                day -= timedelta(days=1)
+            suggestions[field] = day.isoformat()
+        else:
+            suggestions[field] = value.replace(tzinfo=None).isoformat(
+                timespec="minutes"
+            )
     return suggestions
 
 
@@ -2282,7 +2296,9 @@ def _holiday_label(
     fallback = localize(language, "Urlaub", "Holiday")
     name = period.name or f"{fallback} {holiday_id}"
     if period.all_day:
-        timespan = f"{period.start:%Y-%m-%d} / {period.end:%Y-%m-%d}"
+        # PR #149: whole days are named from the first to the last day.
+        last = period.end.date() - timedelta(days=1)
+        timespan = f"{period.start:%Y-%m-%d} / {last:%Y-%m-%d}"
     else:
         timespan = f"{period.start:%Y-%m-%d %H:%M} / {period.end:%Y-%m-%d %H:%M}"
     gateway = f"{_gateway_label(coordinator.gateway)} · " if multiple_gateways else ""

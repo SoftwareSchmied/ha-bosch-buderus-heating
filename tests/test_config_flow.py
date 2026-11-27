@@ -324,8 +324,25 @@ async def test_end_before_or_equal_to_start_is_explained_without_writing(
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], values
     )
+    if date_only and same_end:
+        # Whole days end on the last holiday day: one day is start = end.
+        assert await flow_outcome(hass, result) == (
+            "holiday_created" if creating else "holiday_updated"
+        )
+        call = (
+            coordinator.async_create_holiday
+            if creating
+            else coordinator.async_update_holiday
+        ).await_args
+        written = call.args[0 if creating else 1]
+        assert (written.start_date, written.end_date) == ("2030-10-28", "2030-10-28")
+        return
     assert result["type"] is FlowResultType.FORM
-    assert result["errors"] == {"holiday_end": "holiday_end_not_after_start"}
+    assert result["errors"] == {
+        "holiday_end": "holiday_end_before_start"
+        if date_only
+        else "holiday_end_not_after_start"
+    }
     assert _holiday_form_input(result) == values
     coordinator.async_create_holiday.assert_not_awaited()
     coordinator.async_update_holiday.assert_not_awaited()
@@ -1018,7 +1035,7 @@ async def test_existing_holiday_edits_name_dates_and_settings_together(
 
 
 @pytest.mark.parametrize("date_only", [False, True])
-async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
+async def test_existing_holiday_preserves_midnight_and_stored_end_dates(
     hass, enable_custom_integrations, date_only
 ):
     entry, coordinator = _entry_with_writable_holiday(hass)
@@ -1031,7 +1048,8 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
         ] = ["date"]
     result = await _open_existing_holiday(hass, entry)
     values = _holiday_form_input(result)
-    assert values["holiday_end"] == ("2030-08-09" if date_only else "2030-08-09T00:00")
+    # Whole days show the stored last day, times the exclusive end.
+    assert values["holiday_end"] == ("2030-08-08" if date_only else "2030-08-09T00:00")
     values[CONF_HOLIDAY_FIX_TEMPERATURE] = 18.0
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_updated"
@@ -1045,7 +1063,7 @@ async def test_existing_holiday_preserves_midnight_and_exclusive_end_dates(
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_updated"
     written = coordinator.async_update_holiday.await_args.args[1]
-    assert written.end_date == ("2030-08-09" if date_only else "2030-08-10T00:00:00")
+    assert written.end_date == ("2030-08-10" if date_only else "2030-08-10T00:00:00")
 
 
 @pytest.mark.parametrize("cleared", [None, "", "   "])
@@ -2100,7 +2118,7 @@ async def test_new_holiday_dates_start_empty_and_remain_required(
         "2026-09-20" if date_mode == "date" else "2026-09-20T08:00:00"
     )
     assert written.end_date == (
-        "2026-09-23" if date_mode == "date" else "2026-09-24T08:00:00"
+        "2026-09-24" if date_mode == "date" else "2026-09-24T08:00:00"
     )
 
 
@@ -2218,13 +2236,13 @@ async def test_new_holiday_date_only_gateway_rejects_reversed_dates(
         holiday_fix_temperature=19.0,
     )
     result = await _configure_options(hass, result["flow_id"], values)
-    assert result["errors"] == {"holiday_end": "holiday_end_not_after_start"}
+    assert result["errors"] == {"holiday_end": "holiday_end_before_start"}
     coordinator.async_create_holiday.assert_not_awaited()
     values.update(holiday_start="2030-08-01", holiday_end="2030-08-03")
     result = await _configure_options(hass, result["flow_id"], values)
     assert await flow_outcome(hass, result) == "holiday_created"
     written = coordinator.async_create_holiday.await_args.args[0]
-    assert written.start_date == "2030-08-01" and written.end_date == "2030-08-02"
+    assert written.start_date == "2030-08-01" and written.end_date == "2030-08-03"
     assert written.fix_temperature == 19.0
 
 

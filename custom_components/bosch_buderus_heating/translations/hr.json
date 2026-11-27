@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Naziv",
           "holiday_start": "Početak",
-          "holiday_end": "Kraj (od ovdje opet normalan rad)",
+          "holiday_end": "Kraj",
           "holiday_assigned_to": "Primijeni na",
           "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
@@ -339,7 +339,8 @@
           "holiday_delete": "Obriši razdoblje odmora u potpunosti"
         },
         "data_description": {
-          "holiday_name": "Ostavite prazno za korištenje zadanog naziva."
+          "holiday_name": "Ostavite prazno za korištenje zadanog naziva.",
+          "holiday_end": "Kod cijelih dana posljednji dan odmora, s vremenom trenutak od kojeg se nastavlja normalan rad."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Naziv",
           "holiday_start": "Početak",
-          "holiday_end": "Kraj (od ovdje opet normalan rad)",
+          "holiday_end": "Kraj",
           "holiday_assigned_to": "Primijeni na",
           "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Stalna temperatura"
         },
         "data_description": {
-          "holiday_name": "Ostavite prazno za korištenje zadanog naziva."
+          "holiday_name": "Ostavite prazno za korištenje zadanog naziva.",
+          "holiday_end": "Kod cijelih dana posljednji dan odmora, s vremenom trenutak od kojeg se nastavlja normalan rad."
         }
       },
       "legacy_holiday": {
         "title": "Razdoblje odmora",
-        "description": "Prilagodite **{holiday}**. Ovaj uređaj sprema cijele dane odmora. Datum završetka je prvi dan nakon odmora. Vremena i prilagođeni nazivi nisu podržani. Nude se samo postavke i slobodna mjesta za odmor koje uređaj prijavljuje.",
+        "description": "Prilagodite **{holiday}**. Ovaj uređaj sprema cijele dane odmora. Datum završetka je posljednji dan odmora; za jedan dan odaberite isti datum početka i završetka. Vremena i prilagođeni nazivi nisu podržani. Nude se samo postavke i slobodna mjesta za odmor koje uređaj prijavljuje.",
         "data": {
           "holiday_name": "Naziv",
           "holiday_start": "Početak",
-          "holiday_end": "Kraj (prvi dan nakon odmora)",
+          "holiday_end": "Kraj (posljednji dan odmora)",
           "holiday_assigned_to": "Primijeni na",
           "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Razdoblje odmora",
-        "description": "Odaberite datume i postavke. Ovaj uređaj sprema cijele dane odmora. Datum završetka je prvi dan nakon odmora. Vremena i prilagođeni nazivi nisu podržani. Nude se samo postavke i slobodna mjesta za odmor koje uređaj prijavljuje.",
+        "description": "Odaberite datume i postavke. Ovaj uređaj sprema cijele dane odmora. Datum završetka je posljednji dan odmora; za jedan dan odaberite isti datum početka i završetka. Vremena i prilagođeni nazivi nisu podržani. Nude se samo postavke i slobodna mjesta za odmor koje uređaj prijavljuje.",
         "data": {
           "holiday_name": "Naziv",
           "holiday_start": "Početak",
-          "holiday_end": "Kraj (prvi dan nakon odmora)",
+          "holiday_end": "Kraj (posljednji dan odmora)",
           "holiday_assigned_to": "Primijeni na",
           "holiday_heating_mode": "Grijanje",
           "holiday_dhw_mode": "Topla voda",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Oblak trenutno ograničava zahtjeve. Pričekajte prije ponovnog pokušaja.",
       "write_validation_failed": "Sustav grijanja više ne podržava barem jedan odabir. Zatvorite dijalog, osvježite integraciju i pokušajte ponovno.",
       "holiday_end_not_after_start": "Kraj mora biti nakon početka. Odaberite kasniji kraj.",
+      "holiday_end_before_start": "Kraj ne smije biti prije početka. Za jedan dan odaberite isti datum.",
       "rrc_time": "Odaberite vrijeme u koracima od pet minuta, bez sekundi.",
       "rrc_temperature": "Unesite temperaturu od 5 do 30 °C u koracima od 0,5 °C.",
       "rrc_point_invalid": "Provjerite vrijeme i temperaturu. Dvije točke uklapanja istog dana ne mogu imati isto vrijeme.",

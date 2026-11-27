@@ -325,7 +325,8 @@ async def test_hmi800_dialog_shows_the_dates_only(
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
     holiday_id, values = coordinator.async_update_holiday.await_args.args
     expected = coordinator.async_update_holiday.await_args.kwargs["expected"]
-    assert holiday_id == 2 and values.end_date == "2030-10-30"
+    # The end is the last holiday day, as entered (PR #149).
+    assert holiday_id == 2 and values.end_date == "2030-10-31"
     assert replace(values, end_date=expected.end_date) == expected
     assert values.assigned_to == circuits
 

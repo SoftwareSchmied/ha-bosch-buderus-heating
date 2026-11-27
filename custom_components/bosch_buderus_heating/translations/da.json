@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Navn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (herfra normal drift igen)",
+          "holiday_end": "Slut",
           "holiday_assigned_to": "Gælder for",
           "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
@@ -339,7 +339,8 @@
           "holiday_delete": "Slet ferieperioden helt"
         },
         "data_description": {
-          "holiday_name": "Lad feltet være tomt for at bruge standardnavnet."
+          "holiday_name": "Lad feltet være tomt for at bruge standardnavnet.",
+          "holiday_end": "Ved hele dage den sidste feriedag; med klokkeslæt det tidspunkt, hvor normal drift genoptages."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Navn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (herfra normal drift igen)",
+          "holiday_end": "Slut",
           "holiday_assigned_to": "Gælder for",
           "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Konstant temperatur"
         },
         "data_description": {
-          "holiday_name": "Lad feltet være tomt for at bruge standardnavnet."
+          "holiday_name": "Lad feltet være tomt for at bruge standardnavnet.",
+          "holiday_end": "Ved hele dage den sidste feriedag; med klokkeslæt det tidspunkt, hvor normal drift genoptages."
         }
       },
       "legacy_holiday": {
         "title": "Ferieperiode",
-        "description": "Tilpas **{holiday}**. Denne enhed gemmer hele feriedage. Slutdatoen er den første dag efter ferien. Tidspunkter og egne navne understøttes ikke. Der tilbydes kun indstillinger og ledige ferieplader, som enheden rapporterer.",
+        "description": "Tilpas **{holiday}**. Denne enhed gemmer hele feriedage. Slutdatoen er den sidste dag i ferien; vælg samme start- og slutdato for en enkelt dag. Tidspunkter og egne navne understøttes ikke. Der tilbydes kun indstillinger og ledige ferieplader, som enheden rapporterer.",
         "data": {
           "holiday_name": "Navn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (første dag efter ferien)",
+          "holiday_end": "Slut (sidste feriedag)",
           "holiday_assigned_to": "Gælder for",
           "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Ferieperiode",
-        "description": "Vælg datoer og indstillinger. Denne enhed gemmer hele feriedage. Slutdatoen er den første dag efter ferien. Tidspunkter og egne navne understøttes ikke. Der tilbydes kun indstillinger og ledige ferieplader, som enheden rapporterer.",
+        "description": "Vælg datoer og indstillinger. Denne enhed gemmer hele feriedage. Slutdatoen er den sidste dag i ferien; vælg samme start- og slutdato for en enkelt dag. Tidspunkter og egne navne understøttes ikke. Der tilbydes kun indstillinger og ledige ferieplader, som enheden rapporterer.",
         "data": {
           "holiday_name": "Navn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (første dag efter ferien)",
+          "holiday_end": "Slut (sidste feriedag)",
           "holiday_assigned_to": "Gælder for",
           "holiday_heating_mode": "Opvarmning",
           "holiday_dhw_mode": "Varmt brugsvand",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Cloud'en begrænser forespørgsler lige nu. Vent, før du prøver igen.",
       "write_validation_failed": "Mindst ét valg understøttes ikke længere af varmeanlægget. Luk dialogen, opdatér integrationen, og prøv igen.",
       "holiday_end_not_after_start": "Slutningen skal ligge efter starten. Vælg en senere slutning.",
+      "holiday_end_before_start": "Slutningen må ikke ligge før starten. Vælg samme dato for en enkelt dag.",
       "rrc_time": "Vælg et tidspunkt i trin på fem minutter uden sekunder.",
       "rrc_temperature": "Indtast en temperatur fra 5 til 30 °C i trin på 0,5 °C.",
       "rrc_point_invalid": "Kontrollér tidspunktet og temperaturen. To koblingspunkter på samme dag kan ikke have det samme tidspunkt.",

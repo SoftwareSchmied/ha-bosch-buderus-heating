@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Nazwa",
           "holiday_start": "Początek",
-          "holiday_end": "Koniec (od tego momentu normalna praca)",
+          "holiday_end": "Koniec",
           "holiday_assigned_to": "Zastosuj dla",
           "holiday_heating_mode": "Centralne ogrzewanie",
           "holiday_dhw_mode": "Ciepła woda użytkowa",
@@ -339,7 +339,8 @@
           "holiday_delete": "Usuń okres urlopu całkowicie"
         },
         "data_description": {
-          "holiday_name": "Pozostaw puste, aby użyć nazwy domyślnej."
+          "holiday_name": "Pozostaw puste, aby użyć nazwy domyślnej.",
+          "holiday_end": "Przy całych dniach ostatni dzień urlopu, z godziną moment, od którego wznawiana jest normalna praca."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Nazwa",
           "holiday_start": "Początek",
-          "holiday_end": "Koniec (od tego momentu normalna praca)",
+          "holiday_end": "Koniec",
           "holiday_assigned_to": "Zastosuj dla",
           "holiday_heating_mode": "Centralne ogrzewanie",
           "holiday_dhw_mode": "Ciepła woda użytkowa",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Stała temperatura"
         },
         "data_description": {
-          "holiday_name": "Pozostaw puste, aby użyć nazwy domyślnej."
+          "holiday_name": "Pozostaw puste, aby użyć nazwy domyślnej.",
+          "holiday_end": "Przy całych dniach ostatni dzień urlopu, z godziną moment, od którego wznawiana jest normalna praca."
         }
       },
       "legacy_holiday": {
         "title": "Okres urlopu",
-        "description": "Dostosuj **{holiday}**. To urządzenie zapisuje całe dni urlopu. Data końcowa to pierwszy dzień po urlopie. Godziny i własne nazwy nie są obsługiwane. Oferowane są tylko ustawienia i wolne miejsca na urlop zgłaszane przez urządzenie.",
+        "description": "Dostosuj **{holiday}**. To urządzenie zapisuje całe dni urlopu. Data końcowa to ostatni dzień urlopu; dla jednego dnia wybierz tę samą datę początku i końca. Godziny i własne nazwy nie są obsługiwane. Oferowane są tylko ustawienia i wolne miejsca na urlop zgłaszane przez urządzenie.",
         "data": {
           "holiday_name": "Nazwa",
           "holiday_start": "Początek",
-          "holiday_end": "Koniec (pierwszy dzień po urlopie)",
+          "holiday_end": "Koniec (ostatni dzień urlopu)",
           "holiday_assigned_to": "Zastosuj dla",
           "holiday_heating_mode": "Centralne ogrzewanie",
           "holiday_dhw_mode": "Ciepła woda użytkowa",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Okres urlopu",
-        "description": "Wybierz daty i ustawienia. To urządzenie zapisuje całe dni urlopu. Data końcowa to pierwszy dzień po urlopie. Godziny i własne nazwy nie są obsługiwane. Oferowane są tylko ustawienia i wolne miejsca na urlop zgłaszane przez urządzenie.",
+        "description": "Wybierz daty i ustawienia. To urządzenie zapisuje całe dni urlopu. Data końcowa to ostatni dzień urlopu; dla jednego dnia wybierz tę samą datę początku i końca. Godziny i własne nazwy nie są obsługiwane. Oferowane są tylko ustawienia i wolne miejsca na urlop zgłaszane przez urządzenie.",
         "data": {
           "holiday_name": "Nazwa",
           "holiday_start": "Początek",
-          "holiday_end": "Koniec (pierwszy dzień po urlopie)",
+          "holiday_end": "Koniec (ostatni dzień urlopu)",
           "holiday_assigned_to": "Zastosuj dla",
           "holiday_heating_mode": "Centralne ogrzewanie",
           "holiday_dhw_mode": "Ciepła woda użytkowa",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Chmura obecnie ogranicza liczbę żądań. Zaczekaj przed ponowną próbą.",
       "write_validation_failed": "Co najmniej jeden wybór nie jest już obsługiwany przez instalację grzewczą. Zamknij okno, odśwież integrację i spróbuj ponownie.",
       "holiday_end_not_after_start": "Koniec musi być po początku. Wybierz późniejszy koniec.",
+      "holiday_end_before_start": "Koniec nie może być przed początkiem. Dla jednego dnia wybierz tę samą datę.",
       "rrc_time": "Wybierz godzinę w krokach pięciominutowych, bez sekund.",
       "rrc_temperature": "Wprowadź temperaturę od 5 do 30 °C w krokach co 0,5 °C.",
       "rrc_point_invalid": "Sprawdź godzinę i temperaturę. Dwa punkty przełączenia tego samego dnia nie mogą mieć tej samej godziny.",
