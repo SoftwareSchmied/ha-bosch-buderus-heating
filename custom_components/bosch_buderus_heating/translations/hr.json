@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Odmor {number} – Brisanje"
       },
+      "name_part_holiday_heating": {
+        "name": "Odmor {number} – Grijanje"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Odmor {number} – Topla voda"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Odmor {number} – Stalna temperatura"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktivni izvor topline"
+      },
       "hybrid_control_strategy": {
         "name": "Hibridna strategija regulacije",
         "state": {

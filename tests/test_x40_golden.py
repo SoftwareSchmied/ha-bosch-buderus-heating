@@ -372,7 +372,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "requests": frozenset({"request_count", "request_new"}),
 }
 # A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2).
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1).
 WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -699,6 +699,21 @@ K_E3_PLANTS = frozenset(
         "rrc_zone_climate",
         "rrc_zones_programs",
     }
+)
+
+
+# Z4-H1: the readings of a holiday slot named with the number of their slot:
+# field, old and new part of the entity ID, old and new name.
+Z4_H1_FIELDS: tuple[tuple[str, str, str, str, str], ...] = (
+    ("hcMode", "hc_mode", "heating", "Hc Mode", "Heating"),
+    ("dhwMode", "dhw_mode", "hot_water", "Dhw Mode", "Hot water"),
+    (
+        "fixTemperature",
+        "fix_temperature",
+        "constant_temperature",
+        "Fix Temperature",
+        "Constant temperature",
+    ),
 )
 
 
@@ -1343,6 +1358,59 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Each holiday slot's delete marker reads on or off and has an entity "
         "ID of its own.",
+    ),
+    # Z4-H1: the other readings of each holiday slot (heating mode, hot water
+    # mode, constant temperature) are named with the number of their slot, so
+    # each gets an entity ID of its own instead of the first one's with "_2"
+    # ... (an update moves the entity IDs Home Assistant gave).
+    *(
+        GoldenException(
+            "Z4-H1",
+            frozenset(plants),
+            tuple(
+                Allow(
+                    "changed_entity",
+                    re.escape(f"gateway-one:system:holidayModes:hm{slot}:{leaf}"),
+                    name,
+                    before,
+                    after,
+                    platform="sensor",
+                )
+                for slot, given in slots
+                for leaf, old, new, old_name, new_name in fields
+                for name, before, after in (
+                    (
+                        "entity_id",
+                        f"sensor.{device}_system_{old}{given}",
+                        f"sensor.{device}_system_holiday_{slot}_{new}",
+                    ),
+                    (
+                        "original_name",
+                        f"System{_DASH}{old_name}",
+                        f"System{_DASH}Holiday {slot}{_DASH}{new_name}",
+                    ),
+                )
+            ),
+            "Each holiday slot's readings have entity IDs of their own.",
+        )
+        for plants, device, slots, fields in (
+            (
+                {"holidays_legacy"},
+                "heating",
+                ((2, ""), (4, "_2")),
+                Z4_H1_FIELDS,
+            ),
+            (
+                {
+                    "icom_gateway",
+                    "icom_gateway_circuit_token_16",
+                    "icom_gateway_hmi800_hp_light",
+                },
+                "icom",
+                ((1, ""), (2, "_2"), (3, "_3"), (4, "_4"), (5, "_5")),
+                Z4_H1_FIELDS[:2],
+            ),
+        )
     ),
     # K-E3: a reading next to a control of the same value on the same device
     # gets "(state)" after its name; only the name and the friendly name
@@ -3759,6 +3827,138 @@ def test_the_z3_f1_exception_allows_only_the_delete_markers_of_the_slots():
     )
     assert not allowed(change(2, "disabled_by", "integration", None))
     assert not allowed(change(2, "translation_key", None, "rrc_whisper_mode"))
+
+
+def test_the_z4_h1_exception_allows_only_the_readings_of_the_holiday_slots():
+    """Z4-H1: only the heating mode, hot water mode and constant temperature
+    readings of the slots of the plants with the older holiday format, each
+    from its own old entity ID and name to its own new ones; never on a K40
+    plant, another slot, the delete marker, another platform or another
+    change."""
+    rows = [item for item in NAMED_EXCEPTIONS if item.entry == "Z4-H1"]
+    assert {plant for row in rows for plant in row.plants} == {
+        "holidays_legacy",
+        "icom_gateway",
+        "icom_gateway_circuit_token_16",
+        "icom_gateway_hmi800_hp_light",
+    }
+    assert not any(plant.startswith("k40") for row in rows for plant in row.plants)
+    legacy, icom = sorted(rows, key=lambda row: "icom_gateway" in row.plants)
+    dash = _DASH
+
+    def change(slot, field, before, after, leaf="hcMode", platform="sensor"):
+        key = f"{platform} gateway-one:system:holidayModes:hm{slot}:{leaf}"
+        return Difference("entity_changed", key, field, before, after)
+
+    def allowed(row, diff):
+        return any(_allows(rule, diff) for rule in row.allows)
+
+    new2 = "sensor.heating_system_holiday_2_heating"
+    new4 = "sensor.heating_system_holiday_4_heating"
+    assert allowed(
+        legacy, change(2, "entity_id", "sensor.heating_system_hc_mode", new2)
+    )
+    assert allowed(
+        legacy, change(4, "entity_id", "sensor.heating_system_hc_mode_2", new4)
+    )
+    assert allowed(
+        legacy,
+        change(
+            4,
+            "entity_id",
+            "sensor.heating_system_fix_temperature_2",
+            "sensor.heating_system_holiday_4_constant_temperature",
+            leaf="fixTemperature",
+        ),
+    )
+    assert allowed(
+        legacy,
+        change(
+            2,
+            "original_name",
+            f"System{dash}Dhw Mode",
+            f"System{dash}Holiday 2{dash}Hot water",
+            leaf="dhwMode",
+        ),
+    )
+    assert allowed(
+        icom,
+        change(
+            5,
+            "entity_id",
+            "sensor.icom_system_dhw_mode_5",
+            "sensor.icom_system_holiday_5_hot_water",
+            leaf="dhwMode",
+        ),
+    )
+    # Each pair stays with its slot and field.
+    assert not allowed(
+        legacy, change(2, "entity_id", "sensor.heating_system_hc_mode_2", new2)
+    )
+    assert not allowed(
+        legacy, change(4, "entity_id", "sensor.heating_system_hc_mode", new4)
+    )
+    assert not allowed(
+        legacy, change(2, "entity_id", "sensor.heating_system_hc_mode", new4)
+    )
+    assert not allowed(
+        legacy,
+        change(
+            2,
+            "original_name",
+            f"System{dash}Hc Mode",
+            f"System{dash}Holiday 2{dash}Hot water",
+        ),
+    )
+    # The legacy plant has no slot 1 or 3; the iCom plants no fixed
+    # temperature and no other device name.
+    assert not allowed(
+        legacy,
+        change(
+            1,
+            "entity_id",
+            "sensor.heating_system_hc_mode",
+            "sensor.heating_system_holiday_1_heating",
+        ),
+    )
+    assert not allowed(
+        icom,
+        change(
+            1,
+            "entity_id",
+            "sensor.icom_system_fix_temperature",
+            "sensor.icom_system_holiday_1_constant_temperature",
+            leaf="fixTemperature",
+        ),
+    )
+    assert not allowed(
+        icom,
+        change(
+            1,
+            "entity_id",
+            "sensor.heating_system_hc_mode",
+            "sensor.heating_system_holiday_1_heating",
+        ),
+    )
+    # Another field, platform or change.
+    assert not allowed(
+        legacy,
+        change(
+            2,
+            "entity_id",
+            "sensor.heating_system_delete",
+            "sensor.heating_system_holiday_2_delete",
+            leaf="delete",
+        ),
+    )
+    assert not allowed(
+        legacy,
+        change(
+            2, "entity_id", "sensor.heating_system_hc_mode", new2, platform="select"
+        ),
+    )
+    assert not allowed(legacy, change(2, "disabled_by", "integration", None))
+    assert not allowed(legacy, change(2, "translation_key", None, "on_off_state"))
 
 
 def test_the_z3_f2_exception_allows_only_the_value_name_of_the_threshold():

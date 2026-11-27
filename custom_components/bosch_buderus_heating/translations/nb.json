@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Ferie {number} – Sletting"
       },
+      "name_part_holiday_heating": {
+        "name": "Ferie {number} – Oppvarming"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Ferie {number} – Varmtvann"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Ferie {number} – Konstant temperatur"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktiv varmekilde"
+      },
       "hybrid_control_strategy": {
         "name": "Hybrid reguleringsstrategi",
         "state": {

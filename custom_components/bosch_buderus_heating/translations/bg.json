@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Ваканция {number} – Изтриване"
       },
+      "name_part_holiday_heating": {
+        "name": "Ваканция {number} – Отопление"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Ваканция {number} – Гореща вода"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Ваканция {number} – Постоянна температура"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Активен топлинен източник"
+      },
       "hybrid_control_strategy": {
         "name": "Стратегия за хибридно регулиране",
         "state": {

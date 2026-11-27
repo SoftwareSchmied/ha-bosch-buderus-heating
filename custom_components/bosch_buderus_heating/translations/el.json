@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Διακοπές {number} – Διαγραφή"
       },
+      "name_part_holiday_heating": {
+        "name": "Διακοπές {number} – Κεντρική θέρμανση"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Διακοπές {number} – Ζεστό νερό"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Διακοπές {number} – Σταθερή θερμοκρασία"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Ενεργή πηγή θερμότητας"
+      },
       "hybrid_control_strategy": {
         "name": "Στρατηγική υβριδικής ρύθμισης",
         "state": {

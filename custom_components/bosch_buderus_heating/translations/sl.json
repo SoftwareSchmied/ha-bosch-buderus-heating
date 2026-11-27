@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Počitnice {number} – Brisanje"
       },
+      "name_part_holiday_heating": {
+        "name": "Počitnice {number} – Ogrevanje"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Počitnice {number} – Topla voda"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Počitnice {number} – Stalna temperatura"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktivni vir toplote"
+      },
       "hybrid_control_strategy": {
         "name": "Strategija hibridne regulacije",
         "state": {

@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Saoire {number} – Scriosadh"
       },
+      "name_part_holiday_heating": {
+        "name": "Saoire {number} – Téamh"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Saoire {number} – Uisce te"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Saoire {number} – Teocht sheasmhach"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Foinse teasa ghníomhach"
+      },
       "hybrid_control_strategy": {
         "name": "Straitéis rialaithe hibrideach",
         "state": {

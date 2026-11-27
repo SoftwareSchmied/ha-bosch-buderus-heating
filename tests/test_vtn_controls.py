@@ -843,9 +843,9 @@ async def test_an_entity_id_that_is_shown_by_another_entity_stays_with_it(
     "own",
     [
         "sensor.hot_water_tariff_optimization",
-        "sensor.heating_system_tariff_optimization_3",
         "sensor.heating_system_tariff_optimization_2_2",
         "sensor.basement_heating_system_tariff_optimization_2",
+        "sensor.heating_system_tariff_optimization_hot_water_2",
     ],
 )
 async def test_an_entity_id_set_in_home_assistant_stays(hass, freezer, own):
@@ -863,10 +863,14 @@ async def test_an_entity_id_set_in_home_assistant_stays(hass, freezer, own):
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_the_part_in_front_of_the_name_stays(hass, freezer):
-    """Home Assistant puts the device name (on some versions also the area)
-    in front of the name; the hot water reading keeps what its heating
-    reading has in front, only the name part changes."""
+async def test_the_area_in_front_stays_where_home_assistant_put_it(hass, freezer):
+    """Home Assistant from 2026.9 puts the area of the device in front of the
+    device name of a new entity: the hot water reading moves with the area in
+    front. An entity ID with a part in front that Home Assistant does not
+    give (here none at all, while the reading has a device) stays."""
+    from homeassistant.helpers import area_registry as ar
+    from homeassistant.helpers import device_registry as dr
+
     entry = _tariff_entry(hass, freezer)
     ids, _ = await _start_tariff_plant(hass, entry)
     registry = er.async_get(hass)
@@ -880,17 +884,25 @@ async def test_the_part_in_front_of_the_name_stays(hass, freezer):
         (STATUS, "sensor.system_status_2"),
     ):
         registry.async_update_entity(ids[key], new_entity_id=entity_id)
+    area = ar.async_get(hass).async_create("Basement")
+    devices = dr.async_get(hass)
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        devices.async_update_device(device.id, area_id=area.id)
     updated, _ = await _start_tariff_plant(hass, entry)
     assert updated[OPTIMIZATION] == (
         "sensor.basement_heating_system_tariff_optimization_hot_water"
     )
-    assert updated[STATUS] == "sensor.system_tariff_status_hot_water"
+    assert updated[STATUS] == "sensor.system_status_2"
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_a_heating_reading_named_in_home_assistant_keeps_its_twin(hass, freezer):
-    """Without the heating reading's given entity ID the "_2" of the hot
-    water reading cannot be told from one set by hand: it stays."""
+@pytest.mark.parametrize("number", ["2", "3"])
+async def test_the_hot_water_reading_moves_also_without_its_heating_reading(
+    hass, freezer, number
+):
+    """A numbered entity ID of the heating reading's old name is one Home
+    Assistant gave, also when the heating reading has another entity ID by
+    now (set in Home Assistant) or Home Assistant numbered on ("_3")."""
     entry = _tariff_entry(hass, freezer)
     ids, _ = await _start_tariff_plant(hass, entry)
     _as_before_the_update(hass, ids)
@@ -898,51 +910,36 @@ async def test_a_heating_reading_named_in_home_assistant_keeps_its_twin(hass, fr
     registry.async_update_entity(
         ids["system:variableTariff:ch:status"], new_entity_id="sensor.tariff_status"
     )
+    numbered = f"sensor.heating_system_status_{number}"
+    if number != "2":
+        registry.async_update_entity(HOT_WATER_IDS[STATUS][0], new_entity_id=numbered)
     updated, changed = await _start_tariff_plant(hass, entry)
-    assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
-    assert changed == [" -> ".join(HOT_WATER_IDS[OPTIMIZATION])]
-
-
-@pytest.mark.usefixtures("enable_custom_integrations")
-async def test_a_hot_water_reading_without_its_heating_reading_stays(hass, freezer):
-    """Without a heating reading in the registry there is no given entity ID
-    to compare with: the hot water reading keeps its entity ID."""
-    entry = _tariff_entry(hass, freezer)
-    ids, _ = await _start_tariff_plant(hass, entry)
-    _as_before_the_update(hass, ids)
-    er.async_get(hass).async_remove(ids["system:variableTariff:ch:status"])
-    updated, changed = await _start_tariff_plant(hass, entry)
-    assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
-    assert (
-        updated["system:variableTariff:ch:status"]
-        == HEATING_IDS["system:variableTariff:ch:status"]
+    assert updated[STATUS] == HOT_WATER_IDS[STATUS][1]
+    assert sorted(changed) == sorted(
+        [
+            " -> ".join(HOT_WATER_IDS[OPTIMIZATION]),
+            f"{numbered} -> {HOT_WATER_IDS[STATUS][1]}",
+        ]
     )
-    assert changed == [" -> ".join(HOT_WATER_IDS[OPTIMIZATION])]
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_the_update_in_german_gives_the_hot_water_readings_ids_of_their_own(
-    hass, freezer
-):
-    """The same in the language of Home Assistant (German here)."""
-    hass.config.language = "de"
+async def test_a_hot_water_reading_without_a_number_keeps_its_entity_id(hass, freezer):
+    """Without its heating reading Home Assistant gave the hot water reading
+    the old name's entity ID without a number: it keeps it (only the "_2"
+    readings take the entity ID of their own name)."""
     entry = _tariff_entry(hass, freezer)
     ids, _ = await _start_tariff_plant(hass, entry)
     registry = er.async_get(hass)
-    for key, given in (
-        (OPTIMIZATION, "sensor.heating_anlage_tarifoptimierung_2"),
-        (STATUS, "sensor.heating_anlage_status_2"),
-    ):
-        registry.async_update_entity(ids[key], new_entity_id=given)
-    updated, _ = await _start_tariff_plant(hass, entry)
-    assert {key: updated[key] for key in (*HOT_WATER_IDS, *HEATING_IDS)} == {
-        OPTIMIZATION: "sensor.heating_anlage_tarifoptimierung_warmwasser",
-        STATUS: "sensor.heating_anlage_tarifstatus_warmwasser",
-        "system:variableTariff:ch:optimization": (
-            "sensor.heating_anlage_tarifoptimierung"
-        ),
-        "system:variableTariff:ch:status": "sensor.heating_anlage_status",
-    }
+    registry.async_update_entity(
+        ids["system:variableTariff:ch:status"], new_entity_id="sensor.tariff_status"
+    )
+    registry.async_update_entity(
+        ids[STATUS], new_entity_id="sensor.heating_system_status"
+    )
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert updated[STATUS] == "sensor.heating_system_status"
+    assert changed == []
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
