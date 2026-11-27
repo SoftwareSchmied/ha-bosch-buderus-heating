@@ -4571,6 +4571,9 @@
       "name_part_program_aircon": {
         "name": "Tidsprogram {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Ferie {number} – Sletting"
+      },
       "hybrid_control_strategy": {
         "name": "Hybrid reguleringsstrategi",
         "state": {

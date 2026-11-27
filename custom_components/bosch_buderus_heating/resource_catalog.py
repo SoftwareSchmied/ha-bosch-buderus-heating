@@ -21,7 +21,7 @@ from .legacy_bus_controls import (
     COMPRESSOR_PATH,
     SUMMARY_ALARM_PATH,
 )
-from .legacy_holidays import is_legacy_holiday_path
+from .legacy_holidays import icom_delete_slot, is_legacy_holiday_path
 from .name_translations import name_part
 from .pointt import Resource
 from .poll_group import PollGroup as PollGroup
@@ -1527,6 +1527,10 @@ def unknown_entity_kind(resource: Resource) -> str | None:
     ):
         return None
     value = resource.value
+    if icom_delete_slot(path) is not None:
+        # The delete marker of a holiday slot ("TRUE"/"FALSE", also 1/0):
+        # on or off; a value that is neither shows unknown, never raw.
+        return UNKNOWN_FLAG if isinstance(value, bool | int | float | str) else None
     if isinstance(value, bool):
         return UNKNOWN_FLAG
     if isinstance(value, int | float):
@@ -1992,6 +1996,10 @@ def resource_name(
             else _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, key)
         )
         return f"{mode}: {label}"
+    if subkey is None and (slot := icom_delete_slot(path)) is not None:
+        # One name per holiday slot, with its number: every slot's delete
+        # marker gets an entity ID of its own (before, all were "Delete").
+        return name_part(language, "name_part_holiday_delete", number=slot)
     tail = path.rsplit("/", 1)[-1]
     app_path = _APP_PATH_ROOT.sub(r"/\1/*/", path)
     if (app_names := _APP_PATH_NAMES.get(app_path)) is not None:
@@ -2082,6 +2090,14 @@ def kept_entity_id_name(path: str, language: str) -> str | None:
     if path in HOT_WATER_TARIFF_READINGS:
         return None
     return earlier_resource_name(path, language)
+
+
+def earlier_holiday_delete_name(path: str) -> str | None:
+    """The name the delete marker of a holiday slot had up to 0.9.3-beta.6
+    (the same for every slot and language), else None."""
+    if icom_delete_slot(path) is None:
+        return None
+    return _humanize(path.rsplit("/", 1)[-1])
 
 
 def _name(

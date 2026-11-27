@@ -4571,6 +4571,9 @@
       "name_part_program_aircon": {
         "name": "Tijdprogramma {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Vakantie {number} – Verwijderen"
+      },
       "hybrid_control_strategy": {
         "name": "Hybride regelstrategie",
         "state": {
