@@ -1986,7 +1986,7 @@
       "message": "Die Startzeit muss eine Uhrzeit zwischen 00:00 und 23:59 sein."
     },
     "rrc_time_of_day_step": {
-      "message": "Wähle eine Startzeit in Schritten von {step} Minuten."
+      "message": "Wähle eine Uhrzeit in Schritten von {step} Minuten."
     },
     "rrc_curve_order": {
       "message": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Es wurde nichts gesendet; ändere zuerst die andere Grenze."

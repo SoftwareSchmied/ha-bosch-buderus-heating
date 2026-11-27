@@ -1986,7 +1986,7 @@
       "message": "Čas spustenia musí byť denný čas medzi 00:00 a 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Zvoľte čas spustenia v krokoch po {step} minútach."
+      "message": "Zvoľte čas v krokoch po {step} minútach."
     },
     "rrc_curve_order": {
       "message": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Nič nebolo odoslané; najprv zmeňte druhý limit."

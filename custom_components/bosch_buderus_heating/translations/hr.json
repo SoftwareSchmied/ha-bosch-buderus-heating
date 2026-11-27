@@ -1986,7 +1986,7 @@
       "message": "Vrijeme početka mora biti doba dana između 00:00 i 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Odaberite vrijeme početka u koracima od {step} minuta."
+      "message": "Odaberite vrijeme u koracima od {step} minuta."
     },
     "rrc_curve_order": {
       "message": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ništa nije poslano; najprije promijenite drugu granicu."

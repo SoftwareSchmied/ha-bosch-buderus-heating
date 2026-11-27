@@ -1986,7 +1986,7 @@
       "message": "Czas rozpoczęcia musi być godziną z przedziału od 00:00 do 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Wybierz czas rozpoczęcia w krokach co {step} min."
+      "message": "Wybierz godzinę w krokach co {step} min."
     },
     "rrc_curve_order": {
       "message": "Krzywa grzewcza i limity zasilania muszą zachować właściwą kolejność: punkt początkowy i minimalna temperatura zasilania nie wyżej niż punkt końcowy i maksymalna temperatura zasilania. Nic nie wysłano; najpierw zmień drugi limit."
