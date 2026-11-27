@@ -2378,6 +2378,8 @@ def test_temperature_unit_spellings(hass: HomeAssistant, unit: str, native) -> N
         (OUTDOOR, "F", 390, 390, 390),
         ("/dhwCircuits/dhw1/sensor/exhaustFlueGasTemperature", "C", 250, 250, 250),
         ("/system/sensors/temperatures/chimney", "C", 250, 250, 250),
+        ("/solarCircuits/sc1/collectorTemperature", "C", 250, 250, 250),
+        ("/solarCircuits/sc1/collectorTemperature", "C", -101, None, -101),
         ("/heatSources/systemPressure", "bar", 25, None, 25),
         ("/heatSources/systemPressure", "bar", -0.5, None, -0.5),
         ("/heatSources/systemPressure", "bar", 2, 2, 2),
