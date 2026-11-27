@@ -1171,3 +1171,40 @@ async def test_the_defrost_entity_names_the_origin_the_monitor_uses(
     assert len(writes) == 2
     _cycle(plant, monitor, 1)  # nothing changed: not written again
     assert len(writes) == 2
+
+
+async def test_a_reloaded_heat_pump_is_not_kept_in_memory(
+    hass: HomeAssistant, enable_custom_integrations: None
+) -> None:
+    """A reload leaves nothing of the old coordinator behind: the defrost
+    monitor of the heat pump does not hold it."""
+    import gc
+    import weakref
+
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+    from tests.helpers.managed_runtime import wait_for_sources
+    from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
+    from tests.test_x40_golden import k40_tree, managed_entry, source_of
+
+    gateway = Gateway("gateway-one", device_type="k40")
+    cloud = RrcCloud(k40_tree(), forbidden=set(), missing_as_500=False)
+    entry = managed_entry(hass, gateway)
+    with cloud_patches(cloud, Clock(), gateway):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for_sources(hass, entry, 1)
+        await hass.async_block_till_done()
+        old = weakref.ref(source_of(entry))
+        assert derived_defrost.existing_monitor(old()) is not None
+        assert await hass.config_entries.async_reload(entry.entry_id)
+        await wait_for_sources(hass, entry, 1)
+        await hass.async_block_till_done()
+        try:
+            new = source_of(entry)
+            assert new is not old()
+            assert derived_defrost.existing_monitor(new) is not None
+            del new
+            gc.collect()
+            assert old() is None
+        finally:
+            assert await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()
