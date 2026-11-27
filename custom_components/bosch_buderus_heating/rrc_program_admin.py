@@ -299,8 +299,12 @@ class RrcProgramAdminService:
         name: ProgramName,
         *,
         on_sent: Callable[[], None] | None = None,
+        read_list: bool = False,
     ) -> tuple[Resource, ...]:
-        """One PUT of the name; read back and compared decoded."""
+        """One PUT of the name; read back and compared decoded. With
+        ``read_list`` (a controller that names its programs in the list,
+        whose name the selects show first) the list is read too once the
+        name shows, so the new name is shown at once."""
         path = name_path(identifier)
 
         def decoded(resource: Resource) -> str | None:
@@ -329,7 +333,20 @@ class RrcProgramAdminService:
 
         async def confirm(_state: None) -> tuple[Resource, ...] | None:
             reading = await self.client.get_resource(gateway_id, path)
-            return (reading,) if decoded(reading) == name.text else None
+            if decoded(reading) != name.text:
+                return None
+            if not read_list:
+                return (reading,)
+            try:
+                programs = await self.client.get_resource(gateway_id, rrc.PROGRAM_LIST)
+            except RateLimited, AuthenticationError:
+                raise
+            except PointTError:
+                # The name is confirmed; the list shows it with the next poll.
+                return (reading,)
+            if programs.path != rrc.PROGRAM_LIST or rrc.listed_ids(programs) is None:
+                return (reading,)
+            return (reading, programs)
 
         return await _refused(
             self._single().async_write(

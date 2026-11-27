@@ -194,6 +194,7 @@ from .rrc_programs import (
     week_body,
 )
 from .rrc_programs import SwitchPoint as RrcSwitchPoint
+from .rrc_programs import program_names as rrc_program_names
 from .rrc_programs import week_shows as rrc_week_shows
 from .rrc_write import (
     CORE_CONTRACT,
@@ -2476,6 +2477,11 @@ class BoschBuderusDataUpdateCoordinator(
 
         service = self._rrc_program_admin()
         path = name_path(identifier)
+        programs = (self.data or {}).get(PROGRAM_LIST)
+        # A name in the list comes first in the selects: read it back too.
+        read_list = programs is not None and identifier in rrc_program_names(
+            programs.resource
+        )
         await self.async_run_rrc_operation(
             path,
             lambda: service.rename(
@@ -2484,6 +2490,7 @@ class BoschBuderusDataUpdateCoordinator(
                 shown,
                 name,
                 on_sent=lambda: self.note_rrc_write_sent(path),
+                read_list=read_list,
             ),
             late_check=lambda resource: name_of(resource, identifier) == name.text,
         )
