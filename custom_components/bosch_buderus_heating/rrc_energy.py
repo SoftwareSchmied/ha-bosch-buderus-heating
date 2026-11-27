@@ -1447,6 +1447,9 @@ async def _rebuild_pages(
     ):
         # Another firmware or factor: what was read so far no longer fits.
         shadow = start_rebuild(state, state.rebuild_reason or "history")
+    # A reason of the second reading belongs to its cycle; one of an earlier
+    # cycle (also one stored before a restart) never holds it back.
+    shadow.reason = None
     if shadow.unsupported:
         # Neither form answered the second reading on this firmware.
         if state.reason is None:
@@ -1463,7 +1466,11 @@ async def _rebuild_pages(
     pages = _entry_pages if shadow.mode == "entry" else _date_pages
     await pages(shadow, source, call, legacy_for, today, stage, prices)
     if shadow.reason is not None:
-        return  # an unusable number of entries: try again next cycle
+        # An unusable number of entries: the next cycle asks again. The
+        # import names it unless it has a reason of its own.
+        if state.reason is None:
+            state.reason = "reload_" + shadow.reason.removeprefix("history_")
+        return
     rows: Rows = {slug: sorted(items.items()) for slug, items in staged.items()}
     rows = expand_hours(rows, state, shadow.recent, shadow.prices)
     baselines: Mapping[str, float] = {}
