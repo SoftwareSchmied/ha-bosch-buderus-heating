@@ -345,3 +345,28 @@ def test_two_readings_of_one_setting_both_say_state() -> None:
             twins.note(domain, entity)
         assert cloud.name == local.name == "Boost (state)"
         assert control.name == "Boost"
+
+
+def test_the_table_keeps_no_source_alive() -> None:
+    """A source (coordinator) that is unloaded is freed: the table of its
+    readings and controls holds neither it nor its entities."""
+    import gc
+    import weakref
+
+    from custom_components.bosch_buderus_heating import state_twins
+
+    class Coordinator:
+        pass
+
+    coordinator = Coordinator()
+    reading = _Reading(coordinator, "gw:heatingCircuits:hc1:boostMode")
+    control = _Control(coordinator, "gw:heatingCircuits:hc1:boostMode:control")
+    state_twins.note_entity("sensor", reading)
+    state_twins.note_entity("switch", control)
+    assert reading.name == "Boost (state)"
+    gone = weakref.ref(coordinator)
+    entity = weakref.ref(reading)
+    del coordinator, reading, control
+    gc.collect()
+    assert gone() is None
+    assert entity() is None
