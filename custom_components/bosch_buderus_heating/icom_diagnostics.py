@@ -10,13 +10,13 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any, Final
 
+from .device_family import BUS_CAN, BUS_EMS1, BUS_NONE, BUS_PATH, bus_of
 from .legacy_holidays import SYSTEM_INFO_PATH, icom_components
 
-BUS_PATH: Final = "/system/bus"
-# The known bus values. With the last three, the system is expected to be
-# possibly not supported by the cloud access (expected, untested).
-KNOWN_BUSES: Final = frozenset({"EMS2_0", "EMS1_0", "CAN", "MODBUS", "No_Bus"})
-POSSIBLY_UNSUPPORTED_BUSES: Final = frozenset({"EMS1_0", "CAN", "No_Bus"})
+# The buses (read by ``device_family.bus_of``, like everywhere else) with
+# which the system is expected to be possibly not supported by the cloud
+# access (expected, untested).
+POSSIBLY_UNSUPPORTED_BUSES: Final = frozenset({BUS_EMS1, BUS_CAN, BUS_NONE})
 BUS_HINT: Final = "bus_possibly_unsupported_reported_values_only"
 
 
@@ -43,7 +43,8 @@ def icom_diagnostics(
     info = _reading(snapshots, SYSTEM_INFO_PATH)
     components = icom_components(info)
     bus_resource = _reading(snapshots, BUS_PATH)
-    bus = getattr(bus_resource, "value", None)
+    raw = getattr(bus_resource, "value", None)
+    bus = bus_of(raw)
     return {
         "load_profile": {
             **profile,
@@ -54,18 +55,8 @@ def icom_diagnostics(
         "system_components": [
             {"id": identifier, "token": token} for identifier, token in components.items
         ],
-        "bus": (
-            None
-            if bus is None
-            else bus
-            if isinstance(bus, str) and bus in KNOWN_BUSES
-            else "other"
-        ),
-        "bus_hint": (
-            BUS_HINT
-            if isinstance(bus, str) and bus in POSSIBLY_UNSUPPORTED_BUSES
-            else None
-        ),
+        "bus": None if raw is None else bus or "other",
+        "bus_hint": BUS_HINT if bus in POSSIBLY_UNSUPPORTED_BUSES else None,
         "holiday_rules": {
             "status": "expected_untested",
             "hmi800_hp_light": components.hmi800_hp_light,
