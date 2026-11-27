@@ -205,7 +205,9 @@ def setpoints(readings: Mapping[str, Resource | None]) -> Setpoints | None:
 
 def target(setpoint: Setpoint, value: float, current: Setpoints) -> Setpoints:
     """The values after setting one absolute setpoint: a new mid-price
-    setpoint keeps the low-price and high-price setpoints where they are."""
+    setpoint keeps the low-price and high-price setpoints where they are.
+    No value carries float noise (21.999999999999996 is 22)."""
+    value = _round(value)
     if setpoint is Setpoint.MID:
         return Setpoints(
             value, _round(current.low - value), _round(value - current.high)

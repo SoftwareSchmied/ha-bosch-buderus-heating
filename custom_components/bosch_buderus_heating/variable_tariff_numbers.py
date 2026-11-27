@@ -15,11 +15,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import TYPE_CHECKING
 
-from homeassistant.components.number import (
-    NumberDeviceClass,
-    NumberEntity,
-    NumberMode,
-)
+from homeassistant.components.number import NumberDeviceClass, NumberMode
 from homeassistant.const import EntityCategory, UnitOfTemperature
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
@@ -30,6 +26,7 @@ from .control import cloud_down_error, refuse_in_hold, refused_error, track_enti
 from .coordinator import Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable
+from .number_temperature import TemperatureNumber
 from .pointt import (
     AuthenticationError,
     PointTError,
@@ -252,9 +249,12 @@ def _failure(err: Exception) -> HomeAssistantError:
 
 
 class VariableTariffSetpointNumber(
-    CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], NumberEntity
+    CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], TemperatureNumber
 ):
-    """One of the three heating setpoints of the variable tariff."""
+    """One of the three heating setpoints of the variable tariff.
+
+    In °F the step is shown as a temperature difference (0.5 °C is 0.9 °F)
+    and a value goes to the nearest step of its range in °C."""
 
     _attr_has_entity_name = True
     _attr_entity_category = EntityCategory.CONFIG
