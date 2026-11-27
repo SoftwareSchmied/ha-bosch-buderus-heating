@@ -23,7 +23,7 @@ to Home Assistant before its control; it is renamed when the control comes.
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import Final
+from typing import Any, Final
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
@@ -101,12 +101,10 @@ class StateTwinName(Entity):
         hass = self.hass or getattr(getattr(self, "coordinator", None), "hass", None)
         return hass if isinstance(hass, HomeAssistant) else None
 
-    def _name_internal(
-        self,
-        device_class_name: str | None,
-        platform_translations: dict[str, str],
-    ) -> str | UndefinedType | None:
-        name = super()._name_internal(device_class_name, platform_translations)
+    def _name_internal(self, *args: Any, **kwargs: Any) -> str | UndefinedType | None:
+        # A method of Home Assistant itself: everything it hands over is
+        # passed on, so a later change of its arguments keeps the names.
+        name = super()._name_internal(*args, **kwargs)
         if not self._state_twin or not isinstance(name, str) or not name:
             return name
         hass = self._twin_hass()
