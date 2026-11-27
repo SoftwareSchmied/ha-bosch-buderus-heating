@@ -3,8 +3,11 @@
 Two steps: the plant of the cloud the gateway belongs to (skipped when only
 one fits, or when the dialog was opened from an existing access), then the
 address and the two passwords. The check reads the gateway's own ID once; only
-when it is the cloud's gateway is the access saved. A failed check names its
-cause on the form and keeps the address.
+when it is the cloud's gateway is the access saved. A system set up without a
+cloud (P16.1) is checked by the rule of that setup instead: the answers decrypt
+with both passwords, and a usable own ID must be the system's gateway ID; only
+the address and the passwords of its access are replaced. A failed check names
+its cause on the form and keeps the address.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
+from . import icom_setup
 from .configuration import ConfigurationError
 from .configuration_management import ConfigurationManagement, ConnectionEdit
 from .gateway_identity import GatewayNamespace
@@ -32,6 +36,9 @@ from .icom_access import (
     load_icom_access,
 )
 from .icom_setup import (
+    GATEWAY_NAMESPACES,
+    OTHER_ID,
+    IcomVerification,
     cloud_gateway_ids,
     cloud_readings,
     commit_icom_setup,
@@ -68,6 +75,9 @@ _ABORTS = frozenset(
         "identity_contract_scope_changed",
     }
 )
+# A system set up without a cloud: the codes of its check, shown like the
+# cloud system's (the gateway at the address is not the system's).
+_LOCAL_ONLY_CODES = {OTHER_ID: "icom_other_gateway"}
 
 
 class IcomSetupFlow(NavigatingOptionsFlow):
@@ -82,11 +92,20 @@ class IcomSetupFlow(NavigatingOptionsFlow):
         return ConfigurationManagement(self.hass, self._entry).current()
 
     def _icom_gateways(self, snapshot: Any) -> dict[str, str]:
-        """The plants of the cloud this dialog may set an access up for."""
+        """The plants this dialog may set an access up (or change it) for.
+
+        A plant of the cloud, or a plant set up without a cloud that has an
+        iCom access already (its data can be changed; a new one needs a cloud).
+        """
         edit = getattr(self, "_connection_edit", None)
         result: dict[str, str] = {}
         for key, target in snapshot.targets.items():
-            if target.kind != "pointt_object":
+            namespace = GATEWAY_NAMESPACES.get(target.kind)
+            if namespace is None:
+                continue
+            if namespace is GatewayNamespace.K40_LOCAL and not _has_icom_access(
+                snapshot, key
+            ):
                 continue
             if edit is not None and not any(
                 binding.connection_id == edit.connection_id and binding.target_id == key
@@ -98,7 +117,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
                 (
                     item["value"]
                     for item in identities
-                    if item["namespace"] == GatewayNamespace.POINTT
+                    if item["namespace"] == namespace
                 ),
                 None,
             )
@@ -170,7 +189,7 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             try:
                 result = await self._icom_save(target, user_input)
             except ConfigurationError as error:
-                code = str(error)
+                code = _LOCAL_ONLY_CODES.get(str(error), str(error))
                 self._icom_attempt(code)
                 if code in _ABORTS:
                     return self.async_abort(reason=code)
@@ -214,31 +233,59 @@ class IcomSetupFlow(NavigatingOptionsFlow):
         gateway = self._icom_gateways(snapshot).get(target_id)
         if gateway is None:
             raise ConfigurationError("configuration_changed")
-        owner = getattr(self._entry, "runtime_data", None)
-        host, port = str(user_input.get("host") or "").strip(), ICOM_DEFAULT_PORT
+        # A plant without a cloud is checked like at its setup (P16.1).
+        local_only = snapshot.targets[target_id].kind == "local_installation"
+        gateway_password = str(user_input.get("gateway_password", ""))
+        private_password = str(user_input.get("private_password", ""))
+        host = str(user_input.get("host") or "").strip()
+        port = icom_setup.SETUP_PORT if local_only else ICOM_DEFAULT_PORT
         if not host:
             # P16.3: no address: the gateway is searched in the home network;
-            # only an answer that decrypts with the passwords counts.
+            # only an answer that decrypts with the passwords counts (for a
+            # plant without a cloud: only its own gateway).
             from .icom_address import setup_search
 
             found = await setup_search(
                 self.hass,
-                str(user_input.get("gateway_password", "")),
-                str(user_input.get("private_password", "")),
+                gateway_password,
+                private_password,
+                expected=gateway if local_only else None,
             )
             host, port = found.host, found.port
             self._icom_host = host
-        verification = await verify_icom_access(
-            async_get_clientsession(self.hass),
-            target_id=target_id,
-            gateway_id=gateway,
-            port=port,
-            host=host,
-            gateway_password=str(user_input.get("gateway_password", "")),
-            private_password=str(user_input.get("private_password", "")),
-            also_accepted=cloud_gateway_ids(owner, snapshot, target_id),
-            cloud_readings=cloud_readings(owner, snapshot, target_id),
-        )
+        verification: IcomVerification
+        if local_only:
+            verification = await icom_setup.verify_icom_local_only(
+                async_get_clientsession(self.hass),
+                target_id=target_id,
+                gateway_id=gateway,
+                port=port,
+                host=host,
+                gateway_password=gateway_password,
+                private_password=private_password,
+            )
+        else:
+            owner = getattr(self._entry, "runtime_data", None)
+            verification = await verify_icom_access(
+                async_get_clientsession(self.hass),
+                target_id=target_id,
+                gateway_id=gateway,
+                port=port,
+                host=host,
+                gateway_password=gateway_password,
+                private_password=private_password,
+                also_accepted=cloud_gateway_ids(owner, snapshot, target_id),
+                cloud_readings=cloud_readings(owner, snapshot, target_id),
+            )
         commit_icom_setup(ConfigurationManagement(self.hass, self._entry), verification)
         self._icom_target = None
         return await self.async_return_to_menu("connections", "icom_connected")
+
+
+def _has_icom_access(snapshot: Any, target_id: str) -> bool:
+    """Whether a plant is bound to an iCom access (never to another kind)."""
+    return any(
+        binding.target_id == target_id
+        and is_icom_connection(snapshot.connections[binding.connection_id].to_data())
+        for binding in snapshot.bindings.values()
+    )
