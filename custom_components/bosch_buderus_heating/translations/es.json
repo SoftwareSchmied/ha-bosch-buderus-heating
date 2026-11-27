@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Elige el dispositivo de una pasarela de esta integración."
     },
+    "action_device_target_only": {
+      "message": "Esta acción solo admite dispositivos. Elige como destino dispositivos de esta integración; aquí no se pueden usar áreas, plantas, etiquetas ni entidades. No se envió nada."
+    },
     "gateway_clock_not_supported": {
       "message": "El reloj de esta instalación no se puede ajustar aquí. Un regulador de ambiente tiene su propio reloj; ajústalo en el regulador o en la aplicación. No se envió nada."
     },

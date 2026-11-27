@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Choisissez l'appareil d'une passerelle de cette intégration."
     },
+    "action_device_target_only": {
+      "message": "Cette action n'accepte que des appareils. Choisissez comme cible des appareils de cette intégration ; les pièces, étages, étiquettes et entités ne peuvent pas être utilisés ici. Rien n'a été envoyé."
+    },
     "gateway_clock_not_supported": {
       "message": "L'horloge de cette installation ne peut pas être réglée ici. Un régulateur d'ambiance a sa propre horloge ; réglez-la sur le régulateur ou dans l'application. Rien n'a été envoyé."
     },

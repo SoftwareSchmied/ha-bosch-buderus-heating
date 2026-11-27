@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Välj enheten för en gateway i den här integrationen."
     },
+    "action_device_target_only": {
+      "message": "Den här åtgärden tar bara enheter. Välj enheter i den här integrationen som mål; områden, våningar, etiketter och entiteter kan inte användas här. Inget skickades."
+    },
     "gateway_clock_not_supported": {
       "message": "Klockan i den här anläggningen kan inte ställas in här. En rumsregulator har sin egen klocka; ställ in den på regulatorn eller i appen. Inget skickades."
     },

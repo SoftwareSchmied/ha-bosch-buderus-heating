@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Choose the device of a gateway of this integration."
     },
+    "action_device_target_only": {
+      "message": "This action takes devices only. Choose devices of this integration as the target; areas, floors, labels and entities cannot be used here. Nothing was sent."
+    },
     "gateway_clock_not_supported": {
       "message": "The clock of this system cannot be set here. A room controller keeps its own clock; set it at the controller or in the app. Nothing was sent."
     },
