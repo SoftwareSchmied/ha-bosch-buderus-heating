@@ -79,14 +79,18 @@ documented resource. Without the cloud (switched off, sign-in required,
 paused, limited or unreachable), local values are always used. The option is
 on by default for new setups with cloud and local access, and for a system
 with an iCom access as long as no choice is saved; on an iCom access, changes
-then go through the local access first.
+then go through the local access first (beta), except holiday periods, time
+programs, the gateway clock and the holiday of a heating circuit on a CAN bus,
+which stay with the cloud.
 
 When enabled, the local value is used as long as it is current. If the local
 value is outdated or missing, the current cloud value is used; if both are
 outdated, the sensor becomes unavailable. Energy, start and operating-time
 counters use the local value too, but only change their source when every
 shown count is at least the last shown count, so a source change never makes
-them count backwards. Adjustable settings keep using the cloud. See
+them count backwards. Adjustable settings keep showing the cloud value while
+the cloud answers; on an iCom access, changes go through the local access
+first, as described above ([writing](icom-local-access.md#writing-beta)). See
 [source selection](source-selection.md).
 
 ## Local polling

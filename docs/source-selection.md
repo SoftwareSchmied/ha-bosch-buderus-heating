@@ -137,10 +137,19 @@ that adds the whole count again to the statistics.
 
 ## Writes
 
-Settings are only written through the cloud, under the same lock as polling,
-and only the cloud read-back confirms a write. Local readings are never used to
-check, draft or confirm a write, and controls such as climate, water heater,
-number, select, switch and time keep showing cloud values.
+On a system with a K40/K40RF local access, settings are only written through
+the cloud, under the same lock as polling, and only the cloud read-back
+confirms a write. Local readings are never used to check, draft or confirm
+such a write, and controls such as climate, water heater, number, select,
+switch and time keep showing cloud values.
+
+An iCom gateway is the exception (beta): with **Use local values for existing
+entities** on and the local access ready, or while the cloud is known to be
+unavailable, a change goes through the local access first, and the way that sends it also reads it before and confirms it
+by reading back; a system without a cloud account writes only through the
+local access. Holiday periods, time programs, the gateway clock and the
+holiday of a heating circuit on a CAN bus stay with the cloud. See
+[writing](icom-local-access.md#writing-beta).
 
 After a confirmed write, a local reading of the same circuit (for example every
 reading under `/heatingCircuits/hc1` after a change of its manual room setpoint)
@@ -276,7 +285,7 @@ It is shown as described for a removed cloud access below: read-only from its
 local readings, under its gateway ID (the same ID the cloud uses), with the
 manufacturer and controller model its gateway reported during the setup. An
 iCom gateway set up this way is the exception: it is read in full from the
-gateway and gets local controls if you switch them on
+gateway and controlled through its local access
 ([beta](icom-local-access.md#without-a-cloud-account-beta)).
 
 #### Adding the cloud later

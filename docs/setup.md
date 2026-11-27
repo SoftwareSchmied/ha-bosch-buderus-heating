@@ -184,13 +184,14 @@ im Marketplace auf der Seite der Integration über das Drei-Punkte-Menü →
      sets up the cloud access and then continues directly with the local
      access to the gateway in your home network.
    - **Local access only** sets up the system from its gateway in the home
-     network, without an account. The local access only reads: no controls
-     and no settings. It updates many readings more often and can add
-     technical readings the cloud does not offer, such as the refrigerant circuit,
-     pumps and internal signals. The system is shown under its gateway ID,
-     with the manufacturer and controller model the gateway reports. An iCom
-     gateway set up this way is read in full and can be controlled locally if
-     you switch that on ([beta](icom-local-access.md#without-a-cloud-account-beta)).
+     network, without an account. The local access of a K40/K40RF gateway
+     only reads: no controls and no settings. It updates many readings more
+     often and can add technical readings the cloud does not offer, such as
+     the refrigerant circuit, pumps and internal signals. The system is shown
+     under its gateway ID, with the manufacturer and controller model the
+     gateway reports. An iCom gateway set up this way is read in full from the
+     gateway and controlled through its local access
+     ([beta](icom-local-access.md#without-a-cloud-account-beta)).
 
    If the local setup is cancelled, the entry stays and a repair note asks to
    finish it with **Set up local access** in the entry's options. The cloud
@@ -370,7 +371,7 @@ is no need to start over.
 If Home Assistant shows more than one "Discovered" card for the gateway, open
 the one of Bosch/Buderus Home Comfort.
 
-The local access only reads. With the first local access of a system,
+The local access of a K40/K40RF gateway only reads. With the first local access of a system,
 **Use local values for existing entities** is switched on, so existing
 entities show the current local readings; a choice saved before stays. For a
 system with an iCom access the option is on as long as no choice is saved.
