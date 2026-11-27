@@ -1571,7 +1571,7 @@ async def test_server_errors_of_the_second_reading_never_switch_the_import() -> 
 async def test_a_second_reading_without_a_form_tries_again_after_a_week() -> None:
     """Both forms failed only for a while (server errors): a week later the
     second reading runs once more, also across a restart, and is written."""
-    items = history(30)
+    items = history(400)
     state = beta6_state(items, gas=True)
     source = PlainRefused(items, page=50)
     source.plain_error = ServiceUnavailable(503)
@@ -1596,7 +1596,12 @@ async def test_a_second_reading_without_a_form_tries_again_after_a_week() -> Non
     assert source.queries() == [{"date": YESTERDAY.isoformat()}]
     state = roundtrip(state)
     week = NOW + timedelta(days=7)
-    for _ in range(5):
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace, now=week)
+    state = roundtrip(state)
+    # The second reading runs again over several cycles, no longer waiting.
+    assert state.rebuild is not None and not state.rebuild.unsupported
+    assert state.rebuild.unsupported_since is None
+    for _ in range(10):
         await cycle(
             state, source, sink, firmware=NEW_FIRMWARE, replace=replace, now=week
         )
