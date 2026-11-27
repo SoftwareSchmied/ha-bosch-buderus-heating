@@ -82,7 +82,9 @@ and does not show in the bell notification. A current notification that turns
 into a history entry raises one `resolved` event; one that is current again
 raises `appeared` again, as a new incident: `first_seen` is when Home
 Assistant saw it current again and `occurred_at` the time of its new entry,
-not those of the entry that ended. When the cloud and the
+not those of the entry that ended. Versions before 0.9.3-beta.7 showed
+history entries as current: after the update, each of them ends once with a
+`resolved` event. When the cloud and the
 [local error list](#local-error-list) both report an entry, it is current while
 either of them reports it as current: it ends once both list it as history (or
 the cloud no longer lists it), and a fault that recurs on either of them
