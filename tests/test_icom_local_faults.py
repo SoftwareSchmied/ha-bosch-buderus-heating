@@ -679,3 +679,52 @@ async def test_during_a_cloud_outage_the_local_history_flag_waits_for_the_cloud(
         local_lists(ENDED)
     assert kinds() == ["resolved", "appeared", "resolved"]
     assert not faults.active and [item.code for item in faults.history] == ["1010"]
+
+
+# --------------------------------------------- the time of a recurring fault
+
+
+@pytest.mark.parametrize("source", ["cloud", "local"])
+def test_a_recurring_fault_carries_the_time_of_its_new_occurrence(hass, source):
+    """A fault that ended and occurs again is a new incident: its event, its
+    occurrence time and its first sighting are those of the new entry, from
+    the cloud and from the local list alike."""
+    from homeassistant.util import dt as dt_util
+
+    again = {**ACTIVE, "t": "2026-11-25T02:30:00"}
+    steps = Sources(hass, cloud=source == "cloud")
+    feed = steps.cloud if source == "cloud" else steps.local
+    feed(ACTIVE)  # the baseline
+    for _ in range(2):
+        feed(ENDED)
+    assert steps.kinds() == ["resolved"]
+    for _ in range(2):
+        feed(ENDED, again)  # the gateway lists the old and the new entry
+    assert steps.kinds() == ["resolved", "appeared"]
+    appeared = steps.events[-1].fault
+    (current,) = steps.tracker.active
+    for fault in (appeared, current):
+        assert dt_util.as_local(fault.occurred_at).replace(tzinfo=None) == (
+            datetime(2026, 11, 25, 2, 30)
+        )
+        # First seen when it occurred again (the fourth reading), not at the
+        # baseline.
+        assert fault.first_seen_at == NOW + timedelta(minutes=4)
+
+
+@pytest.mark.parametrize("order", ["old_first", "new_first"])
+def test_the_current_entry_of_a_fault_listed_twice_gives_its_time(hass, order):
+    """The same fault listed as history and as current: the current entry
+    names the time, whichever comes first in the list."""
+    from homeassistant.util import dt as dt_util
+
+    again = {**ACTIVE, "t": "2026-11-25T02:30:00"}
+    steps = Sources(hass)
+    steps.cloud()  # the baseline: no faults
+    entries = (ENDED, again) if order == "old_first" else (again, ENDED)
+    steps.cloud(*entries)
+    (fault,) = steps.tracker.active
+    assert not fault.history
+    assert dt_util.as_local(fault.occurred_at).replace(tzinfo=None) == (
+        datetime(2026, 11, 25, 2, 30)
+    )
