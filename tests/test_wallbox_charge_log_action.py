@@ -293,7 +293,8 @@ async def test_nothing_is_requested_while_the_cloud_is_paused(hass, freezer, clo
         pytest.raises(HomeAssistantError) as caught,
     ):
         await call(hass, device_id)
-    assert caught.value.translation_key != "wallbox_charge_log_failed"
+    # The reason of the paused cloud, not a failed read.
+    assert caught.value.translation_key == "command_cloud_rate_limited"
     assert requests == []
     assert await hass.config_entries.async_unload(config.entry_id)
 

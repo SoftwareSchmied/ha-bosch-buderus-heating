@@ -36,6 +36,7 @@ from tests.helpers.write_contract import (
     DEVIATING,
     MISSING,
     TIMEOUT,
+    UNREADABLE,
     ContractGateway,
     contract_coordinator,
 )
@@ -445,7 +446,7 @@ async def test_a_refusal_is_reported_and_not_read_back(hass, status, key) -> Non
 
 
 @pytest.mark.usefixtures("berlin")
-@pytest.mark.parametrize("failure", [TIMEOUT, 408, 500])
+@pytest.mark.parametrize("failure", [TIMEOUT, 408, 500, UNREADABLE])
 async def test_an_open_outcome_is_decided_by_the_read_back(hass, failure) -> None:
     gateway, _, device = plant(hass, clock("2026-11-24T10:00:00"))
     gateway.fail_next_write(failure, applied=True)
@@ -455,9 +456,10 @@ async def test_an_open_outcome_is_decided_by_the_read_back(hass, failure) -> Non
 
 
 @pytest.mark.usefixtures("berlin")
-async def test_a_timeout_not_applied_is_never_sent_again(hass) -> None:
+@pytest.mark.parametrize("failure", [TIMEOUT, UNREADABLE])
+async def test_a_timeout_not_applied_is_never_sent_again(hass, failure) -> None:
     gateway, coordinator, device = plant(hass, clock("2026-11-24T10:00:00"))
-    gateway.fail_next_write(TIMEOUT, applied=False)
+    gateway.fail_next_write(failure, applied=False)
     with pytest.raises(HomeAssistantError) as raised:
         await set_clock(hass, device, confirm=True)
     assert raised.value.translation_key == "write_not_confirmed"
