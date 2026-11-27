@@ -1147,6 +1147,40 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         )
     ),
+    # K-S21: heating and hot water each report the tariff optimisation and
+    # its status; their readings say which (only the name; the entity ID
+    # stays), the optimisation as the state of its switch (K-E3).
+    GoldenException(
+        "K-S21",
+        frozenset({"connectkey_variable_tariff"}),
+        tuple(
+            Allow(
+                "changed_entity",
+                re.escape(f"gateway-one:system:variableTariff:{circuit}:{leaf}"),
+                "original_name",
+                f"System{_DASH}{before}",
+                f"System{_DASH}{after}",
+                platform="sensor",
+            )
+            for circuit, leaf, before, after in (
+                (
+                    "ch",
+                    "optimization",
+                    "Tariff optimization",
+                    "Tariff optimization heating (state)",
+                ),
+                (
+                    "dhw",
+                    "optimization",
+                    "Tariff optimization",
+                    "Tariff optimization hot water (state)",
+                ),
+                ("ch", "status", "Status", "Tariff status heating"),
+                ("dhw", "status", "Status", "Tariff status hot water"),
+            )
+        ),
+        "Heating and hot water tell their tariff readings apart.",
+    ),
     # K-E3: a reading next to a control of the same value on the same device
     # gets "(state)" after its name; only the name and the friendly name
     # change, the entity ID stays (state_twins).

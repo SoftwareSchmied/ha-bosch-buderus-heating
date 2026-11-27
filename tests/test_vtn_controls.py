@@ -12,6 +12,8 @@ Nothing here confirms behaviour on a real installation.
 
 from __future__ import annotations
 
+import json
+
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -591,3 +593,49 @@ async def test_the_two_optimisation_switches_have_their_own_names_and_ids(
     # A new installation makes the entity ID from the name.
     assert tuple(row["entity_id"] for row in rows) == ids
     assert not [row for row in switches.values() if row["entity_id"].endswith("_2")]
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_readings_of_heating_and_hot_water_have_their_own_names(
+    hass, freezer
+):
+    """The optimisation and the status are reported for heating and for hot
+    water; each reading says which one it is (no two readings of one name)."""
+    from collections import Counter
+
+    from tests import test_x40_golden as golden
+
+    freezer.move_to(golden.FROZEN)
+    snapshot = await golden.build_snapshot(
+        hass, golden.PLANTS["connectkey_variable_tariff"]
+    )
+    readings = {
+        row["unique_id"].split(":", 1)[1]: row
+        for row in snapshot["entities"]
+        if row["platform"] == "sensor" and ":variableTariff:" in row["unique_id"]
+    }
+    names = {key: row["original_name"] for key, row in readings.items()}
+    dash = " \N{EN DASH} "
+    assert names["system:variableTariff:ch:optimization"] == (
+        f"System{dash}Tariff optimization heating (state)"
+    )
+    assert names["system:variableTariff:dhw:optimization"] == (
+        f"System{dash}Tariff optimization hot water (state)"
+    )
+    assert (
+        names["system:variableTariff:ch:status"] == f"System{dash}Tariff status heating"
+    )
+    assert names["system:variableTariff:dhw:status"] == (
+        f"System{dash}Tariff status hot water"
+    )
+    assert [name for name, count in Counter(names.values()).items() if count > 1] == []
+    # Only the names: the entity IDs of before stay.
+    recorded = {
+        row["unique_id"].split(":", 1)[1]: row["entity_id"]
+        for row in json.loads(
+            golden._path("connectkey_variable_tariff").read_text("utf-8")
+        )["entities"]
+    }
+    for key, row in readings.items():
+        if key in recorded:
+            assert row["entity_id"] == recorded[key]
