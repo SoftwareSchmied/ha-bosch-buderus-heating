@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "L'impianto di riscaldamento ha rifiutato il programma orario (HTTP {status}). Non è stato modificato nulla."
     },
+    "switch_points_refused_precondition": {
+      "message": "L'impianto di riscaldamento ha rifiutato il programma orario perché manca un prerequisito (HTTP 412). Non è stato modificato nulla."
+    },
     "switch_points_invalid": {
       "message": "I punti di commutazione non rispettano i limiti del programma orario."
     },

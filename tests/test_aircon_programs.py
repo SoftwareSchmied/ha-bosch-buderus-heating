@@ -37,6 +37,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestTimeout,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
@@ -535,10 +536,12 @@ async def test_setting_outside_the_configuration_sends_nothing(hass):
 async def test_refused_put_is_not_repeated(hass):
     coordinator, unit, sleeps = await program_coordinator(hass)
     unit.object_put_error = (UnexpectedHttpStatus(400), False)
-    with pytest.raises(UnexpectedHttpStatus):
+    # A client error is a refusal: nothing changed, nothing is read back.
+    with pytest.raises(WriteRefused) as err:
         await coordinator.async_write_switch_program(
             coordinator.resource(P1), points(("Mo", 420, "cool 23.5 high"))
         )
+    assert err.value.status == 400
     assert len(unit.object_puts) == 1
     assert sleeps.delays == []
     assert coordinator.program_writes == {"failed": 1, "sent": 1}
@@ -720,6 +723,28 @@ async def test_action_reports_a_cloud_pause(hass):
             call(switch_points=[{"day": "mo", "time": 420, "level": "off"}]),
         )
     assert unit.object_puts == [] and unit.bulk_calls[-1] != (P1, CONFIGURATION)
+
+
+@pytest.mark.parametrize(
+    ("status", "key", "placeholders"),
+    [
+        (400, "switch_points_rejected", {"status": "400"}),
+        (412, "switch_points_refused_precondition", {}),
+    ],
+)
+async def test_action_names_a_refused_week(hass, status, key, placeholders):
+    coordinator, unit, sleeps = await program_coordinator(hass)
+    unit.object_put_error = (UnexpectedHttpStatus(status), False)
+    entity = sensor_of(hass, coordinator)
+    with pytest.raises(HomeAssistantError) as err:
+        await async_set_switch_points(
+            [entity],
+            call(switch_points=[{"day": "mo", "time": 420, "level": "cool 23 high"}]),
+        )
+    assert err.value.translation_key == key
+    assert err.value.translation_placeholders == placeholders
+    assert len(unit.object_puts) == 1
+    assert sleeps.delays == []
 
 
 # The program sensor

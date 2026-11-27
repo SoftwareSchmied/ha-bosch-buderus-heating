@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Vykurovací systém odmietol časový program (HTTP {status}). Nič nebolo zmenené."
     },
+    "switch_points_refused_precondition": {
+      "message": "Vykurovací systém odmietol časový program, pretože chýba predpoklad (HTTP 412). Nič nebolo zmenené."
+    },
     "switch_points_invalid": {
       "message": "Spínacie body nezodpovedajú hraniciam časového programu."
     },

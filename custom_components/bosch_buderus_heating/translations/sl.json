@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Ogrevalni sistem je zavrnil časovni program (HTTP {status}). Nič ni bilo spremenjeno."
     },
+    "switch_points_refused_precondition": {
+      "message": "Ogrevalni sistem je zavrnil časovni program, ker manjka predpogoj (HTTP 412). Nič ni bilo spremenjeno."
+    },
     "switch_points_invalid": {
       "message": "Preklopne točke se ne ujemajo z mejami časovnega programa."
     },

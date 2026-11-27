@@ -351,14 +351,22 @@ async def test_flags_lock_the_program(gateway, change, key):
 
 
 @pytest.mark.parametrize(
-    ("status", "key"),
-    [(400, "switch_points_rejected"), (403, "switch_points_rejected")],
+    ("status", "key", "placeholders"),
+    [
+        (400, "switch_points_rejected", {"status": "400"}),
+        (403, "switch_points_rejected", {"status": "403"}),
+        (404, "switch_points_rejected", {"status": "404"}),
+        (409, "switch_points_rejected", {"status": "409"}),
+        # A missing precondition is named as such.
+        (412, "switch_points_refused_precondition", {}),
+    ],
 )
-async def test_refused_put_is_not_repeated(gateway, status, key):
+async def test_refused_put_is_not_repeated(gateway, status, key, placeholders):
     gateway.client.put_resource_raw_json.side_effect = UnexpectedHttpStatus(status)
     with pytest.raises(HomeAssistantError) as err:
         await run(gateway, switch_points=WEEK)
     assert err.value.translation_key == key
+    assert err.value.translation_placeholders == placeholders
     assert gateway.client.put_resource_raw_json.await_count == 1
 
 
