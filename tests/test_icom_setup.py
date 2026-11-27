@@ -746,6 +746,20 @@ async def test_a_busy_path_of_the_password_check_outweighs_a_refusal(
     assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS]
 
 
+async def test_a_later_answer_that_does_not_decrypt_still_names_the_passwords(
+    gateway, session
+):
+    # The ID path decrypts but is not the cloud's; a value of the comparison
+    # then does not decrypt with the passwords. Nothing is saved.
+    gateway.documents["/gateway/uuid"]["value"] = "ab-99-77"
+    for path in CLOUD:
+        gateway.path_raw[path] = encrypt(os.urandom(32), b"x" * 32)
+    with pytest.raises(IcomSetupError) as raised:
+        await verify(session, gateway, cloud_readings=CLOUD)
+    assert str(raised.value) == "icom_invalid_auth"
+    assert len(gateway.requests) == 2
+
+
 @pytest.mark.parametrize("refusal", [400, 410])
 async def test_a_refused_path_of_the_password_check_tries_the_next_one(
     gateway, session, refusal
