@@ -1164,9 +1164,27 @@
           "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin."
         }
       },
+      "icom_access_local_only": {
+        "title": "Rochtain áitiúil ar gheata iCom",
+        "description": "Athraíonn sé sonraí rochtana gheata iCom an chórais seo. Níl scamall ag an gcóras seo: léitear a luachanna agus seoltar a athruithe tríd an rochtain áitiúil seo amháin (athruithe i mbéite). Cuir isteach seoladh an gheata, pasfhocal an gheata ón lipéad agus an pasfhocal príobháideach (pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha nó sa sean-aip ghléis). Fanann na pasfhocail san iontráil seo agus ní sheoltar chuig áit ar bith iad. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor.",
+        "data": {
+          "host": "Seoladh IP nó óstainm",
+          "gateway_password": "Pasfhocal an gheata (lipéad an ghléis)",
+          "private_password": "Pasfhocal príobháideach (aip an ghléis)"
+        },
+        "data_description": {
+          "gateway_password": "An pasfhocal ar lipéad an ghléis; déantar neamhaird de dhashanna agus de spásanna.",
+          "private_password": "Pasfhocal pearsanta an gheata, a shocraítear nuair a phéireáiltear é san aip reatha (HomeCom Easy, MyBuderus) nó sa sean-aip ghléis (mar shampla MyDevice). Ní hé pasfhocal cuntais na haipe nua é.",
+          "host": "Fág folamh chun an líonra baile a chuardach: ní ghlactar ach le geata ar féidir a fhreagra a dhíchriptiú leis an dá phasfhocal. Moltar seoladh seasta (áirithint sa ródaire) mar sin féin."
+        }
+      },
       "result_icom_connected": {
         "title": "Toradh",
         "description": "Sábháladh an rochtain áitiúil. Léann sí go réidh, thart ar gach dhá nóiméad. Taispeánann na heintitis atá ann cheana a luachanna anois, agus téann athruithe tríthi ar dtús fad atá sí réidh; chun an néal a choinneáil ar dtús, cas as luachanna áitiúla an chórais seo faoin nasc. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor."
+      },
+      "result_icom_local_only_connected": {
+        "title": "Toradh",
+        "description": "Sábháladh na sonraí rochtana nua; úsáideann rochtain áitiúil an chórais seo iad as seo amach. Léann sí go réidh, thart ar gach dhá nóiméad. Téann athruithe tríthi fad atá sí réidh. Tá súil leis go n-oibreoidh sé, ach níor tástáladh go fóill é ar gheata fíor."
       },
       "rrc_special_days": {
         "title": "Laethanta speisialta",
