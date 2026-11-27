@@ -539,7 +539,6 @@ async def test_a_gateway_that_moves_another_setpoint_is_written_back(hass):
     assert shown(numbers) == (21.0, 22.0, 20.0)
 
 
-
 @pytest.mark.usefixtures("enable_custom_integrations")
 @pytest.mark.parametrize(
     ("language", "heating", "hot_water", "ids"),
