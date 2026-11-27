@@ -2572,22 +2572,22 @@
         "name": "Maximale aanvoertemperatuur"
       },
       "summer_winter_threshold": {
-        "name": "Verwarming stoppen bij buitentemperatuur"
+        "name": "Verwarmingsgrens op basis van buitentemperatuur"
       },
       "cooling_room_setpoint": {
         "name": "Koelen: kamerinstelwaarde"
       },
       "cooling_outdoor_threshold": {
-        "name": "Koelen starten bij buitentemperatuur"
+        "name": "Koelstart op basis van buitentemperatuur"
       },
       "circuit_cooling_threshold": {
-        "name": "Koelen starten bij buitentemperatuur"
+        "name": "Koelstart op basis van buitentemperatuur"
       },
       "season_cooling_threshold": {
-        "name": "Koelen starten bij buitentemperatuur"
+        "name": "Koelstart op basis van buitentemperatuur"
       },
       "season_heating_threshold": {
-        "name": "Verwarming stoppen bij buitentemperatuur"
+        "name": "Verwarmingsgrens op basis van buitentemperatuur"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boosttemperatuur"
@@ -2659,7 +2659,7 @@
         "name": "Kamerinvloed"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Verwarming stoppen bij buitentemperatuur"
+        "name": "Verwarmingsgrens op basis van buitentemperatuur"
       },
       "rrc_night_threshold": {
         "name": "Nachtverlaging tot buitentemperatuur"

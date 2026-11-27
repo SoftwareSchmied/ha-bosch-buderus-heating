@@ -2572,22 +2572,22 @@
         "name": "Uasteocht an tsreafa"
       },
       "summer_winter_threshold": {
-        "name": "Deireadh an téimh ag teocht lasmuigh"
+        "name": "Teorainn téimh de réir teochta lasmuigh"
       },
       "cooling_room_setpoint": {
         "name": "Fuarú: socphointe an tseomra"
       },
       "cooling_outdoor_threshold": {
-        "name": "Tosú an fhuaraithe ag teocht lasmuigh"
+        "name": "Tús an fhuaraithe de réir teochta lasmuigh"
       },
       "circuit_cooling_threshold": {
-        "name": "Tosú an fhuaraithe ag teocht lasmuigh"
+        "name": "Tús an fhuaraithe de réir teochta lasmuigh"
       },
       "season_cooling_threshold": {
-        "name": "Tosú an fhuaraithe ag teocht lasmuigh"
+        "name": "Tús an fhuaraithe de réir teochta lasmuigh"
       },
       "season_heating_threshold": {
-        "name": "Deireadh an téimh ag teocht lasmuigh"
+        "name": "Teorainn téimh de réir teochta lasmuigh"
       },
       "heating_circuit_boost_temperature": {
         "name": "Teocht Boost"
@@ -2659,7 +2659,7 @@
         "name": "Tionchar an tseomra"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Deireadh an téimh ag teocht lasmuigh"
+        "name": "Teorainn téimh de réir teochta lasmuigh"
       },
       "rrc_night_threshold": {
         "name": "Íslithe oíche síos go teocht lasmuigh"

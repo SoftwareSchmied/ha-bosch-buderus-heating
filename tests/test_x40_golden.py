@@ -372,8 +372,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "requests": frozenset({"request_count", "request_new"}),
 }
 # A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1).
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z[23]-[A-Z]\d+"
+# Z2-F6, Z3-F1, Z3-F2).
+WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -630,6 +630,48 @@ def _z2_f6(before: Any, after: Any) -> bool:
         before.endswith(old) and after == before.removesuffix(old) + new
         for old, new in Z2_F6_RENAMED
     )
+
+
+# Z3-F2: the summer/winter threshold of a heating circuit named like its
+# value, the old end of the name and the new one. Its control is renamed by
+# P16e as well, its reading gets "(state)" (K-E3).
+Z3_F2_CONTROL = r"gateway-one:heatingCircuits:hc\d+:suWiThreshold:control"
+Z3_F2_READING = r"gateway-one:heatingCircuits:hc\d+:suWiThreshold"
+Z3_F2_RENAMED = (
+    "Stop heating at outdoor temperature",
+    "Heating limit outdoor temperature",
+)
+
+
+def _z3_f2_before(name: Any) -> bool:
+    return isinstance(name, str) and name.endswith(Z3_F2_RENAMED[0])
+
+
+def _z3_f2_after(name: Any) -> bool:
+    return isinstance(name, str) and (
+        name.endswith((Z3_F2_RENAMED[1], Z3_F2_RENAMED[1] + K_E3_SUFFIX))
+    )
+
+
+def _z3_f2_control(before: Any, after: Any) -> bool:
+    """The control: the name of P16e with the new end; nothing else."""
+    old, new = Z3_F2_RENAMED
+    return (
+        _z3_f2_before(before)
+        and isinstance(after, str)
+        and after.endswith(new)
+        and _renamed_control(before, after.removesuffix(new) + old)
+    )
+
+
+def _z3_f2_reading(before: Any, after: Any) -> bool:
+    """The reading: the new end, with "(state)" where a control of the
+    same value is beside it (K-E3); nothing else."""
+    old, new = Z3_F2_RENAMED
+    if not _z3_f2_before(before):
+        return False
+    renamed = before.removesuffix(old) + new
+    return after in (renamed, renamed + K_E3_SUFFIX)
 
 
 K_E3_PLANTS = frozenset(
@@ -1168,7 +1210,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                         "k40_cloud",
                         "k40_own_cloud",
                         "rrc_ct200",
-                        "rrc_circuit",
+                        # rrc_circuit: its only renamed control, the
+                        # summer/winter threshold, is named in Z3-F2.
                         "rrc_dhw",
                     }
                 ),
@@ -1361,6 +1404,48 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             )
         ),
         "A control of a value is named like the value.",
+    ),
+    # Z3-F2: the summer/winter threshold holds a value and is named like it
+    # ("Heating limit outdoor temperature"), not as a command; only the name
+    # and the friendly name change, the entity ID stays.
+    GoldenException(
+        "Z3-F2",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "icom_season_circuit",
+                "rrc_circuit",
+            }
+        ),
+        (
+            *(
+                Allow(
+                    kind,
+                    Z3_F2_CONTROL,
+                    name,
+                    _z3_f2_before,
+                    _z3_f2_after,
+                    platform="number",
+                    pair=_z3_f2_control,
+                )
+                for kind, name in (
+                    ("changed_entity", "original_name"),
+                    ("changed_attribute", "friendly_name"),
+                )
+            ),
+            Allow(
+                "changed_entity",
+                Z3_F2_READING,
+                "original_name",
+                _z3_f2_before,
+                _z3_f2_after,
+                platform="sensor",
+                pair=_z3_f2_reading,
+            ),
+        ),
+        "An outdoor temperature threshold is named like its value.",
     ),
 )
 
@@ -3674,6 +3759,86 @@ def test_the_z3_f1_exception_allows_only_the_delete_markers_of_the_slots():
     )
     assert not allowed(change(2, "disabled_by", "integration", None))
     assert not allowed(change(2, "translation_key", None, "rrc_whisper_mode"))
+
+
+def test_the_z3_f2_exception_allows_only_the_value_name_of_the_threshold():
+    """Z3-F2: only "Stop heating at outdoor temperature" at the end of the
+    name of the summer/winter threshold becomes "Heating limit outdoor
+    temperature" (its control renamed by P16e, its reading with "(state)");
+    never on a K40 plant, never another entity, field or circuit."""
+    (row,) = [item for item in NAMED_EXCEPTIONS if item.entry == "Z3-F2"]
+    assert not any(plant.startswith("k40_") for plant in row.plants)
+    name, friendly, reading = row.allows
+    dash = " \N{EN DASH} "
+    control = "gateway-one:heatingCircuits:hc1:suWiThreshold:control"
+    old, new = (
+        "HC 1: Stop heating at outdoor temperature",
+        (f"Heating circuit 1{dash}Heating limit outdoor temperature"),
+    )
+
+    def change(unique_id, before, after, field="original_name", platform="number"):
+        return Difference(
+            "entity_changed", f"{platform} {unique_id}", field, before, after
+        )
+
+    assert _allows(name, change(control, old, new))
+    assert _allows(name, change(control, "icom " + old, "icom " + new))
+    assert not _allows(
+        name,
+        change(
+            control, old, f"Heating circuit 2{dash}Heating limit outdoor temperature"
+        ),
+    )
+    assert not _allows(name, change(control, old, f"Heating circuit 1{dash}Heating"))
+    assert not _allows(name, change(control, old, new + " (state)"))
+    assert not _allows(
+        name,
+        change(
+            "gateway-one:heatingCircuits:hc1:cooling:outdoorThreshold:control",
+            "HC 1: Start cooling at outdoor temperature",
+            f"Heating circuit 1{dash}Cooling start outdoor temperature",
+        ),
+    )
+    assert not _allows(
+        name,
+        change(
+            control,
+            "number.icom_hc_1_stop_heating_at_outdoor_temperature",
+            "x",
+            field="entity_id",
+        ),
+    )
+    assert not _allows(name, change(control, old, new, platform="sensor"))
+    shown = Difference(
+        "attribute_changed",
+        f"number {control}",
+        "friendly_name",
+        "icom " + old,
+        "icom " + new,
+    )
+    assert _allows(friendly, shown) and not _allows(name, shown)
+    sensor = control.removesuffix(":control")
+    before = f"Heating circuit 1{dash}Stop heating at outdoor temperature"
+    after = f"Heating circuit 1{dash}Heating limit outdoor temperature (state)"
+    assert _allows(reading, change(sensor, before, after, platform="sensor"))
+    # Without a control beside it (circuit 2 of rrc_circuit): no "(state)".
+    assert _allows(
+        reading,
+        change(sensor, before, after.removesuffix(" (state)"), platform="sensor"),
+    )
+    assert not _allows(
+        reading, change(sensor, before, after + " (state)", platform="sensor")
+    )
+    doubled = after.replace(" (state)", " Heating limit outdoor temperature")
+    assert not _allows(reading, change(sensor, before, doubled, platform="sensor"))
+    assert not _allows(
+        reading,
+        change(
+            sensor, before, after.replace("circuit 1", "circuit 2"), platform="sensor"
+        ),
+    )
+    assert not _allows(reading, change(sensor, before, after))
+    assert not _allows(reading, change(sensor + ":x", before, after, platform="sensor"))
 
 
 def test_the_k_e3_exception_allows_only_the_state_of_a_reading_with_a_control():

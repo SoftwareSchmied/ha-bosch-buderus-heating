@@ -2572,22 +2572,22 @@
         "name": "Temperatura de impulsión máxima"
       },
       "summer_winter_threshold": {
-        "name": "Detener calefacción a temperatura exterior"
+        "name": "Límite de calefacción por temperatura exterior"
       },
       "cooling_room_setpoint": {
         "name": "Refrigeración: consigna de ambiente"
       },
       "cooling_outdoor_threshold": {
-        "name": "Iniciar refrigeración a temperatura exterior"
+        "name": "Inicio de refrigeración por temperatura exterior"
       },
       "circuit_cooling_threshold": {
-        "name": "Iniciar refrigeración a temperatura exterior"
+        "name": "Inicio de refrigeración por temperatura exterior"
       },
       "season_cooling_threshold": {
-        "name": "Iniciar refrigeración a temperatura exterior"
+        "name": "Inicio de refrigeración por temperatura exterior"
       },
       "season_heating_threshold": {
-        "name": "Detener calefacción a temperatura exterior"
+        "name": "Límite de calefacción por temperatura exterior"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura Boost"
@@ -2659,7 +2659,7 @@
         "name": "Influencia de la habitación"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Detener calefacción a temperatura exterior"
+        "name": "Límite de calefacción por temperatura exterior"
       },
       "rrc_night_threshold": {
         "name": "Reducción nocturna hasta la temperatura exterior"
