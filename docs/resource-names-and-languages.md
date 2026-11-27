@@ -69,9 +69,9 @@ aktuelle Systemsprache wie üblich auch die erstmalige Entitäts-ID prägen.
 | `/heatSources/hybrid/reminderLapsed` | Energiepreis-Erinnerung fällig | Energy price reminder due |
 | `/heatingCircuits/*/cooling/roomTempSetpoint` | Kühlen: Raum-Solltemperatur | Cooling: room setpoint |
 | `/heatingCircuits/*/cooling/temperatureLevels/on` | Kühlen: Temperaturstufe | Cooling: target temperature level |
-| `/heatingCircuits/*/suWiCoolingThreshold` | Kühlbetrieb ab Außentemperatur | Start cooling at outdoor temperature |
+| `/heatingCircuits/*/suWiCoolingThreshold` | Kühlbeginn Außentemperatur | Cooling start outdoor temperature |
 | `/heatingCircuits/*/suWiSwitchMode` | Sommer-/Winterumschaltung | Summer/winter switching |
-| `/heatingCircuits/*/suWiThreshold` | Heizbetrieb bis Außentemperatur | Stop heating at outdoor temperature |
+| `/heatingCircuits/*/suWiThreshold` | Heizgrenze Außentemperatur | Heating limit outdoor temperature |
 | `/heatingCircuits/*/temporaryRoomSetpoint` | Vorübergehender Raum-Sollwert | Temporary room setpoint |
 | `/pool/setpointTemp` | Pool-Solltemperatur | Pool target temperature |
 | `/solarCircuits/*/pumpModulation` | Modulation der Solarpumpe | Solar pump modulation |
@@ -80,8 +80,8 @@ aktuelle Systemsprache wie üblich auch die erstmalige Entitäts-ID prägen.
 | `/system/energyTariff/oil` | Ölpreis | Oil price |
 | `/system/energyTariff/pv` | Einspeisevergütung | Feed-in tariff |
 | `/system/lowNoise/mode` | Leiser Betrieb: Betriebsart | Low-noise operation mode |
-| `/system/seasonOptimizer/coolingThreshold` | Kühlbetrieb ab Außentemperatur | Start cooling at outdoor temperature |
-| `/system/seasonOptimizer/heatingThreshold` | Heizbetrieb bis Außentemperatur | Stop heating at outdoor temperature |
+| `/system/seasonOptimizer/coolingThreshold` | Kühlbeginn Außentemperatur | Cooling start outdoor temperature |
+| `/system/seasonOptimizer/heatingThreshold` | Heizgrenze Außentemperatur | Heating limit outdoor temperature |
 | `/ventilation/*/sensors/supplyTemp` | Zulufttemperatur | Supply air temperature |
 | `/system/awayMode/temperature` | Abwesenheitstemperatur | Away temperature |
 | `/dhwCircuits/*/sensor/airBoxTemperature` | Lufttemperatur im Gerätegehäuse | Casing air temperature |
