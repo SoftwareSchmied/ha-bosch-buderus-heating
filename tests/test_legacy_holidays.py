@@ -1778,3 +1778,134 @@ def test_the_icom_dialog_texts_name_the_last_holiday_day():
         assert strings["step"][step]["data"]["holiday_end"] == "End"
         assert "last day" in strings["step"][step]["data_description"]["holiday_end"]
     assert "holiday_end_before_start" in strings["error"]
+
+
+# PR #149 (CHLINDE): a slot without a fixed temperature ---------------------------
+
+
+def _without_fixed_temperature(resources, *slots):
+    return {
+        path: item
+        for path, item in resources.items()
+        if not any(path == f"{slot}/fixTemperature" for slot in slots)
+    }
+
+
+def test_without_a_fixed_temperature_only_the_fixed_modes_are_hidden():
+    resources = _without_fixed_temperature(RESOURCES, FREE)
+    configuration = icom_write_configuration(resources, FREE)
+    assert configuration is not None
+    assert configuration.heating_modes == ("OFF", "ECO")
+    assert configuration.fix_temperature_min is None
+    assert configuration.fix_temperature_max is None
+    # The other slot keeps its fixed temperature and all its modes.
+    assert "FIX_TEMPERATURE" in icom_write_configuration(resources, SLOT).heating_modes
+
+
+@pytest.mark.parametrize(
+    "offered,expected",
+    [
+        (("OFF", "FIX_TEMPERATURE", "ECO", "AUTO_SAT"), "AUTO_SAT"),
+        (("OFF", "FIX_TEMPERATURE", "ECO"), "ECO"),
+        (("FIX_TEMP", "OFF"), "OFF"),
+    ],
+)
+def test_a_new_holiday_without_fixed_temperature_starts_as_saturday_or_eco(
+    offered, expected
+):
+    hc = f"{FREE}/hcMode"
+    resources = _without_fixed_temperature(
+        {
+            **RESOURCES,
+            hc: replace(
+                RESOURCES[hc],
+                value="FIX_TEMP" if "FIX_TEMP" in offered else "FIX_TEMPERATURE",
+                metadata=replace(RESOURCES[hc].metadata, allowed_values=offered),
+            ),
+        },
+        FREE,
+    )
+    configuration = parse_holiday_write_configuration(resources)
+    assert configuration.source_path == FREE
+    assert configuration.heating_mode == expected
+    assert not {"FIX_TEMP", "FIX_TEMPERATURE"} & set(configuration.heating_modes)
+
+
+@pytest.mark.parametrize(
+    "mode,editable", [("FIX_TEMPERATURE", False), ("ECO", True), ("OFF", True)]
+)
+def test_a_stored_fixed_temperature_holiday_without_its_temperature_stays_locked(
+    mode, editable
+):
+    """Its mode cannot be shown; it is never changed without being asked."""
+    hc = f"{SLOT}/hcMode"
+    resources = _without_fixed_temperature(
+        {**RESOURCES, hc: replace(RESOURCES[hc], value=mode)}, SLOT
+    )
+    configuration = icom_write_configuration(resources, SLOT)
+    assert (configuration is not None) is editable
+    if editable:
+        assert configuration.heating_mode == mode
+        assert configuration.heating_modes == ("OFF", "ECO")
+
+
+def test_without_a_fixed_temperature_no_heating_mode_left_locks_the_slot():
+    hc = f"{FREE}/hcMode"
+    resources = _without_fixed_temperature(
+        {
+            **RESOURCES,
+            hc: replace(
+                RESOURCES[hc],
+                metadata=replace(
+                    RESOURCES[hc].metadata, allowed_values=("FIX_TEMPERATURE",)
+                ),
+            ),
+        },
+        FREE,
+    )
+    assert icom_write_configuration(resources, FREE) is None
+
+
+def test_a_hot_water_slot_without_heating_or_fixed_temperature_stays_writable():
+    assigned = f"{FREE}/assignedTo"
+    resources = {
+        path: item
+        for path, item in RESOURCES.items()
+        if path not in (f"{FREE}/hcMode", f"{FREE}/fixTemperature")
+    }
+    resources[assigned] = replace(
+        resources[assigned],
+        metadata=replace(resources[assigned].metadata, allowed_values=("dhw1",)),
+    )
+    configuration = icom_write_configuration(resources, FREE)
+    assert configuration is not None
+    assert configuration.heating_modes == () and configuration.heating_mode is None
+    assert configuration.assigned_to == ("dhw1",)
+
+
+async def test_a_gateway_without_fixed_temperature_creates_through_the_dialog(
+    hass, environment
+):
+    entry, state = _dialog_on(hass, environment)
+    for slot in (SLOT, FREE):
+        state.pop(f"{slot}/fixTemperature")
+    coordinator, client, _ = environment
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    result = await _open_slot(hass, entry, creating=True)
+    assert result["step_id"] == "new_legacy_holiday"
+    fields = {marker.schema: marker for marker in result["data_schema"].schema}
+    assert "holiday_fix_temperature" not in fields
+    heating = result["data_schema"].schema[fields["holiday_heating_mode"]]
+    assert "fix_temperature" not in heating.config["options"]
+    assert fields["holiday_heating_mode"].default() == "eco"
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-11-01", holiday_end="2030-11-03")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    sent = [call.args[1:] for call in client.put_resource_value.await_args_list]
+    assert sent == [
+        (f"{FREE}/hcMode", "ECO"),
+        (f"{FREE}/startStop", "2030-11-01/2030-11-03"),
+    ]
+    assert icom_write_values(state, FREE).heating_mode == "ECO"
