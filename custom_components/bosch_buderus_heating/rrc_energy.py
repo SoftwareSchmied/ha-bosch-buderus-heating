@@ -789,7 +789,12 @@ class HistoryState:
             gas_unit=unit if unit in (*_GAS_UNITS, "other") else None,
             gas_seen=data.get("gas_seen") is True,
             server_errors=integer("server_errors") or 0,
-            gas_checked_at=_when(data.get("gas_checked_at")),
+            # A state stored before the gas unit was kept (0.9.3-beta.6) has
+            # the time of its last check but not the unit: the unit is read
+            # again before any price, never taken as kWh until the next check.
+            gas_checked_at=(
+                _when(data.get("gas_checked_at")) if "gas_unit" in data else None
+            ),
             gas_unit_open_since=_when(data.get("gas_unit_open_since")),
             unsupported_since=_when(data.get("unsupported_since")),
             next_due=_when(data.get("next_due")),
