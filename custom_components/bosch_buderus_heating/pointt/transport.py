@@ -9,8 +9,9 @@ import random
 from collections.abc import Awaitable, Callable, Iterator, Mapping
 from contextlib import contextmanager
 from contextvars import ContextVar, Token
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from time import monotonic, time
+from typing import Any
 
 import aiohttp
 from aiohttp import (
@@ -101,10 +102,39 @@ HTTP_STATUS_ERRORS: dict[int, HttpErrorFactory] = {
 }
 
 
-# P03.1: the loop time by which the requests of a running write transaction
-# must end (its send window), or None outside one. Its reads then get the
-# write limit, and at most the time the transaction has left.
-_WRITE_DEADLINE: ContextVar[float | None] = ContextVar(
+def running_task() -> asyncio.Task[Any] | None:
+    """The task running now; None in a plain callback or without a loop."""
+    try:
+        return asyncio.current_task()
+    except RuntimeError:
+        return None
+
+
+@dataclass(slots=True)
+class WriteScope:
+    """P03.1, D25: one running write transaction and the loop time by which
+    its requests must end.
+
+    Home Assistant plans timers, delayed calls and new tasks with a copy of
+    the current context: the next polling cycle after a write published its
+    readings, a follow-up read, a task a listener starts. The scope therefore
+    applies only to the task that opened it and only until it ends; work
+    planned meanwhile gets the normal limits.
+    """
+
+    deadline: float
+    task: asyncio.Task[Any] | None = field(default_factory=running_task)
+    ended: bool = False
+
+    def applies(self) -> bool:
+        """Whether a request started here belongs to this transaction."""
+        return not self.ended and self.task is running_task()
+
+
+# P03.1: the write transaction of the running task (its send window), or
+# None outside one. Its reads then get the write limit, and at most the time
+# the transaction has left.
+_WRITE_DEADLINE: ContextVar[WriteScope | None] = ContextVar(
     "pointt_write_deadline", default=None
 )
 # U-07: called before each repeated attempt of a read inside a polling cycle,
@@ -118,14 +148,24 @@ MIN_REQUEST_SECONDS = 1.0
 
 
 @contextmanager
-def write_deadline(deadline: float) -> Iterator[None]:
-    """Requests in this context belong to a write transaction that ends at
-    loop time ``deadline``."""
-    token = _WRITE_DEADLINE.set(deadline)
+def write_deadline(deadline: float) -> Iterator[WriteScope]:
+    """Requests of the running task belong to a write transaction that ends
+    at loop time ``deadline``; nothing planned meanwhile does."""
+    scope = WriteScope(deadline)
+    token = _WRITE_DEADLINE.set(scope)
     try:
-        yield
+        yield scope
     finally:
+        scope.ended = True
         _WRITE_DEADLINE.reset(token)
+
+
+def current_write_deadline() -> float | None:
+    """The deadline of the write transaction the running task is in."""
+    scope = _WRITE_DEADLINE.get()
+    if scope is None or not scope.applies():
+        return None
+    return scope.deadline
 
 
 type BetweenAttemptsToken = Token[Callable[[], Awaitable[None]] | None]
@@ -179,7 +219,7 @@ def request_timeout(method: str, path: str) -> aiohttp.ClientTimeout:
     """P03.1: 60 s for a read, 30 s for a write; inside a write transaction
     every request gets the write limit, at most the time it has left."""
     total = READ_TOTAL_TIMEOUT if is_read_request(method, path) else WRITE_TOTAL_TIMEOUT
-    deadline = _WRITE_DEADLINE.get()
+    deadline = current_write_deadline()
     if deadline is not None:
         left = deadline - asyncio.get_running_loop().time()
         total = max(MIN_REQUEST_SECONDS, min(total, WRITE_TOTAL_TIMEOUT, left))
