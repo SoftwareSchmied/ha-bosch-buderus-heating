@@ -56,6 +56,9 @@ pytestmark = pytest.mark.usefixtures("socket_enabled", "enable_custom_integratio
 GATEWAY = "000123"
 DELAY = 0.1
 LIMIT = 0.2
+# Seconds of the coordinator's clock a request takes when the test moves that
+# clock itself: two requests pass the limit, one does not.
+STEP = 0.125
 PLANTS = ("k40", "ct200")
 
 
@@ -80,6 +83,8 @@ class SlowCloud(RrcCloud):
     def __init__(self, *args, delay=DELAY, **kwargs):
         super().__init__(*args, **kwargs)
         self.delay = delay
+        # When set, every request moves it on by STEP, whatever the real time.
+        self.clock: Clock | None = None
         self.hold_at: int | None = None
         self.release = asyncio.Event()
         self.held = asyncio.Event()
@@ -91,6 +96,8 @@ class SlowCloud(RrcCloud):
         if self.first_at is None:
             self.first_at = time.monotonic()
         await asyncio.sleep(self.delay)
+        if self.clock is not None:
+            self.clock.now += STEP
         if self.hold_at is not None and number >= self.hold_at:
             self.held.set()
             await self.release.wait()
@@ -180,13 +187,34 @@ async def forget(hass, entry):
     assert not er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
 
 
+def spaced(shown_at: list[float], started: float) -> bool:
+    """The first partial result LIMIT after the start, never two within LIMIT."""
+    return all(
+        later - earlier >= LIMIT
+        for earlier, later in zip([started, *shown_at], shown_at, strict=False)
+    )
+
+
 @pytest.mark.parametrize("name", PLANTS)
 async def test_entities_appear_before_a_slow_discovery_ends(hass, name):
     expected = await baseline(hass, name)
     cloud, gateway = plant(name)
     cloud.hold_at = 8
-    started = time.monotonic()
-    with cloud_patches(cloud, RealClock(), gateway):
+    # The coordinator's clock moves only with the requests, so the spacing of
+    # the partial results is the same however slow the test machine is.
+    clock = cloud.clock = Clock()
+    started = clock.now
+    shown_at: list[float] = []
+    publish = ManagedPointTCoordinator._publish_partial
+
+    def record(self):
+        shown_at.append(clock.now)
+        publish(self)
+
+    with (
+        cloud_patches(cloud, clock, gateway),
+        patch.object(ManagedPointTCoordinator, "_publish_partial", record),
+    ):
         async with running(hass, Backend(), configure=only_first) as (
             entry,
             _,
@@ -200,11 +228,11 @@ async def test_entities_appear_before_a_slow_discovery_ends(hass, name):
             report = coordinator.discovery_diagnostics
             # The discovery is still under way ...
             assert not report.completed
-            # The limit spaces them: never two within LIMIT seconds, the first
-            # LIMIT seconds after the start, however slow the test machine is.
-            elapsed = time.monotonic() - started
+            # The limit spaces them: the first LIMIT seconds after the start,
+            # never two within LIMIT seconds.
             assert report.partial_publications >= 1
-            assert report.partial_publications * LIMIT <= elapsed
+            assert len(shown_at) == report.partial_publications
+            assert spaced(shown_at, started), shown_at
             # ... and the entities of what was found already exist and have values.
             assert coordinator.data
             assert set(coordinator.data) == set(coordinator.resources)
@@ -230,6 +258,10 @@ async def test_entities_appear_before_a_slow_discovery_ends(hass, name):
             assert end == expected
             assert source_for(owner, GATEWAY) is coordinator
             assert coordinator.discovery_diagnostics.completed
+            assert (
+                len(shown_at) == coordinator.discovery_diagnostics.partial_publications
+            )
+            assert spaced(shown_at, started), shown_at
 
 
 def watch(owner, seen):
