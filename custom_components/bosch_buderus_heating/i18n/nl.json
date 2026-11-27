@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Stoptemperatuur extra warm water",
     "Summer bypass release": "Vrijgave zomerbypass",
     "Summer bypass duration": "Duur zomerbypass",
-    "You can add only one period.": "Je kunt maar één periode toevoegen."
+    "You can add only one period.": "Je kunt maar één periode toevoegen.",
+    "{name}: air conditioner fault": "{name}: storing van de airconditioner",
+    "{name}: air conditioner notifications": "{name}: meldingen van de airconditioner",
+    "Open air conditioner": "Airconditioner openen",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Het negeren van deze notificatie bevestigt of reset geen storing van de airconditioner.",
+    "Air conditioner {number}": "Airconditioner {number}"
   }
 }
