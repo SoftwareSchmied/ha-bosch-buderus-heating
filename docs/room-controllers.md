@@ -566,12 +566,13 @@ on a TC100.2, nothing was switched or compared against the app.*
   balancing** (disabled by default, diagnostic) stays as it was.
 - **Readings of `true`/`false`** (since 0.9.3-beta.7): the reading of
   every setting the controller reports with the strings `true`/`false`
-  shows on or off, like its switch: child lock, repeater function, away
+  shows on or off, as a switch does: child lock, repeater function, away
   mode, fireplace function, automatic absence, notification light,
   hydraulic balancing and cooling humidity synchronisation, and the
-  read-only whisper mode and valve calibration. Up to 0.9.3-beta.6 they
-  showed the raw value; automations that compare with `true` or `false`
-  need `on` or `off`.
+  read-only whisper mode and valve calibration. Up to 0.9.3-beta.6 the
+  child lock, the away mode and the whisper mode showed the raw value;
+  automations that compare them with `true` or `false` need `on` or
+  `off`.
 - **Total solar yield** per solar circuit (kWh, total increasing, only with
   the unit kWh) and **Hot water system** per hot water circuit (the
   controller's text, disabled by default, diagnostic).
@@ -1078,14 +1079,14 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Rückfrage; erwartet, an keiner echten Anlage getestet).
 - **Lesewerte mit `true`/`false`** (seit 0.9.3-beta.7): Der Lesewert jeder
   Einstellung, die der Regler mit den Zeichenketten `true`/`false` meldet,
-  zeigt wie ihr Schalter ein oder aus: Kindersicherung (ohne Schalter, weil
+  zeigt wie ein Schalter ein oder aus: Kindersicherung (ohne Schalter, weil
   nicht schreibbar, ist ihr Lesewert eine aktivierte Diagnose-Entität),
   Repeater-Funktion, Abwesenheit, Kaminfunktion, Auto-Abwesenheit,
   Benachrichtigungslicht, Hydraulischer Abgleich und
   Feuchte-Synchronisation Kühlung sowie die nur lesenden Werte Flüstermodus
-  und Ventilkalibrierung. Bis 0.9.3-beta.6 zeigten sie den Rohwert;
-  Automationen, die mit `true` oder `false` vergleichen, brauchen `on`
-  bzw. `off`.
+  und Ventilkalibrierung. Bis 0.9.3-beta.6 zeigten Kindersicherung,
+  Abwesenheit und Flüstermodus den Rohwert; Automationen, die sie mit
+  `true` oder `false` vergleichen, brauchen `on` bzw. `off`.
 - **Energiehistorie:** Tageswerte als Statistiken mit dem Zusatz
   „(kWh erwartet)“, weil die Einheit nicht bestätigt ist. Gas kommt seit
   0.9.3-beta.7 immer als kWh („Gas Heizen (kWh erwartet)“), gleich welche
