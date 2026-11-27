@@ -55,7 +55,13 @@ def fast(monkeypatch):
 
 
 def build(
-    hass, gateway, *, password=PRIVATE_PASSWORD, local_id="000123", fingerprint=None
+    hass,
+    gateway,
+    *,
+    password=PRIVATE_PASSWORD,
+    local_id="000123",
+    fingerprint=None,
+    identity_method=None,
 ):
     entry, cloud, target = entry_for(hass)
     data = dict(entry.data)
@@ -73,6 +79,7 @@ def build(
             local_id=local_id,
             verified_at=1.0,
             fingerprint=fingerprint,
+            identity_method=identity_method,
         ),
     }
     hass.config_entries.async_update_entry(entry, data=data, minor_version=2)
@@ -291,6 +298,8 @@ async def test_another_id_at_the_start_is_judged_by_the_values(
             "values_matching": 0,
             "values_read": 0,
             "method": "unverified",
+            # The answer with the other ID decrypted with the passwords.
+            "answer_decrypted": True,
         }
         assert "reading on: unverified" in caplog.text
         assert "999999" not in caplog.text and "000123" not in caplog.text
@@ -1017,6 +1026,64 @@ async def test_a_different_id_after_an_unusable_one_is_judged_by_the_values(
         lambda: source(p).pause_reason == "identity_contradiction",
         seconds=20,
     )
+
+
+async def test_another_device_at_the_address_is_never_taken_for_the_gateway(
+    hass, gateway, running
+):
+    p = running
+    gateway.hang_next = 2  # the gateway is gone: two lost requests pause
+    await until(hass, lambda: source(p).pause_reason == "connection")
+    src = source(p)
+    searches = src.diagnostics()["address_search"]["searches"]
+    # Another device got the address: it answers, but refuses every path.
+    gateway.status = 401
+    await until(
+        hass,
+        lambda: (
+            (src.diagnostics()["identity_check"] or {}).get("answer_decrypted") is False
+        ),
+        seconds=15,
+    )
+    assert src.write_ready() is None
+    assert not state(p).identity_confirmed
+    await until(hass, lambda: src.pause_reason == "connection")
+    assert state(p).condition is LocalCondition.UNAVAILABLE
+    # The pause looks for the gateway at another address again.
+    await until(
+        hass, lambda: src.diagnostics()["address_search"]["searches"] > searches
+    )
+    # The gateway answers at its address again: the access reads on.
+    gateway.status = None
+    await until(hass, lambda: state(p).condition is LocalCondition.READY, seconds=15)
+    assert state(p).identity_confirmed and src.write_ready() is not None
+
+
+@pytest.mark.parametrize("method", ["unverified", "uuid"])
+async def test_without_the_id_path_another_answer_must_decrypt(
+    hass, gateway, fast, monkeypatch, method
+):
+    gateway.path_status[UUID_PATH] = 404
+    p = build(hass, gateway, identity_method=method)
+    p.runtime.start()
+    try:
+        await until(hass, lambda: state(p) and state(p).current_observations)
+        assert state(p).condition is LocalCondition.READY
+        check = source(p).diagnostics()["identity_check"]
+        assert check["answer_decrypted"] is True
+        # Another device takes the address; the next check finds no answer
+        # that decrypts.
+        monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.2)
+        gateway.status = 403
+        await until(
+            hass,
+            lambda: source(p).pause_reason == "connection",
+            seconds=15,
+        )
+        assert source(p).diagnostics()["identity_check"]["answer_decrypted"] is False
+        assert source(p).write_ready() is None
+    finally:
+        await p.runtime.close()
 
 
 async def test_one_undecryptable_answer_at_the_start_is_looked_at_again(
