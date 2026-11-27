@@ -185,6 +185,7 @@ async def test_entities_appear_before_a_slow_discovery_ends(hass, name):
     expected = await baseline(hass, name)
     cloud, gateway = plant(name)
     cloud.hold_at = 8
+    started = time.monotonic()
     with cloud_patches(cloud, RealClock(), gateway):
         async with running(hass, Backend(), configure=only_first) as (
             entry,
@@ -199,7 +200,11 @@ async def test_entities_appear_before_a_slow_discovery_ends(hass, name):
             report = coordinator.discovery_diagnostics
             # The discovery is still under way ...
             assert not report.completed
-            assert 1 <= report.partial_publications <= 5  # the limit spaces them
+            # The limit spaces them: never two within LIMIT seconds, the first
+            # LIMIT seconds after the start, however slow the test machine is.
+            elapsed = time.monotonic() - started
+            assert 1 <= report.partial_publications
+            assert report.partial_publications * LIMIT <= elapsed
             # ... and the entities of what was found already exist and have values.
             assert coordinator.data
             assert set(coordinator.data) == set(coordinator.resources)
