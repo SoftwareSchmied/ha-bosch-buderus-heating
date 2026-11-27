@@ -15,6 +15,7 @@ from .aircon import AirconCoordinator
 from .bacon.access import BaconAccess
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .pointt.metrics import RequestMetrics
+from .state_twins import note_entity
 from .wallbox import WallboxCoordinator
 
 type Listener = Callable[[], None]
@@ -79,6 +80,9 @@ def setup_platform(
         if use is not None:
             for entity in new_entities:
                 use.note(platform, entity)
+        # K-E3: a reading next to a control says "(state)".
+        for entity in new_entities:
+            note_entity(platform, entity)
         if update_before_add or config_subentry_id is not None:
             add_entities(
                 new_entities, update_before_add, config_subentry_id=config_subentry_id

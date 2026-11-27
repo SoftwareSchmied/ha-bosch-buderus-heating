@@ -54,6 +54,7 @@ from .local_only import (
 )
 from .local_only_pair import fixed_definition, paired_reading, reviewed_definition
 from .observations import ValueStatus
+from .state_twins import StateTwinName
 from .update_gate import untouched
 
 if TYPE_CHECKING:
@@ -107,6 +108,7 @@ def local_only_unique_id(gateway_id: str, path: str) -> str:
 
 
 class BoschBuderusLocalOnlySensor(
+    StateTwinName,
     KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity["BoschBuderusDataUpdateCoordinator"],

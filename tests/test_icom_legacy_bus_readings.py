@@ -215,8 +215,9 @@ async def test_a_can_system_shows_its_readings(hass: HomeAssistant) -> None:
         )
         stop = run.entity("dhwCircuits:dhw1:extraDhw:stopTemp")
         assert stop.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        # K-E3: the reading next to the control of the duration is its state.
         assert run.entity("dhwCircuits:dhw1:extraDhw:time").original_name == (
-            "Hot water 1 \N{EN DASH} Extra hot water duration"
+            "Hot water 1 \N{EN DASH} Extra hot water duration (state)"
         )
         program = run.entity("dhwCircuits:dhw1:activeDhwTimeProgram")
         assert program.disabled_by is None

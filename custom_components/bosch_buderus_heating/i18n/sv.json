@@ -353,6 +353,7 @@
     "Like Tuesday": "Som tisdag",
     "Like Wednesday": "Som onsdag",
     "local": "lokal",
+    "state": "status",
     "Local values for existing entities: {value}.": "Lokala värden för befintliga entiteter: {value}.",
     "Low price enabled": "Lågt pris aktiverat",
     "Low system pressure": "Lågt systemtryck",
