@@ -1611,6 +1611,47 @@ async def test_a_second_reading_without_a_form_tries_again_after_a_week() -> Non
     assert state.reloaded and len(replace.calls) == 1
 
 
+async def test_a_second_reading_after_a_week_starts_again_in_its_first_form() -> None:
+    """Server errors switched the second reading to the other form, which
+    this firmware refuses for good: a week later the second reading starts
+    again in its first form, which answers again, and is written."""
+    items = history(400)
+    state = beta6_state(items, gas=True)
+    source = PlainRefused(items, page=50)
+    source.plain_error = ServiceUnavailable(503)
+    replace, sink = Replace(), Sink()
+    for _ in range(3):
+        await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+        state = roundtrip(state)
+    assert state.rebuild is not None and state.rebuild.mode == "entry"
+    source.refused_entry = 0
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+    assert result.reason == "reload_unsupported"
+    state = roundtrip(state)
+    # The outage of the first form is over; the other form stays refused.
+    source.plain_error = None
+    week = NOW + timedelta(days=7)
+    source.calls.clear()
+    result = await cycle(
+        state, source, sink, firmware=NEW_FIRMWARE, replace=replace, now=week
+    )
+    state = roundtrip(state)
+    assert result.reason != "reload_unsupported"
+    assert {} in source.queries() and {"entry": 0} not in source.queries()
+    assert state.rebuild is None or (
+        state.rebuild.mode == "date" and not state.rebuild.switched
+    )
+    for _ in range(10):
+        if state.reloaded:
+            break
+        await cycle(
+            state, source, sink, firmware=NEW_FIRMWARE, replace=replace, now=week
+        )
+        state = roundtrip(state)
+    assert state.reloaded and len(replace.calls) == 1
+    assert state.mode == "date" and not state.switched
+
+
 async def test_server_errors_of_the_second_reading_count_in_cycles_in_a_row() -> None:
     """A cycle in which the second reading goes on until the request budget
     ends starts its count of server errors anew."""
