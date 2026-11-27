@@ -383,7 +383,10 @@ mit 404 oder 405 oder ist sie nicht lesbar, bevor sie in der Sitzung einmal
 geantwortet hat, verwende ich die bisherige EU-Liste (`/v1` auf
 `claiming.euc1…`) und frage die neue Liste nach einer Stunde erneut. Hat die neue
 Liste einmal geantwortet, gilt eine solche Antwort als fehlgeschlagene Anfrage
-wie ein Serverfehler: Region und letzte Geräteliste bleiben. Serverfehler,
+wie ein Serverfehler: Region und letzte Geräteliste bleiben. Antwortet sie
+eine Stunde nach der ersten solchen Antwort, ohne gültige Antwort dazwischen,
+noch immer so, gilt sie als nicht mehr angeboten: Dann verwende ich wieder die
+bisherige EU-Liste und frage die neue nach einer Stunde erneut. Serverfehler,
 Anfragelimit oder abgelehnte Anmeldung lösen den Rückfall nie aus. Nennt die
 neue Liste keines der ausgewählten Geräte, frage ich die bisherige Liste, bis
 sie in der Sitzung einmal geantwortet hat; eine Prüfung ohne Antwort
