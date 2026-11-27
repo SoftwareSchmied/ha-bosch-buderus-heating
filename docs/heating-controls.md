@@ -392,9 +392,9 @@ Reports are welcome.
 | Setting | Path | Entity | Enabled by default |
 | --- | --- | --- | --- |
 | Summer/winter switching | `suWiSwitchMode` | select | yes |
-| Stop heating at outdoor temperature | `suWiThreshold` | number | yes |
+| Heating limit outdoor temperature | `suWiThreshold` | number | yes |
 | Cooling: room setpoint | `cooling/roomTempSetpoint` | number | no |
-| Start cooling at outdoor temperature | `cooling/outdoorThreshold` | number | no |
+| Cooling start outdoor temperature | `cooling/outdoorThreshold` | number | no |
 | Away temperature | `awayTemperature` or `temperatureLevels/awayTemperature` | number | yes |
 | Cooling temperature | `cooling/temperatureLevels/on` | number | no |
 | Heating temperature, setback temperature | `temperatureLevels/comfort2`, `eco` | number | yes (since 0.9.0) |
@@ -410,7 +410,12 @@ Reports are welcome.
 - **Heating limit and cooling threshold:** the outdoor temperatures where
   heating stops and cooling starts. They take effect only in the mode
   automatic; I keep them writable in every mode. The cooling threshold exists
-  only while the circuit's summer/winter switching offers cooling.
+  only while the circuit's summer/winter switching offers cooling. Since
+  0.9.3-beta.7 they are named like their value, *Heating limit outdoor
+  temperature* and *Cooling start outdoor temperature* (before *Stop heating
+  at outdoor temperature* and *Start cooling at outdoor temperature*), also
+  the central thresholds below and the threshold of a room controller's
+  circuit; the entity IDs stay the ones of the earlier names.
 - **Cooling setpoint:** the room target of the cooling (heat pumps with
   cooling only). 0 means "off" and is never written; when the circuit reports
   a minimum of 0 or below, the lowest value offered is the first value of the
@@ -475,9 +480,9 @@ and is confirmed by reading it back; nothing is sent again.
 | Cooling: operation mode | `cooling/operationMode` | select | the advertised modes `off`, `manual`, `auto` (at least two; a current mode that is not known is shown as unknown) |
 | Setpoint optimization | `setpointOptimization` | switch | the advertised list is exactly `on` and `off`, or there is no list and the current value is `on` or `off` |
 | Open window detection | `openWindowDetection/enabled` | switch | only when the path is found |
-| Stop heating at outdoor temperature (central) | `/system/seasonOptimizer/heatingThreshold` | number | minimum and maximum |
-| Start cooling at outdoor temperature (central) | `/system/seasonOptimizer/coolingThreshold` | number | only when the path is found, with limits |
-| Start cooling at outdoor temperature (circuit) | `suWiCoolingThreshold` | number | only when the path is found, with limits |
+| Heating limit outdoor temperature (central) | `/system/seasonOptimizer/heatingThreshold` | number | minimum and maximum |
+| Cooling start outdoor temperature (central) | `/system/seasonOptimizer/coolingThreshold` | number | only when the path is found, with limits |
+| Cooling start outdoor temperature (circuit) | `suWiCoolingThreshold` | number | only when the path is found, with limits |
 
 - **Switches without a list:** a gateway that reports no `allowedValues`
   for a switch and a current `on` or `off` gets the switch with these two
@@ -1599,9 +1604,9 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 | Einstellung | Pfad | Entität | Standardmäßig aktiv |
 | --- | --- | --- | --- |
 | Sommer-/Winterumschaltung | `suWiSwitchMode` | Auswahl | ja |
-| Heizbetrieb bis Außentemperatur | `suWiThreshold` | Zahl | ja |
+| Heizgrenze Außentemperatur | `suWiThreshold` | Zahl | ja |
 | Kühlen: Raum-Solltemperatur | `cooling/roomTempSetpoint` | Zahl | nein |
-| Kühlbetrieb ab Außentemperatur | `cooling/outdoorThreshold` | Zahl | nein |
+| Kühlbeginn Außentemperatur | `cooling/outdoorThreshold` | Zahl | nein |
 | Abwesenheitstemperatur | `awayTemperature` oder `temperatureLevels/awayTemperature` | Zahl | ja |
 | Kühltemperatur | `cooling/temperatureLevels/on` | Zahl | nein |
 | Heiztemperatur, Absenktemperatur | `temperatureLevels/comfort2`, `eco` | Zahl | ja (seit 0.9.0) |
@@ -1618,7 +1623,12 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 - **Heizgrenze und Kühlschwelle:** die Außentemperaturen, bei denen das Heizen
   endet und das Kühlen beginnt. Wirksam sind sie nur im Modus Automatisch; ich
   lasse sie in jedem Modus schreibbar. Die Kühlschwelle gibt es nur, solange
-  die Sommer-/Winterumschaltung des Kreises Kühlen anbietet.
+  die Sommer-/Winterumschaltung des Kreises Kühlen anbietet. Seit
+  0.9.3-beta.7 heißen sie nach ihrem Wert, *Heizgrenze Außentemperatur* und
+  *Kühlbeginn Außentemperatur* (vorher *Heizbetrieb bis Außentemperatur* und
+  *Kühlbetrieb ab Außentemperatur*), ebenso die zentralen Schwellen unten und
+  die Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der
+  früheren Namen.
 - **Kühl-Sollwert:** die Raum-Solltemperatur der Kühlung (nur Wärmepumpen mit
   Kühlung). 0 bedeutet „aus“ und wird nie geschrieben; meldet der Kreis ein
   Minimum von 0 oder darunter, ist der kleinste angebotene Wert der erste
@@ -1687,9 +1697,9 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 | Kühlen: Betriebsart | `cooling/operationMode` | Auswahl | die gemeldeten Betriebsarten `off`, `manual`, `auto` (mindestens zwei; eine unbekannte aktuelle wird als unbekannt angezeigt) |
 | Sollwertoptimierung | `setpointOptimization` | Schalter | die gemeldete Liste ist genau `on` und `off`, oder es gibt keine Liste und der aktuelle Wert ist `on` oder `off` |
 | Fenster-offen-Erkennung | `openWindowDetection/enabled` | Schalter | nur, wenn der Pfad gefunden wird |
-| Heizbetrieb bis Außentemperatur (zentral) | `/system/seasonOptimizer/heatingThreshold` | Zahl | Minimum und Maximum |
-| Kühlbetrieb ab Außentemperatur (zentral) | `/system/seasonOptimizer/coolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
-| Kühlbetrieb ab Außentemperatur (Kreis) | `suWiCoolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
+| Heizgrenze Außentemperatur (zentral) | `/system/seasonOptimizer/heatingThreshold` | Zahl | Minimum und Maximum |
+| Kühlbeginn Außentemperatur (zentral) | `/system/seasonOptimizer/coolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
+| Kühlbeginn Außentemperatur (Kreis) | `suWiCoolingThreshold` | Zahl | nur, wenn der Pfad gefunden wird, mit Grenzen |
 
 - **Boost:** Der Schalter startet und beendet den Boost des Kreises; Dauer
   und Temperatur sind eigene Zahlen. Die Restzeit bleibt ein Messwert. Ein
