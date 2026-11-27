@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "Wybór instalacji uległ zmianie. Ponownie otwórz ustawienia.",
       "holiday_changed": "Wybrany urlop uległ zmianie lub nie jest już dostępny do edycji. Ponownie otwórz urlop, aby sprawdzić jego bieżące dane.",
       "no_writable_holidays": "Zarządzanie urlopami jest obecnie niedostępne. Zaczekaj, aż instalacja udostępni swoje ustawienia urlopu.",
+      "needs_cloud_account": "Urlopy i programy czasowe są możliwe tylko przez dostęp przez chmurę: ten system skonfigurowano bez konta w chmurze.",
       "not_loaded": "Bosch/Buderus Home Comfort musi być załadowany, zanim będzie można skonfigurować urlop.",
       "holiday_previous_request_found": "Wcześniejsze nierozstrzygnięte żądanie zostało teraz potwierdzone. Twoje nowe dane nie zostały wysłane. Najpierw sprawdź istniejący urlop w sekcji Zarządzaj okresami urlopu.",
       "holiday_already_exists": "Urlop z tym początkiem i wyborem obiegów już istnieje. Nie utworzono dodatkowego urlopu. Otwórz Zarządzaj okresami urlopu i edytuj istniejący wpis.",

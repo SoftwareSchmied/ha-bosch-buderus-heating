@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "Athraíodh rogha na suiteála. Oscail na socruithe arís.",
       "holiday_changed": "Athraíodh an tsaoire roghnaithe nó níl sí ar fáil le cur in eagar a thuilleadh. Oscail an tsaoire arís chun a sonraí reatha a athbhreithniú.",
       "no_writable_holidays": "Níl bainistiú saoire ar fáil faoi láthair. Fan go mbeidh socruithe saoire curtha ar fáil ag an tsuiteáil.",
+      "needs_cloud_account": "Ní féidir saoirí ná sceidil a athrú ach tríd an rochtain néil: socraíodh an córas seo gan chuntas néil.",
       "not_loaded": "Caithfear Bosch/Buderus Home Comfort a luchtú sula bhféadfar saoire a chumrú.",
       "holiday_previous_request_found": "Tá an t-iarratas gan réiteach roimhe seo deimhnithe anois. Níor seoladh d'ionchuir nua. Seiceáil an tsaoire atá ann cheana faoi Bainistigh tréimhsí saoire ar dtús.",
       "holiday_already_exists": "Tá saoire leis an tosú agus an rogha ciorcad seo ann cheana. Níor cruthaíodh saoire bhreise. Oscail Bainistigh tréimhsí saoire agus cuir an iontráil atá ann cheana in eagar.",

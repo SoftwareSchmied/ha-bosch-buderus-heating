@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "Asennusvalinta muuttui. Avaa asetukset uudelleen.",
       "holiday_changed": "Valittu loma on muuttunut tai sitä ei voi enää muokata. Avaa loma uudelleen nähdäksesi sen nykyiset tiedot.",
       "no_writable_holidays": "Lomien hallinta ei ole tällä hetkellä käytettävissä. Odota, kunnes asennus on antanut lomaasetuksensa.",
+      "needs_cloud_account": "Lomat ja aikaohjelmat ovat mahdollisia vain pilviyhteyden kautta: tämä järjestelmä on määritetty ilman pilvitiliä.",
       "not_loaded": "Bosch/Buderus Home Comfort on oltava ladattuna, ennen kuin lomaa voi määrittää.",
       "holiday_previous_request_found": "Aiempi ratkaisematon pyyntö on nyt vahvistettu. Uusia syötteitäsi ei lähetetty. Tarkista ensin olemassa oleva loma kohdassa Hallitse lomajaksoja.",
       "holiday_already_exists": "Loma tällä alkamisajalla ja piirivalinnalla on jo olemassa. Lisälomaa ei luotu. Avaa Hallitse lomajaksoja ja muokkaa olemassa olevaa merkintää.",

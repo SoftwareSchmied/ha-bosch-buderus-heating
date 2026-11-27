@@ -41,7 +41,11 @@ from homeassistant.helpers.translation import async_get_translations
 from . import rrc, rrc_events
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
-from .entry_sources import pointt_coordinators
+from .entry_sources import (
+    CLOUD_ACCOUNT_ABORT,
+    pointt_coordinators,
+    without_cloud_account,
+)
 from .ha_schema import validation as vol
 from .i18n import localize
 from .markdown_text import markdown_literal
@@ -296,7 +300,11 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         special = self._rrc_event_choices()
         new = self._rrc_admin_choices()
         if not choices and not dhw and not special and not new:
-            return self.async_abort(reason="no_rrc_schedules")
+            return self.async_abort(
+                reason=CLOUD_ACCOUNT_ABORT
+                if without_cloud_account(self._entry)
+                else "no_rrc_schedules"
+            )
         if user_input is not None:
             if user_input.get("program") == BACK:
                 return await self._show_menu("init")

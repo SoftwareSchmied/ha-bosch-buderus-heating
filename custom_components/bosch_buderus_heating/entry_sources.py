@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Final
 
 from homeassistant.config_entries import ConfigEntry
 
-from .configuration import load_configuration
+from .configuration import CLOUD_KIND, ConfigurationError, load_configuration
 from .configuration_access import EntryConfiguration
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .runtime import BoschBuderusRuntimeData
+
+# The reason the dialogs of holidays and schedules end with for an entry
+# without a cloud access.
+CLOUD_ACCOUNT_ABORT: Final = "needs_cloud_account"
 
 
 def pointt_coordinators(
@@ -30,6 +34,29 @@ def pointt_coordinators(
             )
         )
     return None
+
+
+def without_cloud_account(entry: ConfigEntry[Any]) -> bool:
+    """Whether the entry has no cloud access at all, like a system set up
+    without a cloud account (P16b). Holidays and schedules are changed only
+    through the cloud, so their dialogs say so instead of asking to wait for
+    settings that never come. An entry that cannot be read keeps its other
+    messages."""
+    if entry.version != 4:
+        return False
+    try:
+        snapshot = load_configuration(
+            entry.entry_id,
+            entry.data,
+            entry.options,
+            version=entry.version,
+            minor_version=entry.minor_version,
+        )
+    except ConfigurationError:
+        return False
+    return not any(
+        connection.kind == CLOUD_KIND for connection in snapshot.connections.values()
+    )
 
 
 def local_control_views(

@@ -6,9 +6,12 @@ entry holds one local installation, shown from its local readings; the
 running access reads without any cloud connection.
 """
 
+import json
+from pathlib import Path
 from unittest.mock import AsyncMock, patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.bosch_buderus_heating import icom_setup
@@ -41,6 +44,9 @@ from tests.test_icom_source import (
 __all__ = ("fast", "gateway")
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled")
 SETUP = "custom_components.bosch_buderus_heating.async_setup_entry"
+STRINGS = (
+    Path(__file__).parents[1] / "custom_components/bosch_buderus_heating/strings.json"
+)
 
 
 @pytest.fixture
@@ -375,3 +381,74 @@ async def test_the_access_reads_without_any_cloud(
         )
     finally:
         await runtime.close()
+
+
+# ------------------------------------------------- holidays and schedules
+
+
+async def options_flow(hass, entry):
+    manager = hass.config_entries.options
+    menu = await manager.async_init(entry.entry_id)
+    assert menu["type"] is FlowResultType.MENU
+    return manager, menu
+
+
+def cloud_account_text():
+    strings = json.loads(STRINGS.read_text(encoding="utf-8"))
+    return strings["options"]["abort"]["needs_cloud_account"]
+
+
+async def test_holidays_and_schedules_name_the_missing_cloud_account(
+    hass, gateway, loopback, fast
+):
+    # The system is set up through the real dialog and loaded for real.
+    form = await open_form(hass)
+    result = await hass.config_entries.flow.async_configure(
+        form["flow_id"],
+        {
+            "host": "127.0.0.1",
+            "gateway_id": "000123",
+            "gateway_password": GATEWAY_PASSWORD,
+            "private_password": PRIVATE_PASSWORD,
+        },
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    entry = result["result"]
+    await until(hass, lambda: entry.state is ConfigEntryState.LOADED)
+    try:
+        manager, menu = await options_flow(hass, entry)
+        assert "holidays" in menu["menu_options"]
+        result = await manager.async_configure(
+            menu["flow_id"], {"next_step_id": "holidays"}
+        )
+        # Never "wait until the installation has provided its holiday
+        # settings": without a cloud they never come.
+        assert result["type"] is FlowResultType.ABORT
+        assert result["reason"] == "needs_cloud_account"
+        assert "without a cloud account" in cloud_account_text()
+        # The schedules are not offered; a dialog opened from an earlier
+        # menu says the same.
+        for step in ("switch_programs", "rrc_programs"):
+            manager, menu = await options_flow(hass, entry)
+            assert step not in menu["menu_options"]
+            handler = manager._progress[menu["flow_id"]]
+            result = await getattr(handler, f"async_step_{step}")()
+            assert result["type"] is FlowResultType.ABORT
+            assert result["reason"] == "needs_cloud_account"
+            manager.async_abort(menu["flow_id"])
+        assert gateway.writes == []
+    finally:
+        await hass.config_entries.async_unload(entry.entry_id)
+
+
+def test_only_an_entry_without_any_cloud_access_is_without_a_cloud_account(hass):
+    from custom_components.bosch_buderus_heating.entry_sources import (
+        without_cloud_account,
+    )
+
+    cloud = MockConfigEntry(domain=DOMAIN, version=3, data={}, options={})
+    assert without_cloud_account(cloud) is False
+    unreadable = MockConfigEntry(
+        domain=DOMAIN, version=4, minor_version=2, data={"connections": 3}
+    )
+    assert without_cloud_account(unreadable) is False
