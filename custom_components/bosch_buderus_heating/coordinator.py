@@ -402,6 +402,13 @@ def _no_usable_item(results: tuple[BatchItemResult, ...]) -> bool:
     )
 
 
+def _answered(result: BatchItemResult) -> bool:
+    """The gateway answered for this reading: data or an explicit refusal."""
+    return result.resource is not None or _explicit_client_error(
+        result.status, result.path
+    )
+
+
 def _gateway_unanswered(results: tuple[BatchItemResult, ...]) -> bool:
     """B02: the gateway itself did not answer, not one slow reading.
 
@@ -4409,6 +4416,9 @@ class BoschBuderusDataUpdateCoordinator(
             else (*fault_chunks, *reading_chunks)
         )
         bulk_server_errors: list[BatchItemResult] = []
+        # P21.6: the gateway answered a reading of this cycle (data or an
+        # explicit refusal); only then does a lasting HTTP 500 count.
+        gateway_answered = False
         # U-07: before each request a waiting write goes first; the time it
         # takes is not counted against the cycle budget.
         self._open_cycle_reading(snapshots)
@@ -4515,6 +4525,9 @@ class BoschBuderusDataUpdateCoordinator(
             results = without_refusal_wave(results)
             # B02: decided before any result is applied or read again.
             gateway_unanswered = _gateway_unanswered(results)
+            gateway_answered = gateway_answered or any(
+                _answered(item) for item in results
+            )
             if result_source is SnapshotSource.BATCH:
                 self._log_unusable_bulk_results(results)
                 bulk_server_errors.extend(
@@ -4545,6 +4558,7 @@ class BoschBuderusDataUpdateCoordinator(
                 source=result_source,
                 pause_readings=not gateway_unanswered,
                 timeout_pause=timeout_pause,
+                count_server_errors=gateway_answered,
             )
             if bulk_item_fallback:
                 cycle_results.extend(bulk_item_fallback)
@@ -6034,11 +6048,14 @@ class BoschBuderusDataUpdateCoordinator(
         whole_request: bool = False,
         pause_readings: bool = True,
         timeout_pause: bool = True,
+        count_server_errors: bool = True,
     ) -> int:
         """Apply partial results without discarding last-good values.
 
         ``pause_readings`` false: a failure pauses no reading of its own (B02).
         ``timeout_pause`` false: a gateway timeout pauses no reading.
+        ``count_server_errors`` false: no other reading answered, so an HTTP
+        500 neither counts towards nor ends the pause of its reading (P21.6).
         """
         successful = 0
         affected_modes: set[str] = set()
@@ -6140,7 +6157,7 @@ class BoschBuderusDataUpdateCoordinator(
                     self._negative_until[result.path] = (
                         now_monotonic + pause.total_seconds()
                     )
-            if pause_readings and timeout_pause:
+            if pause_readings and timeout_pause and count_server_errors:
                 self._pause_lasting_server_error(result, now_monotonic)
             _LOGGER.debug(
                 "PointT resource unavailable: %s", resource_path_template(result.path)

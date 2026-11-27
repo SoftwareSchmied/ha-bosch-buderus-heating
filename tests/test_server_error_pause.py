@@ -195,3 +195,56 @@ async def test_a_new_discovery_forgets_the_series(
     await getattr(coordinator, discovery)()
     assert discover.await_count == 1
     assert not coordinator._server_error_streak
+
+
+async def test_a_lone_500_without_any_other_answer_counts_nothing(
+    hass: HomeAssistant,
+) -> None:
+    """A request with this reading alone and no other answer in the cycle says
+    nothing about the reading: the circuit breaker handles it, no count."""
+    client = AsyncMock()
+    coordinator = _polling(hass, client, CORE)
+    requested = _answers(client, lambda path: _status(path, 500))
+    with clock() as now:
+        for _ in range(SERVER_ERROR_PAUSE_THRESHOLD + 2):
+            await coordinator.async_refresh()
+            assert not coordinator.last_update_success
+            now.now = max(now.now + STEP, coordinator._circuit_open_until + 1)
+    assert len(requested) == SERVER_ERROR_PAUSE_THRESHOLD + 2
+    assert not coordinator._server_error_streak
+    assert coordinator.resource_pause_remaining_seconds(CORE) == 0
+
+
+async def test_a_lone_500_counts_after_another_request_of_the_cycle_answered(
+    hass: HomeAssistant,
+) -> None:
+    """The reading alone in the last request of a cycle whose first request
+    answered: the gateway answers, so the series counts."""
+    client = AsyncMock()
+    fillers = tuple(f"/system/sensors/temperatures/t{index}" for index in range(30))
+    coordinator = _polling(hass, client, *fillers, CORE)
+    requested = _answers(client, _lasting_500)
+    with clock() as now:
+        for _ in range(SERVER_ERROR_PAUSE_THRESHOLD):
+            await coordinator.async_refresh()
+            assert coordinator.last_update_success
+            now.now += STEP
+    assert requested[0][-1:] != (CORE,)
+    assert requested[1] == (CORE,)
+    assert coordinator._server_error_streak == {CORE: SERVER_ERROR_PAUSE_THRESHOLD}
+    assert coordinator.resource_pause_remaining_seconds(CORE) > 0
+
+
+async def test_a_500_next_to_an_explicit_refusal_counts(hass: HomeAssistant) -> None:
+    """Another reading of the request answered (here: not found), so the
+    gateway answers and the 500 concerns this reading."""
+    client = AsyncMock()
+    coordinator = _polling(hass, client, CORE, OTHER)
+    _answers(
+        client,
+        lambda path: _status(path, 500) if path == CORE else _status(path, 404),
+    )
+    with clock() as now:
+        await coordinator.async_refresh()
+        now.now += STEP
+    assert coordinator._server_error_streak == {CORE: 1}
