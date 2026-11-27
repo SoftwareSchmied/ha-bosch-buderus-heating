@@ -29,6 +29,7 @@ from .entry_sources import local_control_views, pointt_coordinators
 from .enum_translation import enum_value_to_ha
 from .ha_schema import validation as vol
 from .i18n import LANGUAGES, dialog_config
+from .icom_write import LocalWriteUnavailable
 from .notifications import gateway_notification_key, installation_name
 from .options_navigation import (
     BACK,
@@ -490,6 +491,10 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                 "active",
             }:
                 errors["base"] = "controls_invalid"
+            elif reason == "local_unavailable":
+                # The local access stopped taking changes after the dialog
+                # was opened: nothing is sent, and the dialog says why.
+                errors["base"] = "local_busy"
             elif payload.get("action") == "refresh":
                 self._control_displayed = current
             elif payload.get("action", "apply") != "apply" or not isinstance(
@@ -583,6 +588,10 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                             errors["base"] = "controls_rate_limit"
                         except WriteNotConfirmed:
                             errors["base"] = "controls_unconfirmed"
+                        except LocalWriteUnavailable:
+                            # The local access cannot write now (paused, not
+                            # recognised yet); nothing was sent.
+                            errors["base"] = "local_busy"
                         except WriteValidationError as err:
                             # A lock or a contract rule says why; anything
                             # else changed since it was shown.
