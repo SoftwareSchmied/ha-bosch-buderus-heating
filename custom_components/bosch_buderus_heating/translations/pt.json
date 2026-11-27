@@ -3236,10 +3236,10 @@
         "name": "Sincronização da humidade no arrefecimento"
       },
       "vtn_ch_optimization": {
-        "name": "Tarifa variável: otimização do aquecimento"
+        "name": "Otimização tarifária do aquecimento"
       },
       "vtn_dhw_optimization": {
-        "name": "Tarifa variável: otimização da água quente"
+        "name": "Otimização tarifária da água quente"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Tarifa variável: água quente com preço alto"

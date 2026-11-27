@@ -556,6 +556,8 @@
     "Target temperature": "Gewenste temperatuur",
     "Tariff ID": "Tarief-ID",
     "Tariff optimization": "Tariefoptimalisatie",
+    "Tariff optimization heating": "Tariefoptimalisatie verwarmen",
+    "Tariff optimization hot water": "Tariefoptimalisatie warm water",
     "Temperature at the valve": "Temperatuur bij de klep",
     "Temperature offset": "Temperatuurcorrectie",
     "Temperature reduction during fault": "Temperatuurverlaging bij storing",

@@ -3236,10 +3236,10 @@
         "name": "Sincronización de la humedad en refrigeración"
       },
       "vtn_ch_optimization": {
-        "name": "Tarifa variable: optimización de la calefacción"
+        "name": "Optimización de la tarifa para calefacción"
       },
       "vtn_dhw_optimization": {
-        "name": "Tarifa variable: optimización del agua caliente"
+        "name": "Optimización de la tarifa para agua caliente"
       },
       "vtn_dhw_high_price_enable": {
         "name": "Tarifa variable: agua caliente con precio alto"

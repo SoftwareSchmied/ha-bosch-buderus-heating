@@ -537,3 +537,58 @@ async def test_a_gateway_that_moves_another_setpoint_is_written_back(hass):
         ("lowPriceDelta", 1.0),
     ]
     assert shown(numbers) == (21.0, 22.0, 20.0)
+
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    ("language", "heating", "hot_water", "ids"),
+    [
+        (
+            "en",
+            "Tariff optimization heating",
+            "Tariff optimization hot water",
+            (
+                "switch.heating_system_tariff_optimization_heating",
+                "switch.heating_system_tariff_optimization_hot_water",
+            ),
+        ),
+        (
+            "de",
+            "Tarifoptimierung Heizen",
+            "Tarifoptimierung Warmwasser",
+            (
+                "switch.heating_anlage_tarifoptimierung_heizen",
+                "switch.heating_anlage_tarifoptimierung_warmwasser",
+            ),
+        ),
+    ],
+)
+async def test_the_two_optimisation_switches_have_their_own_names_and_ids(
+    hass, freezer, language, heating, hot_water, ids
+):
+    """Heating and hot water each have an optimisation switch; both say which
+    one they are, and neither gets an entity ID with a number appended."""
+    from tests import test_x40_golden as golden
+
+    hass.config.language = language
+    freezer.move_to(golden.FROZEN)
+    snapshot = await golden.build_snapshot(
+        hass, golden.PLANTS["connectkey_variable_tariff"]
+    )
+    switches = {
+        row["unique_id"].split(":", 1)[1]: row
+        for row in snapshot["entities"]
+        if row["platform"] == "switch"
+    }
+    rows = (
+        switches["system:variableTariff:ch:optimization:control"],
+        switches["system:variableTariff:dhw:optimization:control"],
+    )
+    assert [row["original_name"].split(" \N{EN DASH} ", 1)[1] for row in rows] == [
+        heating,
+        hot_water,
+    ]
+    # A new installation makes the entity ID from the name.
+    assert tuple(row["entity_id"] for row in rows) == ids
+    assert not [row for row in switches.values() if row["entity_id"].endswith("_2")]

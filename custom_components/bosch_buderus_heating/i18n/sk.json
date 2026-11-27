@@ -556,6 +556,8 @@
     "Target temperature": "Požadovaná teplota",
     "Tariff ID": "ID tarify",
     "Tariff optimization": "Optimalizácia tarify",
+    "Tariff optimization heating": "Optimalizácia tarify pre vykurovanie",
+    "Tariff optimization hot water": "Optimalizácia tarify pre teplú vodu",
     "Temperature at the valve": "Teplota na ventile",
     "Temperature offset": "Posun teploty",
     "Temperature reduction during fault": "Zníženie teploty pri poruche",
