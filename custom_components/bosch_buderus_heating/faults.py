@@ -1597,9 +1597,21 @@ class FaultTracker:
             and self._local_absence[fingerprint] >= FAULT_RESOLUTION_CONFIRMATIONS
         )
 
+    @property
+    def _cloud_lists_faults(self) -> bool:
+        """The cloud takes part with a fault source of its own.
+
+        Not without a cloud (P49b), and not while the cloud has no fault
+        source: it never answered one (refused, not found or not offered), or
+        its sources are gone (FAULT-2). Then the local list is the only source
+        of its faults and decides alone, as without a cloud.
+        """
+        return not self.local_authority and bool(self._required_source_keys)
+
     def _cloud_confirms_absence(self, fingerprint: str) -> bool:
-        if self.local_authority:
-            # No cloud takes part (P49b): the list decides only what it knows.
+        if not self._cloud_lists_faults:
+            # No cloud fault source takes part (P49b): the list decides only
+            # what it knows.
             return fingerprint in self._locally_known
         return (
             self._has_valid_state
@@ -1759,7 +1771,9 @@ class FaultTracker:
         fingerprint = fault.fingerprint
         if local:
             other = (
-                None if self.local_authority else self._cloud_faults.get(fingerprint)
+                self._cloud_faults.get(fingerprint)
+                if self._cloud_lists_faults
+                else None
             )
             seen = fault if other is None else _merge_faults(other, fault)
         else:
@@ -1776,13 +1790,13 @@ class FaultTracker:
             and other is None
             and seen.history
             and not previous.history
-            and not self.local_authority
+            and self._cloud_lists_faults
             and not self._has_valid_state
         ):
-            # The cloud takes part but has neither reported this fault nor
-            # confirmed its state (after a restart, or while it does not
-            # answer): like a missing entry, the local list alone never ends
-            # a current fault here.
+            # The cloud has an error list of its own but has neither reported
+            # this fault nor confirmed its state (after a restart, or while it
+            # does not answer): like a missing entry, the local list alone
+            # never ends a current fault here.
             seen = replace(seen, history=False)
         if previous.history and not seen.history:
             # A history entry that is current again is a new incident: its
