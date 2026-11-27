@@ -555,10 +555,12 @@ class HistoryState:
     """
 
     mode: Mode | None = None
-    # The other form after the chosen one was refused; never switched back.
+    # The other form after the chosen one was refused; not switched back
+    # until a week after both forms were refused.
     switched: bool = False
     unsupported: bool = False
-    # When the second reading found neither form (it tries again later).
+    # When neither form answered (the import or the second reading); a week
+    # later it begins again in its first form.
     unsupported_since: datetime | None = None
     firmware: str | None = None
     # By entry: the index of the first entry not known as a completed day.
@@ -1278,9 +1280,25 @@ async def run_cycle(
         state.mode = None
         state.switched = False
         state.unsupported = False
+        state.unsupported_since = None
         state.heat_source = None
         state.heat_source_errors = 0
         state.heat_source_unreadable_since = None
+    if state.unsupported:
+        since = state.unsupported_since
+        if since is None:
+            # Stored before the time of the refusal was kept: the week
+            # starts now.
+            since = state.unsupported_since = now
+        if now - since >= UNSUPPORTED_WAIT:
+            # A week after both forms were refused the import begins once
+            # more in the preferred form: the form it switched to (perhaps
+            # after a passing outage) may be the one this firmware refuses
+            # for good. Within the week it keeps the form it switched to.
+            state.mode = None
+            state.switched = False
+            state.unsupported = False
+            state.unsupported_since = None
     if state.mode is None:
         state.mode = preferred_mode(firmware)
     mode: Mode = state.mode
@@ -1338,6 +1356,7 @@ async def run_cycle(
         )
         await _hourly_pages(state, source, call, legacy_for, today, hourly_write)
         state.unsupported = False
+        state.unsupported_since = None
         state.server_errors = 0
     except _BudgetSpent:
         state.server_errors = 0
@@ -1349,7 +1368,7 @@ async def run_cycle(
         state.reason = "gas_unit_open"
     except HistoryRefused:
         state.server_errors = 0
-        _refused(state, mode, result)
+        _refused(state, mode, result, now)
     except RateLimited as err:
         state.reason = "rate_limited"
         result.retry_after = err.retry_after
@@ -1357,7 +1376,7 @@ async def run_cycle(
         state.server_errors += 1
         if state.server_errors >= MAX_SERVER_ERROR_CYCLES:
             state.server_errors = 0
-            _refused(state, mode, result)
+            _refused(state, mode, result, now)
         else:
             status = err.status
             state.reason = f"http_{status}" if status else "service_unavailable"
@@ -1610,12 +1629,17 @@ def _adopt(state: HistoryState, shadow: HistoryState) -> None:
     state.rebuilds += 1
 
 
-def _refused(state: HistoryState, mode: Mode, result: CycleResult) -> None:
-    """The chosen form was refused: switch once, then stop for a while."""
+def _refused(
+    state: HistoryState, mode: Mode, result: CycleResult, now: datetime
+) -> None:
+    """The chosen form was refused: switch once, then stop for a week from
+    the first refusal of both forms (``UNSUPPORTED_WAIT``)."""
     if state.switched:
         state.unsupported = True
+        if state.unsupported_since is None:
+            state.unsupported_since = now
         state.reason = "history_unsupported"
-        result.defer = timedelta(days=7)
+        result.defer = state.unsupported_since + UNSUPPORTED_WAIT - now
     else:
         state.mode = _other(mode)
         state.switched = True
