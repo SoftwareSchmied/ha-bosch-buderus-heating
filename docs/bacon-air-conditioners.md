@@ -189,8 +189,10 @@ device.
 ## Units, validity and command confirmation
 
 Metadata is read from `shadows.state` and `topics.sensor` in `topics/meta`.
-Celsius aliases are `C`, `degC`, `Celsius` and the standard `°C` notation.
-Sensor units `degF` and `Fahrenheit` are converted to Celsius internally.
+Celsius aliases are `C`, `degC`, `Celsius`, `ºC` and the standard `°C`
+notation, also in another letter case (`celsius`). Sensor units `degF`, `°F`,
+`ºF` and `Fahrenheit` (also in another letter case) are converted to Celsius
+internally; a bare `F` stays unknown.
 The target command contract uses integer Celsius degrees. A Fahrenheit target
 metadata declaration is not enabled without a separately verified contract.
 Home Assistant may display and accept Fahrenheit; absolute temperatures and

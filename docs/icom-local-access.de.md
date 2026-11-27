@@ -228,7 +228,9 @@ Zugang; es gibt keine Cloud, die übernehmen könnte. **Anlage bedienen** in den
 Optionen der Integration bietet dieselben Bedienelemente; solange der lokale
 Zugang keine Änderung annehmen kann (er startet, pausiert oder braucht neue
 Passwörter), sagt der Dialog das. Urlaubszeiten, Zeitprogramme und die eigenen
-Einstellungen des Gateways werden nicht geschrieben. Eine solche Anlage hat
+Einstellungen des Gateways werden nicht geschrieben; die Dialoge für
+Urlaubszeiten und Zeitprogramme sagen, dass sie den Cloud-Zugang brauchen. Eine
+solche Anlage hat
 keine Wahl **Lokale Werte für vorhandene Entitäten verwenden**: Ihre Werte und
 Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
 getestet.
@@ -312,9 +314,13 @@ während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
 
 Beta: erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
 die Adresse leer, sucht die Integration das Gateway im Heimnetz: Jedes Gerät,
-das eine Weboberfläche ankündigt (mDNS), bekommt eine Anfrage ohne Daten, und
-nur ein Gerät, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt,
-zählt. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
+das eine Weboberfläche ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach
+der eigenen Kennung des Gateways. Ein Gerät, das antwortet, dass dieser Pfad
+fehlt oder gesperrt ist, bekommt bis zu drei weitere nach Pfaden, die jedes
+iCom-Gateway beantwortet; so wird auch ein Gateway ohne eigenen Kennungspfad
+gefunden. Nur ein Gerät, dessen Antwort sich mit beiden Passwörtern
+entschlüsseln lässt, zählt; meldet es seine eigene Kennung, muss es die des
+Gateways sein. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
 richtige Adresse eingeben kannst. Solange ein laufender Zugang pausiert, weil
 sein Gateway nicht antwortet, läuft dieselbe Suche (höchstens acht Prüfungen
 in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Eine Suche

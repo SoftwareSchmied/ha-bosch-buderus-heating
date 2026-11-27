@@ -44,7 +44,8 @@ every changed field. An omitted `ro` is read-only.
 - State comes from `state.reported`; current temperature and six status flags
   come from `topics/sensor`. Desired state is never displayed as confirmed.
 - Metadata comes from `shadows.state` and `topics.sensor` in `topics/meta`.
-  Temperature units must explicitly be `C` or `°C`. Values are integer
+  Temperature units must be a spelling of degrees Celsius (`C`, `degC`, `°C`,
+  `ºC`, `Celsius`, also in another letter case). Values are integer
   Celsius degrees without a scaling factor. Home Assistant handles Fahrenheit;
   the displayed step is converted as an interval too.
 - Targets require integer minimum and maximum metadata. An omitted step means
