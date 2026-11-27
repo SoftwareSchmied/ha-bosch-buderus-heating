@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Ainm",
           "holiday_start": "Tosú",
-          "holiday_end": "Deireadh (gnáthoibriú as seo amach)",
+          "holiday_end": "Deireadh",
           "holiday_assigned_to": "Bailí do",
           "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
@@ -339,7 +339,8 @@
           "holiday_delete": "Scrios an tréimhse saoire go hiomlán"
         },
         "data_description": {
-          "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid."
+          "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid.",
+          "holiday_end": "Le laethanta iomlána, an lá deireanach den saoire; le ham, an nóiméad a atosaíonn gnáthoibriú."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Ainm",
           "holiday_start": "Tosú",
-          "holiday_end": "Deireadh (gnáthoibriú as seo amach)",
+          "holiday_end": "Deireadh",
           "holiday_assigned_to": "Bailí do",
           "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Teocht sheasmhach"
         },
         "data_description": {
-          "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid."
+          "holiday_name": "Fág folamh chun an t-ainm réamhshocraithe a úsáid.",
+          "holiday_end": "Le laethanta iomlána, an lá deireanach den saoire; le ham, an nóiméad a atosaíonn gnáthoibriú."
         }
       },
       "legacy_holiday": {
         "title": "Tréimhse saoire",
-        "description": "Coigeartaigh **{holiday}**. Stórálann an gléas seo laethanta iomlána saoire. Is é dáta an deiridh an chéad lá tar éis na saoire. Ní thacaítear le hamanna ná le hainmneacha saincheaptha. Ní thairgtear ach socruithe agus sliotáin saoire shaora a thuairiscíonn an gléas.",
+        "description": "Coigeartaigh **{holiday}**. Stórálann an gléas seo laethanta iomlána saoire. Is é dáta an deiridh an lá deireanach den saoire; le haghaidh lá amháin, roghnaigh an dáta céanna don tús agus don deireadh. Ní thacaítear le hamanna ná le hainmneacha saincheaptha. Ní thairgtear ach socruithe agus sliotáin saoire shaora a thuairiscíonn an gléas.",
         "data": {
           "holiday_name": "Ainm",
           "holiday_start": "Tosú",
-          "holiday_end": "Deireadh (an chéad lá tar éis na laethanta saoire)",
+          "holiday_end": "Deireadh (lá deireanach na laethanta saoire)",
           "holiday_assigned_to": "Bailí do",
           "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Tréimhse saoire",
-        "description": "Roghnaigh na dátaí agus na socruithe. Stórálann an gléas seo laethanta iomlána saoire. Is é dáta an deiridh an chéad lá tar éis na saoire. Ní thacaítear le hamanna ná le hainmneacha saincheaptha. Ní thairgtear ach socruithe agus sliotáin saoire shaora a thuairiscíonn an gléas.",
+        "description": "Roghnaigh na dátaí agus na socruithe. Stórálann an gléas seo laethanta iomlána saoire. Is é dáta an deiridh an lá deireanach den saoire; le haghaidh lá amháin, roghnaigh an dáta céanna don tús agus don deireadh. Ní thacaítear le hamanna ná le hainmneacha saincheaptha. Ní thairgtear ach socruithe agus sliotáin saoire shaora a thuairiscíonn an gléas.",
         "data": {
           "holiday_name": "Ainm",
           "holiday_start": "Tosú",
-          "holiday_end": "Deireadh (an chéad lá tar éis na laethanta saoire)",
+          "holiday_end": "Deireadh (lá deireanach na laethanta saoire)",
           "holiday_assigned_to": "Bailí do",
           "holiday_heating_mode": "Téamh",
           "holiday_dhw_mode": "Uisce te",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Tá an néal ag cur srian le hiarratais faoi láthair. Fan sula ndéanann tú iarracht arís.",
       "write_validation_failed": "Ní thacaíonn an córas téimh le rogha amháin ar a laghad a thuilleadh. Dún an dialóg, athnuaigh an comhtháthú, agus déan iarracht arís.",
       "holiday_end_not_after_start": "Caithfidh an deireadh a bheith tar éis an tosaithe. Roghnaigh deireadh níos déanaí.",
+      "holiday_end_before_start": "Ní féidir leis an deireadh a bheith roimh an tús. Le haghaidh lá amháin, roghnaigh an dáta céanna.",
       "rrc_time": "Roghnaigh am i gcéimeanna cúig nóiméad, gan soicindí.",
       "rrc_temperature": "Cuir isteach teocht ó 5 go 30 °C i gcéimeanna 0.5 °C.",
       "rrc_point_invalid": "Seiceáil an t-am agus an teocht. Ní féidir an t-am céanna a bheith ag dhá phointe lasctha ar an lá céanna.",

@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Název",
           "holiday_start": "Začátek",
-          "holiday_end": "Konec (odtud znovu normální provoz)",
+          "holiday_end": "Konec",
           "holiday_assigned_to": "Použít pro",
           "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
@@ -339,7 +339,8 @@
           "holiday_delete": "Odstranit období dovolené úplně"
         },
         "data_description": {
-          "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název."
+          "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název.",
+          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Název",
           "holiday_start": "Začátek",
-          "holiday_end": "Konec (odtud znovu normální provoz)",
+          "holiday_end": "Konec",
           "holiday_assigned_to": "Použít pro",
           "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Konstantní teplota"
         },
         "data_description": {
-          "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název."
+          "holiday_name": "Ponechte prázdné, chcete-li použít výchozí název.",
+          "holiday_end": "U celých dnů poslední den dovolené, s časem okamžik, od kterého se obnoví běžný provoz."
         }
       },
       "legacy_holiday": {
         "title": "Období dovolené",
-        "description": "Upravte **{holiday}**. Toto zařízení ukládá celé dny dovolené. Datum konce je první den po dovolené. Časy a vlastní názvy nejsou podporovány. Nabízejí se pouze nastavení a volné pozice dovolené, které zařízení hlásí.",
+        "description": "Upravte **{holiday}**. Toto zařízení ukládá celé dny dovolené. Datum konce je poslední den dovolené; pro jeden den zvolte stejné datum začátku i konce. Časy a vlastní názvy nejsou podporovány. Nabízejí se pouze nastavení a volné pozice dovolené, které zařízení hlásí.",
         "data": {
           "holiday_name": "Název",
           "holiday_start": "Začátek",
-          "holiday_end": "Konec (první den po dovolené)",
+          "holiday_end": "Konec (poslední den dovolené)",
           "holiday_assigned_to": "Použít pro",
           "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Období dovolené",
-        "description": "Zvolte data a nastavení. Toto zařízení ukládá celé dny dovolené. Datum konce je první den po dovolené. Časy a vlastní názvy nejsou podporovány. Nabízejí se pouze nastavení a volné pozice dovolené, které zařízení hlásí.",
+        "description": "Zvolte data a nastavení. Toto zařízení ukládá celé dny dovolené. Datum konce je poslední den dovolené; pro jeden den zvolte stejné datum začátku i konce. Časy a vlastní názvy nejsou podporovány. Nabízejí se pouze nastavení a volné pozice dovolené, které zařízení hlásí.",
         "data": {
           "holiday_name": "Název",
           "holiday_start": "Začátek",
-          "holiday_end": "Konec (první den po dovolené)",
+          "holiday_end": "Konec (poslední den dovolené)",
           "holiday_assigned_to": "Použít pro",
           "holiday_heating_mode": "Topení",
           "holiday_dhw_mode": "Teplá voda",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Cloud momentálně omezuje počet požadavků. Před dalším pokusem počkejte.",
       "write_validation_failed": "Alespoň jedna volba již není topnou soustavou podporována. Zavřete okno, obnovte integraci a zkuste to znovu.",
       "holiday_end_not_after_start": "Konec musí být po začátku. Zvolte pozdější konec.",
+      "holiday_end_before_start": "Konec nesmí být před začátkem. Pro jeden den zvolte stejné datum.",
       "rrc_time": "Zvolte čas v pětiminutových krocích, bez sekund.",
       "rrc_temperature": "Zadejte teplotu od 5 do 30 °C v krocích po 0,5 °C.",
       "rrc_point_invalid": "Zkontrolujte čas a teplotu. Dva spínací body ve stejný den nemohou mít stejný čas.",

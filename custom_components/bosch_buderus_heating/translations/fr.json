@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Nom",
           "holiday_start": "Début",
-          "holiday_end": "Fin (retour au fonctionnement normal à partir d'ici)",
+          "holiday_end": "Fin",
           "holiday_assigned_to": "Appliquer à",
           "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
@@ -339,7 +339,8 @@
           "holiday_delete": "Supprimer complètement la période de vacances"
         },
         "data_description": {
-          "holiday_name": "Laissez vide pour utiliser le nom par défaut."
+          "holiday_name": "Laissez vide pour utiliser le nom par défaut.",
+          "holiday_end": "Avec des jours entiers, le dernier jour des vacances ; avec une heure, le moment où le fonctionnement normal reprend."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Nom",
           "holiday_start": "Début",
-          "holiday_end": "Fin (retour au fonctionnement normal à partir d'ici)",
+          "holiday_end": "Fin",
           "holiday_assigned_to": "Appliquer à",
           "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Température constante"
         },
         "data_description": {
-          "holiday_name": "Laissez vide pour utiliser le nom par défaut."
+          "holiday_name": "Laissez vide pour utiliser le nom par défaut.",
+          "holiday_end": "Avec des jours entiers, le dernier jour des vacances ; avec une heure, le moment où le fonctionnement normal reprend."
         }
       },
       "legacy_holiday": {
         "title": "Période de vacances",
-        "description": "Ajustez **{holiday}**. Cet appareil enregistre des jours de vacances entiers. La date de fin est le premier jour après les vacances. Les heures et les noms personnalisés ne sont pas pris en charge. Seuls les réglages et les emplacements de vacances libres signalés par l'appareil sont proposés.",
+        "description": "Ajustez **{holiday}**. Cet appareil enregistre des jours de vacances entiers. La date de fin est le dernier jour des vacances ; pour une seule journée, choisissez la même date de début et de fin. Les heures et les noms personnalisés ne sont pas pris en charge. Seuls les réglages et les emplacements de vacances libres signalés par l'appareil sont proposés.",
         "data": {
           "holiday_name": "Nom",
           "holiday_start": "Début",
-          "holiday_end": "Fin (premier jour après les vacances)",
+          "holiday_end": "Fin (dernier jour des vacances)",
           "holiday_assigned_to": "Appliquer à",
           "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Période de vacances",
-        "description": "Choisissez les dates et les réglages. Cet appareil enregistre des jours de vacances entiers. La date de fin est le premier jour après les vacances. Les heures et les noms personnalisés ne sont pas pris en charge. Seuls les réglages et les emplacements de vacances libres signalés par l'appareil sont proposés.",
+        "description": "Choisissez les dates et les réglages. Cet appareil enregistre des jours de vacances entiers. La date de fin est le dernier jour des vacances ; pour une seule journée, choisissez la même date de début et de fin. Les heures et les noms personnalisés ne sont pas pris en charge. Seuls les réglages et les emplacements de vacances libres signalés par l'appareil sont proposés.",
         "data": {
           "holiday_name": "Nom",
           "holiday_start": "Début",
-          "holiday_end": "Fin (premier jour après les vacances)",
+          "holiday_end": "Fin (dernier jour des vacances)",
           "holiday_assigned_to": "Appliquer à",
           "holiday_heating_mode": "Chauffage",
           "holiday_dhw_mode": "Eau chaude",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Le cloud limite actuellement les requêtes. Patientez avant de réessayer.",
       "write_validation_failed": "Au moins une sélection n'est plus prise en charge par l'installation de chauffage. Fermez la boîte de dialogue, actualisez l'intégration et réessayez.",
       "holiday_end_not_after_start": "La fin doit être postérieure au début. Veuillez choisir une fin plus tardive.",
+      "holiday_end_before_start": "La fin ne peut pas précéder le début. Pour une seule journée, choisissez la même date.",
       "rrc_time": "Choisissez une heure par pas de cinq minutes, sans secondes.",
       "rrc_temperature": "Saisissez une température de 5 à 30 °C par pas de 0,5 °C.",
       "rrc_point_invalid": "Vérifiez l'heure et la température. Deux points de commutation le même jour ne peuvent pas avoir la même heure.",

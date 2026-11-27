@@ -237,7 +237,7 @@ def test_holiday_options_are_translated_and_structurally_aligned() -> None:
     assert german["options"]["step"]["holiday"]["data"] == {
         "holiday_name": "Name",
         "holiday_start": "Beginn",
-        "holiday_end": "Ende (ab hier wieder Normalbetrieb)",
+        "holiday_end": "Ende",
         "holiday_assigned_to": "Anwenden auf",
         "holiday_heating_mode": "Heizung",
         "holiday_dhw_mode": "Warmwasser",
@@ -246,6 +246,11 @@ def test_holiday_options_are_translated_and_structurally_aligned() -> None:
         "holiday_fix_temperature": "Konstante Temperatur",
         "holiday_delete": "Urlaubszeit vollständig löschen",
     }
+    # Whole days end on the last holiday day, a time on the exclusive end.
+    assert german["options"]["step"]["holiday"]["data_description"]["holiday_end"] == (
+        "Bei ganzen Tagen der letzte Urlaubstag, mit Uhrzeit der Zeitpunkt, "
+        "ab dem wieder der normale Betrieb gilt."
+    )
     for translations in (source, german, english):
         for selector in translations["selector"].values():
             assert all(

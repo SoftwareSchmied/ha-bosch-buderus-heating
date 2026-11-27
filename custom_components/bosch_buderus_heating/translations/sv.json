@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Namn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (härifrån normal drift igen)",
+          "holiday_end": "Slut",
           "holiday_assigned_to": "Gäller för",
           "holiday_heating_mode": "Värme",
           "holiday_dhw_mode": "Varmvatten",
@@ -339,7 +339,8 @@
           "holiday_delete": "Ta bort semesterperioden helt"
         },
         "data_description": {
-          "holiday_name": "Lämna tomt för att använda standardnamnet."
+          "holiday_name": "Lämna tomt för att använda standardnamnet.",
+          "holiday_end": "Med hela dagar den sista semesterdagen; med klockslag tidpunkten då normal drift återupptas."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Namn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (härifrån normal drift igen)",
+          "holiday_end": "Slut",
           "holiday_assigned_to": "Gäller för",
           "holiday_heating_mode": "Värme",
           "holiday_dhw_mode": "Varmvatten",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Konstant temperatur"
         },
         "data_description": {
-          "holiday_name": "Lämna tomt för att använda standardnamnet."
+          "holiday_name": "Lämna tomt för att använda standardnamnet.",
+          "holiday_end": "Med hela dagar den sista semesterdagen; med klockslag tidpunkten då normal drift återupptas."
         }
       },
       "legacy_holiday": {
         "title": "Semesterperiod",
-        "description": "Justera **{holiday}**. Den här enheten lagrar hela semesterdagar. Slutdatumet är den första dagen efter semestern. Tider och egna namn stöds inte. Endast inställningar och lediga semesterplatser som enheten rapporterar erbjuds.",
+        "description": "Justera **{holiday}**. Den här enheten lagrar hela semesterdagar. Slutdatumet är den sista dagen av semestern; välj samma start- och slutdatum för en enda dag. Tider och egna namn stöds inte. Endast inställningar och lediga semesterplatser som enheten rapporterar erbjuds.",
         "data": {
           "holiday_name": "Namn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (första dagen efter semestern)",
+          "holiday_end": "Slut (sista semesterdagen)",
           "holiday_assigned_to": "Gäller för",
           "holiday_heating_mode": "Värme",
           "holiday_dhw_mode": "Varmvatten",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Semesterperiod",
-        "description": "Välj datum och inställningar. Den här enheten lagrar hela semesterdagar. Slutdatumet är den första dagen efter semestern. Tider och egna namn stöds inte. Endast inställningar och lediga semesterplatser som enheten rapporterar erbjuds.",
+        "description": "Välj datum och inställningar. Den här enheten lagrar hela semesterdagar. Slutdatumet är den sista dagen av semestern; välj samma start- och slutdatum för en enda dag. Tider och egna namn stöds inte. Endast inställningar och lediga semesterplatser som enheten rapporterar erbjuds.",
         "data": {
           "holiday_name": "Namn",
           "holiday_start": "Start",
-          "holiday_end": "Slut (första dagen efter semestern)",
+          "holiday_end": "Slut (sista semesterdagen)",
           "holiday_assigned_to": "Gäller för",
           "holiday_heating_mode": "Värme",
           "holiday_dhw_mode": "Varmvatten",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Molnet begränsar förfrågningar just nu. Vänta innan du försöker igen.",
       "write_validation_failed": "Minst ett val stöds inte längre av värmesystemet. Stäng dialogrutan, uppdatera integrationen och försök igen.",
       "holiday_end_not_after_start": "Slutet måste ligga efter starten. Välj ett senare slut.",
+      "holiday_end_before_start": "Slutet får inte ligga före starten. Välj samma datum för en enda dag.",
       "rrc_time": "Välj en tid i femminutersteg, utan sekunder.",
       "rrc_temperature": "Ange en temperatur från 5 till 30 °C i steg om 0,5 °C.",
       "rrc_point_invalid": "Kontrollera tiden och temperaturen. Två växlingspunkter samma dag kan inte ha samma tid.",
