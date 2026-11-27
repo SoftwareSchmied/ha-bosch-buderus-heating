@@ -30,7 +30,6 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestTimeout,
     RetryPolicy,
     ServiceUnavailable,
-    UnexpectedHttpStatus,
     WriteNotConfirmed,
     WriteRefused,
     WriteValidationError,
@@ -64,6 +63,7 @@ from custom_components.bosch_buderus_heating.switch_programs import (
 )
 from custom_components.bosch_buderus_heating.writes import ControlUnused
 from tests import test_dynamic_controls
+from tests.helpers.write_contract import write_error
 from tests.switch_program_helpers import (
     DHW,
     MODE,
@@ -72,7 +72,6 @@ from tests.switch_program_helpers import (
     payload,
     resource,
 )
-from tests.helpers.write_contract import write_error
 from tests.test_pointt_transport_and_client import serve
 
 HEATING = resource(payload(PROGRAM_A))
