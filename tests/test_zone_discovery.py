@@ -562,6 +562,7 @@ async def test_the_start_up_discovery_passes_the_allowance(hass):
         _shared_pause_remaining=lambda: 0,
         _partial_started=None,
         _partial_shown=False,
+        _program_search_wanted=False,
         _discovery_progress=lambda found: None,
         last_failed_refresh=SimpleNamespace(cycle_failure=lambda *_: None),
     )
