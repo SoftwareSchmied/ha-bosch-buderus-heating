@@ -20,7 +20,6 @@ import logging
 from collections.abc import Callable, Mapping
 from datetime import date, datetime
 from typing import TYPE_CHECKING, Final
-from weakref import WeakKeyDictionary
 
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.const import PERCENTAGE, Platform
@@ -59,9 +58,6 @@ PATH: Final = "/energy/history"
 _KEY: Final = "energy:history"
 # Waiting at most this long for the recorder to store an import cycle.
 _COMMIT_WAIT: Final = 300.0
-_ENGINES: WeakKeyDictionary[BoschBuderusDataUpdateCoordinator, MetricsEngine] = (
-    WeakKeyDictionary()
-)
 
 
 def _read_sums(
@@ -396,10 +392,6 @@ def metric_unique_id(gateway_id: str, metric: MetricKey, period: str) -> str:
     return f"{gateway_id}:{_KEY}:{metric.role}_{period}"
 
 
-def engine_of(coordinator: BoschBuderusDataUpdateCoordinator) -> MetricsEngine | None:
-    return _ENGINES.get(coordinator)
-
-
 # ----------------------------------------------------------------- tracker
 def _track_sensors(
     entry: DiscoveryLifecycle,
@@ -422,7 +414,6 @@ def _track_sensors(
             return
         if engine is None:
             engine = MetricsEngine(coordinator, discover)
-            _ENGINES[coordinator] = engine
             engine.start()
             entry.async_on_unload(engine.stop)
         if engine.history is not history:
