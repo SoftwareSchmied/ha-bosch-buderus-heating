@@ -16,7 +16,12 @@ from typing import TYPE_CHECKING, Any, cast
 
 from homeassistant.util import dt as dt_util
 
-from .configuration import CLOUD_KIND, LOCAL_KIND, local_values_enabled
+from .configuration import (
+    CLOUD_KIND,
+    LOCAL_KIND,
+    local_values_choice_applies,
+    local_values_enabled,
+)
 from .i18n import localize_all
 from .icom_access import is_icom_connection
 
@@ -363,18 +368,16 @@ def connection_description(
             texts["interval"].format(seconds=options.get("local_interval", 60))
         )
         targets = {"targets": _options(entry, "targets")}
-        enabled = (
-            any(
+        if snapshot is not None and local_values_choice_applies(snapshot, key):
+            # Only a system that also has a cloud access has the choice.
+            enabled = any(
                 local_values_enabled(snapshot, binding.target_id, targets)
                 for binding in snapshot.bindings.values()
                 if binding.connection_id == key
             )
-            if snapshot is not None
-            else False
-        )
-        parts.append(
-            texts["local_values"].format(value=texts["on" if enabled else "off"])
-        )
+            parts.append(
+                texts["local_values"].format(value=texts["on" if enabled else "off"])
+            )
         if local_unreachable(entry, key, status):
             parts.append(texts["address_hint"])
     return " ".join(parts)
