@@ -33,6 +33,7 @@ from .pointt import (
     RateLimited,
     RequestTimeout,
     Resource,
+    ResourceNotFound,
     ServiceUnavailable,
     WriteRefused,
     WriteValidationError,
@@ -309,13 +310,19 @@ class IcomHolidayWriteService:
         yet updated is read again after 0.5, 1 and 2 seconds (iCom gateways:
         1, 2, 3 and 4 seconds, I1).
         """
-        last_temporary_error: RequestTimeout | ServiceUnavailable | None = None
+        last_temporary_error: (
+            RequestTimeout | ResourceNotFound | ServiceUnavailable | None
+        ) = None
         actual: dict[str, Resource] | None = None
         for delay in self._read_back_delays:
             await self._sleep(delay)
             try:
                 actual = await self._read(gateway_id, paths)
-            except (RequestTimeout, ServiceUnavailable) as err:
+            except (RequestTimeout, ResourceNotFound, ServiceUnavailable) as err:
+                # PR #149: a KM200 answered 404 for a leaf of the slot right
+                # after it had accepted a PUT. Like a timeout, it is read
+                # again and the PUT is never sent again; a lasting 404 ends
+                # unconfirmed. Before the first PUT a 404 still stops.
                 last_temporary_error = err
                 continue
             if conflict(actual):

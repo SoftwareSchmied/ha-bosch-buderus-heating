@@ -49,6 +49,8 @@ from custom_components.bosch_buderus_heating.pointt import (
     PointTError,
     RateLimited,
     RequestTimeout,
+    ResourceNotFound,
+    ServiceUnavailable,
     WriteNotConfirmed,
     WriteRefused,
     WriteValidationError,
@@ -1474,3 +1476,217 @@ async def test_the_dialog_names_a_refused_icom_holiday(
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
     assert result["step_id"] == "new_legacy_holiday"
     assert result["errors"] == {"base": key}
+
+
+# PR #149 (CHLINDE): a brief 404 right after an accepted PUT ----------------------
+#
+# A KM200 with iCom answered 404 for a leaf of the slot directly after it had
+# accepted a PUT. In the read-back this is read again like a timeout or a
+# server error; the PUT is never sent again. Before the first PUT a 404 still
+# stops the change.
+
+
+def _read_back_failing(environment, path, failure, *, times):
+    """After the first write request, the next ``times`` reads of ``path``
+    fail with ``failure``; every write request is recorded once."""
+    _coordinator, client, _ = environment
+    put, assign = (
+        client.put_resource_value.side_effect,
+        client.put_icom_holiday_assignments.side_effect,
+    )
+    read = client.get_resource.side_effect
+    sent: list[str] = []
+    failed = {"reads": 0}
+
+    async def put_once(gateway, target, value):
+        sent.append(target)
+        await put(gateway, target, value)
+
+    async def assign_once(gateway, slot, values):
+        sent.append(f"/system/holidayModes/hm{slot}/assignedTo")
+        await assign(gateway, slot, values)
+
+    async def get(gateway, target):
+        if sent and target == path and failed["reads"] < times:
+            failed["reads"] += 1
+            raise failure(target)
+        return await read(gateway, target)
+
+    client.put_resource_value.side_effect = put_once
+    client.put_icom_holiday_assignments.side_effect = assign_once
+    client.get_resource.side_effect = get
+    return sent, failed
+
+
+def _not_found(path):
+    return ResourceNotFound(path, 404)
+
+
+def _timeout(path):
+    return RequestTimeout("The cloud does not answer")
+
+
+def _unavailable(path):
+    return ServiceUnavailable(503)
+
+
+async def test_a_brief_404_in_the_read_back_of_a_change_is_read_again(environment):
+    state = wire(environment)
+    coordinator, _client, _ = environment
+    sent, failed = _read_back_failing(
+        environment, f"{SLOT}/assignedTo", _not_found, times=1
+    )
+    baseline = icom_write_values(state, SLOT)
+    values = replace(baseline, dhw_mode="LOW")
+    await coordinator.async_update_holiday(2, values, expected=baseline)
+    assert sent == [f"{SLOT}/dhwMode"] and failed["reads"] == 1
+    assert icom_write_values(state, SLOT) == values
+    assert coordinator.data[START].freshness is Freshness.FRESH
+    assert coordinator.data[f"{SLOT}/dhwMode"].resource.value == "LOW"
+
+
+async def test_a_brief_404_in_the_read_back_of_a_new_holiday_is_read_again(
+    environment,
+):
+    state = wire(environment)
+    coordinator, _client, _ = environment
+    sent, failed = _read_back_failing(
+        environment, f"{FREE}/assignedTo", _not_found, times=1
+    )
+    values = replace(
+        icom_write_values(state, FREE),
+        start_date="2030-11-01",
+        end_date="2030-11-03",
+        assigned_to=("hc2", "dhw1"),
+        dhw_mode="LOW",
+    )
+    await coordinator.async_create_holiday(values)
+    # Every step exactly once, the dates last.
+    assert sent == [f"{FREE}/dhwMode", f"{FREE}/assignedTo", f"{FREE}/startStop"]
+    assert failed["reads"] == 1
+    assert icom_write_values(state, FREE) == values
+    assert coordinator.data[f"{FREE}/startStop"].freshness is Freshness.FRESH
+
+
+@pytest.mark.parametrize("failure", [_not_found, _timeout, _unavailable])
+@pytest.mark.parametrize("operation", ["create", "update", "delete"])
+async def test_a_lasting_404_in_the_read_back_stops_like_a_lasting_timeout(
+    environment, operation, failure
+):
+    """Every read-back of the schedule is tried; then the change ends
+    unconfirmed, as after a lasting timeout, and nothing is sent again."""
+    state = wire(environment)
+    coordinator, _client, _ = environment
+    source = FREE if operation == "create" else SLOT
+    sent, failed = _read_back_failing(
+        environment, f"{source}/assignedTo", failure, times=99
+    )
+    baseline = icom_write_values(state, source)
+    with pytest.raises(HolidayWriteNotConfirmed) as caught:
+        if operation == "create":
+            await coordinator.async_create_holiday(
+                replace(
+                    baseline,
+                    start_date="2030-11-01",
+                    end_date="2030-11-03",
+                    assigned_to=("hc2",),
+                    dhw_mode="LOW",
+                )
+            )
+        elif operation == "update":
+            await coordinator.async_update_holiday(
+                2,
+                replace(baseline, dhw_mode="LOW", heating_mode="ECO"),
+                expected=baseline,
+            )
+        else:
+            await coordinator.async_delete_holiday(2, expected=baseline)
+    # Only the first step went out, once; all three read-backs were tried.
+    assert len(sent) == 1 and failed["reads"] == 3
+    assert type(caught.value.__cause__) is type(failure(source))
+
+
+async def test_a_404_before_the_first_put_still_stops_the_change(environment):
+    state = wire(environment)
+    coordinator, client, _ = environment
+    read = client.get_resource.side_effect
+
+    async def get(gateway, path):
+        if path == f"{SLOT}/assignedTo":
+            raise ResourceNotFound(path, 404)
+        return await read(gateway, path)
+
+    client.get_resource.side_effect = get
+    baseline = icom_write_values(state, SLOT)
+    with pytest.raises(ResourceNotFound):
+        await coordinator.async_update_holiday(
+            2, replace(baseline, dhw_mode="LOW"), expected=baseline
+        )
+    client.put_resource_value.assert_not_awaited()
+    client.put_icom_holiday_assignments.assert_not_awaited()
+
+
+def _dialog_on(hass, environment, resources=None):
+    """The options dialog on the real coordinator and ICOM write service."""
+    from custom_components.bosch_buderus_heating.runtime import (
+        BoschBuderusRuntimeData,
+    )
+    from tests.test_config_flow import _reconfigure_entry
+
+    state = wire(environment)
+    if resources is not None:
+        state.clear()
+        state.update(resources)
+    coordinator, _client, _ = environment
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    entry = _reconfigure_entry(hass)
+    entry.runtime_data = BoschBuderusRuntimeData(
+        client=AsyncMock(),
+        token_manager=AsyncMock(),
+        gateways=(coordinator.gateway,),
+        coordinators=(coordinator,),
+    )
+    return entry, state
+
+
+async def _open_slot(hass, entry, *, creating):
+    result = await _start_holiday_options(hass, entry)
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    selected = (
+        "create"
+        if creating
+        else next(
+            option["value"]
+            for option in options
+            if option["value"] not in ("create", "back")
+            and not option["value"].startswith("mode:")
+        )
+    )
+    return await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": selected}
+    )
+
+
+@pytest.mark.parametrize("failure", [_not_found, _timeout])
+@pytest.mark.parametrize("creating", [False, True])
+async def test_the_dialog_reports_a_lasting_404_like_a_lasting_timeout(
+    hass, environment, creating, failure
+):
+    entry, _state = _dialog_on(hass, environment)
+    source = FREE if creating else SLOT
+    sent, _failed = _read_back_failing(
+        environment, f"{source}/assignedTo", failure, times=99
+    )
+    result = await _open_slot(hass, entry, creating=creating)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_dhw_mode="low")
+    if creating:
+        draft.update(holiday_start="2030-11-01", holiday_end="2030-11-03")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    if creating:
+        assert result["type"] == "abort"
+        assert result["reason"] == "holiday_create_unconfirmed"
+    else:
+        assert result["errors"] == {"base": "write_not_confirmed"}
+    assert len(sent) == 1
