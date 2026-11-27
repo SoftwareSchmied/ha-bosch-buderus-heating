@@ -1359,6 +1359,64 @@ async def test_the_rewritten_sums_go_on_from_the_recorded_row_before_them() -> N
     assert sink.rows["heat_pump_electricity_heating"][TODAY] == pytest.approx(151.0)
 
 
+async def test_a_beta6_store_reads_the_gas_unit_before_any_gas_price() -> None:
+    """U-32 after the update: beta.6 stored when it last checked the gas
+    unit, but not the unit itself. The first cycle reads the unit before it
+    prices anything, so the second reading prices the gas per m³ as the
+    controller shows it, never a price per m³ taken per kWh."""
+    items = history(40, gCh=2.0)
+    data = json.loads(json.dumps(beta6_state(items, gas=False).to_dict()))
+    data["gas_checked_at"] = (NOW - timedelta(hours=2)).isoformat()
+    state = HistoryState.from_dict(
+        {key: value for key, value in data.items() if key in BETA6_FIELDS}
+    )
+    source = Source(items, page=50, gas_unit="m3")
+    seen: list[str | None] = []
+
+    def prices(unit: str | None) -> dict[str, float]:
+        seen.append(unit)
+        factor = rrc_energy.fuel_per_kwh(unit, "natural", "gas")
+        return {"electricity": 0.30} | (
+            {} if factor is None else {"fuel": 1.20 * factor}
+        )
+
+    replace, sink = Replace(), Sink()
+    for n in range(8):
+        await cycle(
+            state,
+            source,
+            sink,
+            firmware=NEW_FIRMWARE,
+            replace=replace,
+            prices=prices,
+            now=NOW + timedelta(hours=3 * n),
+        )
+        if replace.calls:
+            break
+    assert replace.calls, "the second reading did not finish"
+    assert seen[0] == "m3"
+    assert source.names()[0] == "gas_unit"
+    assert state.gas_unit == "m3" and state.gas_checked_at == NOW
+    cost = replace.calls[0]["gas_heating_cost"]
+    # 40 days of 2 kWh at 1.20 per m³ of natural gas.
+    expected = 2.0 * 40 * 1.20 * rrc_energy.NATURAL_GAS_M3_PER_KWH
+    assert cost[-1][1] == pytest.approx(expected)
+
+
+@pytest.mark.parametrize("unit", [None, "kwh", "m3"])
+def test_a_stored_gas_check_counts_only_with_the_unit_it_found(unit) -> None:
+    """A state stored with its gas unit (none at all included) keeps the
+    time of its check; one stored before the unit was kept checks again."""
+    checked = NOW - timedelta(hours=2)
+    stored = json.loads(
+        json.dumps(HistoryState(gas_unit=unit, gas_checked_at=checked).to_dict())
+    )
+    restored = HistoryState.from_dict(stored)
+    assert restored.gas_checked_at == checked and restored.gas_unit == unit
+    del stored["gas_unit"]
+    assert HistoryState.from_dict(stored).gas_checked_at is None
+
+
 def cooled(days: int, cooled_days: int) -> list[dict[str, object]]:
     """``days`` completed days up to yesterday; the first ``cooled_days``
     of them with 2 kWh of cooling electricity."""
