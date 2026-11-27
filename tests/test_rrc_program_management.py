@@ -11,8 +11,10 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 from dataclasses import replace
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -255,6 +257,51 @@ def test_suggested_names_count_like_the_app():
         suggested_name("New schedule", ["New schedule", "New schedule 4", "x 9"])
         == "New schedule 5"
     )
+
+
+def _created_names(base: str, count: int) -> list[str]:
+    """The names of ``count`` programs, each created with the suggestion
+    while the earlier ones exist, as the controller stores them."""
+    names: list[str] = []
+    for _ in range(count):
+        suggestion = suggested_name(base, names)
+        stored = program_name(suggestion)
+        assert stored.text == suggestion and not stored.shortened
+        names.append(stored.text)
+    return names
+
+
+def test_a_suggestion_longer_than_32_bytes_is_cut_and_stays_distinct():
+    """A base over 32 bytes is cut before it is suggested, so the stored
+    name of the first program still counts when the next one is created."""
+    base = "Нова времева програма"  # 40 bytes
+    names = _created_names(base, 4)
+    assert names[0] == rrc_events.shorten_utf8(base, 32)
+    assert len(set(names)) == 4
+    assert all(len(name.encode("utf-8")) <= 32 for name in names)
+
+
+TRANSLATIONS = (
+    Path(__file__).parents[1]
+    / "custom_components"
+    / "bosch_buderus_heating"
+    / "translations"
+)
+
+
+@pytest.mark.parametrize(
+    "language", sorted(path.stem for path in TRANSLATIONS.glob("*.json"))
+)
+def test_every_language_suggests_distinct_names_within_the_limit(language):
+    texts = json.loads((TRANSLATIONS / f"{language}.json").read_text(encoding="utf-8"))
+    base = texts["selector"]["rrc_program_admin"]["options"]["suggestion"]
+    # The text fits with a number of up to four digits, so it is never cut.
+    assert len(f"{base} 9999".encode()) <= 32
+    assert _created_names(base, 3) == [base, f"{base} 2", f"{base} 3"]
+
+
+def test_the_suggestion_is_checked_in_all_19_languages():
+    assert len(list(TRANSLATIONS.glob("*.json"))) == 19
 
 
 # Gating ------------------------------------------------------------------------
