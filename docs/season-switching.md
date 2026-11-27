@@ -58,7 +58,7 @@ Since 0.9.2 a heating circuit that reports its own summer/winter switching
 (`suWiSwitchMode`, iCom/KM200 gateways) gets the select **Summer/winter
 switching** with the codes it offers among `automatic` (Automatic),
 `forced` (Heating only), `cooling` (Cooling only) and `off` (Off), and the
-number **Stop heating at outdoor temperature** (`suWiThreshold`). A K40
+number **Heating limit outdoor temperature** (`suWiThreshold`). A K40
 reports no such paths and keeps the central select above; the circuits of
 a room controller keep their own settings. Write rules, the cooling
 threshold and the locks are described in
