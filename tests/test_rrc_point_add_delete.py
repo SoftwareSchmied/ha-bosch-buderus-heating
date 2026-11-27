@@ -438,16 +438,20 @@ async def test_dialog_deletes_several_points_at_once(hass, gateway):
     ]
 
 
-async def test_dialog_shows_a_refusal_and_sends_once(hass, gateway):
+@pytest.mark.parametrize(
+    ("status", "key"),
+    [(400, "switch_program_rejected"), (412, "write_refused_precondition")],
+)
+async def test_dialog_shows_a_refusal_and_sends_once(hass, gateway, status, key):
     flow = make_flow(hass, gateway)
     await open_day(flow)
-    gateway.client.put_resource_value.side_effect = write_error(400, "/")
+    gateway.client.put_resource_value.side_effect = write_error(status, "/")
     await flow.async_step_rrc_day({"point": "delete"})
     keys = [i for i, p in enumerate(schedule().points) if p.day == "Mo"]
     await flow.async_step_rrc_delete({"points": [str(key) for key in keys]})
     result = await flow.async_step_rrc_confirm({})
     assert result["step_id"] == "rrc_confirm"
-    assert result["errors"] == {"base": "switch_program_rejected"}
+    assert result["errors"] == {"base": key}
     assert gateway.client.put_resource_value.await_count == 1
 
 
