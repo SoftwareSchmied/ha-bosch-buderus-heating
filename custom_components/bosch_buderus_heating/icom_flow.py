@@ -63,6 +63,7 @@ _FORM_ERRORS = frozenset(
         "invalid_private_password",
         "p16_icom_not_found",
         "p16_icom_several_found",
+        "icom_no_gateway_answer",
     }
 )
 # Failures of the save that end the dialog with an abort text of their own.

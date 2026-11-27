@@ -236,7 +236,8 @@
       "p16_icom_other_id": "La pasarela de esta dirección indica un ID de pasarela distinto del introducido. Comprueba el ID de la pasarela y la dirección. No se ha guardado nada.",
       "p16_icom_invalid_id": "Introduce el ID de la pasarela de la etiqueta de la pasarela (al menos tres letras o cifras).",
       "p16_icom_not_found": "Ninguna pasarela de la red doméstica respondió con estas contraseñas. Comprueba ambas contraseñas o introduce la dirección de la pasarela.",
-      "p16_icom_several_found": "Más de una pasarela respondió con estas contraseñas: {found}. Introduce la dirección de la que quieres usar."
+      "p16_icom_several_found": "Más de una pasarela respondió con estas contraseñas: {found}. Introduce la dirección de la que quieres usar.",
+      "p16_icom_no_gateway_answer": "Un dispositivo responde en esta dirección, pero rechaza todas las solicitudes de la comprobación, por lo que no se reconoció como pasarela iCom. Comprueba la dirección. No se ha guardado nada."
     },
     "abort": {
       "configuration_changed": "Los ajustes de conexión cambiaron mientras este cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "La pasarela está ocupada. Inténtelo de nuevo en unos minutos.",
       "p16_icom_not_found": "Ninguna pasarela de la red doméstica respondió con estas contraseñas. Comprueba ambas contraseñas o introduce la dirección de la pasarela.",
       "p16_icom_several_found": "Más de una pasarela respondió con estas contraseñas: {found}. Introduce la dirección de la que quieres usar.",
+      "icom_no_gateway_answer": "Un dispositivo responde en esta dirección, pero rechaza todas las solicitudes de la comprobación, por lo que no se reconoció como pasarela iCom. Comprueba la dirección. No se ha guardado nada.",
       "icom_other_gateway": "Esta no es la pasarela de la instalación seleccionada. Compruebe la dirección.",
       "invalid_icom_identity": "Se reconoció la pasarela, pero el ID que informa no se pudo guardar de forma utilizable. No se ha cambiado nada. Inténtelo de nuevo; si el mensaje persiste, informe del problema.",
       "icom_invalid_host": "Introduzca una dirección IP o un nombre de host de su red doméstica.",

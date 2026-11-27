@@ -37,6 +37,8 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     TextSelector,
+    TextSelectorConfig,
+    TextSelectorType,
 )
 from homeassistant.util import dt as dt_util
 
@@ -199,7 +201,11 @@ _P16_ICOM_ERRORS = {
     "p16_icom_invalid_id": "p16_icom_invalid_id",
     "p16_icom_not_found": "p16_icom_not_found",
     "p16_icom_several_found": "p16_icom_several_found",
+    "icom_no_gateway_answer": "p16_icom_no_gateway_answer",
 }
+# P16.1: the address and the ID as text, both passwords hidden while typed.
+_ICOM_TEXT = TextSelector(TextSelectorConfig(type=TextSelectorType.TEXT))
+_ICOM_PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
 # The address of the discovered gateway that new entry was set up for.
 LOCAL_FOUND_ADDRESS = "local_found_address"
 # Setup forms that always lead to another form ("Next").
@@ -371,12 +377,12 @@ class BoschBuderusConfigFlow(
             step_id="p16_icom_local",
             data_schema=vol.Schema(
                 {
-                    vol.Optional("host", default=values.get("host", "")): str,
+                    vol.Optional("host", default=values.get("host", "")): _ICOM_TEXT,
                     vol.Required(
                         "gateway_id", default=values.get("gateway_id", "")
-                    ): str,
-                    vol.Required("gateway_password"): str,
-                    vol.Required("private_password"): str,
+                    ): _ICOM_TEXT,
+                    vol.Required("gateway_password"): _ICOM_PASSWORD,
+                    vol.Required("private_password"): _ICOM_PASSWORD,
                 }
             ),
             errors=errors,

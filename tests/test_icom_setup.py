@@ -18,7 +18,10 @@ from custom_components.bosch_buderus_heating.icom_access import (
     ICOM_CONTRACT,
     load_icom_access,
 )
-from custom_components.bosch_buderus_heating.icom_identity import CloudReading
+from custom_components.bosch_buderus_heating.icom_identity import (
+    PROOF_PATHS,
+    CloudReading,
+)
 from custom_components.bosch_buderus_heating.icom_setup import (
     IcomSetupError,
     IcomVerification,
@@ -548,6 +551,45 @@ async def test_a_failing_read_of_one_value_only_leaves_this_value_out(
     proof = await verify(session, gateway, cloud_readings=CLOUD)
     assert proof.method == "unverified"
     assert proof.fingerprint == (HARDWARE, "fixture-hw")
+
+
+@pytest.mark.parametrize("status", [401, 403, 404])
+async def test_a_device_refusing_every_path_is_never_set_up(gateway, session, status):
+    # Another device at the address: no answer of the check decrypts, so no
+    # unverified access is saved for it.
+    gateway.status = status
+    with pytest.raises(IcomSetupError) as raised:
+        await verify(session, gateway, cloud_readings=CLOUD)
+    assert str(raised.value) == "icom_no_gateway_answer"
+    assert gateway.requests[-len(PROOF_PATHS) :] == list(PROOF_PATHS)
+
+
+async def test_without_the_id_path_wrong_passwords_are_named(gateway, session):
+    gateway.path_status["/gateway/uuid"] = 404
+    with pytest.raises(IcomSetupError, match="icom_invalid_auth"):
+        await verify(session, gateway, private_password="wrong", cloud_readings={})
+
+
+async def test_a_value_that_decrypts_proves_the_passwords_without_more_requests(
+    gateway, session
+):
+    gateway.path_status["/gateway/uuid"] = 404
+    gateway.path_status[OUTDOOR] = 404
+    gateway.path_status[HARDWARE] = 404
+    proof = await verify(session, gateway, cloud_readings=CLOUD)
+    assert proof.method == "unverified"
+    assert sorted(gateway.requests) == sorted(["/gateway/uuid", *CLOUD])
+
+
+@pytest.mark.parametrize("status", [404, 500])
+async def test_without_any_decrypted_value_the_next_path_proves_the_passwords(
+    gateway, session, status
+):
+    gateway.path_status["/gateway/uuid"] = 404
+    gateway.path_status[PROOF_PATHS[0]] = status
+    proof = await verify(session, gateway, cloud_readings={})
+    assert proof.method == "unverified"
+    assert gateway.requests == ["/gateway/uuid", *PROOF_PATHS[:2]]
 
 
 async def test_a_busy_gateway_during_the_value_check_is_a_cause_of_its_own(

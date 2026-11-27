@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Il gateway a questo indirizzo segnala un ID gateway diverso da quello inserito. Controlla l'ID del gateway e l'indirizzo. Non è stato salvato nulla.",
       "p16_icom_invalid_id": "Inserisci l'ID del gateway riportato sull'etichetta del gateway (almeno tre lettere o cifre).",
       "p16_icom_not_found": "Nessun gateway nella rete domestica ha risposto con queste password. Controlla entrambe le password oppure inserisci l'indirizzo del gateway.",
-      "p16_icom_several_found": "Più di un gateway ha risposto con queste password: {found}. Inserisci l'indirizzo di quello desiderato."
+      "p16_icom_several_found": "Più di un gateway ha risposto con queste password: {found}. Inserisci l'indirizzo di quello desiderato.",
+      "p16_icom_no_gateway_answer": "A questo indirizzo risponde un dispositivo, ma rifiuta ogni richiesta del controllo, quindi non è stato riconosciuto come gateway iCom. Controlla l'indirizzo. Non è stato salvato nulla."
     },
     "abort": {
       "configuration_changed": "Le impostazioni di connessione sono cambiate mentre questa finestra era aperta. Chiudila e riprova.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Il gateway è occupato. Riprova tra qualche minuto.",
       "p16_icom_not_found": "Nessun gateway nella rete domestica ha risposto con queste password. Controlla entrambe le password oppure inserisci l'indirizzo del gateway.",
       "p16_icom_several_found": "Più di un gateway ha risposto con queste password: {found}. Inserisci l'indirizzo di quello desiderato.",
+      "icom_no_gateway_answer": "A questo indirizzo risponde un dispositivo, ma rifiuta ogni richiesta del controllo, quindi non è stato riconosciuto come gateway iCom. Controlla l'indirizzo. Non è stato salvato nulla.",
       "icom_other_gateway": "Questo non è il gateway dell'impianto selezionato. Controlla l'indirizzo.",
       "invalid_icom_identity": "Il gateway è stato riconosciuto, ma l'ID che comunica non può essere salvato in una forma utilizzabile. Non è stato modificato nulla. Riprova; se il messaggio rimane, segnala il problema.",
       "icom_invalid_host": "Inserisci un indirizzo IP o un nome host della tua rete domestica.",

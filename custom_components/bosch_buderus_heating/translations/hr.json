@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Pristupnik na ovoj adresi prijavljuje drugi ID pristupnika od unesenog. Provjerite ID pristupnika i adresu. Ništa nije spremljeno.",
       "p16_icom_invalid_id": "Unesite ID pristupnika s naljepnice na pristupniku (najmanje tri slova ili znamenke).",
       "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
-      "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite."
+      "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
+      "p16_icom_no_gateway_answer": "Na ovoj adresi odgovara uređaj, ali odbija svaki zahtjev provjere pa nije prepoznat kao iCom pristupnik. Provjerite adresu. Ništa nije spremljeno."
     },
     "abort": {
       "configuration_changed": "Postavke veze promijenile su se dok je ovaj dijalog bio otvoren. Zatvorite ga i pokušajte ponovno.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Pristupnik je zauzet. Pokušaj ponovno za nekoliko minuta.",
       "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
       "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
+      "icom_no_gateway_answer": "Na ovoj adresi odgovara uređaj, ali odbija svaki zahtjev provjere pa nije prepoznat kao iCom pristupnik. Provjerite adresu. Ništa nije spremljeno.",
       "icom_other_gateway": "Ovo nije pristupnik odabranog sustava. Provjeri adresu.",
       "invalid_icom_identity": "Pristupnik je prepoznat, ali ID koji javlja nije se mogao spremiti u upotrebljivom obliku. Ništa nije promijenjeno. Pokušaj ponovno; ako poruka ostane, prijavi problem.",
       "icom_invalid_host": "Unesi IP adresu ili naziv hosta u svojoj kućnoj mreži.",

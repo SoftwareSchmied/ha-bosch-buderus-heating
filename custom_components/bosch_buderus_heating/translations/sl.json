@@ -236,7 +236,8 @@
       "p16_icom_other_id": "Prehod na tem naslovu sporoča drug ID prehoda od vnesenega. Preverite ID prehoda in naslov. Nič ni bilo shranjeno.",
       "p16_icom_invalid_id": "Vnesite ID prehoda z nalepke na prehodu (vsaj tri črke ali števke).",
       "p16_icom_not_found": "Noben prehod v domačem omrežju ni odgovoril s temi gesli. Preverite obe gesli ali vnesite naslov prehoda.",
-      "p16_icom_several_found": "S temi gesli je odgovorilo več prehodov: {found}. Vnesite naslov želenega prehoda."
+      "p16_icom_several_found": "S temi gesli je odgovorilo več prehodov: {found}. Vnesite naslov želenega prehoda.",
+      "p16_icom_no_gateway_answer": "Na tem naslovu odgovarja naprava, vendar zavrne vsako zahtevo preverjanja, zato ni bila prepoznana kot prehod iCom. Preverite naslov. Nič ni bilo shranjeno."
     },
     "abort": {
       "configuration_changed": "Nastavitve povezave so se spremenile, medtem ko je bil ta pogovorni okvir odprt. Zaprite ga in poskusite znova.",
@@ -1372,6 +1373,7 @@
       "icom_busy": "Prehod je zaseden. Poskusi znova čez nekaj minut.",
       "p16_icom_not_found": "Noben prehod v domačem omrežju ni odgovoril s temi gesli. Preverite obe gesli ali vnesite naslov prehoda.",
       "p16_icom_several_found": "S temi gesli je odgovorilo več prehodov: {found}. Vnesite naslov želenega prehoda.",
+      "icom_no_gateway_answer": "Na tem naslovu odgovarja naprava, vendar zavrne vsako zahtevo preverjanja, zato ni bila prepoznana kot prehod iCom. Preverite naslov. Nič ni bilo shranjeno.",
       "icom_other_gateway": "To ni prehod izbranega sistema. Preveri naslov.",
       "invalid_icom_identity": "Prehod je bil prepoznan, vendar ID-ja, ki ga sporoča, ni bilo mogoče shraniti v uporabni obliki. Nič ni bilo spremenjeno. Poskusi znova; če sporočilo ostane, prijavi težavo.",
       "icom_invalid_host": "Vnesi naslov IP ali ime gostitelja v svojem domačem omrežju.",
