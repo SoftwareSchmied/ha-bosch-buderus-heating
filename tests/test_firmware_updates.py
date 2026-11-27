@@ -1003,6 +1003,9 @@ async def test_an_unloaded_coordinator_and_its_tracker_are_freed(
     release()
     coordinator_ref = weakref.ref(coordinator)
     tracker_ref = weakref.ref(tracker)
+    # Collect what earlier tests left behind first, so that the count below
+    # only changes by this tracker.
+    gc.collect()
     count = len(module._TRACKERS)
     del coordinator, tracker, release
     gc.collect()
