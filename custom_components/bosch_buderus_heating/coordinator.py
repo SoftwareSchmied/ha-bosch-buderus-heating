@@ -147,7 +147,7 @@ from .pointt.exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
-from .pointt.models import BatchItemResult
+from .pointt.models import NO_ANSWER_IN_TIME_STATUSES, BatchItemResult
 from .pointt.redaction import resource_path_template
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .poll_slots import plan_poll_slots
@@ -388,13 +388,15 @@ def _no_usable_item(results: tuple[BatchItemResult, ...]) -> bool:
     """Every item of an answered request failed with a server error.
 
     P21.9: the readings of a refusal wave (406 for all of them) count as such.
+    P03.2: so do items the cloud got no answer for in time (408, 499): like a
+    gateway timeout (504), they say the gateway did not answer.
     """
     return bool(results) and all(
         is_wave_item(result)
         or (
             result.resource is None
             and result.status is not None
-            and result.status >= 500
+            and (result.status >= 500 or result.status in NO_ANSWER_IN_TIME_STATUSES)
         )
         for result in results
     )
