@@ -90,6 +90,62 @@ aktuelle Systemsprache wie üblich auch die erstmalige Entitäts-ID prägen.
 | `/dhwCircuits/*/sensor/heatExchangerFlueGasTemperature` | Abgastemperatur am Wärmetauscher | Heat exchanger flue gas temperature |
 | `/dhwCircuits/*/sensor/heatExchangerTemperature` | Wärmetauschertemperatur | Heat exchanger temperature |
 | `/dhwCircuits/*/monitorValues` | Warmwasser-Messwerte | Hot water monitoring values |
+| `/system/holidayModes/hm*/hcMode` | Urlaubszeit N – Heizung | Holiday N – Heating |
+| `/system/holidayModes/hm*/dhwMode` | Urlaubszeit N – Warmwasser | Holiday N – Hot water |
+| `/system/holidayModes/hm*/fixTemperature` | Urlaubszeit N – Konstante Temperatur | Holiday N – Constant temperature |
+| `/system/holidayModes/hm*/delete` | Urlaubszeit N – Löschen | Holiday N – Delete |
+
+## Entity IDs of renamed readings / Entitäts-IDs umbenannter Werte
+
+Up to 0.9.3-beta.6 some readings had the name of another reading on the same
+device, so Home Assistant gave them that entity ID with its number (`_2`,
+`_3` …). Since 0.9.3-beta.7 they have names of their own: the readings of
+the holiday slots of the older format (`hmN`, named with the slot number
+`N`), the hot water readings of the variable tariff, the hot water setpoint
+of a room controller (before named like the measured hot water temperature)
+and, in Spanish, French, Italian and Portuguese, the active heat source of a
+hybrid system (before named like "Heat source active"). A new installation
+gives them the entity IDs of these names. At the first start after the
+update I change an entity ID that Home Assistant made from the old name once
+to the new one, before the entities are added and only when it is free (see
+[older holiday formats](legacy-holidays.md) for the exact rule). For the
+other readings only the slot readings also move without a number; the
+others move only from a numbered entity ID.
+
+I also corrected three translations that gave two different readings one
+name: in French and Swedish the exhaust air temperature (French
+"Température de l'air rejeté", Swedish "Avluftstemperatur"; the extract air
+keeps "air extrait" and "Frånluft"), and in French and Italian the low-noise
+operation, which had the name of the silent mode. A new installation gives
+these readings and controls entity IDs of their own. An existing
+installation keeps their entity IDs: the free entity ID would be the one the
+other reading had, and an automation would then silently act on another
+value.
+
+Bis 0.9.3-beta.6 hatten manche Werte den Namen eines anderen Werts am selben
+Gerät, daher hat Home Assistant ihnen dessen Entitäts-ID mit seiner Nummer
+(`_2`, `_3` …) gegeben. Seit 0.9.3-beta.7 haben sie eigene Namen: die Werte
+der Urlaubsplätze des älteren Formats (`hmN`, mit der Platznummer `N`), die
+Warmwasser-Werte des variablen Tarifs, der Warmwasser-Sollwert eines
+Raumreglers (vorher wie die gemessene Warmwassertemperatur benannt) und auf
+Spanisch, Französisch, Italienisch und Portugiesisch die aktive
+Wärmequelle eines Hybridsystems (vorher wie „Wärmeerzeuger aktiv“). Eine
+Neuinstallation vergibt die Entitäts-IDs dieser Namen. Beim ersten Start nach
+dem Update ändere ich eine Entitäts-ID, die Home Assistant aus dem alten Namen
+gebildet hat, einmal auf die neue, bevor die Entitäten hinzugefügt werden und
+nur, wenn sie frei ist (die genaue Regel steht bei den
+[älteren Urlaubsformaten](legacy-holidays.md)). Ohne Nummer wechseln nur die
+Werte der Urlaubsplätze, die anderen nur von einer nummerierten Entitäts-ID.
+
+Außerdem habe ich drei Übersetzungen korrigiert, die zwei verschiedenen
+Werten denselben Namen gaben: auf Französisch und Schwedisch die
+Fortlufttemperatur (französisch „Température de l'air rejeté“, schwedisch
+„Avluftstemperatur“; die Abluft bleibt „air extrait“ und „Frånluft“) und auf
+Französisch und Italienisch den leisen Betrieb, der wie der Flüstermodus hieß.
+Eine Neuinstallation gibt diesen Werten und Steuerungen eigene Entitäts-IDs.
+Eine bestehende Installation behält ihre Entitäts-IDs: Die freie Entitäts-ID
+wäre die des anderen Werts, und eine Automation würde dann unbemerkt einen
+anderen Wert ansprechen.
 
 ## Terminology references / Begriffszuordnung
 
