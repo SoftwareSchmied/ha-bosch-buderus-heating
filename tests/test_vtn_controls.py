@@ -15,6 +15,7 @@ from __future__ import annotations
 import pytest
 from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
 
 from custom_components.bosch_buderus_heating.number import build_number_descriptions
 from custom_components.bosch_buderus_heating.pointt import RequestTimeout, Resource
@@ -240,6 +241,54 @@ async def test_a_value_outside_any_of_the_three_limits_sends_nothing(
     with pytest.raises(ServiceValidationError):
         await numbers[setpoint].async_set_native_value(value)
     assert gateway.sent == []
+
+
+async def set_shown(entity: VariableTariffSetpointNumber, value: float) -> None:
+    """Set a value in the unit shown, as the number service of Home Assistant
+    does: converted into °C and kept within the limits."""
+    native = entity.convert_to_native_value(value)
+    native = min(max(native, entity.native_min_value), entity.native_max_value)
+    await entity.async_set_native_value(native)
+
+
+MID_22 = [("midPriceSetpoint", 22.0), ("lowPriceDelta", 1.0), ("highPriceDelta", 3.0)]
+MID_23 = [("midPriceSetpoint", 23.0), ("lowPriceDelta", 0.0), ("highPriceDelta", 4.0)]
+
+
+@pytest.mark.parametrize(
+    ("setpoint", "fahrenheit", "expected"),
+    [
+        # 72 °F and 71.6 °F are 22.22 °C and 21.999999999999996 °C: 22 °C.
+        (Setpoint.MID, 72.0, MID_22),
+        (Setpoint.MID, 71.6, MID_22),
+        # 73 °F is 22.78 °C: 23 °C.
+        (Setpoint.MID, 73.0, MID_23),
+        # 75 °F is 23.89 °C: 24 °C, the delta 3 from the minimum 21 (0 + 21).
+        (Setpoint.LOW, 75.0, [("lowPriceDelta", 3.0)]),
+        # 65 °F is 18.33 °C: 18.5 °C, the delta 2.5 from the minimum 16 (21 - 5).
+        (Setpoint.HIGH, 65.0, [("highPriceDelta", 2.5)]),
+    ],
+)
+async def test_a_fahrenheit_value_takes_the_nearest_step_in_celsius(
+    hass, setpoint, fahrenheit, expected
+):
+    hass.config.units = US_CUSTOMARY_SYSTEM
+    gateway, _, numbers = plant(hass)
+    entity = numbers[setpoint]
+    assert entity.unit_of_measurement == "°F"
+    # The step of 0.5 °C, shown in °F.
+    assert entity.step == 0.9
+    await set_shown(entity, fahrenheit)
+    assert puts(gateway) == expected
+
+
+async def test_float_noise_of_a_value_is_never_sent(hass):
+    gateway, _, numbers = plant(hass)
+    await numbers[Setpoint.MID].async_set_native_value(21.999999999999996)
+    assert puts(gateway) == MID_22
+    # In °C a value between two steps stays refused.
+    with pytest.raises(ServiceValidationError):
+        await numbers[Setpoint.MID].async_set_native_value(22.2)
 
 
 def _flip(gateway: ContractGateway, *, times: int | None = 1, fail_restore=None):
