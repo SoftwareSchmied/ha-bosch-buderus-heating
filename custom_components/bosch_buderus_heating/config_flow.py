@@ -1402,6 +1402,18 @@ class BoschBuderusOptionsFlow(
         mode_choices = self._holiday_mode_choices()
         if not choices and not mode_choices:
             return self.async_abort(reason="no_writable_holidays")
+        if user_input is None and not mode_choices and len(choices) == 1:
+            # PR #149: an empty iCom calendar offers nothing but a new
+            # holiday, so its form opens at once.
+            key, only = next(iter(choices.items()))
+            if (
+                key.startswith("create:")
+                and only.configuration.source_path != HOLIDAY_CREATE_PATH
+            ):
+                self._selected_key = key
+                self._displayed_choice = None
+                self._holiday_draft = None
+                return await self.async_step_new_holiday()
         if not choices and len(mode_choices) == 1 and user_input is None:
             self._selected_key = next(iter(mode_choices))
             return await self.async_step_holiday_mode()
