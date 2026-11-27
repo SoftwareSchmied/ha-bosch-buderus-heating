@@ -76,7 +76,13 @@ from .icom_client import (
     IcomReply,
     other_private_password,
 )
-from .icom_identity import FALLBACK_PATHS, Verdict, compare, fingerprint
+from .icom_identity import (
+    FALLBACK_PATHS,
+    PROOF_PATHS,
+    Verdict,
+    compare,
+    fingerprint,
+)
 from .icom_plan import DIRECTORIES, FAULT_PATH, circuit_ids, fault_list, readings
 from .icom_write import LocalWriteStats
 from .local_api.catalog import ReadRequest
@@ -254,6 +260,10 @@ class IcomSource:
         # The last check of the gateway's own ID while running: kinds, counts
         # and a verdict only (never the ID).
         self._identity_check: dict[str, object] | None = None
+        # The decrypted answers of the client when the running check began:
+        # a check confirms only with one more (another device may answer
+        # at the gateway's old address, refusing every path).
+        self._decrypted_before_check = 0
         self._pauses = 0
         self._pause_total = 0
         self._pause_until: float | None = None
@@ -862,13 +872,20 @@ class IcomSource:
             and monotonic() - self._identity_at < IDENTITY_PERIOD
         ):
             return _OK
+        self._decrypted_before_check = client.metrics.decrypted
         try:
             reply = await client.get(access.identity_path)
         except IcomError as error:
-            if (
-                error.problem in PATH_PROBLEMS
-                and access.identity_method != IDENTITY_UNVERIFIED
-            ):
+            if error.problem in PATH_PROBLEMS:
+                if access.identity_method == IDENTITY_UNVERIFIED:
+                    # An unverified access has nothing to confirm: a gateway
+                    # that does not offer the path still answers its other
+                    # paths with the passwords.
+                    self._identity_check = {
+                        "uuid": describe_reported_id(None, read=False),
+                        "method": IDENTITY_UNVERIFIED,
+                    }
+                    return await self._identity_by_answer()
                 return await self._identity_by_values(None, offered=False)
             return self._after_identity_failure(error)
         if not self.current():
@@ -978,6 +995,39 @@ class IcomSource:
             return _Verdict(delay=self._grown_pause(), reason="identity_contradiction")
         if verdict is Verdict.CONFIRMED:
             self._renew_fingerprint(local)
+        return await self._identity_by_answer()
+
+    async def _identity_by_answer(self) -> _Verdict:
+        """Confirm the gateway only with an answer of this check that
+        decrypted with the passwords; a path every iCom gateway answers is
+        read when none did. Without one, the device at the address is not
+        the gateway (for example another device got its address): the
+        readings are withdrawn and the access pauses for its connection, so
+        the gateway is looked for at another address.
+        """
+        client = self.client
+        assert client is not None
+        if client.metrics.decrypted <= self._decrypted_before_check:
+            for path in PROOF_PATHS:
+                try:
+                    await client.get(path)
+                except IcomError as error:
+                    if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                        continue
+                    return self._after_identity_failure(error)
+                break
+            if not self.current():
+                return _STOP
+        answered = client.metrics.decrypted > self._decrypted_before_check
+        if self._identity_check is not None:
+            self._identity_check["answer_decrypted"] = answered
+        if not answered:
+            _LOGGER.debug(
+                "iCom identity check while running: no answer decrypted; "
+                "the gateway is looked for again"
+            )
+            self._confirmed = False
+            return _Verdict(delay=self._grown_pause(), reason="connection")
         self._identity_confirmed()
         return _OK
 
@@ -1032,16 +1082,6 @@ class IcomSource:
             withdraw(factory.hass, factory.entry.entry_id, self.connection.identifier)
 
     def _after_identity_failure(self, error: IcomError) -> _Verdict:
-        access = self._access
-        if (
-            error.problem in PATH_PROBLEMS
-            and access is not None
-            and access.identity_method == IDENTITY_UNVERIFIED
-        ):
-            # An unverified access has nothing to confirm: a gateway that
-            # does not offer the path still answered.
-            self._identity_confirmed()
-            return _OK
         if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
             # A gateway without an ID (or an unusable answer for it) cannot be
             # confirmed: tried again later.
