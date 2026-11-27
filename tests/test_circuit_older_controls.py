@@ -217,6 +217,15 @@ def test_temporary_floor_rule_takes_the_manual_minimum() -> None:
     assert check(with_flags(temporary, minimum=5.0), 6.0, resources) is None
     assert check(temporary, 6.0, {}) is None
     assert check(temporary, 6.0, _temporary_reading(0.0)) is None
+    # A manual minimum in another unit (°F) is not a floor in °C; another
+    # spelling of degrees Celsius is.
+    in_fahrenheit = {
+        **resources,
+        MANUAL: with_flags(resources[MANUAL], unit="F", minimum=50.0),
+    }
+    assert check(temporary, 6.0, in_fahrenheit) is None
+    spelled = {**resources, MANUAL: with_flags(resources[MANUAL], unit="Celsius")}
+    assert check(temporary, 9.5, spelled) == "write_validation_failed"
 
 
 async def test_temporary_target_checks_the_current_manual_minimum(hass):
@@ -237,6 +246,31 @@ async def test_temporary_target_checks_the_current_manual_minimum(hass):
         await entity.async_set_temperature(temperature=8)
     assert cloud.puts == []
     assert MANUAL in cloud.bulk_calls[0]
+    await entity.async_set_temperature(temperature=10)
+    assert cloud.puts == [(TEMPORARY, 10.0)]
+
+
+@pytest.mark.parametrize("unit", ["°C", "degC", "ºC", "Celsius"])
+async def test_the_manual_minimum_counts_in_every_celsius_spelling(hass, unit):
+    """The manual setpoint reports degrees Celsius in another spelling than
+    the temporary setpoint: its minimum still sets the lowest target, on the
+    climate and on the fresh reading of the write."""
+    from custom_components.bosch_buderus_heating.heating_climate import (
+        HeatingCircuitClimate,
+    )
+
+    resources = _temporary_reading(5.0)
+    resources[MANUAL] = with_flags(resources[MANUAL], unit=unit)
+    resources[MODE] = replace(resources[MODE], value="auto")
+    coordinator = coordinator_for(hass, resources)
+    cloud = Cloud(coordinator)
+    entity = HeatingCircuitClimate(coordinator, ROOT)
+    entity.hass = hass
+    assert entity.min_temp == 5
+    cloud.change(MANUAL, metadata=replace(cloud.state[MANUAL].metadata, minimum=10.0))
+    with pytest.raises(ServiceValidationError):
+        await entity.async_set_temperature(temperature=8)
+    assert cloud.puts == []
     await entity.async_set_temperature(temperature=10)
     assert cloud.puts == [(TEMPORARY, 10.0)]
 
