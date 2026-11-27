@@ -300,11 +300,15 @@ class RrcProgramAdminService:
         *,
         on_sent: Callable[[], None] | None = None,
         read_list: bool = False,
+        on_list_error: Callable[[PointTError], None] | None = None,
     ) -> tuple[Resource, ...]:
         """One PUT of the name; read back and compared decoded. With
         ``read_list`` (a controller that names its programs in the list,
         whose name the selects show first) the list is read too once the
-        name shows, so the new name is shown at once."""
+        name shows, so the new name is shown at once. A failed list read
+        leaves the confirmed name confirmed; its error goes to
+        ``on_list_error``, so a rate limit or a refused sign-in still takes
+        effect."""
         path = name_path(identifier)
 
         def decoded(resource: Resource) -> str | None:
@@ -339,10 +343,10 @@ class RrcProgramAdminService:
                 return (reading,)
             try:
                 programs = await self.client.get_resource(gateway_id, rrc.PROGRAM_LIST)
-            except RateLimited, AuthenticationError:
-                raise
-            except PointTError:
+            except PointTError as err:
                 # The name is confirmed; the list shows it with the next poll.
+                if on_list_error is not None:
+                    on_list_error(err)
                 return (reading,)
             if programs.path != rrc.PROGRAM_LIST or rrc.listed_ids(programs) is None:
                 return (reading,)
