@@ -58,6 +58,10 @@ def test_what_counts_as_a_wave() -> None:
     assert is_refusal_wave(_wave(*PATHS))
     assert is_refusal_wave(_wave(*PATHS, first=504))
     assert is_refusal_wave(_wave(*PATHS, first=500))
+    # No answer in time (408, 499) is no refusal either, like a gateway timeout.
+    assert is_refusal_wave(_wave(*PATHS, first=408))
+    assert is_refusal_wave(_wave(*PATHS, first=499))
+    assert not is_refusal_wave(tuple(_status(path, 408) for path in PATHS))
     # Too few readings to tell it from readings refused for good.
     assert not is_refusal_wave(_wave(CORE, OTHER))
     # A reading with data, another client error or no 406 at all.
@@ -129,6 +133,30 @@ async def test_a_wave_holds_the_values_and_pauses_no_reading(
     assert coordinator.last_update_success
     assert all(coordinator.data[path].available for path in PATHS)
     assert all(coordinator.data[path].resource.value == 2.0 for path in PATHS)
+
+
+@pytest.mark.parametrize("first", [408, 499])
+async def test_a_wave_with_no_answer_in_time_for_one_reading_is_still_a_wave(
+    hass: HomeAssistant, first: int
+) -> None:
+    """One reading without an answer in time (408, 499) next to the 406
+    answers: the wave stays a short refusal of the whole gateway."""
+    client = AsyncMock()
+    coordinator = _polling(hass, client, *PATHS)
+    client.get_resources_bulk.return_value = _wave(*PATHS, first=first)
+    client.get_resource.side_effect = ServiceUnavailable(406)
+    with clock():
+        await coordinator.async_refresh()
+
+    assert not coordinator.last_update_success
+    assert coordinator._gateway_failure_count == 1
+    client.get_resource.assert_not_awaited()
+    assert not coordinator._negative_until
+    for path in PATHS:
+        snapshot = coordinator.data[path]
+        assert not snapshot.ended
+        assert snapshot.resource.value == 1.0
+    assert coordinator.data[OTHER].last_error_category == "no_answer_refusalwave"
 
 
 async def test_repeated_waves_open_only_the_circuit_breaker(
