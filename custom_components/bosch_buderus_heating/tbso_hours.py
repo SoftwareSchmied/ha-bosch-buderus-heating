@@ -9,7 +9,11 @@ Assistant. The answer lists up to 24 hours like a recording (``y`` and
 ``c``): an hour with ``c`` 0 counts 0, otherwise ``y / c``; the value 1 is
 an optimised hour. The current hour is the hour of the gateway clock (the
 time of Home Assistant plus the deviation of the gateway clock while it is
-read, see ``gateway_clock``).
+read, see ``gateway_clock``), on the day of that clock. An answer with one
+place per hour of the day (23 or 25 on the days the summer time starts or
+ends) counts in hours since local midnight, like a recording; on those days
+an hour that an answer of another length does not place clearly has no
+value.
 
 One request a day. After a failure one more each hour; after a refusal (401,
 403, 404, 405) only on the next day. Without the tariff optimisation, with
@@ -25,7 +29,7 @@ from __future__ import annotations
 import logging
 import math
 from collections.abc import Callable, Mapping
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from enum import StrEnum
 from time import monotonic
 from typing import TYPE_CHECKING, Final
@@ -61,7 +65,8 @@ if TYPE_CHECKING:
 _LOGGER = logging.getLogger(__name__)
 
 RETRY_INTERVAL: Final = timedelta(hours=1)
-HOURS_PER_DAY: Final = 24
+# The most hours of a day: 25 on the day the summer time ends.
+MAX_HOURS_PER_DAY: Final = 25
 # The plant kinds with a heat pump.
 HEAT_PUMP_KINDS: Final = frozenset({"heat_pump", "hybrid"})
 _OPTIMISED: Final = 1.0
@@ -136,14 +141,14 @@ def _hour(item: object) -> float | None:
 
 
 def parse_hours(payload: object) -> tuple[float | None, ...] | None:
-    """The hours of an answer (at most 24); None for another form. An hour
+    """The hours of an answer (at most 25); None for another form. An hour
     that cannot be read has no value; the others stay."""
     if not isinstance(payload, Mapping):
         return None
     items = payload.get("recording")
     if not isinstance(items, list):
         return None
-    return tuple(_hour(item) for item in items[:HOURS_PER_DAY])
+    return tuple(_hour(item) for item in items[:MAX_HOURS_PER_DAY])
 
 
 def is_optimised(value: float | None) -> bool | None:
@@ -201,9 +206,11 @@ def shown_tariff(coordinator: BoschBuderusDataUpdateCoordinator) -> int | None:
     )
 
 
-def gateway_hour(coordinator: BoschBuderusDataUpdateCoordinator, now: datetime) -> int:
-    """The hour of the gateway clock: ``now`` (local time of Home Assistant)
-    plus the deviation of the gateway clock while it is read."""
+def gateway_time(
+    coordinator: BoschBuderusDataUpdateCoordinator, now: datetime
+) -> datetime:
+    """The time of the gateway clock: ``now`` plus the deviation of the
+    gateway clock while it is read; both the day and the hour come from it."""
     from .gateway_clock import clock_path, deviation_seconds
 
     data = coordinator.data or {}
@@ -214,7 +221,61 @@ def gateway_hour(coordinator: BoschBuderusDataUpdateCoordinator, now: datetime) 
         deviation = deviation_seconds(
             resource.value, snapshot.last_success, dt_util.get_default_time_zone()
         )
-    return (now + timedelta(seconds=deviation or 0)).hour
+    # In UTC: local time arithmetic would lose the second reading of the hour
+    # that comes twice when the summer time ends.
+    return now.astimezone(UTC) + timedelta(seconds=deviation or 0)
+
+
+def _places(count: int, day: date, moment: datetime, zone: tzinfo) -> tuple[int, ...]:
+    """The places in an answer of ``count`` hours for ``day`` that may hold
+    the hour of ``moment``.
+
+    An answer with one place per hour of the day (23 or 25 on the days the
+    summer time starts or ends) is counted in hours since local midnight,
+    like a recording. Any other answer may count in hours since midnight or
+    in hours of the clock: both places, which are the same on every other
+    day; they must agree.
+    """
+    from .recordings.parse import HOUR, day_hours, local_midnight
+
+    midnight = local_midnight(day, zone).astimezone(UTC)
+    elapsed = int((moment.astimezone(UTC) - midnight).total_seconds() // HOUR)
+    if count == day_hours(day, zone):
+        return (elapsed,)
+    return tuple(dict.fromkeys((moment.astimezone(zone).hour, elapsed)))
+
+
+def optimised_at(
+    hours: tuple[float | None, ...], day: date, moment: datetime, zone: tzinfo
+) -> bool | None:
+    """Whether the hour of ``moment`` is optimised in the hours of ``day``;
+    None for another day, a place without a value or an hour whose places do
+    not agree (an answer of unclear form on a day the summer time starts or
+    ends)."""
+    if moment.astimezone(zone).date() != day:
+        return None
+    states = {
+        is_optimised(hours[place]) if place < len(hours) else None
+        for place in _places(len(hours), day, moment, zone)
+    }
+    return states.pop() if len(states) == 1 else None
+
+
+def optimised_hours(
+    hours: tuple[float | None, ...], day: date, zone: tzinfo
+) -> list[int]:
+    """The hours of the clock of ``day`` that are optimised (an hour that
+    comes twice counts once)."""
+    from .recordings.parse import day_hours, local_midnight
+
+    midnight = local_midnight(day, zone).astimezone(UTC)
+    shown: list[int] = []
+    for index in range(day_hours(day, zone)):
+        moment = midnight + timedelta(hours=index)
+        hour = moment.astimezone(zone).hour
+        if optimised_at(hours, day, moment, zone) and hour not in shown:
+            shown.append(hour)
+    return shown
 
 
 class OptimisedHours:
