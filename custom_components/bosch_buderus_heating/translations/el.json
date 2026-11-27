@@ -2520,7 +2520,7 @@
     "rrc_program_admin": {
       "options": {
         "new": "Νέο χρονοπρόγραμμα θέρμανσης",
-        "suggestion": "Νέο χρονοπρόγραμμα"
+        "suggestion": "Νέο πρόγραμμα"
       }
     },
     "rrc_notes": {

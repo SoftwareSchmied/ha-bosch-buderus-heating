@@ -2520,7 +2520,7 @@
     "rrc_program_admin": {
       "options": {
         "new": "Нова времева програма за отопление",
-        "suggestion": "Нова времева програма"
+        "suggestion": "Нова програма"
       }
     },
     "rrc_notes": {
