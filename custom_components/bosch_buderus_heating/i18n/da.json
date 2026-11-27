@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Stoptemperatur for ekstra varmt vand",
     "Summer bypass release": "Frigivelse af sommerbypass",
     "Summer bypass duration": "Varighed af sommerbypass",
-    "You can add only one period.": "Du kan kun tilføje én periode."
+    "You can add only one period.": "Du kan kun tilføje én periode.",
+    "{name}: air conditioner fault": "{name}: fejl i klimaanlægget",
+    "{name}: air conditioner notifications": "{name}: notifikationer fra klimaanlægget",
+    "Open air conditioner": "Åbn klimaanlæg",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Hvis du afviser denne notifikation, kvitteres der ikke for en fejl på klimaanlægget, og den nulstilles ikke.",
+    "Air conditioner {number}": "Klimaanlæg {number}"
   }
 }

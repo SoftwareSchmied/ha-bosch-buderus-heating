@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Temperatura zaustavljanja dodatne tople vode",
     "Summer bypass release": "Odobrenje ljetne premosnice",
     "Summer bypass duration": "Trajanje ljetne premosnice",
-    "You can add only one period.": "Možete dodati samo jedno razdoblje."
+    "You can add only one period.": "Možete dodati samo jedno razdoblje.",
+    "{name}: air conditioner fault": "{name}: smetnja klimatizacijskog uređaja",
+    "{name}: air conditioner notifications": "{name}: poruke klimatizacijskog uređaja",
+    "Open air conditioner": "Otvori klimatizacijski uređaj",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Odbacivanje ove obavijesti ne potvrđuje niti poništava smetnju na klimatizacijskom uređaju.",
+    "Air conditioner {number}": "Klimatizacijski uređaj {number}"
   }
 }
