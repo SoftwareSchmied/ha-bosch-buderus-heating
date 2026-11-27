@@ -49,6 +49,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     ResourceReference,
     ServiceUnavailable,
 )
+from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from tests.ha_test_helpers import MockConfigEntry
 
 GATEWAY = "synthetic-gateway-4711"
@@ -1168,6 +1169,26 @@ def test_resources_round_trip_losslessly() -> None:
     assert resource_from_data(data) == resource
 
 
+def test_the_state_text_of_an_operation_mode_is_kept() -> None:
+    """After a restart from the inventory the hot water state at the
+    appliance is known before the next reading."""
+    resource = parse_resource(
+        {
+            "id": "/dhwCircuits/dhw1/operationMode",
+            "type": "stringValue",
+            "value": "eco",
+            "infoText": "off",
+        }
+    )
+    assert resource.info_text == "off"
+    data = json.loads(json.dumps(resource_to_data(resource)))
+    assert resource_from_data(data) == resource
+    # Stored without it by earlier versions, or without a text.
+    data.pop("info_text")
+    assert resource_from_data(data).info_text is None
+    assert "info_text" not in resource_to_data(leaf(OUTDOOR, 7.5))
+
+
 @pytest.mark.parametrize(
     "change",
     [
@@ -1182,6 +1203,7 @@ def test_resources_round_trip_losslessly() -> None:
         lambda data: data.update(program_fields=[]),
         lambda data: data.update(value={1: 2}),
         lambda data: data.pop("metadata"),
+        lambda data: data.update(info_text=3),
     ],
 )
 def test_damaged_resources_are_rejected(change) -> None:
