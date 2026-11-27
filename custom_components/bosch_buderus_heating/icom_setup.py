@@ -234,13 +234,26 @@ async def _prove_passwords(reads: _CheckedReads) -> None:
     raise IcomSetupError(BUSY if busy else NO_GATEWAY_ANSWER)
 
 
+def _may_be_busy(error: IcomError) -> bool:
+    """Whether a failed read of the ID path may come from a busy gateway.
+
+    An empty answer, a request timeout (408) or a server error (5xx) does;
+    another refusal (for example 400 or 410) does not: it names the address.
+    """
+    if error.problem is IcomProblem.EMPTY:
+        return True
+    status = error.status or 0
+    return status == 408 or status >= 500
+
+
 async def _read_own_id(reads: _CheckedReads) -> tuple[object, bool]:
     """The gateway's own ID and whether the gateway offers its path.
 
     A missing path (404, 403) gives no ID and is not offered; a text of the
     gateway that is no JSON object gives no ID either (the passwords fit).
-    A server error or an empty answer comes from a gateway that answers: it
-    may be busy (BUSY). Any other failure raises its own code.
+    An empty answer, a request timeout (408) or a server error comes from a
+    gateway that answers: it may be busy (BUSY). Any other failure, also
+    another refusal of the path (for example 400 or 410), raises its own code.
     """
     try:
         reply = await reads.get(UUID_PATH)
@@ -249,7 +262,7 @@ async def _read_own_id(reads: _CheckedReads) -> tuple[object, bool]:
             return None, False
         if error.problem is IcomProblem.UNUSABLE:
             return None, True
-        if error.problem in PATH_FAILURES:
+        if _may_be_busy(error):
             raise IcomSetupError(BUSY) from None
         raise IcomSetupError(_code(error)) from None
     return reply.document.get("value"), True
