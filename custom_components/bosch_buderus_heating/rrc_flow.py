@@ -73,6 +73,7 @@ from .rrc_events import EventFields, RrcEvent
 from .rrc_program_admin import (
     CHANGED,
     INVALID_NAME,
+    LAST,
     LIMIT,
     MAX_PROGRAMS,
     RrcProgramCopyPartial,
@@ -418,6 +419,18 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             if key.startswith(prefix)
         }
 
+    async def _rrc_event_texts(self) -> dict[str, str]:
+        """The texts of a special day's label: its types and its days."""
+        return {
+            **await self._rrc_selector_texts("rrc_event_type"),
+            **{
+                f"text:{key}": text
+                for key, text in (
+                    await self._rrc_selector_texts("rrc_special_day_text")
+                ).items()
+            },
+        }
+
     def _rrc_event_coordinator(self) -> BoschBuderusDataUpdateCoordinator | None:
         coordinator = self._rrc_events_of
         if coordinator is None or coordinator not in (
@@ -444,7 +457,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                 return self.async_abort(reason="no_rrc_schedules")
             self._rrc_event_original = events.get(str(selected))
             return await self.async_step_rrc_special_day()
-        kinds = await self._rrc_selector_texts("rrc_event_type")
+        kinds = await self._rrc_event_texts()
         return self.async_show_form(
             step_id="rrc_special_days",
             data_schema=vol.Schema(
@@ -485,6 +498,14 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             if fields is not None:
                 try:
                     rrc_events.check_dates(fields.start, fields.end, today)
+                    if original is None or fields != original.fields:
+                        # Checked here too, so that the days can be corrected
+                        # in this form; the write checks again with fresh lists.
+                        rrc_events.check_overlap(
+                            fields,
+                            write_state(coordinator),
+                            ignore=original.identifier if original else None,
+                        )
                 except ContractRejected as err:
                     errors["base"] = err.reason
                 else:
@@ -493,6 +514,16 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
                     else:
                         self._rrc_event_fields = fields
                         return await self._rrc_special_day_confirm_form(coordinator)
+        return self._rrc_special_day_form(today, errors, user_input)
+
+    def _rrc_special_day_form(
+        self,
+        today: date,
+        errors: dict[str, str],
+        values: dict[str, Any] | None,
+    ) -> ConfigFlowResult:
+        """The form of a special day, filled with ``values`` where given."""
+        original = self._rrc_event_original
         kind = original.fields.kind if original is not None else rrc_events.TYPE_AWAY
         schema = vol.Schema(
             {
@@ -527,7 +558,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         )
         return self.async_show_form(
             step_id="rrc_special_day",
-            data_schema=self.add_suggested_values_to_schema(schema, user_input),
+            data_schema=self.add_suggested_values_to_schema(schema, values),
             errors=errors,
             last_step=False,
         )
@@ -539,7 +570,7 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     ) -> ConfigFlowResult:
         fields = self._rrc_event_fields
         assert fields is not None
-        kinds = await self._rrc_selector_texts("rrc_event_type")
+        kinds = await self._rrc_event_texts()
         original = self._rrc_event_original
         return self.async_show_form(
             step_id="rrc_special_day_confirm",
@@ -584,10 +615,13 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             errors["base"] = (
                 err.translation_key
                 if err.translation_key in _EVENT_ERRORS
-                else "rrc_changed"
+                else "rrc_event_changed"
             )
         except WriteValidationError:
-            errors["base"] = _refused_error(coordinator)
+            refused = _refused_error(coordinator)
+            errors["base"] = (
+                "rrc_event_changed" if refused == "rrc_changed" else refused
+            )
         except WriteNotConfirmed:
             errors["base"] = "rrc_not_confirmed"
         except WriteBusy:
@@ -600,6 +634,9 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             self._rrc_event_fields = None
             self._rrc_event_original = None
             return await self.async_return_to_menu("init", "rrc_special_day_saved")
+        if errors["base"] in _EVENT_INPUT_ERRORS:
+            # The entered name or days: back to the filled form to correct.
+            return self._rrc_special_day_form(today, errors, _event_values(fields))
         return await self._rrc_special_day_confirm_form(coordinator, errors)
 
     def _rrc_admin_choices(self) -> dict[str, BoschBuderusDataUpdateCoordinator]:
@@ -694,6 +731,8 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         choice, identifier = self._rrc_choice, self._rrc_program_id()
         if choice is None or identifier is None:
             return await self.async_step_rrc_programs()
+        if choice.coordinator not in (pointt_coordinators(self._entry) or ()):
+            return self.async_abort(reason="no_rrc_schedules")
         snapshot = (choice.coordinator.data or {}).get(name_path(identifier))
         shown = name_of(snapshot.resource if snapshot else None, identifier)
         errors: dict[str, str] = {}
@@ -726,10 +765,14 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
     async def async_step_rrc_program_copy(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """P07.6: a new program with the week of the chosen one."""
+        """P07.6: a new program with the week of the chosen one. Once its
+        creation went out, the dialog never sends the same copy again: an
+        open outcome ends on a page that says so."""
         choice, identifier = self._rrc_choice, self._rrc_program_id()
         if choice is None or identifier is None:
             return await self.async_step_rrc_programs()
+        if choice.coordinator not in (pointt_coordinators(self._entry) or ()):
+            return self.async_abort(reason="no_rrc_schedules")
         errors: dict[str, str] = {}
         entered = None
         if user_input is not None:
@@ -737,6 +780,15 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
             try:
                 name = program_name(entered)
                 await choice.coordinator.async_copy_rrc_program(choice.resource, name)
+            except RrcProgramCopyPartial, WriteNotConfirmed:
+                # Created, or perhaps created: sending it again would make a
+                # second program.
+                self._rrc_choice = None
+                return await self.async_return_to_menu(
+                    "init",
+                    "rrc_program_copy_partial",
+                    {"name": markdown_literal(name.text)},
+                )
             except Exception as err:
                 errors["base"] = _admin_error(err, choice.coordinator)
             else:
@@ -765,8 +817,13 @@ class RrcScheduleOptionsFlow(NavigatingOptionsFlow):
         choice, identifier = self._rrc_choice, self._rrc_program_id()
         if choice is None or identifier is None:
             return await self.async_step_rrc_programs()
+        if choice.coordinator not in (pointt_coordinators(self._entry) or ()):
+            return self.async_abort(reason="no_rrc_schedules")
         errors: dict[str, str] = {}
-        if user_input is not None:
+        if _only_program(choice.coordinator, identifier):
+            # The last schedule stays: without one, none can be created.
+            errors["base"] = LAST
+        elif user_input is not None:
             if user_input.get("confirm") is not True:
                 errors["confirm"] = "rrc_program_delete_confirm_required"
             else:
@@ -1531,22 +1588,39 @@ _EVENT_ERRORS = frozenset(
         rrc_events.LISTS_UNREADABLE,
     }
 )
+# The refusals the special day form can correct: back to it.
+_EVENT_INPUT_ERRORS = frozenset(
+    {rrc_events.INVALID_NAME, rrc_events.INVALID_DATES, rrc_events.OVERLAP}
+)
 
 
 def _fields_label(fields: EventFields, kinds: dict[str, str]) -> str:
     """A special day as text: its name, days and type."""
     name = rrc_events.display_name(fields) or "?"
     kind = kinds.get(_TYPE_KEYS.get(fields.kind, fields.kind), fields.kind)
-    days = (
-        fields.start.isoformat()
-        if fields.start == fields.end
-        else f"{fields.start.isoformat()} to {fields.end.isoformat()}"
-    )
+    if fields.start == fields.end:
+        days = fields.start.isoformat()
+    else:
+        days = (
+            kinds.get("text:days", "{start} - {end}")
+            .replace("{start}", fields.start.isoformat())
+            .replace("{end}", fields.end.isoformat())
+        )
     return f"{name} ({days}, {kind})"
 
 
 def _event_label(event: RrcEvent, kinds: dict[str, str]) -> str:
     return _fields_label(event.fields, kinds)
+
+
+def _event_values(fields: EventFields) -> dict[str, Any]:
+    """The form values that show ``fields`` again."""
+    return {
+        "type": _TYPE_KEYS.get(fields.kind, fields.kind.lower()),
+        "name": rrc_events.display_name(fields) or "",
+        "start": fields.start.isoformat(),
+        "end": fields.end.isoformat(),
+    }
 
 
 def _event_fields(
@@ -1593,6 +1667,15 @@ def _admin_issue(coordinator: BoschBuderusDataUpdateCoordinator) -> str | None:
     return issue() if callable(issue) else "not_a_room_controller"
 
 
+def _only_program(
+    coordinator: BoschBuderusDataUpdateCoordinator, identifier: int
+) -> bool:
+    """Whether the shown program list holds this program and no other."""
+    programs = (coordinator.data or {}).get(rrc.PROGRAM_LIST)
+    listed = rrc.listed_ids(programs.resource) if programs is not None else None
+    return listed == (identifier,)
+
+
 def _admin_error(err: Exception, coordinator: BoschBuderusDataUpdateCoordinator) -> str:
     """P07.6: the dialog error of a program change that did not succeed."""
     if isinstance(err, RateLimited):
@@ -1601,14 +1684,12 @@ def _admin_error(err: Exception, coordinator: BoschBuderusDataUpdateCoordinator)
         return "write_authentication_failed"
     if isinstance(err, RrcWritePending):
         return "rrc_program_pending"
-    if isinstance(err, ContractRejected) and err.reason in (LIMIT, INVALID_NAME):
+    if isinstance(err, ContractRejected) and err.reason in (LIMIT, INVALID_NAME, LAST):
         return err.reason
     if isinstance(err, ContractRejected) and err.reason == CHANGED:
         return "rrc_changed"
     if isinstance(err, WriteValidationError):
         return _refused_error(coordinator)
-    if isinstance(err, RrcProgramCopyPartial):
-        return "rrc_program_copy_partial"
     if isinstance(err, WriteNotConfirmed):
         return "rrc_not_confirmed"
     if isinstance(err, WriteBusy):

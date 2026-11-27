@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Resultat",
         "description": "Tidsprogrammet for oppvarming {program} ble slettet; listen over tidsprogrammer viser det ikke lenger."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Resultat",
+        "description": "Kopien {name} ble sendt, men er ikke fullt bekreftet: det nye tidsprogrammet for oppvarming kan finnes uten de kopierte koblingspunktene. Det slettes ikke og sendes ikke på nytt; kontroller det i listen over tidsprogrammer."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "En tidligere endring av hendelsene er ikke bekreftet ennå. Ingenting ble sendt; vent til den vises i kalenderen, eller prøv igjen om ti minutter.",
       "rrc_event_lists_unreadable": "Ikke alle hendelseslistene i romregulatoren kan leses akkurat nå, så hendelsene kan ikke kontrolleres fullstendig. Ingenting ble sendt; prøv igjen senere.",
       "rrc_event_type_invalid": "Velg en av de tilbudte typene.",
+      "rrc_event_changed": "Spesialdagen er endret eller står ikke lenger i listen. Ingenting ble sendt; lukk dialogen og åpne spesialdagene på nytt.",
       "rrc_program_limit": "Romregulatoren har allerede 24 tidsprogrammer for oppvarming, det høyeste antallet appen oppretter.",
       "rrc_program_name_invalid": "Skriv inn et navn med skrivbar tekst.",
-      "rrc_program_copy_partial": "Det nye tidsprogrammet for oppvarming ble opprettet, men koblingspunktene ble ikke kopiert eller ikke bekreftet. Det slettes ikke og sendes ikke på nytt; kontroller det i listen over tidsprogrammer.",
       "rrc_program_pending": "Et tidligere nytt tidsprogram for oppvarming er ikke bekreftet ennå. Ingenting ble sendt; vent til det vises i listen, eller prøv igjen om ti minutter.",
-      "rrc_program_delete_confirm_required": "Slå på bryteren for å bekrefte slettingen. Ingenting ble sendt."
+      "rrc_program_delete_confirm_required": "Slå på bryteren for å bekrefte slettingen. Ingenting ble sendt.",
+      "rrc_program_last": "Dette er romregulatorens eneste tidsprogram for oppvarming og kan ikke slettes: uten et tidsprogram kan det ikke opprettes et nytt. Ingenting ble sendt."
     },
     "abort": {
       "no_notification_gateways": "Ingen varmeanlegg er konfigurert.",
@@ -2483,6 +2488,11 @@
         "back": "← Tilbake",
         "new": "Ny spesialdag",
         "list": "Spesialdager"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} til {end}"
       }
     },
     "rrc_program_admin": {

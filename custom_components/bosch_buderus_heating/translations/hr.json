@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Rezultat",
         "description": "Vremenski program grijanja {program} izbrisan je; popis vremenskih programa ga više ne prikazuje."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Rezultat",
+        "description": "Kopija {name} je poslana, ali nije u potpunosti potvrđena: novi vremenski program grijanja može postojati bez kopiranih točaka uklapanja. Ne briše se niti ponovno šalje; provjerite ga na popisu vremenskih programa."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Ranija promjena događaja još nije potvrđena. Ništa nije poslano; pričekajte da se pojavi u kalendaru ili pokušajte ponovno za deset minuta.",
       "rrc_event_lists_unreadable": "Trenutačno se ne mogu pročitati svi popisi događaja sobnog regulatora, pa se događaji ne mogu potpuno provjeriti. Ništa nije poslano; pokušajte ponovno kasnije.",
       "rrc_event_type_invalid": "Odaberite jednu od ponuđenih vrsta.",
+      "rrc_event_changed": "Poseban dan se promijenio ili više nije na popisu. Ništa nije poslano; zatvorite dijalog i ponovno otvorite posebne dane.",
       "rrc_program_limit": "Sobni regulator već ima 24 vremenska programa grijanja, najviše što aplikacija stvara.",
       "rrc_program_name_invalid": "Unesite naziv od ispisivog teksta.",
-      "rrc_program_copy_partial": "Novi vremenski program grijanja je stvoren, ali njegove točke uklapanja nisu kopirane ili nisu potvrđene. Ne briše se niti ponovno šalje; provjerite ga na popisu vremenskih programa.",
       "rrc_program_pending": "Raniji novi vremenski program grijanja još nije potvrđen. Ništa nije poslano; pričekajte da se pojavi na popisu ili pokušajte ponovno za deset minuta.",
-      "rrc_program_delete_confirm_required": "Uključite prekidač kako biste potvrdili brisanje. Ništa nije poslano."
+      "rrc_program_delete_confirm_required": "Uključite prekidač kako biste potvrdili brisanje. Ništa nije poslano.",
+      "rrc_program_last": "Ovo je jedini vremenski program grijanja sobnog regulatora i ne može se izbrisati: bez programa ne može se stvoriti novi. Ništa nije poslano."
     },
     "abort": {
       "no_notification_gateways": "Nije konfiguriran nijedan sustav grijanja.",
@@ -2483,6 +2488,11 @@
         "back": "← Natrag",
         "new": "Novi poseban dan",
         "list": "Posebni dani"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} do {end}"
       }
     },
     "rrc_program_admin": {

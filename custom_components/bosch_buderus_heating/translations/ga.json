@@ -1232,6 +1232,10 @@
       "result_rrc_program_deleted": {
         "title": "Toradh",
         "description": "Scriosadh an sceideal téimh {program}; ní thaispeánann liosta na sceideal é a thuilleadh."
+      },
+      "result_rrc_program_copy_partial": {
+        "title": "Toradh",
+        "description": "Seoladh an chóip {name}, ach níl sí deimhnithe go hiomlán: d'fhéadfadh an sceideal téimh nua a bheith ann gan na pointí lasctha cóipeáilte. Ní scriostar é agus ní sheoltar arís é; seiceáil é i liosta na sceideal."
       }
     },
     "error": {
@@ -1387,11 +1391,12 @@
       "rrc_event_pending": "Níl athrú níos luaithe ar na himeachtaí deimhnithe fós. Níor seoladh aon rud; fan go dtaispeánfar san fhéilire é nó bain triail eile as i gceann deich nóiméad.",
       "rrc_event_lists_unreadable": "Ní féidir gach liosta imeachtaí den rialaitheoir seomra a léamh faoi láthair, mar sin ní féidir na himeachtaí a sheiceáil go hiomlán. Níor seoladh aon rud; bain triail eile as níos déanaí.",
       "rrc_event_type_invalid": "Roghnaigh ceann de na cineálacha a thairgtear.",
+      "rrc_event_changed": "Tá an lá speisialta athraithe nó níl sé sa liosta a thuilleadh. Níor seoladh aon rud; dún an dialóg agus oscail na laethanta speisialta arís.",
       "rrc_program_limit": "Tá 24 sceideal téimh ag an rialaitheoir seomra cheana, an líon is mó a chruthaíonn an aip.",
       "rrc_program_name_invalid": "Cuir isteach ainm de théacs inphriontáilte.",
-      "rrc_program_copy_partial": "Cruthaíodh an sceideal téimh nua, ach níor cóipeáladh a phointí lasctha nó níor deimhníodh iad. Ní scriostar é agus ní sheoltar arís é; seiceáil é i liosta na sceideal.",
       "rrc_program_pending": "Níl sceideal téimh nua níos luaithe deimhnithe fós. Níor seoladh aon rud; fan go dtaispeánfar sa liosta é nó bain triail eile as i gceann deich nóiméad.",
-      "rrc_program_delete_confirm_required": "Cuir an lasc ar siúl chun an scriosadh a dheimhniú. Níor seoladh aon rud."
+      "rrc_program_delete_confirm_required": "Cuir an lasc ar siúl chun an scriosadh a dheimhniú. Níor seoladh aon rud.",
+      "rrc_program_last": "Is é seo an t-aon sceideal téimh atá ag an rialaitheoir seomra agus ní féidir é a scriosadh: gan sceideal, ní féidir ceann nua a chruthú. Níor seoladh aon rud."
     },
     "abort": {
       "no_notification_gateways": "Níl aon chóras téimh cumraithe.",
@@ -2483,6 +2488,11 @@
         "back": "← Siar",
         "new": "Lá speisialta nua",
         "list": "Laethanta speisialta"
+      }
+    },
+    "rrc_special_day_text": {
+      "options": {
+        "days": "{start} go {end}"
       }
     },
     "rrc_program_admin": {
