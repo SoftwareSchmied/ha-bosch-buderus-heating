@@ -4173,7 +4173,11 @@
         "name": "Stav ventilu"
       },
       "rrc_whisper_mode": {
-        "name": "Tichý chod ventilu"
+        "name": "Tichý chod ventilu",
+        "state": {
+          "off": "Vypnuté",
+          "on": "Zapnuté"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Predpoveď návratu domov"

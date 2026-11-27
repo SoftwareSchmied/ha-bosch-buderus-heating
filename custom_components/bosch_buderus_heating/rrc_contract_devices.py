@@ -59,6 +59,10 @@ VALVE_STATE_PATTERN = leaf_pattern(VALVE_STATE, valve_only=True)
 WHISPER_MODE_PATTERN = leaf_pattern(WHISPER_MODE, valve_only=True)
 VALVE_CALIBRATION_PATTERN = leaf_pattern(VALVE_CALIBRATION, valve_only=True)
 REPEATER_PATTERN = leaf_pattern(REPEATER_TOGGLE, subfolder=REPEATER)
+# Read-only leaves with the strings "true"/"false", shown as on or off like
+# the readings of the switches (the whisper mode is never written, the
+# calibration trigger only through its button).
+TRUE_FALSE_READINGS = (WHISPER_MODE_PATTERN, VALVE_CALIBRATION_PATTERN)
 # Every leaf this contract reads below a listed device.
 DEVICE_SETTING_PATTERN = (
     rf"^/devices/device{RRC_ID}/(?:etrv|wth|bwth|thermostat)/"

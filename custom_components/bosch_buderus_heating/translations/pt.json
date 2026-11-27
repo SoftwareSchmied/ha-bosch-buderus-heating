@@ -4173,7 +4173,11 @@
         "name": "Estado da válvula"
       },
       "rrc_whisper_mode": {
-        "name": "Funcionamento silencioso da válvula"
+        "name": "Funcionamento silencioso da válvula",
+        "state": {
+          "off": "Desligado",
+          "on": "Ligado"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Previsão de regresso a casa"

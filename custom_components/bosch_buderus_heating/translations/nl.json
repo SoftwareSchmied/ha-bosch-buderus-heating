@@ -4173,7 +4173,11 @@
         "name": "Klepstatus"
       },
       "rrc_whisper_mode": {
-        "name": "Stille klepaandrijving"
+        "name": "Stille klepaandrijving",
+        "state": {
+          "off": "Uit",
+          "on": "Aan"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Voorspelling thuiskomst"

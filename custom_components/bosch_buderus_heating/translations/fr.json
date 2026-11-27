@@ -4173,7 +4173,11 @@
         "name": "État de la vanne"
       },
       "rrc_whisper_mode": {
-        "name": "Fonctionnement silencieux de la vanne"
+        "name": "Fonctionnement silencieux de la vanne",
+        "state": {
+          "off": "Arrêt",
+          "on": "Marche"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Prévision du retour à la maison"

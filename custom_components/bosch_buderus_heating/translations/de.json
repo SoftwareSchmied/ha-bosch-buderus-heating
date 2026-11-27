@@ -4173,7 +4173,11 @@
         "name": "Ventilzustand"
       },
       "rrc_whisper_mode": {
-        "name": "Flüstermodus"
+        "name": "Flüstermodus",
+        "state": {
+          "off": "Aus",
+          "on": "Ein"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Prognose Heimkehr"

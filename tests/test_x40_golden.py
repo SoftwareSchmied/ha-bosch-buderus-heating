@@ -1209,6 +1209,24 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The hot water tariff readings have entity IDs of their own.",
     ),
+    # Z2-F5 (question 5): the reading of a child lock shows on or off instead
+    # of the raw "true"/"false" (its translation key; the entity ID stays).
+    GoldenException(
+        "Z2-F5",
+        frozenset({"rrc_ct200", "rrc_device_settings"}),
+        (
+            Allow(
+                "changed_entity",
+                r"gateway-one:devices:device\d+:(?:etrv|wth|thermostat)"
+                r":childLock:enabled",
+                "translation_key",
+                None,
+                "on_off_state",
+                platform="sensor",
+            ),
+        ),
+        "A child lock reads on or off.",
+    ),
     # K-E3: a reading next to a control of the same value on the same device
     # gets "(state)" after its name; only the name and the friendly name
     # change, the entity ID stays (state_twins).

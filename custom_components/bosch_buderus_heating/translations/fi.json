@@ -4173,7 +4173,11 @@
         "name": "Venttiilin tila"
       },
       "rrc_whisper_mode": {
-        "name": "Venttiilin hiljainen käyttö"
+        "name": "Venttiilin hiljainen käyttö",
+        "state": {
+          "off": "Pois",
+          "on": "Päällä"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Kotiinpaluun ennuste"
