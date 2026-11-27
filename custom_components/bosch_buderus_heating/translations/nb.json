@@ -1986,7 +1986,7 @@
       "message": "Starttidspunktet må være et klokkeslett mellom 00:00 og 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Velg et starttidspunkt i trinn på {step} minutter."
+      "message": "Velg et tidspunkt i trinn på {step} minutter."
     },
     "rrc_curve_order": {
       "message": "Varmekurven og turgrensene må forbli i riktig rekkefølge: startpunktet og minimal turtemperatur ikke over sluttpunktet og maksimal turtemperatur. Ingenting ble sendt; endre den andre grensen først."

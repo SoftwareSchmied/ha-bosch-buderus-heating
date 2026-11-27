@@ -24,6 +24,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.bosch_buderus_heating import (
     hybrid_controls,
     rrc_contracts,
+    rrc_energy,
     rrc_energy_statistics,
 )
 from custom_components.bosch_buderus_heating import (
@@ -609,6 +610,10 @@ def test_the_offset_and_currency_sensors() -> None:
     assert offset.entity_category is EntityCategory.DIAGNOSTIC
     assert offset.entity_registry_enabled_default is False
     assert entities.sensor_value(offset, resources[energy.OFFSET]) == 90.0
+    # No factor set (0) is applied as 100 %, and shown so.
+    unset = reading(energy.OFFSET, value=0)
+    assert entities.sensor_value(offset, unset) == 100.0
+    assert rrc_energy.applied_offset(0) == (100.0, False)
     assert entities.sensor_value(built[energy.CURRENCY], currency()) == "EUR"
     assert entities.sensor_value(built[energy.CURRENCY], currency(value="x")) is None
 

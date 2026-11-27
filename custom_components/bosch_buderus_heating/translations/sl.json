@@ -1986,7 +1986,7 @@
       "message": "Začetni čas mora biti ura dneva med 00:00 in 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Izberite začetni čas v korakih po {step} minut."
+      "message": "Izberite čas v korakih po {step} minut."
     },
     "rrc_curve_order": {
       "message": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Nič ni bilo poslano; najprej spremenite drugo mejo."

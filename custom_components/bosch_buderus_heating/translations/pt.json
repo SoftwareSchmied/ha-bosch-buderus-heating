@@ -1986,7 +1986,7 @@
       "message": "A hora de início tem de ser uma hora do dia entre 00:00 e 23:59."
     },
     "rrc_time_of_day_step": {
-      "message": "Escolha uma hora de início em passos de {step} minutos."
+      "message": "Escolha uma hora em passos de {step} minutos."
     },
     "rrc_curve_order": {
       "message": "A curva de aquecimento e os limites de ida têm de manter a ordem: o ponto base e a temperatura de ida mínima não acima do ponto final nem da temperatura de ida máxima. Não foi enviado nada; altere primeiro o outro limite."
