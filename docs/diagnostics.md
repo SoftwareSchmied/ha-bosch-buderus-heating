@@ -1338,7 +1338,9 @@ It was added in 0.9.0-alpha.5 within schema 44. The functions are described in
 - `energy_history`: the state of the energy history import, for example
   `waiting`, `mode` (`date` or `entry` requests), `reason` (for example
   `history_change_outside_window`, `offset_invalid` (the correction factor
-  of the boiler values cannot be applied),
+  of the boiler values cannot be applied), `gas_unit_open` (the gas unit
+  was never read and answered with a server error; the cycle read no day
+  and asks again, at most for a day),
   `heat_source_type_unavailable`, while days with the older keys wait for
   the plant type, or `legacy_keys_ambiguous`, when the plant type could not
   be read for 24 hours and the older keys were left out; after a cycle
