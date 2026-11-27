@@ -1805,17 +1805,31 @@ class BoschBuderusOptionsFlow(
                     isinstance(item, str) for item in assigned_to
                 ):
                     raise WriteValidationError("Invalid holiday assignments")
+                # PR #149: on an iCom gateway the modes of a circuit that is
+                # not chosen stay as they are, and a temperature is taken only
+                # with the fixed-temperature mode.
+                legacy = choice.configuration.source_path != HOLIDAY_CREATE_PATH
+                heating = not legacy or any(
+                    item.startswith("hc") for item in assigned_to
+                )
+                hot_water = not legacy or any(
+                    item.startswith("dhw") for item in assigned_to
+                )
+                heating_mode = _holiday_mode_from_form(
+                    user_input.get(CONF_HOLIDAY_HEATING_MODE) if heating else None,
+                    current.heating_mode,
+                    choice.configuration.heating_modes,
+                )
+                fixed = not legacy or (
+                    heating and heating_mode in ("FIX_TEMP", "FIX_TEMPERATURE")
+                )
                 values = configure_holiday_values(
                     replace(displayed.period, write_values=values),
                     choice.configuration,
                     assigned_to=assigned_to,
-                    heating_mode=_holiday_mode_from_form(
-                        user_input.get(CONF_HOLIDAY_HEATING_MODE),
-                        current.heating_mode,
-                        choice.configuration.heating_modes,
-                    ),
+                    heating_mode=heating_mode,
                     dhw_mode=_holiday_mode_from_form(
-                        user_input.get(CONF_HOLIDAY_DHW_MODE),
+                        user_input.get(CONF_HOLIDAY_DHW_MODE) if hot_water else None,
                         current.dhw_mode,
                         choice.configuration.dhw_modes,
                     ),
@@ -1833,7 +1847,9 @@ class BoschBuderusOptionsFlow(
                         user_input.get(
                             CONF_HOLIDAY_FIX_TEMPERATURE, current.fix_temperature
                         )
-                    ),
+                    )
+                    if fixed
+                    else current.fix_temperature,
                 )
                 holiday_id = holiday_period_id(choice.period)
                 if holiday_id is None:

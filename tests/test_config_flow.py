@@ -2224,6 +2224,27 @@ async def test_an_empty_modern_holiday_list_keeps_the_selection(
     assert [option["value"] for option in options] == ["back", "create"]
 
 
+async def test_a_modern_holiday_takes_every_mode_field_of_the_form(
+    hass, enable_custom_integrations
+):
+    """The modern list stores every setting with the holiday, whichever
+    circuits it applies to."""
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.async_create_holiday = AsyncMock()
+    result = await _open_new_holiday(hass, entry)
+    values = _new_holiday_input(
+        result,
+        holiday_assigned_to=["dhw1"],
+        holiday_heating_mode="eco",
+        holiday_fix_temperature=19.0,
+    )
+    result = await _configure_options(hass, result["flow_id"], values)
+    assert await flow_outcome(hass, result) == "holiday_created"
+    written = coordinator.async_create_holiday.await_args.args[0]
+    assert written.assigned_to == ("dhw1",)
+    assert (written.heating_mode, written.fix_temperature) == ("ECO", 19.0)
+
+
 async def test_new_holiday_date_only_gateway_rejects_reversed_dates(
     hass, enable_custom_integrations
 ):
