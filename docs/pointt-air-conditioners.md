@@ -47,7 +47,10 @@ a maintenance message, 19 and above a fault. A refrigerant leak (display code
 EHC1 or EHC2) is always a **critical** fault with the summary "Refrigerant
 leak reported by the air conditioner: contact a qualified installer". Faults
 end after two complete reads without them, as on a heating system (see
-[faults](faults.md)). Expected, untested on a real installation.
+[faults](faults.md)). Faults and critical faults also show in the bell
+notification of Home Assistant, which follows the unit's list like that of a
+heating system, also after a restart. Expected, untested on a real
+installation.
 
 ## Readings
 
@@ -259,4 +262,7 @@ Kältemittelleck (Anzeigecode EHC1 oder EHC2) ist immer eine **kritische**
 Störung mit der Zusammenfassung, dass das Klimagerät ein Kältemittelleck
 meldet und eine Fachkraft verständigt werden soll. Störungen enden nach zwei
 vollständigen Lesungen ohne sie, wie bei einer Heizungsanlage (siehe
-[Störungen](faults.md)). Erwartet, an keiner echten Anlage getestet.
+[Störungen](faults.md)). Störungen und kritische Störungen erscheinen auch in
+der Glocken-Benachrichtigung von Home Assistant; sie folgt der Liste des
+Geräts wie bei einer Heizungsanlage, auch nach einem Neustart. Erwartet, an
+keiner echten Anlage getestet.

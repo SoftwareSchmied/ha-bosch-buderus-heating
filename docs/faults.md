@@ -80,7 +80,9 @@ Some gateways also list notifications that have ended, marked with the field
 does not count in its state, does not turn on System fault, raises no event
 and does not show in the bell notification. A current notification that turns
 into a history entry raises one `resolved` event; one that is current again
-raises `appeared` again. When the cloud and the
+raises `appeared` again, as a new incident: `first_seen` is when Home
+Assistant saw it current again and `occurred_at` the time of its new entry,
+not those of the entry that ended. When the cloud and the
 [local error list](#local-error-list) both report an entry, it is current while
 either of them reports it as current: it ends once both list it as history (or
 the cloud no longer lists it), and a fault that recurs on either of them
