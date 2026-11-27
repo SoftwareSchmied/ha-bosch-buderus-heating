@@ -66,6 +66,9 @@ HOURLY_TOLERANCE: Final = 0.05
 RECOMPUTE_DAYS: Final = 31
 # The gas unit is read again after this long.
 GAS_UNIT_MAX_AGE: Final = timedelta(hours=24)
+# A gas unit never read that answers with 5xx holds the import for this
+# long; only then are the days taken without a gas price.
+GAS_UNIT_WAIT: Final = timedelta(hours=24)
 STATE_VERSION: Final = 1
 # P31/CT-B06: a controller answers HTTP 500 for a path it does not have.
 # After this many cycles in a row ending in 5xx the query form counts as
@@ -586,6 +589,8 @@ class HistoryState:
     # The gas unit as a token (``gas_unit_token``), None without an answer.
     gas_unit: str | None = None
     gas_checked_at: datetime | None = None
+    # Since when a gas unit never read answers with 5xx.
+    gas_unit_open_since: datetime | None = None
     # A gas value above zero was read.
     gas_seen: bool = False
     server_errors: int = 0
@@ -664,6 +669,11 @@ class HistoryState:
             "server_errors": self.server_errors,
             "gas_checked_at": (
                 self.gas_checked_at.isoformat() if self.gas_checked_at else None
+            ),
+            "gas_unit_open_since": (
+                self.gas_unit_open_since.isoformat()
+                if self.gas_unit_open_since
+                else None
             ),
             "unsupported_since": (
                 self.unsupported_since.isoformat() if self.unsupported_since else None
@@ -780,6 +790,7 @@ class HistoryState:
             gas_seen=data.get("gas_seen") is True,
             server_errors=integer("server_errors") or 0,
             gas_checked_at=_when(data.get("gas_checked_at")),
+            gas_unit_open_since=_when(data.get("gas_unit_open_since")),
             unsupported_since=_when(data.get("unsupported_since")),
             next_due=_when(data.get("next_due")),
             reason=reason if isinstance(reason, str) else None,
@@ -1141,6 +1152,10 @@ class _HeatSourceUnknown(Exception):
     """An answer has older keys and the plant type could not be read yet."""
 
 
+class _GasUnitOpen(Exception):
+    """The gas unit was never read and answered with a server error."""
+
+
 type _Call = Callable[..., Awaitable[object]]
 type _Legacy = Callable[[list[object]], Awaitable[Legacy | None]]
 type _Write = Callable[[Rows], Awaitable[None] | None]
@@ -1282,7 +1297,17 @@ async def run_cycle(
                 unit_open = state.gas_checked_at is None
             if not unit_open:
                 state.gas_checked_at = now
+                state.gas_unit_open_since = None
             state.gas_unit_confirmed = state.gas_unit == "kwh"
+        if unit_open:
+            # The cycle reads no page: a day read now would keep its missing
+            # gas price for good. Only after ``GAS_UNIT_WAIT`` are the days
+            # taken without one, while the unit is still asked every cycle.
+            since = state.gas_unit_open_since
+            if since is None:
+                since = state.gas_unit_open_since = now
+            if now - since < GAS_UNIT_WAIT:
+                raise _GasUnitOpen
         # An open unit prices no fuel that depends on it (as an unknown
         # unit): a missing cost rather than a price per m³ taken per kWh.
         current = (
@@ -1306,6 +1331,8 @@ async def run_cycle(
     except _HeatSourceUnknown:
         state.server_errors = 0
         state.reason = "heat_source_type_unavailable"
+    except _GasUnitOpen:
+        state.reason = "gas_unit_open"
     except HistoryRefused:
         state.server_errors = 0
         _refused(state, mode, result)
