@@ -28,6 +28,9 @@ from custom_components.bosch_buderus_heating.pointt.parsers import parse_resourc
 from custom_components.bosch_buderus_heating.resource_catalog import resource_name
 
 HOLIDAYS = "holidays_legacy"
+# Home Assistant puts the area of the device in front of the entity ID of a
+# new entity from 2026.9 (the versions with entity name parts).
+AREA_IN_ENTITY_ID = hasattr(er, "EntityNamePart")
 DASH = " \N{EN DASH} "
 FIELDS = ("delete", "hcMode", "dhwMode", "fixTemperature")
 # The entity IDs of 0.9.3-beta.6 (one name per field for all slots) and the
@@ -438,6 +441,9 @@ async def test_the_area_in_front_stays_where_home_assistant_put_it(
     for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
         devices.async_update_device(device.id, area_id=area.id)
     ids, _ = await _start(hass, entry)
+    if before[0].startswith("sensor.basement_") and not AREA_IN_ENTITY_ID:
+        # Home Assistant before 2026.9 never put the area there: set by hand.
+        after = before
     assert [ids[key] for key in keys] == list(after)
 
 

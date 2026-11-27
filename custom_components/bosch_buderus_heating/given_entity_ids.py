@@ -53,14 +53,12 @@ _LOGGER = logging.getLogger(__name__)
 # The number Home Assistant puts after a taken entity ID ("_2", "_3" ...).
 _NUMBERED = re.compile(r"(.+)_([2-9]|[1-9][0-9]+)")
 # The parts Home Assistant makes the entity ID of a new entity of, in its
-# order (None is the name of the entity): the device name and the name (every
-# version), with the area of the device in front (from 2026.9). A setting of
-# these parts in Home Assistant adds its own order (with the floor of the
-# area, for example).
-_LAYOUTS: tuple[tuple[str | None, ...], ...] = (
-    ("device", None),
-    ("area", "device", None),
-)
+# order (None is the name of the entity): the device name and the name; from
+# 2026.9 (the versions with entity name parts) also with the area of the
+# device in front. A setting of these parts in Home Assistant adds its own
+# order (with the floor of the area, for example).
+_DEVICE_AND_NAME: tuple[str | None, ...] = ("device", None)
+_AREA_DEVICE_AND_NAME: tuple[str | None, ...] = ("area", "device", None)
 
 
 @dataclass(frozen=True, slots=True)
@@ -135,7 +133,9 @@ def given_number(domain: str, name: str, entity_id: str) -> int | None:
 
 
 def _layouts(registry: er.EntityRegistry) -> list[tuple[str | None, ...]]:
-    layouts = list(_LAYOUTS)
+    layouts = [_DEVICE_AND_NAME]
+    if hasattr(er, "EntityNamePart"):
+        layouts.append(_AREA_DEVICE_AND_NAME)
     settings = getattr(registry, "settings", None)
     if (parts := getattr(settings, "entity_id_parts", None)) is not None:
         layouts.append(tuple(None if part == "entity" else str(part) for part in parts))
