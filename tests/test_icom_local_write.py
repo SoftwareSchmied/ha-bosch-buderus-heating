@@ -528,6 +528,7 @@ async def test_the_options_dialog_offers_no_choice_of_the_way(hass, supported):
     assert LOCAL_WRITES_KEY not in stored
 
 
-def test_the_write_method_is_fixed_and_never_retried():
+def test_the_write_method_is_fixed():
+    """The method of a local write; that it is sent once and never repeated
+    is checked with the real write flow (test_icom_write_failover)."""
     assert icom_client.WRITE_METHOD == "POST"
-    assert monotonic() > 0

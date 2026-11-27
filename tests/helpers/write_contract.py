@@ -14,7 +14,8 @@ write flow itself is replaced. A test chooses:
   ``fail_next_write(status_or_TIMEOUT, applied=...)``. The error is built by
   the status table of the real transport, so it is exactly the one the client
   raises; ``applied`` says whether the gateway took the change anyway (only
-  meaningful where the outcome is open);
+  meaningful where the outcome is open). ``UNREADABLE`` is an answer that
+  arrived but could not be read (a protocol error of the client);
 - how the reads of the written path answer after the write:
   ``read_back(CONFIRMED)`` (the new value), ``read_back(DEVIATING,
   value=...)`` (another value, the one from before by default),
@@ -49,6 +50,7 @@ from custom_components.bosch_buderus_heating.icom_profile import (
 from custom_components.bosch_buderus_heating.pointt import (
     BatchItemResult,
     Gateway,
+    InvalidPayload,
     PointTError,
     RequestTimeout,
     Resource,
@@ -64,7 +66,9 @@ from tests.ha_test_helpers import MockConfigEntry
 
 GATEWAY_ID: Final = "synthetic-gateway"
 TIMEOUT: Final = "timeout"
-type Failure = int | Literal["timeout"]
+# An answer that arrived but could not be read: the outcome is open.
+UNREADABLE: Final = "unreadable"
+type Failure = int | Literal["timeout", "unreadable"]
 
 # Refused by the gateway: nothing changed, no read-back, no second request.
 REFUSED_STATUSES: Final[tuple[int, ...]] = (400, 403, 404, 409, 412, 423)
@@ -101,6 +105,8 @@ def write_error(
     """
     if failure == TIMEOUT:
         return RequestTimeout("PointT request timed out")
+    if failure == UNREADABLE:
+        return InvalidPayload("PointT answer could not be read")
     if not isinstance(failure, int) or not 400 <= failure < 600:
         raise ValueError(f"Not an error status: {failure!r}")
     headers = {"Retry-After": retry_after} if retry_after is not None else {}
@@ -114,10 +120,10 @@ def write_error(
 def reads_back_after(failure: Failure) -> bool:
     """Whether the contract resolves a failed write by reading it back.
 
-    True for a timeout, 408, 499 and a server error; a refusal and a rate
-    limit read nothing.
+    True for a timeout, 408, 499, a server error and an unreadable answer; a
+    refusal and a rate limit read nothing.
     """
-    if failure == TIMEOUT:
+    if failure in (TIMEOUT, UNREADABLE):
         return True
     return failure in NO_ANSWER_STATUSES or failure >= 500
 
