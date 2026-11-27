@@ -86,8 +86,10 @@ ablehnt (401, 403, 404), wird nie eingerichtet. Antworten diese Pfade
 stattdessen mit einem Serverfehler oder einer leeren Antwort, ist das Gateway
 womöglich nur ausgelastet: Die Einrichtung bittet, es später erneut zu
 versuchen, und speichert nichts. Das gilt auch, wenn schon der eigene
-Kennungspfad des Gateways mit einem Serverfehler oder einer leeren Antwort
-antwortet; antwortet er mit lesbarem Text, der kein JSON-Objekt ist, zählt das
+Kennungspfad des Gateways mit einem Serverfehler, einer Zeitüberschreitung der
+Anfrage (HTTP 408) oder einer leeren Antwort antwortet; lehnt er die Anfrage
+anders ab, bittet die Einrichtung, die Adresse zu prüfen. Antwortet er mit
+lesbarem Text, der kein JSON-Objekt ist, zählt das
 wie ein Gateway ohne Kennung. Der
 verwendete Weg steht in der Diagnose (`identity_method`: `uuid`, `values`
 oder `unverified`), zusammen damit, was das Gateway als Kennung gemeldet hat
@@ -387,7 +389,7 @@ solange die Cloud sie erneut liest.
 | Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit; Adresse und Port 80 prüfen. |
 | Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
 | Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
-| Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, oder sein eigener Kennungspfad oder jeder Pfad der Prüfung lieferte einen Serverfehler oder eine leere Antwort; später erneut versuchen. |
+| Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, sein eigener Kennungspfad lieferte einen Serverfehler, eine Zeitüberschreitung der Anfrage (HTTP 408) oder eine leere Antwort, oder jeder Pfad der Prüfung lieferte einen Serverfehler oder eine leere Antwort; später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |
 | Andere Gateway-ID als die eingegebene | Einrichtung ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die eingegebene ist. Prüfe Gateway-ID und Adresse. |
