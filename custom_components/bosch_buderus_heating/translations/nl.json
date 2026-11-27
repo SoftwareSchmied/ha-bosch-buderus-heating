@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Deze melding is niet meer actueel, bijvoorbeeld na een herstart. Er is niets gewijzigd.",
-          "p16_icom_address_not_proved": "De gateway op het nieuwe adres kon niet opnieuw worden bevestigd. Er is niets gewijzigd."
+          "p16_icom_address_not_proved": "De gateway op het nieuwe adres kon niet opnieuw worden bevestigd. Er is niets gewijzigd.",
+          "configuration_changed": "De toegang of de installatie is gewijzigd. Open de reparatie opnieuw."
         }
       }
     },

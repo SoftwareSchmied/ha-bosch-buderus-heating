@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Den här notisen är inte längre aktuell, till exempel efter en omstart. Inget ändrades.",
-          "p16_icom_address_not_proved": "Gatewayen på den nya adressen kunde inte bekräftas igen. Inget ändrades."
+          "p16_icom_address_not_proved": "Gatewayen på den nya adressen kunde inte bekräftas igen. Inget ändrades.",
+          "configuration_changed": "Åtkomsten eller anläggningen har ändrats. Öppna reparationen igen."
         }
       }
     },

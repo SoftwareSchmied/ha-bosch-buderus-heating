@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "This note is no longer current, for example after a restart. Nothing was changed.",
-          "p16_icom_address_not_proved": "The gateway at the new address could not be confirmed again. Nothing was changed."
+          "p16_icom_address_not_proved": "The gateway at the new address could not be confirmed again. Nothing was changed.",
+          "configuration_changed": "The access or the system has changed. Open the repair again."
         }
       }
     },

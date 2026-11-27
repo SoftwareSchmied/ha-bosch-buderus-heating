@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Dette varselet er ikke lenger aktuelt, for eksempel etter en omstart. Ingenting ble endret.",
-          "p16_icom_address_not_proved": "Gatewayen på den nye adressen kunne ikke bekreftes på nytt. Ingenting ble endret."
+          "p16_icom_address_not_proved": "Gatewayen på den nye adressen kunne ikke bekreftes på nytt. Ingenting ble endret.",
+          "configuration_changed": "Tilgangen eller anlegget har endret seg. Åpne reparasjonen på nytt."
         }
       }
     },

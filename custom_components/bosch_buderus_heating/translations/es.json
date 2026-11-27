@@ -1616,7 +1616,8 @@
         },
         "abort": {
           "p16_icom_address_expired": "Este aviso ya no está vigente, por ejemplo tras un reinicio. No se ha cambiado nada.",
-          "p16_icom_address_not_proved": "No se ha podido confirmar de nuevo la pasarela en la nueva dirección. No se ha cambiado nada."
+          "p16_icom_address_not_proved": "No se ha podido confirmar de nuevo la pasarela en la nueva dirección. No se ha cambiado nada.",
+          "configuration_changed": "El acceso o la instalación ha cambiado. Vuelve a abrir la reparación."
         }
       }
     },
