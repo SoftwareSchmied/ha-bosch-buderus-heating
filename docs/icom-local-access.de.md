@@ -80,8 +80,12 @@ dann muss sich mindestens eine Antwort der Prüfung mit beiden Passwörtern
 entschlüsseln lassen: Ist das noch bei keiner geschehen (kein Kennungspfad, kein
 Wert verglichen), liest die Einrichtung einen Pfad, den jedes iCom-Gateway
 beantwortet (die Firmware-Version, sonst das System- oder das
-Heizkreisverzeichnis). Ein Gerät, das jede Anfrage ablehnt, wird nie
-eingerichtet. Der
+Heizkreisverzeichnis); eine Antwort, die sich zu lesbarem Text entschlüsseln
+lässt, aber kein JSON-Objekt ist, zählt ebenfalls. Ein Gerät, das jede Anfrage
+ablehnt (401, 403, 404), wird nie eingerichtet. Antworten diese Pfade
+stattdessen mit einem Serverfehler oder einer leeren Antwort, ist das Gateway
+womöglich nur ausgelastet: Die Einrichtung bittet, es später erneut zu
+versuchen, und speichert nichts. Der
 verwendete Weg steht in der Diagnose (`identity_method`: `uuid`, `values`
 oder `unverified`), zusammen damit, was das Gateway als Kennung gemeldet hat
 (nur Art, Länge und ob sie nur Ziffern, Hex-Ziffern oder andere Zeichen enthält,
@@ -165,11 +169,16 @@ wird. Der lokale Zugang
 - bestätigt das Gateway bei jeder Prüfung nur mit einer Antwort dieser Prüfung,
   die sich mit beiden Passwörtern entschlüsseln lässt; ein Gateway ohne
   Kennungspfad wird dafür nach einem Pfad gefragt, den jedes iCom-Gateway
-  beantwortet. Lässt sich keine entschlüsseln, etwa weil ein anderes Gerät die
-  Adresse des Gateways bekommen hat und jede Anfrage ablehnt, werden die Werte
-  zurückgenommen, und der Zugang pausiert, als würde das Gateway nicht antworten;
-  damit startet auch die Suche danach (siehe [Gateway finden](#gateway-finden)).
-  Die Diagnose vermerkt das (`identity_check.answer_decrypted`);
+  beantwortet. Lässt sich keine entschlüsseln und lehnt jeder dieser Pfade die
+  Anfrage ab (401, 403, 404), etwa weil ein anderes Gerät die Adresse des
+  Gateways bekommen hat, werden die Werte zurückgenommen, und der Zugang
+  pausiert, als würde das Gateway nicht antworten; damit startet auch die Suche
+  danach (siehe [Gateway finden](#gateway-finden)). Antwortet ein Pfad
+  stattdessen mit einem Serverfehler oder einer leeren Antwort, ist das Gateway
+  womöglich nur ausgelastet: Der Zugang pausiert mit dem Grund
+  `identity_unavailable`, behält seine Werte über eine erste Pause und sucht
+  keine andere Adresse. Die Diagnose vermerkt das
+  (`identity_check.answer_decrypted`);
 - stellt keine Anfragen, solange weder eine Cloud-Verbindung das System
   versorgt noch das System aus seinen lokalen Lesungen angezeigt wird, und macht
   von selbst weiter, sobald eines davon wieder zutrifft;
@@ -367,7 +376,7 @@ Störung, die die Cloud noch als aktuell meldet.
 | Das Gateway hat nicht geantwortet | Keine Verbindung in der Zeit; Adresse und Port 80 prüfen. |
 | Die Antwort ließ sich nicht entschlüsseln | Eines der beiden Passwörter ist falsch oder wurde in der Geräte-App geändert. Meist weicht das private Passwort von dem des Gateways ab; prüfe es in der App, in der du es festgelegt hast. |
 | Kein privates Passwort gespeichert | Das Gateway antwortet wie eines, dessen privates Passwort zurückgesetzt wurde. Lege ein neues fest: Die aktuelle App (HomeCom Easy, MyBuderus) fragt beim Koppeln des Gateways danach, oder nutze die alte Geräte-App (Handy im selben WLAN wie das Gateway). Versuche es dann erneut. Auch der Verbindungstest eines bestehenden Zugangs nennt das. |
-| Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet; später erneut versuchen. |
+| Das Gateway ist ausgelastet | Es hat mit einer Überlastungsmeldung geantwortet, oder jeder Pfad der Prüfung lieferte einen Serverfehler oder eine leere Antwort; später erneut versuchen. |
 | Nicht das Gateway der gewählten Anlage | Die eigene Kennung des Gateways ist nicht die der Cloud, und seine Werte widersprechen den Cloud-Werten eindeutig (andere Version, anderer Typ oder andere Marke oder ein weit abweichender Livewert). Bei einer Anlage ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die Gateway-ID der Anlage ist. |
 | Die Kennung ließ sich nicht speichern | Das Gateway wurde erkannt, seine Kennung ließ sich aber nicht in brauchbarer Form speichern. Es wurde nichts geändert; bitte melde das. |
 | Andere Gateway-ID als die eingegebene | Einrichtung ohne Cloud-Konto: Das Gateway unter dieser Adresse meldet eine brauchbare eigene Kennung, die nicht die eingegebene ist. Prüfe Gateway-ID und Adresse. |
