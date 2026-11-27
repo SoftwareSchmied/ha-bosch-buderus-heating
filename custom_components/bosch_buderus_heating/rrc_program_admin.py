@@ -32,9 +32,11 @@ from typing import Final
 
 from . import rrc, rrc_events
 from .pointt import (
+    AuthenticationError,
     PointTClient,
     PointTError,
     ProtocolError,
+    RateLimited,
     Resource,
     WriteError,
     WriteValidationError,
@@ -42,6 +44,7 @@ from .pointt import (
 )
 from .pointt.models import JsonValue
 from .rrc_programs import (
+    Schedule,
     SwitchPoint,
     parse_schedule,
     program_names,
@@ -400,12 +403,14 @@ class RrcProgramAdminService:
         ):
             raise ContractRejected(CHANGED)
         points: tuple[SwitchPoint, ...] = sorted_week(current.points)
+        # The rules of a week are checked before anything is sent: a week
+        # they refuse never leaves an empty new program behind.
+        week_body(current, points)
         created, identifier = await self.create(gateway_id, name, on_sent=on_sent)
         week = f"{PROGRAMS_ROOT}/pg{identifier}/week"
         try:
-            target = await self.client.get_resource(gateway_id, week)
-            parsed = parse_schedule(target)
-            if target.path != week or parsed is None or not parsed.editable:
+            parsed = await self._new_week(gateway_id, week)
+            if parsed is None:
                 raise RrcProgramCopyPartial(identifier)
             body = week_body(parsed, points)
             shows = week_shows(week, points)
@@ -431,6 +436,23 @@ class RrcProgramAdminService:
         except PointTError as err:
             raise RrcProgramCopyPartial(identifier) from err
         return (*created, *written), identifier
+
+    async def _new_week(self, gateway_id: str, week: str) -> Schedule | None:
+        """The week of a program just created; a controller that does not
+        show it at once is asked again after the read-back waits."""
+        for delay in (0.0, *self.delays):
+            if delay:
+                await self.sleep(delay)
+            try:
+                target = await self.client.get_resource(gateway_id, week)
+            except RateLimited, AuthenticationError:
+                raise
+            except PointTError:
+                continue
+            parsed = parse_schedule(target)
+            if target.path == week and parsed is not None and parsed.editable:
+                return parsed
+        return None
 
 
 async def _refused[R](write: Awaitable[R]) -> R:
