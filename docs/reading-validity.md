@@ -51,8 +51,8 @@ beyond those 15 minutes plus the limit.
   stays ended until the reading is read successfully again; a later failed
   request does not bring the old value back.
 - Since 0.9.3-beta.7 an HTTP 406 is not such an answer when the whole batch is
-  refused: at least three readings, none with data, every one answering 406 or
-  a server error. The gateway then refuses briefly as a whole, mostly right
+  refused: at least three readings, none with data, every one answering 406, a
+  server error or no answer in time (408, 499). The gateway then refuses briefly as a whole, mostly right
   after a gateway timeout, and the last good values stay displayed within their
   limit like after a server error (see
   [Request behavior](request-behavior.md#a-reading-that-keeps-answering-a-server-error)).
