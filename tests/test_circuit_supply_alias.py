@@ -335,3 +335,100 @@ async def test_the_former_sensor_of_the_short_name_is_removed(
     rows = _rows(snapshot)
     assert f"sensor {FORMER}" not in rows
     assert ENTITY in rows
+
+
+OLD_ENTITY_ID = "sensor.heating_heating_circuit_1_actual_supply_temp"
+
+
+async def _upgrade(
+    hass: HomeAssistant,
+    freezer: Any,
+    tree: dict[str, Resource],
+    **former: Any,
+) -> dict[str, Any]:
+    """A setup over a registry that still holds the former sensor of the short
+    name (as earlier versions registered it, with FORMER_CHANGES as changed
+    by the user)."""
+    original = golden.managed_entry
+
+    def with_former(hass: HomeAssistant, gateway: Gateway) -> MockConfigEntry:
+        entry = original(hass, gateway)
+        registry = er.async_get(hass)
+        item = registry.async_get_or_create(
+            "sensor",
+            DOMAIN,
+            FORMER,
+            config_entry=entry,
+            suggested_object_id=OLD_ENTITY_ID.split(".", 1)[1],
+            disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+            entity_category=EntityCategory.DIAGNOSTIC,
+            has_entity_name=True,
+            original_name="Heating circuit 1 – Actual supply temp",
+        )
+        assert item.entity_id == OLD_ENTITY_ID
+        if former:
+            registry.async_update_entity(OLD_ENTITY_ID, **former)
+        return entry
+
+    with patch.object(golden, "managed_entry", with_former):
+        return await _run(hass, freezer, _plant("k40_cloud", tree))
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    ("former", "disabled_by"),
+    [
+        # Switched on by the user, nothing else changed.
+        ({"disabled_by": None}, None),
+        # Named by the user while disabled: the name stays, and the sensor is
+        # switched on like every usual one (enabled by default).
+        ({"name": "Supply HC1"}, None),
+        # Switched off by the user: it stays off.
+        ({"disabled_by": er.RegistryEntryDisabler.USER}, "user"),
+    ],
+)
+async def test_a_former_sensor_the_user_changed_becomes_the_usual_one(
+    hass: HomeAssistant,
+    freezer: Any,
+    former: dict[str, Any],
+    disabled_by: str | None,
+) -> None:
+    """The entity ID, the user's settings and the history stay: the entry
+    takes the unique ID of the usual name, and no second sensor appears."""
+    snapshot = await _upgrade(hass, freezer, _k40(alias=31.5, usual=None), **former)
+    rows = _rows(snapshot)
+    assert f"sensor {FORMER}" not in rows
+    row = rows[ENTITY]
+    assert row["entity_id"] == OLD_ENTITY_ID
+    assert _supply_rows(snapshot) == [ENTITY]
+    assert row["disabled_by"] == disabled_by
+    item = er.async_get(hass).async_get(OLD_ENTITY_ID)
+    assert item is not None and item.name == former.get("name")
+    if disabled_by is None:
+        assert snapshot["states"][ENTITY]["state"] == "31.5"
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_a_former_sensor_next_to_the_usual_one_goes(
+    hass: HomeAssistant, freezer: Any
+) -> None:
+    """Both names reported before: the usual sensor exists already, so the
+    former one (switched on, otherwise unchanged) is removed."""
+    original = golden.managed_entry
+
+    def with_both(hass: HomeAssistant, gateway: Gateway) -> MockConfigEntry:
+        entry = original(hass, gateway)
+        registry = er.async_get(hass)
+        for unique_id in (FORMER, ENTITY.split(" ", 1)[1]):
+            registry.async_get_or_create(
+                "sensor", DOMAIN, unique_id, config_entry=entry, has_entity_name=True
+            )
+        return entry
+
+    with patch.object(golden, "managed_entry", with_both):
+        snapshot = await _run(
+            hass, freezer, _plant("k40_cloud", _k40(alias=31.5, usual=None))
+        )
+    rows = _rows(snapshot)
+    assert f"sensor {FORMER}" not in rows
+    assert ENTITY in rows

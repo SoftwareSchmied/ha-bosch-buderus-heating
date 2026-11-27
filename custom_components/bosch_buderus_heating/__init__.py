@@ -42,7 +42,7 @@ from .bacon.models import (
     token_subject,
 )
 from .bacon.session import BaconAccount
-from .circuit_supply import is_former_alias_sensor
+from .circuit_supply import is_former_alias_sensor, usual_sensor_unique_id
 from .cloud_pauses import cloud_pause_store
 from .compatibility import sync_firmware_compatibility_issue
 from .configuration_access import EntryConfiguration
@@ -1065,18 +1065,50 @@ def _remove_retired_entities(
     gateway_ids = {coordinator.gateway.gateway_id for coordinator in coordinators}
     entity_registry = er.async_get(hass)
     for entity in er.async_entries_for_config_entry(entity_registry, entry.entry_id):
+        if is_former_alias_sensor(entity.domain, entity.unique_id, gateway_ids):
+            # P22.1: the earlier sensor of the short supply temperature name.
+            _hand_over_former_alias(
+                entity_registry, entity, keep_customised=keep_customised
+            )
+            continue
         if keep_customised and _user_customised(entity):
             continue
         if (
             entity.unique_id in retired_unique_ids
             # The exhaust fan level select of earlier versions (a sensor now).
             or is_retired_fan_level_select(entity.domain, entity.unique_id, gateway_ids)
-            # P22.1: the earlier sensor of the short supply temperature name.
-            or is_former_alias_sensor(entity.domain, entity.unique_id, gateway_ids)
             or entity.unique_id in observed_resource_paths
             or _former_field_entity(entity.unique_id, field_structures, present)
         ):
             entity_registry.async_remove(entity.entity_id)
+
+
+def _hand_over_former_alias(
+    registry: er.EntityRegistry,
+    entity: er.RegistryEntry,
+    *,
+    keep_customised: bool,
+) -> None:
+    """P22.1: the sensor earlier versions created for the short name of a
+    circuit's supply temperature, whose value shows under the usual name now.
+
+    One the user switched on, named or otherwise changed becomes the sensor
+    of the usual name: its entity ID, the user's settings and its history
+    stay. One the integration still keeps disabled goes (the usual sensor is
+    created as usual), and so does one whose usual sensor exists already,
+    unless the user changed it (``keep_customised``).
+    """
+    usual = usual_sensor_unique_id(entity.unique_id)
+    changed = (
+        entity.disabled_by is not er.RegistryEntryDisabler.INTEGRATION
+        or _user_customised(entity)
+    )
+    if changed and registry.async_get_entity_id("sensor", DOMAIN, usual) is None:
+        registry.async_update_entity(entity.entity_id, new_unique_id=usual)
+        return
+    if keep_customised and _user_customised(entity):
+        return
+    registry.async_remove(entity.entity_id)
 
 
 def _former_field_entity(
