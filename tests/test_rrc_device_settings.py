@@ -1510,7 +1510,10 @@ async def test_a_child_lock_without_a_switch_shows_on_or_off(
         assert item.disabled_by is None
         assert item.entity_category is EntityCategory.DIAGNOSTIC
         assert item.translation_key == "on_off_state"
-        assert item.entity_id.endswith("_radiator_thermostat_2_child_lock")
+        # The area in front only where Home Assistant puts it (2026.11).
+        assert re.fullmatch(
+            r"sensor\.(?:raum_1_)?radiator_thermostat_2_child_lock", item.entity_id
+        )
         state = _state(hass, entry, *LOCK_SENSOR)
         assert state.state == shown
         assert state.attributes["options"] == ["on", "off"]
