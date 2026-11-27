@@ -322,7 +322,9 @@ cloud: the same fault from both is one fault, an entry marked as history stays
 history, a current fault the gateway moves to its history ends (and appears
 again when it recurs), and while the cloud is unavailable the faults follow the
 local list. An empty local list, or a history entry on it, alone never ends a
-fault the cloud still reports as current.
+fault the cloud still reports as current. If the cloud has never delivered an
+error list of its own, or that list no longer exists, the local list decides
+alone.
 
 ## Privacy and security
 
