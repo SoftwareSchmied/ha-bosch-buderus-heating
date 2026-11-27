@@ -509,9 +509,10 @@ and is confirmed by reading it back; nothing is sent again.
 
 Where the gateway reports the paths below, as writable and with the data
 named, since 0.9.2-beta.3 the integration offers these further controls. All
-of them are **disabled by default**, appear under the configuration entities
-of the device, and are only created when the gateway reports them; without
-the path nothing is created.
+of them are **disabled by default** and are only created when the gateway
+reports them; without the path nothing is created. All but the pool heating
+switch appear under the configuration entities of the device; the pool
+heating switch is an ordinary control.
 
 - **Silent mode: power reduction** (`/system/silentMode/powerReduction`), a
   whole percentage within the limits the gateway reports (both between 0 and
@@ -587,7 +588,11 @@ the read-back decides. Nothing is sent again. With **Only check** the action
 reads and checks the clock and answers with the time it would set and the
 current deviation, without sending. The answer of a change holds the
 deviation before and after in seconds. A gateway that synchronises its clock
-on its own may set it back later.
+on its own may set it back later. In the hour that comes twice when the
+summer time ends, a time without a zone is read in the way closer to the time
+of Home Assistant, so a clock that is right is not refused there. The clock
+is set only through the cloud access; a system without a cloud account
+refuses the action (see [iCom local access](icom-local-access.md#writing-beta)).
 
 ### Variable electricity tariff
 
@@ -614,9 +619,12 @@ reset and switching off with 0) and asks you to switch SmartGrid off in the
 EasyRemote or IVT Anywhere app. The state is read again right before each
 change, in the same request as the other checks of the change; without the
 path, or with a value that is neither on nor off, nothing is locked.
-Temperature levels, the summer/winter switching and hot water stay free. This
-is deliberately stricter than the app, which locks these changes only during
-optimised hours. Not yet confirmed on a real system with TBSO switched on.
+Temperature levels, the summer/winter switching, the cooling side of a circuit
+and hot water stay free; the climate entity locks exactly the changes the
+single controls lock. The lock applies at every hour while SmartGrid is on,
+also when no optimised hours are known, and Home Assistant never switches
+SmartGrid off itself. Not yet confirmed on a real system with TBSO switched
+on.
 
 **Optimised hours (iCom heat pump, since 0.9.3-beta.7).** On an iCom heat pump whose
 tariff optimisation is on with a tariff chosen, the integration asks the
@@ -625,7 +633,12 @@ access, which hours of the day are optimised
 (`/gservice_tariff/relativePrice/{tariff}?interval={day}`). The diagnostic
 binary sensor **SmartGrid optimised hour** (disabled by default) is on during
 an optimised hour, counted in the hour of the gateway clock, and lists the
-optimised hours of the day in the attribute `optimised_hours`. After a failed
+optimised hours of the day in the attribute `optimised_hours`. While the
+gateway clock is already on the next day (shortly before midnight, when it
+runs ahead), the sensor has no value. On the days the summer time starts or
+ends, an answer with 23 or 25 hours is counted in hours since midnight; with
+an answer of another length, an hour that cannot be placed clearly has no
+value. After a failed
 request it asks again an hour later, after a refusal on the next day; without
 an answer for the current day the sensor has no value. The diagnostics show
 the result class and the HTTP status of the last request, never prices or
@@ -766,16 +779,19 @@ installation); on any other bus none of them is read:
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
 the holiday is switched on (`ON`) and the gateway's date lies within the
-period; the last day is not extended to its end, so a period of a single day
-(first and last day the same) never shows as on. The action
+period; the last day is not extended to its end. A period of a single day
+(first and last day the same) is on for that whole day. The action
 `bosch_buderus_heating.set_can_bus_holiday` (gateway device, circuit such as
 `hc1`, first and last day) sets it in two steps, one after the other: first
 the period, read back, and only once it is confirmed the switch `ON`, read
 back. If the first step fails, nothing else is sent. If the second fails, the
 period stays as written and the action says that the holiday is not switched
-on. With `active: false` the action only switches the holiday off. It is
-refused unless the gateway reports the bus CAN and both values as writable
-(expected, untested on a real installation).
+on. With `active: false` the action only switches the holiday off. A value
+the gateway already holds is not sent again. It is refused unless the
+gateway reports the bus CAN and both values as writable (expected, untested
+on a real installation). The holiday is set only through the cloud access;
+a system without a cloud account refuses the action (see
+[iCom local access](icom-local-access.md#writing-beta)).
 
 ### Hybrid systems: strategy and energy prices
 
@@ -905,6 +921,9 @@ in use, it is read in its clean form, its type is a level program
 every level it uses belongs to the circuit's reported temperature levels.
 The program type is written only by its own confirmed step (see **Program
 type** below), the program and circuit names only by their text entities.
+Time programs are written only through the cloud access, also on an iCom
+gateway with a local access; a system without a cloud account does not write
+them (see [iCom local access](icom-local-access.md#writing-beta)).
 
 Since 0.9.3-beta.7 a heating program offers only the temperature levels its
 circuit lists, like the app; a circuit that lists no levels keeps `eco` and
@@ -1680,9 +1699,10 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 
 Meldet das Gateway die folgenden Pfade als schreibbar und mit den genannten
 Angaben, bietet die Integration seit 0.9.2-beta.3 diese weiteren Steuerungen
-an. Alle sind **standardmäßig deaktiviert**, erscheinen bei den
-Konfigurationsentitäten des Geräts und werden nur angelegt, wenn das Gateway
-sie meldet; ohne den Pfad entsteht nichts.
+an. Alle sind **standardmäßig deaktiviert** und werden nur angelegt, wenn das
+Gateway sie meldet; ohne den Pfad entsteht nichts. Alle außer dem Schalter
+für die Poolheizung erscheinen bei den Konfigurationsentitäten des Geräts; der
+Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
 
 - **Flüstermodus: Leistungsreduzierung** (`/system/silentMode/powerReduction`),
   ein ganzzahliger Prozentwert innerhalb der Grenzen, die das Gateway meldet
@@ -1764,6 +1784,11 @@ Antwort entscheidet nur das Zurücklesen. Nichts wird erneut gesendet. Mit
 die sie stellen würde, und der aktuellen Abweichung, ohne zu senden. Die
 Antwort einer Änderung enthält die Abweichung vorher und nachher in Sekunden.
 Ein Gateway, das seine Uhr selbst abgleicht, kann sie später wieder ändern.
+In der Stunde, die beim Ende der Sommerzeit doppelt vorkommt, wird eine Zeit
+ohne Zone in der Lesart genommen, die näher an der Zeit von Home Assistant
+liegt; eine richtig gehende Uhr wird dort also nicht abgelehnt. Die Uhr wird
+nur über den Cloud-Zugang gestellt; eine Anlage ohne Cloud-Konto lehnt die
+Aktion ab (siehe [lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
 
 ### Variabler Stromtarif
 
@@ -1793,9 +1818,12 @@ SmartGrid in der App EasyRemote bzw. IVT Anywhere auszuschalten. Der Zustand
 wird unmittelbar vor jeder Änderung neu gelesen, in derselben Anfrage wie die
 übrigen Prüfungen der Änderung; ohne den Pfad oder mit einem Wert, der weder
 an noch aus ist, wird nichts gesperrt. Temperaturniveaus, die
-Sommer-/Winter-Umschaltung und Warmwasser bleiben frei. Das ist bewusst
-strenger als die App, die diese Änderungen nur in optimierten Stunden sperrt.
-An einer echten Anlage mit eingeschaltetem TBSO noch nicht bestätigt.
+Sommer-/Winter-Umschaltung, die Kühlseite eines Kreises und Warmwasser bleiben
+frei; die Klimaentität sperrt genau die Änderungen, die auch die
+Einzelsteuerungen sperren. Die Sperre gilt zu jeder Stunde, solange SmartGrid
+eingeschaltet ist, auch wenn keine optimierten Stunden bekannt sind, und Home
+Assistant schaltet SmartGrid nie selbst aus. An einer echten Anlage mit
+eingeschaltetem TBSO noch nicht bestätigt.
 
 **Optimierte Stunden (iCom-Wärmepumpe, seit 0.9.3-beta.7).** Auf einer
 iCom-Wärmepumpe mit eingeschalteter Tarifoptimierung und gewähltem Tarif fragt
@@ -1804,7 +1832,12 @@ Tarifdienst des Herstellers, welche Stunden des Tages optimiert sind
 (`/gservice_tariff/relativePrice/{tarif}?interval={tag}`). Der Diagnose-Binärsensor
 **SmartGrid: optimierte Stunde** (standardmäßig deaktiviert) ist während einer
 optimierten Stunde an, gezählt in der Stunde der Gateway-Uhr, und nennt die
-optimierten Stunden des Tages im Attribut `optimised_hours`. Nach einer
+optimierten Stunden des Tages im Attribut `optimised_hours`. Steht die
+Gateway-Uhr schon im nächsten Tag (kurz vor Mitternacht, wenn sie vorgeht),
+hat der Sensor keinen Wert. An den Tagen, an denen die Sommerzeit beginnt
+oder endet, zählt eine Antwort mit 23 oder 25 Stunden in Stunden seit
+Mitternacht; bei einer Antwort anderer Länge hat eine Stunde, die sich nicht
+eindeutig zuordnen lässt, keinen Wert. Nach einer
 fehlgeschlagenen Anfrage fragt er eine Stunde später erneut, nach einer
 Ablehnung am nächsten Tag; ohne Antwort für den aktuellen Tag hat der Sensor
 keinen Wert. Die Diagnose zeigt die Ergebnisklasse und den HTTP-Status der
@@ -1958,17 +1991,20 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
 und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
 ein, solange der Urlaub eingeschaltet ist (`ON`) und das Datum des Gateways
-im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert,
-ein Zeitraum von nur einem Tag (erster und letzter Tag gleich) erscheint daher
-nie als ein. Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
+im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert.
+Ein Zeitraum von nur einem Tag (erster und letzter Tag gleich) ist diesen
+ganzen Tag ein. Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
 Heizkreis wie `hc1`, erster und letzter Tag) setzt ihn in zwei Schritten
 nacheinander: zuerst den Zeitraum, zurückgelesen, und erst wenn er bestätigt
 ist den Schalter `ON`, zurückgelesen. Scheitert der erste Schritt, wird
 nichts weiter gesendet. Scheitert der zweite, bleibt der Zeitraum wie
 geschrieben, und die Aktion meldet, dass der Urlaub nicht eingeschaltet ist.
-Mit `active: false` schaltet die Aktion den Urlaub nur aus. Sie wird
-abgelehnt, solange das Gateway nicht den Bus CAN und beide Werte als
-beschreibbar meldet (erwartet, an keiner echten Anlage getestet).
+Mit `active: false` schaltet die Aktion den Urlaub nur aus. Ein Wert, den das
+Gateway schon hat, wird nicht erneut gesendet. Sie wird abgelehnt, solange
+das Gateway nicht den Bus CAN und beide Werte als beschreibbar meldet
+(erwartet, an keiner echten Anlage getestet). Der Urlaub wird nur über den
+Cloud-Zugang gesetzt; eine Anlage ohne Cloud-Konto lehnt die Aktion ab (siehe
+[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
 
 ### Hybridanlagen: Strategie und Energiepreise
 
@@ -2085,7 +2121,10 @@ es ein Stufenprogramm (`level`) ist (aus einer aktuellen Lesung, wo der
 Kreis seine Programmart meldet) und jede verwendete Stufe zu den gemeldeten
 Temperaturstufen des Kreises gehört. Die Programmart schreibt nur ihr eigener,
 bestätigter Schritt (siehe **Programmart** unten), die Programm- und
-Kreisnamen nur ihre Text-Entitäten.
+Kreisnamen nur ihre Text-Entitäten. Zeitprogramme werden nur über den
+Cloud-Zugang geschrieben, auch an einem iCom-Gateway mit lokalem Zugang; eine
+Anlage ohne Cloud-Konto schreibt sie nicht (siehe
+[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
 
 Seit 0.9.3-beta.7 bietet ein Heizprogramm nur die Temperaturstufen an, die
 sein Kreis listet, wie die App; ein Kreis ohne gelistete Stufen behält `eco`

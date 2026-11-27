@@ -100,8 +100,9 @@ its details.
   the user's level, and a fault at another level still counts
   ([current and history entries](faults.md#current-and-history-entries)).
 - **SmartGrid lock on iCom gateways:** while the tariff optimisation is on,
-  a heating circuit's mode and setpoint are not changed at any hour, not only
-  during optimised hours
+  a heating circuit's mode and setpoint are not changed at any hour, also
+  when no optimised hours are known, and a mode change is refused instead of
+  switching SmartGrid off first; the cooling side stays free
   ([variable electricity tariff](heating-controls.md#variable-electricity-tariff)).
 - **Hot water of a room controller:** each hot water entity follows the flags
   of its own value; the reported hot water system hides nothing
