@@ -55,17 +55,33 @@ Modern and ICOM identifiers remain separate. Equal dates alone do not prove
 that two different source formats refer to the same setting, so they are not
 silently merged.
 
-The delete resource of each slot also shows as a disabled diagnostic sensor
-named with the number of its slot, for example **System – Holiday 2 –
-Delete** (`sensor.<device>_system_holiday_2_delete`). It shows on or off:
-`TRUE` or `true` (also `1`) is on, `FALSE` or `false` (also `0`) is off,
-any other value is unknown. Up to 0.9.3-beta.6 this sensor was named
-**System – Delete** in every slot and showed the raw `true` or `false`, so
-Home Assistant numbered its entity IDs (`…_system_delete`,
-`…_system_delete_2` …). At the first start after the update I change such an
-entity ID once to the one of the new name, if Home Assistant gave it and the
-new entity ID is free; settings and history stay with the entity. An entity
-ID set in Home Assistant stays.
+Each slot's settings also show as disabled diagnostic sensors named with
+the number of the slot: **System – Holiday 2 – Heating** (`hcMode`),
+**System – Holiday 2 – Hot water** (`dhwMode`), **System – Holiday 2 –
+Constant temperature** (`fixTemperature`) and **System – Holiday 2 –
+Delete** (the delete resource), with the entity IDs
+`sensor.<device>_system_holiday_2_heating`, `…_holiday_2_hot_water`,
+`…_holiday_2_constant_temperature` and `…_holiday_2_delete`. The delete
+sensor shows on or off: `TRUE` or `true` (also `1`) is on, `FALSE` or
+`false` (also `0`) is off, any other value is unknown.
+
+Up to 0.9.3-beta.6 these sensors had the same name in every slot
+(**System – Hc Mode**, **System – Dhw Mode**, **System – Fix Temperature**,
+**System – Delete**; the delete sensor showed the raw `true` or `false`), so
+Home Assistant numbered their entity IDs (`…_system_hc_mode`,
+`…_system_hc_mode_2` …). At the first start after the update, before the
+entities are added, I change such an entity ID once to the one of the new
+name, as a new installation gives it. Only an entity ID exactly as Home
+Assistant made it from the old name moves: the device name (or the name you
+gave the device), on Home Assistant 2026.9 and later with the area of the
+device in front, then the old name in the language of Home Assistant, as it
+is or with Home Assistant's number (`_2`, `_3` …, also when the one before
+it is gone). It moves only when the new entity ID is free; settings and
+history stay with the entity. Any other entity ID, such as one you set in
+Home Assistant, stays, also when it ends like the old one. When two
+gateways have the same device name, the same sensor of the gateway whose
+entity ID had the lower number takes the new entity ID, whichever gateway
+starts first; the other one keeps its entity ID.
 
 ## Transactions and recovery
 
@@ -170,18 +186,35 @@ Es gibt kein zusätzliches Aktionsmenü. WDDW2 erhält einen Ein-/Aus-Schalter
 und einen Dialog für diesen Modus, weil das Gerät dort keine Zeiträume
 speichert.
 
-Die Löschressource jedes Speicherplatzes erscheint außerdem als deaktivierter
-Diagnosesensor mit der Nummer des Platzes im Namen, zum Beispiel **Anlage –
-Urlaubszeit 2 – Löschen** (`sensor.<gerät>_anlage_urlaubszeit_2_loschen`). Er
-zeigt Ein oder Aus: `TRUE` oder `true` (auch `1`) ist Ein, `FALSE` oder
-`false` (auch `0`) ist Aus, jeder andere Wert ist unbekannt. Bis
-0.9.3-beta.6 hieß dieser Sensor in jedem Platz **Anlage – Delete** und zeigte
-den Rohwert `true` oder `false`; Home Assistant hat seine Entitäts-IDs daher
-durchnummeriert (`…_anlage_delete`, `…_anlage_delete_2` …). Beim ersten Start
-nach dem Update ändere ich eine solche Entitäts-ID einmal auf die des neuen
-Namens, wenn Home Assistant sie vergeben hat und die neue Entitäts-ID frei
-ist; Einstellungen und Verlauf bleiben bei der Entität. Eine in Home Assistant
-selbst gesetzte Entitäts-ID bleibt.
+Die Einstellungen jedes Speicherplatzes erscheinen außerdem als deaktivierte
+Diagnosesensoren mit der Nummer des Platzes im Namen: **Anlage – Urlaubszeit
+2 – Heizung** (`hcMode`), **Anlage – Urlaubszeit 2 – Warmwasser**
+(`dhwMode`), **Anlage – Urlaubszeit 2 – Konstante Temperatur**
+(`fixTemperature`) und **Anlage – Urlaubszeit 2 – Löschen** (die
+Löschressource), mit den Entitäts-IDs `sensor.<gerät>_anlage_urlaubszeit_2_heizung`,
+`…_urlaubszeit_2_warmwasser`, `…_urlaubszeit_2_konstante_temperatur` und
+`…_urlaubszeit_2_loschen`. Der Löschsensor zeigt Ein oder Aus: `TRUE` oder
+`true` (auch `1`) ist Ein, `FALSE` oder `false` (auch `0`) ist Aus, jeder
+andere Wert ist unbekannt.
+
+Bis 0.9.3-beta.6 hießen diese Sensoren in jedem Platz gleich (**Anlage – Hc
+Mode**, **Anlage – Dhw Mode**, **Anlage – Fix Temperature**, **Anlage –
+Delete**; der Löschsensor zeigte den Rohwert `true` oder `false`); Home
+Assistant hat ihre Entitäts-IDs daher durchnummeriert (`…_anlage_hc_mode`,
+`…_anlage_hc_mode_2` …). Beim ersten Start nach dem Update ändere ich eine
+solche Entitäts-ID einmal auf die des neuen Namens, wie sie eine
+Neuinstallation vergibt, bevor die Entitäten hinzugefügt werden. Es wechselt
+nur eine Entitäts-ID, die genau so aussieht, wie Home Assistant sie aus dem
+alten Namen gebildet hat: Gerätename (oder der Name, den du dem Gerät gegeben
+hast), ab Home Assistant 2026.9 mit dem Bereich des Geräts davor, dann der
+alte Name in der Sprache von Home Assistant, so oder mit der Nummer von Home
+Assistant (`_2`, `_3` …, auch wenn die davor fehlt). Sie wechselt nur, wenn
+die neue Entitäts-ID frei ist; Einstellungen und Verlauf bleiben bei der
+Entität. Jede andere Entitäts-ID, etwa eine in Home Assistant selbst gesetzte,
+bleibt, auch wenn sie gleich endet. Haben zwei Gateways denselben
+Gerätenamen, bekommt derselbe Sensor des Gateways mit der niedrigeren Nummer
+die neue Entitäts-ID, egal welches Gateway zuerst startet; der andere behält
+seine Entitäts-ID.
 
 Vor dem ersten Schreiben prüfe ich, ob alle zu ändernden Felder schreibbar
 sind; ein nicht schreibbares Feld stoppt die Änderung, bevor etwas gesendet
