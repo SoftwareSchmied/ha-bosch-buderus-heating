@@ -88,8 +88,9 @@ history entries as current: after the update, each of them ends once with a
 [local error list](#local-error-list) both report an entry, it is current while
 either of them reports it as current: it ends once both list it as history (or
 the cloud no longer lists it), and a fault that recurs on either of them
-appears again at once. Without the cloud, the local list's `act` alone
-decides.
+appears again at once. Without the cloud, or while the cloud has no fault
+source of its own (see [local error list](#local-error-list)), the local
+list's `act` alone decides.
 
 - iCom gateways (KM200 and others): only `A` is current; any other value is
   history.
@@ -382,7 +383,13 @@ complete readings. A late or repeated local reading is no new evidence and
 changes nothing, and a local access that is not ready confirms nothing until its
 next new reading. While one source still reports a fault, the display counts as confirmed.
 The local list never stands in for an unreadable cloud read: it covers only the
-system-wide error list, not the cloud's other fault sources.
+system-wide error list, not the cloud's other fault sources. If the cloud has
+no fault source of its own, because it has never delivered one (it refuses or
+does not offer its error list) or its sources no longer exist (see
+[fault sources that no longer exist](#fault-sources-that-no-longer-exist)),
+the local list is the only source of these faults: as without the cloud, a
+fault it reported ends once the list marks it as history or no longer lists it
+in two new readings, and a fault only the cloud knew stays.
 
 The local list takes part while it delivers new readings. After 15 minutes
 without one (or three local query intervals, if that is longer), for example
