@@ -932,10 +932,23 @@ def icom_write_configuration(
     if not allowed:
         return None
     fixed = resources.get(f"{source_path}/fixTemperature")
-    if fixed is None and any(
-        mode in ("FIX_TEMP", "FIX_TEMPERATURE") for mode in heating_modes
-    ):
-        return None
+    heating_mode = current.heating_mode
+    if fixed is None:
+        # PR #149: without a fixed temperature only the modes that need one
+        # are left out; the slot keeps its other modes.
+        heating_modes = tuple(
+            mode
+            for mode in heating_modes
+            if mode not in ("FIX_TEMP", "FIX_TEMPERATURE")
+        )
+        if heating_mode in ("FIX_TEMP", "FIX_TEMPERATURE"):
+            if not heating_modes or not icom_empty(start):
+                # A stored fixed-temperature holiday is never changed
+                # without being asked.
+                return None
+            # A free slot starts with an offered mode: ECO, else the first
+            # one (a new holiday prefers AUTO_SAT, P08.2).
+            heating_mode = "ECO" if "ECO" in heating_modes else heating_modes[0]
     minimum = maximum = step = None
     if fixed is not None and fixed.metadata.writable:
         minimum, maximum = fixed.metadata.minimum, fixed.metadata.maximum
@@ -955,7 +968,7 @@ def icom_write_configuration(
     return HolidayWriteConfiguration(
         date_time_mode="date",
         assigned_to=allowed,
-        heating_mode=current.heating_mode,
+        heating_mode=heating_mode,
         dhw_mode=current.dhw_mode,
         ventilation_mode=None,
         thermal_disinfection=None,
