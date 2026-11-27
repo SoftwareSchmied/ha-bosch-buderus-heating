@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "Brama iCom nie odpowiada pod swoim adresem zgodnie z oczekiwaniami",
+      "description": "Urządzenie pod adresem {address} kilka razy z rzędu odrzuciło żądania lokalnego dostępu iCom (błąd HTTP, np. 400 lub 410), dlatego nie można tam rozpoznać bramy. Być może inne urządzenie ma teraz ten adres albo adres nie należy do bramy. Dostęp lokalny wstrzymuje się i sam ponawia próby; to powiadomienie zniknie, gdy tylko brama ponownie odpowie. Nie ma to wpływu na dostęp przez chmurę.\n\nAby sprawdzić adres lub hasła, otwórz przy integracji **Konfiguruj → Połączenia**, wybierz dostęp iCom i wybierz „Zmień dane dostępu iCom”. Zalecany jest stały adres bramy (rezerwacja w routerze)."
+    },
     "recordings_statistics_left": {
       "title": "Przeniesione zapisy pozostają w statystykach",
       "fix_flow": {

@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "iCom-gatewayen svarer ikke som forventet på adressen sin",
+      "description": "Enheten på {address} har avvist forespørslene fra den lokale iCom-tilgangen flere ganger på rad (en HTTP-feil som 400 eller 410), så gatewayen kan ikke gjenkjennes der. Kanskje har en annen enhet nå denne adressen, eller adressen tilhører ikke gatewayen. Den lokale tilgangen tar en pause og prøver igjen på egen hånd; dette varselet forsvinner så snart gatewayen svarer igjen. En skytilgang påvirkes ikke.\n\nFor å kontrollere adressen eller passordene åpner du **Konfigurer → Tilkoblinger** for integrasjonen, velger iCom-tilgangen og velger «Endre iCom-tilgangsdata». En fast adresse for gatewayen (en reservasjon i ruteren) anbefales."
+    },
     "recordings_statistics_left": {
       "title": "Overførte registreringer blir værende i statistikken",
       "fix_flow": {

@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "iCom gateway does not answer as expected at its address",
+      "description": "The device at {address} has refused the requests of the local iCom access several times in a row (an HTTP error such as 400 or 410), so the gateway cannot be recognised there. Perhaps another device now has this address, or the address is not the gateway's. The local access pauses and keeps trying on its own; this note disappears as soon as the gateway answers again. A cloud access is not affected.\n\nTo check the address or the passwords, open **Configure → Connections** for the integration, choose the iCom access and select \"Change iCom access data\". A fixed address for the gateway (a reservation in the router) is recommended."
+    },
     "recordings_statistics_left": {
       "title": "Imported recordings remain in the statistics",
       "fix_flow": {
