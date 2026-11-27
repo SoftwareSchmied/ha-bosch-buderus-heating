@@ -9,7 +9,7 @@ import logging
 import re
 from collections.abc import Callable, Iterable, Mapping
 from datetime import datetime
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Protocol
 
 from homeassistant.components import persistent_notification as pn
 from homeassistant.core import HomeAssistant, callback
@@ -34,7 +34,7 @@ from .log_helpers import log_failure
 if TYPE_CHECKING:
     from homeassistant.config_entries import ConfigEntry
 
-    from .coordinator import BoschBuderusDataUpdateCoordinator
+    from .pointt import Gateway
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_DETAILS = 25
@@ -226,6 +226,17 @@ def _safe_text(value: str) -> str:
     return re.sub(r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value))
 
 
+class FaultSource(Protocol):
+    """A source of one gateway's faults: a heating system or an air
+    conditioner, each with its fault tracking."""
+
+    @property
+    def faults(self) -> FaultTracker: ...
+
+    @property
+    def gateway(self) -> Gateway: ...
+
+
 class FaultNotifications:
     """Display confirmed changes without modifying cloud faults or their events."""
 
@@ -233,7 +244,7 @@ class FaultNotifications:
         self,
         hass: HomeAssistant,
         entry: ConfigEntry[Any],
-        coordinator: BoschBuderusDataUpdateCoordinator | None,
+        coordinator: FaultSource | None,
         *,
         source_current: Callable[[], bool] = lambda: True,
         gateway_id: str | None = None,
@@ -242,7 +253,7 @@ class FaultNotifications:
     ) -> None:
         self.hass = hass
         self.entry = entry
-        self.coordinator: BoschBuderusDataUpdateCoordinator | None = coordinator
+        self.coordinator: FaultSource | None = coordinator
         self._source_current = source_current
         if coordinator is None and (gateway_id is None or tracker is None):
             raise ValueError(
@@ -341,7 +352,7 @@ class FaultNotifications:
     @callback
     def replace_source(
         self,
-        coordinator: BoschBuderusDataUpdateCoordinator,
+        coordinator: FaultSource,
         current: Callable[[], bool],
     ) -> None:
         if self._closed or coordinator.gateway.gateway_id != self._gateway_id:
