@@ -409,10 +409,6 @@ class HeatingCircuitClimate(
             else None
         )
 
-    @property
-    def _heating_context(self) -> tuple[Resource, ...] | None:
-        return self._checked_context(strict=False)
-
     def _season(self, *, strict: bool) -> tuple[str | None, tuple[Resource, ...]]:
         """The circuit's season and the readings it comes from; (None, ())
         while a reported season reading is not valid or not known."""
