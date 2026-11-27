@@ -24,6 +24,7 @@ from dataclasses import replace
 from typing import Final
 
 from .pointt import BatchItemResult, RefusalWave
+from .pointt.models import no_answer_in_time
 
 NOT_ACCEPTABLE: Final = 406
 # Answers that a path not offered by the device gives every time.
@@ -44,16 +45,21 @@ def settled_refusal(item: BatchItemResult, settled: Mapping[str, int]) -> bool:
 def is_refusal_wave(
     results: Iterable[BatchItemResult], settled: Mapping[str, int] = _NONE
 ) -> bool:
-    """At least three readings, none with data, each 406 or a server error,
-    at least one 406. A path not offered by the device (``settled``) that
-    answers 403 or 404 as before says nothing about a wave and is left out."""
+    """At least three readings, none with data, each 406, a server error or no
+    answer in time (408, 499), at least one 406. A path not offered by the
+    device (``settled``) that answers 403 or 404 as before says nothing about a
+    wave and is left out."""
     items = tuple(item for item in results if not settled_refusal(item, settled))
     return (
         len(items) >= MIN_WAVE_ITEMS
         and all(
             item.resource is None
             and item.status is not None
-            and (item.status == NOT_ACCEPTABLE or item.status >= 500)
+            and (
+                item.status == NOT_ACCEPTABLE
+                or item.status >= 500
+                or no_answer_in_time(item.status)
+            )
             for item in items
         )
         and any(item.status == NOT_ACCEPTABLE for item in items)

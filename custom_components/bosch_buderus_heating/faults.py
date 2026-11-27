@@ -28,7 +28,7 @@ from .log_helpers import log_failure
 from .name_match import same_name
 from .pointt import Gateway, Resource
 from .pointt.exceptions import ProtocolError, ResourceOmitted
-from .pointt.models import BatchItemResult, JsonValue
+from .pointt.models import BatchItemResult, JsonValue, no_answer_in_time
 
 if TYPE_CHECKING:
     from .discovery import DiscoveryDiagnostics
@@ -1954,13 +1954,14 @@ class FaultTracker:
 
 
 def _no_answer(result: BatchItemResult) -> bool:
-    """No answer for the source itself: a server error, a timeout or a limit.
+    """No answer for the source itself: a server error, a timeout, no answer in
+    time (408, 499, like a gateway timeout) or a limit.
 
     A client error or invalid data is an answer: it ends a held state.
     """
     status = result.status
     if status is not None:
-        return status in (401, 429) or 500 <= status <= 599
+        return status in (401, 429) or no_answer_in_time(status) or 500 <= status <= 599
     error = result.error
     return not isinstance(error, ProtocolError) or isinstance(error, ResourceOmitted)
 

@@ -15,6 +15,12 @@ NO_ANSWER_IN_TIME_STATUSES = frozenset({408, 499})
 type JsonValue = JsonScalar | list[JsonValue] | dict[str, JsonValue]
 
 
+def no_answer_in_time(status: int | None) -> bool:
+    """No answer of the gateway in time: a gateway timeout (504), or the cloud
+    got no answer in time itself (408, 499), which counts the same."""
+    return status == 504 or status in NO_ANSWER_IN_TIME_STATUSES
+
+
 class Brand(StrEnum):
     """Supported PointT application brands."""
 
