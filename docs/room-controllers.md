@@ -636,10 +636,13 @@ and hot water and the daily mean outdoor temperature.
   read again (once after the update to 0.9.3-beta.7, and after a new
   correction factor), the days of the last 31 days keep their price; older
   days are priced with the current price, so their recorded costs can
-  change. If the gas unit has never been read and the controller answers
-  it with a server error, the import waits for it (at most a day) so that no
-  day is stored without its gas cost. After the update to 0.9.3-beta.7 the
-  first run reads the gas unit again before it prices anything. The gas price of the
+  change. If the gas unit has never been read, the controller answers it
+  with a server error and the gas price of the energy view depends on it,
+  the import waits for it (at most a day) so that no day is stored without
+  its gas cost; without such a price (no gas price, or the per-kWh gas
+  tariff of a hybrid system) nothing waits. After the update to
+  0.9.3-beta.7 the first run reads the gas unit again before it prices
+  anything, unless the previous version had already read kWh. The gas price of the
   energy view is per unit of the selected gas unit, so the kWh are
   converted first (natural gas or LPG per m³, MBtu, litres); the gas
   tariff of a hybrid system is a price per kWh and is used as it is. For litres the kWh are converted to litres
@@ -1082,11 +1085,13 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   auf 0.9.3-beta.7 und nach einem neuen Korrekturfaktor) behalten die Tage
   der letzten 31 Tage ihren Preis, ältere Tage bekommen den aktuellen
   Preis, ihre aufgezeichneten Kosten können sich also ändern; wurde die
-  Gaseinheit noch nie gelesen und antwortet der Regler darauf mit einem
-  Serverfehler, wartet der Import auf sie (höchstens einen Tag), damit kein
-  Tag ohne seine Gaskosten gespeichert wird; nach dem Update auf
-  0.9.3-beta.7 liest der erste Lauf die Gaseinheit neu, bevor er etwas
-  bepreist; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
+  Gaseinheit noch nie gelesen, antwortet der Regler darauf mit einem
+  Serverfehler und hängt der Gaspreis der Energieansicht von ihr ab, wartet
+  der Import auf sie (höchstens einen Tag), damit kein Tag ohne seine
+  Gaskosten gespeichert wird; ohne einen solchen Preis (kein Gaspreis oder
+  der Gastarif je kWh eines Hybridsystems) wartet nichts; nach dem Update
+  auf 0.9.3-beta.7 liest der erste Lauf die Gaseinheit neu, bevor er etwas
+  bepreist, außer die Vorversion hatte schon kWh gelesen; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
   der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
   (die Ansicht des Reglers multipliziert direkt und liegt etwa zehnfach zu
   hoch). Umweltenergie (berechnet) = Wärmepumpenwärme minus
