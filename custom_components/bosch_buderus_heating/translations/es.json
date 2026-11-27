@@ -646,7 +646,7 @@
       },
       "connection_test_unreachable_local": {
         "title": "Prueba de conexión",
-        "description": "No accesible: sin respuesta ({ms} ms). Comprueba la red y el dispositivo. Consejo: si la dirección de la pasarela cambia, por ejemplo tras reiniciar el router, ayuda una dirección fija: reserve su dirección IP en el router (reserva DHCP) o introduzca el nombre de host de la pasarela. Si la pasarela se anuncia en una dirección nueva, un aviso de reparación ofrece usarla."
+        "description": "No accesible: sin respuesta ({ms} ms). Comprueba la red y el dispositivo. Consejo: si la dirección de la pasarela cambia, por ejemplo tras reiniciar el router, ayuda una dirección fija: reserva su dirección IP en el router (reserva DHCP) o introduce el nombre de host de la pasarela. Si la pasarela se anuncia en una dirección nueva, un aviso de reparación ofrece usarla."
       },
       "connection_test_other_gateway": {
         "title": "Prueba de conexión",
@@ -654,7 +654,7 @@
       },
       "connection_test_other_gateway_icom": {
         "title": "Prueba de conexión",
-        "description": "Otra pasarela responde en esta dirección. Compruebe la dirección mediante «Cambiar los datos de acceso iCom»."
+        "description": "Otra pasarela responde en esta dirección. Comprueba la dirección mediante «Cambiar los datos de acceso iCom»."
       },
       "connection_test_error": {
         "title": "Prueba de conexión",
@@ -868,7 +868,7 @@
           "delete_statistics": "Eliminar las estadísticas importadas"
         },
         "data_description": {
-          "recordings_import": "En el panel de energía use estas estadísticas o las entidades de los contadores, no ambas. Al desactivarlo, lo importado se conserva.",
+          "recordings_import": "En el panel de energía usa estas estadísticas o las entidades de los contadores, no ambas. Al desactivarlo, lo importado se conserva.",
           "delete_statistics": "La página siguiente pide una confirmación."
         }
       },
@@ -1145,7 +1145,7 @@
       },
       "icom_setup": {
         "title": "Pasarela iCom: elegir la instalación",
-        "description": "Elija la instalación cuya pasarela se leerá localmente.",
+        "description": "Elige la instalación cuya pasarela se leerá localmente.",
         "data": {
           "target": "Instalación"
         }
@@ -1166,7 +1166,7 @@
       },
       "result_icom_connected": {
         "title": "Resultado",
-        "description": "Se guardó el acceso local. Lee a un ritmo prudente, aproximadamente cada dos minutos. Las entidades existentes muestran ahora sus valores y los cambios pasan primero por él mientras esté listo; para mantener primero la nube, desactive los valores locales de esta instalación en la conexión. Se espera que funcione, pero aún no se ha probado con una pasarela real."
+        "description": "Se guardó el acceso local. Lee a un ritmo prudente, aproximadamente cada dos minutos. Las entidades existentes muestran ahora sus valores y los cambios pasan primero por él mientras esté listo; para mantener primero la nube, desactiva los valores locales de esta instalación en la conexión. Se espera que funcione, pero aún no se ha probado con una pasarela real."
       },
       "rrc_special_days": {
         "title": "Días especiales",
@@ -1371,18 +1371,18 @@
       "rrc_points_required": "Elige al menos un punto de conmutación.",
       "wallbox_name_invalid": "El nombre puede contener hasta 64 caracteres imprimibles.",
       "switch_program_aircon_setting": "Elige un modo que ofrezca el aire acondicionado y, para él, una temperatura dentro de su rango y sus pasos y una de sus velocidades de ventilador.",
-      "icom_cannot_connect": "La pasarela no respondió. Compruebe la dirección y que se pueda acceder a la pasarela por el puerto 80.",
+      "icom_cannot_connect": "La pasarela no respondió. Comprueba la dirección y que se pueda acceder a la pasarela por el puerto 80.",
       "icom_invalid_auth": "No se pudo descifrar la respuesta de la pasarela. Comprueba ambas contraseñas; se distinguen mayúsculas y minúsculas. Causa más frecuente: la contraseña privada no coincide con la que tiene la pasarela. Es la contraseña personal de la pasarela (de 4 a 16 caracteres), definida al emparejar la pasarela en la aplicación o en la antigua aplicación del aparato. Si no estás seguro de cuál es, o tras un restablecimiento, defínela de nuevo. La aplicación actual (HomeCom Easy, MyBuderus) pide una nueva al emparejar la pasarela si no hay ninguna guardada. Como alternativa, defínela en la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después introduce aquí la misma. Una contraseña en la pantalla del aparato de calefacción no es esta contraseña.",
       "icom_no_private_password": "La pasarela no tiene ninguna contraseña privada guardada, por ejemplo tras un restablecimiento. Define una nueva. La aplicación actual (HomeCom Easy, MyBuderus) te pide una al emparejar la pasarela; como alternativa, usa la antigua aplicación del aparato (MyDevice, EasyRemote, IVT Anywhere) con el teléfono en la misma red Wi-Fi que la pasarela. Después vuelve a intentarlo aquí con la misma contraseña.",
-      "icom_busy": "La pasarela está ocupada. Inténtelo de nuevo en unos minutos.",
+      "icom_busy": "La pasarela está ocupada. Inténtalo de nuevo en unos minutos.",
       "p16_icom_not_found": "Ninguna pasarela de la red doméstica respondió con estas contraseñas. Comprueba ambas contraseñas o introduce la dirección de la pasarela.",
       "p16_icom_several_found": "Más de una pasarela respondió con estas contraseñas: {found}. Introduce la dirección de la que quieres usar.",
       "icom_no_gateway_answer": "Un dispositivo responde en esta dirección, pero rechaza todas las solicitudes de la comprobación, por lo que no se reconoció como pasarela iCom. Comprueba la dirección. No se ha guardado nada.",
-      "icom_other_gateway": "Esta no es la pasarela de la instalación seleccionada. Compruebe la dirección.",
-      "invalid_icom_identity": "Se reconoció la pasarela, pero el ID que informa no se pudo guardar de forma utilizable. No se ha cambiado nada. Inténtelo de nuevo; si el mensaje persiste, informe del problema.",
-      "icom_invalid_host": "Introduzca una dirección IP o un nombre de host de su red doméstica.",
-      "invalid_gateway_password": "Introduzca la contraseña de la pasarela de la etiqueta del aparato.",
-      "invalid_private_password": "Introduzca la contraseña privada de la aplicación del aparato.",
+      "icom_other_gateway": "Esta no es la pasarela de la instalación seleccionada. Comprueba la dirección.",
+      "invalid_icom_identity": "Se reconoció la pasarela, pero el ID que informa no se pudo guardar de forma utilizable. No se ha cambiado nada. Inténtalo de nuevo; si el mensaje persiste, informa del problema.",
+      "icom_invalid_host": "Introduce una dirección IP o un nombre de host de tu red doméstica.",
+      "invalid_gateway_password": "Introduce la contraseña de la pasarela de la etiqueta del aparato.",
+      "invalid_private_password": "Introduce la contraseña privada de la aplicación del aparato.",
       "controls_tbso_active": "La tarifa SmartGrid (TBSO) está activa. Desactívala en SmartGrid, en la aplicación EasyRemote o IVT Anywhere. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "rrc_event_invalid_name": "Introduce un nombre de 1 a 32 bytes de texto imprimible (menos caracteres si hay tildes o emojis).",
       "rrc_event_invalid_dates": "El evento necesita días completos entre 2016 y 2099: un inicio en la fecha de fin o antes, y un fin que no esté en el pasado.",
@@ -1449,7 +1449,7 @@
       "local_already_connected": "Esta instalación ya tiene un acceso local de otro tipo.",
       "local_target_unavailable": "La instalación seleccionada ya no está disponible.",
       "local_identity_conflict": "La pasarela local no coincide con la instalación.",
-      "identity_contract_scope_changed": "La instalación cambió mientras el cuadro de diálogo estaba abierto. Ciérrelo e inténtelo de nuevo."
+      "identity_contract_scope_changed": "La instalación cambió mientras el cuadro de diálogo estaba abierto. Ciérralo e inténtalo de nuevo."
     },
     "progress": {
       "local_work": "Comprobando la conexión local. Espera, por favor."
@@ -1588,7 +1588,7 @@
         "step": {
           "confirm": {
             "title": "Usar la nueva dirección de la pasarela",
-            "description": "El acceso local no puede alcanzar su pasarela en {previous}. La misma pasarela responde ahora en {address}: presenta el certificado confirmado durante la configuración. No se ha enviado ningún token a la nueva dirección.\n\nConfirme abajo para guardar la nueva dirección. Después, el acceso local se reinicia con ella; el token y el certificado confirmado no cambian. Para evitarlo en el futuro, reserve la dirección de la pasarela en el router (reserva DHCP).\n\nSi no quieres usar la dirección, cierra el cuadro de diálogo o selecciona **Ignorar**.",
+            "description": "El acceso local no puede alcanzar su pasarela en {previous}. La misma pasarela responde ahora en {address}: presenta el certificado confirmado durante la configuración. No se ha enviado ningún token a la nueva dirección.\n\nConfirma abajo para guardar la nueva dirección. Después, el acceso local se reinicia con ella; el token y el certificado confirmado no cambian. Para evitarlo en el futuro, reserva la dirección de la pasarela en el router (reserva DHCP).\n\nSi no quieres usar la dirección, cierra el cuadro de diálogo o selecciona **Ignorar**.",
             "data": {
               "confirm": "Usar la nueva dirección"
             }
@@ -1704,7 +1704,7 @@
           "entry_not_found": "La entrada afectada de esta integración ya no existe.",
           "configuration_changed": "El acceso o la instalación ha cambiado. Vuelve a abrir la reparación.",
           "later": "No se cambió nada. La nota permanece en Reparaciones hasta que decidas.",
-          "exchange_unavailable": "La integración no está en funcionamiento. Inícialo y vuelve a abrir la reparación.",
+          "exchange_unavailable": "La integración no está en funcionamiento. Iníciala y vuelve a abrir la reparación.",
           "cloud_unavailable": "No se puede acceder al acceso a la nube en este momento. Inténtalo de nuevo más tarde.",
           "exchange_changed": "Las pasarelas del acceso a la nube han cambiado. Vuelve a abrir la reparación cuando se muestre de nuevo.",
           "exchange_collision": "No se cambió nada: ya existen entidades o un dispositivo para la nueva pasarela. Elimínalos primero o mantén la nueva pasarela como una instalación aparte.",
@@ -1912,7 +1912,7 @@
       "message": "Este circuito de calefacción no tiene ahora ninguna consigna temporal que anular."
     },
     "zone_climate_command": {
-      "message": "Este comando para la zona no está disponible en este momento. Las temperaturas solo se pueden cambiar en modo manual o en modo automático cuando la zona ofrece una consigna temporal. Seleccione el modo por separado y compruebe que la zona proporciona valores actuales."
+      "message": "Este comando para la zona no está disponible en este momento. Las temperaturas solo se pueden cambiar en modo manual o en modo automático cuando la zona ofrece una consigna temporal. Selecciona el modo por separado y comprueba que la zona proporciona valores actuales."
     },
     "zone_temporary_setpoint_not_active": {
       "message": "Esta zona no tiene ninguna consigna temporal que cancelar en este momento."
@@ -2137,10 +2137,10 @@
       "message": "El punto de recarga no está en un estado que permita esta acción. Este cambio no se envió."
     },
     "wallbox_current_below_minimum": {
-      "message": "La corriente de carga es inferior a 6 A. Ajuste primero la corriente de carga. Este cambio no se envió."
+      "message": "La corriente de carga es inferior a 6 A. Ajusta primero la corriente de carga. Este cambio no se envió."
     },
     "wallbox_authentication_required": {
-      "message": "El punto de recarga exige autenticación antes de cargar. Permítala en las opciones de la integración (Wallbox). Este cambio no se envió."
+      "message": "El punto de recarga exige autenticación antes de cargar. Permítela en las opciones de la integración (Wallbox). Este cambio no se envió."
     },
     "wallbox_group_controlled": {
       "message": "Este punto de recarga pertenece a un grupo de gestión de carga que controla esta función. Este cambio no se envió."
@@ -2152,7 +2152,7 @@
       "message": "La corriente de carga solo se puede ajustar en el modo de carga normal. Este cambio no se envió."
     },
     "wallbox_boost_active": {
-      "message": "El Boost está activo. Termine primero el Boost. Este cambio no se envió."
+      "message": "El Boost está activo. Termina primero el Boost. Este cambio no se envió."
     },
     "wallbox_value_unavailable": {
       "message": "El punto de recarga no ha facilitado un valor actual para esta función. Este cambio no se envió."
@@ -2188,10 +2188,10 @@
       "message": "No se pudo leer el registro de cargas. Inténtalo de nuevo más tarde."
     },
     "wallbox_not_solar": {
-      "message": "Este ajuste solo se aplica a la carga solar. Cambie primero el modo de carga a solar. Este cambio no se envió."
+      "message": "Este ajuste solo se aplica a la carga solar. Cambia primero el modo de carga a solar. Este cambio no se envió."
     },
     "aircon_switched_off": {
-      "message": "El aire acondicionado está apagado. Enciéndalo primero y después cambie el modo. No se ha enviado nada."
+      "message": "El aire acondicionado está apagado. Enciéndelo primero y después cambia el modo. No se ha enviado nada."
     },
     "aircon_pv_mode_blocked": {
       "message": "El aire acondicionado funciona en modo solar, por lo que los modos automático y calor no están disponibles. Desactiva primero el modo solar (interruptor «Funcionamiento solar», si existe). No se ha enviado nada."

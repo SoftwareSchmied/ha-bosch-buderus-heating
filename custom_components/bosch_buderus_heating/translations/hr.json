@@ -618,11 +618,11 @@
       },
       "connection_test_auth_icom": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjeri ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako nisi siguran koja je ili je resetirana, postavi je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesi istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
+        "description": "Prijava nije uspjela: lozinke ne odgovaraju pristupniku. Provjerite ih putem „Promijeni podatke za pristup iCom”. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka."
       },
       "connection_test_auth_icom_reset": {
         "title": "Test veze",
-        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavi novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim unesi istu putem „Promijeni podatke za pristup iCom”."
+        "description": "Prijava nije uspjela: na pristupniku više nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim unesite istu putem „Promijeni podatke za pristup iCom”."
       },
       "connection_test_certificate_changed": {
         "title": "Test veze",
@@ -654,7 +654,7 @@
       },
       "connection_test_other_gateway_icom": {
         "title": "Test veze",
-        "description": "Na ovoj adresi odgovara drugi pristupnik. Provjeri adresu putem „Promijeni podatke za pristup iCom”."
+        "description": "Na ovoj adresi odgovara drugi pristupnik. Provjerite adresu putem „Promijeni podatke za pristup iCom”."
       },
       "connection_test_error": {
         "title": "Test veze",
@@ -1145,14 +1145,14 @@
       },
       "icom_setup": {
         "title": "iCom pristupnik: odaberi sustav",
-        "description": "Odaberi sustav čiji se pristupnik čita lokalno.",
+        "description": "Odaberite sustav čiji se pristupnik čita lokalno.",
         "data": {
           "target": "Sustav"
         }
       },
       "icom_access": {
         "title": "Lokalni pristup iCom pristupniku",
-        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Promjene idu istim putem kao vrijednosti (beta): s uključenim lokalnim vrijednostima najprije preko lokalnog pristupa, inače najprije preko oblaka; drugi put preuzima promjenu kada je prvi ne može prihvatiti. Unesi adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
+        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Promjene idu istim putem kao vrijednosti (beta): s uključenim lokalnim vrijednostima najprije preko lokalnog pristupa, inače najprije preko oblaka; drugi put preuzima promjenu kada je prvi ne može prihvatiti. Unesite adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
         "data": {
           "host": "IP adresa ili naziv hosta",
           "gateway_password": "Lozinka pristupnika (naljepnica na uređaju)",
@@ -1161,12 +1161,12 @@
         "data_description": {
           "gateway_password": "Lozinka s naljepnice na uređaju; crtice i razmaci se zanemaruju.",
           "private_password": "Osobna lozinka pristupnika, postavljena pri uparivanju u trenutačnoj aplikaciji (HomeCom Easy, MyBuderus) ili u staroj aplikaciji uređaja (na primjer MyDevice). To nije lozinka računa nove aplikacije.",
-          "host": "Ostavi prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
+          "host": "Ostavite prazno za pretraživanje kućne mreže: prihvaća se samo pristupnik čiji se odgovor može dešifrirati s obje lozinke. Fiksna adresa (rezervacija u usmjerivaču) i dalje se preporučuje."
         }
       },
       "result_icom_connected": {
         "title": "Rezultat",
-        "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Postojeći entiteti sada prikazuju njegove vrijednosti, a promjene idu najprije preko njega dok je spreman; da oblak ostane prvi, isključi lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
+        "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Postojeći entiteti sada prikazuju njegove vrijednosti, a promjene idu najprije preko njega dok je spreman; da oblak ostane prvi, isključite lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
       },
       "rrc_special_days": {
         "title": "Posebni dani",
@@ -1371,18 +1371,18 @@
       "rrc_points_required": "Odaberite barem jednu točku uklapanja.",
       "wallbox_name_invalid": "Naziv smije sadržavati najviše 64 ispisiva znaka.",
       "switch_program_aircon_setting": "Odaberite način rada koji nudi klimatizacijski uređaj i za njega temperaturu unutar njegova raspona i koraka te jednu od njegovih brzina ventilatora.",
-      "icom_cannot_connect": "Pristupnik nije odgovorio. Provjeri adresu i je li pristupnik dostupan na portu 80.",
-      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjeri obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako nisi siguran koja je ili je resetirana, postavi je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesi istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
-      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavi novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušaj ponovno s istom lozinkom.",
-      "icom_busy": "Pristupnik je zauzet. Pokušaj ponovno za nekoliko minuta.",
+      "icom_cannot_connect": "Pristupnik nije odgovorio. Provjerite adresu i je li pristupnik dostupan na portu 80.",
+      "icom_invalid_auth": "Odgovor pristupnika nije se mogao dešifrirati. Provjerite obje lozinke; velika i mala slova su bitna. Najčešći uzrok: privatna lozinka razlikuje se od one koju ima pristupnik. To je osobna lozinka pristupnika (4 do 16 znakova), postavljena pri uparivanju pristupnika u aplikaciji ili u staroj aplikaciji uređaja. Ako niste sigurni koja je ili je resetirana, postavite je ponovno. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži novu pri uparivanju pristupnika ako nijedna nije spremljena. Druga je mogućnost postaviti je u staroj aplikaciji uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje unesite istu. Lozinka na zaslonu grijaćeg uređaja nije ta lozinka.",
+      "icom_no_private_password": "Na pristupniku nije spremljena privatna lozinka, primjerice nakon resetiranja. Postavite novu. Trenutačna aplikacija (HomeCom Easy, MyBuderus) traži je pri uparivanju pristupnika; druga je mogućnost stara aplikacija uređaja (MyDevice, EasyRemote, IVT Anywhere), s telefonom u istoj Wi-Fi mreži kao pristupnik. Zatim ovdje pokušajte ponovno s istom lozinkom.",
+      "icom_busy": "Pristupnik je zauzet. Pokušajte ponovno za nekoliko minuta.",
       "p16_icom_not_found": "Nijedan pristupnik u kućnoj mreži nije odgovorio s ovim lozinkama. Provjerite obje lozinke ili unesite adresu pristupnika.",
       "p16_icom_several_found": "S ovim je lozinkama odgovorilo više pristupnika: {found}. Unesite adresu onoga koji želite.",
       "icom_no_gateway_answer": "Na ovoj adresi odgovara uređaj, ali odbija svaki zahtjev provjere pa nije prepoznat kao iCom pristupnik. Provjerite adresu. Ništa nije spremljeno.",
-      "icom_other_gateway": "Ovo nije pristupnik odabranog sustava. Provjeri adresu.",
-      "invalid_icom_identity": "Pristupnik je prepoznat, ali ID koji javlja nije se mogao spremiti u upotrebljivom obliku. Ništa nije promijenjeno. Pokušaj ponovno; ako poruka ostane, prijavi problem.",
-      "icom_invalid_host": "Unesi IP adresu ili naziv hosta u svojoj kućnoj mreži.",
-      "invalid_gateway_password": "Unesi lozinku pristupnika s naljepnice na uređaju.",
-      "invalid_private_password": "Unesi privatnu lozinku iz aplikacije uređaja.",
+      "icom_other_gateway": "Ovo nije pristupnik odabranog sustava. Provjerite adresu.",
+      "invalid_icom_identity": "Pristupnik je prepoznat, ali ID koji javlja nije se mogao spremiti u upotrebljivom obliku. Ništa nije promijenjeno. Pokušajte ponovno; ako poruka ostane, prijavite problem.",
+      "icom_invalid_host": "Unesite IP adresu ili naziv hosta u svojoj kućnoj mreži.",
+      "invalid_gateway_password": "Unesite lozinku pristupnika s naljepnice na uređaju.",
+      "invalid_private_password": "Unesite privatnu lozinku iz aplikacije uređaja.",
       "controls_tbso_active": "Tarifa SmartGrid (TBSO) je aktivna. Isključite je pod SmartGrid u aplikaciji EasyRemote ili IVT Anywhere. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "rrc_event_invalid_name": "Unesite naziv od 1 do 32 bajta ispisivog teksta (manje znakova s dijakritičkim znakovima ili emojijima).",
       "rrc_event_invalid_dates": "Događaj zahtijeva cijele dane od 2016. do 2099.: početak na dan završetka ili prije njega i završetak koji nije u prošlosti.",
@@ -1449,7 +1449,7 @@
       "local_already_connected": "Ovaj sustav već ima lokalni pristup druge vrste.",
       "local_target_unavailable": "Odabrani sustav više nije dostupan.",
       "local_identity_conflict": "Lokalni pristupnik ne odgovara sustavu.",
-      "identity_contract_scope_changed": "Sustav se promijenio dok je dijalog bio otvoren. Zatvori dijalog i pokušaj ponovno."
+      "identity_contract_scope_changed": "Sustav se promijenio dok je dijalog bio otvoren. Zatvorite dijalog i pokušajte ponovno."
     },
     "progress": {
       "local_work": "Provjera lokalne veze. Pričekajte."
@@ -2002,7 +2002,7 @@
       "message": "Ovaj sustav postavlja trajanje dodatne tople vode u punim satima. Ništa nije poslano."
     },
     "rrc_event_invalid_name": {
-      "message": "Unesite naziv od 1 do 32 bajtova ispisivog teksta (manje znakova s dijakritičkim znakovima ili emojijima)."
+      "message": "Unesite naziv od 1 do 32 bajta ispisivog teksta (manje znakova s dijakritičkim znakovima ili emojijima)."
     },
     "rrc_event_invalid_dates": {
       "message": "Događaj zahtijeva cijele dane od 2016. do 2099.: početak na dan završetka ili prije njega te završetak koji nije u prošlosti."
@@ -5187,7 +5187,7 @@
       "fields": {
         "mode": {
           "name": "Način",
-          "description": "Zamijeni cijeli tjedan ili samo dane koji se pojavljuju u točkama uklapanja (ostali dani ostaju onakvi kako su pročitani)."
+          "description": "Zamijenite cijeli tjedan ili samo dane koji se pojavljuju u točkama uklapanja (ostali dani ostaju onakvi kako su pročitani)."
         },
         "switch_points": {
           "name": "Točke uklapanja",

@@ -84,7 +84,7 @@
       },
       "local_target": {
         "title": "Roghnaigh an tsuiteáil",
-        "description": "Roghnaigh an córas teasa atá le nascadh go háitiúil: an teaspóg nó an coire, ní stáisiún luchtaithe ná aerchóiritheoir. Seicfear féiniúlacht a gheata sula sábhálfar é.",
+        "description": "Roghnaigh an córas teasa atá le nascadh go háitiúil: an teaspóg nó an coire, ní stáisiún luchtaithe ná aerchóiritheoir. Seiceálfar féiniúlacht a gheata sula sábhálfar é.",
         "data": {
           "target": "Suiteáil / geata"
         }
@@ -112,14 +112,14 @@
       },
       "local_certificate": {
         "title": "Deimhnigh deimhniú an gheata",
-        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an geata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
+        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an ngeata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
         "data": {
           "confirm": "Deimhním an geata seo agus a dheimhniú"
         }
       },
       "local_certificate_data": {
         "title": "Deimhnigh deimhniú an phoirt sonraí",
-        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an geata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
+        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an ngeata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
         "data": {
           "confirm": "Deimhním an geata seo agus a dheimhniú"
         }
@@ -142,7 +142,7 @@
       },
       "local_pending": {
         "title": "Atosaigh an socrú áitiúil",
-        "description": "Tá iarracht roimhe seo sábháilte. Má fuarthas comhartha, lean ar aghaidh leis an gcomhartha sin. Má cailleadh an freagra, d'fhéadfadh comhartha a bheith ar an ngeata cé nach bhféadfadh Home Assistant é a shábháil. Ní bhaineann an chaitheamh amach ach an chóip áitiúil atá ar feitheamh agus ceadaíonn sé iarracht eile; ní chúlghairtear comharthaí an gheata.\n\nSos fágtha den gheata: {seconds} soicind (ciallaíonn 0 gur féidir leat leanúint ar aghaidh anois).",
+        "description": "Tá iarracht roimhe seo sábháilte. Má fuarthas comhartha, lean ar aghaidh leis an gcomhartha sin. Má cailleadh an freagra, d'fhéadfadh comhartha a bheith ar an ngeata cé nach bhféadfadh Home Assistant é a shábháil. Ní bhaineann an caitheamh amach ach an chóip áitiúil atá ar feitheamh agus ceadaíonn sé iarracht eile; ní chúlghairtear comharthaí an gheata.\n\nSos fágtha den gheata: {seconds} soicind (ciallaíonn 0 gur féidir leat leanúint ar aghaidh anois).",
         "data": {
           "action": "An chéad ghníomh eile",
           "confirm": "Tuigim agus ba mhaith liom an iarracht seo atá ar feitheamh a chaitheamh amach"
@@ -192,9 +192,9 @@
       "local_interface_required": "Teastaíonn comhéadan líonra ar óstríomhaire Home Assistant don seoladh IPv6 seo.",
       "local_invalid_token": "Tá formáid an chomhartha neamhbhailí. Cóipeáil an comhartha iomlán gan spásanna.",
       "local_invalid_credentials": "Dhiúltaigh an geata don Login agus don Pass. Seiceáil an dá cheann ar lipéad an gheata agus cuir isteach arís iad.",
-      "local_invalid_label_format": "Tá carachtair sa Login nó sa Pass nach bhfuil ar lipéad feiste, mar shampla space laistigh den luach. Níor seoladh aon rud chuig an geata. Seiceáil an t-ionchur agus cuir isteach arís é.",
+      "local_invalid_label_format": "Tá carachtair sa Login nó sa Pass nach bhfuil ar lipéad feiste, mar shampla spás laistigh den luach. Níor seoladh aon rud chuig an ngeata. Seiceáil an t-ionchur agus cuir isteach arís é.",
       "local_unlock_confirm_required": "Cas air an lasc seo nuair a scaoil tú síniú isteach áitiúil ar an ngeata agus go bhfaca tú an comhartha gorm.",
-      "local_unlock_required": "Níor scaoil an geata síniú isteach áitiúil, nó tá na cúig nóiméad tar éis an scaoilte caite. Brúigh na cnaipí Wi-Fi agus gan sreang le chéile ar feadh 1 soicind, fan leis an gcomhartha gorm agus bain triail eile as laistigh de chúig nóiméad. Tagann an earráid chéanna chun cinn freisin mura bhfuil Home Assistant sa líonra (fo-líonra) céanna leis an tairseach. Sa chás sin faigh an comhartha ar ríomhaire i líonra an tairseaigh agus cuir isteach faoi “Úsáid comhartha atá ann cheana” é.",
+      "local_unlock_required": "Níor scaoil an geata síniú isteach áitiúil, nó tá na cúig nóiméad tar éis an scaoilte caite. Brúigh na cnaipí Wi-Fi agus gan sreang le chéile ar feadh 1 soicind, fan leis an gcomhartha gorm agus bain triail eile as laistigh de chúig nóiméad. Tagann an earráid chéanna chun cinn freisin mura bhfuil Home Assistant sa líonra (fo-líonra) céanna leis an tairseach. Sa chás sin faigh an comhartha ar ríomhaire i líonra na tairsí agus cuir isteach faoi “Úsáid comhartha atá ann cheana” é.",
       "local_token_database_full": "Tá bunachar sonraí comharthaí an gheata lán. Athbhreithnigh na comharthaí atá ann cheana sula gcruthaíonn tú ceann eile. Níor scriosadh aon chomhartha.",
       "local_rate_limited": "D'iarr an geata sos. Fan go mbeidh an t-am a thaispeántar caite.",
       "local_rate_limited_wait": "D'iarr an geata sos. Bain triail eile as i gceann {seconds} soicind.",
@@ -618,7 +618,7 @@
       },
       "connection_test_auth_icom": {
         "title": "Tástáil naisc",
-        "description": "Theip ar an síniú isteach: ní oireann na pasfhocail don gheata. Seiceáil iad trí “Athraigh sonraí rochtana iCom”. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghaireas téimh an pasfhocal seo."
+        "description": "Theip ar an síniú isteach: ní oireann na pasfhocail don gheata. Seiceáil iad trí “Athraigh sonraí rochtana iCom”. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghairis téimh an pasfhocal seo."
       },
       "connection_test_auth_icom_reset": {
         "title": "Tástáil naisc",
@@ -718,7 +718,7 @@
       },
       "connection_polling": {
         "title": "Minicíocht fiosraithe",
-        "description": "Léann **Caighdeánach** luachanna oibriúcháin reatha gach nóiméad agus socruithe agus luachanna fuinnimh gach 5 nóiméad. Déanann **Cneasta don néal** na heatraimh seo a dhúbailt. Seiceáltar lochtanna gníomhacha gach nóiméad sa dá phróifíl.",
+        "description": "Léann **Caighdeánach** luachanna oibriúcháin reatha gach nóiméad agus socruithe agus luachanna fuinnimh gach 5 nóiméad. Déanann **Cneasta don néal** na heatraimh seo a dhúbailt. Seiceáiltear lochtanna gníomhacha gach nóiméad sa dá phróifíl.",
         "data": {
           "polling_profile": "Próifíl fiosraithe"
         }
@@ -770,7 +770,7 @@
       },
       "local_target": {
         "title": "Roghnaigh an tsuiteáil",
-        "description": "Roghnaigh an córas teasa atá le nascadh go háitiúil: an teaspóg nó an coire, ní stáisiún luchtaithe ná aerchóiritheoir. Seicfear féiniúlacht a gheata sula sábhálfar é.",
+        "description": "Roghnaigh an córas teasa atá le nascadh go háitiúil: an teaspóg nó an coire, ní stáisiún luchtaithe ná aerchóiritheoir. Seiceálfar féiniúlacht a gheata sula sábhálfar é.",
         "data": {
           "target": "Suiteáil / geata"
         }
@@ -798,14 +798,14 @@
       },
       "local_certificate": {
         "title": "Deimhnigh deimhniú an gheata",
-        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an geata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
+        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an ngeata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
         "data": {
           "confirm": "Deimhním an geata seo agus a dheimhniú"
         }
       },
       "local_certificate_data": {
         "title": "Deimhnigh deimhniú an phoirt sonraí",
-        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an geata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
+        "description": "Shroich Home Assistant **{host}:{port}**. Deimhnigh gur do gheata é seo sula seoltar dintiúir. Ní cruthúnas féiniúlachta é méarloirg ar a son féin.\n\nSHA-256: `{fingerprint}`\n\nMéarloirg roimhe seo: `{previous}`. Ciallaíonn comhartha ceiste nach bhfuil aon deimhniú sábháilte i bhfeidhm don seoladh agus don phort seo.\n\nTá deimhniú dá chuid féin ag an ngeata do gach port. Is é port 9442 an port síniú isteach agus seiceáiltear é roimh an síniú isteach; is é port 9443 an port sonraí agus seiceáiltear é ina dhiaidh. Sin é an fáth gur féidir leis an leathanach seo teacht chun solais faoi dhó.\n\nMura mbaineann an deimhniú le do gheata, dún an dialóg; ní sheoltar aon rud.",
         "data": {
           "confirm": "Deimhním an geata seo agus a dheimhniú"
         }
@@ -828,7 +828,7 @@
       },
       "local_pending": {
         "title": "Atosaigh an socrú áitiúil",
-        "description": "Tá iarracht roimhe seo sábháilte. Má fuarthas comhartha, lean ar aghaidh leis an gcomhartha sin. Má cailleadh an freagra, d'fhéadfadh comhartha a bheith ar an ngeata cé nach bhféadfadh Home Assistant é a shábháil. Ní bhaineann an chaitheamh amach ach an chóip áitiúil atá ar feitheamh agus ceadaíonn sé iarracht eile; ní chúlghairtear comharthaí an gheata.\n\nSos fágtha den gheata: {seconds} soicind (ciallaíonn 0 gur féidir leat leanúint ar aghaidh anois).",
+        "description": "Tá iarracht roimhe seo sábháilte. Má fuarthas comhartha, lean ar aghaidh leis an gcomhartha sin. Má cailleadh an freagra, d'fhéadfadh comhartha a bheith ar an ngeata cé nach bhféadfadh Home Assistant é a shábháil. Ní bhaineann an caitheamh amach ach an chóip áitiúil atá ar feitheamh agus ceadaíonn sé iarracht eile; ní chúlghairtear comharthaí an gheata.\n\nSos fágtha den gheata: {seconds} soicind (ciallaíonn 0 gur féidir leat leanúint ar aghaidh anois).",
         "data": {
           "action": "An chéad ghníomh eile",
           "confirm": "Tuigim agus ba mhaith liom an iarracht seo atá ar feitheamh a chaitheamh amach"
@@ -874,7 +874,7 @@
       },
       "recordings_delete": {
         "title": "Scrios na staitisticí iompórtáilte",
-        "description": "Scriosann sé gach staitistic a iompórtáladh ó thaifeadtaí an chórais don iontráil seo agus múchann sé an t-iompórtáil. Fanann na haonáin agus taifeadtaí an chórais féin. Ní féidir é seo a chealú.",
+        "description": "Scriosann sé gach staitistic a iompórtáladh ó thaifeadtaí an chórais don iontráil seo agus múchann sé an iompórtáil. Fanann na haonáin agus taifeadtaí an chórais féin. Ní féidir é seo a chealú.",
         "data": {
           "confirm": "Is ea, scrios na staitisticí iompórtáilte"
         }
@@ -1048,7 +1048,7 @@
       },
       "result_recordings_deleted": {
         "title": "Toradh",
-        "description": "Staitisticí iompórtáilte scriosta: {count}. Tá an t-iompórtáil múchta."
+        "description": "Staitisticí iompórtáilte scriosta: {count}. Tá an iompórtáil múchta."
       },
       "result_recordings_delete_kept": {
         "title": "Toradh",
@@ -1372,7 +1372,7 @@
       "wallbox_name_invalid": "Féadfaidh suas le 64 carachtar inphriontáilte a bheith san ainm.",
       "switch_program_aircon_setting": "Roghnaigh modh a thairgeann an t-aerchóiritheoir agus, dó sin, teocht laistigh dá raon agus dá chéimeanna agus ceann dá luasanna lucht aeraithe.",
       "icom_cannot_connect": "Níor fhreagair an geata. Seiceáil an seoladh agus an féidir teacht ar an ngeata ar chalafort 80.",
-      "icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá difríocht idir cás uachtair agus íochtair. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghaireas téimh an pasfhocal seo.",
+      "icom_invalid_auth": "Níorbh fhéidir freagra an gheata a dhíchriptiú. Seiceáil an dá phasfhocal; tá difríocht idir cás uachtair agus íochtair. An chúis is coitianta: tá an pasfhocal príobháideach difriúil ón gceann atá ar an ngeata. Is é pasfhocal pearsanta an gheata é (4 go 16 charachtar), a shocraítear nuair a phéireáiltear an geata san aip nó sa sean-aip ghléis. Mura bhfuil tú cinnte cé acu atá ann, nó tar éis athshocrú, socraigh arís é. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann nua agus tú ag péireáil an gheata, mura bhfuil ceann stóráilte. Nó socraigh é sa sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin cuir an ceann céanna isteach anseo. Ní hé pasfhocal ar scáileán an ghairis téimh an pasfhocal seo.",
       "icom_no_private_password": "Níl aon phasfhocal príobháideach stóráilte ar an ngeata, mar shampla tar éis athshocrú. Socraigh ceann nua. Iarrann an aip reatha (HomeCom Easy, MyBuderus) ceann agus tú ag péireáil an gheata; nó úsáid an sean-aip ghléis (MyDevice, EasyRemote, IVT Anywhere) agus an fón ar an Wi-Fi céanna leis an ngeata. Ansin bain triail eile as anseo leis an bpasfhocal céanna.",
       "icom_busy": "Tá an geata gnóthach. Bain triail eile as i gceann cúpla nóiméad.",
       "p16_icom_not_found": "Níor fhreagair aon gheata sa líonra baile leis na pasfhocail seo. Seiceáil an dá phasfhocal, nó cuir isteach seoladh an gheata.",
@@ -1528,7 +1528,7 @@
         "step": {
           "confirm": {
             "title": "Bain triail eile as an rochtain áitiúil",
-            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc nár féadadh an nasc slán leis an ngeata a bhunú (cód: {code}). Féadann sé seo tarlú agus an geata ag atosú. Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht arís anois. Má mhaireann sé, seiceáil go mbaineann an seoladh sábháilte le do gheata fós."
+            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc nár féadadh an nasc slán leis an ngeata a bhunú (cód: {code}). Féadann sé seo tarlú agus an geata ag atosú. Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht a dhéanamh arís anois. Má mhaireann sé, seiceáil go mbaineann an seoladh sábháilte le do gheata fós."
           }
         },
         "abort": {
@@ -1543,7 +1543,7 @@
         "step": {
           "confirm": {
             "title": "Bain triail eile as an rochtain áitiúil",
-            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc go dtuairiscíonn an geata nach bhfuil a eolas córais iomlán go fóill (cód: {code}). Is gnách é seo ar feadh tamaill tar éis don gheata tosú. Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht arís anois. Má fhanann an nóta ar feadh uaireanta an chloig, atosaigh an geata."
+            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc go dtuairiscíonn an geata nach bhfuil a eolas córais iomlán go fóill (cód: {code}). Is gnách é seo ar feadh tamaill tar éis don gheata tosú. Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht a dhéanamh arís anois. Má fhanann an nóta ar feadh uaireanta an chloig, atosaigh an geata."
           }
         },
         "abort": {
@@ -1558,7 +1558,7 @@
         "step": {
           "confirm": {
             "title": "Bain triail eile as an rochtain áitiúil",
-            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc nár aithníodh freagra an gheata faoina bhranda, faoina dhochtearraí nó faoina fhéiniúlacht (cód: {code}). Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht arís anois. Má fhanann an nóta tar éis nuashonraithe geata, tuairiscigh an cód le do thoil."
+            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc nár aithníodh freagra an gheata faoina bhranda, faoina dhochtearraí nó faoina fhéiniúlacht (cód: {code}). Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht a dhéanamh arís anois. Má fhanann an nóta tar éis nuashonraithe geata, tuairiscigh an cód le do thoil."
           }
         },
         "abort": {
@@ -1573,7 +1573,7 @@
         "step": {
           "confirm": {
             "title": "Bain triail eile as an rochtain áitiúil",
-            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc go bhfreagraíonn an geata, ach ní mar a bhíothas ag súil leis, mar shampla le hearráid nó le freagra do-léite (cód: {code}). Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht arís anois. Má mhaireann sé, seiceáil go mbaineann an seoladh sábháilte le do gheata fós."
+            "description": "Theip ar an rochtain áitiúil tosú arís agus arís eile toisc go bhfreagraíonn an geata, ach ní mar a bhíothas ag súil leis, mar shampla le hearráid nó le freagra do-léite (cód: {code}). Coinníonn an comhtháthú air ag iarraidh ar a chonlán féin, gach uair an chloig ar a mhéad, agus bainfidh sé an nóta seo nuair a thosóidh an rochtain áitiúil. Ní théann sé seo i bhfeidhm ar rochtain eile. Roghnaigh **Cuir isteach** chun iarracht a dhéanamh arís anois. Má mhaireann sé, seiceáil go mbaineann an seoladh sábháilte le do gheata fós."
           }
         },
         "abort": {
@@ -1739,7 +1739,7 @@
     },
     "local_only_entities_continued": {
       "title": "Léann na heintitis anois tríd an rochtain áitiúil",
-      "description": "Taispeánann {count} eintiteas atá in úsáid a luach anois tríd an rochtain áitiúil, agus luach na scamaill mar an dara foinse: {entities}. Fanann a n-aitheantais eintitis, a socruithe agus a stair, mar sin leanann uathoibrithe, scripteanna agus deaise ag obair. Leanann a n-ainmneacha, a gcatagóirí agus a staideanna an luach áitiúil anois. Is féidir leat neamhaird a dhéanamh den fhógra seo; imíonn sé tar éis an chéad atosú eile."
+      "description": "Taispeánann {count} eintiteas atá in úsáid a luach anois tríd an rochtain áitiúil, agus luach an scamaill mar an dara foinse: {entities}. Fanann a n-aitheantais eintitis, a socruithe agus a stair, mar sin leanann uathoibrithe, scripteanna agus deaise ag obair. Leanann a n-ainmneacha, a gcatagóirí agus a staideanna an luach áitiúil anois. Is féidir leat neamhaird a dhéanamh den fhógra seo; imíonn sé tar éis an chéad atosú eile."
     },
     "local_only_entities_kept": {
       "title": "Ní sholáthraítear na heintitis a thuilleadh",
@@ -5187,7 +5187,7 @@
       "fields": {
         "mode": {
           "name": "Modh",
-          "description": "Athsholáthar an tseachtain ar fad, nó na laethanta amháin a bhfuil sna pointí lasctha (fanann na laethanta eile mar a léadh iad)."
+          "description": "Athsholáthair an tseachtain ar fad, nó na laethanta amháin atá sna pointí lasctha (fanann na laethanta eile mar a léadh iad)."
         },
         "switch_points": {
           "name": "Pointí lasctha",
