@@ -21,7 +21,7 @@ from .const import DOMAIN
 from .control import track_entity_once
 from .coordinator import Freshness
 from .device import device_info_for_resource
-from .tbso_hours import gateway_hour, is_optimised, shown_tariff
+from .tbso_hours import gateway_time, optimised_at, optimised_hours, shown_tariff
 from .variable_tariff import (
     NO_TARIFF_ID,
     TARIFF_ENABLE_PATH,
@@ -31,6 +31,8 @@ from .variable_tariff import (
 )
 
 if TYPE_CHECKING:
+    from datetime import date
+
     from homeassistant.helpers.device_registry import DeviceInfo
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
@@ -190,11 +192,11 @@ class OptimisedHourBinarySensor(
     async def async_update(self) -> None:
         """Read by the coordinator; never a request of its own."""
 
-    def _hours(self) -> tuple[float | None, ...] | None:
+    def _hours(self, day: date) -> tuple[float | None, ...] | None:
         tariff = shown_tariff(self.coordinator)
         if tariff is None:
             return None
-        return self.coordinator.tbso_hours.hours_for(tariff, dt_util.now().date())
+        return self.coordinator.tbso_hours.hours_for(tariff, day)
 
     @property
     def available(self) -> bool:
@@ -202,21 +204,25 @@ class OptimisedHourBinarySensor(
 
     @property
     def is_on(self) -> bool | None:
-        hours = self._hours()
+        """The hour of the gateway clock; none while the gateway clock is on
+        another day than the hours read."""
+        day = dt_util.now().date()
+        hours = self._hours(day)
         if hours is None:
             return None
-        hour = gateway_hour(self.coordinator, dt_util.now())
-        return is_optimised(hours[hour]) if hour < len(hours) else None
+        moment = gateway_time(self.coordinator, dt_util.now())
+        return optimised_at(hours, day, moment, dt_util.get_default_time_zone())
 
     @property
     def extra_state_attributes(self) -> dict[str, object] | None:
-        hours = self._hours()
+        day = dt_util.now().date()
+        hours = self._hours(day)
         if hours is None:
             return None
         return {
-            "optimised_hours": [
-                hour for hour, value in enumerate(hours) if is_optimised(value)
-            ]
+            "optimised_hours": optimised_hours(
+                hours, day, dt_util.get_default_time_zone()
+            )
         }
 
 
