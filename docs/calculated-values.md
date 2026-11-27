@@ -639,8 +639,10 @@ only, so there is no value for today. Every name ends with "(calculated)".
   this value only through the boiler's electricity. The controller's own
   energy view divides by the gas only.
 - **Heat pump share of heat** (disabled, only with boiler and heat pump
-  values): the heat of the heat pump as a share of all heat (boiler, heat
-  pump and solar), with the parts as attributes.
+  values): the heat of the heat pump (heating, hot water and cooling) as a
+  share of the boiler heat, the heat of the heat pump and the solar value of
+  the history (`pS`, imported as "Solar electricity produced") together,
+  with the parts as attributes.
 - **Environmental energy** is no entity but a statistic of the history
   import: heat of the heat pump less its electricity for heating, hot water,
   cooling and in total. Unlike the environmental energy of other systems
@@ -663,7 +665,10 @@ nicht; unter 0,1 kWh Strom oder über 15 unbekannt). Der
 **Kesselwirkungsgrad** teilt die Kesselwärme durch Gas plus Kesselstrom
 (ohne Solar, ohne Obergrenze; unter 0,1 kWh Gas unbekannt); die Ansicht des
 Reglers teilt nur durch das Gas. Der **Wärmepumpenanteil an der Wärme**
-(deaktiviert) gibt es nur mit Kessel- und Wärmepumpenwerten. Die
+(deaktiviert) gibt es nur mit Kessel- und Wärmepumpenwerten: Wärme der
+Wärmepumpe (Heizen, Warmwasser und Kühlen) geteilt durch Kesselwärme, Wärme
+der Wärmepumpe und den Solarwert der Historie (`pS`, importiert als
+„Solarstrom erzeugt“) zusammen. Die
 **Umweltenergie** ist eine Statistik des Imports: Wärme minus Strom der
 Wärmepumpe, Kühlen eingeschlossen; ein Tag kann negativ sein, die Summe also
 sinken.

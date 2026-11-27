@@ -266,7 +266,9 @@ circuit as well.
   Sunday"; a new one starts as an absence, as in the app), shown before and
   after and sent once. A name has at most 32 bytes (fewer
   characters with umlauts or emoji), events may not overlap, not even on
-  their first or last day, and the end may not be in the past. Events lie
+  their first or last day, and the end may not be in the past. An overlap
+  is shown in the form of the special day, where the days can be corrected;
+  one found only when sending leads back to that form. Events lie
   between 2016 and 2099. Recurring events, descriptions and locations are
   not supported.
 - If one event list cannot be read for a moment (the controller answers 500
@@ -630,7 +632,11 @@ and hot water and the daily mean outdoor temperature.
   and gas prices of the energy view. The currency is the one set on the
   controller, otherwise the one of Home Assistant. A day is priced when it
   is imported, so a price change applies from the next new day on; a first
-  import prices all days with the current price. The gas price of the
+  import prices all days with the current price. When the whole history is
+  read again (once after the update to 0.9.3-beta.7, and after a new
+  correction factor), the days of the last 31 days keep their price; older
+  days are priced with the price at that time, so their recorded costs can
+  change. The gas price of the
   energy view is per unit of the selected gas unit, so the kWh are
   converted first (natural gas or LPG per m³, MBtu, litres); the gas
   tariff of a hybrid system is a price per kWh and is used as it is. For litres the kWh are converted to litres
@@ -750,11 +756,12 @@ and their battery and valve state look right.*
   by default. **The valve moves through its whole range**; calibration can
   take up to a minute. A press reads the valve status first, sends the
   calibration once and then reads the valve status every 10 seconds for up
-  to one minute. The attribute `calibration_result` shows `confirmed`
-  (the valve reported a running or newly finished adaption), `problem`
-  (the valve reported a problem state) or `sent_not_confirmed` (no such
-  state within the minute), `calibration_finished_at` the time. A second
-  press while the status is still read is refused without sending.
+  to one minute. The attribute `calibration_result` shows `running`
+  while the status is read, then `confirmed` (the valve reported a running
+  or newly finished adaption), `problem` (the valve reported a problem
+  state) or `sent_not_confirmed` (no such state within the minute),
+  `calibration_finished_at` the time. A second press before the first one
+  is sent or while the status is still read is refused without sending.
 - **Repeater function** (since 0.9.3-beta.7, *expected, untested on a real
   installation*): a switch for a plug-in repeater whose repeater leaf the
   controller reports as writable with the strings `true`/`false`, a
@@ -804,7 +811,7 @@ The integration keeps the load on the cloud bounded:
 - **Energy history:** at most eight requests every three hours.
 
 On the large synthetic test controller with all functions active, the setup
-needs 21 batch and 7 single requests, and one hour of regular polling about
+needs 23 batch and 8 single requests, and one hour of regular polling about
 150 requests (152 measured). The zone list read every five minutes joins
 batches that are sent anyway: it adds about 11 path reads per hour but no
 request. See [request behavior](request-behavior.md) for the general
@@ -927,7 +934,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   0.9.3-beta.7 auch anlegen und ändern (im Kalender behält ein solcher Tag
   beim Verschieben oder Umbenennen seine Art; unter **Konfigurieren →
   Zeitprogramme Raumregler → Sondertage** mit ihrer Art anlegen oder ändern,
-  ein neuer beginnt als Abwesenheit; erwartet, ungetestet);
+  ein neuer beginnt als Abwesenheit; eine Überschneidung zeigt schon das
+  Formular des Sondertags, wo sich die Tage korrigieren lassen; erwartet,
+  ungetestet);
   ist eine Terminliste kurz nicht lesbar, bleiben ihre Termine aus der
   letzten gültigen Lesung sichtbar (Attribut `stale`), geändert wird dann
   nichts; Boost (Schalter, Temperatur, Dauer; Räume am Regler): Temperatur
@@ -1064,7 +1073,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   älter als 31 Tage sind, wieder als eine Tageszeile da. Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
   den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
   Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
-  neuen Tag; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
+  neuen Tag; beim erneuten Lesen der ganzen Historie (einmal nach dem Update
+  auf 0.9.3-beta.7 und nach einem neuen Korrekturfaktor) behalten die Tage
+  der letzten 31 Tage ihren Preis, ältere Tage bekommen den dann gültigen
+  Preis, ihre aufgezeichneten Kosten können sich also ändern; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
   der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
   (die Ansicht des Reglers multipliziert direkt und liegt etwa zehnfach zu
   hoch). Umweltenergie (berechnet) = Wärmepumpenwärme minus
@@ -1103,7 +1115,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   (erwartet, an keiner echten Anlage getestet, standardmäßig deaktiviert):
   Taste **Ventil kalibrieren** je Heizkörperthermostat mit beschreibbarem
   Wert (das Ventil fährt seinen ganzen Weg; das Ergebnis aus dem
-  Ventilstatus binnen einer Minute steht im Attribut `calibration_result`)
+  Ventilstatus binnen einer Minute steht im Attribut `calibration_result`:
+  `running`, solange gelesen wird, dann `confirmed`, `problem` oder
+  `sent_not_confirmed`; ein zweiter Druck in dieser Zeit wird ohne Senden
+  abgelehnt)
   und Schalter **Repeater-Funktion** für Zwischenstecker-Repeater. Der
   Flüstermodus wird nie geschrieben. Funkgeräte werden am Regler oder in der
   App EasyControl bzw. MyMode angelernt und entfernt: Das Anlernen braucht den
