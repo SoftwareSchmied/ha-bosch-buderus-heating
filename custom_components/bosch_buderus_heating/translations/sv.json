@@ -2572,22 +2572,22 @@
         "name": "Maximal framledningstemperatur"
       },
       "summer_winter_threshold": {
-        "name": "Stoppa värme vid utomhustemperatur"
+        "name": "Värmegräns efter utomhustemperatur"
       },
       "cooling_room_setpoint": {
         "name": "Kyla: rumsbörvärde"
       },
       "cooling_outdoor_threshold": {
-        "name": "Starta kyla vid utomhustemperatur"
+        "name": "Kylstart efter utomhustemperatur"
       },
       "circuit_cooling_threshold": {
-        "name": "Starta kyla vid utomhustemperatur"
+        "name": "Kylstart efter utomhustemperatur"
       },
       "season_cooling_threshold": {
-        "name": "Starta kyla vid utomhustemperatur"
+        "name": "Kylstart efter utomhustemperatur"
       },
       "season_heating_threshold": {
-        "name": "Stoppa värme vid utomhustemperatur"
+        "name": "Värmegräns efter utomhustemperatur"
       },
       "heating_circuit_boost_temperature": {
         "name": "Boost-temperatur"
@@ -2659,7 +2659,7 @@
         "name": "Rumspåverkan"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Stoppa värme vid utomhustemperatur"
+        "name": "Värmegräns efter utomhustemperatur"
       },
       "rrc_night_threshold": {
         "name": "Nattsänkning ner till utomhustemperatur"

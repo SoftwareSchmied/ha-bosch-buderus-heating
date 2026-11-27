@@ -2572,22 +2572,22 @@
         "name": "Najvišja temperatura dvižnega voda"
       },
       "summer_winter_threshold": {
-        "name": "Konec ogrevanja pri zunanji temperaturi"
+        "name": "Mejna vrednost ogrevanja glede na zunanjo temperaturo"
       },
       "cooling_room_setpoint": {
         "name": "Hlajenje: sobna nastavljena vrednost"
       },
       "cooling_outdoor_threshold": {
-        "name": "Začetek hlajenja pri zunanji temperaturi"
+        "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
       "circuit_cooling_threshold": {
-        "name": "Začetek hlajenja pri zunanji temperaturi"
+        "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
       "season_cooling_threshold": {
-        "name": "Začetek hlajenja pri zunanji temperaturi"
+        "name": "Začetek hlajenja glede na zunanjo temperaturo"
       },
       "season_heating_threshold": {
-        "name": "Konec ogrevanja pri zunanji temperaturi"
+        "name": "Mejna vrednost ogrevanja glede na zunanjo temperaturo"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura funkcije Boost"
@@ -2659,7 +2659,7 @@
         "name": "Vpliv prostora"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Konec ogrevanja pri zunanji temperaturi"
+        "name": "Mejna vrednost ogrevanja glede na zunanjo temperaturo"
       },
       "rrc_night_threshold": {
         "name": "Nočno zniževanje do zunanje temperature"

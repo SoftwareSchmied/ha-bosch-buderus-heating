@@ -151,6 +151,9 @@ def code_texts() -> dict[str, str]:
         for definition in _local_only_definitions()
         if definition.earlier_names is not None
     )
+    # The outdoor temperature thresholds: their names up to 0.9.3-beta.6 keep
+    # the entity ID of a new entity.
+    pairs.extend(catalog.EARLIER_THRESHOLD_NAMES.values())
     return {english: german for german, english in pairs}
 
 

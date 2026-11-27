@@ -2572,22 +2572,22 @@
         "name": "Maksymalna temperatura zasilania"
       },
       "summer_winter_threshold": {
-        "name": "Zatrzymanie grzania przy temperaturze zewnętrznej"
+        "name": "Granica grzania według temperatury zewnętrznej"
       },
       "cooling_room_setpoint": {
         "name": "Chłodzenie: wartość zadana pomieszczenia"
       },
       "cooling_outdoor_threshold": {
-        "name": "Start chłodzenia przy temperaturze zewnętrznej"
+        "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
       "circuit_cooling_threshold": {
-        "name": "Start chłodzenia przy temperaturze zewnętrznej"
+        "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
       "season_cooling_threshold": {
-        "name": "Start chłodzenia przy temperaturze zewnętrznej"
+        "name": "Początek chłodzenia według temperatury zewnętrznej"
       },
       "season_heating_threshold": {
-        "name": "Zatrzymanie grzania przy temperaturze zewnętrznej"
+        "name": "Granica grzania według temperatury zewnętrznej"
       },
       "heating_circuit_boost_temperature": {
         "name": "Temperatura Boost"
@@ -2659,7 +2659,7 @@
         "name": "Wpływ pomieszczenia"
       },
       "rrc_summer_winter_threshold": {
-        "name": "Zatrzymanie grzania przy temperaturze zewnętrznej"
+        "name": "Granica grzania według temperatury zewnętrznej"
       },
       "rrc_night_threshold": {
         "name": "Obniżenie nocne do temperatury zewnętrznej"
