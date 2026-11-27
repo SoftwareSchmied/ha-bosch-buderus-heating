@@ -53,6 +53,12 @@ def is_former_alias_sensor(
     )
 
 
+def usual_sensor_unique_id(unique_id: str) -> str:
+    """The unique ID of the usual name for the earlier sensor of the short
+    one (``is_former_alias_sensor``)."""
+    return unique_id.removesuffix(SUPPLY_ALIAS_LEAF) + SUPPLY_LEAF
+
+
 def circuit_supply_path(root: str, present: Container[str]) -> str | None:
     """The supply temperature path the circuit ``root`` has, the usual name
     first; None without either."""
