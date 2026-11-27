@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "Výběr instalace se změnil. Znovu otevřete nastavení.",
       "holiday_changed": "Vybraná dovolená se změnila nebo ji již nelze upravovat. Znovu otevřete dovolenou a zkontrolujte její aktuální údaje.",
       "no_writable_holidays": "Správa dovolené momentálně není dostupná. Počkejte, až instalace poskytne svá nastavení dovolené.",
+      "needs_cloud_account": "Dovolené a časové programy jsou možné jen přes cloudový přístup: tento systém je nastaven bez cloudového účtu.",
       "not_loaded": "Před nastavením dovolené musí být Bosch/Buderus Home Comfort načten.",
       "holiday_previous_request_found": "Dřívější nevyřešený požadavek je nyní potvrzen. Vaše nové vstupy nebyly odeslány. Nejprve zkontrolujte existující dovolenou v části Správa období dovolené.",
       "holiday_already_exists": "Dovolená se stejným začátkem a výběrem okruhů již existuje. Nebyla vytvořena žádná další dovolená. Otevřete Správa období dovolené a upravte existující položku.",
