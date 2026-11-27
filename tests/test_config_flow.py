@@ -2213,6 +2213,17 @@ async def test_new_holiday_malformed_datetime_never_reaches_a_write(
     coordinator.async_create_holiday.assert_not_awaited()
 
 
+async def test_an_empty_modern_holiday_list_keeps_the_selection(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = _entry_with_writable_holiday(hass)
+    coordinator.data[HOLIDAY_LIST_PATH].resource.value.clear()
+    result = await _start_holiday_options(hass, entry)
+    assert result["step_id"] == "holidays"
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    assert [option["value"] for option in options] == ["back", "create"]
+
+
 async def test_new_holiday_date_only_gateway_rejects_reversed_dates(
     hass, enable_custom_integrations
 ):

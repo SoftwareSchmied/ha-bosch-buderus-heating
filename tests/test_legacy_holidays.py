@@ -1909,3 +1909,90 @@ async def test_a_gateway_without_fixed_temperature_creates_through_the_dialog(
         (f"{FREE}/startStop", "2030-11-01/2030-11-03"),
     ]
     assert icom_write_values(state, FREE).heating_mode == "ECO"
+
+
+# PR #149 (CHLINDE): an empty calendar opens the new holiday ----------------------
+
+
+def _empty_calendar():
+    return {
+        **{
+            path: item for path, item in RESOURCES.items() if path != WDDW2_HOLIDAY_PATH
+        },
+        START: replace(RESOURCES[START], value="2017-01-01/2017-01-01"),
+    }
+
+
+async def test_an_empty_icom_calendar_opens_the_new_holiday_form(
+    hass, enable_custom_integrations
+):
+    resources = _empty_calendar()
+    assert not parse_holiday_state(resources).periods
+    entry, coordinator = flow_entry(hass, resources)
+    result = await _start_holiday_options(hass, entry)
+    assert result["step_id"] == "new_legacy_holiday"
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-11-01", holiday_end="2030-11-02")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert values.source_path == SLOT
+    assert (values.start_date, values.end_date) == ("2030-11-01", "2030-11-02")
+
+
+@pytest.mark.parametrize("calendar", ["holiday", "wddw2"])
+async def test_a_used_icom_calendar_still_offers_the_selection(
+    hass, enable_custom_integrations, calendar
+):
+    # A stored holiday, or the mode of a WDDW2 gateway besides the slots.
+    resources = (
+        {path: item for path, item in RESOURCES.items() if path != WDDW2_HOLIDAY_PATH}
+        if calendar == "holiday"
+        else {**_empty_calendar(), WDDW2_HOLIDAY_PATH: RESOURCES[WDDW2_HOLIDAY_PATH]}
+    )
+    entry, _coordinator = flow_entry(hass, resources)
+    result = await _start_holiday_options(hass, entry)
+    assert result["step_id"] == "holidays"
+
+
+async def test_two_icom_gateways_without_holidays_still_ask_which_one(
+    hass, enable_custom_integrations
+):
+    from types import SimpleNamespace
+
+    from custom_components.bosch_buderus_heating.pointt import Gateway
+
+    entry, first = flow_entry(hass, _empty_calendar())
+    second = SimpleNamespace(
+        hass=hass,
+        holiday_timezones={},
+        gateway=Gateway("gateway-two", model="MX300"),
+        data=snapshots(*_empty_calendar().values()),
+        async_create_holiday=AsyncMock(),
+    )
+    entry.runtime_data.coordinators = (first, second)
+    entry.runtime_data.gateways = (first.gateway, second.gateway)
+    result = await _start_holiday_options(hass, entry)
+    assert result["step_id"] == "holidays"
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": "create"}
+    )
+    assert result["step_id"] == "holiday_gateway"
+
+
+async def test_a_selection_whose_holiday_was_deleted_meanwhile_still_goes_back(
+    hass, enable_custom_integrations
+):
+    resources = {
+        path: item for path, item in RESOURCES.items() if path != WDDW2_HOLIDAY_PATH
+    }
+    entry, coordinator = flow_entry(hass, resources)
+    result = await _start_holiday_options(hass, entry)
+    assert result["step_id"] == "holidays"
+    # The holiday is deleted in the app while the selection is open.
+    coordinator.data = snapshots(*_empty_calendar().values())
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"holiday_period": "back"}
+    )
+    assert result["type"] == "menu"
+    coordinator.async_create_holiday.assert_not_awaited()
