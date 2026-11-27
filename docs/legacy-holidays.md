@@ -55,6 +55,18 @@ Modern and ICOM identifiers remain separate. Equal dates alone do not prove
 that two different source formats refer to the same setting, so they are not
 silently merged.
 
+The delete resource of each slot also shows as a disabled diagnostic sensor
+named with the number of its slot, for example **System – Holiday 2 –
+Delete** (`sensor.<device>_system_holiday_2_delete`). It shows on or off:
+`TRUE` or `true` (also `1`) is on, `FALSE` or `false` (also `0`) is off,
+any other value is unknown. Up to 0.9.3-beta.6 this sensor was named
+**System – Delete** in every slot and showed the raw `true` or `false`, so
+Home Assistant numbered its entity IDs (`…_system_delete`,
+`…_system_delete_2` …). At the first start after the update I change such an
+entity ID once to the one of the new name, if Home Assistant gave it and the
+new entity ID is free; settings and history stay with the entity. An entity
+ID set in Home Assistant stays.
+
 ## Transactions and recovery
 
 ICOM uses scalar PUT bodies such as `{"value":"OFF"}`. Assignments use the
@@ -157,6 +169,19 @@ Optionen meldet, muss der Löschbefehl `TRUE` darin enthalten sein.
 Es gibt kein zusätzliches Aktionsmenü. WDDW2 erhält einen Ein-/Aus-Schalter
 und einen Dialog für diesen Modus, weil das Gerät dort keine Zeiträume
 speichert.
+
+Die Löschressource jedes Speicherplatzes erscheint außerdem als deaktivierter
+Diagnosesensor mit der Nummer des Platzes im Namen, zum Beispiel **Anlage –
+Urlaubszeit 2 – Löschen** (`sensor.<gerät>_anlage_urlaubszeit_2_loschen`). Er
+zeigt Ein oder Aus: `TRUE` oder `true` (auch `1`) ist Ein, `FALSE` oder
+`false` (auch `0`) ist Aus, jeder andere Wert ist unbekannt. Bis
+0.9.3-beta.6 hieß dieser Sensor in jedem Platz **Anlage – Delete** und zeigte
+den Rohwert `true` oder `false`; Home Assistant hat seine Entitäts-IDs daher
+durchnummeriert (`…_anlage_delete`, `…_anlage_delete_2` …). Beim ersten Start
+nach dem Update ändere ich eine solche Entitäts-ID einmal auf die des neuen
+Namens, wenn Home Assistant sie vergeben hat und die neue Entitäts-ID frei
+ist; Einstellungen und Verlauf bleiben bei der Entität. Eine in Home Assistant
+selbst gesetzte Entitäts-ID bleibt.
 
 Vor dem ersten Schreiben prüfe ich, ob alle zu ändernden Felder schreibbar
 sind; ein nicht schreibbares Feld stoppt die Änderung, bevor etwas gesendet
