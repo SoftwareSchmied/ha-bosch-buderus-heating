@@ -477,7 +477,8 @@ Without a valid baseline, an unreadable response leaves the aggregate state
 unavailable instead of reporting that the system is healthy.
 
 During a short cloud outage the fault entities keep the last state that a
-complete read confirmed, as long as the requests only get no answer: for
+complete read confirmed, as long as the requests only get no answer (also
+HTTP 408 or 499, no answer in time, like a gateway timeout): for
 15 minutes after that read (3 minutes while a notification is active), see
 [validity of readings](reading-validity.md#display-values-of-several-readings).
 Nothing is resolved or announced meanwhile. The first cycle that answers
@@ -486,8 +487,8 @@ answer such as 403, invalid entries, a rejected sign-in or a stopped cloud
 connection end that state at once, and the entities are unavailable until
 the next complete read.
 
-A gateway timeout (504) of the fault sources pauses them for 15 minutes only
-when other readings of the same cycle answered. When they are read after the
+A gateway timeout (504) or no answer in time (408, 499) of the fault sources
+pauses them for 15 minutes only when other readings of the same cycle answered. When they are read after the
 other readings and keep failing with any server error (5xx) or without an
 answer in time (HTTP 408 or 499) while those answered, they are paused for 15
 minutes as well, also when several fault sources fail together. A fault

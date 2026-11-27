@@ -49,8 +49,10 @@ leak reported by the air conditioner: contact a qualified installer". Faults
 end after two complete reads without them, as on a heating system (see
 [faults](faults.md)). Faults and critical faults also show in the bell
 notification of Home Assistant, which follows the unit's list like that of a
-heating system, also after a restart. Expected, untested on a real
-installation.
+heating system, also after a restart; its title and texts name the air
+conditioner. During an outage it keeps the faults and says that their current
+status is not confirmed, until the list answers again. Expected, untested on a
+real installation.
 
 ## Readings
 
@@ -264,5 +266,7 @@ meldet und eine Fachkraft verständigt werden soll. Störungen enden nach zwei
 vollständigen Lesungen ohne sie, wie bei einer Heizungsanlage (siehe
 [Störungen](faults.md)). Störungen und kritische Störungen erscheinen auch in
 der Glocken-Benachrichtigung von Home Assistant; sie folgt der Liste des
-Geräts wie bei einer Heizungsanlage, auch nach einem Neustart. Erwartet, an
-keiner echten Anlage getestet.
+Geräts wie bei einer Heizungsanlage, auch nach einem Neustart; Titel und Texte
+nennen das Klimagerät. Bei einem Ausfall behält sie die Störungen und weist
+darauf hin, dass ihr aktueller Status nicht bestätigt ist, bis die Liste wieder
+antwortet. Erwartet, an keiner echten Anlage getestet.
