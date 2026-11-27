@@ -889,8 +889,11 @@ async def test_the_area_in_front_stays_where_home_assistant_put_it(hass, freezer
     for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
         devices.async_update_device(device.id, area_id=area.id)
     updated, _ = await _start_tariff_plant(hass, entry)
+    # Home Assistant before 2026.9 never put the area there: set by hand.
     assert updated[OPTIMIZATION] == (
         "sensor.basement_heating_system_tariff_optimization_hot_water"
+        if hasattr(er, "EntityNamePart")
+        else "sensor.basement_heating_system_tariff_optimization_2"
     )
     assert updated[STATUS] == "sensor.system_status_2"
 
