@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "Ní fhreagraíonn an geata iCom ag a sheoladh mar a bhíothas ag súil",
+      "description": "Dhiúltaigh an gléas ag {address} d'iarratais na rochtana áitiúla iCom roinnt uaireanta as a chéile (earráid HTTP mar 400 nó 410), mar sin ní féidir an geata a aithint ansin. B'fhéidir go bhfuil an seoladh seo ag gléas eile anois, nó nach leis an ngeata an seoladh. Déanann an rochtain áitiúil sos agus leanann sí uirthi ag iarraidh léi féin; imíonn an fógra seo a luaithe a fhreagraíonn an geata arís. Níl tionchar ar rochtain scamaill.\n\nChun an seoladh nó na pasfhocail a sheiceáil, oscail **Cumraigh → Naisc** don chomhtháthú, roghnaigh an rochtain iCom agus roghnaigh “Athraigh sonraí rochtana iCom”. Moltar seoladh seasta don gheata (áirithint sa ródaire)."
+    },
     "recordings_statistics_left": {
       "title": "Fanann na taifeadtaí iompórtáilte sna staitisticí",
       "fix_flow": {

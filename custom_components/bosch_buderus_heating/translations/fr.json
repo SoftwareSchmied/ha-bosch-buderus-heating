@@ -1646,6 +1646,10 @@
         }
       }
     },
+    "icom_address_refused": {
+      "title": "La passerelle iCom ne répond pas comme prévu à son adresse",
+      "description": "L'appareil à l'adresse {address} a refusé plusieurs fois de suite les requêtes de l'accès local iCom (une erreur HTTP comme 400 ou 410) ; la passerelle ne peut donc pas y être reconnue. Peut-être un autre appareil a-t-il maintenant cette adresse, ou l'adresse n'est pas celle de la passerelle. L'accès local fait une pause et réessaie de lui-même ; cette notification disparaît dès que la passerelle répond à nouveau. Un accès cloud n'est pas concerné.\n\nPour vérifier l'adresse ou les mots de passe, ouvrez **Configurer → Connexions** pour l'intégration, choisissez l'accès iCom et sélectionnez « Modifier les données d'accès iCom ». Une adresse fixe pour la passerelle (une réservation dans le routeur) est recommandée."
+    },
     "recordings_statistics_left": {
       "title": "Les enregistrements importés restent dans les statistiques",
       "fix_flow": {
