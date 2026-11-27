@@ -37,7 +37,9 @@ from .models import (
 # Answers of the record list that mean it is not offered (yet): the earlier
 # list is used instead, and the record list is asked again after an hour.
 # Once the record list answered in a session, such an answer is a failed
-# request: the region and the list stay.
+# request: the region and the list stay. Only when it still answers so an
+# hour after the first such answer, without a valid one since, is it no
+# longer offered, and the earlier list stands in again.
 _LIST_UNSUPPORTED = frozenset({404, 405})
 _LIST_FALLBACK = frozenset({"list_unsupported", "invalid_device_list"})
 V2_RETRY_SECONDS = 3600.0
@@ -101,6 +103,9 @@ class BaconClient:
         # then a fallback to the earlier list lasts an hour (``_v2_retry_at``).
         self.v2_confirmed = False
         self._v2_retry_at: float | None = None
+        # When the confirmed record list first answered that it is not
+        # offered or answered unreadably, without a valid answer since.
+        self._v2_failing_since: float | None = None
         # The earlier list named a selected device the record list lacked:
         # it gives the list for the rest of the session.
         self._v1_preferred = False
@@ -197,11 +202,12 @@ class BaconClient:
                 # a single failed one keeps the region and the last list.
                 if err.category not in _LIST_FALLBACK:
                     raise
-                if self.v2_confirmed:
+                if self._holds_confirmed_list():
                     raise BaconError("service_unavailable") from err
                 self._v2_retry_at = self.clock() + V2_RETRY_SECONDS
             else:
                 self.v2_confirmed = True
+                self._v2_failing_since = None
                 if (
                     earlier := await self._check_earlier(token, serials, selected)
                 ) is not None:
@@ -211,6 +217,23 @@ class BaconClient:
         _token, (serials, _region) = await self._list(token, self.url)
         self.region, self.device_list_source = DEFAULT_REGION, "v1_fallback"
         return serials
+
+    def _holds_confirmed_list(self) -> bool:
+        """Whether a failed answer of the record list keeps its region.
+
+        After a valid answer in this session, such an answer is a failed
+        request for an hour from the first of them; still so after that hour,
+        the record list counts as no longer offered.
+        """
+        if not self.v2_confirmed:
+            return False
+        now = self.clock()
+        if self._v2_failing_since is None:
+            self._v2_failing_since = now
+        if now - self._v2_failing_since < V2_RETRY_SECONDS:
+            return True
+        self.v2_confirmed = False
+        return False
 
     async def _check_earlier(
         self, token: str, serials: tuple[str, ...], selected: frozenset[str]
