@@ -2210,14 +2210,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Room controller \u2013 Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device1:thermostat:childLock:enabled",
      "unit": null
     },
@@ -2234,14 +2239,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device2:etrv:childLock:enabled",
      "unit": null
     },
@@ -2328,8 +2338,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2366,14 +2381,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device3:etrv:childLock:enabled",
      "unit": null
     },
@@ -2460,8 +2480,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2498,14 +2523,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device4:etrv:childLock:enabled",
      "unit": null
     },
@@ -2592,8 +2622,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2630,14 +2665,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device5:etrv:childLock:enabled",
      "unit": null
     },
@@ -2724,8 +2764,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2762,14 +2807,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device6:etrv:childLock:enabled",
      "unit": null
     },
@@ -2856,8 +2906,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -2894,14 +2949,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device7:etrv:childLock:enabled",
      "unit": null
     },
@@ -2988,8 +3048,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -3026,14 +3091,19 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
      "original_icon": "mdi:lock",
      "original_name": "Child lock (state)",
-     "translation_key": null,
+     "translation_key": "on_off_state",
      "unique_id": "gateway-one:devices:device8:etrv:childLock:enabled",
      "unit": null
     },
@@ -3120,8 +3190,13 @@
      "unit": null
     },
     {
-     "capabilities": null,
-     "device_class": null,
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
      "disabled_by": "integration",
      "domain": "sensor",
      "entity_category": "diagnostic",
@@ -3312,11 +3387,8 @@
     {
      "capabilities": {
       "options": [
-       "off",
        "on",
-       "stop",
-       "start",
-       "false"
+       "off"
       ]
      },
      "device_class": "enum",

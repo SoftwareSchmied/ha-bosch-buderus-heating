@@ -4173,7 +4173,11 @@
         "name": "Valve state"
       },
       "rrc_whisper_mode": {
-        "name": "Whisper mode"
+        "name": "Whisper mode",
+        "state": {
+          "off": "Off",
+          "on": "On"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Coming home prediction"

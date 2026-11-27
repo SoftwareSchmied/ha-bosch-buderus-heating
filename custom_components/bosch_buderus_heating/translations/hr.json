@@ -4173,7 +4173,11 @@
         "name": "Stanje ventila"
       },
       "rrc_whisper_mode": {
-        "name": "Tihi rad ventila"
+        "name": "Tihi rad ventila",
+        "state": {
+          "off": "Isključeno",
+          "on": "Uključeno"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Prognoza povratka kući"

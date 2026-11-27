@@ -245,6 +245,15 @@ class Registry:
         """Whether a policy object is one of the contract policies."""
         return id(policy) in self._policy_ids
 
+    def is_true_false_setting(self, path: str) -> bool:
+        """Whether a contract switch writes a path with the strings "true"
+        and "false" (S2): its reading shows on or off."""
+        return any(
+            isinstance(entry.value, EnumWritePolicy)
+            and (entry.value.on_value, entry.value.off_value) == ("true", "false")
+            for entry in self._lookup(path)
+        )
+
     def check_paths(self, paths: Iterable[str]) -> None:
         """Raise ``ContractConflict`` for a path that two entries of one
         table match (for tests with the paths of a fixture)."""
@@ -382,6 +391,10 @@ def policy_for(
 
 def owns(policy: object) -> bool:
     return _registry.owns(policy)
+
+
+def is_true_false_setting(path: str) -> bool:
+    return _registry.is_true_false_setting(path)
 
 
 def contract_for(path: str) -> str | None:

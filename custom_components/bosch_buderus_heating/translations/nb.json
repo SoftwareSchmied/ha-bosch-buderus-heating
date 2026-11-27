@@ -4173,7 +4173,11 @@
         "name": "Ventilstatus"
       },
       "rrc_whisper_mode": {
-        "name": "Stille ventildrift"
+        "name": "Stille ventildrift",
+        "state": {
+          "off": "Av",
+          "on": "På"
+        }
       },
       "rrc_coming_home_prediction": {
         "name": "Prognose for hjemkomst"
