@@ -234,6 +234,27 @@ async def _prove_passwords(reads: _CheckedReads) -> None:
     raise IcomSetupError(BUSY if busy else NO_GATEWAY_ANSWER)
 
 
+async def _read_own_id(reads: _CheckedReads) -> tuple[object, bool]:
+    """The gateway's own ID and whether the gateway offers its path.
+
+    A missing path (404, 403) gives no ID and is not offered; a text of the
+    gateway that is no JSON object gives no ID either (the passwords fit).
+    A server error or an empty answer comes from a gateway that answers: it
+    may be busy (BUSY). Any other failure raises its own code.
+    """
+    try:
+        reply = await reads.get(UUID_PATH)
+    except IcomError as error:
+        if error.problem in PATH_PROBLEMS:
+            return None, False
+        if error.problem is IcomProblem.UNUSABLE:
+            return None, True
+        if error.problem in PATH_FAILURES:
+            raise IcomSetupError(BUSY) from None
+        raise IcomSetupError(_code(error)) from None
+    return reply.document.get("value"), True
+
+
 async def verify_icom_access(
     session: aiohttp.ClientSession,
     *,
@@ -266,16 +287,7 @@ async def verify_icom_access(
         gateway_password,
         private_password,
     )
-    reported: object = None
-    offered = True
-    try:
-        reply = await reads.get(UUID_PATH)
-    except IcomError as error:
-        if error.problem not in PATH_PROBLEMS:
-            raise IcomSetupError(_code(error)) from None
-        offered = False
-    else:
-        reported = reply.document.get("value")
+    reported, offered = await _read_own_id(reads)
     check: dict[str, object] = {
         "uuid": describe_reported_id(reported, read=offered),
         "uuid_matches_cloud": None,
@@ -456,16 +468,7 @@ async def verify_icom_local_only(
         gateway_password,
         private_password,
     )
-    reported: object = None
-    offered = True
-    try:
-        reply = await reads.get(UUID_PATH)
-    except IcomError as error:
-        if error.problem not in PATH_PROBLEMS:
-            raise IcomSetupError(_code(error)) from None
-        offered = False
-    else:
-        reported = reply.document.get("value")
+    reported, offered = await _read_own_id(reads)
     usable = isinstance(reported, str) and comparable_id(reported) is not None
     check: dict[str, object] = {
         "uuid": describe_reported_id(reported, read=offered),
