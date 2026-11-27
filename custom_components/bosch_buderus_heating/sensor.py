@@ -31,7 +31,14 @@ from homeassistant.const import (
     UnitOfVolume,
     UnitOfVolumeFlowRate,
 )
-from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
+from homeassistant.core import (
+    CALLBACK_TYPE,
+    Event,
+    HomeAssistant,
+    callback,
+    split_entity_id,
+)
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.event import (
@@ -40,6 +47,7 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from . import (
@@ -80,6 +88,7 @@ from .burner_share import (
 )
 from .circuit_supply import canonical_supply_path, is_supply_alias
 from .component_devices import track_component_devices
+from .const import DOMAIN
 from .control import HeldCapabilities, track_entity_once, unchanged_input
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, ResourceSnapshot
 from .derived import (
@@ -145,6 +154,7 @@ from .local_only_sensor import (
     keeps_local_entity,
     track_local_only_sensors,
 )
+from .log_helpers import log_failure
 from .outdoor_unit_software import track_outdoor_unit_software_sensor
 from .performance import COLLECTIONS as _GATEWAY_COLLECTIONS
 from .performance import HEAT_PUMP_COUNTERS, heat_pump_environmental
@@ -159,6 +169,7 @@ from .program_names import coded_display_name, is_circuit_name_path, value_confi
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
+    HOT_WATER_TARIFF_READINGS,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
     CapabilityMaturity,
@@ -171,6 +182,7 @@ from .resource_catalog import (
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
+    kept_entity_id_name,
     named_by_plant_type,
     plant_duplicate_paths,
     poll_group,
@@ -602,6 +614,59 @@ async def async_setup_entry(
     setup_platform(entry, Platform.SENSOR, async_add_entities, _setup_entities)
 
 
+def give_hot_water_tariff_readings_their_ids(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> None:
+    """The hot water readings of the variable tariff had the names of their
+    heating readings up to 0.9.3-beta.6, so Home Assistant gave them the
+    heating reading's entity ID with "_2". They take the entity ID of their
+    own name now, as a new installation gives it.
+
+    Only an entity ID that is still the one Home Assistant gave (the heating
+    reading's, in the language of Home Assistant, with "_2") moves, and only
+    to an entity ID that is free; an entity ID set in Home Assistant stays.
+    The registry entry stays the same, so the settings and the history go
+    with it. What Home Assistant puts in front of the name (the device name,
+    on some versions also the area) stays as the heating reading has it.
+    """
+    hass = coordinator.hass
+    registry = er.async_get(hass)
+    language = hass.config.language
+    gateway_id = coordinator.gateway.gateway_id
+
+    def entity_id_of(path: str) -> str | None:
+        unique_id = f"{gateway_id}:{_semantic_key(path, None)}"
+        return registry.async_get_entity_id(Platform.SENSOR, DOMAIN, unique_id)
+
+    for path, heating_path in HOT_WATER_TARIFF_READINGS.items():
+        entity_id, heating_id = entity_id_of(path), entity_id_of(heating_path)
+        earlier = earlier_resource_name(path, language)
+        if entity_id is None or heating_id is None or earlier is None:
+            continue
+        given = slugify(grouped_entity_name(coordinator, path, earlier))
+        heating_object = split_entity_id(heating_id)[1]
+        if entity_id != f"{heating_id}_2" or not (
+            heating_object == given or heating_object.endswith(f"_{given}")
+        ):
+            continue
+        own = slugify(
+            grouped_entity_name(
+                coordinator, path, resource_name(path, language=language)
+            )
+        )
+        target = f"{Platform.SENSOR}.{heating_object[: -len(given)]}{own}"
+        if registry.async_is_registered(target) or not hass.states.async_available(
+            target
+        ):
+            continue
+        try:
+            registry.async_update_entity(entity_id, new_entity_id=target)
+        except ValueError as err:
+            log_failure(
+                _LOGGER, logging.WARNING, "An entity ID could not be changed", error=err
+            )
+
+
 def _setup_entities(
     entry: PlatformScope,
     async_add_entities: AddConfigEntryEntitiesCallback,
@@ -619,6 +684,8 @@ def _setup_entities(
         # LOE-1: entries disabled by an earlier default, now enabled by
         # default (the user's choice stays); before the entities are added.
         enable_promoted_defaults(coordinator)
+        # Before the entities are added: no entity changes its ID while shown.
+        give_hot_water_tariff_readings_their_ids(coordinator)
     if (account := entry.bacon) is not None:
         track_dry_entities(entry, account, async_add_entities, "sensor")
         track_rac_entities(entry, account, async_add_entities, "sensor")
@@ -1860,7 +1927,7 @@ class BoschBuderusSensor(
             coordinator, description.resource_path, display_name
         )
         if display_subkey is None and (
-            earlier := earlier_resource_name(description.resource_path, language)
+            earlier := kept_entity_id_name(description.resource_path, language)
         ):
             # A renamed reading: a new entity keeps the entity ID of before.
             self._kept_object_id = grouped_entity_name(
