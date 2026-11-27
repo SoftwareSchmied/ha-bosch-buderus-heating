@@ -144,6 +144,13 @@ def test_the_maximum_supply_temperature_needs_celsius() -> None:
         )
         is None
     )
+    # Any spelling of °C the other readings accept.
+    for unit in ("°C", "ºC", "degC", "Celsius", " c "):
+        resource = number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, unit)
+        assert sensor_value(max_supply, resource) == 55.0, unit
+    for unit in ("K", "Fahrenheit", "bar"):
+        resource = number(values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, unit)
+        assert sensor_value(max_supply, resource) is None, unit
 
 
 def test_only_the_exact_type_hybrid_reads_the_hybrid_values() -> None:
@@ -178,9 +185,15 @@ def test_the_sensors_are_disabled_diagnostics() -> None:
         values.HYBRID_SMART_GRID_MODE: number(values.HYBRID_SMART_GRID_MODE, 7),
     }
     keys = {item.key for item in build_sensors(tree, RRC_CONTEXT)}
-    # An unknown smart grid mode at the start gives no entity yet.
+    # An unknown smart grid mode at the start gives its entity, as unknown.
     assert "rrc_ems_connection_type" in keys
-    assert "smart_grid_mode" not in keys
+    assert "smart_grid_mode" in keys
+    tree[values.HYBRID_MAX_SUPPLY_TEMPERATURE] = number(
+        values.HYBRID_MAX_SUPPLY_TEMPERATURE, 55.0, "F"
+    )
+    keys = {item.key for item in build_sensors(tree, RRC_CONTEXT)}
+    # Other values still need a usable reading.
+    assert "rrc_hybrid_max_supply_temperature" not in keys
 
 
 # ------------------------------------------------------ through the setup
@@ -269,6 +282,28 @@ async def test_a_hybrid_plant_shows_its_service_values(hass: HomeAssistant) -> N
         assert state(hass, entry, SMART_GRID).state == STATE_UNKNOWN
         assert state(hass, entry, COMPRESSOR).state == "ok"
         assert cloud.writes == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+async def test_an_unknown_smart_grid_mode_at_the_start_shows_as_unknown(
+    hass: HomeAssistant,
+) -> None:
+    tree = plant("Hybrid")
+    tree[values.HYBRID_SMART_GRID_MODE] = number(values.HYBRID_SMART_GRID_MODE, 7)
+    cloud = RrcCloud(tree)
+    entry, clock, stack = await setup(hass, cloud)
+    try:
+        assert SMART_GRID in entries(hass, entry)
+        await enable(hass, entry, SMART_GRID)
+        assert state(hass, entry, SMART_GRID).state == STATE_UNKNOWN
+        cloud.tree[values.HYBRID_SMART_GRID_MODE] = number(
+            values.HYBRID_SMART_GRID_MODE, 2
+        )
+        clock.now += 3600
+        await entry.runtime_data.coordinators[0].async_refresh()
+        await hass.async_block_till_done()
+        assert state(hass, entry, SMART_GRID).state == "preferred"
     finally:
         await teardown(hass, entry, stack)
 

@@ -119,6 +119,9 @@ def resource_to_data(resource: Resource) -> dict[str, Any]:
         ],
         "unknown_fields": sorted(resource.unknown_fields),
         "program_fields": dict(resource.program_fields),
+        # L-50: the short state text of an operation mode; stored by
+        # earlier versions without it.
+        **({"info_text": resource.info_text} if resource.info_text is not None else {}),
     }
 
 
@@ -256,6 +259,7 @@ def resource_from_data(data: object) -> Resource:
         has_values=_flag(data.get("has_values")),
         unknown_fields=frozenset(unknown),
         program_fields=_json(program),
+        info_text=_optional(data.get("info_text"), str),
     )
 
 
