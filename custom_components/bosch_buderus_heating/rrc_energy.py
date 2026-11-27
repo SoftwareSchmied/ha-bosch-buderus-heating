@@ -1485,9 +1485,10 @@ async def _rebuild_pages(
             if state.reason is None:
                 state.reason = "reload_unsupported"
             return
-        # A week later (a passing outage also ends this way): once more.
-        shadow.unsupported = False
-        shadow.unsupported_since = None
+        # A week later the second reading starts again in its first form
+        # (that of the import): the form it switched to after a passing
+        # outage may be the one this firmware refuses for good.
+        shadow = start_rebuild(state, state.rebuild_reason or "history")
     staged = state.rebuild_rows
 
     def stage(rows: Rows) -> None:
