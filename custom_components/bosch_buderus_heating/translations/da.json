@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Forbind Home Comfort",
-        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den kan kun læse: ingen styring og ingen indstillinger. Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto (beta) og styres så også via sin lokale adgang.",
+        "description": "Vælg, hvordan Home Assistant forbinder til dit anlæg.\n\n**Cloudadgang** logger ind på din konto. Den giver adgang til styring, tidsprogrammer, ferie og anlægsoplysninger.\n\n**Lokal adgang** forbinder til gatewayen i dit hjemmenetværk. Den læser; kun en iCom-gateway modtager også ændringer af sin styring gennem den (ingen tidsprogrammer, ingen ferie). Mange måleværdier opdateres oftere, og der kan tilføjes tekniske måleværdier, som cloudadgangen ikke tilbyder, f.eks. kølemiddelkredsen, pumper og interne signaler.\n\nHver adgang har måleværdier, som den anden ikke har. Hvis begge er mulige, anbefales **cloud- og lokal adgang**. En iCom-gateway kan også opsættes lokalt uden en cloudkonto (beta) og styres så også via sin lokale adgang.",
         "menu_options": {
           "cloud": "Cloudadgang",
           "cloud_local": "Cloud- og lokal adgang (anbefalet)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Fjern cloudadgang",
-        "description": "Loginet fjernes. Valgte anlæg med en aktiveret lokal adgang bliver ved med at vise deres lokale måleværdier (skrivebeskyttet, ingen styring; tællere fortsætter fra den sidst viste værdi). Andre anlæg beholder deres entiteter uden aktuelle værdier. Hvis du logger ind igen senere, fortsætter de samme entiteter. Slå i stedet adgangen fra, hvis du kun vil sætte den på pause.",
+        "description": "Loginet fjernes. Valgte anlæg med en aktiveret lokal adgang bliver ved med at vise deres lokale måleværdier (tællere fortsætter fra den sidst viste værdi); et iCom-anlæg beholder også sin styring via den lokale adgang, alle andre anlæg er skrivebeskyttede. Anlæg uden en sådan adgang beholder deres entiteter uden aktuelle værdier. Hvis du logger ind igen senere, fortsætter de samme entiteter. Slå i stedet adgangen fra, hvis du kun vil sætte den på pause.",
         "data": {
           "confirm": "Fjern denne adgang"
         }

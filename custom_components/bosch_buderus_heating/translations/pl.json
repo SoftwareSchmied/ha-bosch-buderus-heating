@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Połącz Home Comfort",
-        "description": "Wybierz, w jaki sposób Home Assistant łączy się z Twoją instalacją.\n\n**Dostęp przez chmurę** loguje się na Twoje konto. Udostępnia sterowanie, programy czasowe, urlopy i informacje o instalacji.\n\n**Dostęp lokalny** łączy się z bramką w Twojej sieci domowej. Tylko odczytuje: bez sterowania i bez ustawień. Wiele odczytów aktualizuje częściej i może dodać odczyty techniczne, których chmura nie udostępnia, takie jak obieg czynnika chłodniczego, pompy i sygnały wewnętrzne.\n\nKażdy dostęp ma odczyty, których drugi nie ma. Jeśli możliwe są oba, zalecany jest **dostęp przez chmurę i lokalny**. Bramę iCom można też skonfigurować lokalnie bez konta w chmurze (beta); wtedy steruje się nią również przez jej dostęp lokalny.",
+        "description": "Wybierz, w jaki sposób Home Assistant łączy się z Twoją instalacją.\n\n**Dostęp przez chmurę** loguje się na Twoje konto. Udostępnia sterowanie, programy czasowe, urlopy i informacje o instalacji.\n\n**Dostęp lokalny** łączy się z bramką w Twojej sieci domowej. Odczytuje; tylko bramka iCom przyjmuje przez niego także zmiany swojego sterowania (bez programów czasowych i urlopów). Wiele odczytów aktualizuje częściej i może dodać odczyty techniczne, których chmura nie udostępnia, takie jak obieg czynnika chłodniczego, pompy i sygnały wewnętrzne.\n\nKażdy dostęp ma odczyty, których drugi nie ma. Jeśli możliwe są oba, zalecany jest **dostęp przez chmurę i lokalny**. Bramę iCom można też skonfigurować lokalnie bez konta w chmurze (beta); wtedy steruje się nią również przez jej dostęp lokalny.",
         "menu_options": {
           "cloud": "Dostęp przez chmurę",
           "cloud_local": "Dostęp przez chmurę i lokalny (zalecane)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Usuń dostęp przez chmurę",
-        "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (tylko do odczytu, bez sterowania; liczniki kontynuują od ostatniej pokazanej wartości). Pozostałe instalacje zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp tymczasowo, wyłącz go zamiast usuwać.",
+        "description": "Logowanie zostanie usunięte. Wybrane instalacje z włączonym dostępem lokalnym nadal pokazują swoje odczyty lokalne (liczniki kontynuują od ostatniej pokazanej wartości); instalacja iCom zachowuje przy tym sterowanie przez dostęp lokalny, każda inna instalacja jest tylko do odczytu. Instalacje bez takiego dostępu zachowują swoje encje bez wartości bieżących. Jeśli zalogujesz się ponownie później, te same encje będą działać dalej. Aby wstrzymać dostęp tymczasowo, wyłącz go zamiast usuwać.",
         "data": {
           "confirm": "Usuń ten dostęp"
         }

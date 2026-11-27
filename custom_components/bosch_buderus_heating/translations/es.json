@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Conectar Home Comfort",
-        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Solo lee: no hay controles ni ajustes. Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube (beta) y entonces se maneja también a través de su acceso local.",
+        "description": "Elige cómo se conecta Home Assistant a tu instalación.\n\n**El acceso a la nube** inicia sesión en tu cuenta. Ofrece controles, programas horarios, vacaciones e información de la instalación.\n\n**El acceso local** se conecta a la pasarela de tu red doméstica. Lee; solo una pasarela iCom acepta además a través de él cambios en sus controles (sin programas horarios ni vacaciones). Actualiza muchos valores con más frecuencia y puede añadir valores técnicos que la nube no ofrece, como el circuito frigorífico, las bombas y las señales internas.\n\nCada acceso tiene valores que el otro no tiene. Si ambos son posibles, se recomienda **acceso a la nube y local**. Una pasarela iCom también se puede configurar de forma local sin cuenta en la nube (beta) y entonces se maneja también a través de su acceso local.",
         "menu_options": {
           "cloud": "Acceso a la nube",
           "cloud_local": "Acceso a la nube y local (recomendado)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Eliminar el acceso a la nube",
-        "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (solo lectura, sin controles; los contadores continúan desde el último valor mostrado). Las demás instalaciones conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa temporal, desactiva el acceso en su lugar.",
+        "description": "Se eliminará el inicio de sesión. Las instalaciones seleccionadas con un acceso local activado siguen mostrando sus valores locales (los contadores continúan desde el último valor mostrado); una instalación iCom conserva además sus controles a través del acceso local, cualquier otra instalación queda en solo lectura. Las instalaciones sin ese acceso conservan sus entidades sin valores actuales. Si vuelves a iniciar sesión más adelante, las mismas entidades continúan. Para una pausa temporal, desactiva el acceso en su lugar.",
         "data": {
           "confirm": "Eliminar este acceso"
         }
