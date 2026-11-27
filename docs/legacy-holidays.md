@@ -165,7 +165,13 @@ Lesen des Speicherplatzes: dem ersten oder dem Zurücklesen des vorigen
 Schritts. Danach lese ich den Platz nach 0,5 s erneut, falls der Wert noch
 fehlt, nach weiteren 1 und 2 s; bei einem Gateway mit dem Gerätetyp `icom`
 nach 1, 2, 3 und 4 s. Eine verlorene Antwort klärt dieses
-Zurücklesen, gesendet wird nie ein zweites Mal. Kreiszuordnungen vergleiche
+Zurücklesen, gesendet wird nie ein zweites Mal. Eine Änderung, die die Cloud
+mit einem Client-Fehler ablehnt (HTTP 400 bis 499 außer 401, 408, 429 und
+499), melde ich wie andere Änderungen als abgelehnt, bei HTTP 412 mit dem
+Hinweis auf die fehlende Vorbedingung: Sie wird nicht zurückgelesen, nichts
+weiter wird gesendet, und der angezeigte Platz bleibt aktuell. Wurde ein
+früherer Schritt derselben Änderung schon übernommen, melde ich die Änderung
+stattdessen als nicht bestätigt. Kreiszuordnungen vergleiche
 ich als Menge und sende sie in der gemeldeten Reihenfolge des Platzes. Die
 Reihenfolge ist Warmwasser, Heizung, konstante Temperatur, Kreiszuordnung und
 zuletzt der Zeitraum. Bei Konflikten oder Fehlern bricht

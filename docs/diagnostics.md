@@ -1054,7 +1054,9 @@ tokens and component type numbers only:
   token (`token`) of each entry of `/system/info`. Serial numbers, product
   names and versions are never included in this block; the block `plant`
   shows the same rows with their versions (see [plant model](#plant-model));
-- `bus`: `EMS2_0`, `EMS1_0`, `CAN`, `MODBUS`, `No_Bus`, `other` or `null`.
+- `bus`: `EMS2_0`, `EMS1_0`, `CAN`, `MODBUS`, `No_Bus`, `other` or `null`,
+  read like everywhere else in the integration: a reported `can` or
+  `EMS2-0` shows as `CAN` or `EMS2_0`.
   With `EMS1_0`, `CAN` or `No_Bus`, `bus_hint` is
   `bus_possibly_unsupported_reported_values_only`: the bus is possibly not
   supported by the cloud access (expected, untested), and the integration
