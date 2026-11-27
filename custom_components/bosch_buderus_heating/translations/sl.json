@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "Izbira napeljav se je spremenila. Znova odprite nastavitve.",
       "holiday_changed": "Izbrane počitnice so se spremenile ali jih ni več mogoče urejati. Znova odprite počitnice in preglejte njihove trenutne podatke.",
       "no_writable_holidays": "Upravljanje počitnic trenutno ni na voljo. Počakajte, da napeljava sporoči svoje nastavitve počitnic.",
+      "needs_cloud_account": "Počitnice in časovni programi so mogoči samo prek dostopa prek oblaka: ta sistem je nastavljen brez računa v oblaku.",
       "not_loaded": "Bosch/Buderus Home Comfort mora biti naložen, preden je mogoče nastaviti počitnice.",
       "holiday_previous_request_found": "Prejšnja nerešena zahteva je zdaj potrjena. Vaši novi vnosi niso bili poslani. Najprej preverite obstoječe počitnice v razdelku Upravljanje obdobij počitnic.",
       "holiday_already_exists": "Počitnice s tem začetkom in izbiro kroga že obstajajo. Dodatne počitnice niso bile ustvarjene. Odprite Upravljanje obdobij počitnic in uredite obstoječi vnos.",

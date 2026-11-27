@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "La sélection des installations a changé. Ouvrez à nouveau les paramètres.",
       "holiday_changed": "Les vacances sélectionnées ont changé ou ne sont plus modifiables. Rouvrez les vacances pour consulter leurs détails actuels.",
       "no_writable_holidays": "La gestion des vacances est actuellement indisponible. Attendez que l'installation ait fourni ses réglages de vacances.",
+      "needs_cloud_account": "Les vacances et les programmes horaires ne sont possibles que via l'accès cloud : ce système est configuré sans compte cloud.",
       "not_loaded": "Bosch/Buderus Home Comfort doit être chargé avant de pouvoir configurer des vacances.",
       "holiday_previous_request_found": "La requête précédente restée sans réponse est désormais confirmée. Vos nouvelles saisies n'ont pas été envoyées. Vérifiez d'abord les vacances existantes sous Gérer les périodes de vacances.",
       "holiday_already_exists": "Des vacances avec ce début et cette sélection de circuits existent déjà. Aucune vacance supplémentaire n'a été créée. Ouvrez Gérer les périodes de vacances et modifiez l'entrée existante.",
