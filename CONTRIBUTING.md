@@ -25,6 +25,16 @@ npx playwright install --with-deps chromium
 npm test
 ```
 
+The property-based and stateful tests use Hypothesis. A normal `pytest` run
+uses the profile `ci`: few examples in a fixed order, so the result is the
+same on every run. For a long random run, choose the profile `chaos`; it keeps
+failing examples in `~/.cache/bosch-hypothesis-db` and tries them first on the
+next run:
+
+```bash
+BBH_HYPOTHESIS_PROFILE=chaos pytest -m chaos -p no:cacheprovider --timeout 3600 --no-cov
+```
+
 ## Before opening a pull request
 
 1. Open or reference an issue for user-visible behavior.
