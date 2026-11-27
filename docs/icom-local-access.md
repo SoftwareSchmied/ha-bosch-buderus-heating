@@ -75,8 +75,11 @@ example because the cloud has no current values yet), the access is set up
 odd ID never stops it. Even then, at least one answer of the check must decrypt
 with both passwords: if no answer did yet (no ID path, no value compared), the
 setup reads one path every iCom gateway answers (the firmware version, else the
-system or the heating circuit directory). A device that refuses every request
-is never set up. The way used is shown in the diagnostics
+system or the heating circuit directory); an answer that decrypts to readable
+text that is no JSON object counts as well. A device that refuses every request
+(401, 403, 404) is never set up. If those paths answer with a server error or an
+empty answer instead, the gateway may only be busy: the setup asks you to try
+again later, and nothing is saved. The way used is shown in the diagnostics
 (`identity_method`: `uuid`, `values` or `unverified`), together with what
 the gateway reported as its ID (only its kind, length and whether it holds
 digits only, hex digits or other characters, never a character of the ID) and
@@ -151,11 +154,15 @@ therefore:
   access checks no ID at all;
 - confirms the gateway at each check only with an answer of that check that
   decrypts with both passwords; a gateway that offers no ID path is asked for
-  one path every iCom gateway answers. If none decrypts, for example because
-  another device got the gateway's address and refuses every request, the
-  values are withdrawn and the access pauses as if the gateway did not answer,
-  which also starts the search for it (see [Finding the gateway](#finding-the-gateway)).
-  The diagnostics note it (`identity_check.answer_decrypted`);
+  one path every iCom gateway answers. If none decrypts and each of those
+  paths refuses the request (401, 403, 404), for example because another
+  device got the gateway's address, the values are withdrawn and the access
+  pauses as if the gateway did not answer, which also starts the search for it
+  (see [Finding the gateway](#finding-the-gateway)). If a path answers with a
+  server error or an empty answer instead, the gateway may only be busy: the
+  access pauses with the reason `identity_unavailable`, keeps its values
+  through a first pause and looks for no other address. The diagnostics note
+  it (`identity_check.answer_decrypted`);
 - makes no request while neither a cloud connection supplies the system nor
   the system is shown from its local readings, and goes on by itself when one
   does again;
@@ -334,7 +341,7 @@ fault the cloud still reports as current.
 | The gateway did not answer | No connection within the time limit; check the address and port 80. |
 | The answer could not be decrypted | One of the two passwords is wrong, or one was changed in the device app. Most often the private password differs from the one the gateway has; check it in the app where you set it. |
 | No private password stored | The gateway answers as one whose private password was reset. Set a new one: the current app (HomeCom Easy, MyBuderus) asks for it while you pair the gateway, or use the old device app (phone in the same Wi-Fi as the gateway). Then try again. The connection test of an existing access names this too. |
-| The gateway is busy | It answered with an overload message; try again later. |
+| The gateway is busy | It answered with an overload message, or every path of the check failed with a server error or an empty answer; try again later. |
 | Not the gateway of the selected system | The gateway's own ID is not the cloud's, and its values clearly contradict the cloud's (another version, type or brand, or a live value far off). For a system without a cloud account: the gateway at this address reports a usable ID of its own that is not the system's gateway ID. |
 | The ID could not be stored | The gateway was recognised, but its ID could not be kept in a usable form. Nothing was changed; please report it. |
 | Another gateway ID than the one entered | Setup without a cloud account: the gateway at this address reports a usable ID of its own that is not the entered one. Check the gateway ID and the address. |
