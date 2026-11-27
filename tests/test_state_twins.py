@@ -38,6 +38,15 @@ PLANTS = (
 )
 
 
+# Z2-F8: the hot water optimisation reading had the entity ID of the heating
+# one with "_2"; it has an entity ID of its own now (test_vtn_controls).
+OWN_ENTITY_IDS = {
+    "gateway-one:system:variableTariff:dhw:optimization": (
+        "sensor.heating_system_tariff_optimization_hot_water"
+    ),
+}
+
+
 def _recorded(name: str) -> dict[str, Any]:
     return json.loads(golden._path(name).read_text(encoding="utf-8"))
 
@@ -105,7 +114,9 @@ async def test_a_reading_next_to_its_control_says_state(
     for row in rows:
         key = (row["platform"], row["unique_id"])
         if key in before and row["unique_id"] in pairs:
-            assert row["entity_id"] == before[key]
+            assert row["entity_id"] == OWN_ENTITY_IDS.get(
+                row["unique_id"], before[key]
+            )
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
