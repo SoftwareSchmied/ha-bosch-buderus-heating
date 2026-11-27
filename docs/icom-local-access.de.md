@@ -358,8 +358,10 @@ den Verlauf verschiebt, endet (und erscheint erneut, wenn sie wiederkehrt), und
 solange die Cloud nicht verfügbar ist, folgen die Störungen der lokalen Liste.
 Eine leere lokale Liste oder ein Verlaufseintrag darin beendet allein nie eine
 Störung, die die Cloud noch als aktuell meldet. Hat die Cloud nie eine eigene
-Störungsliste geliefert oder gibt es diese nicht mehr, entscheidet die lokale
-Liste allein.
+Störungsliste geliefert, weil sie diese verweigert oder nicht anbietet, oder gibt
+es diese nicht mehr, entscheidet die lokale Liste allein. Eine Cloud-Liste, die
+bisher nur keine Antwort bekam (zum Beispiel ein Serverfehler), zählt weiter,
+solange die Cloud sie erneut liest.
 
 ## Datenschutz und Sicherheit
 

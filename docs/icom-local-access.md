@@ -323,8 +323,10 @@ history, a current fault the gateway moves to its history ends (and appears
 again when it recurs), and while the cloud is unavailable the faults follow the
 local list. An empty local list, or a history entry on it, alone never ends a
 fault the cloud still reports as current. If the cloud has never delivered an
-error list of its own, or that list no longer exists, the local list decides
-alone.
+error list of its own because it refuses it or does not offer it, or that list
+no longer exists, the local list decides alone. A cloud list that has only got
+no answer so far (for example a server error) still counts while the cloud
+keeps reading it.
 
 ## Privacy and security
 
