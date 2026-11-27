@@ -63,7 +63,7 @@ NUMBERED: tuple[Numbered, ...] = (
         'The hot water level "Eco" next to "Eco+": Home Assistant drops the "+" '
         "from an entity ID, so both had the same entity ID since 0.9.0, and the "
         "level eco (Eco+) has the one without the number. Giving one of them "
-        "another entity ID would change an entity ID of 0.9.0 (open question).",
+        "another entity ID would change an entity ID of 0.9.0.",
     ),
     Numbered(
         frozenset({"connectkey_zone_climate"}),
