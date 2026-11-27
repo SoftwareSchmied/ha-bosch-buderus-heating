@@ -398,6 +398,7 @@ async def test_the_water_heater_offers_the_step_of_the_device(
 
 async def test_no_target_temperature_outside_the_manual_mode(hass):
     entity, gateway = heater(hass)
+    assert entity.target_temperature_step is None
     with pytest.raises(ServiceValidationError):
         await entity.async_set_temperature(temperature=52.0)
     assert gateway.write_count() == 0
