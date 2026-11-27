@@ -1568,6 +1568,44 @@ async def test_server_errors_of_the_second_reading_never_switch_the_import() -> 
     assert {} in queries and state.reloaded and len(replace.calls) == 1
 
 
+async def test_a_second_reading_without_a_form_tries_again_after_a_week() -> None:
+    """Both forms failed only for a while (server errors): a week later the
+    second reading runs once more, also across a restart, and is written."""
+    items = history(30)
+    state = beta6_state(items, gas=True)
+    source = PlainRefused(items, page=50)
+    source.plain_error = ServiceUnavailable(503)
+    replace, sink = Replace(), Sink()
+    for _ in range(3):
+        await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+        state = roundtrip(state)
+    source.refused_entry = 0
+    result = await cycle(state, source, sink, firmware=NEW_FIRMWARE, replace=replace)
+    assert result.reason == "reload_unsupported"
+    state = roundtrip(state)
+    assert state.rebuild is not None and state.rebuild.unsupported_since == NOW
+    # The outage is over; within the week the second reading still waits.
+    source.plain_error = None
+    source.refused_entry = None
+    later = NOW + timedelta(days=6, hours=23)
+    source.calls.clear()
+    result = await cycle(
+        state, source, sink, firmware=NEW_FIRMWARE, replace=replace, now=later
+    )
+    assert result.reason == "reload_unsupported"
+    assert source.queries() == [{"date": YESTERDAY.isoformat()}]
+    state = roundtrip(state)
+    week = NOW + timedelta(days=7)
+    for _ in range(5):
+        await cycle(
+            state, source, sink, firmware=NEW_FIRMWARE, replace=replace, now=week
+        )
+        state = roundtrip(state)
+        if state.reloaded:
+            break
+    assert state.reloaded and len(replace.calls) == 1
+
+
 async def test_server_errors_of_the_second_reading_count_in_cycles_in_a_row() -> None:
     """A cycle in which the second reading goes on until the request budget
     ends starts its count of server errors anew."""
