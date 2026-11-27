@@ -961,7 +961,11 @@ def test_a_climate_room_temperature_placeholder_is_unknown(
 async def test_no_answer_in_time_keeps_the_last_value(
     hass: HomeAssistant, status: int
 ) -> None:
+    from custom_components.bosch_buderus_heating.coordinator import (
+        GATEWAY_TIMEOUT_PAUSE,
+    )
     from custom_components.bosch_buderus_heating.pointt import ServerTimeout
+    from tests.test_coordinator_outages import clock
 
     coordinator, client = _polling(hass, _temperature(RETURN))
     sensor = _sensor(coordinator)
@@ -972,20 +976,25 @@ async def test_no_answer_in_time_keeps_the_last_value(
     )
     # The single read of the item gets no answer in time either.
     client.get_resource.side_effect = ServerTimeout(status)
-    await coordinator.async_refresh()
-    client.get_resource.assert_awaited_once()
-    assert client.get_resource.await_args.kwargs["fallback_reason"] == (
-        f"item_{status}"
-    )
-    snapshot = coordinator.data[RETURN]
-    assert not snapshot.ended
-    assert snapshot.last_error_category == f"http_{status}"
-    assert sensor.available and sensor.native_value == 30.0
-    # The single read answers: the value is updated with it.
-    client.get_resource.side_effect = None
-    client.get_resource.return_value = _temperature(RETURN, 32.0)
-    coordinator._next_update = {}
-    await coordinator.async_refresh()
+    with clock() as now:
+        await coordinator.async_refresh()
+        client.get_resource.assert_awaited_once()
+        assert client.get_resource.await_args.kwargs["fallback_reason"] == (
+            f"item_{status}"
+        )
+        snapshot = coordinator.data[RETURN]
+        assert not snapshot.ended
+        assert snapshot.last_error_category == f"http_{status}"
+        assert sensor.available and sensor.native_value == 30.0
+        # Like after a gateway timeout, the reading waits 15 minutes.
+        pause = GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        assert coordinator.resource_pause_remaining_seconds(RETURN) == pause
+        # Afterwards the single read answers: the value is updated with it.
+        client.get_resource.side_effect = None
+        client.get_resource.return_value = _temperature(RETURN, 32.0)
+        now.now += pause
+        coordinator._next_update = {}
+        await coordinator.async_refresh()
     assert client.get_resource.await_count == 2
     assert sensor.available and sensor.native_value == 32.0
 
