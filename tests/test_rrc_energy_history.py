@@ -622,6 +622,39 @@ async def test_a_missing_gas_unit_does_not_stop_the_cycle() -> None:
     assert state.gas_checked_at is None
 
 
+async def test_an_unanswered_first_gas_unit_prices_no_gas() -> None:
+    """The unit was never read and answers HTTP 500: a price per m³ is not
+    taken per kWh. The unit is asked again in the next cycle, and the days
+    from then on are priced for the unit read."""
+    day = TODAY - timedelta(days=2)
+    source = Source([day_record(day, gCh=10.0)], gas_unit="m3")
+    source.unit_error = ServiceUnavailable(500)
+    seen: list[str | None] = []
+
+    def prices(unit: str | None) -> dict[str, float]:
+        seen.append(unit)
+        factor = rrc_energy.fuel_per_kwh(unit, "natural", "gas")
+        return {"electricity": 0.30} | (
+            {} if factor is None else {"fuel": 1.20 * factor}
+        )
+
+    state, sink = HistoryState(), Sink()
+    await cycle(state, source, sink, prices=prices)
+    assert seen == ["other"]
+    assert state.gas_checked_at is None
+    assert state.prices[day] == {"electricity": 0.30}
+    assert "gas_heating_cost" not in sink.rows
+    source.unit_error = None
+    source.items.append(day_record(YESTERDAY, gCh=10.0))
+    await cycle(state, source, sink, prices=prices, now=NOW + timedelta(hours=1))
+    assert seen[-1] == "m3"
+    assert state.gas_unit == "m3" and state.gas_checked_at is not None
+    assert state.prices[YESTERDAY]["fuel"] == pytest.approx(1.20 * 0.12307692)
+    assert sink.rows["gas_heating_cost"] == {
+        YESTERDAY: pytest.approx(10.0 * 1.20 * 0.12307692)
+    }
+
+
 async def test_the_gas_unit_is_read_again_after_a_day() -> None:
     source = Source([], gas_unit="kWh")
     state = HistoryState()
