@@ -40,7 +40,9 @@ system (gateway not in your account)** in entries that already have systems. A n
 no cloud comparison: its gateway must not belong to any configured system, in
 this or another entry, under any identity. It is stored as a local installation
 with the gateway's local identity, the reported brand and controller model
-(never serial numbers) and shown read-only from its local readings. Removing its
+(never serial numbers) and shown read-only from its local readings; an iCom
+gateway set up this way is controlled through its local access instead (beta,
+see [iCom local access](icom-local-access.md#without-a-cloud-account-beta)). Removing its
 local access keeps the entry and the system; the local setup can run again.
 
 The cloud access can join such a system later in the same entry, after a fresh
