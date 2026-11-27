@@ -4,6 +4,7 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
@@ -125,3 +126,58 @@ async def test_ha_platform_services_translations_and_registry(
         assert await hass.config_entries.async_unload(config.entry_id)
         await hass.async_block_till_done()
         assert not account._listeners
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.parametrize(
+    ("fahrenheit", "value", "written"),
+    [
+        # The device takes 35 to 65 °C in steps of 5 (the target is 50 °C).
+        (True, 131, 55),
+        (True, 130, 55),
+        (True, 136, 60),
+        (True, 109, 45),
+        (False, 55, 55),
+        (False, 52, None),
+    ],
+)
+@pytest.mark.usefixtures("legacy_platform_runtime")
+async def test_a_target_in_fahrenheit_takes_the_nearest_step(
+    hass, fahrenheit, value, written
+):
+    """Home Assistant converts a target set in °F into °C, which rarely lies
+    on the device's grid: the nearest step is written. A target set in °C is
+    written as set, so one between two steps is still refused."""
+    if fahrenheit:
+        hass.config.units = US_CUSTOMARY_SYSTEM
+    config = entry(hass)
+    account, heater, data = configured()
+    writes = responding(account, data)
+
+    async def wait():
+        await asyncio.Event().wait()
+
+    with (
+        patch(ROOT + ".BaconAccount", return_value=account),
+        patch.object(account, "run", side_effect=wait),
+    ):
+        assert await hass.config_entries.async_setup(config.entry_id)
+        await hass.async_block_till_done()
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "water_heater", DOMAIN, heater.unique_id
+        )
+        call = hass.services.async_call(
+            "water_heater",
+            "set_temperature",
+            {"entity_id": entity_id, "temperature": value},
+            blocking=True,
+        )
+        if written is None:
+            with pytest.raises(ServiceValidationError):
+                await call
+            assert writes == []
+        else:
+            await call
+            assert writes == [{"tempSetpoint": written}]
+        assert await hass.config_entries.async_unload(config.entry_id)
+        await hass.async_block_till_done()
