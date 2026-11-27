@@ -53,8 +53,14 @@ def zone_control_issue(resource: Resource) -> str | None:
     return None
 
 
-def zone_control_name(path: str, language: str) -> str | None:
-    """Distinguish a new control from its existing, unchanged reading."""
+def zone_control_earlier_name(path: str, language: str) -> str | None:
+    """The name of a zone control before 0.9.3-beta.7 ("Heating: Set
+    operating mode").
+
+    Only for the entity ID of a new entity (``KeptObjectId``); never shown.
+    The control is named like its reading now, and the reading says
+    "(state)" (``state_twins``).
+    """
     if not is_zone_control(path):
         return None
     heating = "/heating/" in path

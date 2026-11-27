@@ -870,7 +870,7 @@ async def test_zone_names_decode_without_changing_identities(
         )
     wire_tc100(environment, **changes)
     select, sensor = await entities()
-    assert select.name == f"{group}{DASH}Set heating mode"
+    assert select.name == f"{group}{DASH}Heating mode"
     assert sensor.name == f"{group}{DASH}Room temperature"
     assert [select.unique_id, sensor.unique_id] == unnamed
 

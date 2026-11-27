@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Définir le mode de fonctionnement de la zone",
+        "name": "Mode de fonctionnement de la zone",
         "state": {
           "off": "Arrêt",
           "manual": "Manuel",

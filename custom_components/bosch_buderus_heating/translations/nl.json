@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Bedrijfsmodus van de zone instellen",
+        "name": "Bedrijfsmodus van de zone",
         "state": {
           "off": "Uit",
           "manual": "Handmatig",

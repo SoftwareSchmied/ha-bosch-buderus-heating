@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Nastavi način delovanja cone",
+        "name": "Način delovanja cone",
         "state": {
           "off": "Izklopljeno",
           "manual": "Ročno",

@@ -10,10 +10,12 @@ from . import (
     circuit_controls,
     hc_controls_extra,
     hybrid_controls,
+    rrc,
     rrc_contract_dhw,
     rrc_contracts,
     system_controls_extra,
     variable_tariff_controls,
+    zone_controls,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import grouped_entity_name
@@ -110,16 +112,34 @@ def control_names(
     fallback: str,
     *,
     contract: bool = False,
+    earlier_fallback: str | None = None,
 ) -> tuple[str, str | None]:
     """The name of a control and the name its entity ID is made from.
 
     The second is the name the control had before 0.9.3-beta.7 (P16e), or
     ``None`` where it did not change: a new entity keeps the entity ID it
-    got before (see ``KeptObjectId``).
+    got before (see ``KeptObjectId``). ``earlier_fallback``: the name in
+    place of ``fallback`` before the control was named like its value
+    (``earlier_value_name``).
     """
     name = control_name(coordinator, path, fallback, contract=contract)
-    earlier = _earlier_control_name(coordinator, path, fallback, contract=contract)
+    earlier = _earlier_control_name(
+        coordinator, path, earlier_fallback or fallback, contract=contract
+    )
     return name, (earlier if earlier != name else None)
+
+
+def earlier_value_name(path: str, language: str) -> str | None:
+    """The name of a zone or room controller control before 0.9.3-beta.7.
+
+    These controls were "Set heating mode" or "Heating: Set operating mode";
+    a control that shows and changes a value is named like the value now
+    ("Heating mode"), and only a real command says what it does. The earlier
+    name keeps the entity ID of a new entity.
+    """
+    return rrc.earlier_control_name(path, language) or (
+        zone_controls.zone_control_earlier_name(path, language)
+    )
 
 
 def _earlier_control_name(

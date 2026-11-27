@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Postavi način rada zone",
+        "name": "Način rada zone",
         "state": {
           "off": "Isključeno",
           "manual": "Ručno",
@@ -4321,22 +4321,22 @@
         "name": "Odabrani vremenski program grijanja"
       },
       "name_part_rrc_set_room_temperature": {
-        "name": "Postavljena sobna temperatura"
+        "name": "Postavi sobnu temperaturu"
       },
       "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Postavljena aktivna zadana vrijednost grijanja"
+        "name": "Postavi aktivnu zadanu vrijednost grijanja"
       },
       "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Postavljena ručna zadana vrijednost grijanja"
+        "name": "Postavi ručnu zadanu vrijednost grijanja"
       },
       "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Postavljena privremena zadana vrijednost grijanja"
+        "name": "Postavi privremenu zadanu vrijednost grijanja"
       },
       "name_part_rrc_set_heating_mode": {
-        "name": "Postavljeni način grijanja"
+        "name": "Postavi način grijanja"
       },
       "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Postavljeni odabrani vremenski program grijanja"
+        "name": "Postavi odabrani vremenski program grijanja"
       },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Struja dizalice topline za grijanje (kWh, nepotvrđeno)"
