@@ -18,7 +18,7 @@ from contextvars import ContextVar
 from dataclasses import dataclass
 
 from .pointt.const import WRITE_TOTAL_TIMEOUT
-from .pointt.transport import write_deadline
+from .pointt.transport import WriteScope, write_deadline
 from .writes import WriteBusy, WriteDeadlineExceeded
 
 
@@ -27,6 +27,9 @@ class SendWindow:
     """The deadline of one write transaction (loop time)."""
 
     deadline: float
+    # The task that runs the transaction (``WriteScope``): a timer or task
+    # planned inside the window keeps a copy of it, but is not part of it.
+    scope: WriteScope
     sent: bool = False
 
     def remaining(self) -> float:
@@ -49,13 +52,22 @@ def send_window(seconds: float) -> Iterator[SendWindow]:
     P03.1: every request inside it, reads included, gets the write timeout
     and at most the time the window has left.
     """
-    window = SendWindow(_now() + seconds)
-    token = _WINDOW.set(window)
-    try:
-        with write_deadline(window.deadline):
+    deadline = _now() + seconds
+    with write_deadline(deadline) as scope:
+        window = SendWindow(deadline, scope)
+        token = _WINDOW.set(window)
+        try:
             yield window
-    finally:
-        _WINDOW.reset(token)
+        finally:
+            _WINDOW.reset(token)
+
+
+def current_window() -> SendWindow | None:
+    """The send window of the running task's write transaction, if any."""
+    window = _WINDOW.get()
+    if window is None or not window.scope.applies():
+        return None
+    return window
 
 
 def send_budget(read_back_seconds: float) -> float:
@@ -72,9 +84,9 @@ def ensure_send_window(read_back_seconds: float) -> None:
     ``WriteBusy`` (nothing was sent, the change may be tried again); after a
     request of the same transaction went out it is ``WriteDeadlineExceeded``
     (not confirmed, nothing more is sent). Outside a transaction this is a
-    no-op.
+    no-op, also for work the transaction only planned (a timer, a task).
     """
-    window = _WINDOW.get()
+    window = current_window()
     if window is None:
         return
     if window.remaining() < send_budget(read_back_seconds):
