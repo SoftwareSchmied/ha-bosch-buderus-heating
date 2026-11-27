@@ -136,9 +136,16 @@ def test_a_language_without_a_translation_gets_english() -> None:
         ({"fc": "-4", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
         ({"fc": "4.5", "dlv": "8"}, None, FaultSeverity.UNKNOWN),
         ({"dlv": "8"}, None, FaultSeverity.UNKNOWN),
-        # Known classes keep their meaning.
-        ({"fc": "12", "dlv": "4"}, "blocking", FaultSeverity.FAULT),
+        # Class 12 follows the room controller's table like every other
+        # numeric class: information below the user's level, else a fault.
+        ({"fc": "12", "dlv": "4"}, None, FaultSeverity.INFO),
+        ({"fc": "12", "dlv": "0"}, None, FaultSeverity.INFO),
+        ({"fc": "12.0", "dlv": "2"}, None, FaultSeverity.INFO),
+        ({"fc": "12", "dlv": "8"}, "fault", FaultSeverity.FAULT),
+        ({"fc": "12"}, None, FaultSeverity.UNKNOWN),
+        # Named classes keep their meaning.
         ({"fc": "WARNING", "dlv": "8"}, "warning", FaultSeverity.WARNING),
+        ({"fc": "BLOCKING", "dlv": "4"}, "blocking", FaultSeverity.FAULT),
     ],
 )
 def test_numeric_classes_of_a_room_controller(item, pointt_class, severity) -> None:
