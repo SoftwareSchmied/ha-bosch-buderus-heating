@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Nome",
           "holiday_start": "Início",
-          "holiday_end": "Fim (a partir daqui, funcionamento normal)",
+          "holiday_end": "Fim",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
@@ -339,7 +339,8 @@
           "holiday_delete": "Eliminar completamente o período de férias"
         },
         "data_description": {
-          "holiday_name": "Deixe vazio para utilizar o nome predefinido."
+          "holiday_name": "Deixe vazio para utilizar o nome predefinido.",
+          "holiday_end": "Com dias inteiros, o último dia das férias; com hora, o momento em que o funcionamento normal é retomado."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Nome",
           "holiday_start": "Início",
-          "holiday_end": "Fim (a partir daqui, funcionamento normal)",
+          "holiday_end": "Fim",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Temperatura constante"
         },
         "data_description": {
-          "holiday_name": "Deixe vazio para utilizar o nome predefinido."
+          "holiday_name": "Deixe vazio para utilizar o nome predefinido.",
+          "holiday_end": "Com dias inteiros, o último dia das férias; com hora, o momento em que o funcionamento normal é retomado."
         }
       },
       "legacy_holiday": {
         "title": "Período de férias",
-        "description": "Ajustar **{holiday}**. Este dispositivo guarda dias de férias inteiros. A data de fim é o primeiro dia após as férias. Não são suportadas horas nem nomes personalizados. Só são oferecidas as definições e as posições de férias livres comunicadas pelo dispositivo.",
+        "description": "Ajustar **{holiday}**. Este dispositivo guarda dias de férias inteiros. A data de fim é o último dia das férias; para um único dia, escolha a mesma data de início e de fim. Não são suportadas horas nem nomes personalizados. Só são oferecidas as definições e as posições de férias livres comunicadas pelo dispositivo.",
         "data": {
           "holiday_name": "Nome",
           "holiday_start": "Início",
-          "holiday_end": "Fim (primeiro dia após as férias)",
+          "holiday_end": "Fim (último dia das férias)",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Período de férias",
-        "description": "Escolha as datas e as definições. Este dispositivo guarda dias de férias inteiros. A data de fim é o primeiro dia após as férias. Não são suportadas horas nem nomes personalizados. Só são oferecidas as definições e as posições de férias livres comunicadas pelo dispositivo.",
+        "description": "Escolha as datas e as definições. Este dispositivo guarda dias de férias inteiros. A data de fim é o último dia das férias; para um único dia, escolha a mesma data de início e de fim. Não são suportadas horas nem nomes personalizados. Só são oferecidas as definições e as posições de férias livres comunicadas pelo dispositivo.",
         "data": {
           "holiday_name": "Nome",
           "holiday_start": "Início",
-          "holiday_end": "Fim (primeiro dia após as férias)",
+          "holiday_end": "Fim (último dia das férias)",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Aquecimento",
           "holiday_dhw_mode": "Água quente",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "A cloud está atualmente a limitar os pedidos. Aguarde antes de tentar novamente.",
       "write_validation_failed": "Pelo menos uma seleção já não é suportada pelo sistema de aquecimento. Feche a caixa de diálogo, atualize a integração e tente novamente.",
       "holiday_end_not_after_start": "O fim tem de ser posterior ao início. Escolha um fim mais tardio.",
+      "holiday_end_before_start": "O fim não pode ser anterior ao início. Para um único dia, escolha a mesma data.",
       "rrc_time": "Escolha uma hora em passos de cinco minutos, sem segundos.",
       "rrc_temperature": "Introduza uma temperatura de 5 a 30 °C em passos de 0,5 °C.",
       "rrc_point_invalid": "Verifique a hora e a temperatura. Dois pontos de comutação no mesmo dia não podem ter a mesma hora.",

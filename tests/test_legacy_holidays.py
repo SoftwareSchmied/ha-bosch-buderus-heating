@@ -546,7 +546,7 @@ async def test_the_dialog_creates_into_the_ended_slot(
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
     assert await outcome(hass, result) == "holiday_created"
     values = coordinator.async_create_holiday.await_args.args[0]
-    assert values.source_path == SLOT and values.end_date == "2030-11-03"
+    assert values.source_path == SLOT and values.end_date == "2030-11-04"
 
 
 def _offering(resources, *, auto_sat=True, off=True, slot=FREE):
@@ -778,7 +778,7 @@ async def test_legacy_native_dialog_has_dates_no_clock_or_name_and_saves(
     draft = _holiday_form_input(result)
     draft.update(holiday_start="2030-11-03", holiday_end="2030-11-01")
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
-    assert result["errors"] == {"holiday_end": "holiday_end_not_after_start"}
+    assert result["errors"] == {"holiday_end": "holiday_end_before_start"}
     assert _holiday_form_input(result)["holiday_start"] == "2030-11-03"
     draft.update(holiday_start="2030-11-01", holiday_end="2030-11-04")
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
@@ -792,9 +792,10 @@ async def test_legacy_native_dialog_has_dates_no_clock_or_name_and_saves(
         else coordinator.async_update_holiday
     ).await_args
     values = call.args[0 if creating else 1]
+    # The end is the last day of the holiday, as entered.
     assert (
         values.source_path == (FREE if creating else SLOT)
-        and values.end_date == "2030-11-03"
+        and values.end_date == "2030-11-04"
     )
 
 
@@ -1690,3 +1691,90 @@ async def test_the_dialog_reports_a_lasting_404_like_a_lasting_timeout(
     else:
         assert result["errors"] == {"base": "write_not_confirmed"}
     assert len(sent) == 1
+
+
+# PR #149 (CHLINDE): the last holiday day is the end in the dialog ----------------
+
+
+@pytest.mark.parametrize("creating", [False, True])
+async def test_the_icom_dialog_shows_and_saves_the_last_holiday_day(
+    hass, enable_custom_integrations, creating
+):
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=creating)
+    if not creating:
+        assert _holiday_form_input(result)["holiday_end"] == "2030-10-28"
+    draft = _holiday_form_input(result)
+    # A holiday of one day: the same start and end.
+    draft.update(holiday_start="2030-11-01", holiday_end="2030-11-01")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == (
+        "holiday_created" if creating else "holiday_updated"
+    )
+    call = (
+        coordinator.async_create_holiday
+        if creating
+        else coordinator.async_update_holiday
+    ).await_args
+    values = call.args[0 if creating else 1]
+    assert (values.start_date, values.end_date) == ("2030-11-01", "2030-11-01")
+
+
+async def test_the_icom_selection_names_the_stored_days(
+    hass, enable_custom_integrations
+):
+    entry, _coordinator = flow_entry(hass, RESOURCES)
+    result = await _start_holiday_options(hass, entry)
+    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    labels = [option["label"] for option in options if option["value"] != "back"]
+    # The holiday of 26 to 28 October.
+    assert labels[0].endswith(" · 2030-10-26 / 2030-10-28"), labels
+
+
+async def test_an_unchanged_icom_end_keeps_the_stored_dates(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_dhw_mode="low")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_updated"
+    values = coordinator.async_update_holiday.await_args.args[1]
+    assert (values.start_date, values.end_date) == ("2030-10-26", "2030-10-28")
+    assert values.dhw_mode == "LOW"
+
+
+async def test_a_one_day_icom_holiday_is_written_through_the_dialog(hass, environment):
+    entry, state = _dialog_on(hass, environment)
+    _coordinator, client, _ = environment
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_start="2030-11-01", holiday_end="2030-11-01")
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    assert state[f"{FREE}/startStop"].value == "2030-11-01/2030-11-01"
+    starts = [
+        call
+        for call in client.put_resource_value.await_args_list
+        if call.args[1] == f"{FREE}/startStop"
+    ]
+    assert len(starts) == 1
+
+
+def test_the_icom_dialog_texts_name_the_last_holiday_day():
+    strings = json.loads(
+        (
+            Path(__file__).parents[1]
+            / "custom_components/bosch_buderus_heating/strings.json"
+        ).read_text(encoding="utf-8")
+    )["options"]
+    for step in ("legacy_holiday", "new_legacy_holiday"):
+        assert strings["step"][step]["data"]["holiday_end"] == (
+            "End (last day of the holiday)"
+        )
+        assert "first day after" not in strings["step"][step]["description"]
+    for step in ("holiday", "new_holiday"):
+        assert strings["step"][step]["data"]["holiday_end"] == "End"
+        assert "last day" in strings["step"][step]["data_description"]["holiday_end"]
+    assert "holiday_end_before_start" in strings["error"]

@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (vanaf hier weer normaal bedrijf)",
+          "holiday_end": "Einde",
           "holiday_assigned_to": "Toepassen voor",
           "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
@@ -339,7 +339,8 @@
           "holiday_delete": "Vakantieperiode volledig verwijderen"
         },
         "data_description": {
-          "holiday_name": "Laat leeg om de standaardnaam te gebruiken."
+          "holiday_name": "Laat leeg om de standaardnaam te gebruiken.",
+          "holiday_end": "Bij hele dagen de laatste vakantiedag, met een tijd het moment waarop de normale werking hervat wordt."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (vanaf hier weer normaal bedrijf)",
+          "holiday_end": "Einde",
           "holiday_assigned_to": "Toepassen voor",
           "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Constante temperatuur"
         },
         "data_description": {
-          "holiday_name": "Laat leeg om de standaardnaam te gebruiken."
+          "holiday_name": "Laat leeg om de standaardnaam te gebruiken.",
+          "holiday_end": "Bij hele dagen de laatste vakantiedag, met een tijd het moment waarop de normale werking hervat wordt."
         }
       },
       "legacy_holiday": {
         "title": "Vakantieperiode",
-        "description": "Pas **{holiday}** aan. Dit apparaat slaat hele vakantiedagen op. De einddatum is de eerste dag na de vakantie. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
+        "description": "Pas **{holiday}** aan. Dit apparaat slaat hele vakantiedagen op. De einddatum is de laatste dag van de vakantie; kies voor één dag dezelfde begin- en einddatum. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (eerste dag na de vakantie)",
+          "holiday_end": "Einde (laatste vakantiedag)",
           "holiday_assigned_to": "Toepassen voor",
           "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Vakantieperiode",
-        "description": "Kies de data en de instellingen. Dit apparaat slaat hele vakantiedagen op. De einddatum is de eerste dag na de vakantie. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
+        "description": "Kies de data en de instellingen. Dit apparaat slaat hele vakantiedagen op. De einddatum is de laatste dag van de vakantie; kies voor één dag dezelfde begin- en einddatum. Tijden en eigen namen worden niet ondersteund. Alleen instellingen en vrije vakantieplaatsen die het apparaat meldt, worden aangeboden.",
         "data": {
           "holiday_name": "Naam",
           "holiday_start": "Begin",
-          "holiday_end": "Einde (eerste dag na de vakantie)",
+          "holiday_end": "Einde (laatste vakantiedag)",
           "holiday_assigned_to": "Toepassen voor",
           "holiday_heating_mode": "Verwarming",
           "holiday_dhw_mode": "Warm water",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "De cloud beperkt momenteel het aantal verzoeken. Wacht voordat je het opnieuw probeert.",
       "write_validation_failed": "Minstens één selectie wordt niet meer ondersteund door de verwarmingsinstallatie. Sluit het dialoogvenster, vernieuw de integratie en probeer het opnieuw.",
       "holiday_end_not_after_start": "Het einde moet na het begin liggen. Kies een later einde.",
+      "holiday_end_before_start": "Het einde mag niet voor het begin liggen. Kies voor één dag dezelfde datum.",
       "rrc_time": "Kies een tijd in stappen van vijf minuten, zonder seconden.",
       "rrc_temperature": "Voer een temperatuur in van 5 tot 30 °C in stappen van 0,5 °C.",
       "rrc_point_invalid": "Controleer de tijd en de temperatuur. Twee schakelpunten op dezelfde dag mogen niet dezelfde tijd hebben.",

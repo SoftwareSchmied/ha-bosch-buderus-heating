@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Názov",
           "holiday_start": "Začiatok",
-          "holiday_end": "Koniec (odtiaľto opäť bežná prevádzka)",
+          "holiday_end": "Koniec",
           "holiday_assigned_to": "Použiť pre",
           "holiday_heating_mode": "Vykurovanie",
           "holiday_dhw_mode": "Teplá voda",
@@ -339,7 +339,8 @@
           "holiday_delete": "Odstrániť obdobie dovolenky úplne"
         },
         "data_description": {
-          "holiday_name": "Ak pole necháte prázdne, použije sa predvolený názov."
+          "holiday_name": "Ak pole necháte prázdne, použije sa predvolený názov.",
+          "holiday_end": "Pri celých dňoch posledný deň dovolenky, s časom okamih, od ktorého sa obnoví normálna prevádzka."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Názov",
           "holiday_start": "Začiatok",
-          "holiday_end": "Koniec (odtiaľto opäť bežná prevádzka)",
+          "holiday_end": "Koniec",
           "holiday_assigned_to": "Použiť pre",
           "holiday_heating_mode": "Vykurovanie",
           "holiday_dhw_mode": "Teplá voda",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Stála teplota"
         },
         "data_description": {
-          "holiday_name": "Ak pole necháte prázdne, použije sa predvolený názov."
+          "holiday_name": "Ak pole necháte prázdne, použije sa predvolený názov.",
+          "holiday_end": "Pri celých dňoch posledný deň dovolenky, s časom okamih, od ktorého sa obnoví normálna prevádzka."
         }
       },
       "legacy_holiday": {
         "title": "Obdobie dovolenky",
-        "description": "Upravte **{holiday}**. Toto zariadenie ukladá celé dni dovolenky. Dátum konca je prvý deň po dovolenke. Časy a vlastné názvy nie sú podporované. Ponúkajú sa len nastavenia a voľné miesta pre dovolenku, ktoré zariadenie hlási.",
+        "description": "Upravte **{holiday}**. Toto zariadenie ukladá celé dni dovolenky. Dátum konca je posledný deň dovolenky; pre jeden deň zvoľte rovnaký dátum začiatku aj konca. Časy a vlastné názvy nie sú podporované. Ponúkajú sa len nastavenia a voľné miesta pre dovolenku, ktoré zariadenie hlási.",
         "data": {
           "holiday_name": "Názov",
           "holiday_start": "Začiatok",
-          "holiday_end": "Koniec (prvý deň po dovolenke)",
+          "holiday_end": "Koniec (posledný deň dovolenky)",
           "holiday_assigned_to": "Použiť pre",
           "holiday_heating_mode": "Vykurovanie",
           "holiday_dhw_mode": "Teplá voda",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Obdobie dovolenky",
-        "description": "Vyberte dátumy a nastavenia. Toto zariadenie ukladá celé dni dovolenky. Dátum konca je prvý deň po dovolenke. Časy a vlastné názvy nie sú podporované. Ponúkajú sa len nastavenia a voľné miesta pre dovolenku, ktoré zariadenie hlási.",
+        "description": "Vyberte dátumy a nastavenia. Toto zariadenie ukladá celé dni dovolenky. Dátum konca je posledný deň dovolenky; pre jeden deň zvoľte rovnaký dátum začiatku aj konca. Časy a vlastné názvy nie sú podporované. Ponúkajú sa len nastavenia a voľné miesta pre dovolenku, ktoré zariadenie hlási.",
         "data": {
           "holiday_name": "Názov",
           "holiday_start": "Začiatok",
-          "holiday_end": "Koniec (prvý deň po dovolenke)",
+          "holiday_end": "Koniec (posledný deň dovolenky)",
           "holiday_assigned_to": "Použiť pre",
           "holiday_heating_mode": "Vykurovanie",
           "holiday_dhw_mode": "Teplá voda",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Cloud momentálne obmedzuje požiadavky. Pred ďalším pokusom počkajte.",
       "write_validation_failed": "Aspoň jedna voľba už nie je vykurovacím systémom podporovaná. Zatvorte okno, obnovte integráciu a skúste to znova.",
       "holiday_end_not_after_start": "Koniec musí byť po začiatku. Vyberte neskorší koniec.",
+      "holiday_end_before_start": "Koniec nesmie byť pred začiatkom. Pre jeden deň zvoľte rovnaký dátum.",
       "rrc_time": "Vyberte čas v päťminútových krokoch, bez sekúnd.",
       "rrc_temperature": "Zadajte teplotu od 5 do 30 °C v krokoch po 0,5 °C.",
       "rrc_point_invalid": "Skontrolujte čas a teplotu. Dva spínacie body v rovnaký deň nemôžu mať rovnaký čas.",

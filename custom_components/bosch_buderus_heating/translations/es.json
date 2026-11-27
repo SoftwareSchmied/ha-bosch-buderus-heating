@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Nombre",
           "holiday_start": "Inicio",
-          "holiday_end": "Fin (desde aquí, funcionamiento normal)",
+          "holiday_end": "Fin",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
@@ -339,7 +339,8 @@
           "holiday_delete": "Eliminar el período de vacaciones por completo"
         },
         "data_description": {
-          "holiday_name": "Déjalo vacío para usar el nombre predeterminado."
+          "holiday_name": "Déjalo vacío para usar el nombre predeterminado.",
+          "holiday_end": "Con días completos, el último día de las vacaciones; con hora, el momento en que se reanuda el funcionamiento normal."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Nombre",
           "holiday_start": "Inicio",
-          "holiday_end": "Fin (desde aquí, funcionamiento normal)",
+          "holiday_end": "Fin",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Temperatura constante"
         },
         "data_description": {
-          "holiday_name": "Déjalo vacío para usar el nombre predeterminado."
+          "holiday_name": "Déjalo vacío para usar el nombre predeterminado.",
+          "holiday_end": "Con días completos, el último día de las vacaciones; con hora, el momento en que se reanuda el funcionamiento normal."
         }
       },
       "legacy_holiday": {
         "title": "Período de vacaciones",
-        "description": "Ajusta **{holiday}**. Este dispositivo guarda días de vacaciones completos. La fecha de fin es el primer día después de las vacaciones. No se admiten horas ni nombres personalizados. Solo se ofrecen los ajustes y las plazas de vacaciones libres que informa el dispositivo.",
+        "description": "Ajusta **{holiday}**. Este dispositivo guarda días de vacaciones completos. La fecha de fin es el último día de las vacaciones; para un solo día, elige la misma fecha de inicio y de fin. No se admiten horas ni nombres personalizados. Solo se ofrecen los ajustes y las plazas de vacaciones libres que informa el dispositivo.",
         "data": {
           "holiday_name": "Nombre",
           "holiday_start": "Inicio",
-          "holiday_end": "Fin (primer día después de las vacaciones)",
+          "holiday_end": "Fin (último día de las vacaciones)",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Período de vacaciones",
-        "description": "Elige las fechas y los ajustes. Este dispositivo guarda días de vacaciones completos. La fecha de fin es el primer día después de las vacaciones. No se admiten horas ni nombres personalizados. Solo se ofrecen los ajustes y las plazas de vacaciones libres que informa el dispositivo.",
+        "description": "Elige las fechas y los ajustes. Este dispositivo guarda días de vacaciones completos. La fecha de fin es el último día de las vacaciones; para un solo día, elige la misma fecha de inicio y de fin. No se admiten horas ni nombres personalizados. Solo se ofrecen los ajustes y las plazas de vacaciones libres que informa el dispositivo.",
         "data": {
           "holiday_name": "Nombre",
           "holiday_start": "Inicio",
-          "holiday_end": "Fin (primer día después de las vacaciones)",
+          "holiday_end": "Fin (último día de las vacaciones)",
           "holiday_assigned_to": "Aplicar a",
           "holiday_heating_mode": "Calefacción",
           "holiday_dhw_mode": "Agua caliente",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "La nube está limitando las solicitudes en este momento. Espera antes de volver a intentarlo.",
       "write_validation_failed": "La instalación de calefacción ya no admite al menos una de las selecciones. Cierra el cuadro de diálogo, actualiza la integración e inténtalo de nuevo.",
       "holiday_end_not_after_start": "El fin debe ser posterior al inicio. Elige un fin posterior.",
+      "holiday_end_before_start": "El fin no puede ser anterior al inicio. Para un solo día, elige la misma fecha.",
       "rrc_time": "Elige una hora en pasos de cinco minutos, sin segundos.",
       "rrc_temperature": "Introduce una temperatura de 5 a 30 °C en pasos de 0,5 °C.",
       "rrc_point_invalid": "Comprueba la hora y la temperatura. Dos puntos de conmutación del mismo día no pueden tener la misma hora.",

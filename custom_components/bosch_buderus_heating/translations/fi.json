@@ -329,7 +329,7 @@
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (tästä alkaen normaali käyttö)",
+          "holiday_end": "Loppu",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -339,7 +339,8 @@
           "holiday_delete": "Poista lomajakso kokonaan"
         },
         "data_description": {
-          "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä."
+          "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä.",
+          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu."
         }
       },
       "holiday_gateway": {
@@ -355,7 +356,7 @@
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (tästä alkaen normaali käyttö)",
+          "holiday_end": "Loppu",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -364,16 +365,17 @@
           "holiday_fix_temperature": "Vakiolämpötila"
         },
         "data_description": {
-          "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä."
+          "holiday_name": "Jätä tyhjäksi, jos haluat käyttää oletusnimeä.",
+          "holiday_end": "Kokonaisilla päivillä loman viimeinen päivä, kellonajan kanssa hetki, josta normaali toiminta jatkuu."
         }
       },
       "legacy_holiday": {
         "title": "Lomajakso",
-        "description": "Muokkaa kohdetta **{holiday}**. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on lomaa seuraava ensimmäinen päivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
+        "description": "Muokkaa kohdetta **{holiday}**. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on loman viimeinen päivä; valitse yhden päivän lomalle sama alku- ja päättymispäivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (loman jälkeinen ensimmäinen päivä)",
+          "holiday_end": "Loppu (loman viimeinen päivä)",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -385,11 +387,11 @@
       },
       "new_legacy_holiday": {
         "title": "Lomajakso",
-        "description": "Valitse päivämäärät ja asetukset. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on lomaa seuraava ensimmäinen päivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
+        "description": "Valitse päivämäärät ja asetukset. Tämä laite tallentaa kokonaisia lomapäiviä. Päättymispäivä on loman viimeinen päivä; valitse yhden päivän lomalle sama alku- ja päättymispäivä. Kellonaikoja ja mukautettuja nimiä ei tueta. Tarjolla ovat vain laitteen ilmoittamat asetukset ja vapaat lomapaikat.",
         "data": {
           "holiday_name": "Nimi",
           "holiday_start": "Alku",
-          "holiday_end": "Loppu (loman jälkeinen ensimmäinen päivä)",
+          "holiday_end": "Loppu (loman viimeinen päivä)",
           "holiday_assigned_to": "Käytä kohteille",
           "holiday_heating_mode": "Lämmitys",
           "holiday_dhw_mode": "Lämmin käyttövesi",
@@ -1274,6 +1276,7 @@
       "write_rate_limited": "Pilvi rajoittaa tällä hetkellä pyyntöjä. Odota ennen uutta yritystä.",
       "write_validation_failed": "Lämmitysjärjestelmä ei enää tue vähintään yhtä valintaa. Sulje ikkuna, päivitä integraatio ja yritä uudelleen.",
       "holiday_end_not_after_start": "Päättymisen on oltava alkamisen jälkeen. Valitse myöhäisempi päättymisaika.",
+      "holiday_end_before_start": "Päättyminen ei voi olla ennen alkua. Valitse yhden päivän lomalle sama päivämäärä.",
       "rrc_time": "Valitse aika viiden minuutin portain, ilman sekunteja.",
       "rrc_temperature": "Syötä lämpötila 5–30 °C 0,5 °C:n portain.",
       "rrc_point_invalid": "Tarkista aika ja lämpötila. Kahdella saman päivän kytkentäpisteellä ei voi olla samaa aikaa.",
