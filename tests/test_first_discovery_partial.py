@@ -203,7 +203,7 @@ async def test_entities_appear_before_a_slow_discovery_ends(hass, name):
             # The limit spaces them: never two within LIMIT seconds, the first
             # LIMIT seconds after the start, however slow the test machine is.
             elapsed = time.monotonic() - started
-            assert 1 <= report.partial_publications
+            assert report.partial_publications >= 1
             assert report.partial_publications * LIMIT <= elapsed
             # ... and the entities of what was found already exist and have values.
             assert coordinator.data
