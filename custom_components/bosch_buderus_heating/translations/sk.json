@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Nastaviť prevádzkový režim zóny",
+        "name": "Prevádzkový režim zóny",
         "state": {
           "off": "Vypnuté",
           "manual": "Manuálne",

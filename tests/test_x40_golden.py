@@ -114,7 +114,8 @@ is meant to change:
   now on, and the preferred way for a fixture plant. One row
   (``GoldenException``) per work item and set of plants: the work item ID
   (``P09.2``: ``P`` and two digits, optionally a letter as in ``P16e``,
-  a dot and a number; or an entry of a review fix round such as ``K-E3``),
+  a dot and a number; or an entry of a review fix round such as ``K-E3`` or
+  ``Z2-F6``),
   the affected plants only (golden file names), the rules (``Allow``) and
   one sentence why. Rule kinds:
 
@@ -370,7 +371,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
 }
-# A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5).
+# A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
+# Z2-F6).
 WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z2-[A-Z]\d+"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -590,6 +592,44 @@ def _k_e3_rows() -> Iterator[tuple[str, str, bool]]:
         )
         shown = any(f"sensor {unique_id}" in golden["states"] for unique_id in readings)
         yield plant, "|".join(re.escape(item) for item in readings), shown
+
+
+# Z2-F6: the zone controls named like their value ("Heating mode"), the old
+# end of the name and the new one.
+Z2_F6_CONTROLS = (
+    r"gateway-one:zones:(?:zone\d+:(?:heating|cooling):"
+    r"(?:manualRoomSetpoint|operationMode)"
+    r"|zn\d+:(?:manualTemperatureHeating|userMode|clockProgram)):control"
+)
+Z2_F6_RENAMED = (
+    ("Set manual temperature", "Manual setpoint"),
+    ("Set operating mode", "Operation mode"),
+    ("Set manual heating setpoint", "Manual heating setpoint"),
+    ("Set heating mode", "Heating mode"),
+    ("Select heating schedule", "Selected heating schedule"),
+)
+
+
+def _z2_f6_before(name: Any) -> bool:
+    return isinstance(name, str) and name.endswith(
+        tuple(old for old, _ in Z2_F6_RENAMED)
+    )
+
+
+def _z2_f6_after(name: Any) -> bool:
+    return (
+        isinstance(name, str)
+        and name.endswith(tuple(new for _, new in Z2_F6_RENAMED))
+        and not _z2_f6_before(name)
+    )
+
+
+def _z2_f6(before: Any, after: Any) -> bool:
+    """Only the end of the name changes, from the old to the new one."""
+    return isinstance(before, str) and any(
+        before.endswith(old) and after == before.removesuffix(old) + new
+        for old, new in Z2_F6_RENAMED
+    )
 
 
 K_E3_PLANTS = frozenset(
@@ -1263,6 +1303,30 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             "A reading next to its control is named as its state.",
         )
         for plant, pattern, friendly in _k_e3_rows()
+    ),
+    # Z2-F6: a zone control that shows and changes a value is named like the
+    # value, not "Set ..." or "Select ..."; only the name and the friendly
+    # name change, the entity ID stays.
+    GoldenException(
+        "Z2-F6",
+        frozenset(
+            {
+                "connectkey_zone_climate",
+                "connectkey_zone_controls",
+                "rrc_ct200",
+                "rrc_tc100",
+                "rrc_zone_climate",
+                "rrc_zones_programs",
+            }
+        ),
+        tuple(
+            Allow(kind, Z2_F6_CONTROLS, name, _z2_f6_before, _z2_f6_after, pair=_z2_f6)
+            for kind, name in (
+                ("changed_entity", "original_name"),
+                ("changed_attribute", "friendly_name"),
+            )
+        ),
+        "A control of a value is named like the value.",
     ),
 )
 
@@ -3486,6 +3550,60 @@ def test_the_p16e_exception_allows_only_the_name_made_from_the_old_one():
 
     assert _allows(P16E_CONTROL_NAME, change(f"Heating circuit 1{dash}Boost"))
     assert not _allows(P16E_CONTROL_NAME, change(f"Heating circuit 2{dash}Boost"))
+
+
+def test_the_z2_f6_exception_allows_only_the_value_name_of_a_zone_control():
+    """Z2-F6: only "Set ..." or "Select ..." at the end of the name of a zone
+    control becomes the name of its value; never on a K40 plant, never for a
+    reading, another control or the entity ID."""
+    (row,) = [item for item in NAMED_EXCEPTIONS if item.entry == "Z2-F6"]
+    assert not any(plant.startswith("k40_") for plant in row.plants)
+    name, friendly = row.allows
+    dash = " \N{EN DASH} "
+    control = "gateway-one:zones:zn1:userMode:control"
+
+    def change(unique_id, before, after, field="original_name", platform="select"):
+        return Difference(
+            "entity_changed", f"{platform} {unique_id}", field, before, after
+        )
+
+    old, new = f"Raum 1{dash}Set heating mode", f"Raum 1{dash}Heating mode"
+    assert _allows(name, change(control, old, new))
+    assert not _allows(name, change(control, old, f"Raum 2{dash}Heating mode"))
+    assert not _allows(name, change(control, old, f"Raum 1{dash}Manual setpoint"))
+    assert not _allows(name, change(control, new, new + " (state)"))
+    assert not _allows(
+        name, change(control.removesuffix(":control"), old, new, platform="sensor")
+    )
+    assert not _allows(
+        name,
+        change(
+            "gateway-one:heatingCircuits:hc1:operationMode:control",
+            "HC 1: Set operating mode",
+            "HC 1: Operation mode",
+        ),
+    )
+    assert not _allows(
+        name,
+        change(control, "select.raum_1_set_heating_mode", "x", field="entity_id"),
+    )
+    zone = "gateway-one:zones:zone2:cooling:manualRoomSetpoint:control"
+    shown = Difference(
+        "attribute_changed",
+        f"number {zone}",
+        "friendly_name",
+        f"Zone 2{dash}Cooling: Set manual temperature",
+        f"Zone 2{dash}Cooling: Manual setpoint",
+    )
+    assert _allows(friendly, shown) and not _allows(name, shown)
+    assert _allows(
+        name,
+        change(
+            "gateway-one:zones:zn4:clockProgram:control",
+            f"Flur{dash}Select heating schedule",
+            f"Flur{dash}Selected heating schedule",
+        ),
+    )
 
 
 def test_the_k_e3_exception_allows_only_the_state_of_a_reading_with_a_control():

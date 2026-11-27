@@ -2795,7 +2795,7 @@
         }
       },
       "zone_operation_mode": {
-        "name": "Aseta vyöhykkeen käyttötila",
+        "name": "Vyöhykkeen käyttötila",
         "state": {
           "off": "Pois",
           "manual": "Manuaalinen",

@@ -22,7 +22,6 @@ from . import (
     circuit_controls,
     family_controls,
     hybrid_controls,
-    rrc,
     rrc_contracts,
     rrc_platforms,
     setpoint_off,
@@ -41,7 +40,12 @@ from .charge_duration import scale_is_unclear
 from .circuit_control_writes import async_set_guarded, offered_on
 from .circuit_controls import display_minimum, offered
 from .control import HeldCapabilities, track_control_entities
-from .control_presentation import control_category, control_icon, control_names
+from .control_presentation import (
+    control_category,
+    control_icon,
+    control_names,
+    earlier_value_name,
+)
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -73,7 +77,6 @@ from .writes import (
     context_of,
     number_policy_for_resource,
 )
-from .zone_controls import zone_control_name
 
 
 def _native_unit(unit: str | None) -> str | None:
@@ -264,27 +267,21 @@ class BoschBuderusNumber(
         super().__init__(coordinator)
         self.entity_description = description
         contract = rrc_contracts.owns(description.write_policy)
-        display_name = (
-            (
-                contract
-                and rrc_contracts.name(
-                    description.resource_path, coordinator.hass.config.language
-                )
-            )
-            or rrc.name(
-                description.resource_path,
-                coordinator.hass.config.language,
-                control=True,
-            )
-            or zone_control_name(
-                description.resource_path, coordinator.hass.config.language
-            )
-            or resource_name(
-                description.resource_path, language=coordinator.hass.config.language
-            )
+        language = coordinator.hass.config.language
+        label = contract and rrc_contracts.name(description.resource_path, language)
+        # A zone control of a room controller is named like its reading
+        # (resource_name), the value it shows and changes.
+        display_name = label or resource_name(
+            description.resource_path, language=language
         )
         self._attr_name, self._kept_object_id = control_names(
-            coordinator, description.resource_path, display_name, contract=contract
+            coordinator,
+            description.resource_path,
+            display_name,
+            contract=contract,
+            earlier_fallback=None
+            if label
+            else earlier_value_name(description.resource_path, language),
         )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
