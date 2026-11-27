@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "O certificado do gateway local foi alterado",
-      "description": "O gateway de um acesso local apresenta um certificado diferente. A integração não o aceita por si só e deixa de ler localmente. Se souber por que motivo o certificado foi alterado (por exemplo, após uma atualização ou reposição do gateway), abra Configurar → Ligações na integração, escolha o acesso LAN e selecione \"Alterar acesso local\". Aí confirma o novo certificado. Recomenda-se um novo início de sessão com a etiqueta do dispositivo; mantenha o token atual apenas se tiver a certeza de que o novo certificado pertence ao seu próprio gateway."
+      "description": "O gateway de um acesso local apresenta um certificado diferente. A integração não o aceita por si só e deixa de ler localmente. Se souber por que motivo o certificado foi alterado (por exemplo, após uma atualização ou reposição do gateway), abra **Configurar → Ligações** na integração, escolha o acesso LAN e selecione \"Alterar acesso local\". Aí confirma o novo certificado. Recomenda-se um novo início de sessão com a etiqueta do dispositivo; mantenha o token atual apenas se tiver a certeza de que o novo certificado pertence ao seu próprio gateway."
     },
     "local_start_certificate": {
       "title": "O acesso local não consegue ligar-se de forma segura",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Iniciar boost das divisões",
-      "description": "Inicia o boost de um regulador de ambiente para as divisões escolhidas, com uma duração e uma temperatura opcionais. O boost, as respetivas divisões e os seus limites são primeiro lidos de novo; o boost é enviado uma vez e relido. Um boost em curso não é alterado.",
+      "description": "Inicia o boost de um regulador de ambiente para as divisões escolhidas, com uma duração e uma temperatura opcionais. O boost, as respetivas divisões e os seus limites são primeiro lidos de novo; o boost é enviado uma vez e relido. Um boost em curso não é alterado. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
       "fields": {
         "zones": {
           "name": "Divisões",

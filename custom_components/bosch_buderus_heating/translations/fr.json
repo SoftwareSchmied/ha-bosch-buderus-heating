@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Le certificat de la passerelle locale a changé",
-      "description": "La passerelle d'un accès local présente un autre certificat. L'intégration ne l'accepte pas d'elle-même et cesse la lecture locale. Si vous savez pourquoi le certificat a changé (par exemple après une mise à jour ou une réinitialisation de la passerelle), ouvrez Configurer → Connexions pour l'intégration, choisissez l'accès LAN et sélectionnez « Modifier l'accès local ». Vous y confirmez le nouveau certificat. Une nouvelle connexion avec l'étiquette de l'appareil est recommandée ; conservez le jeton actuel uniquement si vous êtes certain que le nouveau certificat appartient à votre propre passerelle."
+      "description": "La passerelle d'un accès local présente un autre certificat. L'intégration ne l'accepte pas d'elle-même et cesse la lecture locale. Si vous savez pourquoi le certificat a changé (par exemple après une mise à jour ou une réinitialisation de la passerelle), ouvrez **Configurer → Connexions** pour l'intégration, choisissez l'accès LAN et sélectionnez « Modifier l'accès local ». Vous y confirmez le nouveau certificat. Une nouvelle connexion avec l'étiquette de l'appareil est recommandée ; conservez le jeton actuel uniquement si vous êtes certain que le nouveau certificat appartient à votre propre passerelle."
     },
     "local_start_certificate": {
       "title": "L'accès local ne peut pas se connecter de façon sécurisée",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Démarrer le boost des pièces",
-      "description": "Démarre le boost d'un régulateur d'ambiance pour les pièces choisies, avec une durée et une température facultatives. Le boost, ses pièces et ses limites sont d'abord relus à neuf ; le boost est envoyé une fois puis relu. Un boost en cours n'est pas modifié.",
+      "description": "Démarre le boost d'un régulateur d'ambiance pour les pièces choisies, avec une durée et une température facultatives. Le boost, ses pièces et ses limites sont d'abord relus à neuf ; le boost est envoyé une fois puis relu. Un boost en cours n'est pas modifié. Fonctionnement attendu, mais pas encore testé sur une vraie installation.",
       "fields": {
         "zones": {
           "name": "Pièces",

@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Start room boost",
-      "description": "Starts the boost of a room controller for the chosen rooms, with an optional duration and temperature. The boost, its rooms and its limits are read fresh first; the boost is sent once and read back. A running boost is not changed.",
+      "description": "Starts the boost of a room controller for the chosen rooms, with an optional duration and temperature. The boost, its rooms and its limits are read fresh first; the boost is sent once and read back. A running boost is not changed. Expected, untested on a real installation.",
       "fields": {
         "zones": {
           "name": "Rooms",

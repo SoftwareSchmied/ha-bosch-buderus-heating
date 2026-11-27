@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Paikallisen yhdyskäytävän varmenne muuttui",
-      "description": "Paikallisen yhteyden yhdyskäytävä esittää eri varmenteen. Integraatio ei hyväksy sitä itsestään ja lopettaa paikallisen lukemisen. Jos tiedät, miksi varmenne muuttui (esimerkiksi yhdyskäytävän päivityksen tai nollauksen jälkeen), avaa integraatiossa Määritä → Yhteydet, valitse LAN-yhteys ja valitse ”Muuta paikallista yhteyttä”. Vahvistat uuden varmenteen siellä. Uusi kirjautuminen laitteen tarran tiedoilla on suositeltava; säilytä nykyinen tunnus vain, jos olet varma, että uusi varmenne kuuluu omalle yhdyskäytävällesi."
+      "description": "Paikallisen yhteyden yhdyskäytävä esittää eri varmenteen. Integraatio ei hyväksy sitä itsestään ja lopettaa paikallisen lukemisen. Jos tiedät, miksi varmenne muuttui (esimerkiksi yhdyskäytävän päivityksen tai nollauksen jälkeen), avaa integraatiossa **Määritä → Yhteydet**, valitse LAN-yhteys ja valitse ”Muuta paikallista yhteyttä”. Vahvistat uuden varmenteen siellä. Uusi kirjautuminen laitteen tarran tiedoilla on suositeltava; säilytä nykyinen tunnus vain, jos olet varma, että uusi varmenne kuuluu omalle yhdyskäytävällesi."
     },
     "local_start_certificate": {
       "title": "Paikallinen yhteys ei voi muodostaa suojattua yhteyttä",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Käynnistä huoneen boost",
-      "description": "Käynnistää huonesäätimen boostin valituille huoneille, valinnaisella kestolla ja lämpötilalla. Boost, sen huoneet ja rajat luetaan ensin tuoreina; boost lähetetään kerran ja luetaan takaisin. Käynnissä olevaa boostia ei muuteta.",
+      "description": "Käynnistää huonesäätimen boostin valituille huoneille, valinnaisella kestolla ja lämpötilalla. Boost, sen huoneet ja rajat luetaan ensin tuoreina; boost lähetetään kerran ja luetaan takaisin. Käynnissä olevaa boostia ei muuteta. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
       "fields": {
         "zones": {
           "name": "Huoneet",

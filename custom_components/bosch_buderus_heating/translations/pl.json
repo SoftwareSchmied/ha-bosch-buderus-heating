@@ -1520,7 +1520,7 @@
     },
     "local_certificate_changed": {
       "title": "Certyfikat lokalnej bramki uległ zmianie",
-      "description": "Bramka dostępu lokalnego przedstawia inny certyfikat. Integracja nie akceptuje go samodzielnie i przestaje odczytywać dane lokalnie. Jeśli wiesz, dlaczego certyfikat się zmienił (na przykład po aktualizacji lub resecie bramki), otwórz przy integracji Konfiguruj → Połączenia, wybierz dostęp LAN i wybierz „Zmień dostęp lokalny”. Tam potwierdzisz nowy certyfikat. Zalecane jest nowe logowanie za pomocą etykiety urządzenia; zachowaj obecny token tylko wtedy, gdy masz pewność, że nowy certyfikat należy do Twojej własnej bramki."
+      "description": "Bramka dostępu lokalnego przedstawia inny certyfikat. Integracja nie akceptuje go samodzielnie i przestaje odczytywać dane lokalnie. Jeśli wiesz, dlaczego certyfikat się zmienił (na przykład po aktualizacji lub resecie bramki), otwórz przy integracji **Konfiguruj → Połączenia**, wybierz dostęp LAN i wybierz „Zmień dostęp lokalny”. Tam potwierdzisz nowy certyfikat. Zalecane jest nowe logowanie za pomocą etykiety urządzenia; zachowaj obecny token tylko wtedy, gdy masz pewność, że nowy certyfikat należy do Twojej własnej bramki."
     },
     "local_start_certificate": {
       "title": "Dostęp lokalny nie może nawiązać bezpiecznego połączenia",
@@ -5205,7 +5205,7 @@
     },
     "start_room_boost": {
       "name": "Uruchom Boost w pomieszczeniach",
-      "description": "Uruchamia funkcję Boost regulatora pokojowego dla wybranych pomieszczeń, z opcjonalnym czasem trwania i temperaturą. Funkcja Boost, jej pomieszczenia i limity są najpierw odczytywane na nowo; Boost jest wysyłany raz i odczytywany ponownie. Aktywny Boost nie jest zmieniany.",
+      "description": "Uruchamia funkcję Boost regulatora pokojowego dla wybranych pomieszczeń, z opcjonalnym czasem trwania i temperaturą. Funkcja Boost, jej pomieszczenia i limity są najpierw odczytywane na nowo; Boost jest wysyłany raz i odczytywany ponownie. Aktywny Boost nie jest zmieniany. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
       "fields": {
         "zones": {
           "name": "Pomieszczenia",
