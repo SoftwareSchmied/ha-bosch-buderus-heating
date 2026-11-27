@@ -128,8 +128,10 @@ class _Twins:
     def __init__(self) -> None:
         self.controls: set[str] = set()
         # Control unique ID -> (platform, reading) of each reading of its value
-        # (a setting may have two, such as the silent mode of a K40).
-        self.readings: dict[str, list[tuple[str, StateTwinName]]] = {}
+        # (a setting may have two, such as the silent mode of a K40). Weak:
+        # a reading refers to its coordinator, the key of this table, which
+        # must go when its entry is unloaded.
+        self.readings: dict[str, list[tuple[str, weakref.ref[StateTwinName]]]] = {}
 
     def note(self, domain: str, entity: Entity) -> None:
         unique_id = entity.unique_id
@@ -141,14 +143,19 @@ class _Twins:
             control = control_unique_id(unique_id)
             readings = self.readings.setdefault(control, [])
             # A new entity object of the same reading replaces the earlier one.
-            readings[:] = [item for item in readings if item[1].unique_id != unique_id]
-            readings.append((domain, entity))
+            readings[:] = [
+                item
+                for item in readings
+                if (known := item[1]()) is not None and known.unique_id != unique_id
+            ]
+            readings.append((domain, weakref.ref(entity)))
             if control in self.controls:
                 entity.mark_state_twin(domain)
         elif unique_id.endswith(CONTROL_SUFFIX):
             self.controls.add(unique_id)
-            for found_domain, reading in self.readings.get(unique_id, ()):
-                reading.mark_state_twin(found_domain)
+            for found_domain, found in self.readings.get(unique_id, ()):
+                if (reading := found()) is not None:
+                    reading.mark_state_twin(found_domain)
 
 
 # One table per coordinator (source); it goes with it.
