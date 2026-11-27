@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Lisälämpimän käyttöveden lopetuslämpötila",
     "Summer bypass release": "Kesäohituksen vapautus",
     "Summer bypass duration": "Kesäohituksen kesto",
-    "You can add only one period.": "Voit lisätä vain yhden jakson."
+    "You can add only one period.": "Voit lisätä vain yhden jakson.",
+    "{name}: air conditioner fault": "{name}: ilmastointilaitteen vika",
+    "{name}: air conditioner notifications": "{name}: ilmastointilaitteen ilmoitukset",
+    "Open air conditioner": "Avaa ilmastointilaite",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Tämän ilmoituksen sulkeminen ei kuittaa eikä nollaa ilmastointilaitteen vikaa.",
+    "Air conditioner {number}": "Ilmastointilaite {number}"
   }
 }

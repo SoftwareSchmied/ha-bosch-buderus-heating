@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Θερμοκρασία διακοπής έξτρα ζεστού νερού",
     "Summer bypass release": "Ενεργοποίηση καλοκαιρινής παράκαμψης",
     "Summer bypass duration": "Διάρκεια καλοκαιρινής παράκαμψης",
-    "You can add only one period.": "Μπορείτε να προσθέσετε μόνο μία περίοδο."
+    "You can add only one period.": "Μπορείτε να προσθέσετε μόνο μία περίοδο.",
+    "{name}: air conditioner fault": "{name}: βλάβη κλιματιστικού",
+    "{name}: air conditioner notifications": "{name}: μηνύματα κλιματιστικού",
+    "Open air conditioner": "Άνοιγμα κλιματιστικού",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Η απόρριψη αυτής της ειδοποίησης δεν επιβεβαιώνει ούτε επαναφέρει βλάβη στο κλιματιστικό.",
+    "Air conditioner {number}": "Κλιματιστικό {number}"
   }
 }

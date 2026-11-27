@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Teocht stoptha an uisce te bhreise",
     "Summer bypass release": "Scaoileadh an tseachbhealaigh samhraidh",
     "Summer bypass duration": "Fad an tseachbhealaigh samhraidh",
-    "You can add only one period.": "Ní féidir leat ach tréimhse amháin a chur leis."
+    "You can add only one period.": "Ní féidir leat ach tréimhse amháin a chur leis.",
+    "{name}: air conditioner fault": "{name}: locht ar an aerchóiritheoir",
+    "{name}: air conditioner notifications": "{name}: teachtaireachtaí an aerchóiritheora",
+    "Open air conditioner": "Oscail an t-aerchóiritheoir",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Ní admhaítear locht ar an aerchóiritheoir ná ní athshocraítear é tríd an bhfógra seo a dhúnadh.",
+    "Air conditioner {number}": "Aerchóiritheoir {number}"
   }
 }
