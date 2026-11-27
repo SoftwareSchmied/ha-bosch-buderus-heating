@@ -266,7 +266,9 @@ als Ablehnung gezeigt; eine ausbleibende Antwort wird durch Lesen entschieden,
 nie durch erneutes Senden. Urlaubszeiten (auch der Urlaub eines Heizkreises an
 einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
 über die Cloud, auch solange die Cloud nicht antwortet (sie werden dann
-abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben. Die eigenen
+abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben, und die beiden
+Aktionen für Gateway-Uhr und CAN-Urlaub melden, dass sie ein Cloud-Konto
+brauchen. Die eigenen
 Einstellungen des Gateways (Passwörter, Firmware, Netzwerk, Uhr) werden nie über
 den lokalen Zugang geschrieben. Die Diagnose zählt die lokalen Schreibvorgänge
 (gesendet, bestätigt, nicht bestätigt, abgelehnt), den ersten Weg jeder
