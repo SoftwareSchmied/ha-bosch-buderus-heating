@@ -40,7 +40,10 @@ Since 0.9.3-beta.7 the entity has a temperature control. It changes the level th
 is active now: Comfort, Eco or Eco+ by the mode, in Auto or Follow heating
 schedule the level of the current schedule point (`currentTemperatureLevel`),
 and on a combination boiler always Comfort. It works in whole degrees within
-the limits the gateway reports for that level. While hot water is off, or the
+the limits the gateway reports for that level. With °F in Home Assistant the
+step is shown as 1.8 °F, and a target set in °F is written as the nearest
+whole degree Celsius (125 °F becomes 52 °C), as the thermostats do; a
+target set in °C between two degrees is refused. While hot water is off, or the
 active level is off, not reported, not writable or not in °C, the entity
 offers no control, and a `water_heater.set_temperature` call is refused
 without sending anything. The level is written once and confirmed by reading
@@ -199,6 +202,10 @@ gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
 „Heizungszeitprogramm folgen“ die Stufe des aktuellen Schaltpunkts
 (`currentTemperatureLevel`), bei einem Kombigerät immer Komfort. Er arbeitet
 in ganzen Grad innerhalb der Grenzen, die das Gateway für diese Stufe meldet.
+Mit °F in Home Assistant wird der Schritt als 1,8 °F angezeigt, und ein in °F
+gesetztes Ziel wird als nächstliegendes ganzes Grad Celsius geschrieben
+(125 °F werden 52 °C), wie bei den Thermostaten; ein in °C gesetztes Ziel
+zwischen zwei Grad wird abgelehnt.
 Ist Warmwasser aus oder ist die aktive Stufe aus, nicht gemeldet, nicht
 beschreibbar oder nicht in °C, bietet die Entität keinen Regler an, und ein
 Aufruf von `water_heater.set_temperature` wird abgelehnt, ohne etwas zu

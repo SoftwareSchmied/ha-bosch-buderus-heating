@@ -642,7 +642,9 @@ category, and are **expected, untested on a real installation**:
   **high-price setpoint** (numbers in °C). The gateway keeps the low-price and
   high-price setpoints as deltas from the mid-price setpoint (low = mid +
   `ch/lowPriceDelta`, high = mid − `ch/highPriceDelta`); the numbers show and
-  take the absolute temperatures. A new low-price or high-price setpoint
+  take the absolute temperatures. With °F in Home Assistant they show the
+  step converted (0.5 °C is 0.9 °F), and a value set in °F goes to the
+  nearest step in °C. A new low-price or high-price setpoint
   writes its delta; a new mid-price setpoint writes the mid-price setpoint and
   then both deltas, so that the low-price and high-price setpoints stay where
   they were. The three values are read right before and again after the
@@ -1821,7 +1823,9 @@ Anlage ungetestet**:
   und **Sollwert hoher Preis** (Zahlen in °C). Das Gateway speichert Niedrig- und
   Hochpreis-Sollwert als Abstand zum Mittelpreis-Sollwert (Niedrig = Mitte +
   `ch/lowPriceDelta`, Hoch = Mitte − `ch/highPriceDelta`); die Zahlen zeigen
-  und nehmen die absoluten Temperaturen. Ein neuer Niedrig- oder
+  und nehmen die absoluten Temperaturen. Mit °F in Home Assistant zeigen sie
+  den Schritt umgerechnet (0,5 °C sind 0,9 °F), und ein in °F gesetzter Wert
+  geht auf den nächsten Schritt in °C. Ein neuer Niedrig- oder
   Hochpreis-Sollwert schreibt seinen Abstand; ein neuer Mittelpreis-Sollwert
   schreibt den Mittelpreis-Sollwert und danach beide Abstände, sodass Niedrig-
   und Hochpreis-Sollwert bleiben, wo sie waren. Die drei Werte werden
