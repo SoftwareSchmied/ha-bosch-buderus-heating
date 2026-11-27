@@ -37,6 +37,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import device_registry as dr
 from homeassistant.util import dt as dt_util
 
+from .action_targets import DEVICE_TARGET_FIELDS, target_devices
 from .const import DOMAIN
 from .control import cloud_down_error
 from .ha_compat import device_entry_ids
@@ -53,7 +54,7 @@ DEFAULT_DAYS: Final = 30
 MAX_MONTHS: Final = 6
 SERVICE_SCHEMA: Final = vol.Schema(
     {
-        vol.Required("device_id"): vol.All(cv.ensure_list, [cv.string]),
+        **DEVICE_TARGET_FIELDS,
         vol.Optional("start"): cv.date,
         vol.Optional("end"): cv.date,
     }
@@ -117,7 +118,7 @@ def period(data: Mapping[str, Any], today: date) -> tuple[date, date]:
 async def async_get_wallbox_charge_log(call: ServiceCall) -> ServiceResponse:
     """Handle the devices one after the other; the first failure ends it."""
     responses: dict[str, Any] = {}
-    for device_id in call.data["device_id"]:
+    for device_id in target_devices(call.data):
         coordinator = _wallbox(call.hass, device_id)
         responses[device_id] = await _async_read_one(coordinator, call.data)
     return responses

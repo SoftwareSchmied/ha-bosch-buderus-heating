@@ -2219,6 +2219,9 @@
     "gateway_clock_no_target": {
       "message": "Kies het apparaat van een gateway van deze integratie."
     },
+    "action_device_target_only": {
+      "message": "Deze actie werkt alleen met apparaten. Kies apparaten van deze integratie als doel; ruimtes, verdiepingen, labels en entiteiten kunnen hier niet worden gebruikt. Er is niets verzonden."
+    },
     "gateway_clock_not_supported": {
       "message": "De klok van deze installatie kan hier niet worden ingesteld. Een kamerregelaar heeft een eigen klok; stel die in op de regelaar of in de app. Er is niets verzonden."
     },
