@@ -557,16 +557,17 @@ def test_the_ventilation_mode_select_is_enabled_and_the_filter_time_disabled() -
     assert FILTER_RUN_TIME_POLICY.enabled_by_default is False
 
 
-def test_the_room_controller_hot_water_level_is_the_hot_water_temperature() -> None:
+def test_the_room_controller_hot_water_level_is_the_hot_water_setpoint() -> None:
     path = "/dhwCircuits/dhw1/temperatureLevels/high"
-    assert rrc_contracts.name(path, "en") == "Hot water temperature"
-    assert rrc_contracts.name(path, "de") == "Warmwassertemperatur"
+    # Named apart from the measured hot water temperature next to it.
+    assert rrc_contracts.name(path, "en") == "Hot water setpoint"
+    assert rrc_contracts.name(path, "de") == "Warmwasser-Sollwert"
     assert rrc_contracts.entity_key(path, "number") == "rrc_hot_water_temperature"
     assert LEVEL_HIGH.startswith("^")
     for name, expected in (
-        ("strings.json", "Hot water temperature"),
-        ("translations/en.json", "Hot water temperature"),
-        ("translations/de.json", "Warmwassertemperatur"),
+        ("strings.json", "Hot water setpoint"),
+        ("translations/en.json", "Hot water setpoint"),
+        ("translations/de.json", "Warmwasser-Sollwert"),
     ):
         texts = json.loads((COMPONENT / name).read_text(encoding="utf-8"))
         number = texts["entity"]["number"]

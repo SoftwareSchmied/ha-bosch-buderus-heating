@@ -191,11 +191,18 @@ DISINFECTION_TIME_POLICY: Final = NumberWritePolicy(
     value_check=_time_of_day,
 )
 
+# The names before 0.9.3-beta.7, for the entity ID of a new entity only
+# (``control_presentation``).
+EARLIER_NAMES: Final = MappingProxyType(
+    {LEVEL_HIGH: ("Warmwassertemperatur", "Hot water temperature")}
+)
+
 NAMES: Final = MappingProxyType(
     {
-        # The level "high" is the hot water temperature of the controller,
-        # not a start temperature as on other gateways.
-        LEVEL_HIGH: ("Warmwassertemperatur", "Hot water temperature"),
+        # The level "high" is the hot water setpoint of the controller, not a
+        # start temperature as on other gateways; named apart from the
+        # measured hot water temperature next to it.
+        LEVEL_HIGH: ("Warmwasser-Sollwert", "Hot water setpoint"),
         EXTRA: ("Extra-Warmwasser", "Extra hot water"),
         EXTRA_DURATION: ("Dauer Extra-Warmwasser", "Extra hot water duration"),
         DISINFECTION: ("Thermische Desinfektion", "Thermal disinfection"),

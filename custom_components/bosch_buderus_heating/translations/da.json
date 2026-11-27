@@ -2641,7 +2641,7 @@
         "name": "Varighed af ekstra varmt vand"
       },
       "rrc_hot_water_temperature": {
-        "name": "Temperatur for varmt brugsvand"
+        "name": "Sætpunkt for varmt brugsvand"
       },
       "rrc_heat_curve_min": {
         "name": "Varmekurvens startpunkt"

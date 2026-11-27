@@ -1689,3 +1689,53 @@ async def test_without_info_text_there_is_no_appliance_state(
         assert "appliance_hot_water_state" not in hass.states.get(heater_id).attributes
     finally:
         await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("language", "setpoint", "kept"),
+    [
+        ("en", "Hot water setpoint", "dhw_1_hot_water_temperature"),
+        ("de", "Warmwasser-Sollwert", "ww_1_warmwassertemperatur"),
+        (
+            "sk",
+            "Požadovaná hodnota teplej vody",
+            "tepla_voda_1_teplota_teplej_vody",
+        ),
+    ],
+)
+async def test_the_hot_water_setpoint_is_named_apart_from_the_temperature(
+    hass: HomeAssistant, language: str, setpoint: str, kept: str
+) -> None:
+    """The comfort level of a room controller is its hot water setpoint; the
+    measured hot water temperature next to it keeps its name. The entity ID
+    of the setpoint stays the one of its earlier name."""
+    hass.config.language = language
+    cloud, clock_ = RrcCloud(tree()), Clock()
+    entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    try:
+        number_id = _entity_id(hass, "number", _uid(HIGH))
+        # The measured temperature of the first circuit keeps its early ID.
+        sensor_id = _entity_id(
+            hass, "sensor", "gateway-one:gateway:hot_water_temperature"
+        )
+        assert number_id is not None and sensor_id is not None
+        number = hass.states.get(number_id).attributes["friendly_name"]
+        sensor = hass.states.get(sensor_id).attributes["friendly_name"]
+        assert number.endswith(f" \N{EN DASH} {setpoint}")
+        assert number != sensor
+        assert (
+            number.rsplit(" \N{EN DASH} ", 1)[0]
+            == (sensor.rsplit(" \N{EN DASH} ", 1)[0])
+        )
+        assert number_id.endswith(kept)
+        # No two enabled entities of one device show the same name.
+        registry = er.async_get(hass)
+        shown: dict[tuple[str | None, str], list[str]] = {}
+        for item in er.async_entries_for_config_entry(registry, entry.entry_id):
+            state = hass.states.get(item.entity_id)
+            if item.disabled_by is None and state is not None:
+                name = str(state.attributes.get("friendly_name"))
+                shown.setdefault((item.device_id, name), []).append(item.entity_id)
+        assert [ids for ids in shown.values() if len(ids) > 1] == []
+    finally:
+        await _teardown(hass, entry, stack)
