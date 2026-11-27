@@ -2641,7 +2641,7 @@
         "name": "Durata acqua calda extra"
       },
       "rrc_hot_water_temperature": {
-        "name": "Temperatura acqua calda"
+        "name": "Setpoint acqua calda"
       },
       "rrc_heat_curve_min": {
         "name": "Punto base della curva di riscaldamento"
