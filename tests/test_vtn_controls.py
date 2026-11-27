@@ -798,9 +798,10 @@ async def test_the_update_gives_the_hot_water_readings_ids_of_their_own_once(
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_an_entity_id_that_is_taken_stays_with_its_owner(hass, freezer):
+async def test_an_entity_id_that_is_taken_stays_with_its_owner(hass, freezer, caplog):
     """The entity ID of its own name is taken (here by another integration):
-    the hot water reading keeps its entity ID; the other one moves."""
+    the hot water reading keeps its entity ID, without trying to change it;
+    the other one moves."""
     entry = _tariff_entry(hass, freezer)
     ids, _ = await _start_tariff_plant(hass, entry)
     _as_before_the_update(hass, ids)
@@ -817,14 +818,16 @@ async def test_an_entity_id_that_is_taken_stays_with_its_owner(hass, freezer):
     assert updated[STATUS] == HOT_WATER_IDS[STATUS][1]
     assert changed == [" -> ".join(HOT_WATER_IDS[STATUS])]
     assert registry.async_get(taken.entity_id).platform == "other_integration"
+    assert "could not be changed" not in caplog.text
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_an_entity_id_that_is_shown_by_another_entity_stays_with_it(
-    hass, freezer
+    hass, freezer, caplog
 ):
     """The entity ID of its own name has a state of an entity without a
-    registry entry: the hot water reading keeps its entity ID."""
+    registry entry: the hot water reading keeps its entity ID, without
+    trying to change it."""
     entry = _tariff_entry(hass, freezer)
     ids, _ = await _start_tariff_plant(hass, entry)
     _as_before_the_update(hass, ids)
@@ -832,6 +835,7 @@ async def test_an_entity_id_that_is_shown_by_another_entity_stays_with_it(
     updated, _ = await _start_tariff_plant(hass, entry)
     assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
     assert updated[OPTIMIZATION] == HOT_WATER_IDS[OPTIMIZATION][1]
+    assert "could not be changed" not in caplog.text
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
@@ -897,6 +901,48 @@ async def test_a_heating_reading_named_in_home_assistant_keeps_its_twin(hass, fr
     updated, changed = await _start_tariff_plant(hass, entry)
     assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
     assert changed == [" -> ".join(HOT_WATER_IDS[OPTIMIZATION])]
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_a_hot_water_reading_without_its_heating_reading_stays(hass, freezer):
+    """Without a heating reading in the registry there is no given entity ID
+    to compare with: the hot water reading keeps its entity ID."""
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    _as_before_the_update(hass, ids)
+    er.async_get(hass).async_remove(ids["system:variableTariff:ch:status"])
+    updated, changed = await _start_tariff_plant(hass, entry)
+    assert updated[STATUS] == HOT_WATER_IDS[STATUS][0]
+    assert (
+        updated["system:variableTariff:ch:status"]
+        == HEATING_IDS["system:variableTariff:ch:status"]
+    )
+    assert changed == [" -> ".join(HOT_WATER_IDS[OPTIMIZATION])]
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_update_in_german_gives_the_hot_water_readings_ids_of_their_own(
+    hass, freezer
+):
+    """The same in the language of Home Assistant (German here)."""
+    hass.config.language = "de"
+    entry = _tariff_entry(hass, freezer)
+    ids, _ = await _start_tariff_plant(hass, entry)
+    registry = er.async_get(hass)
+    for key, given in (
+        (OPTIMIZATION, "sensor.heating_anlage_tarifoptimierung_2"),
+        (STATUS, "sensor.heating_anlage_status_2"),
+    ):
+        registry.async_update_entity(ids[key], new_entity_id=given)
+    updated, _ = await _start_tariff_plant(hass, entry)
+    assert {key: updated[key] for key in (*HOT_WATER_IDS, *HEATING_IDS)} == {
+        OPTIMIZATION: "sensor.heating_anlage_tarifoptimierung_warmwasser",
+        STATUS: "sensor.heating_anlage_tarifstatus_warmwasser",
+        "system:variableTariff:ch:optimization": (
+            "sensor.heating_anlage_tarifoptimierung"
+        ),
+        "system:variableTariff:ch:status": "sensor.heating_anlage_status",
+    }
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")

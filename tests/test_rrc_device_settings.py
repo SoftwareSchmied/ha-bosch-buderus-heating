@@ -1587,6 +1587,9 @@ def test_every_true_false_reading_of_a_room_controller_is_on_or_off(
         SENSITIVITY,
         "/devices/device2/etrv/valveState",
         "/system/awayMode/temperature",
+        # Switches over other values keep their readings as they were.
+        "/heatingCircuits/hc1/setpointOptimization",
+        "/heatingCircuits/hc1/control",
     ],
 )
 def test_other_readings_of_a_room_controller_keep_their_value(path: str) -> None:
