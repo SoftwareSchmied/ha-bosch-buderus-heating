@@ -24,6 +24,7 @@ from custom_components.bosch_buderus_heating.rrc_energy import (
     HistoryState,
     merge,
     parse_records,
+    start_rebuild,
 )
 from custom_components.bosch_buderus_heating.rrc_energy_statistics import (
     CADENCE,
@@ -338,6 +339,55 @@ async def test_a_beta6_store_reads_the_whole_history_once_gas_in_m3(
         assert {} not in cloud.history_queries  # type: ignore[attr-defined]
         rows = await recorded_rows(hass, {gas}, since)
         assert [row["sum"] for row in rows[gas]][-1] == 16.0
+    finally:
+        await stop(hass, entry, stack)
+
+
+async def test_a_stored_reason_of_the_second_reading_does_not_block_it_after_a_restart(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    enable_custom_integrations,
+    hass: HomeAssistant,
+    freezer,
+    hass_storage,
+) -> None:
+    """U-32: an import stored while its second reading by entry waited for a
+    usable number of entries (its reason stored with it) reads the whole
+    history in the first cycle after the start and rewrites every sum."""
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    freezer.move_to(datetime(2026, 10, 28, 7, 0, tzinfo=UTC))
+    today = date(2026, 10, 28)
+    days = [date(2026, 10, 20) + timedelta(days=n) for n in range(8)]
+    items = [day_record(day, eCh=1.0) for day in days]
+    stored = HistoryState(mode="date", firmware="05.04.00", gas_unit_confirmed=True)
+    merge(stored, parse_records(items[4:])[0], today)
+    stored.cursor = stored.last_day
+    stored.statistics_checked = True
+    shadow = start_rebuild(stored, "history")
+    shadow.mode = "entry"
+    shadow.switched = True
+    shadow.reason = "history_entries_invalid"
+    data = json.loads(json.dumps(stored.to_dict()))
+    assert data["rebuild"]["reason"] == "history_entries_invalid"
+    heating = await record_sums(
+        hass,
+        "heat_pump_electricity_heating",
+        [(day, float(n + 1)) for n, day in enumerate(days[4:])],
+    )
+    entry = _entry(hass)
+    key = await store_key(hass, entry.entry_id)
+    hass_storage[key] = {"version": 1, "minor_version": 1, "key": key, "data": data}
+    cloud = history_cloud([*items, day_record(today)], page=10)
+    since = datetime(2026, 10, 1, tzinfo=UTC)
+    entry, stack = await start(hass, cloud, entry)
+    try:
+        await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        rows = await recorded_rows(hass, {heating}, since)
+        assert [row["sum"] for row in rows[heating]] == [float(n) for n in range(1, 9)]
+        state = history_of(entry.runtime_data.coordinators[0]).state
+        assert state.reloaded and state.rebuild is None, state.reason
+        assert state.reason is None and state.rebuilds == 1
+        assert {"entry": 0} in cloud.history_queries  # type: ignore[attr-defined]
     finally:
         await stop(hass, entry, stack)
 
