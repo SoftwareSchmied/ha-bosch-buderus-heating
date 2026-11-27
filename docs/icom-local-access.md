@@ -251,8 +251,9 @@ that does not arrive is decided by reading, never by sending again. Holiday
 periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
 cloud does not answer (they are then refused); without a cloud access they are
-not written. The gateway's own settings (passwords, firmware, network, clock)
-are never written through the local access. The diagnostics count the local
+not written, and the two actions for the gateway clock and the CAN holiday
+say that they need a cloud account. The gateway's own settings (passwords,
+firmware, network, clock) are never written through the local access. The diagnostics count the local
 writes (sent, confirmed, not confirmed, refused), the first way of each change
 and why it was chosen, each change the other way took over (by direction and
 reason), the controls' local readings during a cloud outage, and the ways and
