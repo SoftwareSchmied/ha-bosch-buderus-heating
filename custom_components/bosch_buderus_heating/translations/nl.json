@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "De verwarmingsinstallatie heeft het tijdprogramma geweigerd (HTTP {status}). Er is niets gewijzigd."
     },
+    "switch_points_refused_precondition": {
+      "message": "De verwarmingsinstallatie heeft het tijdprogramma geweigerd omdat aan een voorwaarde niet is voldaan (HTTP 412). Er is niets gewijzigd."
+    },
     "switch_points_invalid": {
       "message": "De schakelpunten passen niet binnen de grenzen van het tijdprogramma."
     },

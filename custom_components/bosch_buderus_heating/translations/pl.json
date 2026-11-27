@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Instalacja grzewcza odrzuciła program czasowy (HTTP {status}). Nic nie zostało zmienione."
     },
+    "switch_points_refused_precondition": {
+      "message": "Instalacja grzewcza odrzuciła program czasowy, ponieważ brakuje warunku wstępnego (HTTP 412). Nic nie zostało zmienione."
+    },
     "switch_points_invalid": {
       "message": "Punkty przełączenia nie mieszczą się w granicach programu czasowego."
     },

@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "O sistema de aquecimento recusou o programa horário (HTTP {status}). Nada foi alterado."
     },
+    "switch_points_refused_precondition": {
+      "message": "O sistema de aquecimento recusou o programa horário porque falta uma condição prévia (HTTP 412). Nada foi alterado."
+    },
     "switch_points_invalid": {
       "message": "Os pontos de comutação não cabem nos limites do programa horário."
     },

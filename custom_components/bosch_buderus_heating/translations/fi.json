@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Lämmitysjärjestelmä hylkäsi aikaohjelman (HTTP {status}). Mitään ei muutettu."
     },
+    "switch_points_refused_precondition": {
+      "message": "Lämmitysjärjestelmä hylkäsi aikaohjelman, koska jokin edellytys puuttuu (HTTP 412). Mitään ei muutettu."
+    },
     "switch_points_invalid": {
       "message": "Kytkentäpisteet eivät vastaa aikaohjelman rajoja."
     },
