@@ -52,7 +52,7 @@ The temperature shown stays the setpoint the appliance reports
 (`currentSetpoint`); after a level change it is unknown until the next
 regular reading. A set temperature call never switches the operating mode
 or starts an extra charge. On a room controller the water heater has no
-temperature control; its hot water temperature is a number entity of its own.
+temperature control; its hot water setpoint is a number entity of its own.
 
 Where the gateway reports `currentSetpoint` itself as writable (a number in
 a temperature unit with both limits), the control writes it directly, and a
@@ -67,7 +67,7 @@ on a real installation.
 After a hot water temperature above 60 °C has been confirmed (a level, the
 extra hot water temperature or the current setpoint, set through an entity,
 the water heater or **Operate appliance**; on a room controller its hot
-water temperature), Home Assistant shows a persistent notice about the risk
+water setpoint), Home Assistant shows a persistent notice about the risk
 of scalding at the tap. The value stays as set. A new notice of the same
 circuit replaces the last one; a reading alone, a refused or unconfirmed
 change and changes made elsewhere show none.
@@ -215,7 +215,7 @@ Angezeigt wird weiter der Sollwert, den die Anlage meldet (`currentSetpoint`);
 nach einer Stufenänderung ist er bis zum nächsten regulären Abruf unbekannt.
 Ein Temperaturbefehl schaltet nie die Betriebsart um und startet keine
 Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
-keinen Temperaturregler; dort ist die Warmwassertemperatur eine eigene
+keinen Temperaturregler; dort ist der Warmwasser-Sollwert eine eigene
 Zahlenentität.
 
 Meldet das Gateway `currentSetpoint` selbst als beschreibbar (eine Zahl in
@@ -232,7 +232,7 @@ an keiner echten Anlage getestet.
 Nachdem eine Warmwassertemperatur über 60 °C bestätigt wurde (eine Stufe, die
 Extra-Warmwasser-Temperatur oder der aktuelle Sollwert, gesetzt über eine
 Entität, den Warmwasserbereiter oder **Anlage bedienen**; bei einem
-Raumregler seine Warmwassertemperatur), zeigt Home Assistant eine dauerhafte
+Raumregler sein Warmwasser-Sollwert), zeigt Home Assistant eine dauerhafte
 Meldung zur Verbrühungsgefahr an der Zapfstelle. Der Wert bleibt wie
 eingestellt. Eine neue Meldung desselben Kreises ersetzt die letzte; eine
 reine Lesung, eine abgelehnte oder unbestätigte Änderung und Änderungen an

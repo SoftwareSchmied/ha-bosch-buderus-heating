@@ -50,7 +50,10 @@ every changed field. An omitted `ro` is read-only.
   the displayed step is converted as an interval too.
 - Targets require integer minimum and maximum metadata. An omitted step means
   one degree, as defined by the integer metadata contract. The minimum anchors
-  the step grid. Values are never rounded to fit.
+  the step grid. A target set in Celsius is never rounded to fit. Home
+  Assistant converts a target set in Fahrenheit into Celsius, which rarely
+  lies on the grid; since 0.9.3-beta.7 the nearest step counted from the
+  minimum is written instead.
 - A reported `setTempMax` can only reduce the permitted maximum. Invalid
   limits disable the target control. The local 0..100 °C guard rejects
   implausible temperatures and common integer error patterns; it is not a
@@ -172,7 +175,9 @@ eine fehlende Schrittweite bedeutet laut Metadatenvertrag ein Grad.
 Ein gemeldetes `setTempMax` kann die Obergrenze zusätzlich einschränken.
 Die eigene Schutzgrenze 0..100 °C ist keine Herstellerangabe. Fehlerhafte oder
 fehlende Werte bleiben unbekannt. Auch Fahrenheit und dessen Schrittweite
-sind berücksichtigt.
+sind berücksichtigt: Ein in °F gesetztes Ziel rechnet Home Assistant in °C
+um; seit 0.9.3-beta.7 schreibe ich dann den nächsten Schritt ab dem Minimum.
+Ein in °C gesetztes Ziel zwischen zwei Schritten wird weiter abgelehnt.
 
 Energiesparen, Standardbetrieb, Desinfektion, Urlaub und die beiden Heizstäbe
 erhalten bei passender Metadatendeklaration eigene Statusanzeigen.
