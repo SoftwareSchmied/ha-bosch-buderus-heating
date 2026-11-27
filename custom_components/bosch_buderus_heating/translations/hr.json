@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Sustav grijanja odbio je vremenski program (HTTP {status}). Ništa nije promijenjeno."
     },
+    "switch_points_refused_precondition": {
+      "message": "Sustav grijanja odbio je vremenski program jer nedostaje preduvjet (HTTP 412). Ništa nije promijenjeno."
+    },
     "switch_points_invalid": {
       "message": "Točke uklapanja ne odgovaraju granicama vremenskog programa."
     },

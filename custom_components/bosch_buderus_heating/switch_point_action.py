@@ -48,6 +48,7 @@ from .pointt import (
     Resource,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from .switch_program_edit import (
@@ -362,6 +363,12 @@ async def _async_set_one(entity: Any, data: Mapping[str, Any]) -> dict[str, Any]
         raise _failure("write_authentication_failed") from err
     except RateLimited as err:
         raise _failure("write_rate_limited") from err
+    except WriteRefused as err:
+        # P03.3: the week was refused (HTTP 4xx); nothing changed and nothing
+        # is sent again. HTTP 412 names the missing precondition.
+        if err.precondition:
+            raise _failure("switch_points_refused_precondition") from err
+        raise _failure("switch_points_rejected", {"status": str(err.status)}) from err
     except UnexpectedHttpStatus as err:
         raise _failure("switch_points_rejected", {"status": str(err.status)}) from err
     except PointTError as err:

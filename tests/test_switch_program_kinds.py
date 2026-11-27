@@ -20,6 +20,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
+    WriteRefused,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import (
@@ -305,7 +306,8 @@ def test_cooling_program_with_another_level_is_read_only():
 @pytest.mark.parametrize(
     ("error", "raised"),
     [
-        (UnexpectedHttpStatus(400), UnexpectedHttpStatus),
+        # A client error is a refusal: nothing changed, nothing read back.
+        (UnexpectedHttpStatus(400), WriteRefused),
         # A server error after sending: only reading tells; never sent again.
         (UnexpectedHttpStatus(500), WriteNotConfirmed),
         (RateLimited(60), RateLimited),

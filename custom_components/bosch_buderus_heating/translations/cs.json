@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Topná soustava časový program odmítla (HTTP {status}). Nic nebylo změněno."
     },
+    "switch_points_refused_precondition": {
+      "message": "Topná soustava časový program odmítla, protože chybí nějaký předpoklad (HTTP 412). Nic nebylo změněno."
+    },
     "switch_points_invalid": {
       "message": "Spínací body neodpovídají mezím časového programu."
     },

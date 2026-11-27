@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "The heating system refused the time program (HTTP {status}). Nothing was changed."
     },
+    "switch_points_refused_precondition": {
+      "message": "The heating system refused the time program because a precondition is missing (HTTP 412). Nothing was changed."
+    },
     "switch_points_invalid": {
       "message": "The switch points do not fit the limits of the time program."
     },

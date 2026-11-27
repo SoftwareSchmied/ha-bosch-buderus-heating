@@ -2109,6 +2109,9 @@
     "switch_points_rejected": {
       "message": "Die Heizungsanlage hat das Zeitprogramm abgelehnt (HTTP {status}). Es wurde nichts geändert."
     },
+    "switch_points_refused_precondition": {
+      "message": "Die Heizungsanlage hat das Zeitprogramm abgelehnt, weil eine Voraussetzung fehlt (HTTP 412). Es wurde nichts geändert."
+    },
     "switch_points_invalid": {
       "message": "Die Schaltpunkte passen nicht zu den Grenzen des Zeitprogramms."
     },
