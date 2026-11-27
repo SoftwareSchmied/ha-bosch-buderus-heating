@@ -23,6 +23,7 @@ from custom_components.bosch_buderus_heating.icom_address import (
     setup_search,
 )
 from custom_components.bosch_buderus_heating.icom_crypto import derive_key
+from custom_components.bosch_buderus_heating.icom_identity import PROOF_PATHS
 from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
 from custom_components.bosch_buderus_heating.icom_setup import IcomSetupError
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
@@ -443,3 +444,96 @@ def test_the_key_of_a_search_is_the_access_key():
     assert derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD) != derive_key(
         GATEWAY_PASSWORD, "other"
     )
+
+
+# --------------------------------------------- a gateway without its ID path
+
+
+@pytest.mark.parametrize("status", [404, 403])
+async def test_a_gateway_without_the_id_path_is_found_by_its_next_answer(
+    hass, gateway, foreign, network, status
+):
+    announced, _ = network
+    gateway.path_status[UUID_PATH] = status
+    foreign.path_status[UUID_PATH] = status
+    announced += [
+        Candidate("127.0.0.1", foreign.port, "other"),
+        Candidate("127.0.0.1", gateway.port, "gateway"),
+    ]
+    found = await setup_search(
+        hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD, expected="000123"
+    )
+    # Only the device whose answer decrypts counts; no ID to compare.
+    assert found.port == gateway.port
+    assert gateway.requests == [UUID_PATH, PROOF_PATHS[0]]
+    # The other device's answer does not decrypt: it is asked no further.
+    assert foreign.requests == [UUID_PATH, PROOF_PATHS[0]]
+    assert gateway.writes == [] and foreign.writes == []
+
+
+async def test_a_missing_proof_path_tries_the_next_one(hass, gateway, network):
+    announced, _ = network
+    gateway.path_status[UUID_PATH] = 404
+    gateway.path_status[PROOF_PATHS[0]] = 500
+    gateway.path_status[PROOF_PATHS[1]] = 404
+    announced.append(Candidate("127.0.0.1", gateway.port, "gateway"))
+    found = await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    assert found.port == gateway.port
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS]
+
+
+async def test_a_device_without_any_proof_path_is_not_taken(hass, gateway, network):
+    announced, _ = network
+    for path in (UUID_PATH, *PROOF_PATHS):
+        gateway.path_status[path] = 404
+    announced.append(Candidate("127.0.0.1", gateway.port, "printer"))
+    with pytest.raises(IcomSetupError, match="p16_icom_not_found"):
+        await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS]
+
+
+async def test_a_failing_id_path_is_not_taken_for_a_missing_one(hass, gateway, network):
+    # Like the setup: only a missing or refused ID path is passed over.
+    announced, _ = network
+    gateway.path_status[UUID_PATH] = 500
+    announced.append(Candidate("127.0.0.1", gateway.port, "gateway"))
+    with pytest.raises(IcomSetupError, match="p16_icom_not_found"):
+        await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    assert gateway.requests == [UUID_PATH]
+
+
+async def test_a_moved_gateway_without_the_id_path_is_offered_and_saved(
+    hass, gateway, fast, network
+):
+    announced, _calls = network
+    moved = SimulatedIcomGateway(
+        gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
+    )
+    moved.path_status[UUID_PATH] = 404
+    await moved.start()
+    p = build(hass, gateway)
+    p.runtime.start()
+    try:
+        await until(
+            hass,
+            lambda: state(p) is not None and state(p).condition is LocalCondition.READY,
+        )
+        identifier = issue_id(p.entry.entry_id, "local")
+        registry = ir.async_get(hass)
+        announced.append(Candidate("127.0.0.1", moved.port, "new"))
+        gateway.hang = True
+        await until(hass, lambda: registry.async_get_issue(DOMAIN, identifier))
+        issue = registry.async_get_issue(DOMAIN, identifier)
+        assert issue.translation_placeholders == {"address": f"127.0.0.1:{moved.port}"}
+        assert moved.requests == [UUID_PATH, PROOF_PATHS[0]]
+        # Confirmed: proved there once more the same way, then saved.
+        assert await icom_address.apply(hass, identifier) == "applied"
+        assert moved.requests[2:] == [UUID_PATH, PROOF_PATHS[0]]
+        record = p.runtime.management.current().connections["local"].to_data()
+        assert load_icom_access(record).port == moved.port
+        assert moved.writes == []
+    finally:
+        gateway.hang = False
+        gateway._released.set()
+        await p.runtime.close()
+        await moved.stop()
