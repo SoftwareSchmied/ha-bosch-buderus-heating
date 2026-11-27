@@ -858,10 +858,11 @@ def legacy_mode(view: WallboxView) -> str | None:
 
 
 def legacy_options(view: WallboxView) -> list[str]:
-    """Manual and boost; solar only with a connected meter and a charging
-    strategy the wallbox reports writeable."""
+    """Manual and boost; solar with a connected meter and a charging strategy
+    the wallbox reports writeable, and always while the wallbox charges by
+    solar (shown; a change from there is refused by ``mode_issue``)."""
     options = ["manual", "boost"]
-    if (
+    if legacy_mode(view) == "solar" or (
         meter_issue(view, "connected") is None
         and leaf_issue(view.leaves.get(STRATEGY_PATH)) is None
     ):

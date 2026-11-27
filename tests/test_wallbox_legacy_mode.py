@@ -418,3 +418,28 @@ async def test_a_boost_the_wallbox_does_not_show_is_not_confirmed(hass):
     with pytest.raises(WriteNotConfirmed):
         await async_set_legacy_mode(coordinator, "boost", sleep=recorder(fake))
     assert fake.writes() == [("POST", "force/limit", {"limit": 16})]
+
+
+async def test_solar_stays_shown_while_the_strategy_is_not_writeable(hass):
+    """A wallbox charging by solar whose strategy is not reported writeable:
+    the selection shows solar; no change can be sent from there."""
+    data = legacy_data(**{"conf/chargingStrategy": "solar-eco"})
+    data["leaves"]["conf/chargingStrategy"]["writeable"] = 0
+    coordinator, fake = await wallbox(hass, data)
+    select = WallboxSelect(coordinator, _spec("charging_mode"))
+    assert select.current_option == "solar"
+    assert select.options == ["manual", "boost", "solar"]
+    assert select.state == "solar"
+    with pytest.raises(WallboxRejected) as caught:
+        await async_set_legacy_mode(coordinator, "manual", sleep=recorder(fake))
+    assert caught.value.translation_key == "wallbox_not_writeable"
+    assert fake.writes() == []
+
+
+async def test_a_manual_mode_offers_no_solar_without_a_writeable_strategy(hass):
+    data = legacy_data()
+    data["leaves"]["conf/chargingStrategy"]["writeable"] = 0
+    coordinator, _ = await wallbox(hass, data)
+    select = WallboxSelect(coordinator, _spec("charging_mode"))
+    assert select.current_option == "manual"
+    assert "solar" not in select.options
