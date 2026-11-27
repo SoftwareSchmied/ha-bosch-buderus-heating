@@ -1784,6 +1784,13 @@ class FaultTracker:
             # answer): like a missing entry, the local list alone never ends
             # a current fault here.
             seen = replace(seen, history=False)
+        if previous.history and not seen.history:
+            # A history entry that is current again is a new incident: its
+            # times are those of the new entry, not of the one that ended.
+            current = self._active[fingerprint] = replace(
+                seen, first_seen_at=now, last_seen_at=fault.last_seen_at
+            )
+            return FaultLifecycleEvent(FaultEventType.APPEARED, current, now), True
         current = self._active[fingerprint] = replace(
             seen,
             first_seen_at=previous.first_seen_at,
@@ -1800,16 +1807,8 @@ class FaultTracker:
         )
         if current.history == previous.history:
             return None, False
-        # P01.2: a current entry that became history has ended; one that is
-        # current again has appeared again.
-        return (
-            FaultLifecycleEvent(
-                FaultEventType.RESOLVED if current.history else FaultEventType.APPEARED,
-                current,
-                now,
-            ),
-            True,
-        )
+        # P01.2: a current entry that became history has ended.
+        return FaultLifecycleEvent(FaultEventType.RESOLVED, current, now), True
 
     def _local_signature(self) -> tuple[object, ...]:
         return (
@@ -2405,9 +2404,12 @@ def _component_from_path(path: str) -> tuple[str | None, str | None]:
 
 
 def _merge_faults(first: ActiveFault, second: ActiveFault) -> ActiveFault:
+    # The higher severity wins; at the same severity a current entry before a
+    # history entry, so a fault that occurred again carries its new time.
     preferred = (
         first
-        if _severity_rank(first.severity) >= _severity_rank(second.severity)
+        if (_severity_rank(first.severity), not first.history)
+        >= (_severity_rank(second.severity), not second.history)
         else second
     )
     return replace(
