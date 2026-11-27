@@ -10,7 +10,8 @@ per-source sensors.
 The pair is found by the resource, never by the name: the control's unique ID
 is the one of the reading with ``:control`` (both are made from the path, so
 both belong to the same device). Some gateways report the state of a setting
-under a path of their own (``_STATE_OF``). Only the shown name changes: the
+under a path of their own (``_STATE_OF``), and some controls write a
+value through another path (``_WRITTEN_BY``). Only the shown name changes: the
 entity ID stays the one of the name without the addition, also for a new
 installation, and a name set in Home Assistant stays. The registry keeps the
 new name for an existing entry too, also for a disabled one.
@@ -47,6 +48,22 @@ _STATE_OF: Final = MappingProxyType(
 )
 
 
+# A reading -> the unique ID (after the gateway ID) of a control that writes
+# its value through another path: the boost of an RRC 2.0 room controller
+# (CT200, TC100.2) is written through one structure, ``boostShortcut``.
+_WRITTEN_BY: Final = MappingProxyType(
+    {
+        f"heatingCircuits:hc1:{reading}": f"heatingCircuits:hc1:boostShortcut:{role}"
+        for reading, role in (
+            ("boostMode", "switch"),
+            ("boostTemperature", "temperature"),
+            ("boostDuration", "duration"),
+        )
+    }
+)
+_OTHER_CONTROLS: Final = frozenset(_WRITTEN_BY.values())
+
+
 def state_suffix(language: object) -> str:
     """The word in brackets after the name of a reading with a control."""
     return localize(language, "Status", "state")
@@ -56,6 +73,22 @@ def control_unique_id(unique_id: str) -> str:
     """The unique ID of the control of the value a reading shows."""
     gateway, _, rest = unique_id.partition(":")
     return f"{gateway}:{_STATE_OF.get(rest, rest)}{CONTROL_SUFFIX}"
+
+
+def control_unique_ids(unique_id: str) -> tuple[str, ...]:
+    """The unique IDs of every control that may write the value a reading
+    shows (a gateway reports one of them)."""
+    gateway, _, rest = unique_id.partition(":")
+    other = _WRITTEN_BY.get(rest)
+    usual = control_unique_id(unique_id)
+    return (usual,) if other is None else (usual, f"{gateway}:{other}")
+
+
+def is_control(unique_id: str) -> bool:
+    """Whether a unique ID is the one of a control of a reading's value."""
+    return unique_id.endswith(CONTROL_SUFFIX) or (
+        unique_id.partition(":")[2] in _OTHER_CONTROLS
+    )
 
 
 class StateTwinName(Entity):
@@ -138,14 +171,17 @@ class _Twins:
         if domain in READ_PLATFORMS:
             if not isinstance(entity, StateTwinName):
                 return
-            control = control_unique_id(unique_id)
-            readings = self.readings.setdefault(control, [])
-            # A new entity object of the same reading replaces the earlier one.
-            readings[:] = [item for item in readings if item[1].unique_id != unique_id]
-            readings.append((domain, entity))
-            if control in self.controls:
-                entity.mark_state_twin(domain)
-        elif unique_id.endswith(CONTROL_SUFFIX):
+            for control in control_unique_ids(unique_id):
+                readings = self.readings.setdefault(control, [])
+                # A new entity object of the same reading replaces the earlier
+                # one.
+                readings[:] = [
+                    item for item in readings if item[1].unique_id != unique_id
+                ]
+                readings.append((domain, entity))
+                if control in self.controls:
+                    entity.mark_state_twin(domain)
+        elif is_control(unique_id):
             self.controls.add(unique_id)
             for found_domain, reading in self.readings.get(unique_id, ()):
                 reading.mark_state_twin(found_domain)
