@@ -1258,6 +1258,7 @@ async def run_cycle(
         elif state.rebuild is None:
             start_rebuild(state, "history")
     try:
+        unit_open = False
         if (
             state.gas_checked_at is None
             or now - state.gas_checked_at >= GAS_UNIT_MAX_AGE
@@ -1267,10 +1268,19 @@ async def run_cycle(
             except ResourceError:
                 state.gas_unit = None  # no gas unit: gas is still imported (P14.1)
             except ServiceUnavailable, UnexpectedHttpStatus:
-                pass  # perhaps passing: the unit read before stays
-            state.gas_checked_at = now
+                # Perhaps passing: the unit read before stays. Never read
+                # yet, the unit is open: asked again in the next cycle.
+                unit_open = state.gas_checked_at is None
+            if not unit_open:
+                state.gas_checked_at = now
             state.gas_unit_confirmed = state.gas_unit == "kwh"
-        current = prices(state.gas_unit) if callable(prices) else prices
+        # An open unit prices no fuel that depends on it (as an unknown
+        # unit): a missing cost rather than a price per m³ taken per kWh.
+        current = (
+            prices("other" if unit_open else state.gas_unit)
+            if callable(prices)
+            else prices
+        )
         pages = _entry_pages if mode == "entry" else _date_pages
         await pages(state, source, call, legacy_for, today, hourly_write, current)
         if state.reason is None:
