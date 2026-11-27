@@ -1996,3 +1996,76 @@ async def test_a_selection_whose_holiday_was_deleted_meanwhile_still_goes_back(
     )
     assert result["type"] == "menu"
     coordinator.async_create_holiday.assert_not_awaited()
+
+
+# PR #149 (CHLINDE): modes of circuits not chosen are not taken -------------------
+
+
+@pytest.mark.parametrize(
+    "circuits,heating,hot_water,temperature",
+    [
+        # Hot water only: the heating mode and temperature stay as they are.
+        (["dhw1"], "FIX_TEMPERATURE", "LOW", 17),
+        # Heating only: the hot water mode stays as it is.
+        (["hc2"], "ECO", "OFF", 17),
+        # A temperature is taken only with the fixed-temperature mode.
+        (["hc2", "dhw1"], "ECO", "LOW", 17),
+    ],
+)
+async def test_modes_of_circuits_not_chosen_are_not_taken(
+    hass, enable_custom_integrations, circuits, heating, hot_water, temperature
+):
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=True)
+    draft = _holiday_form_input(result)
+    draft.update(
+        holiday_start="2030-11-01",
+        holiday_end="2030-11-03",
+        holiday_assigned_to=circuits,
+        holiday_heating_mode="eco",
+        holiday_dhw_mode="low",
+        holiday_fix_temperature=21,
+    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_created"
+    values = coordinator.async_create_holiday.await_args.args[0]
+    assert values.assigned_to == tuple(circuits)
+    assert (values.heating_mode, values.dhw_mode) == (heating, hot_water)
+    assert values.fix_temperature == temperature
+
+
+async def test_a_fixed_temperature_is_taken_with_the_fixed_mode(
+    hass, enable_custom_integrations
+):
+    entry, coordinator = flow_entry(hass, RESOURCES)
+    result = await _open_slot(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    draft.update(holiday_fix_temperature=21)
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_updated"
+    values = coordinator.async_update_holiday.await_args.args[1]
+    assert (values.heating_mode, values.fix_temperature) == ("FIX_TEMPERATURE", 21)
+
+
+async def test_an_unchosen_heating_circuit_writes_no_heating_settings(
+    hass, environment
+):
+    """Through the real write: only the circuits change; the heating mode and
+    temperature of the form are left out instead of failing the change."""
+    entry, state = _dialog_on(hass, environment)
+    _coordinator, client, _ = environment
+    result = await _open_slot(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    draft.update(
+        holiday_assigned_to=["dhw1"],
+        holiday_heating_mode="eco",
+        holiday_fix_temperature=21,
+    )
+    result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
+    assert await outcome(hass, result) == "holiday_updated"
+    client.put_resource_value.assert_not_awaited()
+    client.put_icom_holiday_assignments.assert_awaited_once_with(
+        "synthetic-gateway", 2, ("dhw1",)
+    )
+    assert state[f"{SLOT}/hcMode"].value == "FIX_TEMPERATURE"
+    assert state[f"{SLOT}/fixTemperature"].value == 17
