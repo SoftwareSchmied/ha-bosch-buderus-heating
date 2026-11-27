@@ -71,7 +71,7 @@ from .i18n import localize
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .pointt.models import JsonScalar
-from .unit_contracts import TEMPERATURE_UNITS
+from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
 from .variable_tariff import (
     TARIFF_ACTIVE_KEY,
     TARIFF_ENABLE_PATH,
@@ -1445,7 +1445,7 @@ def _manual_minimum(
         minimum is None
         or not math.isfinite(minimum)
         or minimum <= 0
-        or metadata.unit != unit
+        or canonical_unit(metadata.unit) != canonical_unit(unit)
     ):
         return None
     return minimum

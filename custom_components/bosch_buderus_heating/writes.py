@@ -47,7 +47,7 @@ from .pointt import refusal_from as refusal_from
 from .pointt.models import JsonScalar
 from .rrc_contracts import ContractConflict
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
-from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
+from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS, canonical_unit
 from .ventilation_controls import FILTER_RUN_TIME_POLICY as FILTER_RUN_TIME_POLICY
 from .ventilation_controls import (
     SUMMER_BYPASS_DURATION_POLICY,
@@ -85,7 +85,6 @@ from .zone_controls import (
 # placeholder maximum of 6553.5 °C. They prescribe no reference-device range.
 PLAUSIBLE_TEMPERATURE_RANGE_C = (-30.0, 100.0)
 PLAUSIBLE_DURATION_RANGE_MIN = (0.0, 2880.0)
-_CELSIUS_UNITS = frozenset({"C", "degC", "°C", "ºC"})
 
 
 class WriteBusy(WriteError):
@@ -343,12 +342,11 @@ def _temporary_floor_check(
     if manual is None:
         return None
     floor = manual.metadata.minimum
-    if (
-        floor is None
-        or not math.isfinite(floor)
-        or floor <= 0
-        or manual.metadata.unit != resource.metadata.unit
-    ):
+    # The same unit in any spelling ("C", "°C", "Celsius", K9).
+    same_unit = canonical_unit(manual.metadata.unit) == canonical_unit(
+        resource.metadata.unit
+    )
+    if floor is None or not math.isfinite(floor) or floor <= 0 or not same_unit:
         return None
     return "write_validation_failed" if value < floor - 1e-7 else None
 
@@ -957,7 +955,9 @@ def _validate_number(
         raise WriteValidationError("Requested value is not a valid zone temperature")
     if (
         policy.write_grid
-        and resource.metadata.unit in _CELSIUS_UNITS
+        # Every spelling of degrees Celsius that makes the setting writable
+        # (K9) keeps the grid, "Celsius" and "ºC" as much as "C".
+        and canonical_unit(resource.metadata.unit) == "°C"
         and isinstance(request.value, int | float)
     ):
         grid = request.value / policy.step

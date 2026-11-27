@@ -42,6 +42,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.models import BatchItemResult
+from custom_components.bosch_buderus_heating.unit_contracts import TEMPERATURE_UNITS
 from custom_components.bosch_buderus_heating.writes import (
     WriteBusy,
     WriteService,
@@ -121,7 +122,13 @@ class Cloud:
 
 # C31: the step grid of hot-water and heating-circuit setpoints -------------
 
+# K9: every spelling of degrees Celsius that makes a setting writable.
+CELSIUS_SPELLINGS = tuple(
+    sorted(unit for unit, native in TEMPERATURE_UNITS.items() if native == "°C")
+)
 
+
+@pytest.mark.parametrize("unit", CELSIUS_SPELLINGS)
 @pytest.mark.parametrize(
     ("path", "minimum", "maximum", "allowed", "rejected"),
     [
@@ -132,9 +139,11 @@ class Cloud:
     ],
 )
 async def test_values_off_the_gateway_grid_are_rejected_before_any_put(
-    path, minimum, maximum, allowed, rejected
+    path, minimum, maximum, allowed, rejected, unit
 ):
-    current = _number(path, minimum, minimum=minimum, maximum=maximum)
+    """The grid applies to every spelling of degrees Celsius alike, also
+    "Celsius" and "ºC"."""
+    current = _number(path, minimum, unit=unit, minimum=minimum, maximum=maximum)
     policy = number_policy_for_resource(current)
     assert policy is not None and policy.write_grid
     client = AsyncMock()
