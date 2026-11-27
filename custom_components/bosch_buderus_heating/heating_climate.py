@@ -77,6 +77,7 @@ from .variable_tariff import (
     TARIFF_ENABLE_PATH,
     TARIFF_LOCK,
     tariff_enabled,
+    tariff_locks_write,
 )
 from .write_policies import ValueCheck
 from .writes import (
@@ -121,6 +122,16 @@ _SEASON_OPTIMIZERS = (
         {"off", "heating", "cooling", "automatic", "forcedHeat", "forcedCool"},
     ),
 )
+# K-E1: the settings a change of each side writes; the tariff optimisation
+# locks a side while it locks one of them (``tariff_locks_write``).
+_SIDE_WRITES: Final = {
+    HEAT_SIDE: ("operationMode", "manualRoomSetpoint", "temporaryRoomSetpoint"),
+    COOL_SIDE: (
+        "cooling/operationMode",
+        "cooling/roomTempSetpoint",
+        "cooling/temperatureLevels/on",
+    ),
+}
 # ``cooling/controlType`` without room temperature control: no cooling target.
 _COOLING_CONSTANT = "constant"
 # U-26: the restored data of an iCom circuit switched off with 0.
@@ -355,14 +366,22 @@ class HeatingCircuitClimate(
         while the season is unclear, or while an iCom circuit cools (its
         changes stay with the controller); ``mode`` while the mode of the side
         shown cannot be changed (not writable, not advertised, not known);
-        ``tbso`` while the tariff optimisation of an iCom gateway is on
-        (P11.1; every write of the circuit, also the cooling side and the off
-        with 0); None when changes are possible. Further reasons go here."""
+        ``tbso`` while the tariff optimisation of an iCom gateway is on and
+        locks a write of the side shown (P11.1, K-E1: the same rule as for
+        the single controls, ``tariff_locks_write``; the heating side with
+        the off with 0, never the cooling side); None when changes are
+        possible. Further reasons go here."""
         if view.lock is not None:
             return view.lock
-        if self._tariff_optimisation_on():
+        if self._tariff_locks(view.side) and self._tariff_optimisation_on():
             return TARIFF_LOCK
         return None
+
+    def _tariff_locks(self, side: str) -> bool:
+        """K-E1: whether the tariff optimisation locks a write of this side."""
+        return any(
+            tariff_locks_write(f"{self.root}/{suffix}") for suffix in _SIDE_WRITES[side]
+        )
 
     def _tariff_optimisation_on(self) -> bool:
         """P11.1: the iCom gateway reports its tariff optimisation as on (the
