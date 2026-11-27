@@ -56,7 +56,7 @@ read per kind of gateway (0.9.3-beta.7):
 | Class | K30, K40, iCom, WDDW2 and water softeners | Room controllers (RRC 2.0) |
 |---|---|---|
 | 1–6 | fault (`locking`) | fault at display level 8 |
-| 7–12 | fault (`blocking`) | fault at display level 8; 12 at every level |
+| 7–12 | fault (`blocking`) | fault at display level 8 |
 | 13–16 | warning | fault at display level 8 |
 | 17–20 | maintenance message | 18 and 20 maintenance; 17 and 19 a fault at display level 8 |
 | 21 and above | fault (`generic_error`) | fault at display level 8 |
@@ -131,8 +131,8 @@ class other than 18 and 20 and an explicit level 0, 2 or 4 counts as
 notifications reports it, but it does not turn on System fault, does not
 count as an active fault and does not show in the bell notification. A
 notification without a display level, or with another one, keeps counting as
-a problem. Known classes keep their meaning: class 12 stays a fault and 18 or
-20 maintenance at any level. Which levels a TC100.2 or a CT200 sends still
+a problem. Class 12 follows this rule like every other number; named classes
+keep their meaning, and 18 or 20 stay maintenance at any level. Which levels a TC100.2 or a CT200 sends still
 has to be confirmed on a real controller.
 
 ## Where do I find faults?
