@@ -488,10 +488,11 @@ the next complete read.
 
 A gateway timeout (504) of the fault sources pauses them for 15 minutes only
 when other readings of the same cycle answered. When they are read after the
-other readings and keep failing with any server error (5xx) while those
-answered, they are paused for 15 minutes as well, also when several fault
-sources fail together. A fault source whose single read still answered keeps
-its normal interval.
+other readings and keep failing with any server error (5xx) or without an
+answer in time (HTTP 408 or 499) while those answered, they are paused for 15
+minutes as well, also when several fault sources fail together. A fault
+source whose single read still answered keeps its normal interval, and the
+cycle reads its other readings as usual.
 
 Baselines saved by older versions have no source evidence. Their existing
 faults remain conservatively retained until reobserved, after which normal

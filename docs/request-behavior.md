@@ -333,7 +333,10 @@ read-back tells whether it took effect. Inside a batch, a reading answered
 with 408 or 499 is read once by itself when other readings of the batch
 answer. When every reading of a batch answers 408, 499 or a server error, the
 gateway itself did not answer, as with a gateway timeout: no single reads
-follow, the cycle fails, and the circuit breaker handles a longer outage.
+follow, the cycle fails, and the circuit breaker handles a longer outage. A
+batch with a single reading, such as the fault list read by itself, is read
+once more by itself instead; when that single read answers, the cycle reads
+on.
 
 Since 0.9.3-beta.7 a write the cloud refuses with a client error (HTTP 400 to
 499 except 401, 408, 429 and 499; for example 400, 403, 404, 409, 412 or 423)
@@ -437,8 +440,8 @@ the pause pauses it again at once; any other answer of that reading starts the
 count from the beginning. Only this reading waits, the other readings keep
 their cadence. When every reading of a batch fails, the gateway itself does not
 answer: nothing is paused or counted then, and the circuit breaker handles the
-outage. The same holds for a batch with this reading alone while no other
-reading of the cycle answered. A new discovery (on request or after a firmware update) forgets the
+outage. The same holds for a batch with this reading alone while no reading
+answered earlier in the cycle. A new discovery (on request or after a firmware update) forgets the
 count. I checked this with simulated cloud answers; with a real gateway it is
 expected, untested.
 
@@ -641,12 +644,15 @@ Seit 0.9.3-beta.7 pausiert ein Wert, der in drei Zyklen nacheinander mit
 HTTP 500 antwortet, während andere Werte antworten, 15 Minuten lang, wie
 bisher bei HTTP 504. Nur dieser Wert wartet; antworten alle Werte eines Pakets
 mit Fehlern, wird nichts pausiert, und ebenso wenig, wenn er allein in einem
-Paket stand und kein anderer Wert des Zyklus geantwortet hat. HTTP 408 oder
+Paket stand und kein Wert früher im Zyklus geantwortet hat. HTTP 408 oder
 499 heißt, dass die Cloud selbst keine Antwort bekam: Ein solcher Wert eines
 Pakets wird einmal einzeln gelesen, wenn andere Werte des Pakets antworten.
 Antworten alle Werte eines Pakets mit 408, 499 oder einem Serverfehler, hat
 das Gateway selbst nicht geantwortet: Es folgen keine Einzelabrufe, der Zyklus
 gilt als gescheitert, und den längeren Ausfall übernimmt der Schutzschalter.
+Ein Paket mit nur einem Wert, etwa die allein gelesene Störungsliste, wird
+stattdessen noch einmal einzeln gelesen; antwortet dieser Abruf, liest der
+Zyklus weiter.
 
 Antworten in einem Paket mit mindestens drei Werten alle Werte mit HTTP 406
 oder einem Serverfehler (mindestens einer mit 406, keiner mit Daten), gilt das
