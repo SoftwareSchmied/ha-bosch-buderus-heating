@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Teplota ukončení extra ohřevu",
     "Summer bypass release": "Uvolnění letního obtoku",
     "Summer bypass duration": "Doba trvání letního obtoku",
-    "You can add only one period.": "Můžete přidat pouze jedno období."
+    "You can add only one period.": "Můžete přidat pouze jedno období.",
+    "{name}: air conditioner fault": "{name}: porucha klimatizace",
+    "{name}: air conditioner notifications": "{name}: hlášení klimatizace",
+    "Open air conditioner": "Otevřít klimatizaci",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Skrytí tohoto oznámení nepotvrzuje ani neresetuje poruchu na klimatizaci.",
+    "Air conditioner {number}": "Klimatizace {number}"
   }
 }

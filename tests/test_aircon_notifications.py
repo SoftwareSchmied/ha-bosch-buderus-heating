@@ -257,6 +257,9 @@ async def test_the_bell_follows_the_air_conditioner_after_a_restart(hass) -> Non
         await hass.async_block_till_done()
         (message,) = (item["message"] for item in shown.values())
         assert "EHC1" in message and "not yet been confirmed" in message
+        # The saved fault names the air conditioner before it is read again.
+        (title,) = (item["title"] for item in shown.values())
+        assert title == "Air conditioner 1: air conditioner fault"
         second = AirconCoordinator(
             hass, unit, Gateway(GATEWAY, device_type="rac"), first.config_entry
         )
@@ -413,3 +416,74 @@ async def test_an_air_conditioner_outage_holds_its_fault_state(
     await coordinator.async_refresh()
     assert coordinator.faults.held is held
     assert not coordinator.faults.current_state_confirmed
+
+
+@pytest.mark.parametrize(
+    ("language", "title", "dismiss"),
+    [
+        (
+            "en",
+            "Living room: air conditioner fault",
+            "does not acknowledge or reset a fault on the air conditioner.",
+        ),
+        (
+            "de",
+            "Living room: Störung des Klimageräts",
+            "quittiert oder setzt keine Störung am Klimagerät zurück.",
+        ),
+        (
+            "cs",
+            "Living room: porucha klimatizace",
+            "nepotvrzuje ani neresetuje poruchu na klimatizaci.",
+        ),
+    ],
+)
+async def test_the_bell_of_an_air_conditioner_names_the_air_conditioner(
+    hass, language, title, dismiss
+) -> None:
+    from homeassistant.helpers import device_registry as dr
+
+    from custom_components.bosch_buderus_heating.const import DOMAIN
+
+    hass.config.language = language
+    unit = _with_list(FakeUnit(), LEAK)
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    dr.async_get(hass).async_get_or_create(
+        config_entry_id=coordinator.config_entry.entry_id,
+        identifiers={(DOMAIN, GATEWAY)},
+        name="Living room",
+    )
+    shown, close = await _bell(hass, coordinator)
+    try:
+        notification = _only(shown)
+        assert notification["title"] == title
+        assert dismiss in notification["message"]
+        assert "heating" not in notification["message"].casefold()
+    finally:
+        await close()
+
+
+@pytest.mark.parametrize(
+    ("notices", "title"),
+    [
+        (False, "Air conditioner 1: air conditioner fault"),
+        (True, "Air conditioner 1: air conditioner notifications"),
+    ],
+)
+async def test_the_bell_of_an_unnamed_air_conditioner(hass, notices, title) -> None:
+    """Without a device name the unit is named by its number; with warnings
+    in the bell its title speaks of notifications."""
+    from custom_components.bosch_buderus_heating.const import CONF_NOTIFY_NOTICES
+
+    warning = {"ccd": "7", "fc": "15"}
+    unit = _with_list(FakeUnit(), LEAK, warning)
+    coordinator, unit, _ = await make_coordinator(hass, unit)
+    hass.config_entries.async_update_entry(
+        coordinator.config_entry,
+        options={**coordinator.config_entry.options, CONF_NOTIFY_NOTICES: notices},
+    )
+    shown, close = await _bell(hass, coordinator)
+    try:
+        assert _only(shown)["title"] == title
+    finally:
+        await close()

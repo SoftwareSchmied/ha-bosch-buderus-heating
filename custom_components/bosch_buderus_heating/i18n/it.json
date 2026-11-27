@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Temperatura di arresto acqua calda extra",
     "Summer bypass release": "Abilitazione bypass estivo",
     "Summer bypass duration": "Durata bypass estivo",
-    "You can add only one period.": "Puoi aggiungere un solo periodo."
+    "You can add only one period.": "Puoi aggiungere un solo periodo.",
+    "{name}: air conditioner fault": "{name}: anomalia del climatizzatore",
+    "{name}: air conditioner notifications": "{name}: messaggi del climatizzatore",
+    "Open air conditioner": "Apri il climatizzatore",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Eliminare questa notifica non conferma né ripristina un'anomalia del climatizzatore.",
+    "Air conditioner {number}": "Climatizzatore {number}"
   }
 }

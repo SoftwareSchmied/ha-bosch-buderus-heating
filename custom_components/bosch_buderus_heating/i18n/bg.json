@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Температура на спиране на екстра горещата вода",
     "Summer bypass release": "Разрешаване на летния байпас",
     "Summer bypass duration": "Продължителност на летния байпас",
-    "You can add only one period.": "Можете да добавите само един период."
+    "You can add only one period.": "Можете да добавите само един период.",
+    "{name}: air conditioner fault": "{name}: повреда на климатика",
+    "{name}: air conditioner notifications": "{name}: известия на климатика",
+    "Open air conditioner": "Отвори климатика",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Отхвърлянето на това известие не потвърждава и не нулира повреда на климатика.",
+    "Air conditioner {number}": "Климатик {number}"
   }
 }

@@ -856,6 +856,11 @@
     "Extra hot water stop temperature": "Stopptemperatur extra varmvatten",
     "Summer bypass release": "Frigivning sommarbypass",
     "Summer bypass duration": "Varaktighet sommarbypass",
-    "You can add only one period.": "Du kan bara lägga till en period."
+    "You can add only one period.": "Du kan bara lägga till en period.",
+    "{name}: air conditioner fault": "{name}: fel i luftkonditioneringen",
+    "{name}: air conditioner notifications": "{name}: meddelanden från luftkonditioneringen",
+    "Open air conditioner": "Öppna luftkonditioneringen",
+    "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Att stänga den här aviseringen kvitterar eller återställer inte ett fel på luftkonditioneringen.",
+    "Air conditioner {number}": "Luftkonditionering {number}"
   }
 }
