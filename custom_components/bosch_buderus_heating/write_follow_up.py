@@ -5,9 +5,10 @@ heating system derives from it (the active setpoint, the season mode, the
 program mode and, with a variable tariff, its status); they are read once
 about five seconds later instead of with their group. With a variable tariff
 in use, a new mode other than manual heating and a tariff status other than
-off, they are read exactly once more a second after that first reading came
-in. A planned regeneration of a water softener reads the time until the next
-one again. Only discovered paths are read; pure logic without Home Assistant
+off, they are read exactly once more about ten seconds after that first
+reading came in, when Home Assistant allows the next requested refresh. A
+planned regeneration of a water softener reads the time until the next one
+again. Only discovered paths are read; pure logic without Home Assistant
 imports.
 """
 
@@ -20,8 +21,10 @@ from typing import Final
 
 from .pointt.models import Resource
 
-# The second reading after a mode change with a variable tariff in use.
-SECOND_PASS_DELAY: Final = 1.0
+# The second reading after a mode change with a variable tariff in use. Home
+# Assistant runs a requested refresh at most once in ten seconds (the cooldown
+# of its refresh requests); an earlier request only waits for that cooldown.
+SECOND_PASS_DELAY: Final = 10.0
 
 _CIRCUIT_CHANGE = re.compile(
     r"^(/heatingCircuits/hc[0-9]+)/"
