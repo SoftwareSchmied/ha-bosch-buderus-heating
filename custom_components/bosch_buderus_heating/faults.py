@@ -2336,10 +2336,15 @@ def _classify_notification(
     says, and a missing class, one that is no number or not above 0 is a
     warning marked as unknown (U-02).
     """
+    number = _whole_number(value)
+    if family is FaultFamily.ROOM_CONTROLLER and number is not None:
+        # Every numeric class of a room controller follows its own table,
+        # class 12 included: below the user's display level it is
+        # information (SYSTEM-08), like every class but 18 and 20.
+        return (*_classify_room_controller(number, display_level), False)
     pointt_class, severity = _classify(value)
     if severity is not FaultSeverity.UNKNOWN:
         return pointt_class, severity, False
-    number = _whole_number(value)
     if family is FaultFamily.ROOM_CONTROLLER:
         return (*_classify_room_controller(number, display_level), False)
     if number is None or number <= 0:
