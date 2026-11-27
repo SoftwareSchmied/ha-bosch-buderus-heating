@@ -16,8 +16,10 @@ from pathlib import Path
 
 import pytest
 import yaml
+from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating import can_holiday
 from custom_components.bosch_buderus_heating.action_targets import (
@@ -168,9 +170,16 @@ def test_a_holiday_of_a_single_day_applies_on_that_day(
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_the_circuit_shows_its_holiday(hass: HomeAssistant) -> None:
+async def test_the_circuit_shows_its_holiday(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    # A fixed clock on the first of a month before 08:00 UTC: in the time zone
+    # of Home Assistant it is still the last day of the month before, and the
+    # holiday is read in that time zone.
+    freezer.move_to("2026-12-01T03:00:00+00:00")
     tree, forbidden = plant()
-    today = datetime.now(UTC).date()
+    today = dt_util.now().date()
+    assert today == date(2026, 11, 30)
     period = can_holiday.period_text(today.replace(day=1), date(today.year + 1, 1, 1))
     assert period is not None
     tree[PERIOD] = replace(tree[PERIOD], value=period)
