@@ -64,7 +64,7 @@
     "Absolute maximum pressure": "Presión máxima absoluta",
     "access denied, check the rights on the gateway": "acceso denegado, comprueba los permisos en la pasarela",
     "Active faults: {count}": "Averías activas: {count}",
-    "Active heat source": "Fuente de calor activa",
+    "Active heat source": "Fuente de calor en uso",
     "Active holiday modes": "Modos de vacaciones activos",
     "Active notifications: {count}": "Mensajes activos: {count}",
     "Active schedule": "Programa horario activo",

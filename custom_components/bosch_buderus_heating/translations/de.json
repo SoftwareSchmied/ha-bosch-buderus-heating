@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Urlaubszeit {number} – Löschen"
       },
+      "name_part_holiday_heating": {
+        "name": "Urlaubszeit {number} – Heizung"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Urlaubszeit {number} – Warmwasser"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Urlaubszeit {number} – Konstante Temperatur"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktiver Wärmeerzeuger"
+      },
       "hybrid_control_strategy": {
         "name": "Hybrid-Regelungsstrategie",
         "state": {

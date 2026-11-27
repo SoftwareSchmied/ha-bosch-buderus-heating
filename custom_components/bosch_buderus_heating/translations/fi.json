@@ -4578,6 +4578,18 @@
       "name_part_holiday_delete": {
         "name": "Loma {number} – Poisto"
       },
+      "name_part_holiday_heating": {
+        "name": "Loma {number} – Lämmitys"
+      },
+      "name_part_holiday_hot_water": {
+        "name": "Loma {number} – Lämmin käyttövesi"
+      },
+      "name_part_holiday_constant_temperature": {
+        "name": "Loma {number} – Vakiolämpötila"
+      },
+      "name_part_active_heat_source_until_beta6": {
+        "name": "Aktiivinen lämmönlähde"
+      },
       "hybrid_control_strategy": {
         "name": "Hybridisäätöstrategia",
         "state": {
