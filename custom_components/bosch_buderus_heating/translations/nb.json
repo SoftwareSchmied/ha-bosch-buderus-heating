@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "Anleggsvalget endret seg. Åpne innstillingene på nytt.",
       "holiday_changed": "Den valgte ferien har endret seg eller kan ikke lenger redigeres. Åpne ferien på nytt for å se de gjeldende detaljene.",
       "no_writable_holidays": "Feriehåndtering er ikke tilgjengelig akkurat nå. Vent til anlegget har levert ferieinnstillingene sine.",
+      "needs_cloud_account": "Ferier og tidsprogrammer er bare mulig via skytilgangen: dette anlegget er satt opp uten skykonto.",
       "not_loaded": "Bosch/Buderus Home Comfort må være lastet før en ferie kan konfigureres.",
       "holiday_previous_request_found": "Den tidligere uavklarte forespørselen er nå bekreftet. De nye opplysningene dine ble ikke sendt. Sjekk den eksisterende ferien under Administrer ferieperioder først.",
       "holiday_already_exists": "Det finnes allerede en ferie med denne starten og dette kretsvalget. Ingen ekstra ferie ble opprettet. Åpne Administrer ferieperioder og rediger den eksisterende oppføringen.",

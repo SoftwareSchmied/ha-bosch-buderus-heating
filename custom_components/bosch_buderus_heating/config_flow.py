@@ -83,7 +83,12 @@ from .coordinator import (
     holiday_today,
 )
 from .data import tokens_to_data
-from .entry_sources import notification_gateways, pointt_coordinators
+from .entry_sources import (
+    CLOUD_ACCOUNT_ABORT,
+    notification_gateways,
+    pointt_coordinators,
+    without_cloud_account,
+)
 from .enum_translation import writable_enum_options
 from .ha_schema import validation as vol
 from .holiday_ui import (
@@ -1388,6 +1393,9 @@ class BoschBuderusOptionsFlow(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Select the holiday that should be configured."""
+        if without_cloud_account(self._entry):
+            # Holidays are changed only through the cloud: never "wait".
+            return self.async_abort(reason=CLOUD_ACCOUNT_ABORT)
         choices = self._holiday_choices()
         if choices is None:
             return self.async_abort(reason="not_loaded")

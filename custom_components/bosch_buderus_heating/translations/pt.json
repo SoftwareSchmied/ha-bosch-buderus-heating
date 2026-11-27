@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "A seleção da instalação foi alterada. Abra novamente as definições.",
       "holiday_changed": "O período de férias selecionado foi alterado ou já não está disponível para edição. Abra novamente o período de férias para rever os detalhes atuais.",
       "no_writable_holidays": "A gestão de férias não está disponível de momento. Aguarde até que a instalação tenha fornecido as suas definições de férias.",
+      "needs_cloud_account": "As férias e os programas horários só são possíveis através do acesso à cloud: este sistema está configurado sem conta na cloud.",
       "not_loaded": "O Bosch/Buderus Home Comfort tem de estar carregado antes de ser possível configurar um período de férias.",
       "holiday_previous_request_found": "O pedido anterior por resolver está agora confirmado. As suas novas entradas não foram enviadas. Verifique primeiro o período de férias existente em Gerir períodos de férias.",
       "holiday_already_exists": "Já existe um período de férias com este início e esta seleção de circuitos. Não foi criado nenhum período de férias adicional. Abra Gerir períodos de férias e edite a entrada existente.",

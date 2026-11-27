@@ -53,7 +53,11 @@ from .aircon_program_rules import (
 from .const import DOMAIN
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import grouped_entity_name
-from .entry_sources import pointt_coordinators
+from .entry_sources import (
+    CLOUD_ACCOUNT_ABORT,
+    pointt_coordinators,
+    without_cloud_account,
+)
 from .ha_schema import validation as vol
 from .markdown_text import markdown_literal
 from .name_translations import name_part
@@ -590,7 +594,11 @@ class SwitchProgramOptionsFlow(NavigatingOptionsFlow):
     ) -> ConfigFlowResult:
         choices = self._switch_program_choices()
         if not choices:
-            return self.async_abort(reason="no_switch_programs")
+            return self.async_abort(
+                reason=CLOUD_ACCOUNT_ABORT
+                if without_cloud_account(self._entry)
+                else "no_switch_programs"
+            )
         if user_input is not None:
             if user_input.get("program") == BACK:
                 return await self._show_menu("init")

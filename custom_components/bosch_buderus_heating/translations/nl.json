@@ -1403,6 +1403,7 @@
       "notification_gateways_changed": "De selectie van installaties is gewijzigd. Open de instellingen opnieuw.",
       "holiday_changed": "De geselecteerde vakantie is gewijzigd of kan niet meer worden bewerkt. Open de vakantie opnieuw om de huidige gegevens te bekijken.",
       "no_writable_holidays": "Vakantiebeheer is momenteel niet beschikbaar. Wacht tot de installatie haar vakantie-instellingen heeft geleverd.",
+      "needs_cloud_account": "Vakanties en tijdprogramma's zijn alleen mogelijk via de cloudtoegang: dit systeem is ingesteld zonder cloudaccount.",
       "not_loaded": "Bosch/Buderus Home Comfort moet zijn geladen voordat een vakantie kan worden geconfigureerd.",
       "holiday_previous_request_found": "Het eerdere onopgeloste verzoek is nu bevestigd. Je nieuwe invoer is niet verzonden. Controleer eerst de bestaande vakantie onder Vakantieperiodes beheren.",
       "holiday_already_exists": "Er bestaat al een vakantie met dit begin en deze circuitselectie. Er is geen extra vakantie aangemaakt. Open Vakantieperiodes beheren en bewerk de bestaande invoer.",
