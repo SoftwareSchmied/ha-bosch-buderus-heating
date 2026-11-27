@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Anslut Home Comfort",
-        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den kan bara läsa: ingen styrning och inga inställningar. Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto (beta) och styrs då också via sin lokala åtkomst.",
+        "description": "Välj hur Home Assistant ansluter till din anläggning.\n\n**Molnåtkomst** loggar in på ditt konto. Den erbjuder styrning, tidsprogram, semester och anläggningsinformation.\n\n**Lokal åtkomst** ansluter till gatewayen i ditt hemnätverk. Den läser; bara en iCom-gateway tar också emot ändringar av sin styrning genom den (inga tidsprogram, ingen semester). Många mätvärden uppdateras oftare, och tekniska mätvärden som molnet inte erbjuder kan läggas till, till exempel köldmediekretsen, pumpar och interna signaler.\n\nVarje åtkomst har mätvärden som den andra saknar. Om båda är möjliga rekommenderas **moln och lokal åtkomst**. En iCom-gateway kan också konfigureras lokalt utan molnkonto (beta) och styrs då också via sin lokala åtkomst.",
         "menu_options": {
           "cloud": "Molnåtkomst",
           "cloud_local": "Moln och lokal åtkomst (rekommenderas)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Ta bort molnåtkomst",
-        "description": "Inloggningen tas bort. Valda anläggningar med aktiverad lokal åtkomst fortsätter visa sina lokala mätvärden (skrivskyddat, ingen styrning; räknare fortsätter från det senast visade värdet). Andra anläggningar behåller sina entiteter utan aktuella värden. Om du loggar in igen senare fortsätter samma entiteter. För en tillfällig paus, stäng i stället av åtkomsten.",
+        "description": "Inloggningen tas bort. Valda anläggningar med aktiverad lokal åtkomst fortsätter visa sina lokala mätvärden (räknare fortsätter från det senast visade värdet); en iCom-anläggning behåller dessutom sin styrning via den lokala åtkomsten, alla andra anläggningar är skrivskyddade. Anläggningar utan sådan åtkomst behåller sina entiteter utan aktuella värden. Om du loggar in igen senare fortsätter samma entiteter. För en tillfällig paus, stäng i stället av åtkomsten.",
         "data": {
           "confirm": "Ta bort den här åtkomsten"
         }

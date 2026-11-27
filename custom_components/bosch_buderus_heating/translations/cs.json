@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Připojení Home Comfort",
-        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Pouze čte: žádné ovládání ani nastavení. Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu (beta) a pak se ovládá i přes svůj místní přístup.",
+        "description": "Zvolte, jak se Home Assistant připojí k vaší soustavě.\n\n**Cloudový přístup** se přihlašuje k vašemu účtu. Nabízí ovládání, časové programy, dovolenou a informace o soustavě.\n\n**Místní přístup** se připojuje k bráně ve vaší domácí síti. Čte; pouze brána iCom přes něj přijímá i změny ovládání (bez časových programů a dovolené). Mnoho hodnot aktualizuje častěji a může přidat technické hodnoty, které cloud nenabízí, například okruh chladiva, čerpadla a interní signály.\n\nKaždý přístup má hodnoty, které ten druhý nemá. Pokud je možné obojí, doporučujeme **cloudový a místní přístup**. Bránu iCom lze také nastavit místně bez cloudového účtu (beta) a pak se ovládá i přes svůj místní přístup.",
         "menu_options": {
           "cloud": "Cloudový přístup",
           "cloud_local": "Cloudový a místní přístup (doporučeno)",
@@ -703,7 +703,7 @@
       },
       "connection_remove_cloud": {
         "title": "Odstranění cloudového přístupu",
-        "description": "Přihlášení bude odstraněno. Vybrané soustavy se zapnutým místním přístupem nadále zobrazují své místní hodnoty (pouze čtení, bez ovládání; počítadla pokračují od poslední zobrazené hodnoty). Ostatní soustavy si ponechají své entity bez aktuálních hodnot. Pokud se později znovu přihlásíte, stejné entity budou pokračovat. Pro dočasné pozastavení přístup raději vypněte.",
+        "description": "Přihlášení bude odstraněno. Vybrané soustavy se zapnutým místním přístupem nadále zobrazují své místní hodnoty (počítadla pokračují od poslední zobrazené hodnoty); soustava iCom si přitom ponechá ovládání přes místní přístup, každá jiná soustava je pouze pro čtení. Soustavy bez takového přístupu si ponechají své entity bez aktuálních hodnot. Pokud se později znovu přihlásíte, stejné entity budou pokračovat. Pro dočasné pozastavení přístup raději vypněte.",
         "data": {
           "confirm": "Odstranit tento přístup"
         }
