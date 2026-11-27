@@ -4571,6 +4571,9 @@
       "name_part_program_aircon": {
         "name": "Zeitprogramm {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Urlaubszeit {number} – Löschen"
+      },
       "hybrid_control_strategy": {
         "name": "Hybrid-Regelungsstrategie",
         "state": {

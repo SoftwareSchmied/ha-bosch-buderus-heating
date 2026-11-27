@@ -4571,6 +4571,9 @@
       "name_part_program_aircon": {
         "name": "Vremenski program {number}"
       },
+      "name_part_holiday_delete": {
+        "name": "Odmor {number} – Brisanje"
+      },
       "hybrid_control_strategy": {
         "name": "Hibridna strategija regulacije",
         "state": {
