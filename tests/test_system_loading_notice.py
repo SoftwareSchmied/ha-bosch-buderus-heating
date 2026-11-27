@@ -227,3 +227,34 @@ def test_the_state_of_the_readings(status, bus, expected) -> None:
     if bus is not None:
         readings[BUS_PATH] = _text(BUS_PATH, bus)
     assert system_state(readings) == expected
+
+
+@pytest.mark.parametrize(
+    ("bus", "notice"),
+    [("No_Bus", "system_not_detected"), ("EMS2_0", "system_loading")],
+)
+async def test_unloading_the_entry_ends_the_notice(
+    hass: HomeAssistant, clock: Clock, bus: str, notice: str
+) -> None:
+    """Disabling or removing the connection unloads the entry: its notice goes
+    with it, and a reload that still finds the system loading shows it again."""
+    from unittest.mock import MagicMock
+
+    from custom_components.bosch_buderus_heating import async_unload_entry
+    from custom_components.bosch_buderus_heating.managed_entry import ManagedEntry
+
+    cloud = Cloud("processing", bus)
+    coordinator = _plant(hass, cloud)
+    await coordinator.async_refresh()
+    await _cycle(coordinator, cloud, clock)
+    assert _notices(hass) == {notice}
+
+    entry = coordinator.config_entry
+    entry.runtime_data = MagicMock(spec=ManagedEntry)
+    entry.runtime_data.unload = AsyncMock(return_value=True)
+    assert await async_unload_entry(hass, entry)
+    assert _notices(hass) == set()
+
+    again = _plant(hass, cloud)
+    await again.async_refresh()
+    assert _notices(hass) == {notice}
