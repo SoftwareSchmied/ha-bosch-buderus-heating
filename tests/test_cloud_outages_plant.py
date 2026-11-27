@@ -48,6 +48,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Resource,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    ResourceForbidden,
     ServiceUnavailable,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import resource_error
@@ -769,13 +770,15 @@ async def _cycles_with_failing_fault_sources(
     assert not coordinator._fault_reread_due
 
 
+@pytest.mark.parametrize("item_status", [503, 408, 499])
 async def test_a_fault_list_with_a_lasting_server_error_fails_no_further_cycle(
-    hass: HomeAssistant,
+    hass: HomeAssistant, item_status: int
 ) -> None:
+    """A server error, or no answer in time (408, 499) like a gateway timeout."""
     clock = Clock()
     with _plant(hass, clock) as (coordinator, cloud):
         await _confirmed_start(coordinator, cloud, clock)
-        cloud.failing = {NOTIFICATIONS: 503}
+        cloud.failing = {NOTIFICATIONS: item_status}
         cloud.get_status = 503
         sent = len(cloud.batches)
         await _cycles_with_failing_fault_sources(
@@ -812,6 +815,87 @@ async def test_several_fault_sources_timing_out_together_fail_no_further_cycle(
         requests = [p for _, p in cloud.batches[sent:] if NOTIFICATIONS in p]
         assert len(requests) == 2
         assert all(set(p) == {NOTIFICATIONS, ACTIVE_FAILURE} for p in requests)
+        await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize("item_status", [408, 499, 504])
+async def test_a_fault_list_without_an_answer_in_time_at_its_own_cadence(
+    hass: HomeAssistant, item_status: int
+) -> None:
+    """Read at its own interval, without forcing it due: the failure costs
+    one cycle, then the fault list waits 15 minutes and every cycle answers."""
+    clock = Clock()
+    with _plant(hass, clock) as (coordinator, cloud):
+        await _confirmed_start(coordinator, cloud, clock)
+        cloud.failing = {NOTIFICATIONS: item_status}
+        cloud.get_status = 503
+        sent = len(cloud.batches)
+        outcome = []
+        for _ in range(15):
+            clock.now += INTERVAL
+            start = clock.now
+            await _refresh(coordinator)
+            outcome.append(coordinator.last_update_success)
+            if coordinator.last_update_success:
+                assert coordinator.data[COMPRESSOR].last_success >= _utc(start)
+        assert outcome.count(False) == 1
+        requests = [p for _, p in cloud.batches[sent:] if NOTIFICATIONS in p]
+        assert len(requests) == 2
+        remaining = coordinator.resource_pause_remaining_seconds(NOTIFICATIONS)
+        assert 0 < remaining <= GATEWAY_TIMEOUT_PAUSE.total_seconds()
+        await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize("item_status", [503, 408, 499, 504])
+async def test_a_fault_list_answered_by_its_single_read_ends_no_cycle(
+    hass: HomeAssistant, item_status: int
+) -> None:
+    """Read alone and first, its batch item fails but its single read
+    answers: the other readings of the cycle are still read."""
+    clock = Clock()
+    with _plant(hass, clock) as (coordinator, cloud):
+        await _confirmed_start(coordinator, cloud, clock)
+        cloud.failing = {NOTIFICATIONS: item_status}
+        failures = coordinator._gateway_failure_count
+        for _ in range(5):
+            clock.now += INTERVAL
+            _due(coordinator, clock, PollGroup.NOTIFICATIONS)
+            start = clock.now
+            gets = len(cloud.gets)
+            await _refresh(coordinator)
+            assert coordinator.last_update_success
+            assert cloud.gets[gets:] and cloud.gets[gets][1] == NOTIFICATIONS
+            assert coordinator.data[COMPRESSOR].last_success >= _utc(start)
+            assert coordinator.data[NOTIFICATIONS].last_success >= _utc(start)
+        assert coordinator._gateway_failure_count == failures
+        assert NOTIFICATIONS not in coordinator._negative_until
+        assert not coordinator._fault_reread_due
+        assert coordinator.faults.current_state_confirmed
+        await coordinator.async_shutdown()
+
+
+async def test_a_lone_reading_refused_by_its_single_read_ends_no_cycle(
+    hass: HomeAssistant,
+) -> None:
+    """An explicit refusal of the single read is an answer of the gateway as
+    well: the other readings of the cycle are still read."""
+    clock = Clock()
+    with _plant(hass, clock) as (coordinator, cloud):
+        await _confirmed_start(coordinator, cloud, clock)
+        cloud.failing = {NOTIFICATIONS: 503}
+
+        async def refused(_gateway: str, path: str, **_kwargs) -> Resource:
+            cloud.gets.append((clock.now, path))
+            raise ResourceForbidden(path, 403)
+
+        coordinator.client.get_resource.side_effect = refused
+        clock.now += INTERVAL
+        _due(coordinator, clock, PollGroup.NOTIFICATIONS)
+        start = clock.now
+        await _refresh(coordinator)
+        assert coordinator.last_update_success
+        assert cloud.gets[-1][1] == NOTIFICATIONS
+        assert coordinator.data[COMPRESSOR].last_success >= _utc(start)
         await coordinator.async_shutdown()
 
 
