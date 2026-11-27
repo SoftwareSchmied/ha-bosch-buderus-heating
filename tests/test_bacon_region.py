@@ -363,6 +363,77 @@ async def test_a_confirmed_record_list_keeps_the_region_over_one_failed_answer(
     assert seen == ["v2", "v2", "v2"]
 
 
+@pytest.mark.parametrize("failed", FAILED_ANSWERS)
+async def test_a_confirmed_record_list_gone_for_an_hour_falls_back(failed):
+    """A record list that keeps failing so for an hour after its last answer
+    is no longer offered: the earlier list stands in again, and the record
+    list is asked again an hour later."""
+    now = [1000.0]
+    answers = iter(
+        [
+            lambda: web.json_response([record("serial-A", "us-east-1")]),
+            failed,
+            failed,
+            failed,
+            lambda: web.json_response([record("serial-A", "us-east-1")]),
+        ]
+    )
+    seen, routes = server(lambda _: next(answers)())
+    async for client in listing(routes, clock=lambda: now[0]):
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "us"
+        # The first failed answer and the ones within the hour after it hold.
+        now[0] += 300
+        with pytest.raises(BaconError, match="service_unavailable"):
+            await client.get_devices()
+        now[0] += 3599
+        with pytest.raises(BaconError, match="service_unavailable"):
+            await client.get_devices()
+        assert client.region == "us" and client.device_list_source == "v2"
+        # An hour after the first failed answer: the earlier list.
+        now[0] += 1
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "eu" and client.device_list_source == "v1_fallback"
+        assert client.v2_unsupported and not client.v2_confirmed
+        now[0] += 3599
+        assert await client.get_devices() == ("serial-A",)
+        # An hour later the record list is asked again; it answers.
+        now[0] += 1
+        assert await client.get_devices() == ("serial-A",)
+        assert client.region == "us" and client.device_list_source == "v2"
+        assert client.v2_confirmed and not client.v2_unsupported
+    assert seen == ["v2", "v2", "v2", "v2", "v1", "v1", "v2"]
+
+
+async def test_an_answer_of_the_record_list_starts_the_hour_anew():
+    """A valid answer between two failed ones: the hour counts from the
+    later failed answer, a single one never falls back."""
+    now = [1000.0]
+
+    def ok() -> web.Response:
+        return web.json_response([record("serial-A", "us-east-1")])
+
+    def failed() -> web.Response:
+        return web.Response(status=404)
+
+    answers = iter([ok, failed, ok, failed, failed])
+    seen, routes = server(lambda _: next(answers)())
+    async for client in listing(routes, clock=lambda: now[0]):
+        assert await client.get_devices() == ("serial-A",)
+        with pytest.raises(BaconError, match="service_unavailable"):
+            await client.get_devices()
+        now[0] += 3000
+        assert await client.get_devices() == ("serial-A",)
+        now[0] += 1000
+        with pytest.raises(BaconError, match="service_unavailable"):
+            await client.get_devices()
+        now[0] += 3599
+        with pytest.raises(BaconError, match="service_unavailable"):
+            await client.get_devices()
+        assert client.region == "us" and client.v2_confirmed
+    assert seen == ["v2"] * 5
+
+
 async def test_the_record_list_is_asked_again_an_hour_after_a_fallback():
     """Never answered in this session: the earlier list stands in, and the
     record list is asked again an hour later; its region then applies."""
