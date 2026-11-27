@@ -470,9 +470,7 @@ async def test_an_unusable_list_after_a_rename_is_not_shown(coordinator, gateway
         return await single(gateway_id, path, **kwargs)
 
     gateway.client.get_resource.side_effect = list_broken
-    await coordinator.async_rename_rrc_program(
-        1, "Programm 1", program_name("Wohnen")
-    )
+    await coordinator.async_rename_rrc_program(1, "Programm 1", program_name("Wohnen"))
     assert gateway.write_count("PUT") == 1
     assert coordinator.data[LIST].resource == before
 
@@ -922,12 +920,16 @@ async def test_program_steps_end_when_the_controller_was_reloaded(
     assert gateway.sent == []
 
 
-async def test_dialog_names_a_refused_creation(hass, coordinator, gateway):
-    gateway.fail_next_write(409, method="POST")
+@pytest.mark.parametrize(
+    ("status", "key"),
+    [(409, "switch_program_rejected"), (412, "write_refused_precondition")],
+)
+async def test_dialog_names_a_refused_creation(hass, coordinator, gateway, status, key):
+    gateway.fail_next_write(status, method="POST")
     flow = make_flow(hass, coordinator, gateway)
     await flow.async_step_rrc_programs({"program": "new:1"})
     result = await flow.async_step_rrc_program_new({"name": "Neu"})
-    assert result["errors"] == {"base": "switch_program_rejected"}
+    assert result["errors"] == {"base": key}
     invalid = await flow.async_step_rrc_program_new({"name": " "})
     assert invalid["errors"] == {"base": "rrc_program_name_invalid"}
     assert gateway.write_count("POST") == 1

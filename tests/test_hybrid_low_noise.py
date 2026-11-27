@@ -41,6 +41,7 @@ from tests.helpers.rrc_cloud import (
     load_tree,
     with_containers,
 )
+from tests.helpers.write_contract import write_error
 from tests.test_entry import _entry
 
 PACKAGE = "custom_components.bosch_buderus_heating"
@@ -442,7 +443,7 @@ async def test_a_timeout_after_the_put_reads_only_and_confirms_late(
 
 @pytest.mark.parametrize(
     ("failure", "key"),
-    [("forbidden", "write_failed"), ("rate_limit", "write_rate_limited")],
+    [("forbidden", "write_refused"), ("rate_limit", "write_rate_limited")],
 )
 async def test_a_refusal_ends_the_change(hass: HomeAssistant, failure, key) -> None:
     cloud = RrcCloud(plant())
@@ -482,6 +483,43 @@ async def test_a_structure_read_fresh_as_not_writable_is_not_sent(
             await select(hass, entry, "active_low")
         assert refused.value.translation_key == low_noise.UNSUPPORTED_SHAPE
         assert cloud.written() == []
+    finally:
+        await teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("status", "key"),
+    [
+        (400, "write_refused"),
+        (403, "write_refused"),
+        (412, "write_refused_precondition"),
+    ],
+)
+async def test_a_refused_put_names_the_refusal(
+    hass: HomeAssistant, status: int, key: str
+) -> None:
+    """A client error on the PUT itself is the cloud's refusal, as on the
+    other write paths: nothing changed, nothing is read back or sent again."""
+    cloud = RrcCloud(plant())
+    entry, _coordinator, _clock, stack = await setup(hass, cloud)
+    try:
+        await enable(hass, entry, SELECT)
+
+        record = cloud._write
+
+        def refused(method: str, path: str, value) -> None:
+            record(method, path, value)
+            if method == "PUT" and path == PATH:
+                raise write_error(status, path)
+
+        cloud._write = refused
+        reads = cloud.calls["GET", PATH]
+        with pytest.raises(HomeAssistantError) as failed:
+            await select(hass, entry, "active_low")
+        assert failed.value.translation_key == key
+        assert cloud.calls["PUT", PATH] == 1
+        # The fresh read before the PUT, none after it.
+        assert cloud.calls["GET", PATH] == reads + 1
     finally:
         await teardown(hass, entry, stack)
 

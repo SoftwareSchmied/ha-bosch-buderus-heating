@@ -3142,7 +3142,7 @@ class BoschBuderusDataUpdateCoordinator(
                     stats.rejected(
                         contract,
                         f"device_rejected_{err.status}"
-                        if isinstance(err, UnexpectedHttpStatus)
+                        if isinstance(err, UnexpectedHttpStatus | WriteRefused)
                         else category,
                     )
                 raise
