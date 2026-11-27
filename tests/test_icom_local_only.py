@@ -171,6 +171,21 @@ async def test_a_device_refusing_every_path_is_not_set_up_as_the_gateway(
     assert hass.config_entries.async_entries(DOMAIN) == []
 
 
+async def test_a_gateway_failing_every_proof_path_with_server_errors_is_busy(
+    hass, gateway, loopback
+):
+    # Server errors are no refusal: the gateway may only be busy, so the
+    # dialog asks to try again later instead of to check the address.
+    gateway.path_status[UUID_PATH] = 404
+    for path in PROOF_PATHS:
+        gateway.path_status[path] = 500
+    result = await submit(hass, await open_form(hass))
+    assert result["type"] is FlowResultType.FORM
+    assert result["errors"] == {"base": "p16_icom_busy"}
+    assert gateway.requests == [UUID_PATH, *PROOF_PATHS]
+    assert hass.config_entries.async_entries(DOMAIN) == []
+
+
 async def test_the_passwords_are_hidden_while_typed(hass, gateway, loopback):
     schema = (await open_form(hass))["data_schema"].schema
     kinds = {str(key): value.config["type"] for key, value in schema.items()}
