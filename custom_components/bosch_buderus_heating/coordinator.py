@@ -612,6 +612,19 @@ LOCAL_CONTROL_READ_VALIDITY: Final = 360.0
 _CIRCUIT_READING: Final = re.compile(r"^/(?:heatingCircuits/hc|dhwCircuits/dhw)\d+/")
 
 
+# The system readings that guard a change of a heating circuit, also where
+# the gateway reports them as read only: the central season switching and
+# the tariff optimisation (P10.1, P11.1). Read locally with the controls, so
+# a long cloud outage does not lock the climate.
+_CONTROL_GUARDS: Final = frozenset(
+    {
+        "/system/seasonOptimizer/mode",
+        "/system/globalSeasonOptimizer/currentMode",
+        TARIFF_ENABLE_PATH,
+    }
+)
+
+
 def _cloud_only_write(path: str) -> bool:
     """Structured writes that stay with the cloud (holiday periods, time
     programs); their readings are not read for the controls locally."""
@@ -3497,7 +3510,9 @@ class BoschBuderusDataUpdateCoordinator(
             if not writable_locally(path) or _cloud_only_write(path):
                 continue
             writable = snapshot.resource.metadata.writable
-            if not (writable or _CIRCUIT_READING.match(path)):
+            if not (
+                writable or _CIRCUIT_READING.match(path) or path in _CONTROL_GUARDS
+            ):
                 continue
             if own and not writable and eligible_path(path):
                 continue
