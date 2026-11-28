@@ -47,6 +47,7 @@ beyond those 15 minutes plus the limit.
   batch answer), and the last good value stays displayed within its limit; the air conditioners and wallboxes hold it as
   well. An HTTP 409 for a value of the variable tariff
   (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
+  (since 0.9.3-beta.8 also a boolean value, or a value of an answer without a type)
   counts as a reading missing from the response while a good value is stored:
   it does not replace that value, so the hot water water heater, for example,
   does not turn unavailable at once. Since 0.9.3-beta.7 the same holds for an
