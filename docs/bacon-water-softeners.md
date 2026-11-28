@@ -33,7 +33,7 @@ A custom device name does not count; "Aqua" alone is no water softener.
 | Low salt | derived | On when the salt level is at or below the salt alert threshold, both compared as whole percent; without a valid reported threshold 20 % is assumed, as for the softeners of the other cloud (since 0.9.3-beta.7); unknown without a valid salt level |
 | Available soft water | `availableWater` (measured value) | Volume in L or m³ |
 | Water flow | `waterFlow` (measured value) | Flow in L/min, L/h or m³/h |
-| Total water use | `totalWaterConsumption` (measured value) | Water volume in L or m³, without a state class: how the total resets is not known |
+| Total water use | `totalWaterConsumption` (measured value) | Water volume in L or m³ with the state class `total` (since 0.9.3-beta.8), so it can be chosen as water in the Energy dashboard; not `total_increasing`: how the total resets is not known, so a lower value counts as a correction |
 | Days until regeneration | `daysUntilRegeneration` (measured value) | Duration in days |
 | Regeneration phase | `regenerationPhase` (measured value) | One of `normal`, `refill`, `brine_preparation`, `brine_draw`, `backwash`, `rinse`, `end`, in any case; the options are those the device declares |
 | Regeneration progress | `regenerationProgress` (measured value) | % from 0 to 100 |
@@ -81,7 +81,10 @@ erkannte Gerät erhält die oben aufgeführten Werte: Salzfüllstand, Salzvorrat
 niedrig, verfügbares Weichwasser, Wasserdurchfluss, gesamter Wasserverbrauch,
 Tage bis zur Regeneration, Regenerationsphase, Regenerationsfortschritt, Ende der
 Regeneration und Urlaubsmodus, als Diagnose die Salz-Warnschwelle, die Uhrzeit der
-Regeneration und die Tage bis zur geplanten Regeneration. Es gibt keine
+Regeneration und die Tage bis zur geplanten Regeneration. Der gesamte
+Wasserverbrauch hat seit 0.9.3-beta.8 die Zustandsklasse `total` und lässt sich
+im Energie-Dashboard als Wasser auswählen; nicht `total_increasing`, weil nicht
+bekannt ist, wie der Zähler zurückgesetzt wird. Es gibt keine
 Bedienung: Urlaubsmodus, Regeneration und Salzalarm lassen sich nicht aus Home
 Assistant ändern. Erwartet, an keinem echten Gerät getestet.
 
