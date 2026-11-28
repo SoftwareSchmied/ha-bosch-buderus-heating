@@ -19,9 +19,9 @@ One request a day. After a failure one more each hour; after a refusal (401,
 403, 404, 405) only on the next day. The tariff readings count as the entities
 show them: a failed hourly read of them keeps the last values within their
 validity limit, so the hours of the day stay; only the optimisation switched
-off, another tariff or readings past that limit end them. Without the tariff optimisation, with
-tariff 0, on a plant that is not a heat pump and on every other gateway
-nothing is asked. Without an answer for the current day there is no value.
+off, another tariff or readings past that limit end them. Without the tariff
+optimisation, with tariff 0, on a plant that is not a heat pump and on every
+other gateway nothing is asked. Without an answer for the current day there is no value.
 The diagnostics keep the result class, the HTTP status and the number of
 hours only: no prices, no tariff name, no identifier. Expected, untested on
 a real installation.

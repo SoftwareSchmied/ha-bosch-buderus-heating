@@ -785,7 +785,9 @@ def _both_settings() -> settings:
     """Like the other machine; a long run reports its first failure without
     shrinking it (every step runs in real time)."""
     if CHAOS:
-        return settings(_settings(), phases=(Phase.explicit, Phase.reuse, Phase.generate))
+        return settings(
+            _settings(), phases=(Phase.explicit, Phase.reuse, Phase.generate)
+        )
     return _settings()
 
 

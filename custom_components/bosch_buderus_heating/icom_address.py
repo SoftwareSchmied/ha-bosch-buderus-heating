@@ -269,12 +269,12 @@ async def _prove(
     for path in PROOF_PATHS:
         try:
             await client.get(path)
-        except IcomError as error:
-            if error.problem is IcomProblem.UNUSABLE:
+        except IcomError as failure:
+            if failure.problem is IcomProblem.UNUSABLE:
                 return _Proof(True)
-            if error.problem is IcomProblem.UNDECRYPTABLE:
-                return _other_form(error, passwords, own_id=False)
-            if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+            if failure.problem is IcomProblem.UNDECRYPTABLE:
+                return _other_form(failure, passwords, own_id=False)
+            if failure.problem in PATH_PROBLEMS or failure.problem in PATH_FAILURES:
                 continue
             return _NOT_PROVED
         return _Proof(True)

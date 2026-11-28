@@ -9,9 +9,9 @@ recent. The cloud reads the static values only now and then (at its
 discovery): a static value that differs counts as a contradiction only when
 the cloud read it after the gateway was last recognised (or, without such a
 check, recently); an older one is left out, so a firmware update never looks
-like another gateway. At least two readings must agree, at least one of them live, and none
-may clearly contradict. Which readings matched is never stored or shown, only
-how many.
+like another gateway. At least two readings must agree, at least one of them
+live, and none may clearly contradict. Which readings matched is never stored
+or shown, only how many.
 
 Pure logic: no Home Assistant import, no clock, no request.
 """

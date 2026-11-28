@@ -554,9 +554,7 @@ async def test_a_readable_proof_answer_that_is_no_json_object_counts_as_found(
     assert gateway.requests == [UUID_PATH, PROOF_PATHS[0]]
 
 
-async def test_a_moved_gateway_with_an_unreadable_id_is_saved(
-    hass, gateway, network
-):
+async def test_a_moved_gateway_with_an_unreadable_id_is_saved(hass, gateway, network):
     moved = SimulatedIcomGateway(
         gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
     )
