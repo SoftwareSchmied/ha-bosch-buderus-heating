@@ -115,6 +115,27 @@ def test_any_icom_answer_is_a_document_or_an_icom_error(body: bytes) -> None:
         parse_resource(reply.document, path=PATH)
 
 
+@pytest.mark.parametrize(
+    "text", [b"null", b"false", b"42", b'"text"', b"[1, 2]", b"  -1.5e3  "]
+)
+def test_an_icom_json_text_that_is_no_object_is_an_unusable_answer(
+    text: bytes,
+) -> None:
+    """Found by the chaos run: null, false or a number decrypted with the
+    right passwords counted as noise of wrong passwords."""
+    with pytest.raises(IcomError) as caught:
+        decode_answer(KEY, encrypt(KEY, text))
+    assert caught.value.problem is IcomProblem.UNUSABLE
+    assert caught.value.answer is None
+
+
+def test_icom_noise_is_still_an_undecryptable_answer() -> None:
+    with pytest.raises(IcomError) as caught:
+        decode_answer(KEY, encrypt(OTHER_KEY, json_text({"id": PATH, "value": 1})))
+    assert caught.value.problem is IcomProblem.UNDECRYPTABLE
+    assert caught.value.answer is not None
+
+
 def test_a_deeply_nested_icom_text_is_an_unusable_answer() -> None:
     """The passwords fit; only this answer cannot be read any further."""
     document = {"id": PATH, "type": "floatValue", "values": json.loads(nested(3000))}
