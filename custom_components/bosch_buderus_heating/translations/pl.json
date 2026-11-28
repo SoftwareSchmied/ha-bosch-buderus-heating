@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Wybierz godzinę co kwadrans: minuty 00, 15, 30 lub 45.",
       "holiday_time_nonexistent": "Wybrana godzina rozpoczęcia lub zakończenia nie istnieje, ponieważ zegar w strefie czasowej instalacji grzewczej przesuwa się do przodu. Wybierz inną godzinę.",
       "holiday_time_ambiguous": "Wybrana godzina rozpoczęcia lub zakończenia występuje dwukrotnie, ponieważ zegar w strefie czasowej instalacji grzewczej cofa się. Wybierz jednoznaczną godzinę.",
+      "holiday_dates_out_of_range": "Urlop musi mieścić się w latach 2000–2100. Nic nie wysłano.",
       "write_authentication_failed": "Logowanie do chmury nie jest już ważne. Zaloguj się ponownie w Konfiguruj → Połączenia → dostęp przez chmurę → **Zaloguj się ponownie**, a następnie spróbuj jeszcze raz.",
       "write_failed": "Nie udało się zmienić ustawień urlopu.",
       "write_busy": "Instalacja grzewcza jest odczytywana albo trwa jeszcze inna zmiana. Nic nie wysłano. Spróbuj ponownie za chwilę.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Wybrana godzina rozpoczęcia lub zakończenia występuje dwukrotnie, ponieważ zegar w strefie czasowej instalacji grzewczej cofa się. Wybierz jednoznaczną godzinę."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Urlop musi mieścić się w latach 2000–2100. Nic nie wysłano."
     },
     "holiday_changes_unavailable": {
       "message": "Ta instalacja grzewcza obecnie nie pozwala na zmiany urlopów."

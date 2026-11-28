@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Välj en tid i kvartar: minuterna 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Den valda start- eller sluttiden finns inte eftersom klockan ställs fram i värmesystemets tidszon. Välj en annan tid.",
       "holiday_time_ambiguous": "Den valda start- eller sluttiden förekommer två gånger eftersom klockan ställs tillbaka i värmesystemets tidszon. Välj en entydig tid.",
+      "holiday_dates_out_of_range": "Semestern måste ligga mellan 2000 och 2100. Inget skickades.",
       "write_authentication_failed": "Molninloggningen är inte längre giltig. Logga in igen under Konfigurera → Anslutningar → molnåtkomst → **Logga in igen** och försök sedan på nytt.",
       "write_failed": "Semesterinställningarna kunde inte ändras.",
       "write_busy": "Värmesystemet läses av eller en annan ändring pågår fortfarande. Inget skickades. Försök igen om en stund.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Den valda start- eller sluttiden förekommer två gånger eftersom klockan ställs tillbaka i värmesystemets tidszon. Välj en entydig tid."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Semestern måste ligga mellan 2000 och 2100. Inget skickades."
     },
     "holiday_changes_unavailable": {
       "message": "Det här värmesystemet tillåter inga ändringar av semestrar just nu."

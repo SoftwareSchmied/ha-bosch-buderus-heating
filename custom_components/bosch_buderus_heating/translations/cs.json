@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Zvolte čas po čtvrthodinách: minuty 00, 15, 30 nebo 45.",
       "holiday_time_nonexistent": "Vybraný čas začátku nebo konce neexistuje, protože se v časovém pásmu topné soustavy posouvají hodiny dopředu. Zvolte jiný čas.",
       "holiday_time_ambiguous": "Vybraný čas začátku nebo konce nastává dvakrát, protože se v časovém pásmu topné soustavy posouvají hodiny zpět. Zvolte jednoznačný čas.",
+      "holiday_dates_out_of_range": "Dovolená musí ležet mezi lety 2000 a 2100. Nic nebylo odesláno.",
       "write_authentication_failed": "Cloudové přihlášení již neplatí. Přihlaste se znovu v Konfigurovat → Připojení → cloudový přístup → **Přihlásit se znovu** a zkuste to pak ještě jednou.",
       "write_failed": "Nastavení dovolené se nepodařilo změnit.",
       "write_busy": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Vybraný čas začátku nebo konce nastává dvakrát, protože se v časovém pásmu topné soustavy posouvají hodiny zpět. Zvolte jednoznačný čas."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Dovolená musí ležet mezi lety 2000 a 2100. Nic nebylo odesláno."
     },
     "holiday_changes_unavailable": {
       "message": "Tato topná soustava momentálně nepovoluje změny dovolené."

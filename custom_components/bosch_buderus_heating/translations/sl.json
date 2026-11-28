@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Izberite čas v četrt urah: minute 00, 15, 30 ali 45.",
       "holiday_time_nonexistent": "Izbrani čas začetka ali konca ne obstaja, ker se ura v časovnem pasu ogrevalnega sistema premakne naprej. Izberite drug čas.",
       "holiday_time_ambiguous": "Izbrani čas začetka ali konca se pojavi dvakrat, ker se ura v časovnem pasu ogrevalnega sistema premakne nazaj. Izberite nedvoumen čas.",
+      "holiday_dates_out_of_range": "Počitnice morajo biti med letoma 2000 in 2100. Nič ni bilo poslano.",
       "write_authentication_failed": "Prijava v oblak ni več veljavna. Znova se prijavite v Konfiguriraj → Povezave → dostop prek oblaka → **Znova se prijavite** in poskusite znova.",
       "write_failed": "Nastavitev počitnic ni bilo mogoče spremeniti.",
       "write_busy": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Izbrani čas začetka ali konca se pojavi dvakrat, ker se ura v časovnem pasu ogrevalnega sistema premakne nazaj. Izberite nedvoumen čas."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Počitnice morajo biti med letoma 2000 in 2100. Nič ni bilo poslano."
     },
     "holiday_changes_unavailable": {
       "message": "Ta ogrevalni sistem trenutno ne dovoljuje sprememb počitnic."

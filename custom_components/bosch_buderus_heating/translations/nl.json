@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Kies een tijd in kwartieren: minuten 00, 15, 30 of 45.",
       "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd.",
       "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd.",
+      "holiday_dates_out_of_range": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden.",
       "write_authentication_failed": "De cloudaanmelding is niet meer geldig. Meld je opnieuw aan onder Configureren → Verbindingen → cloudtoegang → **Opnieuw aanmelden** en probeer het daarna opnieuw.",
       "write_failed": "De vakantie-instellingen konden niet worden gewijzigd.",
       "write_busy": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "De vakantie moet tussen 2000 en 2100 liggen. Er is niets verzonden."
     },
     "holiday_changes_unavailable": {
       "message": "Deze verwarmingsinstallatie staat momenteel geen wijzigingen van vakanties toe."

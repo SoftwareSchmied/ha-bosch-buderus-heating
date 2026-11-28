@@ -100,6 +100,7 @@ from .holiday_ui import (
 from .holiday_writes import (
     HolidayAlreadyExists,
     HolidayChangedError,
+    HolidayDateRangeError,
     HolidayLimitReached,
     HolidayTimeError,
     HolidayTimeRangeError,
@@ -1727,9 +1728,11 @@ class BoschBuderusOptionsFlow(
                     start = date.fromisoformat(user_input["holiday_start"])
                     # PR #149: whole days end on the last holiday day, shown
                     # and entered as such; the start may be that day too.
-                    end = date.fromisoformat(user_input["holiday_end"]) + timedelta(
-                        days=1
-                    )
+                    last = date.fromisoformat(user_input["holiday_end"])
+                    if last == date.max:
+                        # No day follows it: beyond the years of a holiday.
+                        raise HolidayDateRangeError()
+                    end = last + timedelta(days=1)
                 else:
                     start = _holiday_datetime_input(user_input["holiday_start"])
                     end = _holiday_datetime_input(user_input["holiday_end"])
@@ -1875,6 +1878,9 @@ class BoschBuderusOptionsFlow(
                 errors = {err.field: err.translation_key}
             except HolidayTimeError as err:
                 errors = {"base": err.translation_key}
+            except HolidayDateRangeError as err:
+                # Days the holiday list is not read in: nothing is sent.
+                errors = {"base": err.translation_key}
             except HolidayLimitReached as err:
                 # P08.8: the fresh list shows every place taken; nothing sent.
                 errors = {"base": err.translation_key}
@@ -1910,7 +1916,14 @@ class BoschBuderusOptionsFlow(
                 errors = {"base": "write_rate_limited"}
             except AuthenticationError:
                 errors = {"base": "write_authentication_failed"}
-            except KeyError, TypeError, ValueError, WriteValidationError:
+            except (
+                KeyError,
+                OverflowError,
+                TypeError,
+                ValueError,
+                WriteValidationError,
+            ):
+                # OverflowError: a time with an offset beyond the calendar.
                 errors = {"base": validation_error}
             except WriteBusy:
                 errors = {"base": "write_busy"}
