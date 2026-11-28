@@ -201,7 +201,11 @@ the target step are converted separately using current HA conversion APIs.
 Targets require integer limits and step. The integer metadata default is
 step 1 when omitted. The minimum anchors the grid; the upper endpoint is
 restricted to that grid. Values outside the grid are rejected, never rounded.
-Only negligible floating-point conversion noise is tolerated. The local
+Only negligible floating-point conversion noise is tolerated. Since
+0.9.3-beta.8 a target set while Home Assistant shows Fahrenheit is the
+exception: Home Assistant converts it into Celsius (72 °F is 22.22 °C), and the
+nearest step counted from the minimum is written (22 °C), as for the water
+heaters. A target set in Celsius is written as set. The local
 target guard is 0..50 °C and the room-reading guard is -50..70 °C. These are
 implementation plausibility checks, not manufacturer specifications.
 Null, malformed, missing and incompatible values stay unknown.
@@ -386,8 +390,11 @@ nach nicht eindeutig zuordnen.
 Isttemperaturen dürfen mit belegter Celsius- oder Fahrenheit-Einheit kommen.
 Für den Gerätesollwert sind derzeit ganze Celsiusgrade mit gültigen Grenzen
 und Schrittweiten erforderlich. Home Assistant übernimmt eine gewünschte
-Fahrenheit-Anzeige und Eingabe. Ungültige Werte werden nicht gerundet oder
-durch Null ersetzt. Die genannten Schutzgrenzen sind keine Herstellerangaben.
+Fahrenheit-Anzeige und Eingabe. Seit 0.9.3-beta.8 schreibe ich einen in
+Fahrenheit gesetzten Sollwert, den Home Assistant in Celsius umrechnet (72 °F
+sind 22,22 °C), als nächstgelegene Stufe ab dem Minimum (22 °C), wie bei den
+Warmwassergeräten. Ein in Celsius gesetzter Sollwert wird unverändert
+geschrieben. Ungültige Werte werden nicht gerundet oder durch Null ersetzt. Die genannten Schutzgrenzen sind keine Herstellerangaben.
 
 Beide Testprofile sind ausdrücklich synthetisch. Ich habe die HA-Bedienung,
 DE/EN-Texte, die MQTT-Nachrichten und die Wiederherstellung geprüft.
