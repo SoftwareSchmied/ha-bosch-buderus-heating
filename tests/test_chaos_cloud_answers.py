@@ -162,8 +162,8 @@ def _bulk(payloads: dict[str, object]) -> list[dict[str, object]]:
 
 
 def _finite(value: object) -> bool:
-    """Whether the transport passes the value on (it refuses NaN and
-    infinite numbers in a whole answer, like any number beyond a float)."""
+    """Whether the transport passes the value on unchanged (it makes NaN,
+    infinite numbers and any number beyond a float null, X60)."""
     text = json.dumps(value)
     return (
         "NaN" not in text

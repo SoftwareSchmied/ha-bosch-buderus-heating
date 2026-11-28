@@ -854,9 +854,27 @@ async def test_transport_handles_empty_responses_and_invalid_retry_after() -> No
     assert caught.value.retry_after is None
 
 
+async def test_transport_voids_only_a_number_no_reading_can_have() -> None:
+    """X60: NaN becomes null; the rest of the answer stays."""
+
+    async def handler(_request: web.Request) -> web.Response:
+        return web.Response(
+            body=b'{"bad": NaN, "good": 1.5}', content_type="application/json"
+        )
+
+    async with (
+        serve([("GET", "/data", handler)]) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        answer = await PointTTransport(session, base_url=url).request_json(
+            "GET", "data", "token"
+        )
+    assert answer == {"bad": None, "good": 1.5}
+
+
 @pytest.mark.parametrize(
     ("body", "content_type"),
-    [(b"not-json", "application/json"), (b'{"bad": NaN}', "application/json")],
+    [(b"not-json", "application/json")],
 )
 async def test_transport_rejects_invalid_json(body: bytes, content_type: str) -> None:
     async def handler(_request: web.Request) -> web.Response:
