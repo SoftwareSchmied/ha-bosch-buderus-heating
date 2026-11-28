@@ -127,7 +127,10 @@ read-back, the change is reported as not confirmed, like a lasting timeout.
 A 404 before the first change still stops it before anything is sent. A change the cloud refuses with a client error (HTTP 400 to 499
 except 401, 408, 429 and 499) is reported as refused, with the precondition
 hint for HTTP 412, like other changes: it is not read back, nothing else is
-sent, and the slot shown stays current. If an earlier step of the same change
+sent, and the slot shown stays current. The same holds for a step stopped
+before its request was sent (a rate limit, an expired sign-in, no time left
+for the request): the slot keeps showing what was read just before it, also
+while a rate limit holds the next readings back. If an earlier step of the same change
 was already applied, the change is reported as not confirmed instead. An app
 change of another field, missing permission, rejected value
 or unmatched read-back stops the transaction. No write is retried
@@ -328,7 +331,11 @@ ersten Änderung stoppt sie weiterhin, bevor etwas gesendet wird. Eine Änderung
 mit einem Client-Fehler ablehnt (HTTP 400 bis 499 außer 401, 408, 429 und
 499), melde ich wie andere Änderungen als abgelehnt, bei HTTP 412 mit dem
 Hinweis auf die fehlende Vorbedingung: Sie wird nicht zurückgelesen, nichts
-weiter wird gesendet, und der angezeigte Platz bleibt aktuell. Wurde ein
+weiter wird gesendet, und der angezeigte Platz bleibt aktuell. Ebenso bei
+einem Schritt, dessen Anfrage gar nicht gesendet wurde (Ratenbegrenzung,
+abgelaufene Anmeldung, keine Zeit mehr für die Anfrage): Der Platz zeigt
+weiter, was direkt davor gelesen wurde, auch solange eine Ratenbegrenzung die
+nächsten Lesungen zurückhält. Wurde ein
 früherer Schritt derselben Änderung schon übernommen, melde ich die Änderung
 stattdessen als nicht bestätigt. Kreiszuordnungen vergleiche
 ich als Menge und sende sie in der gemeldeten Reihenfolge des Platzes. Die
