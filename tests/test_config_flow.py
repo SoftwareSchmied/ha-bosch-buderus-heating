@@ -908,6 +908,7 @@ def _entry_with_writable_holiday(hass: HomeAssistant) -> tuple[MockConfigEntry, 
     coordinator = SimpleNamespace(
         hass=hass,
         holiday_timezones={},
+        icom_delete_missing=lambda _slot: False,
         gateway=Gateway("gateway-one", model="K40"),
         data={
             HOLIDAY_LIST_PATH: SimpleNamespace(

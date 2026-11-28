@@ -418,15 +418,19 @@ def parse_holiday_write_configuration(
     *,
     source_path: str | None = None,
     today: date | None = None,
+    delete_missing: bool = False,
 ) -> HolidayWriteConfiguration | None:
     """Return a strict write configuration for the dedicated holiday endpoint.
 
     ``today`` is the gateway's date (``gateway_today``): on an iCom gateway a
     new holiday takes the first slot that is unused or whose holiday has
-    ended before it (P08.1).
+    ended before it (P08.1). ``delete_missing``: the iCom slot
+    ``source_path`` has no delete resource (``icom_write_configuration``).
     """
     if source_path is not None and source_path != HOLIDAY_CREATE_PATH:
-        return icom_write_configuration(resources, source_path)
+        return icom_write_configuration(
+            resources, source_path, delete_missing=delete_missing
+        )
     if source_path is None and HOLIDAY_LIST_PATH not in resources:
         return next(
             (
@@ -869,9 +873,18 @@ def icom_write_values(
 
 
 def icom_write_configuration(
-    resources: Mapping[str, Resource], source_path: str
+    resources: Mapping[str, Resource],
+    source_path: str,
+    *,
+    delete_missing: bool = False,
 ) -> HolidayWriteConfiguration | None:
-    """Derive each slot's capabilities from its own current metadata."""
+    """Derive each slot's capabilities from its own current metadata.
+
+    ``delete_missing``: the gateway has no delete resource for this slot
+    (HTTP 403 or 404 when it was discovered, see the coordinator's
+    ``icom_delete_missing``). Such a slot can still be deleted
+    (``legacy_holiday_writes``).
+    """
     current = icom_write_values(resources, source_path)
     if current is None:
         return None
@@ -898,6 +911,8 @@ def icom_write_configuration(
             fix_temperature_min=None,
             fix_temperature_max=None,
             source_path=source_path,
+            # Only the dates change on this controller; deleting stays bound
+            # to a delete resource there.
             can_delete=_can_delete(resources.get(f"{source_path}/delete")),
             dates_only=True,
         )
@@ -983,13 +998,20 @@ def icom_write_configuration(
         fix_temperature_min=minimum,
         fix_temperature_max=maximum,
         source_path=source_path,
-        can_delete=_can_delete(delete),
+        can_delete=_can_delete(delete, missing=delete_missing),
         fix_temperature_step=step,
     )
 
 
-def _can_delete(delete: Resource | None) -> bool:
-    """Whether a slot's documented delete command can be sent."""
+def _can_delete(delete: Resource | None, *, missing: bool = False) -> bool:
+    """Whether a slot's documented delete command can be sent.
+
+    ``missing``: the gateway has no delete resource for the slot; it is
+    deleted all the same (``legacy_holiday_writes``), but only while no
+    delete resource is read.
+    """
+    if missing and delete is None:
+        return True
     return bool(
         delete is not None
         and delete.metadata.writable

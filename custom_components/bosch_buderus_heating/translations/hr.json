@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Provjerite uneseni naziv, datume i vremena.",
       "delete_failed": "Odmor se nije mogao obrisati. Provjerite vezu i ponovno otvorite odmor prije nego što ga pokušate obrisati.",
       "delete_not_confirmed": "Brisanje se nije moglo potvrditi. Provjerite postoji li odmor još uvijek prije ponovnog pokušaja.",
+      "delete_needs_free_slot": "Sustav grijanja nije prihvatio naredbu za brisanje, a sva mjesta za odmor su zauzeta, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Izbrišite odmor na upravljačkoj jedinici sustava grijanja; čim neko mjesto za odmor bude slobodno, brisanje radi i ovdje.",
       "holiday_time_step": "Odaberite vrijeme u razmacima od četvrt sata: minute 00, 15, 30 ili 45.",
       "holiday_time_nonexistent": "Odabrano vrijeme početka ili završetka ne postoji jer se sat u vremenskoj zoni sustava grijanja pomiče unaprijed. Odaberite drugo vrijeme.",
       "holiday_time_ambiguous": "Odabrano vrijeme početka ili završetka pojavljuje se dvaput jer se sat u vremenskoj zoni sustava grijanja pomiče unatrag. Odaberite jednoznačno vrijeme.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "Raniji neriješeni zahtjev sada je potvrđen. Vaši novi unosi nisu poslani. Prvo provjerite postojeći odmor pod Upravljanje razdobljima odmora.",
       "holiday_already_exists": "Odmor s ovim početkom i odabirom krugova već postoji. Nije stvoren dodatni odmor. Otvorite Upravljanje razdobljima odmora i uredite postojeći unos.",
       "holiday_create_unconfirmed": "Zahtjev za stvaranje nije se mogao potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava ishod ovog zahtjeva bez stvaranja drugog odmora.",
+      "holiday_circuits_unconfirmed": "Odmor je spremljen sa svojim datumima, ali krugovi na koje se odnosi nisu se mogli potvrditi. Ništa nije poništeno ni ponovno poslano. Otvorite Upravljanje razdobljima odmora i provjerite odmor, osobito Primijeni na.",
       "holiday_create_adjusted": "Sustav grijanja vratio je novi odmor, ali se njegove postavke razlikuju od vašeg zahtjeva. Traženo razdoblje: {requested}. Vraćeno razdoblje: {actual}. Otvorite Upravljanje razdobljima odmora kako biste provjerili i uredili ovaj unos.",
       "holiday_update_adjusted": "Sustav grijanja vratio je postavke koje se razlikuju od vaše tražene promjene. Traženo razdoblje: {requested}. Vraćeno razdoblje: {actual}. Otvorite Upravljanje razdobljima odmora kako biste provjerili i uredili trenutni unos.",
       "no_rrc_schedules": "Nije dostupan nijedan aktualni, podržani tjedni vremenski program sobnog regulatora.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Stvaranje se nije moglo potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava neriješeni zahtjev bez stvaranja drugog odmora."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "Odmor je spremljen sa svojim datumima, ali krugovi na koje se odnosi nisu se mogli potvrditi. Ništa nije poništeno ni ponovno poslano. Provjerite odmor pod Konfiguriraj → Upravljanje razdobljima odmora, osobito Primijeni na."
+    },
     "holiday_update_unconfirmed": {
       "message": "Promjena se nije mogla u potpunosti potvrditi. Neke postavke možda su već spremljene. Provjerite trenutni odmor pod Konfiguriraj → Upravljanje razdobljima odmora."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Odmor nije bilo moguće izbrisati ni potvrditi."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "Sustav grijanja nije prihvatio naredbu za brisanje, a sva mjesta za odmor su zauzeta, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Izbrišite odmor na upravljačkoj jedinici sustava grijanja; čim neko mjesto za odmor bude slobodno, brisanje radi i ovdje."
     },
     "holiday_recurring_unsupported": {
       "message": "Ponavljajući odmori nisu podržani."

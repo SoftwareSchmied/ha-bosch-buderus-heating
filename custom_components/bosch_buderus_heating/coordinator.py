@@ -29,6 +29,7 @@ from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.event import async_call_later, async_track_point_in_utc_time
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -83,6 +84,7 @@ from .firmware_watch import FirmwareWatch, firmware_values
 from .holiday_timezones import async_resolve_holiday_timezones
 from .holiday_writes import (
     HolidayAlreadyExists,
+    HolidayCircuitsNotConfirmed,
     HolidayWriteNotConfirmed,
     HolidayWriteService,
     holiday_resources_from_snapshots,
@@ -107,6 +109,10 @@ from .hybrid_gateway_update import (
     MINIMUM_FIRMWARE as HYBRID_UPDATE_MINIMUM,
 )
 from .hybrid_gateway_update import coordinator_update_required
+from .icom_holiday_marker import (
+    async_load_icom_holiday_marker,
+    icom_holiday_marker_store,
+)
 from .icom_profile import (
     ICOM_READ_BACK_DELAYS,
     AdaptiveBulkSize,
@@ -114,8 +120,15 @@ from .icom_profile import (
     is_icom_gateway,
 )
 from .legacy_holiday_writes import IcomHolidayWriteService
-from .legacy_holidays import SYSTEM_INFO_PATH, icom_components, is_icom_slot
+from .legacy_holidays import (
+    SYSTEM_INFO_PATH,
+    icom_components,
+    icom_empty,
+    icom_slots,
+    is_icom_slot,
+)
 from .live_target import with_live_target
+from .log_helpers import log_failure
 from .null_reading import holds_value, is_null_reading
 from .null_reading import without_answer as null_without_answer
 from .plant_model import PlantModel
@@ -896,6 +909,15 @@ class BoschBuderusDataUpdateCoordinator(
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
         icom = is_icom_gateway(gateway)
+        self._icom_holidays = icom
+        # The empty value of a free holiday slot of an iCom gateway without
+        # delete resources (icom_holiday_marker): read from its file only
+        # when needed, the dates of the slots it watches, and the readings of
+        # them last looked at.
+        self._icom_marker: str | None = None
+        self._icom_marker_loaded = False
+        self._icom_marker_paths: tuple[str, ...] | None = None
+        self._icom_marker_seen: dict[str, Resource] = {}
         self._icom_bulk = AdaptiveBulkSize() if icom else None
         self._icom_circuit_pause = GrowingCircuitPause() if icom else None
         # O80: monotonic time the breaker first opened in the current outage;
@@ -2915,6 +2937,7 @@ class BoschBuderusDataUpdateCoordinator(
         service = self._icom_holiday_write_service
         path = f"{source_path}/startStop"
         resources = holiday_resources_from_snapshots(self.data or {})
+        delete_missing = self.icom_delete_missing(source_path)
         try:
             return await service.async_write(
                 self.gateway.gateway_id,
@@ -2924,6 +2947,10 @@ class BoschBuderusDataUpdateCoordinator(
                 values,
                 expected,
                 today=self.holiday_today(),
+                delete_missing=delete_missing,
+                stored_marker=await self._async_icom_holiday_marker()
+                if operation == "delete" and delete_missing
+                else None,
             )
         except RateLimited as err:
             self._activate_rate_limit_backoff(err, monotonic())
@@ -2936,6 +2963,14 @@ class BoschBuderusDataUpdateCoordinator(
         except WriteBusy:
             raise
         except PointTError as err:
+            cause = err.__cause__
+            if isinstance(err, HolidayCircuitsNotConfirmed):
+                # The circuits after the dates met a rate limit or an
+                # expired sign-in: handled as such, reported as open circuits.
+                if isinstance(cause, RateLimited):
+                    self._activate_rate_limit_backoff(cause, monotonic())
+                elif isinstance(cause, AuthenticationError):
+                    self._request_reauthentication()
             self._record_capability(path, _pointt_result(err), SnapshotSource.WRITE)
             raise
         finally:
@@ -2961,6 +2996,94 @@ class BoschBuderusDataUpdateCoordinator(
                 self.resources[confirmed_path] = resource
                 self._negative_until.pop(confirmed_path, None)
             self.async_set_updated_data(updated)
+
+    def icom_delete_missing(self, slot: str) -> bool:
+        """Whether an iCom gateway has no delete resource for a holiday slot:
+        it answered HTTP 403 or 404 for it when it was discovered."""
+        return self._icom_holidays and self._missing_reason(f"{slot}/delete") in (
+            "http_403",
+            "http_404",
+        )
+
+    async def _async_icom_holiday_marker(self) -> str | None:
+        """The kept empty value of a free slot, read from its file once."""
+        if not self._icom_marker_loaded:
+            try:
+                self._icom_marker = await async_load_icom_holiday_marker(
+                    self._icom_marker_store()
+                )
+            except Exception as err:  # an optional help for a full calendar
+                log_failure(
+                    _LOGGER,
+                    logging.WARNING,
+                    "The empty value of a free holiday slot could not be read",
+                    error=err,
+                )
+                return None
+            self._icom_marker_loaded = True
+        return self._icom_marker
+
+    def _icom_marker_store(self) -> Store[dict[str, Any]]:
+        return icom_holiday_marker_store(
+            self.hass, self._config_entry.entry_id, self.gateway.gateway_id
+        )
+
+    async def _async_note_icom_holiday_marker(self) -> None:
+        """Keep the empty value of a free slot for a full calendar.
+
+        Only on an iCom gateway whose slots have no delete resource, and only
+        when the dates of a slot were read anew: the readings of the cycle
+        are compared, nothing is requested. The file is written only when
+        the value changes.
+        """
+        if not self._icom_holidays:
+            return
+        if self._icom_marker_paths is None:
+            self._icom_marker_paths = tuple(
+                f"{slot}/startStop"
+                for slot in icom_slots(self.resources)
+                if self.icom_delete_missing(slot)
+            )
+        data = self.data or {}
+        for path in self._icom_marker_paths:
+            snapshot = data.get(path)
+            if not _snapshot_is_fresh(snapshot) or snapshot is None:
+                continue
+            resource = snapshot.resource
+            if self._icom_marker_seen.get(path) == resource:
+                continue
+            self._icom_marker_seen[path] = resource
+            if icom_empty(resource):
+                await self._async_keep_icom_holiday_marker(str(resource.value))
+
+    async def _async_keep_icom_holiday_marker(self, marker: str) -> None:
+        """Write one of the known empty values when it is new (``icom_empty``)."""
+        if marker == await self._async_icom_holiday_marker():
+            return
+        try:
+            await self._icom_marker_store().async_save({"marker": marker})
+        except Exception as err:  # an optional help for a full calendar
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "The empty value of a free holiday slot could not be saved",
+                error=err,
+            )
+            return
+        self._icom_marker = marker
+
+    def icom_holiday_write_diagnostics(self) -> dict[str, object]:
+        """The ways of the holiday changes of an iCom gateway, without values
+        (only asked for the diagnostics of an iCom gateway)."""
+        service = self._icom_holiday_write_service
+        return {
+            "slots_without_delete": sum(
+                self.icom_delete_missing(slot) for slot in icom_slots(self.resources)
+            ),
+            **service.diagnostics(),
+            "empty_value_known": self._icom_marker is not None
+            or service.empty_value is not None,
+        }
 
     async def _async_publish_holiday_readback(self, resource: Resource) -> None:
         """Expose the actual list, independently of whether a write matched it."""
@@ -3271,6 +3394,7 @@ class BoschBuderusDataUpdateCoordinator(
                     finally:
                         self.startup_session.release()
                 await self._async_prepare_holiday_timezones()
+                await self._async_note_icom_holiday_marker()
                 return snapshots
         except Exception as err:
             self.startup_data.record_main_cycle(successful=False)
@@ -5405,6 +5529,7 @@ class BoschBuderusDataUpdateCoordinator(
             self._rebuild_poll_groups()
 
     def _rebuild_poll_groups(self) -> None:
+        self._icom_marker_paths = None
         self._paths_by_group = {
             group: tuple(
                 path
