@@ -53,6 +53,13 @@ beyond those 15 minutes plus the limit.
   answer without any value for a reading that had one (an empty object, or
   one with only references): the reading stays in its polling and shows the
   next normal answer.
+- Since 0.9.3-beta.8 one malformed part of an answer no longer voids more
+  than itself. An entry of a batch answer that is no object answers for no
+  reading: the readings it would have answered count as missing from the
+  response, the others are read as usual. Within a reading, a type that is
+  no text, values of another shape than a list or an object, and a
+  reference whose path is no valid resource path count as not reported; the
+  value and the other references stay.
 - An explicit answer for the reading ends it immediately: forbidden (403), not
   found (404), not acceptable (406), other client errors (also 409 outside the
   variable tariff), invalid or unreadable
