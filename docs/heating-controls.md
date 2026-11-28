@@ -117,7 +117,10 @@ Without a writable temporary setpoint, Home Assistant's standard thermostat
 does not display a target control in automatic mode because this mode does
 not support temperature commands there. The reported target remains
 available through the climate's `temperature` attribute and the existing
-current-target sensor.
+current-target sensor. Since 0.9.3-beta.8 the same holds in every mode for a
+thermostat that is only shown (`write_lock`, a control type without control
+here, or a target that cannot be written): its known target, for example the
+cooling setpoint of an iCom circuit, is in the `temperature` attribute.
 
 Since 0.9.3-beta.7, after a confirmed change of a circuit's mode (heating or
 cooling), manual or temporary room setpoint, the values that depend on it are
@@ -1382,7 +1385,11 @@ Grenzen und Einheiten stammen aus dem jeweiligen Heizkreis.
 Home Assistants Standardthermostat zeigt im Automatikbetrieb keinen
 Sollwertregler, weil dort keine Temperaturbefehle unterstützt werden.
 Der gemeldete Sollwert steht im Attribut `temperature` der Klimaentität
-und im bestehenden Sensor für den aktuellen Sollwert zur Verfügung.
+und im bestehenden Sensor für den aktuellen Sollwert zur Verfügung. Seit
+0.9.3-beta.8 gilt das in jeder Betriebsart auch für ein Thermostat, das nur
+angezeigt wird (`write_lock`, eine Regelungsart ohne Regelung hier oder ein
+nicht schreibbares Ziel): Sein bekanntes Ziel, etwa der Kühl-Sollwert eines
+iCom-Kreises, steht im Attribut `temperature`.
 
 Seit 0.9.3-beta.7 werden nach einer bestätigten Änderung der Betriebsart eines
 Kreises (Heizen oder Kühlen), des manuellen oder des vorübergehenden

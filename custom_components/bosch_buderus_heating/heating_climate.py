@@ -61,7 +61,14 @@ from .control import (
     track_control_entities,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
-from .derived_activity import circuit_activity, circuit_input_paths
+from .derived_activity import (
+    COOLING_SEASON,
+    HEATING_SEASON,
+    IDLE_SEASON,
+    circuit_activity,
+    circuit_input_paths,
+    circuit_season,
+)
 from .device import device_info_for_resource, grouped_entity_name
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members, temperature_unit
@@ -108,11 +115,6 @@ _COOL_MODES = {"off": HVACMode.OFF, "manual": HVACMode.COOL, "auto": HVACMode.AU
 # The sides of a circuit the climate shows.
 HEAT_SIDE = "heating"
 COOL_SIDE = "cooling"
-# P10.1: the season of a circuit, from ``currentSuWiMode`` and ``heatCoolMode``
-# as the apps derive it; None while it is unclear.
-HEATING_SEASON = "heating"
-COOLING_SEASON = "cooling"
-IDLE_SEASON = "idle"
 # The central season switching only guards a write: a reading that is not
 # valid, or a value that is not known, leaves the season unclear. Its
 # cooling values lock nothing; the circuit's own pair decides.
@@ -175,32 +177,6 @@ OFF_TEMPORARY_POLICY: Final = replace(
 # Neither a temporary target nor its clearing with these control types;
 # such settings of a circuit run by a room controller (ISRC) are locked.
 _NO_TEMPORARY_CONTROL_TYPES = frozenset({"constants", "ISRC"})
-
-
-def circuit_season(
-    su_wi: object, heat_cool: object, *, icom: bool = False
-) -> str | None:
-    """The season of a circuit from ``currentSuWiMode`` and ``heatCoolMode``
-    (None: not reported), as the apps derive it; None while it is unclear.
-
-    Cooling: (cooling; cool, heatCool or none) and (forced; cool). Heating:
-    (forced; heat, heatCool or none). Idle: (off; any), and on an iCom
-    gateway also (idle; any). A circuit that reports no ``currentSuWiMode``
-    heats while its ``heatCoolMode`` is heat, heatCool or not reported, as
-    before; with cool and no ``currentSuWiMode`` the season is unclear.
-    Everything else is unclear.
-    """
-    if su_wi is None:
-        return HEATING_SEASON if heat_cool in (None, "heat", "heatCool") else None
-    if su_wi == "cooling":
-        return COOLING_SEASON if heat_cool in (None, "cool", "heatCool") else None
-    if su_wi == "forced":
-        if heat_cool == "cool":
-            return COOLING_SEASON
-        return HEATING_SEASON if heat_cool in (None, "heat", "heatCool") else None
-    if su_wi == "off" or (icom and su_wi == "idle"):
-        return IDLE_SEASON
-    return None
 
 
 @dataclass(frozen=True, slots=True)
@@ -745,18 +721,16 @@ class HeatingCircuitClimate(
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         attributes: dict[str, Any] = {}
-        if (
-            self.hvac_mode == HVACMode.AUTO
-            and not self.supported_features & Feature.TARGET_TEMPERATURE
+        target = self.native_target_temperature
+        if not self.supported_features & Feature.TARGET_TEMPERATURE and (
+            self.hvac_mode == HVACMode.AUTO or target is not None
         ):
             # HA normally publishes a target only with the writable-target
-            # feature. Expose the schedule's reading without advertising a
-            # temperature command that this mode cannot safely implement.
+            # feature. Expose the schedule's reading, and (X73) the target of
+            # a climate that is only shown (locked, read-only, a target that
+            # cannot be written), without advertising a temperature command.
             attributes[ATTR_TEMPERATURE] = display_temp(
-                self.hass,
-                self.native_target_temperature,
-                temperature_unit(self),
-                self.precision,
+                self.hass, target, temperature_unit(self), self.precision
             )
         view = self._view(strict=False)
         temporary = temporary_setpoint(self.coordinator, self.root, strict=False)
