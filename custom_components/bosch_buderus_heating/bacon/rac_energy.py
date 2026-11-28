@@ -19,7 +19,7 @@ from weakref import WeakKeyDictionary, ref
 import aiohttp
 from homeassistant.util import dt as dt_util
 
-from ..pointt.json_answer import load_answer
+from ..json_answer import load_answer
 from .client import BaconClient
 from .models import DEFAULT_REGION, MAX_BYTES, USER_AGENT, BaconError, identifier
 from .models import history_url as region_history_url

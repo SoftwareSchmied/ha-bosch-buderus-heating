@@ -9,8 +9,8 @@ from typing import Protocol
 
 import aiohttp
 
+from ..json_answer import load_answer
 from ..pointt.exceptions import AuthenticationError, PointTError, RateLimited
-from ..pointt.json_answer import load_answer
 from ..pointt.retry_after import (
     MAX_CLOUD_PAUSE_SECONDS,
     MIN_CLOUD_PAUSE_SECONDS,
