@@ -76,7 +76,11 @@ pause the state reads of that round are skipped. A newly enabled device whose
 device list request fails is retried after at least one minute without
 reconnecting its peers. Token checks and availability updates run every minute.
 These are integration policies, not vendor limit claims. Bounds are 128 devices, 128 KiB per message, 16 JSON nesting
-levels and an incoming queue of 256 messages.
+levels and an incoming queue of 256 messages. The answers of the device list,
+the energy history and the energy totals are read up to 128 KiB and 64 JSON
+nesting levels; a deeper or cut-off answer is an invalid answer. A number too
+large for a float counts like a non-finite one: a message with it is refused,
+a history or total value with it is left out.
 
 ## State and write rules for family adapters
 
@@ -305,7 +309,12 @@ Protokoll erscheint. Eine lokale Sperre während einer geteilten Cloud-Pause
 verlängert diese Pause nicht mehr. Die stündliche Token-Erneuerung verbindet
 sofort neu, ohne Pause und mit der Geräteliste der letzten fünf Minuten.
 Die Grenzen von 128 Geräten, 128 KiB pro Nachricht, 16 JSON-Ebenen und
-256 eingehenden Nachrichten sind eigene Schutzgrenzen.
+256 eingehenden Nachrichten sind eigene Schutzgrenzen. Die Antworten der
+Geräteliste, des Energieverlaufs und der Energiesummen lese ich bis 128 KiB
+und 64 JSON-Ebenen; eine tiefere oder abgeschnittene Antwort ist ungültig.
+Eine Zahl, die für eine Gleitkommazahl zu groß ist, zählt wie eine nicht
+endliche: Eine Meldung damit wird verworfen, ein Verlaufs- oder Summenwert
+damit bleibt weg.
 
 Den Online- oder Offline-Status liefert die neueste Informationsmeldung.
 Eine ausdrückliche Offline-Meldung wirkt sofort. Eine auf der aktuellen
