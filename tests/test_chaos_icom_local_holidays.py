@@ -140,13 +140,14 @@ class LocalHolidays(RuleBasedStateMachine):
         gateway.path_status.clear()
 
     async def _until(self, predicate: Any, seconds: float) -> bool:
-        try:
-            async with asyncio.timeout(seconds):
-                while not predicate():
-                    await self.hass.async_block_till_done()
-                    await asyncio.sleep(0.05)
-        except TimeoutError:
-            return False
+        """Whether ``predicate`` holds within ``seconds`` of real time while
+        the loop runs (a loaded machine does not cut the wait short)."""
+        running = self.bridge.deadline(seconds)
+        while not predicate():
+            if not running():
+                return False
+            await self.hass.async_block_till_done()
+            await asyncio.sleep(0.05)
         return True
 
     def _ready(self) -> bool:
@@ -341,9 +342,9 @@ class LocalHolidays(RuleBasedStateMachine):
                 return await _events(self.hass) == wanted
 
             # The gateway is read in real time: cycles until the calendar
-            # matches, for a limited time.
-            deadline = asyncio.get_running_loop().time() + RECOVERY_SECONDS
-            while asyncio.get_running_loop().time() < deadline:
+            # matches, for a limited time while the loop runs.
+            running = self.bridge.deadline(RECOVERY_SECONDS)
+            while running():
                 if await matches():
                     return True
                 await asyncio.sleep(0.2)

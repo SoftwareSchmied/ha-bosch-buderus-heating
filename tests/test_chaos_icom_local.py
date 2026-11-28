@@ -124,13 +124,14 @@ class IcomSystem(RuleBasedStateMachine):
         gateway.max_concurrent = 0
 
     async def _until(self, predicate: Any, seconds: float) -> bool:
-        try:
-            async with asyncio.timeout(seconds):
-                while not predicate():
-                    await self.hass.async_block_till_done()
-                    await asyncio.sleep(0.05)
-        except TimeoutError:
-            return False
+        """Whether ``predicate`` holds within ``seconds`` of real time while
+        the loop runs (a loaded machine does not cut the wait short)."""
+        running = self.bridge.deadline(seconds)
+        while not predicate():
+            if not running():
+                return False
+            await self.hass.async_block_till_done()
+            await asyncio.sleep(0.05)
         return True
 
     def _ready(self) -> bool:
