@@ -1548,9 +1548,9 @@ def _calendar_writes_available(
     resources: Mapping[str, Resource],
 ) -> bool:
     """X95: whether the holiday calendar offers a change, checked as the
-    calendar checks it: a new holiday also in a slot whose holiday has ended
-    (the gateway's date), or a change of a holiday it shows, also in a slot
-    without a delete resource."""
+    calendar checks it, on the current readings: a new holiday also in a slot
+    whose holiday has ended (the gateway's date), or a change of a holiday it
+    shows."""
     if (
         parse_holiday_write_configuration(resources, today=coordinator.holiday_today())
         is not None
@@ -1562,11 +1562,7 @@ def _calendar_writes_available(
         timezones=coordinator.holiday_timezones,
     )
     return any(
-        parse_holiday_write_configuration(
-            resources,
-            source_path=period.source_path,
-            delete_missing=coordinator.icom_delete_missing(period.source_path),
-        )
+        parse_holiday_write_configuration(resources, source_path=period.source_path)
         is not None
         for period in state.periods
     )
