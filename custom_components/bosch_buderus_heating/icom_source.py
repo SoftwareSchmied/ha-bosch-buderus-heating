@@ -261,6 +261,10 @@ class IcomSource:
         self._circuits: dict[str, tuple[str, ...]] = {}
         self._discovery_due = 0.0
         self._identity_at: float | None = None
+        # When a check last recognised the gateway (also before a pause): a
+        # cloud reading of a static value older than that says nothing about
+        # the gateway now (X76).
+        self._recognised_at: float | None = None
         self._confirmed = False
         self._condition: LocalCondition | None = None
         self._problem: str | None = None
@@ -974,7 +978,12 @@ class IcomSource:
                     continue
                 raise
             local[path] = reply.document.get("value")
-        outcome = compare(local, cloud)
+        recognised = self._recognised_at
+        outcome = compare(
+            local,
+            cloud,
+            newer_than=None if recognised is None else monotonic() - recognised,
+        )
         check: dict[str, object]
         if access.identity_method == IDENTITY_VALUES:
             check = {"fingerprint_matches": False if offered else None}
@@ -1133,7 +1142,7 @@ class IcomSource:
 
     def _identity_confirmed(self) -> None:
         self._succeeded()
-        self._identity_at = monotonic()
+        self._identity_at = self._recognised_at = monotonic()
         # The gateway answers at its address: no refusal to note.
         self._withdraw_refusal_note()
         if not self._confirmed or self._condition is not LocalCondition.READY:

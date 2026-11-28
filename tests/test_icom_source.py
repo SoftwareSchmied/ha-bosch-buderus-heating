@@ -103,7 +103,9 @@ async def until(hass, predicate, *, seconds=8.0):
 
 
 def contradict(monkeypatch):
-    """The cloud's readings clearly contradict the simulated gateway's."""
+    """The cloud's readings clearly contradict the simulated gateway's: the
+    cloud has just read another version (X76: a reading older than the last
+    recognition of the gateway is left out)."""
     from custom_components.bosch_buderus_heating import icom_setup
     from custom_components.bosch_buderus_heating.icom_identity import CloudReading
 
@@ -111,7 +113,7 @@ def contradict(monkeypatch):
         icom_setup,
         "readings_of",
         lambda *args, **kwargs: {
-            "/gateway/versionFirmware": CloudReading("09.09.09", 30.0)
+            "/gateway/versionFirmware": CloudReading("09.09.09", 0.0)
         },
     )
 
@@ -463,6 +465,68 @@ async def test_a_firmware_update_renews_the_stored_version_and_reads_on(
         )
         assert "the stored version reading was renewed" in caplog.text
         assert "01.02.03" not in caplog.text and "00.99.00" not in caplog.text
+    finally:
+        await p.runtime.close()
+
+
+# The cloud read the version before the access recognised its gateway: a
+# few minutes before, or at its discovery a day ago.
+@pytest.mark.parametrize("age", [100.0, 86400.0])
+async def test_a_firmware_update_while_running_is_no_other_gateway(
+    hass, gateway, fast, monkeypatch, age
+):
+    # X76: the gateway gets a firmware update while the access runs. Its live
+    # values still agree: it reads on and the stored version reading is
+    # renewed.
+    from custom_components.bosch_buderus_heating import icom_setup
+    from custom_components.bosch_buderus_heating.icom_identity import CloudReading
+
+    monkeypatch.setattr(
+        icom_setup,
+        "readings_of",
+        lambda *args, **kwargs: {
+            FIRMWARE: CloudReading("01.02.03", age),
+            OUTDOOR: CloudReading(5.0, 30.0),
+            PRESSURE: CloudReading(1.6, 30.0),
+        },
+    )
+    p = build(
+        hass, gateway, fingerprint=(FIRMWARE, "01.02.03"), identity_method="values"
+    )
+    p.runtime.start()
+    try:
+        await until(
+            hass,
+            lambda: (
+                state(p)
+                and state(p).condition is LocalCondition.READY
+                and state(p).current_observations
+            ),
+        )
+        gateway.value(FIRMWARE, "01.03.00")
+        monkeypatch.setattr(icom_source, "IDENTITY_PERIOD", 0.2)
+        await until(
+            hass,
+            lambda: (
+                p.entry.data["connections"]["local"]["icom_access"]["fingerprint"]
+                == {"path": FIRMWARE, "value": "01.03.00"}
+            ),
+            seconds=15,
+        )
+        await until(
+            hass,
+            lambda: (
+                p.runtime.connection_driver("local") is not None
+                and state(p)
+                and state(p).condition is LocalCondition.READY
+                and state(p).current_observations
+            ),
+            seconds=15,
+        )
+        assert source(p).diagnostics()["pauses"]["total"] == 0
+        assert "identity_contradiction" not in json.dumps(
+            source(p).diagnostics()["condition_changes"]
+        )
     finally:
         await p.runtime.close()
 

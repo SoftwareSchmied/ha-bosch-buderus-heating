@@ -69,7 +69,11 @@ stored version value instead of the ID. If that value changes later (for
 example after a firmware update), the values decide again as at setup; when they
 confirm the gateway, the stored value is renewed (the access starts once more
 with it). Only a clear contradiction (another version, type or brand, or a live
-value far off) stops the setup as another gateway. If too little agrees (for
+value far off) stops the setup as another gateway. The cloud reads the
+versions, type and brand only when it looks for the devices (at the start, a
+reload or a rescan): a different one counts as a contradiction only when the
+cloud read it after the gateway was last recognised locally (at setup: within
+the last 15 minutes); an older reading is left out. If too little agrees (for
 example because the cloud has no current values yet), the access is set up
 **unverified**: it reads the gateway without an identity check, so a missing or
 odd ID never stops it. Even then, at least one answer of the check must decrypt
