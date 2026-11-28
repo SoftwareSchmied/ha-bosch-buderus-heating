@@ -18,7 +18,8 @@ assumed set of five slots and no guessed circuit assignment. The date string
 event runs from 26 October to the exclusive end on 29 October. The dialog shows
 the stored days instead: the end is the last day of the holiday (28 October),
 the list of holidays names 26 to 28 October, and a holiday of one day has the
-same start and end. ICOM has no clock fields, quarter-hour requirement or
+same start and end. Below the last day the dialog shows the length of the
+holiday (three days) and the day normal operation returns (29 October). ICOM has no clock fields, quarter-hour requirement or
 writable custom holiday name.
 
 The unused-slot markers `2009-01-01/2009-01-01`,
@@ -270,7 +271,9 @@ Enddatum der erste Tag nach dem Urlaub: Aus `2030-10-26/2030-10-28` wird ein
 Zeitraum vom 26. bis zum exklusiven Ende am 29. Oktober. Der Dialog zeigt
 dagegen die gespeicherten Tage: Ende ist der letzte Urlaubstag (28. Oktober),
 die Auswahl nennt den 26. bis 28. Oktober, und ein Urlaub von einem Tag hat
-denselben Beginn und dasselbe Ende. Uhrzeiten, Viertelstunden und frei
+denselben Beginn und dasselbe Ende. Unter dem letzten Tag zeigt der Dialog
+die Urlaubsdauer (drei Tage) und den Tag, ab dem wieder Normalbetrieb gilt
+(29. Oktober). Uhrzeiten, Viertelstunden und frei
 wählbare Urlaubsnamen sind für dieses Format nicht vorgesehen.
 
 Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
