@@ -125,7 +125,8 @@ are rejected rather than truncated. These are defensive defaults, not evidence
 that every possible recording fits. A caller can explicitly choose another
 validated `JsonLimits` budget; a future transport must enforce the same byte
 bound while reading. Finite decimal magnitudes are limited to exponents within
-308 orders of magnitude. The parser rejects invalid UTF-8, duplicate JSON keys
+308 orders of magnitude, and a whole number or a decimal that no float can
+hold is rejected. The parser rejects invalid UTF-8, duplicate JSON keys
 and nonfinite numbers.
 
 The [setup probe](local-setup-probe.md) and [token transport](local-enrollment.md)
