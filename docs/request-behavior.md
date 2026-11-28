@@ -279,6 +279,7 @@ poll healthy. Stored values and unavailable states are not fabricated.
 | Notifications while active | 60 seconds | 60 seconds |
 | Controls and energy counters | 300 seconds | 600 seconds |
 | Slow values, such as operating hours | 900 seconds | 1800 seconds |
+| Hourly values (iCom tariff state, lists without an entity, readings with an unexpected type or unit) | 3600 seconds | 3600 seconds |
 | Successfully read supplementary metadata | No periodic requests | No periodic requests |
 
 A control whose entities are all disabled in Home Assistant is polled with the
@@ -298,6 +299,22 @@ minutes in the cloud-friendly profile) instead of every 15 or 30 minutes,
 usually in the batch that is sent anyway. The power limitation reminder stays
 a slow value, the room controller contracts keep their own groups, and a value
 shown from the local access keeps the slower rate of that access.
+
+Since 0.9.3-beta.8 further read-only live measurements whose names give no
+hint of a live value are operating values as well: the outlet temperature,
+flow and available showers of a fresh water station (`outTemp`,
+`volumeFlow`, `numberOfShowersAvailable`), the water and gas flow and the
+fan speed of a hot water appliance (`/dhwCircuits/{dhw}/sensor/waterFlow`,
+`gasFlow`, `fanSpeed`), the supply, return and flue gas temperatures of an
+iCom system (`/system/sensors/temperatures/supply_t1`, `return`,
+`chimney`), the flow temperature of the auxiliary heater
+(`/heatSources/additionalHeater/flowTemp`) and the air temperatures of a
+ventilation zone (`sensors/supplyTemp`, `exhaustTemp`, `extractTemp`,
+`outdoorTemp`). Before, they were slow values. The outdoor temperature
+(`/system/sensors/temperatures/outdoor_t1`) stays a slow value. On an iCom
+gateway a temperature reported without a unit is grouped like the same
+temperature in °C, so its room and supply temperatures keep the minute
+group instead of the hourly one.
 
 The firmware update list of a cloud gateway is one extra request about ten
 minutes after the start and then every six hours, at most four a day per

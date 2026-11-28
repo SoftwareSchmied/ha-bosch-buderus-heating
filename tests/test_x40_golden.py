@@ -748,6 +748,33 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "A writable circuit name is read again like the program names.",
     ),
+    # X91: the supply, return and flue gas temperatures of an iCom system are
+    # live values read every minute (before: every 15 minutes). In the cycle
+    # they join the minute batch; the hot water charge settings it held move
+    # to the control batch, and the update status, the starts and the total
+    # working time to the last batch of the same cycle.
+    GoldenException(
+        "X91",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "requests", r"/system/sensors/temperatures/(?:supply_t1|return|chimney)"
+            ),
+            Allow(
+                "requests",
+                r"/dhwCircuits/dhw1/(?:charge|chargeDuration|operationMode)"
+                r"|/gateway/update/status"
+                r"|/heatSources/(?:numberOfStarts|workingTime/totalSystem)",
+            ),
+        ),
+        "Live measurements of an iCom system are read every minute.",
+    ),
     # P01.2: the active notifications sensor counts its history entries.
     GoldenException(
         "P01.2",

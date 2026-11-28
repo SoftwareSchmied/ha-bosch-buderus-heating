@@ -1744,6 +1744,18 @@ _FAST_LIVE_PATTERN = re.compile(
     r"|/ventilation/[^/]+/(?:exhaustFanLevel|maxIndoorAirQuality|maxRelativeHumidity)"
     r"|/system/powerLimitation/active"
 )
+# X91: live measurements whose names carry none of the tokens of the minute
+# group: the outlet temperature, flow and showers of a fresh water station,
+# the water and gas flow and fan speed of a hot water appliance, the supply,
+# return and flue gas temperatures of an iCom system, the flow temperature
+# of the auxiliary heater and the air temperatures of a ventilation unit.
+_FAST_MEASURED_PATTERN = re.compile(
+    r"/dhwCircuits/[^/]+/(?:outTemp|volumeFlow|numberOfShowersAvailable"
+    r"|sensor/(?:waterFlow|gasFlow|fanSpeed))"
+    r"|/system/sensors/temperatures/(?:supply_t1|return|chimney)"
+    r"|/heatSources/additionalHeater/flowTemp"
+    r"|/ventilation/[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)"
+)
 
 
 def with_icom_unit(resource: Resource) -> Resource:
@@ -1904,6 +1916,10 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
     if _FAST_HEAT_SOURCE_PATTERN.fullmatch(resource.path):
         return PollGroup.FAST
     if _FAST_LIVE_PATTERN.fullmatch(resource.path):
+        return PollGroup.FAST
+    if not resource.metadata.writable and _FAST_MEASURED_PATTERN.fullmatch(
+        resource.path
+    ):
         return PollGroup.FAST
     if resource.metadata.writable and _WRITABLE_CIRCUIT_NAME.fullmatch(resource.path):
         return PollGroup.CONTROL
