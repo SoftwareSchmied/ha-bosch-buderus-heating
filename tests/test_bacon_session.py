@@ -1336,3 +1336,27 @@ async def test_a_failed_withdrawal_is_not_counted_and_not_repeated():
     assert shadow.updates == [{"mode": "on"}, {"mode": None}]
     assert account.withdrawn_commands == 0
     assert account.diagnostics()["withdrawn_commands"] == 0
+
+
+@pytest.mark.parametrize("reports", [True, False])
+async def test_a_trigger_is_sent_although_reported_and_needs_a_new_report(reports):
+    """X109: a command button sends its value also while it is reported;
+    the cloud's acknowledgement alone never confirms it."""
+    account = environment()
+    shadow = ShadowService(account, {"filterReset": True}, lambda key: reports)
+    if reports:
+        result = await account.write_state(
+            "serial-A", {"filterReset": True}, lambda d, v: True, trigger=True
+        )
+        assert result.reported["filterReset"] is True
+        assert shadow.updates == [{"filterReset": True}]
+    else:
+        with pytest.raises(BaconError, match="command_unconfirmed"):
+            await account.write_state(
+                "serial-A", {"filterReset": True}, lambda d, v: True, trigger=True
+            )
+        assert shadow.updates == [{"filterReset": True}, {"filterReset": None}]
+    # Without the trigger flag a reported value still sends nothing.
+    shadow.updates.clear()
+    await account.write_state("serial-A", {"filterReset": True}, lambda d, v: True)
+    assert shadow.updates == []

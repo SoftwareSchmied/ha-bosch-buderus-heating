@@ -143,9 +143,36 @@ async def test_the_filter_reset_sends_the_flag_once():
     assert button.available
     await button.async_press()
     assert writes == [{"filterReset": True}]
-    # While the unit still reports the flag, a press sends nothing.
+    # X109: also while the unit still reports the flag, a press sends it
+    # again and waits until the unit reports it once more.
+    assert purifier.reported(button.device, "filterReset") is True
     await button.async_press()
-    assert writes == [{"filterReset": True}]
+    assert writes == [{"filterReset": True}, {"filterReset": True}]
+
+
+@pytest.mark.parametrize("outcome", ["retained", "timeout"])
+async def test_a_reset_press_needs_a_new_report_of_the_unit(outcome):
+    """X109: the flag is already reported as set; a stored answer or no
+    answer is no confirmation. The open flag is taken back once and the press
+    is not sent again. (The acknowledgement of the cloud alone is covered in
+    test_bacon_session.)"""
+    account, _, data = with_timers(filterReset=True)
+    writes = responding(account, data, outcome=outcome)
+    button = BaconPurifierFilterReset(account, "serial-A", "filter_reset")
+    with pytest.raises(HomeAssistantError) as raised:
+        await button.async_press()
+    assert raised.value.translation_key == "bacon_command_failed"
+    assert writes == [{"filterReset": True}, {"filterReset": None}]
+
+
+async def test_other_controls_still_send_nothing_for_a_reported_value():
+    """X109: only the command button always sends; a switch, timer or mode
+    that is already reported needs no command."""
+    account, _, data = with_timers(filterReset=True)
+    writes = responding(account, data)
+    timer = BaconPurifierTimer(account, "serial-A", "timer_on")
+    await timer.async_set_native_value(120)
+    assert writes == []
 
 
 @pytest.mark.parametrize("outcome", ["desired", "reject", "disconnect"])

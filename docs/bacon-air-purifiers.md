@@ -66,8 +66,12 @@ declared grid (for example 0 to 720 in steps of 60); 0 stops the timer, and a
 running timer may show minutes off that grid. The *Reset filter (effect
 unconfirmed)* button exists when the purifier declares `filterReset` writable
 and reports it as on or off. A press sends `filterReset: true` once and waits
-for the reported flag; an unconfirmed press is never sent again, and while the
-purifier still reports the flag as set a press sends nothing. Whether the
+until the purifier reports the flag again; an unconfirmed press is never sent
+again, and its open flag is taken back once. Since 0.9.3-beta.8 a press sends
+the flag also while the purifier still reports it as set (before, such a press
+sent nothing and still showed success); the acknowledgement of the cloud alone
+does not confirm it. Every other control still sends nothing for a value the
+purifier already reports. Whether the
 purifier then resets its remaining filter life is not confirmed, which is why
 the button is disabled by default and says so in its name. If the purifier
 is also paired with Home Assistant through Matter, the same functions appear
@@ -165,7 +169,12 @@ einen Einschalt- und einen Ausschalt-Timer (`onTimer`, `offTimer`, Minuten im
 gemeldeten Raster, höchstens ein Tag, 0 stoppt den Timer) und die Taste
 *Filter zurücksetzen (Wirkung unbestätigt)* (`filterReset`), alle
 standardmäßig deaktiviert. Ein Druck sendet das Kennzeichen genau einmal und
-wartet auf die Rückmeldung; ohne Bestätigung wird nichts erneut gesendet.
+wartet, bis das Gerät es erneut meldet; ohne Bestätigung wird nichts erneut
+gesendet, und das offene Kennzeichen nehme ich einmal zurück. Seit
+0.9.3-beta.8 sendet ein Druck das Kennzeichen auch dann, wenn das Gerät es noch
+als gesetzt meldet (vorher geschah dann nichts, die Taste meldete trotzdem
+Erfolg); die Bestätigung der Cloud allein genügt nicht. Alle anderen
+Bedienelemente senden für einen bereits gemeldeten Wert weiterhin nichts.
 Ob das Gerät danach die Filterrestlebensdauer zurücksetzt, ist nicht
 bestätigt; erwartet, an keinem echten Gerät getestet. Ist der Luftreiniger
 zusätzlich per Matter mit Home Assistant verbunden, erscheinen dieselben

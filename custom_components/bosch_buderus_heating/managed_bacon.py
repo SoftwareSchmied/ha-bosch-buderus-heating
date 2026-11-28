@@ -392,9 +392,16 @@ class BaconDeviceAccess:
         return await self.source.operation(lambda: self.account.read_state(serial))
 
     async def write_state(
-        self, serial: str, desired: dict[str, Any], validator: WriteValidator
+        self,
+        serial: str,
+        desired: dict[str, Any],
+        validator: WriteValidator,
+        *,
+        trigger: bool = False,
     ) -> Shadow:
         self._check(serial)
         return await self.source.operation(
-            lambda: self.account.write_state(serial, desired, validator)
+            lambda: self.account.write_state(
+                serial, desired, validator, trigger=trigger
+            )
         )

@@ -800,8 +800,15 @@ class BaconAccount:
         serial: str,
         desired: dict[str, Any],
         validator: WriteValidator,
+        *,
+        trigger: bool = False,
     ) -> Shadow:
-        """Internal family adapter API; no generic HA write service is exposed."""
+        """Internal family adapter API; no generic HA write service is exposed.
+
+        X109: a ``trigger`` (a command button such as a filter reset) is sent
+        also while the unit still reports the value, and only a newer report
+        of each field by the unit confirms it.
+        """
         if serial not in self.devices:
             raise BaconError("invalid_identifier")
         async with self._locks[serial]:
@@ -834,7 +841,7 @@ class BaconAccount:
             object_payload(encoded)
             if len(encoded.encode()) > MAX_BYTES:
                 raise BaconError("invalid_payload")
-            if _contains(baseline.reported, desired):
+            if not trigger and _contains(baseline.reported, desired):
                 return baseline
             self._rejected.discard(serial)
             assert self.client.subject is not None
@@ -865,7 +872,10 @@ class BaconAccount:
                             and current.timestamp >= baseline.timestamp
                             and _contains(current.reported, desired)
                             and all(
-                                _contains(baseline.reported, {key: value})
+                                (
+                                    not trigger
+                                    and _contains(baseline.reported, {key: value})
+                                )
                                 or device.state_fields_version.get(key, -1)
                                 > baseline.version
                                 for key, value in desired.items()
@@ -880,11 +890,13 @@ class BaconAccount:
             except (TimeoutError, BaconError) as err:
                 device.uncertain = True
                 self._notify()
-                await self._withdraw(serial, desired)
+                await self._withdraw(serial, desired, trigger=trigger)
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
 
-    async def _withdraw(self, serial: str, desired: dict[str, Any]) -> None:
+    async def _withdraw(
+        self, serial: str, desired: dict[str, Any], *, trigger: bool = False
+    ) -> None:
         """X70: take back the open fields of an unconfirmed command.
 
         A field the unit did not take stays in the requested state of the
@@ -893,7 +905,8 @@ class BaconAccount:
         that the reported state does not show is set to ``null`` once, which
         removes it from the requested state. A rejected command changed
         nothing, and without the connection nothing is sent. This is no
-        retransmission of the command.
+        retransmission of the command. An unconfirmed trigger is taken back
+        as a whole: the unit may report its value already.
         """
         device = self.devices[serial]
         if (
@@ -907,7 +920,7 @@ class BaconAccount:
         open_fields = {
             key: None
             for key, value in desired.items()
-            if not _contains(reported, {key: value})
+            if trigger or not _contains(reported, {key: value})
         }
         if not open_fields:
             return
