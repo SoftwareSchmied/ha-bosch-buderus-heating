@@ -903,20 +903,23 @@ with HTTP 428 (precondition required).
 
 The cloud answers the requests for the main data of the system (for example
 `/system`, `/gateway` and `/heatingCircuits`) with status 428, although it
-reaches the gateway. That points to an incomplete pairing of the gateway in the
-cloud, not to a fault of the integration or of the heating system.
+reaches the gateway. That points to a pairing of the gateway in the cloud that
+is incomplete or no longer fits, for example after the personal password of the
+gateway was reset or changed, not to a fault of the integration or of the
+heating system.
 
-1. Open the gateway in the app it is paired in and check that it is set up
-   completely there. The notice names that app: EasyControl (Bosch) or MyMode
-   (Buderus) for a room controller, HomeCom Easy (Bosch) or MyBuderus
-   (Buderus) for every other gateway, both names when the brand is not known.
+1. Open the app the gateway is paired in, signed in with the same account as
+   the integration, and check whether it shows current values of the gateway.
+   The notice names that app: EasyControl (Bosch) or MyMode (Buderus) for a
+   room controller, HomeCom Easy (Bosch) or MyBuderus (Buderus) for every
+   other gateway, both names when the brand is not known.
 2. Confirm any terms of use the app asks for; terms not confirmed yet may be
    a cause as well.
-3. Set or confirm its personal password.
-4. If the app offers it, remove the gateway there and add it again. A room
-   controller that was reset to its factory settings, or whose password was
-   changed, has to be paired again in the app.
-5. Reload the integration (**Settings → Devices & services**, the three dots of
+3. If the personal password of the gateway was reset or changed, remove the
+   gateway in the app and add it again; the app asks for the personal password
+   while adding it. A room controller that was reset to its factory settings,
+   or whose password was changed, has to be paired again in the app as well.
+4. Reload the integration (**Settings → Devices & services**, the three dots of
    the integration, **Reload**) to ask again at once. Otherwise it asks again
    by itself.
 
@@ -945,21 +948,25 @@ Cloud die Daten eines Gateways mit HTTP 428 (Precondition Required) verweigert.
 
 Die Cloud beantwortet die Anfragen nach den Hauptdaten der Anlage (zum Beispiel
 `/system`, `/gateway` und `/heatingCircuits`) mit Status 428, obwohl sie das
-Gateway erreicht. Das deutet auf eine unvollständige Kopplung des Gateways in
-der Cloud hin, nicht auf einen Fehler der Integration oder der Heizungsanlage.
+Gateway erreicht. Das deutet auf eine Kopplung des Gateways in der Cloud hin,
+die unvollständig ist oder nicht mehr passt, zum Beispiel nachdem das
+persönliche Passwort des Gateways zurückgesetzt oder geändert wurde, nicht auf
+einen Fehler der Integration oder der Heizungsanlage.
 
-1. Öffne das Gateway in der App, in der es gekoppelt ist, und prüfe, ob es dort
-   vollständig eingerichtet ist. Der Hinweis nennt diese App: EasyControl
-   (Bosch) oder MyMode (Buderus) bei einem Raumregler, HomeCom Easy (Bosch)
-   oder MyBuderus (Buderus) bei allen anderen Gateways, beide Namen, wenn die
-   Marke nicht bekannt ist.
+1. Öffne die App, in der das Gateway gekoppelt ist, angemeldet mit demselben
+   Konto wie die Integration, und prüfe, ob sie aktuelle Werte des Gateways
+   zeigt. Der Hinweis nennt diese App: EasyControl (Bosch) oder MyMode
+   (Buderus) bei einem Raumregler, HomeCom Easy (Bosch) oder MyBuderus
+   (Buderus) bei allen anderen Gateways, beide Namen, wenn die Marke nicht
+   bekannt ist.
 2. Bestätige Nutzungsbedingungen, nach denen die App fragt; noch nicht
    bestätigte Bedingungen können ebenfalls eine Ursache sein.
-3. Setze sein persönliches Passwort oder bestätige es.
-4. Wenn die App es anbietet, entferne das Gateway dort und füge es erneut hinzu.
-   Ein Raumregler, der auf Werkseinstellungen zurückgesetzt oder dessen
-   Passwort geändert wurde, muss in der App neu gekoppelt werden.
-5. Lade die Integration neu (**Einstellungen → Geräte & Dienste**, die drei
+3. Wurde das persönliche Passwort des Gateways zurückgesetzt oder geändert,
+   entferne das Gateway in der App und füge es erneut hinzu; die App fragt
+   dabei nach dem persönlichen Passwort. Ein Raumregler, der auf
+   Werkseinstellungen zurückgesetzt oder dessen Passwort geändert wurde, muss
+   ebenfalls in der App neu gekoppelt werden.
+4. Lade die Integration neu (**Einstellungen → Geräte & Dienste**, die drei
    Punkte der Integration, **Neu laden**), um sofort erneut anzufragen. Sonst
    fragt sie von selbst wieder an.
 
