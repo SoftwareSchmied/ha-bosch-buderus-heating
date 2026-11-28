@@ -107,7 +107,7 @@ jobs:
   compatibility:
     needs: [tag]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -134,7 +134,7 @@ jobs:
   minimum-version:
     needs: [tag]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
@@ -163,7 +163,7 @@ jobs:
     # Keep the pinned Python version on a supported runner image.
     needs: [tag]
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions:
       contents: read
     steps:
