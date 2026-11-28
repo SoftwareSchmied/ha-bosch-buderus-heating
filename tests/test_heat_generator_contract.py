@@ -120,7 +120,8 @@ K40_CASE = "k40_own"
 @pytest.fixture(autouse=True)
 async def _stop_engines(hass: HomeAssistant) -> AsyncGenerator[None]:
     yield
-    for engine in hass.data.get(performance_history._ENGINES, {}).values():
+    # A stopped history leaves the table (a copy is iterated).
+    for engine in tuple(hass.data.get(performance_history._ENGINES, {}).values()):
         engine.stop()
 
 
