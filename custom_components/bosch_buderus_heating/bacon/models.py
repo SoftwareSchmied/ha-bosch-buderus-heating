@@ -240,6 +240,9 @@ class Device:
     state_received_at: float = 0
     state_fields_received_at: dict[str, float] = field(default_factory=dict, repr=False)
     state_fields_version: dict[str, int] = field(default_factory=dict, repr=False)
+    # X109: the version of each field's last report pushed by the unit (an
+    # update, never the answer to a state read, which refreshes every field).
+    state_fields_pushed: dict[str, int] = field(default_factory=dict, repr=False)
     state_snapshot_version: int = -1
     # Counts accepted reported-field observations to separate device reports.
     state_reports: int = 0

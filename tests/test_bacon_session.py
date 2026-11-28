@@ -1468,3 +1468,26 @@ def test_values_are_copied_only_when_one_expired():
     with patch(MODULE + ".monotonic", return_value=start + 901):
         account.expire_values(device)
     assert device.state is not before and "mode" not in device.state.reported
+
+
+async def test_a_state_read_during_the_wait_never_confirms_a_trigger():
+    """X109: a full state read (for example the periodic one) gives every
+    field a newer version; only a report pushed by the unit confirms."""
+    account = environment()
+    shadow = ShadowService(account, {"filterReset": True}, lambda key: False)
+    serve = shadow.publish
+
+    async def publish(name, payload, **kwargs):
+        await serve(name, payload, **kwargs)
+        if name.endswith("/update") and json.loads(payload)["state"]["desired"].get(
+            "filterReset"
+        ):
+            shadow.version += 1
+            emit(account, "shadows/state/get/accepted", shadow.document())
+
+    account._mqtt.publish.side_effect = publish
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state(
+            "serial-A", {"filterReset": True}, lambda d, v: True, trigger=True
+        )
+    assert shadow.updates == [{"filterReset": True}, {"filterReset": None}]

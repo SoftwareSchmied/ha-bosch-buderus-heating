@@ -708,6 +708,7 @@ class BaconAccount:
                     device.sensor_fields_received_at.clear()
                     device.state_fields_received_at.clear()
                     device.state_fields_version.clear()
+                    device.state_fields_pushed.clear()
                     device.state_snapshot_version = -1
                     device.sensor_timestamp = -1
                     device.state_generation = 0
@@ -895,12 +896,19 @@ class BaconAccount:
                             and current.timestamp >= baseline.timestamp
                             and _contains(current.reported, desired)
                             and all(
+                                # X109: a trigger needs a newer report pushed
+                                # by the unit; a state read refreshes every
+                                # field and confirms nothing.
                                 (
-                                    not trigger
-                                    and _contains(baseline.reported, {key: value})
+                                    device.state_fields_pushed.get(key, -1)
+                                    > baseline.version
                                 )
-                                or device.state_fields_version.get(key, -1)
-                                > baseline.version
+                                if trigger
+                                else (
+                                    _contains(baseline.reported, {key: value})
+                                    or device.state_fields_version.get(key, -1)
+                                    > baseline.version
+                                )
                                 for key, value in desired.items()
                             )
                         ):
