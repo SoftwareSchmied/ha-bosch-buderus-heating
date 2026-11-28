@@ -104,12 +104,34 @@ def test_an_unusable_answer_is_invalid(answer):
         answer_page(answer, "dailyExtendedConsumptions")
 
 
-def test_an_error_answer_is_a_refused_query():
-    refused = {"data": None, "errors": [{"message": "Validation error"}]}
-    with pytest.raises(BaconError, match="query_rejected"):
+@pytest.mark.parametrize(
+    ("errors", "category"),
+    [
+        ([{"message": "Validation error"}], "query_rejected"),
+        (
+            [
+                {
+                    "message": "Validation error of type FieldUndefined: Field "
+                    "'dhwConsumptions' in type 'Query' is undefined"
+                }
+            ],
+            "query_rejected",
+        ),
+        ([{"errorType": "ValidationError"}], "query_rejected"),
+        ([{"extensions": {"classification": "InvalidSyntax"}}], "query_rejected"),
+        # X80: anything else is temporary and retried later.
+        ([{"message": "x"}], "history_error"),
+        ([{"errorType": "ExecutionTimeout", "message": "timed out"}], "history_error"),
+        ([{"errorType": "Lambda:Unhandled"}], "history_error"),
+        (["text"], "history_error"),
+    ],
+)
+def test_only_a_schema_error_answer_is_a_refused_query(errors, category):
+    refused = {"data": None, "errors": errors}
+    with pytest.raises(BaconError, match=f"^{category}$"):
         answer_page(refused, "dhwConsumptions")
-    partial = {"data": {"dhwConsumptions": None}, "errors": [{"message": "x"}]}
-    with pytest.raises(BaconError, match="query_rejected"):
+    partial = {"data": {"dhwConsumptions": None}, "errors": errors}
+    with pytest.raises(BaconError, match=f"^{category}$"):
         answer_page(partial, "dhwConsumptions")
 
 
@@ -613,7 +635,8 @@ class GraphQL:
                 status=self.statuses.pop(0), headers={"Retry-After": "600"}
             )
         if self.errors:
-            return web.json_response({"data": None, "errors": [{"message": "x"}]})
+            message = self.errors if isinstance(self.errors, str) else "x"
+            return web.json_response({"data": None, "errors": [{"message": message}]})
         alias = (
             "dhwConsumptions"
             if payload["operationName"] in ("getHpwhConsumptions", "getDhwConsumptions")
@@ -712,7 +735,7 @@ async def test_an_error_answer_of_hot_water_series_stops_only_that_device(
     freezer.move_to(datetime(2026, 11, 26, 7, 0, tzinfo=UTC))
     await hass.config.async_update(time_zone="Europe/Berlin")
     refused, working = (
-        GraphQL(errors=True),
+        GraphQL(errors="Validation error of type FieldUndefined"),
         GraphQL(items=[rac_item(date(2026, 11, 24), heat=1.0, cool=0, dry=0, fan=0)]),
     )
     account = device_account("Hot Water Series")
@@ -737,6 +760,40 @@ async def test_an_error_answer_of_hot_water_series_stops_only_that_device(
     assert {r["operationName"] for r in working.requests} >= {
         "getRacDailyExtendedConsumptions"
     }
+    assert [meta["statistic_id"].rsplit("_", 3)[-3:] for meta, _ in statistics] == [
+        ["rac", "electricity", "heating"]
+    ]
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_a_temporary_error_answer_retries_in_an_hour(hass, statistics, freezer):
+    """X80: an error answer that is no schema error (here a failed data
+    source) never stops the import; the next cycle an hour later imports."""
+    freezer.move_to(datetime(2026, 11, 26, 7, 0, tzinfo=UTC))
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    service = GraphQL(
+        items=[rac_item(date(2026, 11, 24), heat=1.0, cool=0, dry=0, fan=0)],
+        errors="Data source failed",
+    )
+    account = device_account("cl_7000i")
+    async with (
+        serve([("POST", "/graphql", service)]) as url,
+        aiohttp.ClientSession() as http,
+    ):
+        imported = await importer(hass, http, url, account, recent=True)
+        await run(imported)
+        assert imported.stopped is None
+        assert imported.state.reason == "history_error"
+        assert imported.state.next_due == datetime(2026, 11, 26, 8, 0, tzinfo=UTC)
+        assert statistics == []
+        assert history.diagnostics(account.client)["rac"]["reasons"] == [
+            "history_error"
+        ]
+        service.errors = False
+        freezer.move_to(datetime(2026, 11, 26, 8, 0, tzinfo=UTC))
+        await run(imported)
+        imported.stop()
+    assert imported.stopped is None and imported.state.reason is None
     assert [meta["statistic_id"].rsplit("_", 3)[-3:] for meta, _ in statistics] == [
         ["rac", "electricity", "heating"]
     ]
