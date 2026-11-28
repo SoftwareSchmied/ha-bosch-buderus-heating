@@ -82,6 +82,8 @@ def track_entities(
     sensor: bool = False,
 ) -> None:
     seen: set[tuple[str, str]] = set()
+    # X97: an entity waiting for its control is built once, not per message.
+    waiting: dict[tuple[str, str], PurifierEntity] = {}
 
     @callback
     def discover() -> None:
@@ -98,7 +100,9 @@ def track_entities(
                 identity = (serial, key)
                 if identity in seen:
                     continue
-                entity = entity_type(account, serial, key)
+                entity = waiting.get(identity) or waiting.setdefault(
+                    identity, entity_type(account, serial, key)
+                )
                 if (
                     purifier.sensor_metadata(device, field) is not None
                     if sensor
@@ -106,6 +110,7 @@ def track_entities(
                     and purifier.control_available(device, field)
                 ):
                     seen.add(identity)
+                    waiting.pop(identity, None)
                     additions.append(entity)
         if additions:
             async_add_entities(additions)

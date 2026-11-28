@@ -2,7 +2,7 @@
 
 import asyncio
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import aiohttp
 import pytest
@@ -233,6 +233,27 @@ def test_timers_are_created_only_for_declared_writable_fields():
     configured("cl_7000i", "serial-B", account)
     numbers = collected(account, "number")[0]
     assert all(entity.serial == "serial-A" for entity in numbers)
+
+
+@pytest.mark.parametrize("platform", ["sensor", "number"])
+def test_discovery_builds_each_entity_once_over_many_messages(platform):
+    """X97: a message runs the discovery, but an entity is built only once."""
+    from custom_components.bosch_buderus_heating.bacon.entity import BaconEntity
+
+    account, _, data = configured()
+    with_timers(account, data)
+    built: list[str] = []
+    original = BaconEntity.__init__
+
+    def counting(self, *args):
+        built.append(args[2])
+        original(self, *args)
+
+    with patch.object(BaconEntity, "__init__", counting):
+        added, _ = collected(account, platform)
+        for stamp in range(10):
+            emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
+    assert len(built) == len(set(built)) == len(added) > 0
 
 
 def test_timers_follow_a_later_declaration():

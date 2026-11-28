@@ -40,11 +40,18 @@ def expire_values(
             device.sensor.pop(key, None)
             device.sensor_fields_received_at.pop(key)
     if device.state is not None:
+        # X97: the state is copied only when a field actually expired.
+        expired = [
+            key
+            for key, received in device.state_fields_received_at.items()
+            if now - received > state_max_age
+        ]
+        if not expired:
+            return
         reported = dict(device.state.reported)
-        for key, received in tuple(device.state_fields_received_at.items()):
-            if now - received > state_max_age:
-                reported.pop(key, None)
-                device.state_fields_received_at.pop(key)
+        for key in expired:
+            reported.pop(key, None)
+            device.state_fields_received_at.pop(key)
         device.state = replace(device.state, reported=reported)
 
 

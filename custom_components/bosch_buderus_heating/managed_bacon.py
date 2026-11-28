@@ -54,7 +54,12 @@ class BaconPool:
         if self.auth_failed.is_set():
             raise BaconError("authentication")
 
-    def updated(self) -> None:
+    def updated(self, serial: str | None = None) -> None:
+        """Tell every source, or (X97) only the one of a changed device."""
+        if serial is not None:
+            if (source := self.sources.get(serial)) is not None:
+                source.updated()
+            return
         for source in tuple(self.sources.values()):
             source.updated()
 
@@ -134,6 +139,9 @@ class ManagedBaconAccount(BaconAccount):
     def check_connection(self) -> None:
         self.pool.guard()
         self.client.check_request()
+
+    def _device_updated(self, serial: str | None) -> None:
+        self.pool.updated(serial)
 
     def on_error(self, error: BaconError) -> None:
         if error.category == "rate_limited":
