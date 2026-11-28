@@ -1040,9 +1040,11 @@ _APP_PATH_NAMES = {
         "Abwesenheitstemperatur",
         "Away temperature",
     ),
+    # A name apart from the cooling threshold next to the heating limit
+    # (suWiCoolingThreshold), which a circuit may report as well.
     "/heatingCircuits/*/cooling/outdoorThreshold": (
-        "Kühlbeginn Außentemperatur",
-        "Cooling start outdoor temperature",
+        "Kühlen: Außentemperaturgrenze",
+        "Cooling: outdoor temperature limit",
     ),
     "/heatingCircuits/*/cooling/roomTempSetpoint": (
         "Kühlen: Raum-Solltemperatur",

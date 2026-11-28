@@ -514,6 +514,7 @@
     "Standby mode": "Pohotovostní režim",
     "Start cooling at outdoor temperature": "Zahájit chlazení při venkovní teplotě",
     "Cooling start outdoor temperature": "Začátek chlazení podle venkovní teploty",
+    "Cooling: outdoor temperature limit": "Chlazení: mez venkovní teploty",
     "Start regeneration": "Spustit regeneraci",
     "Start time": "Čas zahájení",
     "starting": "spouští se",

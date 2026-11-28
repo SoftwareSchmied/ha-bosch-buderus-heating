@@ -2589,7 +2589,7 @@
         "name": "Koelen: kamerinstelwaarde"
       },
       "cooling_outdoor_threshold": {
-        "name": "Koelstart op basis van buitentemperatuur"
+        "name": "Koelen: buitentemperatuurgrens"
       },
       "circuit_cooling_threshold": {
         "name": "Koelstart op basis van buitentemperatuur"

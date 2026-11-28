@@ -514,6 +514,7 @@
     "Standby mode": "Standbytilstand",
     "Start cooling at outdoor temperature": "Start køling ved udetemperatur",
     "Cooling start outdoor temperature": "Kølestart efter udetemperatur",
+    "Cooling: outdoor temperature limit": "Køling: udetemperaturgrænse",
     "Start regeneration": "Start regenerering",
     "Start time": "Starttidspunkt",
     "starting": "starter",
