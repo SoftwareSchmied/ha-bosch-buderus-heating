@@ -210,6 +210,18 @@ def test_the_state_of_a_circuit_is_read_in_any_case(value: str, active: bool) ->
     assert parse_holiday_state({path: text(path, value)}).active is active
 
 
+def test_a_circuit_on_a_can_bus_follows_the_gateway_clock() -> None:
+    """X95: the period is compared with the time on the gateway."""
+    home = datetime(2031, 7, 13, 23, 30, tzinfo=UTC)
+    ahead = datetime(2031, 7, 14, 0, 30, tzinfo=UTC)
+    assert circuit_holiday_state(circuit("ON"), "hc1", now=home).active is True
+    state = circuit_holiday_state(circuit("ON"), "hc1", now=home, gateway_now=ahead)
+    assert state.active is False
+    assert (
+        parse_holiday_state(circuit("ON"), now=home, gateway_now=ahead).active is False
+    )
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_circuit_shows_its_holiday(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory

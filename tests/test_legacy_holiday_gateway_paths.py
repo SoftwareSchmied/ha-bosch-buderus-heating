@@ -1562,3 +1562,19 @@ async def test_a_new_icom_holiday_not_confirmed_promises_no_guard(
             dtstart=date(2030, 11, 1), dtend=date(2030, 11, 4), summary="Holiday"
         )
     assert caught.value.translation_key == "holiday_slot_create_unconfirmed"
+
+
+async def test_the_diagnostics_offer_a_new_holiday_in_an_ended_slot(
+    hass, enable_custom_integrations, hass_storage
+):
+    """X95: like the calendar, a slot whose holiday has ended is free again,
+    and a slot without a delete resource is still changed."""
+    gateway = Km200(
+        holidays={n: (f"2020-0{n}-01/2020-0{n}-02", ["hc1"]) for n in range(1, 6)}
+    )
+    coordinator = await _discovered(hass, gateway)
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    calendar.hass = hass
+    assert calendar.supported_features & CalendarEntityFeature.CREATE_EVENT
+    report = _gateway_diagnostics(1, coordinator)["holidays"]
+    assert report["calendar_writes_available"] is True

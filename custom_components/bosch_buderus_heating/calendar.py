@@ -31,11 +31,13 @@ from .control import refused_error, track_entity_once
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .holiday_writes import (
+    HolidayAllDayOnly,
     HolidayAlreadyExists,
     HolidayCircuitsNotConfirmed,
     HolidayDateRangeError,
     HolidayDeleteNeedsFreeSlot,
     HolidayLimitReached,
+    HolidayNameNotStored,
     HolidayTimeError,
     HolidayTimeRangeError,
     HolidayTimeStepError,
@@ -227,11 +229,14 @@ class BoschBuderusHolidayCalendar(
                 else holiday_create_unconfirmed_key(configuration.source_path),
             ) from err
         except (
+            HolidayAllDayOnly,
             HolidayDateRangeError,
+            HolidayNameNotStored,
             HolidayTimeError,
             HolidayTimeRangeError,
             HolidayTimeStepError,
         ) as err:
+            # X95: refused before anything was sent, with its own message.
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
@@ -286,11 +291,14 @@ class BoschBuderusHolidayCalendar(
                 else "holiday_update_unconfirmed",
             ) from err
         except (
+            HolidayAllDayOnly,
             HolidayDateRangeError,
+            HolidayNameNotStored,
             HolidayTimeError,
             HolidayTimeRangeError,
             HolidayTimeStepError,
         ) as err:
+            # X95: refused before anything was sent, with its own message.
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err

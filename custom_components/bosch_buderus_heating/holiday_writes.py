@@ -119,6 +119,26 @@ class HolidayDeleteNeedsFreeSlot(WriteValidationError):
         super().__init__("No empty value of a free holiday slot is known")
 
 
+class HolidayAllDayOnly(WriteValidationError):
+    """X95: the gateway stores whole days only; nothing was sent."""
+
+    translation_key = "holiday_all_day_only"
+
+    def __init__(self) -> None:
+        super().__init__("This system supports all-day holidays only")
+
+
+class HolidayNameNotStored(WriteValidationError):
+    """X95: the gateway keeps no holiday name; nothing was sent."""
+
+    translation_key = "holiday_name_not_stored"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "This gateway does not support storing holiday names in PointT"
+        )
+
+
 class HolidayDeleteFreeSlotUnread(HolidayDeleteNeedsFreeSlot):
     """X65: like ``HolidayDeleteNeedsFreeSlot``, but not every slot is taken:
     a slot that may be free has no current reading right now."""
@@ -835,7 +855,7 @@ def _stored_timespan(
             _local_datetime(start, timezone).time() != time()
             or _local_datetime(end, timezone).time() != time()
         ):
-            raise WriteValidationError("This system supports all-day holidays only")
+            raise HolidayAllDayOnly()
         if end_date <= start_date:
             raise HolidayTimeRangeError()
         # PointT date end values are inclusive; Home Assistant ends are exclusive.
@@ -940,9 +960,7 @@ def _encode_name(
         )
     encoded = encode_holiday_name(normalized, codec)
     if require_storage and encoded is None:
-        raise WriteValidationError(
-            "This gateway does not support storing holiday names in PointT"
-        )
+        raise HolidayNameNotStored()
     return encoded
 
 

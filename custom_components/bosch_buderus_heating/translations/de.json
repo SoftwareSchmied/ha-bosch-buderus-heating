@@ -1858,6 +1858,12 @@
     "holiday_fields_unsupported": {
       "message": "Urlaubszeiten haben keine Beschreibung und keinen Ort. Entferne sie und versuche es erneut."
     },
+    "holiday_all_day_only": {
+      "message": "Diese Heizungsanlage speichert Urlaube nur als ganze Tage. Wähle einen ganztägigen Termin; es wurde nichts gesendet."
+    },
+    "holiday_name_not_stored": {
+      "message": "Diese Heizungsanlage speichert keinen Urlaubsnamen, deshalb lässt sich der Name nicht ändern. Behalte den angezeigten Namen; es wurde nichts gesendet."
+    },
     "select_option_unavailable": {
       "message": "Die Heizungsanlage bietet diese Option nicht mehr an. Lade die Werte neu und wähle erneut."
     },

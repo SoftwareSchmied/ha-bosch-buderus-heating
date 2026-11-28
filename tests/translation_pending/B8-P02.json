@@ -6,7 +6,9 @@
     "options.error.delete_free_slot_unread",
     "exceptions.holiday_delete_free_slot_unread.message",
     "services.set_can_bus_holiday.fields.end_date.name",
-    "services.set_can_bus_holiday.fields.end_date.description"
+    "services.set_can_bus_holiday.fields.end_date.description",
+    "exceptions.holiday_all_day_only.message",
+    "exceptions.holiday_name_not_stored.message"
   ],
   "texts": []
 }

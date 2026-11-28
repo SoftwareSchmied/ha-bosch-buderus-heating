@@ -620,23 +620,40 @@ def holiday_today(
     (``/gateway/DateTime``); without a valid one, the date of Home Assistant.
     No request of its own.
     """
-    from .gateway_clock import clock_path, deviation_seconds
-
-    deviation: int | None = None
-    if (path := clock_path(snapshots)) is not None:
-        snapshot = snapshots[path]
-        if snapshot.resource.path == path:
-            deviation = deviation_seconds(
-                snapshot.resource.value,
-                snapshot.last_success,
-                dt_util.get_default_time_zone(),
-            )
     zone = holiday_timezone(
         holiday_resources_from_snapshots(snapshots),
         dt_util.get_default_time_zone(),
         timezones=holiday_timezones,
     )
-    return gateway_today(now or dt_util.utcnow(), deviation, zone)
+    return gateway_today(now or dt_util.utcnow(), _clock_deviation(snapshots), zone)
+
+
+def holiday_now(
+    snapshots: Mapping[str, ResourceSnapshot], *, now: datetime | None = None
+) -> datetime:
+    """X95: the time on the gateway: the time of Home Assistant plus the last
+    deviation of the gateway clock, without a valid one the time of Home
+    Assistant. No request of its own."""
+    return (now or dt_util.utcnow()) + timedelta(
+        seconds=_clock_deviation(snapshots) or 0
+    )
+
+
+def _clock_deviation(snapshots: Mapping[str, ResourceSnapshot]) -> int | None:
+    """The last deviation of the gateway clock from the clock of Home
+    Assistant in seconds (``/gateway/DateTime``), or None."""
+    from .gateway_clock import clock_path, deviation_seconds
+
+    if (path := clock_path(snapshots)) is None:
+        return None
+    snapshot = snapshots[path]
+    if snapshot.resource.path != path:
+        return None
+    return deviation_seconds(
+        snapshot.resource.value,
+        snapshot.last_success,
+        dt_util.get_default_time_zone(),
+    )
 
 
 # P16c.3: the controls' readings through the local access while the cloud
@@ -3995,6 +4012,10 @@ class BoschBuderusDataUpdateCoordinator(
     def holiday_today(self, now: datetime | None = None) -> date:
         """P08.1: today's date on the gateway (``holiday_today``)."""
         return holiday_today(self.data or {}, self.holiday_timezones, now=now)
+
+    def holiday_now(self, now: datetime | None = None) -> datetime:
+        """X95: the time on the gateway (``holiday_now``)."""
+        return holiday_now(self.data or {}, now=now)
 
     def displayed_holiday_resources(self) -> dict[str, Resource]:
         """The holiday readings as the display shows them.

@@ -6,6 +6,7 @@ import logging
 import math
 import re
 from collections import Counter
+from collections.abc import Mapping
 from time import monotonic, time
 from typing import TYPE_CHECKING, Any
 
@@ -950,16 +951,8 @@ def _gateway_diagnostics(
             "invalid_period_count": holiday_state.invalid_period_count,
             "active_status_available": holiday_state.active is not None,
             "timezone_source": holiday_state.timezone_source,
-            "calendar_writes_available": parse_holiday_write_configuration(
-                current_holiday_resources
-            )
-            is not None
-            or any(
-                parse_holiday_write_configuration(
-                    current_holiday_resources, source_path=period.source_path
-                )
-                is not None
-                for period in holiday_state.periods
+            "calendar_writes_available": _calendar_writes_available(
+                coordinator, current_holiday_resources
             ),
             # T8: a room controller's absence (calendar, away mode, boost)
             # is reported in its own block, not here.
@@ -1548,6 +1541,35 @@ def _control_diagnostics(
 
 def _finite_bound(value: float | None) -> float | None:
     return value if value is not None and math.isfinite(value) else None
+
+
+def _calendar_writes_available(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    resources: Mapping[str, Resource],
+) -> bool:
+    """X95: whether the holiday calendar offers a change, checked as the
+    calendar checks it: a new holiday also in a slot whose holiday has ended
+    (the gateway's date), or a change of a holiday it shows, also in a slot
+    without a delete resource."""
+    if (
+        parse_holiday_write_configuration(resources, today=coordinator.holiday_today())
+        is not None
+    ):
+        return True
+    state = parse_holiday_state(
+        resources,
+        fallback_timezone=dt_util.get_default_time_zone(),
+        timezones=coordinator.holiday_timezones,
+    )
+    return any(
+        parse_holiday_write_configuration(
+            resources,
+            source_path=period.source_path,
+            delete_missing=coordinator.icom_delete_missing(period.source_path),
+        )
+        is not None
+        for period in state.periods
+    )
 
 
 def _supported_without_value(

@@ -803,8 +803,10 @@ installation); on any other bus none of them is read:
 
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
-the holiday is switched on (`ON`) and the gateway's date lies within the
-period. The holiday ends at the start (00:00) of the end date of the
+the holiday is switched on (`ON`) and the time on the gateway lies within
+the period (the time of Home Assistant plus the last deviation of the
+gateway clock, `/gateway/DateTime`; without a valid one the time of Home
+Assistant). The holiday ends at the start (00:00) of the end date of the
 period, so the action names this field **Return day**; up to
 0.9.3-beta.7 it was called *Last day*. A period of a single day (first day
 and return day the same) is on for that whole day. Since 0.9.3-beta.8 the
@@ -2053,8 +2055,10 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
 
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
 und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
-ein, solange der Urlaub eingeschaltet ist (`ON`) und das Datum des Gateways
-im Zeitraum liegt. Der Urlaub endet mit dem Beginn (0:00 Uhr) des Enddatums
+ein, solange der Urlaub eingeschaltet ist (`ON`) und die Zeit des Gateways
+im Zeitraum liegt (die Zeit von Home Assistant plus die letzte Abweichung
+der Gateway-Uhr, `/gateway/DateTime`; ohne gültige Abweichung die Zeit von
+Home Assistant). Der Urlaub endet mit dem Beginn (0:00 Uhr) des Enddatums
 des Zeitraums; die Aktion nennt dieses Feld deshalb **Rückkehrtag**, bis
 0.9.3-beta.7 hieß es *Letzter Tag*. Ein Zeitraum von nur einem Tag (erster
 Tag und Rückkehrtag gleich) ist diesen ganzen Tag ein. Seit 0.9.3-beta.8
