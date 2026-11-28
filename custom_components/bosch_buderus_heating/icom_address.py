@@ -8,8 +8,12 @@ one request without any data (``GET /gateway/uuid``); only a device that
 answers that this path is missing or refused gets up to three more, for the
 paths every iCom gateway answers (a gateway without its own ID path). A
 candidate counts only when an answer decrypts with the access's passwords,
-which never leave Home Assistant. A candidate whose own ID contradicts the
-stored one is not taken.
+which never leave Home Assistant; a readable answer that is no JSON object
+counts too (the passwords fit, only no ID was read). In the setup an answer
+that does not decrypt is tried offline, like at an entered address, with the
+private password without spaces at its start and end and with an empty one
+(a gateway whose private password was reset), without a further request. A
+candidate whose own ID contradicts the stored one is not taken.
 
 A running access never changes its address by itself: a found address is
 offered as a repair, and saved only after the owner confirms it and the
@@ -42,7 +46,16 @@ from .icom_access import (
     comparable_id,
     gateway_ids_match,
 )
-from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomClient, IcomError
+from .icom_client import (
+    EXACT,
+    PATH_FAILURES,
+    PATH_PROBLEMS,
+    RESET,
+    IcomClient,
+    IcomError,
+    IcomProblem,
+    other_private_password,
+)
 from .icom_identity import PROOF_PATHS
 from .icom_plan import UUID_PATH
 
@@ -78,6 +91,21 @@ class Found:
     host: str = field(repr=False)
     port: int = field(repr=False)
     name: str = field(repr=False, default="")
+    # Which form of the private password decrypted its answer (a code).
+    variant: str = EXACT
+
+
+@dataclass(frozen=True, slots=True)
+class _Proof:
+    """What the requests to one candidate showed: whether an answer decrypted
+    (with which form of the private password) and the own ID it reported."""
+
+    decrypted: bool
+    reported: object = None
+    variant: str = EXACT
+
+
+_NOT_PROVED: Final = _Proof(False)
 
 
 @dataclass(slots=True)
@@ -93,6 +121,7 @@ class _State:
             "candidates": 0,
             "checked": 0,
             "hits": 0,
+            "reset_found": 0,
         }
     )
     pattern: dict[str, object] | None = None
@@ -127,7 +156,13 @@ def masked(name: str) -> dict[str, object]:
 def diagnostics(hass: HomeAssistant) -> dict[str, object]:
     state = hass.data.get(_STATE)
     if not isinstance(state, _State):
-        return {"searches": 0, "candidates": 0, "checked": 0, "hits": 0}
+        return {
+            "searches": 0,
+            "candidates": 0,
+            "checked": 0,
+            "hits": 0,
+            "reset_found": 0,
+        }
     return {**state.counts, "found_name": state.pattern, "offers": len(state.offers)}
 
 
@@ -189,33 +224,61 @@ async def browse_http(
     return found
 
 
+def _other_form(
+    error: IcomError, passwords: tuple[str, str] | None, *, own_id: bool
+) -> _Proof:
+    """An undecryptable answer, tried offline with the other forms of the
+    private password (X37, X76); no further request."""
+    if passwords is None or error.answer is None:
+        return _NOT_PROVED
+    found = other_private_password(passwords[0], passwords[1], error.answer)
+    if found is None:
+        return _NOT_PROVED
+    reported = found.reply.document.get("value") if own_id else None
+    return _Proof(True, reported, found.variant)
+
+
 async def _prove(
-    session: aiohttp.ClientSession, candidate: Candidate, key: bytes
-) -> tuple[bool, object]:
+    session: aiohttp.ClientSession,
+    candidate: Candidate,
+    key: bytes,
+    passwords: tuple[str, str] | None = None,
+) -> _Proof:
     """Requests without data; whether an answer decrypts, and the own ID.
 
     First the gateway's own ID. A device without that path (it is missing or
     refused) is asked for the paths every iCom gateway answers, like the
     setup does for such a gateway; the first answer that decrypts ends the
-    look, without an ID to compare.
+    look, without an ID to compare. A readable answer that is no JSON object
+    decrypted too: the passwords fit, no ID was read. ``passwords`` (gateway
+    and private password as entered, setup only): an undecryptable answer is
+    tried offline with the other forms of the private password.
     """
     client = IcomClient(session, candidate.host, key, port=candidate.port)
     try:
         reply = await client.get(UUID_PATH)
     except IcomError as error:
+        if error.problem is IcomProblem.UNUSABLE:
+            return _Proof(True)
+        if error.problem is IcomProblem.UNDECRYPTABLE:
+            return _other_form(error, passwords, own_id=True)
         if error.problem not in PATH_PROBLEMS:
-            return False, None
+            return _NOT_PROVED
     else:
-        return True, reply.document.get("value")
+        return _Proof(True, reply.document.get("value"))
     for path in PROOF_PATHS:
         try:
             await client.get(path)
         except IcomError as error:
+            if error.problem is IcomProblem.UNUSABLE:
+                return _Proof(True)
+            if error.problem is IcomProblem.UNDECRYPTABLE:
+                return _other_form(error, passwords, own_id=False)
             if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
                 continue
-            return False, None
-        return True, None
-    return False, None
+            return _NOT_PROVED
+        return _Proof(True)
+    return _NOT_PROVED
 
 
 async def search(
@@ -225,11 +288,14 @@ async def search(
     expected: str | None = None,
     exclude: Iterable[tuple[str, int]] = (),
     limited: bool = True,
+    passwords: tuple[str, str] | None = None,
 ) -> list[Found]:
     """The candidates whose answer decrypts with the key.
 
     ``expected``: a stored own ID; a candidate that reports another usable ID
     is not taken. ``limited``: the checks of a running access are bounded.
+    ``passwords``: the passwords as entered in the setup, for the offline
+    look at the other forms of the private password.
     """
     state = _state(hass)
     state.counts["searches"] += 1
@@ -250,18 +316,24 @@ async def search(
         if limited and not state.admit(candidate.host, now):
             continue
         state.counts["checked"] += 1
-        decrypted, reported = await _prove(session, candidate, key)
-        if not decrypted:
+        proof = await _prove(session, candidate, key, passwords)
+        if not proof.decrypted:
             continue
         if (
             expected is not None
-            and comparable_id(reported) is not None
-            and not gateway_ids_match(reported, expected)
+            and comparable_id(proof.reported) is not None
+            and not gateway_ids_match(proof.reported, expected)
         ):
             continue
-        state.counts["hits"] += 1
-        state.pattern = masked(candidate.name)
-        found.append(Found(candidate.host, candidate.port, candidate.name))
+        if proof.variant == RESET:
+            # The gateway of these passwords, but without a private password.
+            state.counts["reset_found"] += 1
+        else:
+            state.counts["hits"] += 1
+            state.pattern = masked(candidate.name)
+        found.append(
+            Found(candidate.host, candidate.port, candidate.name, proof.variant)
+        )
     return found
 
 
@@ -274,17 +346,31 @@ async def setup_search(
 ) -> Found:
     """The setup's search when no address was entered: exactly one gateway.
 
-    Raises IcomSetupError: ``p16_icom_not_found`` without a match, and
-    ``p16_icom_several_found`` (with the addresses) for more than one.
+    Like at an entered address, a private password with spaces at its start
+    or end is found too (the setup then saves the form that fitted). Raises
+    IcomSetupError: ``p16_icom_not_found`` without a match,
+    ``icom_no_private_password`` when only a gateway whose private password
+    was reset answered, and ``p16_icom_several_found`` (with the addresses)
+    for more than one.
     """
     from .icom_crypto import IcomCryptoError, derive_key
-    from .icom_setup import IcomSetupError
+    from .icom_setup import NO_PRIVATE_PASSWORD, IcomSetupError
 
     try:
         key = derive_key(gateway_password, private_password)
     except IcomCryptoError as error:
         raise IcomSetupError(str(error)) from None
-    found = await search(hass, key, expected=expected, limited=False)
+    candidates = await search(
+        hass,
+        key,
+        expected=expected,
+        limited=False,
+        passwords=(gateway_password, private_password),
+    )
+    found = [item for item in candidates if item.variant != RESET]
+    if not found and candidates:
+        # Never set up with an empty private password: it must be set first.
+        raise IcomSetupError(NO_PRIVATE_PASSWORD)
     if not found:
         raise IcomSetupError("p16_icom_not_found")
     if len(found) > 1:
@@ -389,13 +475,13 @@ async def apply(hass: HomeAssistant, identifier: str) -> str:
         if access.identity_method in (IDENTITY_VALUES, IDENTITY_UNVERIFIED)
         else access.local_id
     )
-    decrypted, reported = await _prove(
+    proof = await _prove(
         async_get_clientsession(hass), Candidate(host, port), access.key
     )
-    if not decrypted or (
+    if not proof.decrypted or (
         expected is not None
-        and comparable_id(reported) is not None
-        and not gateway_ids_match(reported, expected)
+        and comparable_id(proof.reported) is not None
+        and not gateway_ids_match(proof.reported, expected)
     ):
         return "p16_icom_address_not_proved"
     try:

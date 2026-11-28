@@ -38,7 +38,8 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
 - The private password is used exactly as typed. If the gateway's answer cannot
   be decrypted with it, the setup also tries the same answer without spaces at
   the start and end of the password (no further request); if that fits, that
-  form is saved. The diagnostics show which form fitted
+  form is saved. The same holds when the address is left empty and the
+  gateway is searched. The diagnostics show which form fitted
   (`private_password.variant`: `exact` or `trimmed`).
 - The address of the gateway in your home network (an IP address or host
   name), or none: then the gateway is searched (see
@@ -335,8 +336,12 @@ network: every device that announces a web interface (mDNS) gets one request
 without any data for the gateway's own ID. A device that answers that this
 path is missing or refused gets up to three more, for paths every iCom gateway
 answers, so a gateway without its own ID path is found as well. Only a device
-whose answer decrypts with both passwords counts; where it reports its own ID,
-that ID must be the gateway's. One match is used; several are listed so you can enter the right one.
+whose answer decrypts with both passwords counts (also an answer that decrypts
+to readable text that is no JSON object); where it reports its own ID, that ID
+must be the gateway's. An answer that does not decrypt is tried once more
+offline with the private password without spaces at its start and end, and
+with an empty one: a gateway that answers only to the empty one has no private
+password stored, and the setup says so instead of "no gateway answered". One match is used; several are listed so you can enter the right one.
 While a running access is paused because its gateway does not answer, the same
 search runs (at most eight checks in ten minutes, each address at most once in
 five minutes). A search checks devices for at most a minute; if Home

@@ -446,6 +446,137 @@ def test_the_key_of_a_search_is_the_access_key():
     )
 
 
+# ------------------------------- the forms of the private password (X37, X76)
+
+
+async def test_a_private_password_with_a_trailing_space_is_found_and_saved_trimmed(
+    hass, gateway, foreign, network
+):
+    announced, _ = network
+    announced += [
+        Candidate("127.0.0.1", foreign.port, "other"),
+        Candidate("127.0.0.1", gateway.port, "gateway"),
+    ]
+    found = await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD + " ")
+    assert found.port == gateway.port and found.variant == "trimmed"
+    # Tried offline with the same answer: no further request to either device.
+    assert gateway.requests == [UUID_PATH] and foreign.requests == [UUID_PATH]
+    assert icom_address.diagnostics(hass)["hits"] == 1
+    # The dialog without an address sets the gateway up with the form that fitted.
+    announced[:] = [Candidate("127.0.0.1", gateway.port, "gateway")]
+    result = await submit(
+        hass, await open_form(hass), host="", private_password=PRIVATE_PASSWORD + " "
+    )
+    assert result["type"] is FlowResultType.CREATE_ENTRY
+    connection = next(iter(result["result"].data["connections"].values()))
+    access = load_icom_access(connection)
+    assert access.private_password == PRIVATE_PASSWORD
+    assert access.private_password_variant == "trimmed"
+
+
+async def test_a_gateway_whose_private_password_was_reset_is_named(hass, network):
+    announced, _ = network
+    reset = SimulatedIcomGateway(gateway_password=GATEWAY_PASSWORD, private_password="")
+    await reset.start()
+    try:
+        announced.append(Candidate("127.0.0.1", reset.port, "gateway"))
+        with pytest.raises(IcomSetupError, match="icom_no_private_password"):
+            await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+        assert reset.requests == [UUID_PATH] and reset.writes == []
+        diagnostics = icom_address.diagnostics(hass)
+        assert diagnostics["reset_found"] == 1 and diagnostics["hits"] == 0
+        # The dialog names it instead of "no gateway answered".
+        result = await submit(hass, await open_form(hass), host="")
+        assert result["type"] is FlowResultType.FORM
+        assert result["errors"] == {"base": "p16_icom_no_private_password"}
+    finally:
+        await reset.stop()
+
+
+async def test_a_found_gateway_is_preferred_to_one_without_a_private_password(
+    hass, gateway, network
+):
+    announced, _ = network
+    reset = SimulatedIcomGateway(gateway_password=GATEWAY_PASSWORD, private_password="")
+    await reset.start()
+    try:
+        announced += [
+            Candidate("127.0.0.1", reset.port, "reset"),
+            Candidate("127.0.0.1", gateway.port, "gateway"),
+        ]
+        found = await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+        assert found.port == gateway.port and found.variant == "exact"
+    finally:
+        await reset.stop()
+
+
+async def test_a_running_access_never_takes_another_form_of_its_password(
+    hass, gateway, network
+):
+    # Only the setup tries other forms: a running access searches with its key.
+    from custom_components.bosch_buderus_heating.icom_address import search
+
+    announced, _ = network
+    reset = SimulatedIcomGateway(gateway_password=GATEWAY_PASSWORD, private_password="")
+    await reset.start()
+    try:
+        announced.append(Candidate("127.0.0.1", reset.port, "reset"))
+        key = derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+        assert await search(hass, key, limited=False) == []
+    finally:
+        await reset.stop()
+
+
+@pytest.mark.parametrize("text", [b'["a"]', b"7", b'{"value": "000123"'])
+async def test_a_readable_answer_that_is_no_json_object_counts_as_found(
+    hass, gateway, network, text
+):
+    # The passwords fit; the gateway only reports no usable ID there.
+    announced, _ = network
+    gateway.path_plain[UUID_PATH] = text
+    announced.append(Candidate("127.0.0.1", gateway.port, "gateway"))
+    found = await setup_search(
+        hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD, expected="000123"
+    )
+    assert found.port == gateway.port
+    assert gateway.requests == [UUID_PATH]
+
+
+async def test_a_readable_proof_answer_that_is_no_json_object_counts_as_found(
+    hass, gateway, network
+):
+    announced, _ = network
+    gateway.path_status[UUID_PATH] = 404
+    gateway.path_plain[PROOF_PATHS[0]] = b'["a"]'
+    announced.append(Candidate("127.0.0.1", gateway.port, "gateway"))
+    found = await setup_search(hass, GATEWAY_PASSWORD, PRIVATE_PASSWORD)
+    assert found.port == gateway.port
+    assert gateway.requests == [UUID_PATH, PROOF_PATHS[0]]
+
+
+async def test_a_moved_gateway_with_an_unreadable_id_is_saved(
+    hass, gateway, network
+):
+    moved = SimulatedIcomGateway(
+        gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
+    )
+    moved.path_plain[UUID_PATH] = b'["a"]'
+    await moved.start()
+    try:
+        p = build(hass, gateway)
+        identifier = issue_id(p.entry.entry_id, "local")
+        icom_address._state(hass).offers[identifier] = (
+            p.entry.entry_id,
+            "local",
+            "127.0.0.1",
+            moved.port,
+        )
+        assert await icom_address.apply(hass, identifier) == "applied"
+        assert moved.requests == [UUID_PATH]
+    finally:
+        await moved.stop()
+
+
 # --------------------------------------------- a gateway without its ID path
 
 

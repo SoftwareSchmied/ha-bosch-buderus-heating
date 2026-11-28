@@ -39,7 +39,8 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
 - Das private Passwort wird genau so verwendet, wie du es eingibst. Lässt sich
   die Antwort des Gateways damit nicht entschlüsseln, probiert die Einrichtung
   dieselbe Antwort auch ohne Leerzeichen am Anfang und Ende des Passworts (ohne
-  weitere Anfrage); passt das, wird diese Form gespeichert. Die Diagnose zeigt,
+  weitere Anfrage); passt das, wird diese Form gespeichert. Das gilt auch, wenn
+  die Adresse leer bleibt und das Gateway gesucht wird. Die Diagnose zeigt,
   welche Form gepasst hat (`private_password.variant`: `exact` oder `trimmed`).
 - Die Adresse des Gateways im Heimnetz (IP-Adresse oder Hostname) oder keine:
   Dann wird das Gateway gesucht (siehe [Gateway finden](#gateway-finden)). Eine
@@ -372,8 +373,13 @@ der eigenen Kennung des Gateways. Ein Gerät, das antwortet, dass dieser Pfad
 fehlt oder gesperrt ist, bekommt bis zu drei weitere nach Pfaden, die jedes
 iCom-Gateway beantwortet; so wird auch ein Gateway ohne eigenen Kennungspfad
 gefunden. Nur ein Gerät, dessen Antwort sich mit beiden Passwörtern
-entschlüsseln lässt, zählt; meldet es seine eigene Kennung, muss es die des
-Gateways sein. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
+entschlüsseln lässt, zählt (auch eine Antwort, die sich zu lesbarem Text ohne
+JSON-Objekt entschlüsseln lässt); meldet es seine eigene Kennung, muss es die des
+Gateways sein. Eine Antwort, die sich nicht entschlüsseln lässt, wird ohne
+weitere Anfrage noch mit dem privaten Passwort ohne Leerzeichen am Anfang und
+Ende und mit einem leeren geprüft: Antwortet ein Gateway nur zum leeren, ist
+kein privates Passwort gespeichert, und die Einrichtung sagt das statt „kein
+Gateway hat geantwortet“. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
 richtige Adresse eingeben kannst. Solange ein laufender Zugang pausiert, weil
 sein Gateway nicht antwortet, läuft dieselbe Suche (höchstens acht Prüfungen
 in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Eine Suche
