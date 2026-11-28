@@ -15,6 +15,7 @@ from urllib.parse import ParseResult, parse_qs, urlencode, urlparse
 
 import aiohttp
 
+from ..json_answer import load_answer
 from .const import (
     DEFAULT_CONNECT_TIMEOUT,
     DEFAULT_USER_AGENT,
@@ -40,7 +41,6 @@ from .exceptions import (
     TokenEndpointRejection,
     UnexpectedHttpStatus,
 )
-from .json_answer import load_answer
 from .models import AuthTokens, Brand
 from .retry_after import parse_retry_after
 
