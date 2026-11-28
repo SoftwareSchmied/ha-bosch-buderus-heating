@@ -62,8 +62,11 @@ outgoing command queue from an earlier session. A refused MQTT sign-in (reason
 134 or 135) is retried once with a refreshed token, as an HTTP 401 of the
 device list is. Only a second refusal or another authentication error requests
 renewed sign-in. A refused subscription counts as the connection failure
-`subscription_rejected`. Connection failures back off, and so do unexpected
-errors, which are logged once by their type. Quota errors wait at least 60
+`subscription_rejected`. Connection failures back off (5 seconds, doubling up
+to 300), and so do unexpected errors, which are logged once by their type.
+Since 0.9.3-beta.8 a connection that worked starts the backoff from the
+beginning: a short drop after a longer outage no longer waits the 300 seconds
+the outage reached, so the short hold below keeps the devices. Quota errors wait at least 60
 seconds; a longer Retry-After in seconds or as an HTTP date is honored up to
 24 hours and also pauses the shared cloud access. A request blocked locally by
 that shared pause reports `paused` and waits for the end of the pause without
@@ -311,8 +314,11 @@ mit den zuletzt bestätigten Geräten bestehen; nur ein Anmeldefehler oder ein
 anderes Konto beendet sie. Lehnt der Broker die Anmeldung ab (Code 134 oder
 135), versuche ich es zuerst einmal mit einem frisch erneuerten Token. Ein
 abgelehntes Abonnement gilt als Verbindungsfehler und wird mit wachsender
-Wartezeit wiederholt, ebenso ein unerwarteter Fehler, dessen Typ einmal im
-Protokoll erscheint. Eine lokale Sperre während einer geteilten Cloud-Pause
+Wartezeit wiederholt (5 Sekunden, verdoppelt bis 300), ebenso ein unerwarteter
+Fehler, dessen Typ einmal im Protokoll erscheint. Seit 0.9.3-beta.8 beginnt
+diese Wartezeit nach einer funktionierenden Verbindung wieder von vorn: Ein
+kurzer Abbruch nach einem längeren Ausfall wartet nicht mehr die 300 Sekunden
+des Ausfalls, die kurze Haltezeit behält die Geräte also. Eine lokale Sperre während einer geteilten Cloud-Pause
 verlängert diese Pause nicht mehr. Die stündliche Token-Erneuerung verbindet
 sofort neu, ohne Pause und mit der Geräteliste der letzten fünf Minuten.
 Die Grenzen von 128 Geräten, 128 KiB pro Nachricht, 16 JSON-Ebenen und

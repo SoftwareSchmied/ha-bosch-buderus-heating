@@ -96,6 +96,8 @@ class BaconAccount:
         # Devices whose model changed; their descriptions are requested again.
         self._refresh: set[str] = set()
         self._renewing = False
+        # X80: whether the current attempt reached a working connection.
+        self._established = False
         self._renewed_at: float | None = None
         self._synced_at: float | None = None
         self._logged_failures: set[str] = set()
@@ -278,6 +280,7 @@ class BaconAccount:
         try:
             while True:
                 self._renewing, renewed = renewed, False
+                self._established = False
                 failure: str | None = None
                 try:
                     try:
@@ -286,6 +289,10 @@ class BaconAccount:
                         renewed = self._renewal_allowed()
                         delay = 5
                     except BaconError as err:
+                        if self._established:
+                            # X80: a working connection ends the outage; a
+                            # later drop starts the backoff from the beginning.
+                            delay = 5.0
                         failure = err.category
                         self._failed(err.category)
                         self.on_error(err)
@@ -293,6 +300,8 @@ class BaconAccount:
                         if err.category in {"authentication", "account_changed"}:
                             return
                     except aiomqtt.MqttError as err:
+                        if self._established:
+                            delay = 5.0
                         category = _mqtt_error(err)
                         failure = category
                         self._failed(category)
@@ -383,6 +392,7 @@ class BaconAccount:
             self._refresh.clear()
             self._start_generation()
             self.connected, self.error = True, None
+            self._established = True
             self._notify()
             receiver = asyncio.create_task(self._receive(mqtt, subject))
             last_sync = last_live = 0.0

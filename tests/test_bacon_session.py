@@ -1360,3 +1360,60 @@ async def test_a_trigger_is_sent_although_reported_and_needs_a_new_report(report
     shadow.updates.clear()
     await account.write_state("serial-A", {"filterReset": True}, lambda d, v: True)
     assert shadow.updates == []
+
+
+class Unreachable(Mqtt):
+    """The broker cannot be reached."""
+
+    async def __aenter__(self):
+        raise aiomqtt.MqttError("unreachable")
+
+
+class Dropping(Mqtt):
+    """A working connection that is lost after a while."""
+
+    def __init__(self, ending):
+        super().__init__()
+        self.ending = ending
+
+    async def stream(self):
+        # (No asyncio.sleep here: the test replaces it to count the waits.)
+        if self.ending == "mqtt":
+            raise aiomqtt.MqttError("Disconnected during message iteration")
+        return
+        yield
+
+
+@pytest.mark.parametrize(
+    ("ending", "after"), [("mqtt", [5, 10, 20]), ("stream", [60, 120, 240])]
+)
+async def test_a_working_connection_restarts_the_reconnect_backoff(ending, after):
+    """X80: an outage drives the wait up; once a connection works again, the
+    next drop waits the first step again (60 s for a closed stream), not the
+    300 s of the outage, so the short hold keeps the devices."""
+    account = environment()
+    account.connected = False
+    account._factory = Mock(
+        side_effect=[
+            *(Unreachable() for _ in range(5)),
+            Dropping(ending),
+            Unreachable(),
+            Unreachable(),
+        ]
+    )
+    waits = []
+
+    async def sleep(seconds, *args):
+        waits.append(seconds)
+        if len(waits) == 8:
+            raise asyncio.CancelledError
+
+    with (
+        patch(MODULE + ".asyncio.sleep", side_effect=sleep),
+        pytest.raises(asyncio.CancelledError),
+    ):
+        await account.run()
+    assert waits[:5] == [5, 10, 20, 40, 80]
+    # The drop after the working connection, then failed attempts double again.
+    assert waits[5:] == after
+    assert account.reconnects == 8
