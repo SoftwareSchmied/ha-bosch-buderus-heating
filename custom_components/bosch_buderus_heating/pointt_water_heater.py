@@ -41,7 +41,7 @@ from .legacy_bus_controls import (
     EMS1_DHW_MODE_POLICY,
     LEGACY_BUSES,
 )
-from .number_temperature import snap_to_grid
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
@@ -601,7 +601,10 @@ class PointTWaterHeater(
         assessment = assess_control(control.resource, context_of(self.coordinator))
         step = assessment.ui_step or policy.step
         base = control.minimum if policy.live_step or policy.strict_grid else 0.0
-        return snap_to_grid(value, base, step)
+        # X59: a maximum off the grid keeps a value within the limits.
+        return snap_to_grid(
+            value, base, step, minimum=control.minimum, maximum=control.maximum
+        )
 
 
 def _latest(*times: datetime | None) -> datetime | None:

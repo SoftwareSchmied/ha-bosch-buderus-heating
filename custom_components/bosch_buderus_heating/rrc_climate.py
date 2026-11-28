@@ -45,6 +45,7 @@ from .coordinator import (
 from .derived_activity import plant_defrosting
 from .device import device_info_for_resource, grouped_entity_name
 from .ha_compat import temperature_members, temperature_unit
+from .numbers import snap_to_grid
 from .pointt import Resource
 from .writes import (
     RRC_OPERATION_MODE_POLICY,
@@ -574,7 +575,8 @@ class RrcZoneClimate(
             # C31: a converted value (70 °F) never lies on the controller's
             # grid; use the nearest grid value from the path's minimum.
             base = resource.metadata.minimum or 0.0
-            raw = round(base + round((raw - base) / step) * step, 4)
+            # X59: a maximum off the grid keeps a value within the limits.
+            raw = snap_to_grid(raw, base, step, minimum=minimum, maximum=maximum)
         if not minimum - 1e-7 <= raw <= maximum + 1e-7:
             # Never clear a temporary setpoint through a target of 0.
             raise _invalid()
