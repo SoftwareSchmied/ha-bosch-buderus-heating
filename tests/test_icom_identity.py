@@ -112,6 +112,47 @@ def test_unusable_numbers_are_left_out(bad):
     assert verdict(local, cloud) is Verdict.INSUFFICIENT
 
 
+@pytest.mark.parametrize("age", [901.0, 86400.0, None])
+def test_an_old_cloud_version_that_differs_is_left_out(age):
+    # X76: the cloud reads the versions at its discovery only; a firmware
+    # update since then is no other gateway.
+    local = {FIRMWARE: "01.03.00", OUTDOOR: 4.5, PRESSURE: 1.6}
+    cloud = {
+        FIRMWARE: reading("01.02.03", age),
+        OUTDOOR: reading(5.0),
+        PRESSURE: reading(1.5),
+    }
+    outcome = compare(local, cloud)
+    assert (outcome.verdict, outcome.matches) == (Verdict.CONFIRMED, 2)
+    assert verdict({FIRMWARE: "01.03.00"}, {FIRMWARE: reading("1", age)}) is (
+        Verdict.INSUFFICIENT
+    )
+
+
+def test_a_version_the_cloud_read_before_the_last_recognition_is_left_out():
+    local = {FIRMWARE: "01.03.00", OUTDOOR: 4.5, PRESSURE: 1.6}
+    cloud = {
+        FIRMWARE: reading("01.02.03", 600.0),
+        OUTDOOR: reading(5.0),
+        PRESSURE: reading(1.5),
+    }
+    # Recognised 300 s ago, the cloud read the version 600 s ago.
+    assert compare(local, cloud, newer_than=300.0).verdict is Verdict.CONFIRMED
+    # Read by the cloud after the last recognition: another gateway.
+    assert compare(local, cloud, newer_than=3600.0).verdict is (
+        Verdict.CONTRADICTION
+    )
+    # Even an hour old, when the last recognition is older still.
+    cloud[FIRMWARE] = reading("01.02.03", 3000.0)
+    assert compare(local, cloud, newer_than=3600.0).verdict is (
+        Verdict.CONTRADICTION
+    )
+    # An equal version still counts, however old the cloud's reading.
+    cloud[FIRMWARE] = reading("01.03.00", 99999.0)
+    outcome = compare(local, cloud, newer_than=10.0)
+    assert (outcome.verdict, outcome.matches) == (Verdict.CONFIRMED, 3)
+
+
 def test_texts_are_compared_without_case_and_spacing():
     assert text_of("  V01.02 \n") == "v01.02"
     assert text_of("") is None and text_of(5) is None and text_of("x" * 500) is None

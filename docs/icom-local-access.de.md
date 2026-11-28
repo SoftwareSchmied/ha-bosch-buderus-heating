@@ -72,7 +72,12 @@ später (zum Beispiel nach einem Firmware-Update), entscheiden wieder die Werte
 wie bei der Einrichtung; bestätigen sie das Gateway, wird der gespeicherte Wert
 erneuert (der Zugang startet damit einmal neu). Nur ein eindeutiger
 Widerspruch (andere Version, anderer Typ oder andere Marke oder ein weit
-abweichender Livewert) stoppt die Einrichtung als anderes Gateway. Stimmt zu
+abweichender Livewert) stoppt die Einrichtung als anderes Gateway. Version,
+Typ und Marke liest die Cloud nur, wenn sie die Geräte sucht (beim Start, beim
+Neuladen oder bei einer erneuten Suche): Ein abweichender Wert gilt nur dann als
+Widerspruch, wenn die Cloud ihn gelesen hat, nachdem das Gateway zuletzt lokal
+erkannt wurde (bei der Einrichtung: in den letzten 15 Minuten); ein älterer Wert
+bleibt außen vor. Stimmt zu
 wenig überein (zum Beispiel, weil die Cloud noch keine aktuellen Werte hat), wird
 der Zugang **unbestätigt** eingerichtet: Er liest das Gateway ohne
 Kennungsprüfung, eine fehlende oder seltsame Kennung hält ihn also nie an. Auch
