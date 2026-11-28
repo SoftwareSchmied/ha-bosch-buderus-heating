@@ -4,8 +4,11 @@ A Hypothesis state machine drives the real recordings manager of one gateway
 (hourly values of a local access, Home Assistant's recorder) through random
 sequences of hours and days passing, its runs (at the start, hourly, the
 confirming one), a local access that does not answer, days without data
-(gaps) and restarts that load what the manager stored. After every run it
-checks the statistics of the produced heat in the recorder:
+(gaps), the delayed saves of the manager's file coming due and reloads of
+the entry (Home Assistant's unload, then the manager a loaded entry gets),
+which load what the manager stored. The cloud is not available: the runs
+read the local access only. After every run it checks the statistics of the
+produced heat in the recorder:
 
 - every row has a start of its own (nothing imported twice);
 - the sum never falls;
@@ -13,19 +16,24 @@ checks the statistics of the produced heat in the recorder:
   for a gap);
 - the sum never exceeds what the plant recorded;
 - two days after the last step, with an answering access, the hours are
-  imported.
+  imported;
+- a run logs no warning (a failed read or import).
 
 ``BBH_CHAOS_EXAMPLES`` limits the examples of the profile "chaos".
 """
 
 from __future__ import annotations
 
+import logging
 import os
 from datetime import UTC, date, datetime, timedelta
+from functools import partial
 from types import SimpleNamespace
 from typing import Any
+from unittest.mock import patch
 
 import pytest
+from homeassistant.config_entries import ConfigEntryState
 from hypothesis import HealthCheck, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
@@ -37,8 +45,8 @@ from hypothesis.stateful import (
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.local_read import ReadResult, ReadState
+from custom_components.bosch_buderus_heating.recordings import manager as module
 from custom_components.bosch_buderus_heating.recordings.manager import (
-    _MANAGERS,
     OPTION_IMPORT,
     RecordingsManager,
     statistic_id,
@@ -58,6 +66,25 @@ CHAOS = os.environ.get("BBH_HYPOTHESIS_PROFILE") == "chaos"
 START = local(2026, 11, 14, 10) + timedelta(minutes=20)
 FIRST_DAY = date(2026, 11, 1)
 HEAT = BY_KEY["total_heat"]
+RECORDINGS = "custom_components.bosch_buderus_heating.recordings"
+
+
+@pytest.fixture
+def runs_by_the_machine(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The manager's timers are left out: the machine starts every run (the
+    timers follow the wall clock, the machine its own clock)."""
+    monkeypatch.setattr(RecordingsManager, "_schedule", lambda self: None)
+
+
+class Warnings(logging.Handler):
+    """Warnings of the recordings while a run goes on."""
+
+    def __init__(self) -> None:
+        super().__init__(logging.WARNING)
+        self.records: list[str] = []
+
+    def emit(self, record: logging.LogRecord) -> None:
+        self.records.append(f"{record.name}: {record.getMessage()}")
 
 
 class PlantDriver(Driver):
@@ -150,23 +177,36 @@ class Statistics(RuleBasedStateMachine):
             domain=DOMAIN, data={}, options={OPTION_IMPORT: True}
         )
         self.manager: RecordingsManager | None = None
+        # The files of every manager of this machine (the earlier ones too).
+        self.stores: list[Any] = []
         self.bridge.run(self._start)
 
     async def _start(self) -> None:
+        """The loaded entry's source attempt gets the gateway's manager
+        (``manager_for``), on the clock of the machine; the entry's unload
+        closes it. The cloud is not available."""
         if self.entry.entry_id not in {
             entry.entry_id for entry in self.hass.config_entries.async_entries(DOMAIN)
         }:
             self.entry.add_to_hass(self.hass)
-        manager = RecordingsManager(self.hass, self.entry, self.gateway, now=self.clock)
-        coordinator = Coordinator(self.hass, self.entry, [self.driver])
+        self.entry.mock_state(self.hass, ConfigEntryState.LOADED)
+        coordinator = Coordinator(self.hass, self.entry, [self.driver], cloud_down=True)
         coordinator.gateway = SimpleNamespace(gateway_id=self.gateway)
-        manager.attach(coordinator)
+        with patch.object(
+            module, "RecordingsManager", partial(RecordingsManager, now=self.clock)
+        ):
+            manager = module.manager_for(coordinator)  # type: ignore[arg-type]
+        assert manager is not None
         manager._test_coordinator = coordinator  # type: ignore[attr-defined]
-        self.hass.data.setdefault(_MANAGERS, {})[
-            (self.entry.entry_id, self.gateway)
-        ] = manager
-        await manager.async_start(schedule=False)
+        await self.hass.async_block_till_done(wait_background_tasks=True)
+        assert manager.loaded
+        self.stores.append(manager._store)
         self.manager = manager
+
+    async def _unload(self) -> None:
+        """What Home Assistant runs when the entry unloads."""
+        await self.entry._async_process_on_unload(self.hass)
+        await self.hass.async_block_till_done()
 
     async def _rows(self) -> list[dict[str, Any]]:
         from homeassistant.components.recorder import get_instance
@@ -243,9 +283,15 @@ class Statistics(RuleBasedStateMachine):
             await self.manager.async_run(reason)
             return await self._rows()
 
-        with self.watch.watching():
-            rows = self.bridge.run(run)
+        warnings = Warnings()
+        logging.getLogger(RECORDINGS).addHandler(warnings)
+        try:
+            with self.watch.watching():
+                rows = self.bridge.run(run)
+        finally:
+            logging.getLogger(RECORDINGS).removeHandler(warnings)
         assert not self.watch.records, self.watch.lines()
+        assert not warnings.records, warnings.records
         self._check(rows)
 
     @rule(reachable=st.booleans())
@@ -263,12 +309,24 @@ class Statistics(RuleBasedStateMachine):
     @precondition(lambda self: self.manager is not None)
     @rule()
     def restart(self) -> None:
-        assert self.manager is not None
-        manager = self.manager
+        """The entry reloads (its options changed, for example)."""
 
         async def run() -> None:
-            manager.stop()
+            await self._unload()
             await self._start()
+
+        self.bridge.run(run)
+
+    @rule()
+    def saves_come_due(self) -> None:
+        """Ten seconds pass: every delayed save still due is written, of
+        the running manager and of the ones before a reload."""
+
+        async def run() -> None:
+            for store in self.stores:
+                if store is not None and store._data is not None:
+                    await store._async_callback_delayed_write()
+            await self.hass.async_block_till_done()
 
         self.bridge.run(run)
 
@@ -282,8 +340,8 @@ class Statistics(RuleBasedStateMachine):
             assert rows, "Nothing was imported"
 
         async def remove() -> None:
-            if self.manager is not None:
-                self.manager.stop()
+            await self._unload()
+            self.entry.mock_state(self.hass, ConfigEntryState.NOT_LOADED)
             await self.hass.config_entries.async_remove(self.entry.entry_id)
             await self.hass.async_block_till_done()
 
@@ -310,6 +368,7 @@ async def test_a_day_without_data_adds_nothing_to_the_imported_sum(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
     hass,
+    runs_by_the_machine,
 ) -> None:
     """The fixed case of the state machine: tomorrow the plant records
     nothing; four days later the import went past that day, and nothing it
@@ -346,6 +405,7 @@ async def test_the_imported_statistics_stay_consistent_through_random_sequences(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
     hass,
+    runs_by_the_machine,
 ) -> None:
     await hass.config.async_update(time_zone="Europe/Berlin")
     Statistics.hass = hass
