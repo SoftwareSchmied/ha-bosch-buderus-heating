@@ -28,7 +28,9 @@ circuit (`dhw1`) is a fresh water station when the component list
 `dhwType` decides: `COMBI` (in any case) is a combination boiler, any other
 type or none a cylinder. A fresh water station shows its outlet temperature
 (`outTemp`) as the current temperature; a combination boiler shows its
-comfort level (`temperatureLevels/high`) as the target. Without that reading
+comfort level (`temperatureLevels/high`) as the target (since 0.9.3-beta.8
+not while hot water is off; then it shows `currentSetpoint` like every other
+circuit). Without that reading
 (missing, invalid or a placeholder) the usual `actualTemp` or
 `currentSetpoint` is shown. A cylinder shows the same readings as before;
 the modes and their changes are the same for every kind. Expected, untested
@@ -79,8 +81,10 @@ After a hot water temperature above 60 °C has been confirmed (a level, the
 extra hot water temperature or the current setpoint, set through an entity,
 the water heater or **Operate appliance**; on a room controller its hot
 water setpoint), Home Assistant shows a persistent notice about the risk
-of scalding at the tap. The value stays as set. A new notice of the same
-circuit replaces the last one; a reading alone, a refused or unconfirmed
+of scalding at the tap. The value stays as set. Since 0.9.3-beta.8 the notice
+names it in the temperature unit of your installation, rounded to half
+degrees Celsius or whole degrees Fahrenheit (145 °F is shown as 63 °C, no
+longer as 62.7778 °C). A new notice of the same circuit replaces the last one; a reading alone, a refused or unconfirmed
 change and changes made elsewhere show none.
 
 ### Display
@@ -114,6 +118,11 @@ next regular reading. A confirmed mode does not yet confirm a new target.
 
 Only understood codes actually offered by the circuit are selectable. The
 labels follow the existing PointT selectors and the user's profile language.
+Since 0.9.3-beta.8 a circuit that offers Off and another mode can also be
+switched off and on (`water_heater.turn_off`/`turn_on`): off writes Off,
+on writes the mode the circuit had before the off (kept over a restart of
+Home Assistant), otherwise Auto, otherwise the first offered mode; hot water
+that is not off stays as it is.
 Since 0.9.3-beta.7 a mode read as `off` is Off on every gateway, so the entity
 offers the listed modes again; Off is written as the gateway lists it (`Off`
 before `off`), and a reading of either confirms it.
@@ -201,7 +210,9 @@ erste Kreis (`dhw1`) ist eine Frischwasserstation, wenn die Komponentenliste
 `dhwType` des Kreises: `COMBI` (in beliebiger Schreibweise) ist ein
 Kombigerät, jeder andere oder kein Typ ein Speicher. Eine Frischwasserstation
 zeigt ihre Auslauftemperatur (`outTemp`) als Isttemperatur, ein Kombigerät
-seine Komfortstufe (`temperatureLevels/high`) als Sollwert. Fehlt dieser Wert
+seine Komfortstufe (`temperatureLevels/high`) als Sollwert (seit 0.9.3-beta.8
+nicht bei ausgeschaltetem Warmwasser; dann zeigt es wie jeder andere Kreis
+`currentSetpoint`). Fehlt dieser Wert
 (oder ist er ungültig bzw. ein Platzhalter), erscheint wie bisher `actualTemp`
 bzw. `currentSetpoint`. Ein Speicher zeigt die bisherigen Werte; Betriebsarten
 und ihre Änderung sind für jede Art gleich. Erwartet, an keiner echten Anlage
@@ -258,7 +269,10 @@ Extra-Warmwasser-Temperatur oder der aktuelle Sollwert, gesetzt über eine
 Entität, den Warmwasserbereiter oder **Anlage bedienen**; bei einem
 Raumregler sein Warmwasser-Sollwert), zeigt Home Assistant eine dauerhafte
 Meldung zur Verbrühungsgefahr an der Zapfstelle. Der Wert bleibt wie
-eingestellt. Eine neue Meldung desselben Kreises ersetzt die letzte; eine
+eingestellt. Seit 0.9.3-beta.8 nennt die Meldung ihn in der Temperatureinheit
+deiner Installation, auf halbe Grad Celsius bzw. ganze Grad Fahrenheit
+gerundet (145 °F erscheinen als 63 °C, nicht mehr als 62,7778 °C). Eine neue
+Meldung desselben Kreises ersetzt die letzte; eine
 reine Lesung, eine abgelehnte oder unbestätigte Änderung und Änderungen an
 anderer Stelle lösen keine aus.
 
@@ -282,7 +296,12 @@ bestätigt noch keinen neuen Sollwert.
 
 Die Tabelle oben zeigt die Betriebsarten und ihre deutschen Beschriftungen.
 Auswählbar sind nur bekannte Optionen, die der jeweilige Kreis tatsächlich
-anbietet und schreiben lässt. Seit 0.9.3-beta.7 ist eine als `off` gelesene
+anbietet und schreiben lässt. Seit 0.9.3-beta.8 lässt sich ein Kreis, der Aus
+und eine weitere Betriebsart anbietet, auch aus- und einschalten
+(`water_heater.turn_off`/`turn_on`): Aus schreibt Aus, Ein die Betriebsart
+vor dem Ausschalten (bleibt über einen Neustart von Home Assistant
+erhalten), sonst Auto, sonst die erste angebotene; Warmwasser, das nicht aus
+ist, bleibt, wie es ist. Seit 0.9.3-beta.7 ist eine als `off` gelesene
 Betriebsart auf jedem Gateway Aus, sodass die Entität die gemeldeten
 Betriebsarten wieder anbietet; Aus wird so geschrieben, wie das Gateway es
 auflistet (`Off` vor `off`), und eine Lesung in beiden Schreibweisen

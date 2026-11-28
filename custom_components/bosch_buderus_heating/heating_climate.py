@@ -27,7 +27,7 @@ from typing import Any, Final
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.climate import ClimateEntity
 from homeassistant.components.climate.const import ClimateEntityFeature as Feature
-from homeassistant.components.climate.const import HVACAction, HVACMode
+from homeassistant.components.climate.const import ATTR_HVAC_MODE, HVACAction, HVACMode
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
@@ -139,6 +139,10 @@ _SIDE_WRITES: Final = {
 _COOLING_CONSTANT = "constant"
 # U-26: the restored data of an iCom circuit switched off with 0.
 _LAST_MANUAL = "last_manual_setpoint"
+# X94: the restored mode each side had before it was switched off.
+_LAST_ON = "last_on_modes"
+# X94: the mode ``climate.turn_on`` takes without a known last one.
+_TURN_ON_ORDER = (HVACMode.AUTO, HVACMode.HEAT, HVACMode.COOL)
 # A circuit with this control type is not controlled here; the climate then
 # only shows it (expected, untested on a real device).
 _READ_ONLY_CONTROL_TYPES = frozenset({"constants"})
@@ -156,6 +160,24 @@ def _off_check(base: ValueCheck | None) -> ValueCheck:
         )
 
     return check
+
+
+def _restored_on_modes(stored: object) -> dict[str, HVACMode]:
+    """X94: the restored modes other than off by side; anything else is
+    left out."""
+    if not isinstance(stored, Mapping):
+        return {}
+    modes: dict[str, HVACMode] = {}
+    for side, value in stored.items():
+        if side not in (HEAT_SIDE, COOL_SIDE) or not isinstance(value, str):
+            continue
+        try:
+            mode = HVACMode(value)
+        except ValueError:
+            continue
+        if mode != HVACMode.OFF:
+            modes[side] = mode
+    return modes
 
 
 # P10.3: the off commands of an iCom circuit without the mode "off": the
@@ -276,6 +298,8 @@ class HeatingCircuitClimate(
     _enable_turn_on_off_backwards_compatibility = False
     # U-26: the last manual setpoint other than 0 of an iCom circuit.
     _last_manual: float | None = None
+    # X94: the last mode other than off of each side, for turn_on.
+    _last_on: dict[str, HVACMode] | None = None
     # P10.6: whether a listed zone belongs to the circuit, as last known.
     _zoned_last = False
 
@@ -812,12 +836,36 @@ class HeatingCircuitClimate(
                 or (raw == "auto" and self._temporary_target() is not None)
                 else Feature(0)
             )
-        if HVACMode.OFF in self.hvac_modes:
+        modes = self.hvac_modes
+        if HVACMode.OFF in modes:
             features |= Feature.TURN_OFF
+            if any(mode != HVACMode.OFF for mode in modes):
+                # X94: on again in the mode it had (``async_turn_on``).
+                features |= Feature.TURN_ON
         return features
 
     async def async_turn_off(self) -> None:
         await self.async_set_hvac_mode(HVACMode.OFF)
+
+    async def async_turn_on(self) -> None:
+        """X94: switch a circuit that is off on again: an iCom circuit off
+        with 0 in its current mode (P10.3), else in the mode its side had
+        before (kept over a restart), else auto, heat or cool as offered. A
+        circuit that is not off stays as it is."""
+        if self.hvac_mode != HVACMode.OFF:
+            return
+        modes = [mode for mode in self.hvac_modes if mode != HVACMode.OFF]
+        shown = self._shown_mode
+        wanted: HVACMode | None = None
+        if shown is not None and self._icom_off_now(shown, strict=False):
+            wanted = _MODES.get(str(shown.value))
+        if wanted not in modes:
+            wanted = (self._last_on or {}).get(self._view(strict=False).side)
+        if wanted not in modes:
+            wanted = next((mode for mode in _TURN_ON_ORDER if mode in modes), None)
+        if wanted is None:
+            raise self._refusal()
+        await self.async_set_hvac_mode(wanted)
 
     @property
     def min_temp(self) -> float:
@@ -950,7 +998,19 @@ class HeatingCircuitClimate(
     @callback
     def _handle_coordinator_update(self) -> None:
         self._remember_manual()
+        self._remember_on_mode()
         super()._handle_coordinator_update()
+
+    def _remember_on_mode(self) -> None:
+        """X94: keep the mode other than off of the side shown."""
+        if not self.available:
+            return
+        mode = self.hvac_mode
+        if mode is not None and mode != HVACMode.OFF:
+            self._last_on = {
+                **(self._last_on or {}),
+                self._view(strict=False).side: mode,
+            }
 
     def _remember_manual(self) -> None:
         """U-26: keep the last manual setpoint other than 0 of an iCom
@@ -967,7 +1027,8 @@ class HeatingCircuitClimate(
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         if (extra := await self.async_get_last_extra_data()) is not None:
-            restored = extra.as_dict().get(_LAST_MANUAL)
+            stored = extra.as_dict()
+            restored = stored.get(_LAST_MANUAL)
             if (
                 self._last_manual is None
                 and not isinstance(restored, bool)
@@ -976,13 +1037,20 @@ class HeatingCircuitClimate(
                 and restored != 0
             ):
                 self._last_manual = float(restored)
+            self._last_on = _restored_on_modes(stored.get(_LAST_ON)) | (
+                self._last_on or {}
+            )
         self._remember_manual()
+        self._remember_on_mode()
 
     @property
     def extra_restore_state_data(self) -> ExtraStoredData | None:
-        if self._last_manual is None:
-            return None
-        return RestoredExtraData({_LAST_MANUAL: self._last_manual})
+        data: dict[str, Any] = {}
+        if self._last_manual is not None:
+            data[_LAST_MANUAL] = self._last_manual
+        if self._last_on:
+            data[_LAST_ON] = {side: str(mode) for side, mode in self._last_on.items()}
+        return RestoredExtraData(data) if data else None
 
     # Commands ---------------------------------------------------------------
 
@@ -1154,11 +1222,14 @@ class HeatingCircuitClimate(
         if (down := cloud_down_error(self.coordinator)) is not None:
             raise down
         value = kwargs.get(ATTR_TEMPERATURE)
-        # A combined mode/temperature command must never partly change a mode.
-        if not set(kwargs) - _SERVICE_KEYS:
-            view = self._command_view()
-        else:
+        # A combined mode/temperature command must never partly change a mode;
+        # X94: the current mode itself may come along (cards, bridges).
+        extra = set(kwargs) - _SERVICE_KEYS
+        if extra and not (
+            extra == {ATTR_HVAC_MODE} and _same_mode(kwargs[ATTR_HVAC_MODE], self.hvac_mode)
+        ):
             raise _invalid()
+        view = self._command_view()
         if (
             isinstance(value, bool)
             or not isinstance(value, (int, float))
@@ -1687,6 +1758,16 @@ def _invalid() -> ServiceValidationError:
     return ServiceValidationError(
         translation_domain=DOMAIN, translation_key="heating_climate_command"
     )
+
+
+def _same_mode(requested: object, current: HVACMode | None) -> bool:
+    """X94: whether a mode sent along with a target is the current one."""
+    if current is None or not isinstance(requested, str):
+        return False
+    try:
+        return HVACMode(requested) == current
+    except ValueError:
+        return False
 
 
 def _season_locked() -> ServiceValidationError:

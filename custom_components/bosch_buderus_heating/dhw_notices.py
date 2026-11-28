@@ -8,7 +8,8 @@ elsewhere:
 - Risk of scalding: a hot water temperature above 60 °C was saved (a hot
   water level, the extra hot water temperature or the current setpoint;
   on a room controller its hot water temperature). The value is kept as
-  set; the notice only informs.
+  set; the notice only informs. It names the value in the temperature unit
+  of the installation, rounded (0.5 °C, 1 °F).
 - Thermal disinfection switched off (room controllers): the disinfection
   protects the hot water against germs such as Legionella. Switching it on
   again removes the notice.
@@ -35,6 +36,8 @@ from .pointt import Resource
 from .unit_contracts import TEMPERATURE_UNITS
 
 if TYPE_CHECKING:
+    from homeassistant.core import HomeAssistant
+
     from .coordinator import BoschBuderusDataUpdateCoordinator
 
 _LOGGER = logging.getLogger(__name__)
@@ -58,6 +61,16 @@ def scald_notification_id(entry_id: str, circuit: str) -> str:
 
 def disinfection_notification_id(entry_id: str, circuit: str) -> str:
     return f"{DOMAIN}_dhw_disinfection_{entry_id}_{circuit}"
+
+
+def _shown(hass: HomeAssistant, value: float) -> str:
+    """X94: a temperature in °C as Home Assistant shows it, in the unit of
+    the installation and rounded (0.5 °C, 1 °F)."""
+    unit = hass.config.units.temperature_unit
+    converted = TemperatureConverter.convert(value, UnitOfTemperature.CELSIUS, unit)
+    step = 1.0 if unit == UnitOfTemperature.FAHRENHEIT else 0.5
+    rounded = round(converted / step) * step
+    return f"{rounded:g} {unit}"
 
 
 def _celsius(value: object, unit: str | None) -> float | None:
@@ -115,7 +128,7 @@ def _after_confirmed_write(
         )
         pn.async_create(
             hass,
-            message.format(value=f"{celsius:g} °C"),
+            message.format(value=_shown(hass, celsius)),
             localize(language, "Verbrühungsgefahr", "Risk of scalding"),
             scald_notification_id(entry.entry_id, match[1]),
         )

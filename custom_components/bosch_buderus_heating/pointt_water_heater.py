@@ -16,6 +16,11 @@ from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import (
+    ExtraStoredData,
+    RestoredExtraData,
+    RestoreEntity,
+)
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util.unit_conversion import TemperatureDeltaConverter
 
@@ -111,6 +116,10 @@ _SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
 # The step of the temperature control where the device reports none (whole
 # degrees).
 TARGET_STEP = 1.0
+# X94: the operation ``water_heater.turn_on`` takes without a known last one
+# (the own schedule first), else the first offered one.
+_TURN_ON_ORDER = ("ownprogram", "legacy_bus_auto", "wddw2_scheduling")
+_LAST_ON = "last_on_operation"
 
 
 @dataclass(frozen=True, slots=True)
@@ -167,6 +176,7 @@ class PointTWaterHeater(
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     WaterHeaterEntity,
+    RestoreEntity,
 ):
     """The circuit's own readings, its mode and, where the gateway allows,
     a temperature control (P09.1).
@@ -182,6 +192,8 @@ class PointTWaterHeater(
     _attr_translation_key = "pointt_dhw"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_precision = 0.1
+    # X94: the last operation other than off, for turn_on.
+    _last_on: str | None = None
 
     def __init__(
         self, coordinator: BoschBuderusDataUpdateCoordinator, root: str
@@ -208,7 +220,28 @@ class PointTWaterHeater(
         # a later level write (P09.1) keeps its own.
         if (written_at := self._mode_write_time()) is not None:
             self._target_not_before = _latest(self._target_not_before, written_at)
+        self._remember_on()
         super()._handle_coordinator_update()
+
+    def _remember_on(self) -> None:
+        """X94: keep the operation other than off."""
+        operation = self.current_operation
+        if operation is not None and operation != "off":
+            self._last_on = operation
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (extra := await self.async_get_last_extra_data()) is not None:
+            restored = extra.as_dict().get(_LAST_ON)
+            if self._last_on is None and isinstance(restored, str) and restored:
+                self._last_on = restored
+        self._remember_on()
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData | None:
+        if self._last_on is None:
+            return None
+        return RestoredExtraData({_LAST_ON: self._last_on})
 
     def _resource(self, suffix: str) -> Resource | None:
         # H-B3-2: over a short cloud blip the last good reading stays shown.
@@ -353,9 +386,13 @@ class PointTWaterHeater(
             # while the reported setpoint differs (extra hot water, thermal
             # disinfection), so a step from it changes that level as shown.
             return temperature(control.resource, icom=context_of(self.coordinator).icom)
-        if self._hot_water_type == COMBINATION_BOILER:
+        if (
+            self._hot_water_type == COMBINATION_BOILER
+            and self.current_operation != "off"
+        ):
             # A combination boiler heats to its comfort level; without one
-            # the reported setpoint.
+            # the reported setpoint. With hot water off it heats to none
+            # (X94): the reported setpoint, as on every other circuit.
             comfort = temperature(self._resource("temperatureLevels/high"))
             if comfort is not None:
                 return comfort
@@ -488,11 +525,38 @@ class PointTWaterHeater(
     @property
     def supported_features(self) -> WaterHeaterEntityFeature:
         features = WaterHeaterEntityFeature(0)
-        if self.operation_list:
+        operations = self.operation_list
+        if operations:
             features |= WaterHeaterEntityFeature.OPERATION_MODE
+        if "off" in operations and any(item != "off" for item in operations):
+            # X94: off, and on again in the operation it had.
+            features |= WaterHeaterEntityFeature.ON_OFF
         if self._target_control() is not None:
             features |= WaterHeaterEntityFeature.TARGET_TEMPERATURE
         return features
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """X94: the operation off, written like any other operation."""
+        await self.async_set_operation_mode("off")
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """X94: hot water that is off on again: in the operation it had
+        before (kept over a restart), else in the own schedule, else in the
+        first offered operation. Hot water that is not off stays as it is."""
+        if self.current_operation != "off":
+            return
+        operations = [item for item in self.operation_list if item != "off"]
+        wanted = self._last_on if self._last_on in operations else None
+        if wanted is None:
+            wanted = next(
+                (item for item in _TURN_ON_ORDER if item in operations),
+                operations[0] if operations else None,
+            )
+        if wanted is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_validation_failed"
+            )
+        await self.async_set_operation_mode(wanted)
 
     @property
     def min_temp(self) -> float:
