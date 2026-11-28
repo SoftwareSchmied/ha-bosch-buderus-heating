@@ -1715,7 +1715,8 @@ async def test_the_dialog_reports_a_lasting_404_like_a_lasting_timeout(
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
     if creating:
         assert result["type"] == "abort"
-        assert result["reason"] == "holiday_create_unconfirmed"
+        # X65: no ten-minute guard on an iCom slot.
+        assert result["reason"] == "holiday_slot_create_unconfirmed"
     else:
         assert result["errors"] == {"base": "write_not_confirmed"}
     assert len(sent) == 1

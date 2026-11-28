@@ -102,6 +102,7 @@ from .holiday_writes import (
     HolidayChangedError,
     HolidayCircuitsNotConfirmed,
     HolidayDateRangeError,
+    HolidayDeleteFreeSlotUnread,
     HolidayDeleteNeedsFreeSlot,
     HolidayLimitReached,
     HolidayTimeError,
@@ -110,6 +111,7 @@ from .holiday_writes import (
     HolidayWriteNotConfirmed,
     configure_holiday_values,
     create_holiday_values,
+    holiday_create_unconfirmed_key,
     holiday_resources_from_snapshots,
     update_holiday_values,
 )
@@ -1490,9 +1492,14 @@ class BoschBuderusOptionsFlow(
                 )
             except HolidayChangedError:
                 return self.async_abort(reason="holiday_changed")
-            except HolidayDeleteNeedsFreeSlot:
-                # Nothing more was sent; the dialog says how to go on.
-                errors = {"base": "delete_needs_free_slot"}
+            except HolidayDeleteNeedsFreeSlot as err:
+                # Nothing more was sent; the dialog says how to go on (X65:
+                # also when a slot that may be free could not be read).
+                errors = {
+                    "base": "delete_free_slot_unread"
+                    if isinstance(err, HolidayDeleteFreeSlotUnread)
+                    else "delete_needs_free_slot"
+                }
             except WriteNotConfirmed:
                 errors = {"base": "delete_not_confirmed"}
             except WriteRefused as err:
@@ -1911,11 +1918,19 @@ class BoschBuderusOptionsFlow(
                         },
                     )
                 if creating:
-                    return self.async_abort(reason="holiday_create_unconfirmed")
+                    return self.async_abort(
+                        reason=holiday_create_unconfirmed_key(
+                            choice.configuration.source_path
+                        )
+                    )
                 errors = {"base": "write_not_confirmed"}
             except WriteNotConfirmed:
                 if creating:
-                    return self.async_abort(reason="holiday_create_unconfirmed")
+                    return self.async_abort(
+                        reason=holiday_create_unconfirmed_key(
+                            choice.configuration.source_path
+                        )
+                    )
                 errors = {"base": "write_not_confirmed"}
             except WriteRefused as err:
                 # P03.3: refused by the heating system; nothing changed.

@@ -1265,6 +1265,7 @@
       "delete_failed": "Die Urlaubszeit konnte nicht gelöscht werden. Prüfe die Verbindung und öffne den Urlaub erneut, bevor du das Löschen wiederholst.",
       "delete_not_confirmed": "Das Löschen konnte nicht bestätigt werden. Prüfe bitte zuerst, ob die Urlaubszeit noch vorhanden ist.",
       "delete_needs_free_slot": "Die Heizung hat den Löschbefehl nicht angenommen, und alle Urlaubsplätze sind belegt; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Lösche die Urlaubszeit an der Bedieneinheit der Heizung; sobald ein Urlaubsplatz frei ist, klappt das Löschen auch hier.",
+      "delete_free_slot_unread": "Die Heizung hat den Löschbefehl nicht angenommen, und ein möglicherweise freier Urlaubsplatz ließ sich gerade nicht lesen; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Versuche es in einigen Minuten erneut oder lösche die Urlaubszeit an der Bedieneinheit der Heizung.",
       "holiday_time_step": "Bitte wähle eine volle Viertelstunde: Minuten 00, 15, 30 oder 45.",
       "holiday_time_nonexistent": "Die gewählte Start- oder Endzeit existiert wegen der Zeitumstellung in der Zeitzone der Heizungsanlage nicht. Bitte wähle eine andere Uhrzeit.",
       "holiday_time_ambiguous": "Die gewählte Start- oder Endzeit kommt wegen der Zeitumstellung in der Zeitzone der Heizungsanlage zweimal vor. Bitte wähle eine eindeutige Uhrzeit.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Der zuvor ungeklärte Auftrag ist jetzt bestätigt. Deine neuen Eingaben wurden nicht gesendet. Prüfe zuerst die vorhandene Urlaubszeit unter Urlaubszeiten verwalten.",
       "holiday_already_exists": "Eine Urlaubszeit mit diesem Beginn und dieser Kreisauswahl ist bereits vorhanden. Es wurde keine weitere angelegt. Öffne Urlaubszeiten verwalten und bearbeite den vorhandenen Eintrag.",
       "holiday_create_unconfirmed": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App. In den nächsten 10 Minuten prüft ein weiterer Versuch das Ergebnis dieses Auftrags, ohne eine zweite Urlaubszeit anzulegen.",
+      "holiday_slot_create_unconfirmed": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App, bevor du es erneut versuchst: Ein weiterer Versuch belegt den nächsten freien Urlaubsplatz.",
       "holiday_circuits_unconfirmed": "Die Urlaubszeit ist mit ihrem Zeitraum gespeichert, die Kreise, für die sie gilt, konnten aber nicht bestätigt werden. Es wurde nichts zurückgenommen oder erneut gesendet. Öffne Urlaubszeiten verwalten und prüfe die Urlaubszeit, besonders Anwenden auf.",
       "holiday_create_adjusted": "Die Heizungsanlage meldet eine neue Urlaubszeit zurück, deren Einstellungen von deiner Eingabe abweichen. Gewünschter Zeitraum: {requested}. Zurückgemeldeter Zeitraum: {actual}. Öffne Urlaubszeiten verwalten, um diesen Eintrag zu prüfen und zu bearbeiten.",
       "holiday_update_adjusted": "Die Heizungsanlage meldet Einstellungen zurück, die von deiner gewünschten Änderung abweichen. Gewünschter Zeitraum: {requested}. Zurückgemeldeter Zeitraum: {actual}. Öffne Urlaubszeiten verwalten, um den aktuellen Eintrag zu prüfen und zu bearbeiten.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App. In den nächsten 10 Minuten prüft ein weiterer Versuch den ungeklärten Auftrag, ohne eine zweite Urlaubszeit anzulegen."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App, bevor du es erneut versuchst: Ein weiterer Versuch belegt den nächsten freien Urlaubsplatz."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Die Urlaubszeit ist mit ihrem Zeitraum gespeichert, die Kreise, für die sie gilt, konnten aber nicht bestätigt werden. Es wurde nichts zurückgenommen oder erneut gesendet. Prüfe die Urlaubszeit unter Konfigurieren → Urlaubszeiten verwalten, besonders Anwenden auf."
     },
@@ -1843,6 +1848,9 @@
     },
     "holiday_delete_needs_free_slot": {
       "message": "Die Heizung hat den Löschbefehl nicht angenommen, und alle Urlaubsplätze sind belegt; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Lösche die Urlaubszeit an der Bedieneinheit der Heizung; sobald ein Urlaubsplatz frei ist, klappt das Löschen auch hier."
+    },
+    "holiday_delete_free_slot_unread": {
+      "message": "Die Heizung hat den Löschbefehl nicht angenommen, und ein möglicherweise freier Urlaubsplatz ließ sich gerade nicht lesen; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Versuche es in einigen Minuten erneut oder lösche die Urlaubszeit an der Bedieneinheit der Heizung."
     },
     "holiday_recurring_unsupported": {
       "message": "Wiederkehrende Urlaubszeiten werden nicht unterstützt."
