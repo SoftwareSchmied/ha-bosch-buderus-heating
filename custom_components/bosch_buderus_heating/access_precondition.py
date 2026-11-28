@@ -29,6 +29,9 @@ _DATA_KEY = "bosch_buderus_heating_gateway_access"
 ISSUE_TRANSLATION_KEY = "gateway_precondition"
 # P01.8: the repair notice of a changed device password (HTTP 423).
 PASSWORD_CHANGED_TRANSLATION_KEY = "gateway_password_changed"
+# X111: the notice of an iCom gateway whose pairing in this account, as the
+# gateway list reports it, holds no personal password (or does not say).
+PERSONAL_PASSWORD_TRANSLATION_KEY = "gateway_precondition_personal_password"
 # The notices an unloaded entry ends (P01.9: also the room controller the
 # cloud reports as not supported; L-05: the system the gateway loads or has
 # not detected; P11.9: the hybrid manager that needs a gateway update). The
@@ -37,6 +40,7 @@ ISSUE_TRANSLATION_KEYS = frozenset(
     {
         ISSUE_TRANSLATION_KEY,
         PASSWORD_CHANGED_TRANSLATION_KEY,
+        PERSONAL_PASSWORD_TRANSLATION_KEY,
         "room_controller_not_supported",
         SYSTEM_LOADING,
         SYSTEM_NOT_DETECTED,
@@ -183,6 +187,24 @@ def refusal_status(statuses: Iterable[int | None]) -> int | None:
     if counts[PASSWORD_CHANGED_STATUS] > counts[PRECONDITION_STATUS]:
         return PASSWORD_CHANGED_STATUS
     return PRECONDITION_STATUS
+
+
+def refusal_translation_key(
+    status: int, *, icom: bool, user_password_set: bool | None
+) -> str:
+    """The repair notice of a refusal (#146, P01.8, X111).
+
+    423: the device password was changed. 428 on an iCom gateway whose
+    pairing the gateway list reports without a personal password (empty or
+    not reported): the notice names the personal password the pairing of an
+    iCom gateway needs. Otherwise the general notice of an incomplete or no
+    longer fitting pairing.
+    """
+    if status == PASSWORD_CHANGED_STATUS:
+        return PASSWORD_CHANGED_TRANSLATION_KEY
+    if icom and user_password_set is not True:
+        return PERSONAL_PASSWORD_TRANSLATION_KEY
+    return ISSUE_TRANSLATION_KEY
 
 
 def app_name(brand: object, room_controller: bool) -> str:

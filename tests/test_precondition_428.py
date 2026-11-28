@@ -663,8 +663,14 @@ async def test_the_notice_names_the_app_of_the_device_type(
     issue = _issue(hass, coordinator)
     assert issue is not None
     assert issue.translation_placeholders == {"app": app}
+    # X111: an iCom gateway whose list entry reports no personal password
+    # gets the notice that names it (tests/test_precondition_icom_probe.py).
     assert issue.translation_key == (
-        "gateway_precondition" if status == 428 else "gateway_password_changed"
+        "gateway_password_changed"
+        if status == 423
+        else "gateway_precondition_personal_password"
+        if device_type == "icom"
+        else "gateway_precondition"
     )
 
 

@@ -34,12 +34,12 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .access_precondition import (
-    ISSUE_TRANSLATION_KEY,
     PASSWORD_CHANGED_STATUS,
-    PASSWORD_CHANGED_TRANSLATION_KEY,
+    PERSONAL_PASSWORD_TRANSLATION_KEY,
     app_name,
     gateway_access,
     refusal_status,
+    refusal_translation_key,
 )
 from .circuit_controls import (
     GENERIC_ONLY_POLICIES,
@@ -6172,6 +6172,11 @@ class BoschBuderusDataUpdateCoordinator(
         first = not precondition.active
         pause = precondition.refused(monotonic(), status)
         changed = status == PASSWORD_CHANGED_STATUS
+        translation_key = refusal_translation_key(
+            status,
+            icom=is_icom_gateway(self.gateway),
+            user_password_set=self.gateway_access.user_password_set,
+        )
         ir.async_create_issue(
             self.hass,
             DOMAIN,
@@ -6179,9 +6184,7 @@ class BoschBuderusDataUpdateCoordinator(
             data=repair_data(self._config_entry, self.connection_id or ""),
             is_fixable=False,
             severity=ir.IssueSeverity.WARNING,
-            translation_key=(
-                PASSWORD_CHANGED_TRANSLATION_KEY if changed else ISSUE_TRANSLATION_KEY
-            ),
+            translation_key=translation_key,
             translation_placeholders={
                 "app": app_name(self._configured_brand(), bool(self.rrc_evidence()))
             },
@@ -6194,7 +6197,12 @@ class BoschBuderusDataUpdateCoordinator(
             "the device password was changed"
             if changed
             else "precondition required; the cloud pairing of the gateway may be "
-            "incomplete",
+            "incomplete"
+            + (
+                ", and the gateway list reports no personal password for it"
+                if translation_key == PERSONAL_PASSWORD_TRANSLATION_KEY
+                else ""
+            ),
             pause / 60,
             precondition.failures,
         )

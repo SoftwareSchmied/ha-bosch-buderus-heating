@@ -1,0 +1,8 @@
+{
+  "package": "B8-P01",
+  "keys": [
+    "issues.gateway_precondition_personal_password.title",
+    "issues.gateway_precondition_personal_password.description"
+  ],
+  "texts": []
+}
