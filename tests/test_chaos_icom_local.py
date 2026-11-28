@@ -1,0 +1,512 @@
+"""Stateful chaos runs over an iCom system without a cloud (local access).
+
+A Hypothesis state machine drives the iCom system of the golden master,
+read from its gateway (simulated: real HTTP and encryption, real time) by a
+real local-only entry, through random sequences of failures of the gateway
+(error statuses, no answer, answers that cannot be decrypted, slow answers,
+refused writes, writes it keeps or never answers, a refused ID path), changes
+through Home Assistant's actions, two changes at once, time passing, reloads
+and restarts. After every step it checks:
+
+- the gateway never gets two requests at once;
+- a change sends at most one write request per path (two at once: two);
+- nothing logs an error or a traceback, and no action raises anything but
+  Home Assistant's own errors;
+- once the gateway answers again, every entity that was available after the
+  start is available again and the note about a refused address is gone;
+- an unloaded entry leaves no task, timer or listener behind and no note.
+
+The profile "chaos" runs long sequences; ``BBH_CHAOS_EXAMPLES`` limits how
+many.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import os
+from collections import Counter
+from contextlib import ExitStack
+from typing import Any
+
+import pytest
+from homeassistant.helpers import issue_registry as ir
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from hypothesis import HealthCheck, settings
+from hypothesis import strategies as st
+from hypothesis.stateful import (
+    RuleBasedStateMachine,
+    invariant,
+    precondition,
+    rule,
+    run_state_machine_as_test,
+)
+
+from custom_components.bosch_buderus_heating import coordinator as coordinator_module
+from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.icom_client import IcomClient, IcomError
+from custom_components.bosch_buderus_heating.icom_crypto import derive_key
+from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
+from tests.helpers.chaos_coordinator import (
+    WRITABLE,
+    Leftovers,
+    LogWatch,
+    LoopBridge,
+    available_entities,
+    call_action,
+    draw_action,
+    run_machine,
+)
+from tests.helpers.icom_gateway import SimulatedIcomGateway
+from tests.test_icom_local_plant import ROOM, entry_for, registered, view_of
+from tests.test_icom_source import (
+    GATEWAY_PASSWORD,
+    PRIVATE_PASSWORD,
+    fast,
+    gateway,
+)
+
+__all__ = ("fast", "gateway")
+pytestmark = [
+    pytest.mark.chaos,
+    pytest.mark.usefixtures("enable_custom_integrations", "socket_enabled", "fast"),
+]
+
+CHAOS = os.environ.get("BBH_HYPOTHESIS_PROFILE") == "chaos"
+NOTE = "icom_address_refused"
+# Seconds a recovery may take: the pauses of the access (fast scale) end,
+# the identity is checked again and every group is read.
+RECOVERY_SECONDS = 20.0
+ECO_CONTROL = "000123:heatingCircuits:hc1:temperatureLevels:eco:control"
+STATUSES = (400, 403, 404, 408, 429, 500, 502, 503, 504)
+
+
+class IcomSystem(RuleBasedStateMachine):
+    """One iCom system without a cloud, on the simulated gateway."""
+
+    hass: Any = None
+    gateway: Any = None
+    # The run before the run, which loads the components (no checks).
+    warming_up = False
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.bridge = LoopBridge(self.hass)
+        self.stack = ExitStack()
+        self.watch = LogWatch()
+        self.stack.enter_context(self.watch.watching())
+        self.leftovers = Leftovers(self.hass)
+        self._heal()
+        self.gateway.writes.clear()
+        self.entry = entry_for(self.hass, self.gateway)
+        self.loaded = False
+        try:
+            self.bridge.run(self._start)
+            self.baseline = self._available()
+            assert self.baseline
+        except BaseException:
+            self.bridge.run(self._remove)
+            self.stack.close()
+            raise
+
+    # ------------------------------------------------------------ helpers
+    def _heal(self) -> None:
+        gateway = self.gateway
+        gateway.hang_next = 0
+        gateway.delay = 0.0
+        gateway.status = None
+        gateway.retry_after = None
+        gateway.noise_next = 0
+        gateway.path_status.clear()
+        gateway.write_status = None
+        gateway.ignore_writes = False
+        gateway.hang_writes = False
+        gateway.fail_after = None
+        gateway.max_concurrent = 0
+
+    async def _until(self, predicate: Any, seconds: float) -> bool:
+        try:
+            async with asyncio.timeout(seconds):
+                while not predicate():
+                    await self.hass.async_block_till_done()
+                    await asyncio.sleep(0.05)
+        except TimeoutError:
+            return False
+        return True
+
+    def _ready(self) -> bool:
+        try:
+            view = view_of(self.entry)
+        except Exception:
+            return False
+        return bool(view.last_update_success and view.data)
+
+    async def _start(self) -> None:
+        self.leftovers.mark()
+        assert await self.hass.config_entries.async_setup(self.entry.entry_id)
+        await self._until(lambda: ROOM in registered(self.hass, self.entry), 20)
+        await self._until(self._ready, 20)
+        self.loaded = True
+
+    async def _stop(self) -> None:
+        self.loaded = False
+        assert await self.hass.config_entries.async_unload(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        await asyncio.sleep(0.3)
+        await self.hass.async_block_till_done()
+        left = self.leftovers.found()
+        assert self.warming_up or not left, f"An unloaded entry left behind: {left}"
+        assert not self._notes(), "An unloaded entry left its note"
+
+    async def _remove(self) -> None:
+        await self.hass.config_entries.async_remove(self.entry.entry_id)
+        await self.hass.async_block_till_done()
+        assert not self._notes(), "A removed entry left its note"
+
+    def _notes(self) -> set[str]:
+        return {
+            key
+            for domain, key in ir.async_get(self.hass).issues
+            if domain == DOMAIN and key.startswith(NOTE)
+        }
+
+    def _available(self) -> set[str]:
+        return available_entities(self.hass, self.entry.entry_id)
+
+    def _writable(self) -> list[str]:
+        return sorted(
+            entity_id
+            for entity_id in self._available()
+            if entity_id.split(".", 1)[0] in WRITABLE
+        )
+
+    def _written_at_most(self, since: int, times: int, what: Any) -> None:
+        counts = Counter(path for _, path, _ in self.gateway.writes[since:])
+        more = {path: count for path, count in counts.items() if count > times}
+        assert not more, f"{what}: sent more than {times} time(s): {more}"
+
+    # ------------------------------------------------------------- rules
+    @rule(
+        kind=st.sampled_from(("status", "hang", "noise", "slow", "id_path", "broken")),
+        status=st.sampled_from(STATUSES),
+        count=st.integers(1, 4),
+    )
+    def gateway_fails(self, kind: str, status: int, count: int) -> None:
+        gateway = self.gateway
+        if kind == "status":
+            gateway.status = status
+            gateway.retry_after = "1" if status == 429 else None
+        elif kind == "hang":
+            gateway.hang_next = count
+        elif kind == "noise":
+            gateway.noise_next = count
+        elif kind == "slow":
+            gateway.delay = 0.1 * count
+        elif kind == "id_path":
+            gateway.path_status[UUID_PATH] = status
+        else:
+            gateway.fail_after = len(gateway.requests) + count
+
+    @rule(
+        kind=st.sampled_from(("status", "kept", "no_answer")),
+        status=st.sampled_from((403, 404, 429, 500, 503)),
+    )
+    def writes_fail(self, kind: str, status: int) -> None:
+        if kind == "status":
+            self.gateway.write_status = status
+        elif kind == "kept":
+            self.gateway.ignore_writes = True
+        else:
+            self.gateway.hang_writes = True
+            self.gateway.ignore_writes = True
+
+    @rule()
+    def gateway_heals(self) -> None:
+        self._heal()
+
+    @precondition(lambda self: self.loaded)
+    @rule(data=st.data())
+    def change(self, data: st.DataObject) -> None:
+        action = draw_action(self.hass, self._writable(), data)
+        if action is None:
+            return
+        since = len(self.gateway.writes)
+
+        async def run() -> None:
+            await call_action(self.hass, action)
+            await self.hass.async_block_till_done()
+
+        self.bridge.run(run)
+        self._written_at_most(since, 1, action)
+
+    @precondition(lambda self: self.loaded)
+    @rule(data=st.data())
+    def two_changes_at_once(self, data: st.DataObject) -> None:
+        first = draw_action(self.hass, self._writable(), data)
+        second = draw_action(self.hass, self._writable(), data)
+        if first is None or second is None:
+            return
+        since = len(self.gateway.writes)
+
+        async def run() -> None:
+            await asyncio.gather(
+                call_action(self.hass, first), call_action(self.hass, second)
+            )
+            await self.hass.async_block_till_done()
+
+        self.bridge.run(run)
+        self._written_at_most(since, 2, (first, second))
+
+    @precondition(lambda self: self.loaded)
+    @rule(seconds=st.sampled_from((0.1, 0.5, 1.5)))
+    def time_passes(self, seconds: float) -> None:
+        async def run() -> None:
+            await asyncio.sleep(seconds)
+            await self.hass.async_block_till_done()
+
+        self.bridge.run(run)
+
+    @precondition(lambda self: self.loaded)
+    @rule(restart=st.booleans())
+    def reload(self, restart: bool) -> None:
+        async def run() -> None:
+            if restart:
+                await self._stop()
+                await self._start()
+            else:
+                self.loaded = False
+                assert await self.hass.config_entries.async_reload(self.entry.entry_id)
+                await self._until(self._ready, 20)
+                self.loaded = True
+
+        self.bridge.run(run)
+
+    @precondition(lambda self: self.loaded)
+    @rule(data=st.data(), wait=st.integers(0, 30))
+    def reload_while_changing(self, data: st.DataObject, wait: int) -> None:
+        action = draw_action(self.hass, self._writable(), data)
+        if action is None:
+            return
+        since = len(self.gateway.writes)
+
+        async def run() -> None:
+            change = asyncio.ensure_future(call_action(self.hass, action))
+            for _ in range(wait):
+                await asyncio.sleep(0)
+            self.loaded = False
+            assert await self.hass.config_entries.async_reload(self.entry.entry_id)
+            await change
+            await self._until(self._ready, 20)
+            self.loaded = True
+
+        self.bridge.run(run)
+        self._written_at_most(since, 1, action)
+
+    # -------------------------------------------------------- invariants
+    @invariant()
+    def one_request_at_a_time(self) -> None:
+        assert self.gateway.max_concurrent <= 1
+
+    @invariant()
+    def nothing_logged_an_error(self) -> None:
+        assert not self.watch.records, self.watch.lines()
+
+    def teardown(self) -> None:
+        try:
+            if self.loaded:
+                self._heal()
+
+                async def recovered() -> bool:
+                    return await self._until(
+                        lambda: (
+                            self._ready()
+                            and self.baseline <= self._available()
+                            and not self._notes()
+                        ),
+                        RECOVERY_SECONDS,
+                    )
+
+                if not self.bridge.run(recovered):
+                    missing = sorted(self.baseline - self._available())
+                    raise AssertionError(
+                        f"Not back after the gateway recovered: {missing}, "
+                        f"notes {self._notes()}"
+                    )
+                self.bridge.run(self._stop)
+        finally:
+            try:
+                self.bridge.run(self._remove)
+            finally:
+                self.stack.close()
+
+
+def _settings() -> settings:
+    if CHAOS:
+        return settings(
+            settings.default,
+            max_examples=int(os.environ.get("BBH_CHAOS_EXAMPLES", "300")),
+            stateful_step_count=40,
+            suppress_health_check=(HealthCheck.too_slow,),
+        )
+    return settings(
+        settings.default,
+        max_examples=3,
+        stateful_step_count=8,
+        suppress_health_check=(HealthCheck.too_slow,),
+    )
+
+
+# --- the fixed cases: one gateway, one request at a time ---------------------
+
+PATH = "/gateway/uuid"
+
+
+def _client(hass, gateway, *, timeout: float = 0.5) -> IcomClient:
+    return IcomClient(
+        async_get_clientsession(hass),
+        "127.0.0.1",
+        derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+        port=gateway.port,
+        gap=0.0,
+        timeout=timeout,
+    )
+
+
+async def _in_flight(gateway, count: int = 1) -> None:
+    """Wait until the gateway handles ``count`` requests."""
+    for _ in range(500):
+        if gateway.concurrent >= count:
+            return
+        await asyncio.sleep(0.01)
+    raise AssertionError("No request reached the gateway")
+
+
+async def test_two_accesses_of_one_gateway_send_one_request_at_a_time(
+    hass, gateway
+) -> None:
+    """Two clients of the same gateway (the access of an entry being reloaded
+    and the one of its new start, or a dialog checking the address): the
+    second request waits until the first one ended."""
+    first, second = _client(hass, gateway), _client(hass, gateway)
+    gateway.hang_next = 1
+    hanging = asyncio.ensure_future(first.get(PATH))
+    await _in_flight(gateway)
+    reply = await second.get(PATH)
+    assert reply is not None
+    with pytest.raises(IcomError):
+        await hanging
+    assert gateway.max_concurrent == 1
+
+
+async def test_the_gap_after_a_request_holds_for_every_access_of_the_gateway(
+    hass, gateway
+) -> None:
+    waits: list[float] = []
+
+    async def note(seconds: float) -> None:
+        waits.append(seconds)
+
+    first = IcomClient(
+        async_get_clientsession(hass),
+        "127.0.0.1",
+        derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+        port=gateway.port,
+        gap=30.0,
+    )
+    second = IcomClient(
+        async_get_clientsession(hass),
+        "127.0.0.1",
+        derive_key(GATEWAY_PASSWORD, PRIVATE_PASSWORD),
+        port=gateway.port,
+        sleep=note,
+    )
+    await first.get(PATH)
+    await second.get(PATH)
+    # The second access waited for the gap the first one left.
+    assert len(waits) == 1 and 29.0 < waits[0] <= 30.0
+
+
+async def test_the_accesses_of_two_gateways_do_not_wait_for_each_other(
+    hass, gateway
+) -> None:
+    other = SimulatedIcomGateway(
+        gateway_password=GATEWAY_PASSWORD, private_password=PRIVATE_PASSWORD
+    )
+    await other.start()
+    try:
+        gateway.hang_next = 1
+        hanging = asyncio.ensure_future(_client(hass, gateway, timeout=2.0).get(PATH))
+        await _in_flight(gateway)
+        assert await _client(hass, other).get(PATH) is not None
+        # Answered while the request to the first gateway still waits.
+        assert not hanging.done()
+        with pytest.raises(IcomError):
+            await hanging
+    finally:
+        await other.stop()
+
+
+@pytest.mark.usefixtures("quick_read_back")
+async def test_a_reload_while_a_change_waits_for_the_gateway_sends_nothing_beside_it(
+    hass, gateway
+) -> None:
+    """The change of the entry being reloaded still waits for its answer;
+    the access of the new start sends only after it ended."""
+    IcomSystem.hass, IcomSystem.gateway = hass, gateway
+    # The first start of the test loads the components (no leftover check).
+    IcomSystem.warming_up = True
+
+    def scenario() -> None:
+        machine = IcomSystem()
+        try:
+            entity_id = registered(hass, machine.entry)[ECO_CONTROL].entity_id
+
+            async def run() -> None:
+                gateway.hang_next = 1
+                change = asyncio.ensure_future(
+                    call_action(
+                        hass,
+                        (
+                            "number",
+                            "set_value",
+                            {"entity_id": entity_id, "value": 18.5},
+                        ),
+                    )
+                )
+                await _in_flight(gateway)
+                assert await hass.config_entries.async_reload(machine.entry.entry_id)
+                await change
+                await machine._until(machine._ready, 20)
+
+            machine.bridge.run(run)
+            machine.one_request_at_a_time()
+        finally:
+            machine.teardown()
+
+    try:
+        await run_machine(hass, scenario)
+    finally:
+        IcomSystem.hass = IcomSystem.gateway = None
+        IcomSystem.warming_up = False
+
+
+@pytest.fixture
+def quick_read_back(monkeypatch):
+    monkeypatch.setattr(coordinator_module, "ICOM_READ_BACK_DELAYS", (0.01,) * 4)
+
+
+@pytest.mark.usefixtures("quick_read_back")
+async def test_the_icom_system_stays_consistent_through_random_sequences(
+    hass, gateway
+) -> None:
+    IcomSystem.hass, IcomSystem.gateway = hass, gateway
+    # Once before the run: the components of Home Assistant the entry loads
+    # stay loaded with their listeners, which no entry leaves behind.
+    IcomSystem.warming_up = True
+    await run_machine(hass, lambda: IcomSystem().teardown())
+    IcomSystem.warming_up = False
+    try:
+        await run_machine(
+            hass, lambda: run_state_machine_as_test(IcomSystem, settings=_settings())
+        )
+    finally:
+        IcomSystem.hass = IcomSystem.gateway = None
