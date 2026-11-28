@@ -11,11 +11,13 @@ one, at most once; an open outcome is only decided by the read-back.
 """
 
 import json
+from time import monotonic
 
 import aiohttp
 import pytest
 from homeassistant.exceptions import HomeAssistantError
 
+from custom_components.bosch_buderus_heating import icom_source
 from custom_components.bosch_buderus_heating.control import async_set_control
 from custom_components.bosch_buderus_heating.icom_client import (
     IcomClient,
@@ -35,6 +37,7 @@ from custom_components.bosch_buderus_heating.icom_write import (
     FIRST_LOCAL_PREFERRED,
     KEPT_OPEN_OUTCOME,
     KEPT_OTHER_WAY_DOWN,
+    IcomWriteClient,
     write_route,
 )
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
@@ -141,6 +144,19 @@ async def paused(hass, p, gateway):
 def release(gateway):
     gateway.hang = False
     gateway._released.set()
+
+
+@pytest.fixture
+async def quiet(hass, ready, monkeypatch):
+    """The access reads nothing of its own for an hour: only the requests of
+    a change reach the gateway (its pauses come from them alone)."""
+    monkeypatch.setattr(icom_source.IcomSource, "period", lambda self, request: 3600)
+    records = source(ready)._records
+    await until(
+        hass,
+        lambda: bool(records)
+        and all(record.due > monotonic() + 60 for record in records.values()),
+    )
 
 
 # ------------------------------------------------------------ the first way
@@ -286,6 +302,68 @@ async def test_an_open_local_outcome_is_never_sent_through_the_cloud(
     report = stats(ready)
     assert report["failovers"] == {} and report["kept"] == {KEPT_OPEN_OUTCOME: 1}
     gateway._released.set()
+
+
+async def test_read_backs_without_an_answer_pause_the_local_access(
+    hass, gateway, ready, quiet
+):
+    # X76: the read-backs of a change count for the pauses of the access:
+    # two without an answer pause it, and no further read-back is sent to
+    # the gateway that does not answer.
+    coordinator, cloud = await routed(hass, ready, gateway)
+    gateway.hang_after_write = True
+    start = len(gateway.handled)
+    with pytest.raises(WriteNotConfirmed):
+        await write_level(coordinator, gateway)
+    # The fresh reading, the request and two read-backs; nothing more.
+    assert gets_of_level(gateway, start) == [("GET", LEVEL)] * 3
+    assert posts(gateway) == [("POST", LEVEL, 62)]
+    await until(hass, lambda: source(ready).pause_reason == "connection")
+    # The next change does not wake the paused gateway: the cloud comes first.
+    route = coordinator.write_route()
+    assert not route.local_first and route.reason == FIRST_LOCAL_NOT_READY
+    assert cloud.write_count() == 0
+    release(gateway)
+
+
+async def test_a_write_without_an_answer_counts_for_the_pause_of_the_access(
+    hass, gateway, ready, quiet
+):
+    # X76: a request of a change that the gateway never answers counts like
+    # one of the access's reads: with one read-back without an answer the
+    # access pauses, and the further read-backs stay unsent.
+    coordinator, cloud = await routed(hass, ready, gateway)
+    gateway.hang_writes = True
+    gateway.hang_after_write = True
+    start = len(gateway.handled)
+    with pytest.raises(WriteNotConfirmed):
+        await write_level(coordinator, gateway)
+    assert gets_of_level(gateway, start) == [("GET", LEVEL)] * 2
+    assert cloud.write_count() == 0 and cloud.reads == []
+    await until(hass, lambda: source(ready).pause_reason == "connection")
+    release(gateway)
+
+
+async def test_a_pause_asked_for_holds_a_change_before_it_begins(
+    hass, gateway, ready, quiet
+):
+    # X76: two failed requests of changes ask for a pause; from that moment
+    # on no change is sent, even before the run loop begins the pause.
+    src = source(ready)
+    timeout = IcomError(IcomProblem.TIMEOUT)
+    # A missing path, a refused value and an answer are no failures.
+    for _ in range(3):
+        src.count_write_request(IcomError(IcomProblem.NOT_FOUND, 404), reading=True)
+        src.count_write_request(IcomError(IcomProblem.HTTP_ERROR, 412), reading=False)
+    src.count_write_request(timeout, reading=True)
+    src.count_write_request(None, reading=True)
+    src.count_write_request(timeout, reading=True)
+    assert src.write_ready() is not None
+    src.count_write_request(timeout, reading=False)
+    # At once, without giving the run loop a turn.
+    assert src.write_ready() is None
+    assert not IcomWriteClient(src).ready()
+    await until(hass, lambda: src.pause_reason == "connection")
 
 
 async def test_a_lost_local_answer_with_the_value_applied_is_confirmed_locally(

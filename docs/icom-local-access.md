@@ -316,7 +316,11 @@ shows the new value. Its readings go before the access's own reads that wait,
 like the change itself, and the time it reserves for its request follows the
 gateway's own limits (a read under way, the gap and ten seconds for the
 request), not the cloud's. A refusal of the gateway is shown as a refusal; an answer
-that does not arrive is decided by reading, never by sending again. Holiday
+that does not arrive is decided by reading, never by sending again. The
+requests of a change count for the pauses of the access like its own reads:
+if the gateway stops answering during a change, the access pauses and the
+remaining read-backs are not sent (the change then stays not confirmed), and
+from the moment a pause is due no change is sent through the local access. Holiday
 periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
 cloud does not answer (they are then refused); without a cloud access they are
