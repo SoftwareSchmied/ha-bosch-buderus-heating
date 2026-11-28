@@ -2043,8 +2043,12 @@ class BoschBuderusDataUpdateCoordinator(
                 # values do not lock on the cloud way, like the app.
                 raise TariffOptimisationActive("The tariff optimisation is on")
             related: dict[str, Resource] = {}
-            if policy.value_check is not None:
-                # A contract rule compares with the other current readings.
+            if (
+                policy.value_check is not None
+                or getattr(policy, "sentinel_confirms", None) is not None
+            ):
+                # A contract rule compares with the other current readings,
+                # and so does the read-back rule of a command value (X71).
                 related = {
                     item: current.resource
                     for item, current in (self.data or {}).items()

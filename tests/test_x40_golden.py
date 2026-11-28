@@ -1006,6 +1006,23 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The water heater changes the active comfort level.",
     ),
+    # X71: the water heater shows the number its control writes: circuit 1
+    # (the temperature control of P09.1 on the comfort level, no reported
+    # current setpoint) shows its comfort level 44 °C instead of no target.
+    GoldenException(
+        "X71",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:water_heater",
+                name="temperature",
+                before=None,
+                after=44,
+            ),
+        ),
+        "The water heater shows the level its temperature control writes.",
+    ),
     # P08.5: only an entry hmN of activeModes names an active holiday; the
     # synthetic text of this fixture is unknown, and its holiday list (no
     # holiday) decides.

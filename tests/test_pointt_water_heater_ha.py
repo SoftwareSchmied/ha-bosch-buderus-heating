@@ -250,7 +250,10 @@ async def test_the_temperature_control_through_the_services(
         coordinator.client.put_resource_value.assert_awaited_once_with(
             "gateway", LEVEL + "high", 50.0
         )
-        assert hass.states.get(heater_id).attributes["temperature"] is None
+        # X71: the confirmed level is shown at once.
+        assert hass.states.get(heater_id).attributes["temperature"] == (
+            122 if fahrenheit else 50
+        )
         await hass.services.async_call(
             "water_heater",
             "set_operation_mode",

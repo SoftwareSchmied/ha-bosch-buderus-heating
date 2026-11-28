@@ -24,6 +24,7 @@ from . import (
     zone_child_lock,
 )
 from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
+from .dhw_levels import level_setpoint
 from .legacy_holidays import WDDW2_HOLIDAY_PATH
 from .pointt import (
     InvalidPayload,
@@ -261,13 +262,22 @@ TEMPORARY_SETPOINT_CLEAR_VALUE = -1.0
 DHW_SETPOINT_RESET_VALUE = -1.0
 
 
-def _dhw_setpoint_reset_confirmed(reading: Resource) -> bool:
+def _dhw_setpoint_reset_confirmed(
+    reading: Resource, before: Resource | None, related: Mapping[str, Resource]
+) -> bool:
     """U-24: after writing -1, a valid reading other than -1 within the
     limits the reading reports confirms the reset; -1 itself, a value
-    outside the limits or no number leaves it unconfirmed."""
+    outside the limits or no number leaves it unconfirmed.
+
+    X71: on a read-back (``before``: the reading the write started from) the
+    value must also show the reset: it differs from the value before, or it
+    equals the setpoint of the level that is active now (read in the request
+    of the write, ``related``), which also confirms a reset that changed
+    nothing. The old value read again alone confirms nothing.
+    """
     value = reading.value
     minimum, maximum = reading.metadata.minimum, reading.metadata.maximum
-    return (
+    if not (
         reading.has_value
         and not isinstance(value, bool)
         and isinstance(value, int | float)
@@ -276,7 +286,14 @@ def _dhw_setpoint_reset_confirmed(reading: Resource) -> bool:
         and minimum is not None
         and maximum is not None
         and minimum <= value <= maximum
-    )
+    ):
+        return False
+    if before is None:
+        return True
+    if not (before.has_value and _values_equal(value, before.value)):
+        return True
+    level = level_setpoint(reading.path.rsplit("/", 1)[0], related)
+    return level is not None and _values_equal(value, level)
 
 
 # P09.1: the current hot water setpoint, only where the gateway reports it
@@ -651,7 +668,13 @@ class WriteService:
             if _confirms(policy, resource.value, wire):
                 return WriteResult(request, resource)
         return await self._async_write(
-            request, resource, policy, context, on_sent, unsent_ends=unsent_ends
+            request,
+            resource,
+            policy,
+            context,
+            on_sent,
+            unsent_ends=unsent_ends,
+            related=related,
         )
 
     async def _async_write(
@@ -663,10 +686,13 @@ class WriteService:
         on_sent: Callable[[], None] | None,
         *,
         unsent_ends: bool = False,
+        related: Mapping[str, Resource] | None = None,
     ) -> WriteResult:
         """``unsent_ends`` (P16c, an iCom plant with a second way): a request
         that certainly never left ends with ``WriteNotSent`` instead of a
-        read-back, so the other way may take the change."""
+        read-back, so the other way may take the change. ``related``: the
+        current readings a reading rule of the read-back may compare with
+        (X71)."""
         value = request.value
         rrc_plant = _context(context).rrc_plant
         not_confirmed: type[WriteNotConfirmed] = (
@@ -741,7 +767,9 @@ class WriteService:
                     or rrc.control_issue(confirmed) is None
                 )
             )
-            if valid and _read_back_confirms(policy, confirmed, value):
+            if valid and _read_back_confirms(
+                policy, confirmed, value, resource, related
+            ):
                 return WriteResult(request, confirmed, put_timed_out=put_timed_out)
             if valid and policy.read_back_check is not None:
                 reason = policy.read_back_check(confirmed, value)
@@ -1572,13 +1600,17 @@ def _read_back_confirms(
     policy: EnumWritePolicy | NumberWritePolicy,
     reading: Resource,
     requested: JsonScalar,
+    before: Resource | None = None,
+    related: Mapping[str, Resource] | None = None,
 ) -> bool:
     """Whether a read-back confirms the write (``confirms_value``, or for a
-    command value with a reading rule that rule alone)."""
+    command value with a reading rule that rule alone). ``before``: the
+    reading the write started from (None for the answer of the request
+    itself); ``related``: the current readings of the write's request."""
     if _confirmed_by_reading(policy, requested):
         assert isinstance(policy, NumberWritePolicy)
         assert policy.sentinel_confirms is not None
-        return policy.sentinel_confirms(reading)
+        return policy.sentinel_confirms(reading, before, related or {})
     return _confirms(policy, reading.value, requested)
 
 
