@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import asyncio
 import os
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -142,12 +142,15 @@ class LocalHolidays(RuleBasedStateMachine):
     async def _until(self, predicate: Any, seconds: float) -> bool:
         """Whether ``predicate`` holds within ``seconds`` of real time while
         the loop runs (a loaded machine does not cut the wait short)."""
-        running = self.bridge.deadline(seconds)
+        left = self.bridge.deadline(seconds)
         while not predicate():
-            if not running():
+            if left() <= 0:
                 return False
-            await self.hass.async_block_till_done()
-            await asyncio.sleep(0.05)
+            # A wait that does not end is cut off at the deadline as well.
+            with suppress(TimeoutError):
+                async with asyncio.timeout(left()):
+                    await self.hass.async_block_till_done()
+                    await asyncio.sleep(0.05)
         return True
 
     def _ready(self) -> bool:
@@ -353,8 +356,8 @@ class LocalHolidays(RuleBasedStateMachine):
 
             # The gateway is read in real time: cycles until the calendar
             # matches, for a limited time while the loop runs.
-            running = self.bridge.deadline(RECOVERY_SECONDS)
-            while running():
+            left = self.bridge.deadline(RECOVERY_SECONDS)
+            while left() > 0:
                 if await matches():
                     return True
                 await asyncio.sleep(0.2)
