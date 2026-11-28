@@ -23,7 +23,10 @@ can be configured. Only returned, explicitly selected identifiers are used.
 Devices are added to the account in the app; the integration only reads the
 account's device list and never pairs a device.
 Entity identities combine a separate namespace with a hash of account subject
-and device identifier. PointT identities and settings remain unchanged.
+and device identifier. PointT identities and settings remain unchanged. Since
+0.9.3-beta.8 each device shows the appliance type it reports as its model in
+the device list of Home Assistant (never the title given in the app), so
+several units can be told apart.
 New devices require Reconfigure and explicit selection.
 
 Each selected device receives **Device connection**. An offline status
@@ -303,7 +306,10 @@ getrennt. Auch ein Konto ausschließlich mit weiteren Geräten ist möglich.
 Nur gemeldete und ausdrücklich ausgewählte Kennungen werden übernommen.
 Geräte werden in der App zum Konto hinzugefügt; die Integration liest nur die
 Geräteliste des Kontos und koppelt nie ein Gerät.
-Bestehende PointT-Entitäten behalten ihre Identität. Weitere Geräte können
+Bestehende PointT-Entitäten behalten ihre Identität. Seit 0.9.3-beta.8 zeigt
+jedes Gerät den gemeldeten Gerätetyp als Modell in der Geräteliste von Home
+Assistant (nie den in der App vergebenen Namen), damit sich mehrere Geräte
+unterscheiden lassen. Weitere Geräte können
 über Neukonfigurieren ausgewählt werden.
 
 Die Verbindung nutzt MQTT 5 über einen TLS-gesicherten WebSocket. Die

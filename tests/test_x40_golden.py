@@ -123,6 +123,8 @@ is meant to change:
     entity is checked here, not its state: the state of a new entity is
     checked by the tests of its work item);
   - ``new_device``: one device identifier joined with ``:``;
+  - ``changed_device``: one device identifier joined with ``:``, the
+    registry field (such as ``model``), the old and the new value;
   - ``new_attribute``: entity pattern and attribute, optionally its value;
   - ``changed_attribute``, ``changed_entity`` (a registry field such as
     ``translation_key``) and ``changed_state``: entity pattern, the old and
@@ -370,6 +372,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_state": frozenset({"state_changed"}),
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
+    "changed_device": frozenset({"device_changed"}),
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
 # Z2-F6, Z3-F1, Z3-F2, Z4-H1) or a backlog entry (X97, X112.B).
@@ -391,8 +394,8 @@ class Allow:
     """One change a named exception allows.
 
     ``pattern`` (``re.fullmatch``): the unique ID of the entity, for
-    ``new_device`` one identifier joined with ``:``, for ``requests`` the
-    request path. ``platform``: only entities of this platform. ``name``: the
+    ``new_device`` and ``changed_device`` one identifier joined with ``:``,
+    for ``requests`` the request path. ``platform``: only entities of this platform. ``name``: the
     attribute (``new_attribute``, ``changed_attribute``) or registry field
     (``changed_entity``). ``before`` and ``after``: the old and the new value,
     each the value itself or a check (a callable returning true); required
@@ -1592,6 +1595,35 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The total water use of a softener has the state class total.",
+    ),
+    # X97.d: a device of the additional cloud names the appliance type it
+    # reports as its model (it had none), never the user's title.
+    GoldenException(
+        "X97.d",
+        frozenset(
+            {
+                "bacon_dhw_midea",
+                "bacon_dhw_rwh",
+                "bacon_dry_dry_4000i",
+                "bacon_dry_dry_8000i",
+                "bacon_purifier_air_1001i",
+                "bacon_purifier_air_6001i",
+                "bacon_rac_ac_186i3",
+                "bacon_rac_cl_7000i",
+                "bacon_softener_aq_4000i",
+                "bacon_softener_we_800i",
+            }
+        ),
+        (
+            Allow(
+                "changed_device",
+                r"bosch_buderus_heating:bacon:[0-9a-f]{64}",
+                name="model",
+                before=None,
+                after=lambda model: isinstance(model, str) and 0 < len(model) <= 80,
+            ),
+        ),
+        "A device of the additional cloud names its appliance type as model.",
     ),
 )
 
@@ -2820,6 +2852,17 @@ def _allows(rule: Allow, diff: Difference) -> bool:
         return diff.kind == "new_device" and any(
             re.fullmatch(rule.pattern, ":".join(item)) for item in diff.after
         )
+    if rule.kind == "changed_device":
+        return (
+            diff.kind == "device_changed"
+            and diff.name == rule.name
+            and any(
+                re.fullmatch(rule.pattern, ":".join(item))
+                for item in json.loads(diff.key)
+            )
+            and _fits(rule.before, diff.before)
+            and _fits(rule.after, diff.after)
+        )
     if diff.kind not in ALLOW_KINDS[rule.kind]:
         return False
     platform, _, unique_id = diff.key.partition(" ")
@@ -3046,7 +3089,12 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
     where = (item.entry, rule)
     assert rule.kind in ALLOW_KINDS, where
     re.compile(rule.pattern)
-    named = rule.kind in ("new_attribute", "changed_attribute", "changed_entity")
+    named = rule.kind in (
+        "new_attribute",
+        "changed_attribute",
+        "changed_entity",
+        "changed_device",
+    )
     assert (rule.name is not None) is named, where
     if rule.kind.startswith("changed_"):
         assert rule.before is not UNSET, where
@@ -3056,7 +3104,7 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
         assert rule.after is UNSET, where
     else:
         assert rule.before is UNSET, where
-    if rule.kind in ("new_device", "requests"):
+    if rule.kind in ("new_device", "requests", "changed_device"):
         assert rule.platform is None, where
     if rule.kind == "removed_entity":
         assert frozenset({REMOVABLE_PLANT}) == item.plants, where
