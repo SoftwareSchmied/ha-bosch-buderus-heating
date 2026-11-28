@@ -24,7 +24,9 @@ writable custom holiday name.
 The unused-slot markers `2009-01-01/2009-01-01`,
 `2016-01-01/2016-01-01` and `2017-01-01/2017-01-01` do not become calendar
 events. Missing, invalid or unavailable dates do not make a slot free. These
-reserved markers cannot be submitted as a new holiday.
+reserved markers cannot be submitted as a new holiday. As in the modern list,
+the days lie between 2000 and 2100; the dialog refuses other days with their
+own message before anything is sent.
 
 A new holiday takes the first slot, in number order, that is unused or whose
 holiday has already ended. A holiday has ended when its last day lies before
@@ -202,7 +204,9 @@ Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
 aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit der
 Einheit `C` oder `°C` an. Eine fehlende oder fehlerhafte Antwort
 gilt nicht als freier Platz. Nur die oben genannten bekannten Leerkennungen
-geben einen Platz für das Anlegen frei. Die konstante Temperatur lässt sich
+geben einen Platz für das Anlegen frei. Wie in der neuen Urlaubsliste liegen
+die Tage zwischen 2000 und 2100; andere Tage lehnt der Dialog mit eigener
+Meldung ab, bevor etwas gesendet wird. Die konstante Temperatur lässt sich
 nur zusammen mit der entsprechenden Betriebsart ändern. Manche Gateways bieten
 diese Betriebsarten an, melden aber kein `fixTemperature`. In einem solchen
 Platz lasse ich nur diese beiden Betriebsarten weg: Ein neuer Urlaub beginnt
