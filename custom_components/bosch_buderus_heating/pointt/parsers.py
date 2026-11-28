@@ -57,15 +57,25 @@ def _required_string(value: object, *, message: str) -> str:
     return result
 
 
+def _finite(value: object) -> bool:
+    """A JSON number a float can hold: no bool, no NaN or infinity and no
+    whole number beyond the range of a float (an integer of 400 digits)."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return False
+    try:
+        return math.isfinite(value)
+    except OverflowError:
+        return False
+
+
 def _optional_number(value: object) -> float | None:
     if value is None:
         return None
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise InvalidPayload("Expected a numeric field")
-    result = float(value)
-    if not math.isfinite(result):
+    if not _finite(value):
         raise InvalidPayload("Expected a finite numeric field")
-    return result
+    return float(value)
 
 
 def _status(value: object) -> int | None:
@@ -79,7 +89,13 @@ def _status(value: object) -> int | None:
 
 
 def _json_value(value: object) -> JsonValue:
-    if isinstance(value, float) and not math.isfinite(value):
+    if (
+        isinstance(value, (int, float))
+        and not isinstance(value, bool)
+        and not _finite(value)
+    ):
+        # NaN, infinity or a whole number no float can hold: every check of
+        # a reading would fail on it.
         raise InvalidPayload("Expected a finite JSON number")
     if value is None or isinstance(value, (str, int, float, bool)):
         return value
@@ -234,11 +250,7 @@ def _parse_numeric_error_states(
             marker = item.get(key)
             if marker is None:
                 continue
-            if (
-                isinstance(marker, bool)
-                or not isinstance(marker, (int, float))
-                or (isinstance(marker, float) and not math.isfinite(marker))
-            ):
+            if not _finite(marker):
                 return (), False
             markers.add(marker)
     return tuple(sorted(markers)), True
@@ -261,9 +273,7 @@ def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
             if (
                 isinstance(key, str)
                 and _LOW_FLOW_STATE.search(key.casefold()) is not None
-                and isinstance(marker, (int, float))
-                and not isinstance(marker, bool)
-                and math.isfinite(marker)
+                and _finite(marker)
             ):
                 markers.add(marker)
     return tuple(sorted(markers))
@@ -287,11 +297,8 @@ def _parse_off_states(value: object) -> tuple[int | float, ...]:
         if not isinstance(item, Mapping):
             return ()
         marker = item.get(OFF_STATE)
-        if (
-            isinstance(marker, (int, float))
-            and not isinstance(marker, bool)
-            and math.isfinite(marker)
-        ):
+        if _finite(marker):
+            assert isinstance(marker, (int, float))
             markers.add(marker)
     return tuple(sorted(markers))
 
