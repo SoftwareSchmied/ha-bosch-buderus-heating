@@ -100,7 +100,9 @@ from .holiday_ui import (
 from .holiday_writes import (
     HolidayAlreadyExists,
     HolidayChangedError,
+    HolidayCircuitsNotConfirmed,
     HolidayDateRangeError,
+    HolidayDeleteNeedsFreeSlot,
     HolidayLimitReached,
     HolidayTimeError,
     HolidayTimeRangeError,
@@ -127,7 +129,7 @@ from .holidays import (
 )
 from .i18n import localize
 from .icom_flow import IcomSetupFlow
-from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots
+from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots, is_icom_slot
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
 from .local_token_flow import LocalTokenFlow
@@ -1488,6 +1490,9 @@ class BoschBuderusOptionsFlow(
                 )
             except HolidayChangedError:
                 return self.async_abort(reason="holiday_changed")
+            except HolidayDeleteNeedsFreeSlot:
+                # Nothing more was sent; the dialog says how to go on.
+                errors = {"base": "delete_needs_free_slot"}
             except WriteNotConfirmed:
                 errors = {"base": "delete_not_confirmed"}
             except WriteRefused as err:
@@ -1891,6 +1896,9 @@ class BoschBuderusOptionsFlow(
                     if err.previous_request
                     else "holiday_already_exists"
                 )
+            except HolidayCircuitsNotConfirmed:
+                # The new holiday has its dates; its circuits are to check.
+                return self.async_abort(reason="holiday_circuits_unconfirmed")
             except HolidayWriteNotConfirmed as err:
                 if err.actual is not None and err.requested is not None:
                     return self.async_abort(
@@ -1967,7 +1975,10 @@ class BoschBuderusOptionsFlow(
             for period in state.periods:
                 holiday_id = holiday_period_id(period)
                 period_configuration = parse_holiday_write_configuration(
-                    resources, source_path=period.source_path
+                    resources,
+                    source_path=period.source_path,
+                    delete_missing=is_icom_slot(period.source_path)
+                    and coordinator.icom_delete_missing(period.source_path),
                 )
                 if (
                     holiday_id is None

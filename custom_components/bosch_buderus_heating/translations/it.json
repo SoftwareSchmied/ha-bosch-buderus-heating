@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Controlla il nome, le date e gli orari inseriti.",
       "delete_failed": "Non è stato possibile eliminare la vacanza. Controlla la connessione e riapri la vacanza prima di provare a eliminarla.",
       "delete_not_confirmed": "Non è stato possibile confermare l'eliminazione. Controlla se la vacanza esiste ancora prima di riprovare.",
+      "delete_needs_free_slot": "L'impianto di riscaldamento non ha accettato il comando di eliminazione e tutti i posti per le vacanze sono occupati, quindi non è noto alcun valore vuoto di un posto libero con cui cancellare questa vacanza. Non è stato inviato altro. Elimina la vacanza sull'unità di comando dell'impianto di riscaldamento; appena un posto per le vacanze è libero, l'eliminazione funziona anche qui.",
       "holiday_time_step": "Scegli un orario al quarto d'ora: minuti 00, 15, 30 o 45.",
       "holiday_time_nonexistent": "L'orario di inizio o di fine selezionato non esiste perché nel fuso orario dell'impianto di riscaldamento l'orologio avanza. Scegli un altro orario.",
       "holiday_time_ambiguous": "L'orario di inizio o di fine selezionato si presenta due volte perché nel fuso orario dell'impianto di riscaldamento l'orologio torna indietro. Scegli un orario univoco.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "La richiesta precedente rimasta in sospeso ora è confermata. I tuoi nuovi dati non sono stati inviati. Controlla prima la vacanza esistente in Gestisci i periodi di vacanza.",
       "holiday_already_exists": "Esiste già una vacanza con questo inizio e questa selezione di circuiti. Non è stata creata nessuna vacanza aggiuntiva. Apri Gestisci i periodi di vacanza e modifica la voce esistente.",
       "holiday_create_unconfirmed": "Non è stato possibile confermare la richiesta di creazione. La vacanza potrebbe già esistere. Controlla Gestisci i periodi di vacanza o l'app del produttore. Per i prossimi 10 minuti un altro tentativo controlla il risultato di questa richiesta senza creare una seconda vacanza.",
+      "holiday_circuits_unconfirmed": "La vacanza è stata salvata con le sue date, ma non è stato possibile confermare i circuiti a cui si applica. Nulla è stato annullato o inviato di nuovo. Apri Gestisci i periodi di vacanza e controlla la vacanza, in particolare Applica a.",
       "holiday_create_adjusted": "L'impianto di riscaldamento ha restituito una nuova vacanza, ma le sue impostazioni differiscono dalla tua richiesta. Periodo richiesto: {requested}. Periodo restituito: {actual}. Apri Gestisci i periodi di vacanza per controllare e modificare questa voce.",
       "holiday_update_adjusted": "L'impianto di riscaldamento ha restituito impostazioni che differiscono dalla modifica richiesta. Periodo richiesto: {requested}. Periodo restituito: {actual}. Apri Gestisci i periodi di vacanza per controllare e modificare la voce attuale.",
       "no_rrc_schedules": "Non è disponibile nessun programma settimanale attuale e supportato di un regolatore ambiente.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Non è stato possibile confermare la creazione. La vacanza potrebbe già esistere. Controlla Gestisci i periodi di vacanza o l'app del produttore. Per i prossimi 10 minuti un altro tentativo controlla la richiesta in sospeso senza creare una seconda vacanza."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "La vacanza è stata salvata con le sue date, ma non è stato possibile confermare i circuiti a cui si applica. Nulla è stato annullato o inviato di nuovo. Controlla la vacanza in Configura → Gestisci i periodi di vacanza, in particolare Applica a."
+    },
     "holiday_update_unconfirmed": {
       "message": "Non è stato possibile confermare completamente la modifica. Alcune impostazioni potrebbero essere già state salvate. Controlla la vacanza attuale in Configura → Gestisci i periodi di vacanza."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Non è stato possibile eliminare o confermare la vacanza."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "L'impianto di riscaldamento non ha accettato il comando di eliminazione e tutti i posti per le vacanze sono occupati, quindi non è noto alcun valore vuoto di un posto libero con cui cancellare questa vacanza. Non è stato inviato altro. Elimina la vacanza sull'unità di comando dell'impianto di riscaldamento; appena un posto per le vacanze è libero, l'eliminazione funziona anche qui."
     },
     "holiday_recurring_unsupported": {
       "message": "Le vacanze ricorrenti non sono supportate."

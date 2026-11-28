@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Kontrollér det navn, de datoer og de tidspunkter, du har indtastet.",
       "delete_failed": "Ferien kunne ikke slettes. Kontrollér forbindelsen, og åbn ferien igen, før du prøver at slette den.",
       "delete_not_confirmed": "Sletningen kunne ikke bekræftes. Kontrollér, om ferien stadig findes, før du prøver igen.",
+      "delete_needs_free_slot": "Varmeanlægget accepterede ikke slettekommandoen, og alle feriepladser er optaget, så der kendes ingen tom værdi fra en ledig plads at slette denne ferie med. Der blev ikke sendt mere. Slet ferien på varmeanlæggets betjeningsenhed; så snart en ferieplads er ledig, virker sletning også her.",
       "holiday_time_step": "Vælg et tidspunkt i kvarterer: minutterne 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunkt findes ikke, fordi uret stilles frem i varmeanlæggets tidszone. Vælg et andet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunkt forekommer to gange, fordi uret stilles tilbage i varmeanlæggets tidszone. Vælg et entydigt tidspunkt.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "Den tidligere uafklarede forespørgsel er nu bekræftet. Dine nye indtastninger blev ikke sendt. Kontrollér først den eksisterende ferie under Administrer ferieperioder.",
       "holiday_already_exists": "Der findes allerede en ferie med denne start og dette kredsvalg. Der blev ikke oprettet endnu en ferie. Åbn Administrer ferieperioder, og redigér den eksisterende post.",
       "holiday_create_unconfirmed": "Oprettelsesforespørgslen kunne ikke bekræftes. Ferien findes muligvis allerede. Kontrollér Administrer ferieperioder eller producentens app. I de næste 10 minutter kontrollerer et nyt forsøg resultatet af denne forespørgsel uden at oprette endnu en ferie.",
+      "holiday_circuits_unconfirmed": "Ferien er gemt med sine datoer, men de kredse, den gælder for, kunne ikke bekræftes. Intet blev fortrudt eller sendt igen. Åbn Administrer ferieperioder, og kontrollér ferien, især Gælder for.",
       "holiday_create_adjusted": "Varmeanlægget returnerede en ny ferie, men dens indstillinger afviger fra din forespørgsel. Ønsket periode: {requested}. Returneret periode: {actual}. Åbn Administrer ferieperioder for at kontrollere og redigere denne post.",
       "holiday_update_adjusted": "Varmeanlægget returnerede indstillinger, der afviger fra din ønskede ændring. Ønsket periode: {requested}. Returneret periode: {actual}. Åbn Administrer ferieperioder for at kontrollere og redigere den aktuelle post.",
       "no_rrc_schedules": "Der findes intet aktuelt, understøttet ugeprogram for en rumregulator.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Oprettelsen kunne ikke bekræftes. Ferien findes muligvis allerede. Kontrollér Administrer ferieperioder eller producentens app. I de næste 10 minutter kontrollerer et nyt forsøg den uafklarede forespørgsel uden at oprette endnu en ferie."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "Ferien er gemt med sine datoer, men de kredse, den gælder for, kunne ikke bekræftes. Intet blev fortrudt eller sendt igen. Kontrollér ferien under Konfigurer → Administrer ferieperioder, især Gælder for."
+    },
     "holiday_update_unconfirmed": {
       "message": "Ændringen kunne ikke bekræftes fuldt ud. Nogle indstillinger er muligvis allerede gemt. Kontrollér den aktuelle ferie under Konfigurer → Administrer ferieperioder."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Ferien kunne ikke slettes eller bekræftes."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "Varmeanlægget accepterede ikke slettekommandoen, og alle feriepladser er optaget, så der kendes ingen tom værdi fra en ledig plads at slette denne ferie med. Der blev ikke sendt mere. Slet ferien på varmeanlæggets betjeningsenhed; så snart en ferieplads er ledig, virker sletning også her."
     },
     "holiday_recurring_unsupported": {
       "message": "Gentagne ferier understøttes ikke."

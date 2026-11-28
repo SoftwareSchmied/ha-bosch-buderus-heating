@@ -97,6 +97,27 @@ class HolidayWriteNotConfirmed(WriteNotConfirmed):
         )
 
 
+class HolidayCircuitsNotConfirmed(HolidayWriteNotConfirmed):
+    """A new iCom holiday has its dates, but its circuits are not confirmed.
+
+    The gateway took the dates before the circuits, and the circuits could
+    not be confirmed afterwards. Nothing is rolled back or sent again: the
+    holiday stays as the gateway has it, to be checked.
+    """
+
+    translation_key = "holiday_circuits_unconfirmed"
+
+
+class HolidayDeleteNeedsFreeSlot(WriteValidationError):
+    """An iCom slot without a delete command can be cleared only with the
+    empty value of a free slot; none is known, so nothing more is sent."""
+
+    translation_key = "holiday_delete_needs_free_slot"
+
+    def __init__(self) -> None:
+        super().__init__("No empty value of a free holiday slot is known")
+
+
 @dataclass(frozen=True, slots=True)
 class _PendingCreation:
     values: HolidayWriteValues

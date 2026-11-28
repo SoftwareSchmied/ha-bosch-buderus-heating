@@ -24,6 +24,8 @@ _LOGGER = logging.getLogger(__name__)
 # The per-entry stores: the prefix before the entry ID and what follows it.
 _ENTRY_FAMILIES = (
     (f"{DOMAIN}.faults.", r"\.[0-9a-f]{16}"),
+    # The empty value of a free iCom holiday slot (icom_holiday_marker).
+    (f"{DOMAIN}.icom_holiday_marker.", r"\.[0-9a-f]{16}"),
     # W5: the energy history import of an RRC controller.
     (f"{DOMAIN}.rrc_energy.", r"\.[0-9a-f]{16}"),
     # The plant's recordings of a gateway (recordings.manager.store_key).
@@ -101,6 +103,7 @@ async def async_remove_entry_stores(
     from .derived_store import derived_store
     from .estimated_energy import estimated_energy_store
     from .faults import async_remove_fault_store
+    from .icom_holiday_marker import async_remove_icom_holiday_marker
     from .notifications import async_remove_notification_store
     from .recordings.manager import (
         async_offer_statistics_removal,
@@ -111,6 +114,7 @@ async def async_remove_entry_stores(
     gateways = _entry_gateways(entry)
     for gateway_id in gateways:
         await async_remove_fault_store(hass, entry.entry_id, gateway_id)
+        await async_remove_icom_holiday_marker(hass, entry.entry_id, gateway_id)
         await async_remove_notification_store(hass, entry.entry_id, gateway_id)
         await async_remove_energy_store(hass, entry.entry_id, gateway_id)
         await async_remove_recordings_store(hass, entry.entry_id, gateway_id)

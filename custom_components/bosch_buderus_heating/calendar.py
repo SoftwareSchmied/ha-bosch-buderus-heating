@@ -31,7 +31,9 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .holiday_writes import (
     HolidayAlreadyExists,
+    HolidayCircuitsNotConfirmed,
     HolidayDateRangeError,
+    HolidayDeleteNeedsFreeSlot,
     HolidayLimitReached,
     HolidayTimeError,
     HolidayTimeRangeError,
@@ -136,7 +138,9 @@ class BoschBuderusHolidayCalendar(
             for period in self._state.periods
             if (
                 configuration := parse_holiday_write_configuration(
-                    resources, source_path=period.source_path
+                    resources,
+                    source_path=period.source_path,
+                    delete_missing=self._delete_missing(period.source_path),
                 )
             )
             is not None
@@ -205,6 +209,10 @@ class BoschBuderusHolidayCalendar(
                 translation_key="holiday_previous_request_found"
                 if err.previous_request
                 else "holiday_already_exists",
+            ) from err
+        except HolidayCircuitsNotConfirmed as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
         except WriteNotConfirmed as err:
             raise HomeAssistantError(
@@ -299,7 +307,9 @@ class BoschBuderusHolidayCalendar(
         period = self._period_for_uid(uid)
         configuration = (
             parse_holiday_write_configuration(
-                self._available_resources, source_path=period.source_path
+                self._available_resources,
+                source_path=period.source_path,
+                delete_missing=self._delete_missing(period.source_path),
             )
             if period is not None
             else parse_holiday_write_configuration(self._available_resources)
@@ -320,8 +330,16 @@ class BoschBuderusHolidayCalendar(
             raise refused_error(err) from err  # P03.3: nothing changed
         except WriteBusy as err:
             raise _busy() from err
+        except HolidayDeleteNeedsFreeSlot as err:
+            raise HomeAssistantError(
+                translation_domain=DOMAIN, translation_key=err.translation_key
+            ) from err
         except PointTError as err:
             raise _error("holiday_delete_failed") from err
+
+    def _delete_missing(self, source_path: str) -> bool:
+        """Whether an iCom slot has no delete resource (still deletable)."""
+        return self.coordinator.icom_delete_missing(source_path)
 
     @property
     def device_info(self) -> DeviceInfo:

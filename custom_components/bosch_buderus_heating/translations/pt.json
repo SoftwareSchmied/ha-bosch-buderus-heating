@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Verifique o nome, as datas e as horas que introduziu.",
       "delete_failed": "Não foi possível eliminar o período de férias. Verifique a ligação e abra novamente o período de férias antes de tentar eliminá-lo.",
       "delete_not_confirmed": "Não foi possível confirmar a eliminação. Verifique se o período de férias ainda existe antes de tentar novamente.",
+      "delete_needs_free_slot": "O sistema de aquecimento não aceitou o comando de eliminação e todas as posições de férias estão ocupadas, por isso não se conhece nenhum valor vazio de uma posição livre com que apagar este período de férias. Nada mais foi enviado. Elimine o período de férias na unidade de comando do sistema de aquecimento; assim que uma posição de férias estiver livre, eliminar aqui também funciona.",
       "holiday_time_step": "Escolha uma hora de quarto em quarto de hora: minutos 00, 15, 30 ou 45.",
       "holiday_time_nonexistent": "A hora de início ou de fim selecionada não existe porque o relógio avança no fuso horário do sistema de aquecimento. Escolha outra hora.",
       "holiday_time_ambiguous": "A hora de início ou de fim selecionada ocorre duas vezes porque o relógio recua no fuso horário do sistema de aquecimento. Escolha uma hora inequívoca.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "O pedido anterior por resolver está agora confirmado. As suas novas entradas não foram enviadas. Verifique primeiro o período de férias existente em Gerir períodos de férias.",
       "holiday_already_exists": "Já existe um período de férias com este início e esta seleção de circuitos. Não foi criado nenhum período de férias adicional. Abra Gerir períodos de férias e edite a entrada existente.",
       "holiday_create_unconfirmed": "Não foi possível confirmar o pedido de criação. O período de férias pode já existir. Verifique Gerir períodos de férias ou a aplicação do fabricante. Durante os próximos 10 minutos, uma nova tentativa verifica o resultado deste pedido sem criar um segundo período de férias.",
+      "holiday_circuits_unconfirmed": "O período de férias foi guardado com as suas datas, mas não foi possível confirmar os circuitos a que se aplica. Nada foi anulado nem enviado novamente. Abra Gerir períodos de férias e verifique o período de férias, em especial Aplicar a.",
       "holiday_create_adjusted": "O sistema de aquecimento devolveu um novo período de férias, mas as definições diferem do seu pedido. Período pedido: {requested}. Período devolvido: {actual}. Abra Gerir períodos de férias para verificar e editar esta entrada.",
       "holiday_update_adjusted": "O sistema de aquecimento devolveu definições que diferem da alteração pedida. Período pedido: {requested}. Período devolvido: {actual}. Abra Gerir períodos de férias para verificar e editar a entrada atual.",
       "no_rrc_schedules": "Não existe nenhum programa horário semanal atual e suportado de um regulador de ambiente disponível.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Não foi possível confirmar a criação. O período de férias pode já existir. Verifique Gerir períodos de férias ou a aplicação do fabricante. Durante os próximos 10 minutos, uma nova tentativa verifica o pedido por resolver sem criar um segundo período de férias."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "O período de férias foi guardado com as suas datas, mas não foi possível confirmar os circuitos a que se aplica. Nada foi anulado nem enviado novamente. Verifique o período de férias em Configurar → Gerir períodos de férias, em especial Aplicar a."
+    },
     "holiday_update_unconfirmed": {
       "message": "Não foi possível confirmar totalmente a alteração. Algumas definições podem já ter sido guardadas. Verifique o período de férias atual em Configurar → Gerir períodos de férias."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Não foi possível eliminar nem confirmar o período de férias."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "O sistema de aquecimento não aceitou o comando de eliminação e todas as posições de férias estão ocupadas, por isso não se conhece nenhum valor vazio de uma posição livre com que apagar este período de férias. Nada mais foi enviado. Elimine o período de férias na unidade de comando do sistema de aquecimento; assim que uma posição de férias estiver livre, eliminar aqui também funciona."
     },
     "holiday_recurring_unsupported": {
       "message": "Os períodos de férias recorrentes não são suportados."

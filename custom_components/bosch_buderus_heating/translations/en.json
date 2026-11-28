@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Please check the name, dates and times you entered.",
       "delete_failed": "The holiday could not be deleted. Check the connection and open the holiday again before trying to delete it.",
       "delete_not_confirmed": "The deletion could not be confirmed. Check whether the holiday still exists before trying again.",
+      "delete_needs_free_slot": "The heating system did not accept the delete command, and every holiday slot is taken, so no empty value of a free slot is known to clear this holiday with. Nothing more was sent. Delete the holiday on the control unit of the heating system; once a holiday slot is free, deleting here works as well.",
       "holiday_time_step": "Please choose a quarter-hour time: minutes 00, 15, 30 or 45.",
       "holiday_time_nonexistent": "The selected start or end time does not exist because the clock moves forward in the heating system's time zone. Choose another time.",
       "holiday_time_ambiguous": "The selected start or end time occurs twice because the clock moves back in the heating system's time zone. Choose an unambiguous time.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "The earlier unresolved request is now confirmed. Your new inputs were not sent. Check the existing holiday under Manage holiday periods first.",
       "holiday_already_exists": "A holiday with this start and circuit selection already exists. No additional holiday was created. Open Manage holiday periods and edit the existing entry.",
       "holiday_create_unconfirmed": "The creation request could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app. For the next 10 minutes, another attempt checks the result of this request without creating a second holiday.",
+      "holiday_circuits_unconfirmed": "The holiday was saved with its dates, but the circuits it applies to could not be confirmed. Nothing was undone or sent again. Open Manage holiday periods and check the holiday, in particular Apply to.",
       "holiday_create_adjusted": "The heating system returned a new holiday, but its settings differ from your request. Requested period: {requested}. Returned period: {actual}. Open Manage holiday periods to check and edit this entry.",
       "holiday_update_adjusted": "The heating system returned settings that differ from your requested change. Requested period: {requested}. Returned period: {actual}. Open Manage holiday periods to check and edit the current entry.",
       "no_rrc_schedules": "No current, supported weekly schedule of a room controller is available.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Creation could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app. For the next 10 minutes, another attempt checks the unresolved request without creating a second holiday."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "The holiday was saved with its dates, but the circuits it applies to could not be confirmed. Nothing was undone or sent again. Check the holiday under Configure → Manage holiday periods, in particular Apply to."
+    },
     "holiday_update_unconfirmed": {
       "message": "The change could not be fully confirmed. Some settings may already have been saved. Check the current holiday under Configure → Manage holiday periods."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "The holiday could not be deleted or confirmed."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "The heating system did not accept the delete command, and every holiday slot is taken, so no empty value of a free slot is known to clear this holiday with. Nothing more was sent. Delete the holiday on the control unit of the heating system; once a holiday slot is free, deleting here works as well."
     },
     "holiday_recurring_unsupported": {
       "message": "Recurring holidays are not supported."
