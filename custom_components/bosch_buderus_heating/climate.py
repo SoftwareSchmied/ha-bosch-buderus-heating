@@ -29,6 +29,7 @@ from .bacon.models import BaconError, Device
 from .const import DOMAIN
 from .ha_compat import temperature_members, temperature_unit
 from .heating_climate import track_heating_climates
+from .number_temperature import snap_to_grid
 from .platform_scope import PlatformScope, setup_platform
 from .zone_climate import track_zone_climates
 
@@ -273,6 +274,17 @@ class BaconClimate(BaconEntity, ClimateEntity):
             or not 0 <= value <= 50
         ):
             raise _invalid_command()
+        limits = rac.target_range(self.device) if self.metadata_current else None
+        if (
+            limits is not None
+            and self.hass is not None
+            and self.hass.config.units.temperature_unit != temperature_unit(self)
+        ):
+            # X70: Home Assistant converts a target set in °F into °C (72 °F
+            # is 22.22 °C), which rarely lies on the unit's grid: the nearest
+            # step counted from the minimum is written instead, as for the
+            # water heaters. A target set in °C is written as set.
+            value = snap_to_grid(value, limits.minimum, limits.step)
         # Tolerate only floating-point conversion noise, never round a setting.
         integer = round(value)
         if not math.isclose(value, integer, rel_tol=0, abs_tol=1e-7):
