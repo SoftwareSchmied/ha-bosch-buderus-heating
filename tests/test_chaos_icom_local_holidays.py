@@ -228,6 +228,10 @@ class LocalHolidays(RuleBasedStateMachine):
         start = SOME_DAY + timedelta(days=first)
         end = start + timedelta(days=days)
         entity = self.hass.data[CALENDARS].get_entity(CALENDAR)
+        if entity is None and not action:
+            # No calendar to ask: a start (or reload) whose first discovery
+            # still waits for the gateway has not set it up yet.
+            return
         state = self.hass.states.get(CALENDAR)
         # Home Assistant's action leaves out an unavailable calendar.
         skipped = state is None or state.state == "unavailable"
@@ -265,6 +269,8 @@ class LocalHolidays(RuleBasedStateMachine):
     @rule(pick=st.integers(0, 4), delete=st.booleans(), shift=st.integers(-3, 20))
     def change_asked(self, pick: int, delete: bool, shift: int) -> None:
         entity = self.hass.data[CALENDARS].get_entity(CALENDAR)
+        if entity is None:
+            return  # not set up yet (see create_asked)
         events = self.bridge.run(
             lambda: entity.async_get_events(
                 self.hass,
