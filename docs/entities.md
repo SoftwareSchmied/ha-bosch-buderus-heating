@@ -970,7 +970,8 @@ in steps of 60 minutes, and another value is refused before anything is sent,
 also in **Operate appliance**. Other systems keep 15-minute steps. A reading
 off the full hours stays shown as it is.
 
-On a combination boiler (`dhwType` exactly `COMBI`) that reports a writable
+On a combination boiler (the kind the water heater shows: `dhwType` `COMBI`
+in any letter case since 0.9.3-beta.8, before exactly `COMBI`) that reports a writable
 extra hot-water duration which takes 60 minutes now, switching extra hot water
 on first sets 60 minutes and then starts it, each written once and read back
 (expected, untested). If the duration is refused or not confirmed, nothing is
