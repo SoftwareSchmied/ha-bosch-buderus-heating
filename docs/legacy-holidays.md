@@ -211,7 +211,9 @@ with a delete resource delete exactly as before, and so does an HMI800 HP
 Light: there deleting stays bound to a delete resource.
 
 The diagnostics of an iCom gateway show these ways under `holiday_writes`
-(yes/no and counts, no dates or values).
+(yes/no and counts, no dates or values), and under `last_write` a trace of
+the last holiday change: the field names it planned, sent and saw confirmed,
+where it ended and how (see [diagnostics](diagnostics.md#icom-gateways)).
 
 The WDDW2 mode is independent of these slots. It neither creates calendar
 events nor accepts holiday dates. Unknown current modes, missing permissions,
@@ -460,7 +462,10 @@ getestet:
   bleibt das Löschen an eine Löschressource gebunden.
 
 Die Diagnose eines iCom-Gateways zeigt diese Wege unter `holiday_writes`
-(ja/nein und Zähler, keine Daten oder Werte).
+(ja/nein und Zähler, keine Daten oder Werte) und unter `last_write` eine Spur
+der letzten Urlaubsänderung: die Feldnamen, die sie geplant, gesendet und
+bestätigt gesehen hat, wo sie endete und wie (siehe
+[Diagnose](diagnostics.md#icom-gateways)).
 
 Aus der Komponentenliste `/system/info` lese ich nur Typ (`Id`) und Token
 (`Tok`) und wende zwei Regeln an, die nur Auswahl wegnehmen: Bei einem
