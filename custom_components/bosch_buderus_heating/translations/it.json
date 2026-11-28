@@ -2589,7 +2589,7 @@
         "name": "Raffrescamento: setpoint ambiente"
       },
       "cooling_outdoor_threshold": {
-        "name": "Inizio raffrescamento in base alla temperatura esterna"
+        "name": "Raffrescamento: limite di temperatura esterna"
       },
       "circuit_cooling_threshold": {
         "name": "Inizio raffrescamento in base alla temperatura esterna"

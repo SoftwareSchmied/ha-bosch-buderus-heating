@@ -2589,7 +2589,7 @@
         "name": "Rafraîchissement : consigne ambiante"
       },
       "cooling_outdoor_threshold": {
-        "name": "Début du rafraîchissement selon la température extérieure"
+        "name": "Rafraîchissement : limite de température extérieure"
       },
       "circuit_cooling_threshold": {
         "name": "Début du rafraîchissement selon la température extérieure"

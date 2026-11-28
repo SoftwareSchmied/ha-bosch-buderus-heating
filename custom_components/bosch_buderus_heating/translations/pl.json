@@ -2589,7 +2589,7 @@
         "name": "Chłodzenie: wartość zadana pomieszczenia"
       },
       "cooling_outdoor_threshold": {
-        "name": "Początek chłodzenia według temperatury zewnętrznej"
+        "name": "Chłodzenie: granica temperatury zewnętrznej"
       },
       "circuit_cooling_threshold": {
         "name": "Początek chłodzenia według temperatury zewnętrznej"

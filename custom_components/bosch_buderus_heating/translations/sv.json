@@ -2589,7 +2589,7 @@
         "name": "Kyla: rumsbörvärde"
       },
       "cooling_outdoor_threshold": {
-        "name": "Kylstart efter utomhustemperatur"
+        "name": "Kyla: utomhustemperaturgräns"
       },
       "circuit_cooling_threshold": {
         "name": "Kylstart efter utomhustemperatur"

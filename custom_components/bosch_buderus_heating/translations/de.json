@@ -2589,7 +2589,7 @@
         "name": "Kühlen: Raum-Solltemperatur"
       },
       "cooling_outdoor_threshold": {
-        "name": "Kühlbeginn Außentemperatur"
+        "name": "Kühlen: Außentemperaturgrenze"
       },
       "circuit_cooling_threshold": {
         "name": "Kühlbeginn Außentemperatur"

@@ -514,6 +514,7 @@
     "Standby mode": "Режим на готовност",
     "Start cooling at outdoor temperature": "Старт на охлаждането при външна температура",
     "Cooling start outdoor temperature": "Начало на охлаждането по външна температура",
+    "Cooling: outdoor temperature limit": "Охлаждане: граница по външна температура",
     "Start regeneration": "Стартиране на регенерацията",
     "Start time": "Начален час",
     "starting": "стартира",

@@ -514,6 +514,7 @@
     "Standby mode": "Valmiustila",
     "Start cooling at outdoor temperature": "Aloita jäähdytys ulkolämpötilassa",
     "Cooling start outdoor temperature": "Jäähdytyksen aloitus ulkolämpötilan mukaan",
+    "Cooling: outdoor temperature limit": "Jäähdytys: ulkolämpötilaraja",
     "Start regeneration": "Käynnistä regenerointi",
     "Start time": "Alkamisaika",
     "starting": "käynnistyy",
