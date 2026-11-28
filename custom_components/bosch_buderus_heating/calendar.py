@@ -437,12 +437,13 @@ class BoschBuderusHolidayCalendar(
     @staticmethod
     def _uid_for_period(period: HolidayPeriod) -> str:
         if (holiday_id := holiday_period_id(period)) is not None:
-            if period.source_path != "/holidayMode":
-                return f"icom-hm{holiday_id}"
-            # C40: the numeric ID may be reused for another holiday. A short
-            # digest of the timespan keeps an outdated UID from matching it.
+            # C40, X69: the numeric ID and the iCom slot are reused for
+            # another holiday (an ended slot is free again). A short digest
+            # of the timespan keeps an outdated UID from matching it.
             timespan = f"{period.start.isoformat()}|{period.end.isoformat()}"
             digest = hashlib.sha256(timespan.encode()).hexdigest()[:8]
+            if period.source_path != "/holidayMode":
+                return f"icom-hm{holiday_id}-{digest}"
             return f"pointt-{holiday_id}-{digest}"
         fingerprint = "|".join(
             (
