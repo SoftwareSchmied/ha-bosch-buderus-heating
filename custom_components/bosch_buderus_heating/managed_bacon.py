@@ -224,7 +224,8 @@ class ManagedBaconAccount(BaconAccount):
         }
         if added:
             try:
-                self._set_membership(await self.client.get_devices())
+                # X97: the region is the one of the devices in use.
+                self._set_membership(await self.client.get_devices(tuple(selected)))
             except BaconError as error:
                 if error.category in FATAL_SYNC_ERRORS:
                     raise

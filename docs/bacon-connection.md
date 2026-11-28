@@ -169,8 +169,9 @@ current measurement.
 The cloud service has an EU region (`euc1`) and a US region (`use1`). This
 applies to every device kind of this cloud: air conditioners, water heaters, air
 purifiers, dehumidifiers and water softeners. The device list names the region of
-each device; the region most devices name is used for the broker and the history
-service (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), like the
+each device; the region most of the selected devices name is used for the broker
+and the history service (since 0.9.3-beta.8; before, devices not in use voted
+too; when no selected device names a usable region, all devices vote) (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), like the
 HomeCom Easy app does. A list without a usable region means the EU. If a later
 device list names another region, the connection is set up again once with the
 new broker, like a token renewal, without a sign-in error. If the new list is not
@@ -399,8 +400,9 @@ Der Cloud-Dienst hat eine EU-Region (`euc1`) und eine US-Region (`use1`). Das
 gilt für alle Gerätearten dieser Cloud: Klimageräte, Warmwassergeräte,
 Luftreiniger, Luftentfeuchter und Wasserenthärter. Die Geräteliste kommt jetzt von
 `https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices` (ohne Region in der
-Adresse) und nennt je Gerät die Region; die Region der meisten Geräte bestimmt
-Broker (`broker.<euc1|use1>.bacon.bosch-tt-cw.com:443`) und Verlaufsdienst
+Adresse) und nennt je Gerät die Region; die Region der meisten ausgewählten Geräte
+(seit 0.9.3-beta.8; nennt keines eine verwertbare Region, zählen alle Geräte)
+bestimmt Broker (`broker.<euc1|use1>.bacon.bosch-tt-cw.com:443`) und Verlaufsdienst
 (`https://history.<euc1|use1>.bacon.bosch-tt-cw.com/graphql`), wie in der App
 HomeCom Easy. Ohne verwertbare Region gilt die EU. Nennt eine spätere Geräteliste
 eine andere Region, baue ich die Verbindung einmal mit dem neuen Broker neu auf,

@@ -200,7 +200,9 @@ class BaconClient:
         token = await self.access_token()
         if self.v2_url is not None and not self.v2_unsupported:
             try:
-                token, (serials, region) = await self._list(token, self.v2_url)
+                token, (serials, region) = await self._list(
+                    token, self.v2_url, selected
+                )
             except BaconError as err:
                 # Only a list that is not offered or not understood falls back;
                 # a pause, a server error or a rejected sign-in is the answer
@@ -275,15 +277,20 @@ class BaconClient:
         return earlier
 
     async def _list(
-        self, token: str, url: str
+        self, token: str, url: str, selected: Collection[str] = ()
     ) -> tuple[str, tuple[tuple[str, ...], str]]:
-        """One list with at most one token refresh; the token it ended with."""
+        """One list with at most one token refresh; the token it ended with.
+
+        X97: the region is the one of the ``selected`` devices (see
+        ``claim_records``)."""
         for attempt in range(2):
             async with self._semaphore:
                 self.check_request()
                 if self.clock() < self.retry_at:
                     raise BaconError("paused", self.retry_at - self.clock())
-                result = await self._request_devices(token, retry=attempt == 0, url=url)
+                result = await self._request_devices(
+                    token, retry=attempt == 0, url=url, selected=selected
+                )
             if result is not None:
                 return token, result
             # Release the response and resource slot before serialized OAuth.
@@ -291,7 +298,7 @@ class BaconClient:
         raise BaconError("authentication")
 
     async def _request_devices(
-        self, token: str, *, retry: bool, url: str
+        self, token: str, *, retry: bool, url: str, selected: Collection[str] = ()
     ) -> tuple[tuple[str, ...], str] | None:
         """Perform one bounded HTTP attempt; None requests one token refresh."""
         records = url == self.v2_url
@@ -322,7 +329,7 @@ class BaconClient:
                     if len(body) > MAX_BYTES:
                         raise BaconError("invalid_device_list")
                 if records:
-                    return claim_records(load_answer(bytes(body)))
+                    return claim_records(load_answer(bytes(body)), selected)
                 return device_list(load_answer(bytes(body))), DEFAULT_REGION
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BaconError("connection") from err
