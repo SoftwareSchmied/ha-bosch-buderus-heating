@@ -440,6 +440,12 @@ of the month.
   as one day.
 - Switching the import off keeps what was imported; switching it on again
   goes on from the last imported hour.
+- A reload of the entry (a changed option, for example) goes on from the
+  last imported hour as well: the integration saves its record of the
+  recordings when the entry unloads. Should that record be older than the
+  imported rows (Home Assistant ended without saving, after a power cut for
+  example), the rows after its last imported hour are written again
+  (counted as `import_rows_unknown`); the sum never falls.
 - The statistic IDs are derived from the gateway with a key of this Home
   Assistant: a new entry for the same gateway continues the same statistics
   and writes the available history again on top of the sum before it; the
