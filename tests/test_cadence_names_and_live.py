@@ -148,7 +148,7 @@ def test_neighbours_of_the_live_values_keep_their_group(path, group) -> None:
 
 async def test_a_live_flow_is_requested_in_the_minute_cycle(hass) -> None:
     flow = number("/dhwCircuits/dhw1/volumeFlow", 6.5, "l/min")
-    coordinator, client, answers = coordinator_with(hass, flow)
+    coordinator, _client, answers = coordinator_with(hass, flow)
     coordinator._rebuild_poll_groups()
     assert flow.path in coordinator._paths_by_group[PollGroup.FAST]
     assert coordinator.scheduled_interval(flow.path) == (
