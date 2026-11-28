@@ -13,6 +13,7 @@ from functools import lru_cache
 
 from .can_holiday import circuit_holiday as can_circuit_holiday
 from .legacy_holidays import (
+    CAN_PERIOD_PATTERN,
     SYSTEM_INFO_PATH,
     icom_assignments,
     icom_components,
@@ -308,8 +309,19 @@ def parse_holiday_state(
             if path == "/system/holidayMode"
         }
     )
+    # X74: the holiday of a heating circuit on a CAN bus (on, within its
+    # period) applies to the gateway too, also without any holiday slot.
+    can_states = [
+        can[0]
+        for path in resources
+        if CAN_PERIOD_PATTERN.fullmatch(path)
+        and (can := can_circuit_holiday(resources, path.split("/")[2], timezone, current))
+        is not None
+    ]
     states = [
-        value for value in (active, icom_active, wddw_active) if value is not None
+        value
+        for value in (active, icom_active, wddw_active, *can_states)
+        if value is not None
     ]
     active = any(states) if states else None
 

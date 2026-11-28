@@ -804,10 +804,14 @@ installation); on any other bus none of them is read:
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
 the holiday is switched on (`ON`) and the gateway's date lies within the
-period; the last day is not extended to its end. A period of a single day
-(first and last day the same) is on for that whole day. The action
+period. The holiday ends at the start (00:00) of the end date of the
+period, so the action names this field **Return day**; up to
+0.9.3-beta.7 it was called *Last day*. A period of a single day (first day
+and return day the same) is on for that whole day. Since 0.9.3-beta.8 the
+gateway's **Holiday mode active** sensor includes these holidays too: it is
+on while any circuit's holiday is on, also without any holiday slot. The action
 `bosch_buderus_heating.set_can_bus_holiday` (gateway device, circuit such as
-`hc1`, first and last day) sets it in two steps, one after the other: first
+`hc1`, first day and return day) sets it in two steps, one after the other: first
 the period, read back, and only once it is confirmed the switch `ON`, read
 back. If the first step fails, nothing else is sent. If the second fails, the
 period stays as written and the action says that the holiday is not switched
@@ -2050,10 +2054,15 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
 und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
 ein, solange der Urlaub eingeschaltet ist (`ON`) und das Datum des Gateways
-im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert.
-Ein Zeitraum von nur einem Tag (erster und letzter Tag gleich) ist diesen
-ganzen Tag ein. Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
-Heizkreis wie `hc1`, erster und letzter Tag) setzt ihn in zwei Schritten
+im Zeitraum liegt. Der Urlaub endet mit dem Beginn (0:00 Uhr) des Enddatums
+des Zeitraums; die Aktion nennt dieses Feld deshalb **Rückkehrtag**, bis
+0.9.3-beta.7 hieß es *Letzter Tag*. Ein Zeitraum von nur einem Tag (erster
+Tag und Rückkehrtag gleich) ist diesen ganzen Tag ein. Seit 0.9.3-beta.8
+zählt der Sensor **Urlaubsmodus aktiv** des Gateways diese Urlaube mit: Er
+ist ein, solange der Urlaub eines Heizkreises ein ist, auch ohne
+Urlaubsplätze. Die Aktion
+`bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät, Heizkreis wie
+`hc1`, erster Tag und Rückkehrtag) setzt ihn in zwei Schritten
 nacheinander: zuerst den Zeitraum, zurückgelesen, und erst wenn er bestätigt
 ist den Schalter `ON`, zurückgelesen. Scheitert der erste Schritt, wird
 nichts weiter gesendet. Scheitert der zweite, bleibt der Zeitraum wie

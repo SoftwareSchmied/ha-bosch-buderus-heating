@@ -273,15 +273,21 @@ def icom_temperature(resource: Resource | None) -> float | None:
 
 
 def legacy_active(resources: Mapping[str, Resource]) -> bool | None:
-    """Prefer explicit state; an unknown token is never interpreted as off."""
+    """Prefer explicit state; an unknown token is never interpreted as off.
+
+    X74: the state of a circuit is read in any case (``HM2``, ``OFF``), like the
+    circuit's own sensor; ``ON`` of a circuit on a CAN bus applies only within
+    its period and is left to the caller.
+    """
     states: list[bool] = []
     for path, resource in resources.items():
         token = icom_mode(resource)
         if path == WDDW2_HOLIDAY_PATH and token in ("on", "off"):
             states.append(token == "on")
-        elif ICOM_ACTIVE_PATTERN.fullmatch(path):
-            if token is not None and re.fullmatch(r"hm[1-9][0-9]{0,2}", token):
+        elif ICOM_ACTIVE_PATTERN.fullmatch(path) and token is not None:
+            folded = token.casefold()
+            if re.fullmatch(r"hm[1-9][0-9]{0,2}", folded):
                 states.append(True)
-            elif token == "off":
+            elif folded == "off":
                 states.append(False)
     return any(states) if states else None

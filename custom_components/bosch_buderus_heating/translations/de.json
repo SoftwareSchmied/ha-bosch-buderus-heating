@@ -5346,8 +5346,8 @@
           "description": "Der erste Urlaubstag (zum Setzen eines Urlaubs nötig)."
         },
         "end_date": {
-          "name": "Letzter Tag",
-          "description": "Der letzte Urlaubstag (zum Setzen eines Urlaubs nötig)."
+          "name": "Rückkehrtag",
+          "description": "Der Tag, mit dessen Beginn (0:00 Uhr) der Urlaub endet; zum Setzen eines Urlaubs nötig. Für einen Urlaub von einem Tag wähle noch einmal den ersten Tag."
         },
         "active": {
           "name": "Urlaub ein",

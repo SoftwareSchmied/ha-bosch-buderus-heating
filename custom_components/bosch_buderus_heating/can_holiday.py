@@ -5,9 +5,10 @@ An iCom gateway on a CAN bus keeps one holiday per heating circuit:
 `YYYY-MM-DD/YYYY-MM-DD` and `.../holidayMode/activated` switches it with
 `ON` and `OFF` (read in any case). The holiday applies while it is on and
 the gateway's date lies within the period: from the start of the first day
-to the start of the last day (the last day is not extended to its end). A
-holiday of a single day (first and last day the same) applies for that whole
-day. Expected, untested on a real installation.
+to the start of its end date, the return day (X74: the end date is not
+extended to its end). A holiday of a single day (first day and return day
+the same) applies for that whole day. Expected, untested on a real
+installation.
 
 Pure logic without Home Assistant imports.
 """

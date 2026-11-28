@@ -5346,8 +5346,8 @@
           "description": "The first day of the holiday (needed to set a holiday)."
         },
         "end_date": {
-          "name": "Last day",
-          "description": "The last day of the holiday (needed to set a holiday)."
+          "name": "Return day",
+          "description": "The day the holiday ends, at its start (00:00); needed to set a holiday. For a holiday of a single day, choose the first day again."
         },
         "active": {
           "name": "Holiday on",
