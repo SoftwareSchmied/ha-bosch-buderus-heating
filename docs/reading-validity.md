@@ -42,7 +42,10 @@ beyond those 15 minutes plus the limit.
   (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
   counts as a reading missing from the response while a good value is stored:
   it does not replace that value, so the hot water water heater, for example,
-  does not turn unavailable at once.
+  does not turn unavailable at once. Since 0.9.3-beta.7 the same holds for an
+  answer without any value for a reading that had one (an empty object, or
+  one with only references): the reading stays in its polling and shows the
+  next normal answer.
 - An explicit answer for the reading ends it immediately: forbidden (403), not
   found (404), not acceptable (406), other client errors (also 409 outside the
   variable tariff), invalid or unreadable
