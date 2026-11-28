@@ -879,9 +879,7 @@ async def test_the_calendar_deletes_and_explains_a_missing_empty_value(
     calendar = BoschBuderusHolidayCalendar(coordinator)
     calendar.hass = hass
     assert calendar.supported_features & CalendarEntityFeature.DELETE_EVENT
-    uid = calendar._event_from_period(
-        parse_holiday_state(_resources(coordinator)).periods[0]
-    ).uid
+    uid = calendar.event.uid
     with pytest.raises(HomeAssistantError) as caught:
         await calendar.async_delete_event(uid)
     assert caught.value.translation_key == "holiday_delete_needs_free_slot"
