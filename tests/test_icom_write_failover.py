@@ -11,6 +11,7 @@ one, at most once; an open outcome is only decided by the read-back.
 """
 
 import json
+from contextlib import suppress
 from time import monotonic
 
 import aiohttp
@@ -467,6 +468,24 @@ async def test_a_cloud_request_that_never_left_passes_the_change_on(
     assert cloud.client.put_resource_value.call_count == 1
     assert posts(gateway) == [("POST", LEVEL, 62)]
     assert stats(ready)["failovers"] == {f"cloud_to_local:{reason}": 1}
+
+
+@pytest.mark.parametrize(
+    ("status", "refused"), [(408, 0), (499, 0), (403, 1), (412, 1)]
+)
+async def test_only_a_clear_local_refusal_counts_as_refused(
+    hass, gateway, ready, status, refused
+):
+    # X64 (B-H3): a request timeout or a closed request leaves the outcome
+    # to the read-back; the diagnostics do not count it as a refusal.
+    coordinator, _cloud = await routed(hass, ready, gateway)
+    gateway.write_status = status
+    # Either way the change ends (a refusal passes it to the cloud).
+    with suppress(WriteNotConfirmed):
+        await write_level(coordinator, gateway)
+    report = stats(ready)
+    assert report["refused"] == refused
+    assert report["failed"] == ({} if refused else {"http_error": 1})
 
 
 @pytest.mark.parametrize("failure", [TIMEOUT, 408, 499, 500, 502, 503, 504])
