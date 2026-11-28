@@ -10,6 +10,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
+from ..pointt.json_answer import load_answer
+
 # The device list of every region, on the claiming service without a region.
 CLAIM_V2_URL = "https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices"
 # The earlier list of the EU region: the fallback while the list above is not
@@ -154,7 +156,7 @@ def object_payload(payload: bytes | str) -> dict[str, Any]:
     if len(payload) > MAX_BYTES:
         raise BaconError("invalid_payload")
     try:
-        result = json.loads(payload)
+        result = load_answer(payload)
         # Limit nesting and reject nonfinite values without leaking raw data.
         pending = [(result, 0)]
         while pending:
@@ -168,7 +170,7 @@ def object_payload(payload: bytes | str) -> dict[str, Any]:
         if not isinstance(result, dict):
             raise ValueError
         return result
-    except (ValueError, UnicodeError, RecursionError) as err:
+    except (ValueError, UnicodeError) as err:
         raise BaconError("invalid_payload") from err
 
 
