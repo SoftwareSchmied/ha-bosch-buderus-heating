@@ -142,9 +142,10 @@ slot and pause as the other requests of the account. A record older than two
 hours is not shown as current: the sensors are then unavailable. A value
 outside a plausible range (power 0 to 20,000 W, outdoor temperature -50 to
 70 °C, frequency 0 to 300 Hz) is left out, never shown as 0. If the service
-answers 404, 405, 403, a second 401 or does not know the query, the live values
-stop for the rest of the session and this is logged once; other failures
-wait 5 minutes, then longer. These values are not energy and are not meant for
+answers 404, 405, 403, a second 401 or does not know the query (a schema
+error, for example a validation error), the live values stop for the rest of
+the session and this is logged once; other failures, since 0.9.3-beta.8 also
+any other error answer, wait 5 minutes, then longer. These values are not energy and are not meant for
 the Energy dashboard.
 
 ## Daily and monthly statistics (expected, untested on a real unit)
@@ -171,9 +172,10 @@ name followed by the kind, for example *Appliance (…) Electricity heating (kWh
   8 requests per device and cycle (months included); a first import is spread
   over several cycles. Requests share the sign-in token, the request slot and
   the pause after a rate limit with the other requests of the account.
-- If the service answers 403, 404, 405, a second 401 or an error to the query,
-  the import of that device stops until the next start and is logged once;
-  other devices go on. Other failures wait an hour.
+- If the service answers 403, 404, 405, a second 401 or a schema error to the
+  query (for example a validation error), the import of that device stops
+  until the next start and is logged once; other devices go on. Other
+  failures, since 0.9.3-beta.8 also any other error answer, wait an hour.
 - The import runs while the device is selected and assigned to the account,
   also while it is offline (the values are kept in the cloud). Where it stands
   is stored privately and removed with the entry; an empty state continues
@@ -352,8 +354,9 @@ letzten zwei Stunden, nur solange einer dieser Sensoren aktiviert und das
 Gerät online ist. Ein Datensatz, der älter als zwei Stunden ist, gilt nicht
 als aktuell; die Sensoren sind dann nicht verfügbar. Unplausible Werte bleiben
 weg, nie 0. Kennt der Dienst die Abfrage nicht (404, 405, 403, zweites 401
-oder Fehler zur Abfrage), enden die Livewerte für die Sitzung (einmal im
-Protokoll); andere Fehler warten 5 Minuten, dann länger.
+oder ein Schemafehler zur Abfrage, etwa ein Validierungsfehler), enden die
+Livewerte für die Sitzung (einmal im Protokoll); andere Fehler, seit
+0.9.3-beta.8 auch jede andere Fehlerantwort, warten 5 Minuten, dann länger.
 
 **Tages- und Monatsstatistik (erwartet, am echten Gerät ungetestet).** Den
 Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des Kontos
@@ -372,9 +375,10 @@ liegende Werte bleiben weg, nie 0, und werden in der Diagnose gezählt. Last:
 erster Durchlauf 15 Minuten nach dem Start, dann alle 3 Stunden, höchstens 8
 Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token,
 Anfrageplatz und derselben Pause wie die anderen Anfragen des Kontos. Bei 403,
-404, 405, einem zweiten 401 oder einer Fehlerantwort auf die Abfrage endet der
-Import dieses Geräts bis zum nächsten Start (einmal im Protokoll), andere Geräte
-laufen weiter; andere Fehler warten eine Stunde. Der Stand wird privat
+404, 405, einem zweiten 401 oder einem Schemafehler zur Abfrage (etwa einem
+Validierungsfehler) endet der Import dieses Geräts bis zum nächsten Start
+(einmal im Protokoll), andere Geräte laufen weiter; andere Fehler, seit
+0.9.3-beta.8 auch jede andere Fehlerantwort, warten eine Stunde. Der Stand wird privat
 gespeichert und mit dem Eintrag gelöscht; ein leerer Stand setzt an den schon
 aufgezeichneten Zeilen fort. Der Dienst fasst Tage mit dem Zeitversatz zum
 Zeitpunkt der Anfrage zusammen; um eine Zeitumstellung kann ein Tag um eine

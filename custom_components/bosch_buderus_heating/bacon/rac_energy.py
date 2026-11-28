@@ -67,6 +67,53 @@ QUERY: Final = (
 )
 
 
+# X80: kinds of GraphQL errors that refuse the query itself (it is not part
+# of the service's schema); compared without case and separators.
+_SCHEMA_KINDS: Final = (
+    "validation",
+    "fieldundefined",
+    "invalidsyntax",
+    "unknowntype",
+    "unknownargument",
+)
+
+
+def _schema_kind(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    # The kind is named at the start; a long message is not read further.
+    text = "".join(char for char in value[:200].casefold() if char.isalnum())
+    return text.startswith(_SCHEMA_KINDS) or "fieldundefined" in text
+
+
+def schema_refusal(body: object) -> bool:
+    """Whether the errors of an answer refuse the query itself (X80).
+
+    Only a validation or syntax error (the query, a field or an argument is
+    not part of the schema) means the service does not offer it. Any other
+    error, for example a timeout or a failed data source, is temporary.
+    """
+    errors = body.get("errors") if isinstance(body, dict) else None
+    if not isinstance(errors, list):
+        return False
+    for error in errors:
+        if not isinstance(error, dict):
+            continue
+        extensions = error.get("extensions")
+        extensions = extensions if isinstance(extensions, dict) else {}
+        if any(
+            _schema_kind(value)
+            for value in (
+                error.get("errorType"),
+                extensions.get("classification"),
+                extensions.get("errorType"),
+                error.get("message"),
+            )
+        ):
+            return True
+    return False
+
+
 def graphql_url(client: BaconClient) -> str:
     """The history service of the account's region (P18.1)."""
     return client.history_url

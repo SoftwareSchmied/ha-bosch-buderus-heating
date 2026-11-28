@@ -17,8 +17,9 @@ recalculated. Requests share the slot, the token and the pause of the other
 cloud requests; a 401 renews the token once.
 
 The import of a device stops for the session when the service refuses it
-(403, a second 401, 404, 405 or an error answer to its query), logged once;
-the other devices go on. Where an import stands is stored privately per entry
+(403, a second 401, 404, 405 or a schema error answer to its query), logged
+once; the other devices go on. Any other error answer is retried an hour
+later. Where an import stands is stored privately per entry
 under a keyed digest of the device (``async_gateway_digest``), never its
 identifier. An empty state first reads the last recorded row of each
 statistic and continues from there, so no sum runs backwards and no day is
@@ -58,7 +59,7 @@ from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
 from . import dhw, rac
 from .client import BaconClient
 from .models import MAX_BYTES, USER_AGENT, BaconError, device_key, identifier
-from .rac_energy import graphql_url
+from .rac_energy import graphql_url, schema_refusal
 
 if TYPE_CHECKING:
     from ..platform_scope import PlatformScope
@@ -249,15 +250,16 @@ def day_of(stamp: object, offset_minutes: int) -> date | None:
 def answer_page(body: object, alias: str) -> tuple[list[object], int | None]:
     """The items and the next token of one answer.
 
-    An error answer without data is the service refusing the query. A
-    missing or invalid next token ends the pages.
+    An error answer without data refuses the query only for a schema error
+    (X80); any other error answer is temporary. A missing or invalid next
+    token ends the pages.
     """
     if not isinstance(body, dict):
         raise BaconError("invalid_history")
     data = body.get("data")
     result = data.get(alias) if isinstance(data, dict) else None
     if result is None and body.get("errors"):
-        raise BaconError("query_rejected")
+        raise BaconError("query_rejected" if schema_refusal(body) else "history_error")
     items = result.get("items") if isinstance(result, dict) else None
     if not isinstance(items, list):
         raise BaconError("invalid_history")
