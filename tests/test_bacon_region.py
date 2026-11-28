@@ -67,6 +67,47 @@ def test_the_region_most_records_name_wins(regions, expected):
     assert claim_records(payload)[1] == expected
 
 
+@pytest.mark.parametrize(
+    ("selected", "expected"),
+    [
+        # X97: one selected US device beside two EU entries not in use.
+        (("serial-0",), "us"),
+        (("serial-1", "serial-2"), "eu"),
+        # A selected device without a usable region: all records vote.
+        (("serial-3",), "eu"),
+        ((), "eu"),
+    ],
+)
+def test_only_the_selected_devices_name_the_region(selected, expected):
+    payload = [
+        record("serial-0", "us-east-1"),
+        record("serial-1"),
+        record("serial-2"),
+        record("serial-3", None),
+    ]
+    assert claim_records(payload, selected)[1] == expected
+
+
+async def test_the_device_list_takes_the_region_of_the_selected_device():
+    """X97: the broker of the device in use, not of the account's majority."""
+    seen, routes = server(
+        lambda _: web.json_response(
+            [record("serial-A", "us-east-1"), record("serial-B"), record("serial-C")]
+        )
+    )
+    async for client in listing(routes):
+        assert await client.get_devices(("serial-A",)) == (
+            "serial-A",
+            "serial-B",
+            "serial-C",
+        )
+        assert client.region == "us"
+        assert client.broker == "broker.use1.bacon.bosch-tt-cw.com"
+        await client.get_devices()
+        assert client.region == "eu"
+    assert seen == ["v2", "v2"]
+
+
 def test_a_record_without_a_valid_serial_is_left_out():
     payload = [
         record("serial-A"),
