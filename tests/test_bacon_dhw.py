@@ -311,7 +311,10 @@ async def test_unconfirmed_changes_never_appear_successful(outcome):
     with pytest.raises(HomeAssistantError) as error:
         await heater.async_set_temperature(temperature=55)
     assert error.value.translation_key == "bacon_command_failed"
-    assert writes == [{"tempSetpoint": 55}]
+    # X70: the open field is taken back once; the command is never repeated.
+    withdrawn = outcome in ("desired", "retained", "timeout")
+    expected = [{"tempSetpoint": 55}] + [{"tempSetpoint": None}] * withdrawn
+    assert writes == expected
     if outcome in ("desired", "disconnect"):
         # No newer full state arrives: the outcome stays unconfirmed.
         assert not heater.available
@@ -321,7 +324,7 @@ async def test_unconfirmed_changes_never_appear_successful(outcome):
         # C50: the immediate state read shows the actual, unchanged value.
         assert heater.available and not heater.device.uncertain
         assert heater.native_target_temperature == 50
-    assert writes == [{"tempSetpoint": 55}]
+    assert writes == expected
 
 
 @pytest.mark.parametrize(

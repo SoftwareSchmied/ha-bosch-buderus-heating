@@ -371,8 +371,11 @@ async def test_command_needs_reported_confirmation(outcome):
                 state(10 if later else 1, timestamp=9 if later else 1),
             )
             return
-        assert json.loads(payload) == {"state": {"desired": {"mode": "on"}}}
         assert kwargs == {"qos": 1, "retain": False}
+        if json.loads(payload) == {"state": {"desired": {"mode": None}}}:
+            # X70: the open field of the unconfirmed command is taken back.
+            return
+        assert json.loads(payload) == {"state": {"desired": {"mode": "on"}}}
         if outcome in ("reported", "lost_puback"):
             emit(account, "shadows/state/update/accepted", state(2, "on", timestamp=2))
             if outcome == "lost_puback":
@@ -420,7 +423,16 @@ async def test_command_needs_reported_confirmation(outcome):
         clarified = outcome not in ("disconnected", "removed")
         assert account.devices["serial-A"].uncertain is not clarified
         assert sum(n.endswith("/get") for n, _, _ in published) == 1 + clarified
-    assert sum(n.endswith("/update") for n, _, _ in published) == 1
+    updates = [json.loads(p) for n, p, _ in published if n.endswith("/update")]
+    # The command goes out once; X70: an open field is taken back once, but
+    # never after a rejection, without the connection or when it was taken.
+    withdrawn = outcome in ("desired_only", "offline", "stale_version", "retained")
+    assert (
+        updates
+        == [{"state": {"desired": {"mode": "on"}}}]
+        + [{"state": {"desired": {"mode": None}}}] * withdrawn
+    )
+    assert account.withdrawn_commands == withdrawn
 
 
 @pytest.mark.parametrize(
@@ -807,13 +819,15 @@ async def test_pending_numbers_compare_by_value(desired, reported, busy):
         emit(account, "shadows/state/update/accepted", state(2, "on", timestamp=2))
 
     account._mqtt.publish.side_effect = publish
+    # X70: an open change makes only a command of the same field wait.
+    command = {"mode": "on", **desired}
     if busy:
         with pytest.raises(BaconError, match="busy"):
-            await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
+            await account.write_state("serial-A", command, lambda d, v: True)
         assert writes == []
     else:
-        await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
-        assert writes == [{"state": {"desired": {"mode": "on"}}}]
+        await account.write_state("serial-A", command, lambda d, v: True)
+        assert writes == [{"state": {"desired": command}}]
 
 
 async def test_failed_clarifying_read_keeps_the_uncertainty():
@@ -836,7 +850,8 @@ async def test_failed_clarifying_read_keeps_the_uncertainty():
     with pytest.raises(BaconError, match="command_unconfirmed"):
         await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
     assert account.devices["serial-A"].uncertain
-    assert len(reads) == 2 and len(updates) == 1
+    # The command once and, X70, the withdrawal of its open field once.
+    assert len(reads) == 2 and len(updates) == 2
     # A later full read settles it, as before.
     emit(account, "shadows/state/get/accepted", state(3, "on"))
     assert not account.devices["serial-A"].uncertain
@@ -1195,3 +1210,129 @@ def test_first_sensor_sample_after_a_restart_is_not_shown_when_old():
             {"items": [{"timestamp": 1_800_000_000 - 60, "t": 2}]},
         )
     assert device.sensor["t"] == 2
+
+
+class ShadowService:
+    """A shadow like the cloud keeps it: requested and reported state.
+
+    The unit takes a requested field only when ``accepts`` allows it, as
+    an air conditioner that ignores Turbo while Eco is on. A ``null``
+    removes a requested field.
+    """
+
+    def __init__(self, account, reported, accepts):
+        self.account, self.accepts = account, accepts
+        self.reported, self.desired = dict(reported), {}
+        self.version, self.updates = 1, []
+        account._mqtt.publish.side_effect = self.publish
+
+    def document(self):
+        return {
+            "state": {"reported": dict(self.reported), "desired": dict(self.desired)},
+            "version": self.version,
+            "timestamp": self.version,
+        }
+
+    async def publish(self, name, payload, **kwargs):
+        if name.endswith("/get"):
+            emit(self.account, "shadows/state/get/accepted", self.document())
+            return
+        patch = json.loads(payload)["state"]["desired"]
+        self.updates.append(patch)
+        for key, value in patch.items():
+            if value is None:
+                self.desired.pop(key, None)
+            else:
+                self.desired[key] = value
+        self.version += 1
+        emit(
+            self.account,
+            "shadows/state/update/accepted",
+            {"state": {"desired": patch}, "version": self.version, "timestamp": 1},
+        )
+        taken = {
+            key: value
+            for key, value in patch.items()
+            if value is not None and self.accepts(key)
+        }
+        if taken:
+            self.reported.update(taken)
+            for key in taken:
+                self.desired.pop(key, None)
+            self.version += 1
+            emit(
+                self.account,
+                "shadows/state/update/accepted",
+                {
+                    "state": {"reported": taken},
+                    "version": self.version,
+                    "timestamp": self.version,
+                },
+            )
+
+
+async def test_an_ignored_comfort_function_never_blocks_the_unit():
+    """X70: Turbo during Eco is not taken; every other command still works,
+    and the open Turbo request is taken back, so Turbo may be tried again."""
+    account = environment()
+    shadow = ShadowService(
+        account,
+        {"mode": "cool", "fullPowerEnabled": False, "ecoEnabled": True},
+        lambda key: key != "fullPowerEnabled",
+    )
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state(
+            "serial-A", {"fullPowerEnabled": True}, lambda d, v: True
+        )
+    assert shadow.desired == {}
+    assert account.withdrawn_commands == 1
+    result = await account.write_state("serial-A", {"mode": "heat"}, lambda d, v: True)
+    assert result.reported["mode"] == "heat"
+    # The same function again: sent once more, as a new command.
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state(
+            "serial-A", {"fullPowerEnabled": True}, lambda d, v: True
+        )
+    assert shadow.updates == [
+        {"fullPowerEnabled": True},
+        {"fullPowerEnabled": None},
+        {"mode": "heat"},
+        {"fullPowerEnabled": True},
+        {"fullPowerEnabled": None},
+    ]
+
+
+async def test_an_open_request_of_another_source_blocks_only_its_field():
+    """X70: an open request (for example from the app) of another field does
+    not block; one of the same field still makes the command wait."""
+    account = environment()
+    shadow = ShadowService(account, {"mode": "cool", "fanSpeed": "low"}, bool)
+    shadow.desired = {"fanSpeed": "high"}
+    result = await account.write_state("serial-A", {"mode": "heat"}, lambda d, v: True)
+    assert result.reported["mode"] == "heat"
+    with pytest.raises(BaconError, match="busy"):
+        await account.write_state("serial-A", {"fanSpeed": "auto"}, lambda d, v: True)
+    # The other source's open request stays untouched.
+    assert shadow.desired == {"fanSpeed": "high"}
+    assert shadow.updates == [{"mode": "heat"}]
+
+
+async def test_a_failed_withdrawal_is_not_counted_and_not_repeated():
+    account = environment()
+    shadow = ShadowService(account, {"mode": "off"}, lambda key: False)
+    serve = shadow.publish
+
+    async def publish(name, payload, **kwargs):
+        if json.loads(payload or b"{}").get("state", {}).get("desired") == {
+            "mode": None
+        }:
+            shadow.updates.append({"mode": None})
+            raise aiomqtt.MqttError("lost")
+        await serve(name, payload, **kwargs)
+
+    account._mqtt.publish.side_effect = publish
+    with pytest.raises(BaconError, match="command_unconfirmed"):
+        await account.write_state("serial-A", {"mode": "on"}, lambda d, v: True)
+    assert shadow.updates == [{"mode": "on"}, {"mode": None}]
+    assert account.withdrawn_commands == 0
+    assert account.diagnostics()["withdrawn_commands"] == 0

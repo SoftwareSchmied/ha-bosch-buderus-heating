@@ -78,6 +78,8 @@ class BaconAccount:
         self.reconnects = 0
         self.renewals = 0
         self.invalid_messages = 0
+        # X70: unconfirmed commands whose open fields were taken back.
+        self.withdrawn_commands = 0
         # P18.1: reconnects because the device list named another region.
         self.region_changes = 0
         # The broker of the current connection.
@@ -817,7 +819,13 @@ class BaconAccount:
                 or not desired
             ):
                 raise BaconError("device_unavailable")
-            if not _contains(baseline.reported, baseline.desired):
+            # X70: only an open change of a field this command touches makes it
+            # wait. An open change of another field, for example a comfort
+            # function the unit did not take, never blocks other commands.
+            pending = {
+                key: value for key, value in baseline.desired.items() if key in desired
+            }
+            if not _contains(baseline.reported, pending):
                 raise BaconError("busy")
             # Family-specific options, limits and metadata must be checked here.
             if not validator(device, desired):
@@ -872,8 +880,42 @@ class BaconAccount:
             except (TimeoutError, BaconError) as err:
                 device.uncertain = True
                 self._notify()
+                await self._withdraw(serial, desired)
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
+
+    async def _withdraw(self, serial: str, desired: dict[str, Any]) -> None:
+        """X70: take back the open fields of an unconfirmed command.
+
+        A field the unit did not take stays in the requested state of the
+        cloud and would make every later command of that field wait; the unit
+        could also still carry it out much later. Each field of the command
+        that the reported state does not show is set to ``null`` once, which
+        removes it from the requested state. A rejected command changed
+        nothing, and without the connection nothing is sent. This is no
+        retransmission of the command.
+        """
+        device = self.devices[serial]
+        if (
+            serial in self._rejected
+            or not self.connected
+            or self._mqtt is None
+            or serial not in self._claimed
+        ):
+            return
+        reported = device.state.reported if device.state is not None else {}
+        open_fields = {
+            key: None
+            for key, value in desired.items()
+            if not _contains(reported, {key: value})
+        }
+        if not open_fields:
+            return
+        encoded = json.dumps({"state": {"desired": open_fields}})
+        with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
+            async with asyncio.timeout(self._timeout):
+                await self._publish(serial, "shadows/state/update", encoded)
+                self.withdrawn_commands += 1
 
     async def _clarify(self, serial: str) -> None:
         """C50: a plain state read settles an unconfirmed outcome quickly.
@@ -917,6 +959,7 @@ class BaconAccount:
             "states_received": sum(d.state is not None for d in self.devices.values()),
             "metadata_received": sum(bool(d.metadata) for d in self.devices.values()),
             "unconfirmed_commands": sum(d.uncertain for d in self.devices.values()),
+            "withdrawn_commands": self.withdrawn_commands,
             "air_conditioners": {
                 "midea_climate": {
                     "identified": sum(rac.supported(d) for d in self.devices.values()),

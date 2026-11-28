@@ -200,7 +200,9 @@ Old and retained responses cannot confirm commands. New connections cannot
 combine partial reports with cached fields from the previous connection.
 
 Each internal write acquires a device lock, reads state and checks current
-connectivity. Pending desired changes block another write. Numbers compare by
+connectivity. A pending desired change of a field the command touches makes it
+wait (`busy`); since 0.9.3-beta.8 a pending change of another field no longer
+blocks it. Numbers compare by
 value, so 22 and 22.0 are equal; a boolean never equals a number. A mandatory family
 validator checks permitted options and limits. An already reported requested
 value causes no further command.
@@ -208,7 +210,12 @@ value causes no further command.
 A PUBACK or accepted desired value is insufficient. A newer reported state
 must match the request on the same connection. Rejection, removal, offline
 status, cancellation or timeout leaves the outcome unconfirmed. No blind
-retransmission follows. Except after a cancellation, a plain state read follows
+retransmission follows. Since 0.9.3-beta.8 each field of an unconfirmed command
+that the reported state does not show is taken back once with `null` in
+`state.desired` (never after a rejection or without the connection; counted
+as `withdrawn_commands`). A field the unit did not take, for example Turbo while
+Eco is on, then no longer blocks later commands of that field and is not carried
+out much later. Expected, untested on a real unit. Except after a cancellation, a plain state read follows
 at once while the connection still holds the device; its full response clears
 the uncertainty, as any regular read does. Family adapters
 must check state generation and the uncertainty flag before displaying
@@ -411,11 +418,19 @@ Einträge und Regionswahl sind nur mit synthetischen Daten getestet; US-Konten
 sollten funktionieren, sind aber an keiner echten Anlage bestätigt.
 
 Die interne Schreibgrundlage prüft Zustand, offene Änderungen und eine
-verpflichtende Prüfung durch den jeweiligen Geräteadapter. Erst ein neuerer
+verpflichtende Prüfung durch den jeweiligen Geräteadapter. Seit 0.9.3-beta.8
+lässt nur eine offene Änderung eines Felds, das der Befehl selbst setzt, ihn
+warten (`busy`); eine offene Änderung eines anderen Felds sperrt nicht mehr. Erst ein neuerer
 gemeldeter Zustand mit den gewünschten Werten bestätigt das Ergebnis.
 Eine reine Empfangsbestätigung genügt nicht. Bei unklarem Ausgang erfolgt
 kein zweiter Befehl, sondern sofort eine reine Zustandsabfrage, deren Antwort
-die Unsicherheit auflöst. Zahlen vergleiche ich dabei nach ihrem Wert, 22 und
+die Unsicherheit auflöst. Seit 0.9.3-beta.8 nehme ich davor jedes Feld eines
+unbestätigten Befehls, das der gemeldete Zustand nicht zeigt, einmal mit `null`
+in `state.desired` zurück (nie nach einer Ablehnung oder ohne Verbindung;
+Diagnose `withdrawn_commands`). Ein Feld, das das Gerät nicht übernommen hat,
+etwa Turbo bei aktivem Eco, sperrt so keine späteren Befehle dieses Felds mehr
+und wird nicht viel später doch noch ausgeführt. Erwartet, an keinem echten
+Gerät getestet. Zahlen vergleiche ich dabei nach ihrem Wert, 22 und
 22.0 sind also gleich. Ohne belegte serverseitige Konfliktsperre können
 gleichzeitige Änderungen durch andere Bedienungen nicht vollständig
 ausgeschlossen werden. Es gibt keinen allgemeinen Schreibdienst.

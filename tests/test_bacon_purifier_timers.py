@@ -114,7 +114,8 @@ async def test_an_unconfirmed_timer_is_not_sent_again():
     with pytest.raises(HomeAssistantError) as raised:
         await timer.async_set_native_value(60)
     assert raised.value.translation_key == "bacon_command_failed"
-    assert writes == [{"offTimer": 60}]
+    # X70: the open field is taken back once; the command is never repeated.
+    assert writes == [{"offTimer": 60}, {"offTimer": None}]
 
 
 @pytest.mark.parametrize(
@@ -154,7 +155,10 @@ async def test_an_unconfirmed_filter_reset_is_not_sent_again(outcome):
     button = BaconPurifierFilterReset(account, "serial-A", "filter_reset")
     with pytest.raises(HomeAssistantError):
         await button.async_press()
-    assert writes == [{"filterReset": True}]
+    # X70: an open flag is taken back once, never after a rejection or
+    # without the connection; the flag itself is never sent again.
+    withdrawn = outcome == "desired"
+    assert writes == [{"filterReset": True}] + [{"filterReset": None}] * withdrawn
 
 
 @pytest.mark.parametrize("reset,value", [({"ro": True}, False), ({}, False)])
