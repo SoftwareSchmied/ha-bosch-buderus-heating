@@ -138,6 +138,9 @@ häufiger Anfragen nicht mehr antworten, bis ihre Stromversorgung unterbrochen
 wird. Der lokale Zugang
 
 - sendet immer nur eine Anfrage und lässt danach mindestens eine Sekunde Pause;
+  das gilt auch, während die Integration neu lädt oder ein Dialog die Adresse
+  des Gateways prüft: jede Anfrage an dieselbe Adresse wartet, bis sie an der
+  Reihe ist;
 - liest Livewerte frühestens alle zwei Minuten, Einstellungen und Energiewerte
   alle fünf, Zähler und Firmware alle 15, beschreibende Werte stündlich und
   Kennungen täglich (die **lokale Abfragefrequenz** des Zugangs kann das nur
