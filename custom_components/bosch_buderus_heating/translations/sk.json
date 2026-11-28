@@ -5285,6 +5285,10 @@
       "name": "Nastaviť hodiny brány",
       "description": "Nastaví dátum a čas brány na aktuálny čas Home Assistant; pre bránu, ktorá hlási svoje hodiny ako zapisovateľné. Hodiny sa najprv čerstvo načítajú. Zmena sa odmietne, ak brána hlási svoj čas v nejasnej forme alebo sa odchyľuje takmer o celé hodiny (pravdepodobne iná časová konvencia), pretože nesprávne hodiny posunú každý časový program. Čas sa odošle raz a spätne sa načíta. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej inštalácii.",
       "fields": {
+        "device_id": {
+          "name": "Zariadenie",
+          "description": "Zariadenie brány, ktorej hodiny sa nastavia."
+        },
         "confirm": {
           "name": "Potvrdiť",
           "description": "Musí byť zapnuté: nesprávny čas posunie každý časový program vykurovacieho systému."
@@ -5299,6 +5303,10 @@
       "name": "Získať záznam nabíjania nabíjacej stanice",
       "description": "Odpovie nabíjaniami nabíjacej stanice vo zvolenom období (najviac šesť mesiacov; bez dátumov posledných 30 dní): začiatok, koniec, čas nabíjania, energia a vypočítaný priemerný výkon každého nabíjania. Údaje o kartách, používateľoch a overení sa nikdy nezahŕňajú. Funguje iba so zapnutou možnosťou nabíjacej stanice Čítať históriu nabíjania; jedna požiadavka na volanie.",
       "fields": {
+        "device_id": {
+          "name": "Zariadenie",
+          "description": "Zariadenie nabíjacej stanice, ktorej nabíjania sa načítajú."
+        },
         "start": {
           "name": "Dátum začiatku",
           "description": "Prvý deň obdobia (miestny čas). Bez neho: 30 dní pred dátumom konca."
@@ -5313,6 +5321,10 @@
       "name": "Nastaviť dovolenku na zbernici CAN",
       "description": "Nastaví alebo ukončí dovolenku jedného vykurovacieho okruhu systému iCom na zbernici CAN. Najprv sa zapíše obdobie a spätne sa načíta; až potom sa dovolenka zapne a spätne sa načíta. Ak zapnutie zlyhá, obdobie zostane nastavené. Ukončenie dovolenky ju iba vypne. Iba pre bránu, ktorá hlási obe hodnoty dovolenky okruhu ako zapisovateľné. Očakáva sa, že funguje, ale zatiaľ nebolo vyskúšané na skutočnej inštalácii.",
       "fields": {
+        "device_id": {
+          "name": "Zariadenie",
+          "description": "Zariadenie brány systému iCom."
+        },
         "circuit": {
           "name": "Vykurovací okruh",
           "description": "Vykurovací okruh, napríklad hc1."

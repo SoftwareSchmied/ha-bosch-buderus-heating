@@ -5285,6 +5285,10 @@
       "name": "Ajustar el reloj de la pasarela",
       "description": "Ajusta la fecha y la hora de la pasarela a la hora actual de Home Assistant; para una pasarela que indica que su reloj se puede escribir. Primero se vuelve a leer el reloj. El cambio se rechaza cuando la pasarela comunica su hora en una forma poco clara o difiere en casi horas enteras (probablemente otra convención horaria), porque un reloj incorrecto desplaza todos los programas horarios. La hora se envía una vez y se vuelve a leer. Se espera que funcione, pero aún no se ha probado en una instalación real.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo de la pasarela cuyo reloj se ajusta."
+        },
         "confirm": {
           "name": "Confirmar",
           "description": "Debe estar activado: una hora incorrecta desplaza todos los programas horarios de la instalación de calefacción."
@@ -5299,6 +5303,10 @@
       "name": "Obtener el registro de cargas del punto de recarga",
       "description": "Responde con las cargas de un punto de recarga en un período elegido (como máximo seis meses; sin fechas, los últimos 30 días): inicio, fin, tiempo de carga, energía y la potencia media calculada de cada carga. Nunca se incluyen datos de tarjeta, de usuario ni de autenticación. Solo funciona con la opción «Leer el historial de carga» del punto de recarga activada; una solicitud por llamada.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo del punto de recarga cuyas cargas se leen."
+        },
         "start": {
           "name": "Fecha de inicio",
           "description": "Primer día del período (hora local). Sin ella: 30 días antes de la fecha de fin."
@@ -5313,6 +5321,10 @@
       "name": "Definir vacaciones del bus CAN",
       "description": "Define o finaliza las vacaciones de un circuito de calefacción de una instalación iCom en un bus CAN. Primero se escribe el período y se vuelve a leer; solo entonces se activan las vacaciones y se vuelven a leer. Si la activación falla, el período queda definido. Finalizar unas vacaciones solo las desactiva. Solo para una pasarela que indica que ambos valores de vacaciones del circuito se pueden escribir. Se espera que funcione, pero aún no se ha probado en una instalación real.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "El dispositivo de la pasarela de la instalación iCom."
+        },
         "circuit": {
           "name": "Circuito de calefacción",
           "description": "El circuito de calefacción, por ejemplo hc1."

@@ -5285,6 +5285,10 @@
       "name": "Nastavit hodiny brány",
       "description": "Nastaví datum a čas brány na aktuální čas Home Assistantu; pro bránu, která hlásí své hodiny jako zapisovatelné. Hodiny se nejprve čerstvě načtou. Změna se odmítne, pokud brána hlásí svůj čas v nejasné podobě nebo se odchyluje téměř o celé hodiny (pravděpodobně jiná časová konvence), protože nesprávné hodiny posunou každý časový program. Čas se odešle jednou a zpětně načte. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
       "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení brány, jejíž hodiny se nastaví."
+        },
         "confirm": {
           "name": "Potvrdit",
           "description": "Musí být zapnuto: nesprávný čas posune každý časový program topné soustavy."
@@ -5299,6 +5303,10 @@
       "name": "Načíst záznam nabíjení nabíjecí stanice",
       "description": "Odpoví nabíjeními nabíjecí stanice ve zvoleném období (nejvýše šest měsíců; bez dat posledních 30 dní): začátek, konec, doba nabíjení, energie a vypočtený průměrný výkon každého nabíjení. Údaje o kartách, uživatelích a ověření se nikdy nezahrnují. Funguje pouze se zapnutou volbou nabíjecí stanice Číst historii nabíjení; jeden požadavek na volání.",
       "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení nabíjecí stanice, jejíž nabíjení se načtou."
+        },
         "start": {
           "name": "Datum začátku",
           "description": "První den období (místní čas). Bez něj: 30 dní před datem konce."
@@ -5313,6 +5321,10 @@
       "name": "Nastavit dovolenou na sběrnici CAN",
       "description": "Nastaví nebo ukončí dovolenou jednoho topného okruhu soustavy iCom na sběrnici CAN. Nejprve se zapíše období a zpětně načte; teprve potom se dovolená zapne a zpětně načte. Pokud se zapnutí nezdaří, období zůstane nastavené. Ukončení dovolené ji pouze vypne. Pouze pro bránu, která hlásí obě hodnoty dovolené daného okruhu jako zapisovatelné. Očekává se, že funguje; na skutečné instalaci zatím nevyzkoušeno.",
       "fields": {
+        "device_id": {
+          "name": "Zařízení",
+          "description": "Zařízení brány soustavy iCom."
+        },
         "circuit": {
           "name": "Topný okruh",
           "description": "Topný okruh, například hc1."

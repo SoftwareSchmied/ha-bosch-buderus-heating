@@ -5285,6 +5285,10 @@
       "name": "Set gateway clock",
       "description": "Sets the date and time of the gateway to the current time of Home Assistant; for a gateway that reports its clock as writable. The clock is read fresh first. The change is refused when the gateway reports its time in an unclear form or deviates by nearly whole hours (probably another time convention), because a wrong clock shifts every time program. The time is sent once and read back. Expected, untested on a real installation.",
       "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device of the gateway whose clock is set."
+        },
         "confirm": {
           "name": "Confirm",
           "description": "Must be on: a wrong time shifts every time program of the heating system."
@@ -5299,6 +5303,10 @@
       "name": "Get wallbox charge log",
       "description": "Answers with the charging sessions of a wallbox in a chosen period (at most six months; without dates the last 30 days): start, end, charging time, energy and the calculated average power of each session. Card, user and authentication data are never included. Works only with the wallbox option Read charging history switched on; one request per call.",
       "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device of the wallbox whose charging sessions are read."
+        },
         "start": {
           "name": "Start date",
           "description": "First day of the period (local time). Without it: 30 days before the end date."
@@ -5313,6 +5321,10 @@
       "name": "Set CAN bus holiday",
       "description": "Sets or ends the holiday of one heating circuit of an iCom system on a CAN bus. The period is written first and read back; only then is the holiday switched on and read back. If switching it on fails, the period stays set. Ending a holiday only switches it off. Only for a gateway that reports both holiday values of the circuit as writable. Expected, untested on a real installation.",
       "fields": {
+        "device_id": {
+          "name": "Device",
+          "description": "The device of the gateway of the iCom system."
+        },
         "circuit": {
           "name": "Heating circuit",
           "description": "The heating circuit, for example hc1."

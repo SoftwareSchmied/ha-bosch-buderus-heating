@@ -5285,6 +5285,10 @@
       "name": "Indstil gatewayens ur",
       "description": "Indstiller gatewayens dato og klokkeslæt til Home Assistants aktuelle tid; for en gateway, der melder sit ur som skrivbart. Uret læses først på ny. Ændringen afvises, når gatewayen melder sin tid i en uklar form eller afviger med næsten hele timer (sandsynligvis en anden tidskonvention), fordi et forkert ur forskyder alle tidsprogrammer. Tiden sendes én gang og læses tilbage. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
       "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Enheden for den gateway, hvis ur indstilles."
+        },
         "confirm": {
           "name": "Bekræft",
           "description": "Skal være slået til: et forkert klokkeslæt forskyder alle varmeanlæggets tidsprogrammer."
@@ -5299,6 +5303,10 @@
       "name": "Hent ladeboksens ladelog",
       "description": "Svarer med en ladeboks' opladninger i en valgt periode (højst seks måneder; uden datoer de seneste 30 dage): start, slut, ladetid, energi og den beregnede gennemsnitseffekt for hver opladning. Kort-, bruger- og godkendelsesdata medtages aldrig. Virker kun, når ladeboksens indstilling Læs ladehistorik er slået til; én forespørgsel pr. kald.",
       "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Enheden for den ladeboks, hvis opladninger læses."
+        },
         "start": {
           "name": "Startdato",
           "description": "Periodens første dag (lokal tid). Uden den: 30 dage før slutdatoen."
@@ -5313,6 +5321,10 @@
       "name": "Indstil CAN-bus-ferie",
       "description": "Indstiller eller afslutter ferien for en varmekreds i et iCom-anlæg på en CAN-bus. Perioden skrives først og læses tilbage; først derefter slås ferien til og læses tilbage. Hvis det ikke lykkes at slå den til, forbliver perioden indstillet. Afslutning af en ferie slår den kun fra. Kun for en gateway, der melder begge kredsens ferieværdier som skrivbare. Forventes at fungere, men er ikke testet på et rigtigt anlæg.",
       "fields": {
+        "device_id": {
+          "name": "Enhed",
+          "description": "Enheden for iCom-anlæggets gateway."
+        },
         "circuit": {
           "name": "Varmekreds",
           "description": "Varmekredsen, for eksempel hc1."
