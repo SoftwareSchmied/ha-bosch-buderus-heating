@@ -698,7 +698,9 @@ class IcomHolidayWriteService:
         for delay in self._read_back_delays:
             await self._sleep(delay)
             attempts = (self.last_write or {}).get("read_back_attempts")
-            self._trace("read_back_attempts", (attempts or 0) + 1)
+            self._trace(
+                "read_back_attempts", attempts + 1 if isinstance(attempts, int) else 1
+            )
             try:
                 actual = await self._read(gateway_id, paths)
             except (RequestTimeout, ResourceNotFound, ServiceUnavailable) as err:

@@ -161,8 +161,10 @@ async def quiet(hass, ready, monkeypatch):
     records = source(ready)._records
     await until(
         hass,
-        lambda: bool(records)
-        and all(record.due > monotonic() + 60 for record in records.values()),
+        lambda: (
+            bool(records)
+            and all(record.due > monotonic() + 60 for record in records.values())
+        ),
     )
 
 

@@ -1091,7 +1091,9 @@ async def test_the_trace_of_a_failed_holiday_change_names_how_it_ended(
     gateway.refuse[f"{ROOT}/hm2/hcMode"] = failure
     if isinstance(failure, RequestTimeout):
         gateway.ignored.add(f"{ROOT}/hm2/hcMode")
-    with pytest.raises((WriteRefused, WriteNotConfirmed, RateLimited, HomeAssistantError)):
+    with pytest.raises(
+        (WriteRefused, WriteNotConfirmed, RateLimited, HomeAssistantError)
+    ):
         await coordinator.async_create_holiday(
             _new_values(coordinator, dates="2030-12-01/2030-12-03")
         )

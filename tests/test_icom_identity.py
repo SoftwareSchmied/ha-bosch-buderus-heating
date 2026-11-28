@@ -139,14 +139,10 @@ def test_a_version_the_cloud_read_before_the_last_recognition_is_left_out():
     # Recognised 300 s ago, the cloud read the version 600 s ago.
     assert compare(local, cloud, newer_than=300.0).verdict is Verdict.CONFIRMED
     # Read by the cloud after the last recognition: another gateway.
-    assert compare(local, cloud, newer_than=3600.0).verdict is (
-        Verdict.CONTRADICTION
-    )
+    assert compare(local, cloud, newer_than=3600.0).verdict is (Verdict.CONTRADICTION)
     # Even an hour old, when the last recognition is older still.
     cloud[FIRMWARE] = reading("01.02.03", 3000.0)
-    assert compare(local, cloud, newer_than=3600.0).verdict is (
-        Verdict.CONTRADICTION
-    )
+    assert compare(local, cloud, newer_than=3600.0).verdict is (Verdict.CONTRADICTION)
     # An equal version still counts, however old the cloud's reading.
     cloud[FIRMWARE] = reading("01.03.00", 99999.0)
     outcome = compare(local, cloud, newer_than=10.0)

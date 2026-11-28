@@ -101,9 +101,7 @@ WRITES: dict[str, Call] = {
         GATEWAY, 1, ("hc1", "dhw1")
     ),
     "holiday_create": lambda client: client.create_holiday_period(GATEWAY, HOLIDAY),
-    "holiday_update": lambda client: client.update_holiday_period(
-        GATEWAY, 1, HOLIDAY
-    ),
+    "holiday_update": lambda client: client.update_holiday_period(GATEWAY, 1, HOLIDAY),
     "holiday_delete": lambda client: client.delete_holiday_period(GATEWAY, 1),
     "wallbox": lambda client: client.post_wallbox_command(
         GATEWAY, "force/limit", {"limit": 16}
@@ -124,6 +122,7 @@ class Renewing:
             self.renewals += 1
             return "synthetic-renewed"
         return "synthetic-access"
+
 
 # The usual shapes of the answers, as the start of a mutation.
 RESOURCE = {
