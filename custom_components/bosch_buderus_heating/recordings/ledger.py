@@ -431,6 +431,29 @@ class Ledger:
     def importing(self) -> bool:
         return self.imp is not None
 
+    @property
+    def import_position(self) -> int | None:
+        """The UTC start of the next row to import, None before the import."""
+        return int(self.imp["next"]) if self.imp is not None else None
+
+    def unknown_rows(self, starts: Iterable[int]) -> list[int]:
+        """Rows from the import position on that the import does not know
+        (its state was saved before they were written); the earlier rows it
+        keeps as stale are known."""
+        if self.imp is None:
+            return []
+        position = int(self.imp["next"])
+        known = {int(start) for start in self.imp.get("stale") or ()}
+        return sorted({int(start) for start in starts if start >= position} - known)
+
+    def keep_stale(self, starts: Iterable[int]) -> None:
+        """Rows the recorder keeps from the position on: written again or
+        made neutral (``_neutralize``)."""
+        if self.imp is not None:
+            self.imp["stale"] = sorted(
+                {*(int(start) for start in self.imp.get("stale") or ()), *starts}
+            )
+
     def start_import(
         self, base: float, zone: tzinfo, stale: Iterable[int] = ()
     ) -> bool:

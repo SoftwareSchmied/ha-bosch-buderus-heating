@@ -326,6 +326,11 @@ class RecordingsManager:
         self._values_unsub: CALLBACK_TYPE | None = None
         self._values_after_run = False
         self._values_lock = asyncio.Lock()
+        # Closed with its entry: the state was saved then, never again.
+        self._closed = False
+        # Statistics whose import position was compared with the recorder's
+        # rows since the start (``_unknown_rows``).
+        self._positions_checked: set[str] = set()
 
     # ------------------------------------------------------------ lifecycle
     @callback
@@ -418,6 +423,30 @@ class RecordingsManager:
         managers = self.hass.data.get(_MANAGERS)
         if managers is not None:
             managers.pop((self.entry.entry_id, self.gateway_id), None)
+
+    async def async_close(self) -> None:
+        """Stop with the entry (unload, reload, removal) and save the state
+        now; a run going on ends with the entry's unload, its state is in it.
+
+        Not left to the delayed save: the next manager of a reload reads the
+        file at once and would go on from an earlier import position than
+        the rows already imported, and a save after the entry was removed
+        would write its file again. Before the file was loaded nothing is
+        saved (it would replace the file with an empty state).
+        """
+        self.stop()
+        self._closed = True
+        if self._store is None or not self.loaded:
+            return
+        try:
+            await self._store.async_save(self._data())
+        except Exception as err:
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "The recordings could not be saved",
+                error=err,
+            )
 
     @callback
     def _due_start(self, _now: datetime) -> None:
@@ -574,7 +603,7 @@ class RecordingsManager:
         }
 
     def _save(self) -> None:
-        if self._store is not None:
+        if self._store is not None and not self._closed:
             self._store.async_delay_save(self._data, 10)
 
     # ------------------------------------------------------------- demand
@@ -1468,19 +1497,28 @@ class RecordingsManager:
             wanted = statistic_id(self.digest, series)
             try:
                 earlier: tuple[float, list[int], bool] | None = None
-                if not ledger.importing:
+                later: list[int] | None = None
+                position = ledger.import_position
+                if position is None:
                     start = ledger.import_start(zone)
                     if start is None:
                         continue
                     earlier = await instance.async_add_executor_job(
                         _earlier_import, self.hass, wanted, start
                     )
+                elif key not in self._positions_checked:
+                    later = await instance.async_add_executor_job(
+                        _rows_from, self.hass, wanted, position
+                    )
                 # No await from here on: switched off or deleted meanwhile,
                 # nothing is written (and nothing marked as written).
                 if not import_enabled(self.entry):
                     break
+                self._positions_checked.add(key)
                 if earlier is not None:
                     self._begin_import(ledger, wanted, earlier, zone, can_clear)
+                if later is not None:
+                    self._unknown_rows(ledger, wanted, later, can_clear)
                 plan = ledger.plan(now, zone, can_clear=can_clear, commit=False)
                 if any(row[0] % HOUR for row in plan.rows):
                     # A plant clock off the full hour: nothing is written.
@@ -1563,6 +1601,29 @@ class RecordingsManager:
             else:
                 stale = existing
         ledger.start_import(0.0 if ledger.series.mean else base, zone, stale)
+
+    def _unknown_rows(
+        self, ledger: Ledger, wanted: str, later: list[int], can_clear: bool
+    ) -> None:
+        """Rows of the recorder from the import position on that the import
+        does not know: its state was saved before they were written (Home
+        Assistant ended without its last save). They are cleared, or where
+        the recorder cannot clear a range written over or made neutral; the
+        import goes on from its position and the sum never falls."""
+        unknown = ledger.unknown_rows(later)
+        if not unknown:
+            return
+        ledger.stats["import_rows_unknown"] += len(unknown)
+        if can_clear:
+            from homeassistant.components.recorder import get_instance
+
+            get_instance(self.hass).async_clear_statistics(
+                [wanted],
+                start_time=datetime.fromtimestamp(unknown[0], UTC),
+                end_time=datetime.fromtimestamp(unknown[-1] + HOUR, UTC),
+            )
+        else:
+            ledger.keep_stale(unknown)
 
     async def async_delete_statistics(self) -> int:
         """Remove every imported statistic of this gateway; the import is
@@ -2167,6 +2228,22 @@ def _earlier_import(
     return (float(total) if isinstance(total, int | float) else 0.0), existing, True
 
 
+def _rows_from(hass: HomeAssistant, wanted: str, start: int) -> list[int]:
+    """The starts of a statistic's rows from ``start`` (UTC seconds) on."""
+    from homeassistant.components.recorder.statistics import statistics_during_period
+
+    found = statistics_during_period(
+        hass,
+        datetime.fromtimestamp(start, UTC),
+        None,
+        {wanted},
+        "hour",
+        None,
+        {"sum"},
+    ).get(wanted)
+    return [int(item["start"]) for item in found or ()]
+
+
 async def async_imported_statistics(hass: HomeAssistant, digest: str) -> list[str]:
     """The imported statistics of a gateway that the recorder has."""
     from homeassistant.components.recorder.statistics import (
@@ -2236,7 +2313,7 @@ def manager_for(
     manager = managers.get(key)
     if manager is None or manager.stopped:
         manager = managers[key] = RecordingsManager(hass, entry, key[1])
-        entry.async_on_unload(manager.stop)
+        entry.async_on_unload(manager.async_close)
         entry.async_create_background_task(
             hass, manager.async_start(), "bosch_buderus_heating_recordings_start"
         )
