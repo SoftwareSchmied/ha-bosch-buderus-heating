@@ -361,6 +361,13 @@ class PerformanceHistory:
             release()
         self._unsubscribe.clear()
         self._view = None
+        # Its entry is unloaded: let go of the coordinator and all it read (a
+        # new start makes a new history). Kept, every removed or disabled
+        # entry held its last coordinator until Home Assistant restarted.
+        engines = self.hass.data.get(_ENGINES, {})
+        for key, engine in tuple(engines.items()):
+            if engine is self:
+                del engines[key]
 
     @callback
     def track_boiler(self) -> None:
