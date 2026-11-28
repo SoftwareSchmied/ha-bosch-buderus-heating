@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 import random
 from collections.abc import Awaitable, Callable, Iterator, Mapping
@@ -47,6 +46,7 @@ from .exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
+from .json_answer import JsonAnswerError, load_answer
 from .metrics import RequestMetrics, bulk_resource_count, request_category
 from .models import JsonValue
 from .retry_after import (
@@ -535,8 +535,8 @@ class PointTTransport:
 
             if raw:
                 try:
-                    parsed: object = json.loads(raw)
-                except (UnicodeDecodeError, json.JSONDecodeError) as err:
+                    parsed: object = load_answer(raw)
+                except JsonAnswerError as err:
                     raise InvalidPayload("PointT response was not valid JSON") from err
                 result = _validate_json(parsed)
         except asyncio.CancelledError:
