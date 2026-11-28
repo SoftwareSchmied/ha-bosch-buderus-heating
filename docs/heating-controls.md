@@ -1150,6 +1150,13 @@ renamed in Home Assistant. A name is never written to the log or the
 diagnostics. Not on iCom gateways and room controllers. Expected, untested
 on a real installation.
 
+Since 0.9.3-beta.8 a circuit name the gateway reports as writable is read
+every five minutes like the program names (every 15 minutes while all its
+entities are disabled); before, it was read at startup only. A name changed
+in the app now shows without a reload, and a change made in Home Assistant
+compares with the current name instead of being refused until the next
+reload.
+
 #### Action `bosch_buderus_heating.set_switch_points`
 
 The integration's first action sets the switch points of one or more
@@ -2381,6 +2388,13 @@ Zeichen aus einer Code-Einheit). Der Gerätename folgt dem dekodierten Namen,
 sofern das Gerät in Home Assistant nicht umbenannt wurde. Ein Name gelangt
 nie ins Log oder in die Diagnose. Nicht an iCom-Gateways und Raumreglern.
 Erwartet, an keiner echten Anlage getestet.
+
+Seit 0.9.3-beta.8 wird ein Kreisname, den das Gateway als schreibbar meldet,
+wie die Programmnamen alle fünf Minuten gelesen (alle 15 Minuten, solange
+alle seine Entitäten deaktiviert sind); vorher nur beim Start. Ein in der
+App geänderter Name erscheint damit ohne Neuladen, und eine Änderung in Home
+Assistant vergleicht mit dem aktuellen Namen, statt bis zum nächsten
+Neuladen abgelehnt zu werden.
 
 #### Aktion `bosch_buderus_heating.set_switch_points`
 
