@@ -29,7 +29,7 @@ class ManagedWallboxCoordinator(
         self, source: PointTSource, client: PointTClient, gateway: Gateway
     ) -> None:
         self.source = source
-        self._updates = SourceUpdates(source)
+        self._updates = SourceUpdates(source, self)
         connection = source.connection
         super().__init__(
             connection.hass,

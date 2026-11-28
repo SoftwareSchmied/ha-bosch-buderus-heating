@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from collections.abc import Awaitable, Callable, Iterable
 from typing import Any, Protocol
 
@@ -10,6 +11,8 @@ from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import UpdateFailed
 
 from .pointt.exceptions import SourceStopped
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class ManagedSource(Protocol):
@@ -20,16 +23,33 @@ class ManagedSource(Protocol):
     def authentication_failed(self) -> None: ...
 
 
+class UpdateOwner(Protocol):
+    """The coordinator whose updates run here."""
+
+    last_update_success: bool
+
+
 class SourceUpdates:
     """Track active polls and reject results from a stopped source attempt."""
 
-    def __init__(self, source: ManagedSource) -> None:
+    def __init__(self, source: ManagedSource, owner: UpdateOwner) -> None:
         self.source = source
+        self._owner = owner
         self._active: set[asyncio.Task[Any]] = set()
+
+    def _stopped(self) -> UpdateFailed:
+        """The source stopped or was replaced while the update ran (an unload,
+        a reload, a new start): no failure of the device. Home Assistant logs
+        a failed update as an error only while the coordinator still counts
+        as successful, so it is marked here; the stop of the source shows the
+        entities as unavailable."""
+        self._owner.last_update_success = False
+        _LOGGER.debug("An update ended without a result: its source stopped")
+        return UpdateFailed("Source is unavailable")
 
     async def run[T](self, update: Callable[[], Awaitable[T]]) -> T:
         if not self.source.current():
-            raise UpdateFailed("Source is unavailable")
+            raise self._stopped()
         task = asyncio.current_task()
         assert task is not None
         self._active.add(task)
@@ -40,9 +60,9 @@ class SourceUpdates:
                 self.source.authentication_failed()
                 raise UpdateFailed("Connection requires sign-in") from error
             except SourceStopped as error:
-                raise UpdateFailed("Source is unavailable") from error
+                raise self._stopped() from error
             if not self.source.current():
-                raise UpdateFailed("Source is unavailable")
+                raise self._stopped()
             return result
         finally:
             self._active.discard(task)
