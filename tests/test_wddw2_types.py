@@ -262,7 +262,8 @@ def test_source_scalar_uses_the_same_bounded_count_contract(value, reason) -> No
         ({"unitOfMeasure": "C"}, False, "unsupported_unit"),
         ({"unitOfMeasure": " other "}, True, None),
         ({"state": [{"invalid": 42}]}, True, "device_error_value"),
-        ({"state": [{"invalid": "private"}]}, True, "invalid_error_metadata"),
+        # X91: an unreadable marker is left out; the counter stays a reading.
+        ({"state": [{"invalid": "private"}]}, True, None),
         ({"values": []}, False, "unsupported_schema"),
         ({"references": ["/heatSources/hs1"]}, False, "unsupported_schema"),
         ({"type": "stringValue"}, False, "unsupported_schema"),

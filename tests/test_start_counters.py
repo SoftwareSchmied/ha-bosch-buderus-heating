@@ -233,25 +233,34 @@ def test_optional_non_error_states_preserve_zero(state) -> None:
     assert assessment.reading(None).value == 0
 
 
-@pytest.mark.parametrize(
-    "state",
-    [
-        {},
-        "bad",
-        [None],
-        [{"invalid": True}],
-        [{"invalid": "1234"}],
-        [{"invalid": []}],
-        [{"open": float("inf")}],
-        [{}] * 33,
-    ],
-)
+@pytest.mark.parametrize("state", [{}, "bad", [{}] * 33])
 def test_malformed_error_metadata_is_local_and_never_published(state) -> None:
     resource = global_resource(state=state)
     assert resource.metadata.numeric_error_values == ()
     assert (
         assess_start_counter(resource).reading(None).reason == "invalid_error_metadata"
     )
+
+
+@pytest.mark.parametrize(
+    ("state", "markers", "reason"),
+    [
+        ([None], (), None),
+        ([{"invalid": True}], (), None),
+        # The counter reads 1234: the marker given as a text marks it.
+        ([{"invalid": "1234"}], (1234.0,), "device_error_value"),
+        ([{"invalid": []}], (), None),
+        ([{"open": float("inf")}], (), None),
+        ([{"invalid": "private"}, {"open": 99}], (99,), None),
+    ],
+)
+def test_an_unreadable_state_entry_is_left_out(state, markers, reason) -> None:
+    """X91: only the unreadable entry is left out; a marker given as a text
+    that holds a number still marks its value."""
+    resource = global_resource(state=state)
+    assert resource.metadata.numeric_error_states_valid
+    assert resource.metadata.numeric_error_values == markers
+    assert assess_start_counter(resource).reading(None).reason == reason
 
 
 @pytest.mark.parametrize(
