@@ -51,9 +51,9 @@ from homeassistant.util import dt as dt_util
 
 from ..const import DOMAIN
 from ..ha_compat import device_by_identifier
+from ..json_answer import load_answer
 from ..log_helpers import log_failure
 from ..name_translations import name_part
-from ..pointt.json_answer import load_answer
 from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
 from . import dhw, rac
 from .client import BaconClient

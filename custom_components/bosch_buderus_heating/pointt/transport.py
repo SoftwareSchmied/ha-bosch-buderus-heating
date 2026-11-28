@@ -20,6 +20,7 @@ from aiohttp import (
     ClientResponse,
 )
 
+from ..json_answer import JsonAnswerError, load_answer
 from .const import (
     DEFAULT_CONCURRENCY,
     DEFAULT_CONNECT_TIMEOUT,
@@ -46,7 +47,6 @@ from .exceptions import (
     TransportError,
     UnexpectedHttpStatus,
 )
-from .json_answer import JsonAnswerError, load_answer
 from .metrics import RequestMetrics, bulk_resource_count, request_category
 from .models import JsonValue
 from .retry_after import (

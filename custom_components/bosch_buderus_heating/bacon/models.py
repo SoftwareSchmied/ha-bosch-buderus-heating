@@ -10,7 +10,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Any
 
-from ..pointt.json_answer import load_answer
+from ..json_answer import load_answer
 
 # The device list of every region, on the claiming service without a region.
 CLAIM_V2_URL = "https://claiming.bacon.bosch-tt-cw.com/v2/users/self/devices"
