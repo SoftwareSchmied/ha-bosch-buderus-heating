@@ -654,8 +654,10 @@ ends, an answer with 23 or 25 hours is counted in hours since midnight; with
 an answer of another length, an hour that cannot be placed clearly has no
 value. After a failed
 request it asks again an hour later, after a refusal on the next day; without
-an answer for the current day the sensor has no value. The diagnostics show
-the result class and the HTTP status of the last request, never prices or
+an answer for the current day the sensor has no value. A failed read of the
+tariff readings themselves keeps the hours as long as those readings stay
+shown (3 hours); only switching the optimisation off or another tariff ends
+them at once. The diagnostics show the result class and the HTTP status of the last request, never prices or
 tariff names. Expected, untested on a real installation; whether the cloud
 access answers this path is not known yet.
 
@@ -1894,7 +1896,9 @@ Mitternacht; bei einer Antwort anderer Länge hat eine Stunde, die sich nicht
 eindeutig zuordnen lässt, keinen Wert. Nach einer
 fehlgeschlagenen Anfrage fragt er eine Stunde später erneut, nach einer
 Ablehnung am nächsten Tag; ohne Antwort für den aktuellen Tag hat der Sensor
-keinen Wert. Die Diagnose zeigt die Ergebnisklasse und den HTTP-Status der
+keinen Wert. Schlägt das Lesen der Tarifwerte selbst fehl, bleiben die Stunden,
+solange diese Werte angezeigt werden (3 Stunden); nur das Ausschalten der
+Optimierung oder ein anderer Tarif beendet sie sofort. Die Diagnose zeigt die Ergebnisklasse und den HTTP-Status der
 letzten Anfrage, nie Preise oder Tarifnamen. Erwartet, an einer echten Anlage
 ungetestet; ob der Cloud-Zugang diesen Pfad beantwortet, ist noch nicht
 bekannt.
