@@ -108,12 +108,12 @@ class LoopBridge:
         """Runs on the loop: the loop runs callbacks."""
         self._beat = os.times().elapsed
 
-    def deadline(self, seconds: float) -> Callable[[], bool]:
-        """Whether ``seconds`` of the loop's clock have not passed yet; time
-        the loop stood still meanwhile (see ``run``) moves the end on."""
+    def deadline(self, seconds: float) -> Callable[[], float]:
+        """The seconds left of ``seconds`` on the loop's clock; time the loop
+        stood still meanwhile (see ``run``) moves the end on."""
         clock = self.loop.time
         end, stalled = clock() + seconds, self.stalled
-        return lambda: clock() < end + (self.stalled - stalled)
+        return lambda: end + (self.stalled - stalled) - clock()
 
     def _jump(self) -> float:
         """Move the clock to the next timer once nothing else was ready at
