@@ -395,9 +395,10 @@ class Allow:
 
     ``pattern`` (``re.fullmatch``): the unique ID of the entity, for
     ``new_device`` and ``changed_device`` one identifier joined with ``:``,
-    for ``requests`` the request path. ``platform``: only entities of this platform. ``name``: the
-    attribute (``new_attribute``, ``changed_attribute``) or registry field
-    (``changed_entity``). ``before`` and ``after``: the old and the new value,
+    for ``requests`` the request path. ``platform``: only entities of this
+    platform. ``name``: the attribute (``new_attribute``,
+    ``changed_attribute``) or registry field (``changed_entity``,
+    ``changed_device``). ``before`` and ``after``: the old and the new value,
     each the value itself or a check (a callable returning true); required
     for the ``changed_*`` kinds, ``after`` optional for ``new_attribute``."""
 

@@ -490,7 +490,9 @@ def test_discovery_builds_each_waiting_entity_once():
     added = []
     entry = SimpleNamespace(async_on_unload=lambda remove: None)
     with patch.object(BaconEntity, "__init__", counting):
-        track_entities(entry, account, added.extend, BaconPurifierSwitch, purifier.SWITCHES)
+        track_entities(
+            entry, account, added.extend, BaconPurifierSwitch, purifier.SWITCHES
+        )
         for stamp in range(10):
             emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
     assert len(built) == len(set(built)) == len(purifier.SWITCHES)
