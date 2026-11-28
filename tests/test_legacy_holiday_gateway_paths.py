@@ -45,6 +45,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     RateLimited,
     RequestTimeout,
+    Resource,
     ResourceError,
     ResourceForbidden,
     ResourceNotFound,
@@ -1567,12 +1568,24 @@ async def test_a_new_icom_holiday_not_confirmed_promises_no_guard(
 async def test_the_diagnostics_offer_a_new_holiday_in_an_ended_slot(
     hass, enable_custom_integrations, hass_storage
 ):
-    """X95: like the calendar, a slot whose holiday has ended is free again,
-    and a slot without a delete resource is still changed."""
-    gateway = Km200(
-        holidays={n: (f"2020-0{n}-01/2020-0{n}-02", ["hc1"]) for n in range(1, 6)}
-    )
+    """X95: like the calendar, the diagnostics read the current slots, where
+    a slot whose holiday has ended is free again. At discovery every slot was
+    free; meanwhile each holds a holiday that has ended."""
+    from datetime import UTC, datetime
+
+    from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
+
+    gateway = Km200()
     coordinator = await _discovered(hass, gateway)
+    for number in gateway.dates:
+        gateway.dates[number] = f"2020-0{number}-01/2020-0{number}-02"
+        gateway.circuits[number] = ["hc1"]
+    now = datetime.now(UTC)
+    for path in list(coordinator.data):
+        if path.startswith(ROOT + "/hm") and isinstance(
+            item := gateway.resource(path), Resource
+        ):
+            coordinator.data[path] = ResourceSnapshot(item, True, now)
     calendar = BoschBuderusHolidayCalendar(coordinator)
     calendar.hass = hass
     assert calendar.supported_features & CalendarEntityFeature.CREATE_EVENT
