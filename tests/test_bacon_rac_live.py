@@ -109,7 +109,10 @@ def test_no_record_and_malformed_answers():
             [{"message": "Validation error of type FieldUndefined: Field 'x'"}],
             "history_unsupported",
         ),
-        ([{"extensions": {"classification": "ValidationError"}}], "history_unsupported"),
+        (
+            [{"extensions": {"classification": "ValidationError"}}],
+            "history_unsupported",
+        ),
         ([{"errorType": "ExecutionTimeout"}], "history_error"),
         ([{"errorType": "DynamoDB:ProvisionedThroughputExceeded"}], "history_error"),
         ([{"message": "x" * 300 + "validation"}], "history_error"),

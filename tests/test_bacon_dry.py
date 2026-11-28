@@ -282,11 +282,14 @@ def test_stored_information_after_a_restart_gives_the_fault_state_at_once(
     fault = BaconDryStatus(account, "serial-A", "device_error")
     status = BaconDrySensor(account, "serial-A", "operating_status")
     assert fault.is_on is expected and fault.available == (expected is not None)
-    assert status.native_value == {
-        False: "running",
-        True: "device_error",
-        None: None,
-    }[expected]
+    assert (
+        status.native_value
+        == {
+            False: "running",
+            True: "device_error",
+            None: None,
+        }[expected]
+    )
     assert unit.action == (Action.DRYING if expected is False else None)
 
 

@@ -646,7 +646,7 @@ async def test_unconfirmed_eco_change_keeps_reported_value():
 def test_the_device_names_its_appliance_type_as_model():
     """X97: the reported appliance type tells several units apart; a unit
     without a known type has no model."""
-    account, entity, _ = configured()
+    _account, entity, _ = configured()
     assert entity.device_info["model"] == entity.device.model
     assert entity.device.model
     entity.device.model = None
