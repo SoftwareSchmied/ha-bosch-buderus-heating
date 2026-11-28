@@ -283,8 +283,10 @@ log** (`bosch_buderus_heating.get_wallbox_charge_log`, target: the wallbox
 device) answers with the charging sessions of a chosen period: `start` and
 `end` as dates (local time of Home Assistant), at most six months; without
 them the last 30 days up to today. Each call sends exactly one request
-(`cp0/chargelog`), not repeated. A longer period, an end before the start or
-the option switched off are refused without a request. Each session holds
+(`cp0/chargelog`), not repeated. A longer period, an end before the start, a
+period that would reach beyond the first or the last day of the calendar
+(year 1, 31 December 9999) or the option switched off are refused without a
+request. Each session holds
 `start`, `end`, `duration_seconds`, `energy_kwh` and `average_power_kw`
 (calculated: energy / (charging time / 3600); empty without a charging time),
 oldest first, at most 2,000 (`truncated` says when the answer had more). Card,
@@ -590,7 +592,9 @@ Gerät der Wallbox) mit den Ladungen eines gewählten Zeitraums: `start` und
 `end` als Datum (Ortszeit von Home Assistant), höchstens sechs Monate; ohne
 Angabe die letzten 30 Tage bis heute. Jeder Aufruf sendet genau eine Anfrage
 (`cp0/chargelog`), ohne Wiederholung. Ein längerer Zeitraum, ein Ende vor dem
-Beginn oder eine ausgeschaltete Option werden ohne Anfrage abgelehnt. Jede
+Beginn, ein Zeitraum, der über den ersten oder letzten Tag des Kalenders
+hinausreichen würde (Jahr 1, 31. Dezember 9999), oder eine ausgeschaltete
+Option werden ohne Anfrage abgelehnt. Jede
 Ladung enthält `start`, `end`, `duration_seconds`, `energy_kwh` und
 `average_power_kw` (berechnet: Energie / (Ladezeit / 3600); leer ohne
 Ladezeit), älteste zuerst, höchstens 2.000 (`truncated` zeigt, wenn die
