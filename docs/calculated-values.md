@@ -39,11 +39,11 @@ defrosts. Only the standard actions are used:
 
 | Activity | When |
 |---|---|
-| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). |
+| `off` | The circuit's mode is off, or its heating/cooling status (`currentSuWiMode`) is off (summer). Since 0.9.3-beta.8 also an iCom circuit without the mode off that is switched off with the setpoint 0 of its mode, as its thermostat shows it. |
 | `defrosting` | The heat pump defrosts (see below); only on a plant that defrosts at all. |
 | `idle` | The heat source does not run, runs for hot water or the pool, or the circuit pump is off. |
 | `heating` | The heat source runs for the heating side and the circuit pump runs. |
-| `cooling` | As heating, while a cooling signal, the compressor status or the cooling season says cooling. |
+| `cooling` | As heating, while a cooling signal, the compressor status or the cooling season says cooling. Since 0.9.3-beta.8 the season is the one the thermostat shows, from `currentSuWiMode` together with `heatCoolMode` (for example `forced` with `cool` is cooling; see [heating and cooling season](heating-controls.md#heating-and-cooling-season)). |
 
 The inputs in their order:
 
