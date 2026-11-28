@@ -50,7 +50,7 @@ class PurifierEntity(BaconEntity):
             and self.state_current
         )
 
-    async def write(self, desired: dict[str, Any]) -> None:
+    async def write(self, desired: dict[str, Any], *, trigger: bool = False) -> None:
         model = self.device.model
         if model is None or not self.controls_current:
             raise invalid_command()
@@ -63,7 +63,9 @@ class PurifierEntity(BaconEntity):
         if not validate(self.device, desired):
             raise invalid_command()
         try:
-            await self.account.write_state(self.serial, desired, validate)
+            await self.account.write_state(
+                self.serial, desired, validate, trigger=trigger
+            )
         except BaconError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="bacon_command_failed"
@@ -247,8 +249,9 @@ class BaconPurifierFilterReset(PurifierEntity, ButtonEntity):
     """P21.5: confirms a filter change; disabled by default.
 
     The unit declares the flag writable, but what it does with it is not
-    confirmed. One press sends the flag once and waits for the reported
-    state; nothing is sent again.
+    confirmed. X109: every press sends the flag once, also while the unit
+    still reports it as set, and waits until the unit reports it again; an
+    unconfirmed press is not sent again.
     """
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -261,7 +264,7 @@ class BaconPurifierFilterReset(PurifierEntity, ButtonEntity):
         )
 
     async def async_press(self) -> None:
-        await self.write({purifier.FILTER_RESET: True})
+        await self.write({purifier.FILTER_RESET: True}, trigger=True)
 
 
 class BaconPurifierColor(PurifierEntity, SelectEntity):
