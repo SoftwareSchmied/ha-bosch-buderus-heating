@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Bitte wähle eine volle Viertelstunde: Minuten 00, 15, 30 oder 45.",
       "holiday_time_nonexistent": "Die gewählte Start- oder Endzeit existiert wegen der Zeitumstellung in der Zeitzone der Heizungsanlage nicht. Bitte wähle eine andere Uhrzeit.",
       "holiday_time_ambiguous": "Die gewählte Start- oder Endzeit kommt wegen der Zeitumstellung in der Zeitzone der Heizungsanlage zweimal vor. Bitte wähle eine eindeutige Uhrzeit.",
+      "holiday_dates_out_of_range": "Der Urlaub muss zwischen 2000 und 2100 liegen. Es wurde nichts gesendet.",
       "write_authentication_failed": "Die Cloud-Anmeldung ist nicht mehr gültig. Melde dich unter Konfigurieren → Verbindungen → Cloud-Zugang → **Erneut anmelden** neu an und versuche es dann noch einmal.",
       "write_failed": "Die Urlaubseinstellungen konnten nicht geändert werden.",
       "write_busy": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Die gewählte Start- oder Endzeit kommt wegen der Zeitumstellung in der Zeitzone der Heizungsanlage zweimal vor. Bitte wähle eine eindeutige Uhrzeit."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Der Urlaub muss zwischen 2000 und 2100 liegen. Es wurde nichts gesendet."
     },
     "holiday_changes_unavailable": {
       "message": "Diese Heizungsanlage erlaubt gerade keine Änderungen an Urlaubszeiten."

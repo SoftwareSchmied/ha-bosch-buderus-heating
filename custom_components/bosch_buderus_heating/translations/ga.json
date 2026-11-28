@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Roghnaigh am ceathrú uaire le do thoil: nóiméid 00, 15, 30 nó 45.",
       "holiday_time_nonexistent": "Níl an t-am tosaithe nó deiridh roghnaithe ann toisc go dtéann an clog ar aghaidh i gcrios ama an chórais téimh. Roghnaigh am eile.",
       "holiday_time_ambiguous": "Tarlaíonn an t-am tosaithe nó deiridh roghnaithe faoi dhó toisc go dtéann an clog siar i gcrios ama an chórais téimh. Roghnaigh am gan débhrí.",
+      "holiday_dates_out_of_range": "Caithfidh an tsaoire a bheith idir 2000 agus 2100. Níor seoladh aon rud.",
       "write_authentication_failed": "Níl síniú isteach an néil bailí a thuilleadh. Sínigh isteach arís faoi Cumraigh → Naisc → rochtain néil → **Sínigh isteach arís**, ansin déan iarracht arís.",
       "write_failed": "Níorbh fhéidir socruithe na saoire a athrú.",
       "write_busy": "Tá an córas téimh á léamh nó tá athrú eile fós ar siúl. Níor seoladh aon rud. Déan iarracht arís i gceann tamaill.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Tarlaíonn an t-am tosaithe nó deiridh roghnaithe faoi dhó toisc go dtéann an clog siar i gcrios ama an chórais téimh. Roghnaigh am gan débhrí."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Caithfidh an tsaoire a bheith idir 2000 agus 2100. Níor seoladh aon rud."
     },
     "holiday_changes_unavailable": {
       "message": "Ní cheadaíonn an córas téimh seo athruithe ar shaoirí faoi láthair."

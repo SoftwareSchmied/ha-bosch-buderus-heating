@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Escolha uma hora de quarto em quarto de hora: minutos 00, 15, 30 ou 45.",
       "holiday_time_nonexistent": "A hora de início ou de fim selecionada não existe porque o relógio avança no fuso horário do sistema de aquecimento. Escolha outra hora.",
       "holiday_time_ambiguous": "A hora de início ou de fim selecionada ocorre duas vezes porque o relógio recua no fuso horário do sistema de aquecimento. Escolha uma hora inequívoca.",
+      "holiday_dates_out_of_range": "As férias têm de estar entre 2000 e 2100. Nada foi enviado.",
       "write_authentication_failed": "O início de sessão na cloud já não é válido. Inicie sessão novamente em Configurar → Ligações → acesso à cloud → **Iniciar sessão novamente** e tente de novo.",
       "write_failed": "Não foi possível alterar as definições de férias.",
       "write_busy": "O sistema de aquecimento está a ser lido ou outra alteração ainda está em curso. Nada foi enviado. Tente novamente dentro de instantes.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "A hora de início ou de fim selecionada ocorre duas vezes porque o relógio recua no fuso horário do sistema de aquecimento. Escolha uma hora inequívoca."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "As férias têm de estar entre 2000 e 2100. Nada foi enviado."
     },
     "holiday_changes_unavailable": {
       "message": "Este sistema de aquecimento não permite atualmente alterações aos períodos de férias."

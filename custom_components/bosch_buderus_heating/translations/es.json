@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Elige una hora en cuartos de hora: minutos 00, 15, 30 o 45.",
       "holiday_time_nonexistent": "La hora de inicio o de fin seleccionada no existe porque el reloj se adelanta en la zona horaria de la instalación de calefacción. Elige otra hora.",
       "holiday_time_ambiguous": "La hora de inicio o de fin seleccionada se produce dos veces porque el reloj se atrasa en la zona horaria de la instalación de calefacción. Elige una hora inequívoca.",
+      "holiday_dates_out_of_range": "Las vacaciones deben estar entre 2000 y 2100. No se envió nada.",
       "write_authentication_failed": "El inicio de sesión en la nube ya no es válido. Vuelve a iniciar sesión en Configurar → Conexiones → acceso a la nube → **Volver a iniciar sesión** y vuelve a intentarlo.",
       "write_failed": "No se pudieron cambiar los ajustes de las vacaciones.",
       "write_busy": "Se está leyendo la instalación de calefacción o todavía hay otro cambio en curso. No se envió nada. Inténtalo de nuevo dentro de un momento.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "La hora de inicio o de fin seleccionada se produce dos veces porque el reloj se atrasa en la zona horaria de la instalación de calefacción. Elige una hora inequívoca."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Las vacaciones deben estar entre 2000 y 2100. No se envió nada."
     },
     "holiday_changes_unavailable": {
       "message": "Esta instalación de calefacción no permite cambios en las vacaciones en este momento."
