@@ -35,6 +35,11 @@ next run:
 BBH_HYPOTHESIS_PROFILE=chaos pytest -m chaos -p no:cacheprovider --timeout 3600 --no-cov
 ```
 
+During a stateful run and during each example over random answers, pytest's
+log capture takes no record, so a long run does not grow by gigabytes; when a
+run fails, its report shows the last 2,000 log records (of the last failing
+example).
+
 ## Before opening a pull request
 
 1. Open or reference an issue for user-visible behavior.
