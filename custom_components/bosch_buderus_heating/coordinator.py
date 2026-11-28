@@ -1128,7 +1128,8 @@ class BoschBuderusDataUpdateCoordinator(
     def _poll_group(self, resource: Resource) -> PollGroup:
         """The group a resource is polled in (O51: a control path whose
         entities are all disabled uses the slow group)."""
-        group = poll_group(resource, **rrc_kwargs(self.control_context().rrc_plant))
+        context = self.control_context()
+        group = poll_group(resource, **rrc_kwargs(context.rrc_plant), icom=context.icom)
         if (
             group is PollGroup.CONTROL
             and resource.path in self.entity_use.disabled_paths(self.gateway.gateway_id)
@@ -4398,7 +4399,8 @@ class BoschBuderusDataUpdateCoordinator(
                 1
                 for path in self._paths_by_group.get(PollGroup.SLOW, ())
                 if (resource := self.resources.get(path)) is not None
-                and poll_group(resource) is PollGroup.CONTROL
+                and poll_group(resource, icom=self.control_context().icom)
+                is PollGroup.CONTROL
             ),
         }
 

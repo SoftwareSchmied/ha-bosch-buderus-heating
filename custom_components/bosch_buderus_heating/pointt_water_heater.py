@@ -372,7 +372,9 @@ class PointTWaterHeater(
             # setpoint. Wait for the next regular reading instead of showing
             # the old one.
             return None
-        return temperature(self._resource("currentSetpoint"))
+        return temperature(
+            self._resource("currentSetpoint"), icom=context_of(self.coordinator).icom
+        )
 
     def _active_level(self, read: Any) -> tuple[str, tuple[Resource, ...]] | None:
         """The level that is active now and the readings that say so: the

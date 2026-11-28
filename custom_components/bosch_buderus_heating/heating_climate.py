@@ -692,7 +692,7 @@ class HeatingCircuitClimate(
             if current is not None and self._setpoint_off(current):
                 # P10.2: the program's "off", no target.
                 return None
-            return temperature(current)
+            return temperature(current, icom=self._icom)
         return None
 
     def _setpoint_off(self, resource: Resource) -> bool:

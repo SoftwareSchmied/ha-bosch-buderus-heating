@@ -7,7 +7,7 @@ import binascii
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import lru_cache
 from types import MappingProxyType
@@ -1742,11 +1742,26 @@ _FAST_LIVE_PATTERN = re.compile(
 )
 
 
-def poll_group(resource: Resource, *, rrc_plant: bool = False) -> PollGroup:
+def with_icom_unit(resource: Resource) -> Resource:
+    """The resource with the unit an iCom gateway implies (``implied_unit``):
+    a temperature it reports without a unit is in °C."""
+    unit = implied_unit(resource.path, resource.metadata.unit, icom=True)
+    if unit == resource.metadata.unit:
+        return resource
+    return replace(resource, metadata=replace(resource.metadata, unit=unit))
+
+
+def poll_group(
+    resource: Resource, *, rrc_plant: bool = False, icom: bool = False
+) -> PollGroup:
     """Classify a discovered resource into a cloud-friendly cadence.
 
     On an RRC controller (``rrc_plant``) its contracts' groups come first.
+    On an iCom gateway (``icom``) a temperature reported without a unit
+    is classified like the same reading in °C, as its sensor shows it.
     """
+    if icom:
+        resource = with_icom_unit(resource)
     group = _poll_group(resource, rrc_plant)
     if (
         group in (PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW)
