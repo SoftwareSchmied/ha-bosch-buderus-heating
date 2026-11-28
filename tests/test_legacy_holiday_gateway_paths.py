@@ -513,6 +513,23 @@ async def test_changing_a_holiday_never_sets_its_dates_before_its_circuits(
     assert gateway.sent_fields() == ["assignedTo"]
 
 
+async def test_changing_an_ended_holiday_never_sets_its_dates_first(
+    hass, enable_custom_integrations
+):
+    """An ended holiday's slot counts as free for a new one (P08.1); a change
+    of that holiday itself still never gets its dates before its circuits."""
+    gateway = Km200(holidays={1: ("2025-01-01/2025-01-03", [])})
+    gateway.keeps_circuits = lambda _number: False
+    coordinator = await _discovered(hass, gateway)
+    stored = _stored(coordinator, 1)
+    with pytest.raises(WriteNotConfirmed):
+        await coordinator.async_update_holiday(
+            1, replace(stored, assigned_to=("hc1",)), expected=stored
+        )
+    assert gateway.sent_fields() == ["assignedTo"]
+    assert gateway.dates[1] == "2025-01-01/2025-01-03"
+
+
 @pytest.mark.parametrize(
     "automatic",
     [["hc1", "vent1"], ["hc1", "hc1"]],
@@ -689,17 +706,23 @@ async def test_a_slot_without_a_delete_resource_takes_the_delete_command(
 async def test_a_refused_delete_command_clears_the_dates_with_the_empty_value(
     hass, enable_custom_integrations
 ):
-    gateway = Km200(holidays={1: (DATES, ["hc1"])}, marker="2016-01-01/2016-01-01")
+    gateway = Km200(
+        holidays={1: (DATES, ["hc1"]), 2: ("2030-12-01/2030-12-03", ["hc2"])},
+        marker="2016-01-01/2016-01-01",
+    )
     coordinator = await _discovered(hass, gateway)
     await _delete(coordinator, 1)
     assert gateway.sent == [
         (f"{_slot(1)}/delete", "TRUE"),
         (f"{_slot(1)}/startStop", "2016-01-01/2016-01-01"),
     ]
-    # The empty value is read fresh from a free slot of the same gateway.
-    assert f"{_slot(2)}/startStop" in gateway.reads
+    # The empty value is read fresh from the first free slot of the same
+    # gateway; a taken slot is not asked.
+    assert f"{_slot(3)}/startStop" in gateway.reads
+    assert f"{_slot(2)}/startStop" not in gateway.reads
     assert gateway.circuits[1] == []
-    assert not parse_holiday_state(_resources(coordinator)).periods
+    periods = parse_holiday_state(_resources(coordinator)).periods
+    assert [period.source_path for period in periods] == [_slot(2)]
 
 
 async def test_the_next_deletion_does_not_send_the_refused_command_again(
@@ -747,7 +770,7 @@ async def test_a_full_calendar_uses_the_empty_value_seen_before(
 ):
     gateway = Km200(holidays={1: (DATES, ["hc1"])}, marker="2017-01-01/2017-01-01")
     coordinator = await _discovered(hass, gateway)
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     # Every slot is taken meanwhile (in the app).
     for number in range(2, 6):
         gateway.dates[number] = f"2031-0{number}-01/2031-0{number}-02"
@@ -766,7 +789,7 @@ async def test_the_empty_value_seen_before_also_holds_after_a_restart(
 ):
     gateway = Km200(holidays={1: (DATES, ["hc1"])}, marker="2017-01-01/2017-01-01")
     coordinator = await _discovered(hass, gateway)
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     entry = coordinator.config_entry
     for number in range(2, 6):
         gateway.dates[number] = f"2031-0{number}-01/2031-0{number}-02"
@@ -876,7 +899,7 @@ async def test_a_gateway_with_a_delete_resource_deletes_as_before(
         await _delete(coordinator, 1)
     # Refused twice, as the user asked twice; never another way.
     assert gateway.sent_fields() == ["delete", "delete"]
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     assert not [key for key in hass_storage if "icom_holiday_marker" in key]
 
 
@@ -894,7 +917,7 @@ async def test_other_gateways_offer_no_deleting_without_a_delete_resource(
     with pytest.raises(WriteValidationError):
         await _delete(coordinator, 1)
     assert gateway.sent == []
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     assert not [key for key in hass_storage if "icom_holiday_marker" in key]
 
 
@@ -921,17 +944,17 @@ async def test_the_empty_value_is_kept_only_when_a_free_slot_shows_a_new_one(
             coordinator, "_async_keep_icom_holiday_marker", wraps=keep
         ) as kept,
     ):
-        await coordinator._async_note_icom_holiday_marker()
+        await coordinator._async_note_icom_holiday_marker(coordinator.data)
         # The same reading again: nothing to look at.
-        await coordinator._async_note_icom_holiday_marker()
+        await coordinator._async_note_icom_holiday_marker(coordinator.data)
         assert kept.await_count == 4  # the free slots 2 to 5, once each
         # A new reading with the same value: nothing written again.
         coordinator.data = await coordinator._async_discover_data()
-        await coordinator._async_note_icom_holiday_marker()
+        await coordinator._async_note_icom_holiday_marker(coordinator.data)
     assert save.await_count == 1
     assert save.await_args.args[1] == {"marker": "2016-01-01/2016-01-01"}
     gateway.reads.clear()
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     assert gateway.reads == []  # no request of its own
 
 
@@ -940,7 +963,7 @@ async def test_the_file_is_named_without_the_gateway_and_holds_only_the_value(
 ):
     gateway = Km200(holidays={1: (DATES, ["hc1"])}, marker="2016-01-01/2016-01-01")
     coordinator = await _discovered(hass, gateway)
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     await hass.async_block_till_done()
     files = _marker_files(hass_storage)
     assert len(files) == 1
@@ -985,7 +1008,7 @@ async def test_removing_the_entry_removes_the_file(
 
     gateway = Km200(holidays={1: (DATES, ["hc1"])})
     coordinator = await _discovered(hass, gateway)
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     await hass.async_block_till_done()
     (key,) = _marker_files(hass_storage)
     entry = coordinator.config_entry
@@ -1264,11 +1287,11 @@ async def test_no_search_for_the_empty_value_on_other_gateways_or_every_cycle(
 
     with patch.object(coordinator_module, "icom_slots", counted):
         other = await _discovered(hass, Km200(), device_type="K30")
-        await other._async_note_icom_holiday_marker()
+        await other._async_note_icom_holiday_marker(other.data)
         assert calls == 0
         icom = await _discovered(hass, Km200())
-        await icom._async_note_icom_holiday_marker()
-        await icom._async_note_icom_holiday_marker()
+        await icom._async_note_icom_holiday_marker(icom.data)
+        await icom._async_note_icom_holiday_marker(icom.data)
         assert calls == 1
 
 
@@ -1277,12 +1300,22 @@ async def test_a_new_discovery_looks_at_the_slots_again(
 ):
     gateway = Km200(delete="present")
     coordinator = await _discovered(hass, gateway)
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     await hass.async_block_till_done()
     assert _marker_files(hass_storage) == {}
     gateway.delete = "refused"
     coordinator.data = await coordinator._async_discover_data()
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
+    await hass.async_block_till_done()
+    assert len(_marker_files(hass_storage)) == 1
+
+
+async def test_a_polling_cycle_keeps_the_empty_value(
+    hass, enable_custom_integrations, hass_storage
+):
+    gateway = Km200(holidays={1: (DATES, ["hc1"])})
+    coordinator = await _discovered(hass, gateway)
+    await coordinator._async_update_data()
     await hass.async_block_till_done()
     assert len(_marker_files(hass_storage)) == 1
 
@@ -1296,12 +1329,12 @@ async def test_an_outdated_reading_of_a_free_slot_is_not_kept(
         path: replace(snapshot, freshness=Freshness.STALE)
         for path, snapshot in coordinator.data.items()
     }
-    await coordinator._async_note_icom_holiday_marker()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
     await hass.async_block_till_done()
     assert _marker_files(hass_storage) == {}
 
 
-async def test_a_file_that_cannot_be_written_or_read_changes_nothing_else(
+async def test_a_file_that_cannot_be_written_changes_nothing_else(
     hass, enable_custom_integrations, hass_storage
 ):
     gateway = Km200(
@@ -1311,9 +1344,23 @@ async def test_a_file_that_cannot_be_written_or_read_changes_nothing_else(
     with patch(
         "homeassistant.helpers.storage.Store.async_save", side_effect=OSError("full")
     ):
-        await coordinator._async_note_icom_holiday_marker()
-    gateway.dates[5] = "2031-05-01/2031-05-02"
+        await coordinator._async_note_icom_holiday_marker(coordinator.data)
+    await hass.async_block_till_done()
+    assert _marker_files(hass_storage) == {}
+    # The next new reading of the free slot is kept.
     coordinator.data = await coordinator._async_discover_data()
+    await coordinator._async_note_icom_holiday_marker(coordinator.data)
+    await hass.async_block_till_done()
+    assert len(_marker_files(hass_storage)) == 1
+
+
+async def test_a_file_that_cannot_be_read_changes_nothing_else(
+    hass, enable_custom_integrations, hass_storage
+):
+    gateway = Km200(
+        holidays={n: (f"2031-0{n}-01/2031-0{n}-02", ["hc1"]) for n in range(1, 6)}
+    )
+    coordinator = await _discovered(hass, gateway)
     with (
         patch(
             "homeassistant.helpers.storage.Store.async_load", side_effect=OSError("no")
@@ -1322,6 +1369,60 @@ async def test_a_file_that_cannot_be_written_or_read_changes_nothing_else(
     ):
         await _delete(coordinator, 1)
     assert gateway.sent_fields() == ["delete"]
+
+
+async def test_circuits_read_as_a_single_value_are_not_empty(
+    hass, enable_custom_integrations
+):
+    gateway = Km200(holidays={1: (DATES, ["hc1"])})
+    coordinator = await _discovered(hass, gateway)
+    path = f"{_slot(1)}/assignedTo"
+    original = gateway.put
+
+    async def put(gw, target, value):
+        await original(gw, target, value)
+        if target.endswith("/startStop"):
+            gateway.override[path] = parse_resource(
+                {
+                    "id": path,
+                    "type": "arrayData",
+                    "value": "hc1",
+                    "allowedValues": ALLOWED,
+                    "writeable": True,
+                }
+            )
+
+    coordinator.client.put_resource_value.side_effect = put
+    with pytest.raises(WriteNotConfirmed):
+        await _delete(coordinator, 1)
+    assert gateway.sent_fields() == ["delete", "startStop"]
+
+
+def test_a_delete_resource_read_again_decides_over_the_discovery():
+    """A slot reported without a delete resource that reads one meanwhile
+    follows that resource's own rules."""
+    gateway = Km200(holidays={1: (DATES, ["hc1"])}, delete="present")
+    resources = {
+        path: gateway.resource(path)
+        for number in gateway.dates
+        for path in (
+            f"{_slot(number)}/{leaf}"
+            for leaf in ("startStop", "assignedTo", "hcMode", "dhwMode", "delete")
+        )
+    }
+    delete = resources[f"{_slot(1)}/delete"]
+    resources[f"{_slot(1)}/delete"] = replace(
+        delete, metadata=replace(delete.metadata, writable=False)
+    )
+    configuration = parse_holiday_write_configuration(
+        resources, source_path=_slot(1), delete_missing=True
+    )
+    assert configuration is not None and not configuration.can_delete
+    del resources[f"{_slot(1)}/delete"]
+    configuration = parse_holiday_write_configuration(
+        resources, source_path=_slot(1), delete_missing=True
+    )
+    assert configuration is not None and configuration.can_delete
 
 
 def _dialog_entry(hass, coordinator):
