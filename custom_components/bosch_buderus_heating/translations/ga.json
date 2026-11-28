@@ -5285,6 +5285,10 @@
       "name": "Socraigh clog an gheata",
       "description": "Socraíonn sé dáta agus am an gheata go dtí am reatha Home Assistant; do gheata a thuairiscíonn go bhfuil a chlog inscríofa. Léitear an clog as an nua ar dtús. Diúltaítear don athrú nuair a thuairiscíonn an geata a am i bhfoirm doiléir nó nuair atá sé as a riocht beagnach uaireanta iomlána (coinbhinsiún ama eile, is dócha), mar go mbogann clog mícheart gach clár ama. Seoltar an t-am uair amháin agus léitear ar ais é. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
       "fields": {
+        "device_id": {
+          "name": "Gléas",
+          "description": "Gléas an gheata a socraítear a chlog."
+        },
         "confirm": {
           "name": "Deimhnigh",
           "description": "Caithfidh sé a bheith ar siúl: bogann am mícheart gach clár ama den chóras téimh."
@@ -5299,6 +5303,10 @@
       "name": "Faigh loga luchtaithe an luchtaire balla",
       "description": "Freagraíonn sé le seisiúin luchtaithe luchtaire balla i dtréimhse roghnaithe (sé mhí ar a mhéad; gan dátaí, na 30 lá deireanacha): tús, deireadh, am luchtaithe, fuinneamh agus meánchumhacht ríofa gach seisiúin. Ní chuirtear sonraí cárta, úsáideora ná fíordheimhnithe san áireamh riamh. Ní oibríonn sé ach nuair atá rogha an luchtaire balla “Léigh stair an luchtaithe” ar siúl; iarratas amháin in aghaidh an ghlao.",
       "fields": {
+        "device_id": {
+          "name": "Gléas",
+          "description": "Gléas an luchtaire balla a léitear a sheisiúin luchtaithe."
+        },
         "start": {
           "name": "Dáta tosaigh",
           "description": "An chéad lá den tréimhse (am áitiúil). Gan é: 30 lá roimh an dáta deiridh."
@@ -5313,6 +5321,10 @@
       "name": "Socraigh saoire bhus CAN",
       "description": "Socraíonn nó críochnaíonn sé saoire chiorcad téimh amháin de chóras iCom ar bhus CAN. Scríobhtar an tréimhse ar dtús agus léitear ar ais í; ansin amháin a chuirtear an tsaoire ar siúl agus a léitear ar ais í. Má theipeann ar í a chur ar siúl, fanann an tréimhse socraithe. Ní dhéanann críochnú saoire ach í a chur as. Ach amháin do gheata a thuairiscíonn go bhfuil an dá luach saoire den chiorcad inscríofa. Tá súil leis go n-oibreoidh sé, ach níor tástáladh é ar shuiteáil fhíor.",
       "fields": {
+        "device_id": {
+          "name": "Gléas",
+          "description": "Gléas gheata an chórais iCom."
+        },
         "circuit": {
           "name": "Ciorcad téimh",
           "description": "An ciorcad téimh, mar shampla hc1."

@@ -5285,6 +5285,10 @@
       "name": "Gateway-Uhr stellen",
       "description": "Stellt Datum und Uhrzeit des Gateways auf die aktuelle Zeit von Home Assistant; für ein Gateway, das seine Uhr als beschreibbar meldet. Die Uhr wird zuerst frisch gelesen. Die Änderung wird abgelehnt, wenn das Gateway seine Zeit in einer unklaren Form meldet oder um fast genau ganze Stunden abweicht (vermutlich eine andere Zeitkonvention), weil eine falsche Uhr alle Zeitprogramme verschiebt. Die Zeit wird einmal gesendet und zurückgelesen. Erwartet, an keiner echten Anlage getestet.",
       "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das Gerät des Gateways, dessen Uhr gestellt wird."
+        },
         "confirm": {
           "name": "Bestätigen",
           "description": "Muss eingeschaltet sein: Eine falsche Uhrzeit verschiebt alle Zeitprogramme der Heizung."
@@ -5299,6 +5303,10 @@
       "name": "Ladeliste der Wallbox abrufen",
       "description": "Antwortet mit den Ladungen einer Wallbox in einem gewählten Zeitraum (höchstens sechs Monate; ohne Datum die letzten 30 Tage): Beginn, Ende, Ladezeit, Energie und die daraus berechnete mittlere Leistung jeder Ladung. Karten-, Nutzer- und Authentifizierungsdaten sind nie enthalten. Nur mit eingeschalteter Wallbox-Option Ladeverlauf lesen; eine Anfrage je Aufruf.",
       "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das Gerät der Wallbox, deren Ladungen gelesen werden."
+        },
         "start": {
           "name": "Startdatum",
           "description": "Erster Tag des Zeitraums (Ortszeit). Ohne Angabe: 30 Tage vor dem Enddatum."
@@ -5313,6 +5321,10 @@
       "name": "Urlaub am CAN-Bus setzen",
       "description": "Setzt oder beendet den Urlaub eines Heizkreises einer iCom-Anlage am CAN-Bus. Zuerst wird der Zeitraum geschrieben und zurückgelesen, erst danach wird der Urlaub eingeschaltet und zurückgelesen. Scheitert das Einschalten, bleibt der Zeitraum gesetzt. Beim Beenden wird der Urlaub nur ausgeschaltet. Nur für ein Gateway, das beide Urlaubswerte des Heizkreises als beschreibbar meldet. Erwartet, an keiner echten Anlage getestet.",
       "fields": {
+        "device_id": {
+          "name": "Gerät",
+          "description": "Das Gerät des Gateways der iCom-Anlage."
+        },
         "circuit": {
           "name": "Heizkreis",
           "description": "Der Heizkreis, zum Beispiel hc1."

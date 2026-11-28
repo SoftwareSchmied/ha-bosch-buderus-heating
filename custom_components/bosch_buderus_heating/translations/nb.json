@@ -5285,6 +5285,10 @@
       "name": "Still gatewayens klokke",
       "description": "Stiller gatewayens dato og klokkeslett til gjeldende tid i Home Assistant; for en gateway som melder klokken sin som skrivbar. Klokken leses først på nytt. Endringen avvises når gatewayen melder tiden i en uklar form eller avviker med nesten hele timer (sannsynligvis en annen tidskonvensjon), fordi en feil klokke forskyver alle tidsprogrammer. Tiden sendes én gang og leses tilbake. Forventes å fungere, men er ikke testet på et ekte anlegg.",
       "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten til gatewayen som klokken stilles på."
+        },
         "confirm": {
           "name": "Bekreft",
           "description": "Må være på: en feil tid forskyver alle tidsprogrammer i varmeanlegget."
@@ -5299,6 +5303,10 @@
       "name": "Hent ladelogg for ladeboks",
       "description": "Svarer med ladeøktene til en ladeboks i en valgt periode (høyst seks måneder; uten datoer de siste 30 dagene): start, slutt, ladetid, energi og beregnet gjennomsnittseffekt for hver økt. Kort-, bruker- og autentiseringsdata tas aldri med. Fungerer bare når ladeboksalternativet Les ladehistorikk er slått på; én forespørsel per kall.",
       "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten til ladeboksen som ladeøktene leses fra."
+        },
         "start": {
           "name": "Startdato",
           "description": "Første dag i perioden (lokal tid). Uten den: 30 dager før sluttdatoen."
@@ -5313,6 +5321,10 @@
       "name": "Angi CAN-buss-ferie",
       "description": "Angir eller avslutter ferien for én varmekrets i et iCom-anlegg på en CAN-buss. Perioden skrives først og leses tilbake; først deretter slås ferien på og leses tilbake. Hvis påslåingen mislykkes, forblir perioden satt. Å avslutte en ferie slår den bare av. Bare for en gateway som melder begge ferieverdiene for kretsen som skrivbare. Forventes å fungere, men er ikke testet på et ekte anlegg.",
       "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten til gatewayen i iCom-anlegget."
+        },
         "circuit": {
           "name": "Varmekrets",
           "description": "Varmekretsen, for eksempel hc1."
