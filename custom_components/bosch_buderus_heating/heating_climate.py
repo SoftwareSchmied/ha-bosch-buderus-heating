@@ -68,6 +68,7 @@ from .ha_compat import temperature_members, temperature_unit
 from .hc_controls_extra import COOLING_MODE_POLICY, plant_has_heat_pump
 from .held_readings import local_control_snapshot
 from .i18n import localize
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .pointt.models import JsonScalar
@@ -1237,7 +1238,14 @@ class HeatingCircuitClimate(
             step = assess_control(target, context_of(self.coordinator)).ui_step
             step = step or policy.step
             base = (target.metadata.minimum or 0.0) if policy.strict_grid else 0.0
-            raw = round(base + round((raw - base) / step) * step, 4)
+            # X59: a maximum off the grid keeps a value within the limits.
+            raw = snap_to_grid(
+                raw,
+                base,
+                step,
+                minimum=target.metadata.minimum,
+                maximum=target.metadata.maximum,
+            )
         return raw
 
     async def _async_set_cooling_target(self, value: float, view: CircuitView) -> None:
@@ -1362,8 +1370,12 @@ class TemporarySetpoint:
         return TemperatureConverter.convert(value, self.unit, unit)
 
     def on_grid(self, value: float) -> float:
+        """The nearest grid value, counted from the advertised minimum; a
+        value within the offered range stays within it (X59)."""
         base = self.resource.metadata.minimum or 0.0
-        return round(base + round((value - base) / self.step) * self.step, 4)
+        return snap_to_grid(
+            value, base, self.step, minimum=self.minimum, maximum=self.maximum
+        )
 
 
 def temporary_setpoint(

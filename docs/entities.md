@@ -1022,7 +1022,10 @@ a value off this grid (for example 52.5 °C for hot water or 20.3 °C for a
 heating circuit) is rejected before anything is sent; this holds for every
 spelling of degrees Celsius the gateway may report (`C`, `°C`, `Celsius`
 …). A thermostat or water heater command in °F is set to the nearest grid
-value. Other controls keep accepting every value
+value; since 0.9.3-beta.8 a value within the limits stays within them, so
+where a reported maximum or minimum is not on the grid itself, the last grid
+value within that limit is written instead of refusing the command. The
+temperature numbers follow the same rule. Other controls keep accepting every value
 within the gateway's limits.
 
 The maximum-supply-temperature control adopts the minimum and maximum reported

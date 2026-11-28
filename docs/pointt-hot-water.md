@@ -42,7 +42,10 @@ schedule the level of the current schedule point (`currentTemperatureLevel`),
 and on a combination boiler always Comfort. It works in whole degrees within
 the limits the gateway reports for that level. With °F in Home Assistant the
 step is shown as 1.8 °F, and a target set in °F is written as the nearest
-whole degree Celsius (125 °F becomes 52 °C), as the thermostats do; a
+whole degree Celsius (125 °F becomes 52 °C), as the thermostats do. Since
+0.9.3-beta.8 a target within the limits stays within them: where the
+reported maximum is not a whole degree (60.8 °C) and the nearest whole degree
+lies beyond it, the last whole degree within the limits is written (60 °C). A
 target set in °C between two degrees is refused. While hot water is off, or the
 active level is off, not reported, not writable or not in °C, the entity
 offers no control, and a `water_heater.set_temperature` call is refused
@@ -204,8 +207,11 @@ gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
 in ganzen Grad innerhalb der Grenzen, die das Gateway für diese Stufe meldet.
 Mit °F in Home Assistant wird der Schritt als 1,8 °F angezeigt, und ein in °F
 gesetztes Ziel wird als nächstliegendes ganzes Grad Celsius geschrieben
-(125 °F werden 52 °C), wie bei den Thermostaten; ein in °C gesetztes Ziel
-zwischen zwei Grad wird abgelehnt.
+(125 °F werden 52 °C), wie bei den Thermostaten. Seit 0.9.3-beta.8 bleibt
+ein Ziel innerhalb der Grenzen auch innerhalb: Ist das gemeldete Maximum kein
+ganzes Grad (60,8 °C) und liegt das nächstliegende ganze Grad darüber, wird
+das letzte ganze Grad innerhalb der Grenzen geschrieben (60 °C). Ein in °C
+gesetztes Ziel zwischen zwei Grad wird abgelehnt.
 Ist Warmwasser aus oder ist die aktive Stufe aus, nicht gemeldet, nicht
 beschreibbar oder nicht in °C, bietet die Entität keinen Regler an, und ein
 Aufruf von `water_heater.set_temperature` wird abgelehnt, ohne etwas zu

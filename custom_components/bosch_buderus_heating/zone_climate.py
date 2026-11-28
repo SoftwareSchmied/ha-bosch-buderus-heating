@@ -82,6 +82,7 @@ from .heating_climate import (
 )
 from .humidity_reading import plausible_humidity
 from .i18n import localize
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource, WriteValidationError
 from .unit_contracts import TEMPERATURE_UNITS
@@ -841,7 +842,14 @@ class ZoneClimate(
             step = assess_control(manual, context_of(self.coordinator)).ui_step
             base = manual.metadata.minimum or 0.0
             if step is not None and step > 0:
-                raw = round(base + round((raw - base) / step) * step, 4)
+                # X59: a maximum off the grid keeps a value within the limits.
+                raw = snap_to_grid(
+                    raw,
+                    base,
+                    step,
+                    minimum=manual.metadata.minimum,
+                    maximum=manual.metadata.maximum,
+                )
         try:
             # The rules of the write itself, before a mode is sent for it.
             validate_control_value(manual, raw, context_of(self.coordinator))
