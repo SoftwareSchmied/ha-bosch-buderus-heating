@@ -242,7 +242,10 @@ same controls; while the local access cannot take a change (starting, paused,
 new passwords needed) it says so, also when this begins while the dialog is
 open; nothing is sent then. Holiday periods, time programs and the
 gateway's own settings are not written; the dialogs for holiday periods and
-schedules say that they need the cloud access. Such a system has no choice of **Use
+schedules say that they need the cloud access. The holiday calendar of such a
+system shows the holidays of the gateway but offers no change; a change asked
+for anyway (for example with the calendar action) is refused with the same
+message before any request. Such a system has no choice of **Use
 local values for existing entities**: its readings and changes always take
 the local access. Expected to work, not yet tested on a real gateway.
 

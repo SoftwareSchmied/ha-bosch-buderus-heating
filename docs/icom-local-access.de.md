@@ -267,7 +267,10 @@ Zugang keine Änderung annehmen kann (er startet, pausiert oder braucht neue
 Passwörter), sagt der Dialog das, auch wenn das erst bei offenem Dialog
 eintritt; dann wird nichts gesendet. Urlaubszeiten, Zeitprogramme und die eigenen
 Einstellungen des Gateways werden nicht geschrieben; die Dialoge für
-Urlaubszeiten und Zeitprogramme sagen, dass sie den Cloud-Zugang brauchen. Eine
+Urlaubszeiten und Zeitprogramme sagen, dass sie den Cloud-Zugang brauchen. Der
+Urlaubskalender einer solchen Anlage zeigt die Urlaube des Gateways, bietet aber
+keine Änderung an; eine trotzdem verlangte Änderung (etwa mit der
+Kalender-Aktion) wird vor jeder Anfrage mit derselben Meldung abgelehnt. Eine
 solche Anlage hat
 keine Wahl **Lokale Werte für vorhandene Entitäten verwenden**: Ihre Werte und
 Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
