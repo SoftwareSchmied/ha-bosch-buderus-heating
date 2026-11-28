@@ -91,7 +91,8 @@ class LoopBridge:
     while the loop runs), or needs more than ``STEP_VIRTUAL_SECONDS`` of
     passing time, hangs. Time in which the loop stands still (it runs no
     callback, the machine is loaded) does not count, up to
-    ``STALL_LIMIT_SECONDS`` per step; ``stalled`` adds it up, so waits of
+    ``STALL_LIMIT_SECONDS`` per step (a loop that no longer runs ends the
+    step at once); ``stalled`` adds it up, so waits of
     a step in real time (``deadline``) are not cut short by it either.
     """
 
@@ -180,6 +181,11 @@ class LoopBridge:
             except concurrent.futures.TimeoutError:
                 if future.done():
                     raise  # the step itself ended with a timeout
+            if not self.loop.is_running():
+                # The test ended the loop (for example its time limit): the
+                # step will never end.
+                future.cancel()
+                raise AssertionError("A step did not end: the loop stopped")
             now = os.times().elapsed
             interval, last = now - last, now
             if now - self._beat > STALL_SECONDS:
