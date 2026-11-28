@@ -82,7 +82,8 @@ class BaconPool:
                     async_get_clientsession(self.connection.hass),
                     self.connection.tokens,
                     request_guard=self.request_guard,
-                    backoff=self.connection.backoff,
+                    # X108: its own pause, apart from the heating cloud's.
+                    backoff=self.connection.bacon_backoff,
                     request_semaphore=self.connection.resources.semaphore,
                     expected_account=expected,
                 )
@@ -145,7 +146,8 @@ class ManagedBaconAccount(BaconAccount):
 
     def on_error(self, error: BaconError) -> None:
         if error.category == "rate_limited":
-            self.pool.connection.backoff.activate(error.retry_after)
+            # X108: a limit of this cloud pauses only this cloud.
+            self.pool.connection.bacon_backoff.activate(error.retry_after)
         elif error.category in {"authentication", "account_changed"}:
             self.pool.auth_failed.set()
 

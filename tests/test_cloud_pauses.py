@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
 from email.utils import format_datetime
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import aiohttp
@@ -12,8 +13,11 @@ from aiohttp import web
 
 from custom_components.bosch_buderus_heating.auth_lifecycle import (
     ACCOUNT_BACKOFFS,
+    BACON_BACKOFFS,
     connection_backoff,
+    connection_bacon_backoff,
     forget_connection_auth,
+    forget_entry_auth,
 )
 from custom_components.bosch_buderus_heating.bacon.client import BaconClient
 from custom_components.bosch_buderus_heating.bacon.models import BaconError
@@ -371,6 +375,66 @@ async def test_shared_access_pause_is_persisted_and_removed_with_the_access(
     await flush_store(store2.store)
     assert hass_storage[STORAGE_KEY]["data"]["pauses"] == []
     assert connection_backoff(hass, "entry-1", "cloud_new").remaining == 0
+
+
+async def test_the_additional_cloud_pause_is_its_own_and_survives_a_restart(
+    hass, hass_storage
+) -> None:
+    """X108: a pause of the additional cloud never pauses the heating cloud of
+    the same access (and the other way round), is saved apart from it and is
+    removed with the access."""
+    hass.data.pop(_STORES, None)
+    store = cloud_pause_store(hass)
+    await store.async_initialize()
+    bacon = connection_bacon_backoff(hass, *KEY)
+    assert connection_bacon_backoff(hass, *KEY) is bacon
+    heating = connection_backoff(hass, *KEY)
+    assert bacon is not heating
+    bacon.activate(1800)
+    assert heating.remaining == 0
+    heating.raise_if_active()
+    await flush_store(store.store)
+    rows = hass_storage[STORAGE_KEY]["data"]["pauses"]
+    assert [(row["owner"], row["connection"]) for row in rows] == [
+        ("entry-1", "cloud_a:bacon")
+    ]
+    # The other way round: a pause of the heating cloud leaves this one.
+    heating.activate(600)
+    assert 1795 < bacon.remaining <= 1800
+    await flush_store(store.store)
+
+    # A restart restores each pause for its own service.
+    hass.data[ACCOUNT_BACKOFFS].clear()
+    hass.data[BACON_BACKOFFS].clear()
+    store2 = CloudPauseStore(hass)
+    hass.data[_STORES] = store2
+    await store2.async_initialize()
+    assert 1790 < connection_bacon_backoff(hass, *KEY).remaining <= 1800
+    assert 590 < connection_backoff(hass, *KEY).remaining <= 600
+    assert store2.diagnostics(("entry-1", "cloud_a:bacon"))["restored_after_restart"]
+
+    # Removing the access deletes both pauses.
+    forget_connection_auth(hass, *KEY)
+    await flush_store(store2.store)
+    assert hass_storage[STORAGE_KEY]["data"]["pauses"] == []
+    assert connection_bacon_backoff(hass, *KEY).remaining == 0
+
+
+async def test_removing_an_entry_removes_its_additional_cloud_pauses(
+    hass, hass_storage
+) -> None:
+    hass.data.pop(_STORES, None)
+    store = cloud_pause_store(hass)
+    await store.async_initialize()
+    connection_bacon_backoff(hass, *KEY).activate(900)
+    connection_bacon_backoff(hass, "entry-2", "cloud_b").activate(900)
+    forget_entry_auth(hass, SimpleNamespace(entry_id="entry-1"))
+    await flush_store(store.store)
+    assert [
+        (row["owner"], row["connection"])
+        for row in hass_storage[STORAGE_KEY]["data"]["pauses"]
+    ] == [("entry-2", "cloud_b:bacon")]
+    assert KEY not in hass.data[BACON_BACKOFFS]
 
 
 async def test_removing_an_entry_removes_all_its_pauses(hass, hass_storage) -> None:

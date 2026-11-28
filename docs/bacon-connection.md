@@ -71,14 +71,18 @@ Since 0.9.3-beta.8 a connection that worked starts the backoff from the
 beginning: a short drop after a longer outage no longer waits the 300 seconds
 the outage reached, so the short hold below keeps the devices. Quota errors wait at least 60
 seconds; a longer Retry-After in seconds or as an HTTP date is honored up to
-24 hours and also pauses the shared cloud access. A request blocked locally by
-that shared pause reports `paused` and waits for the end of the pause without
-extending it. Configuration retry dialogs enforce their wait too.
+24 hours and pauses every request of this cloud of the access. Since
+0.9.3-beta.8 this pause is its own: a rate limit here never pauses the heating
+cloud (PointT) of the same access, and a rate limit of the heating cloud never
+pauses this one. Only a limit
+of the shared sign-in service holds both, because both need its token. A
+request blocked locally by the pause reports `paused` and waits for the end
+of the pause without extending it. Configuration retry dialogs enforce their wait too.
 
 Membership and state resynchronize every five minutes. A failed periodic
 device list keeps the connection and the last confirmed membership; only an
-authentication failure or a changed account still ends it. During a shared
-pause the state reads of that round are skipped. A newly enabled device whose
+authentication failure or a changed account still ends it. During a pause of
+this cloud the state reads of that round are skipped. A newly enabled device whose
 device list request fails is retried after at least one minute without
 reconnecting its peers. Token checks and availability updates run every minute.
 These are integration policies, not vendor limit claims. Bounds are 128 devices, 128 KiB per message, 16 JSON nesting
@@ -142,8 +146,8 @@ an active client with a `POST` (JSON content type, body `{}`) to
 `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live` (no region in the
 address), right after
 subscribing and then every 300 seconds, as an open client does.
-It uses the same token, the shared request slot and the shared cloud pause. A
-429 starts the shared pause without ending the connection. Since
+It uses the same token, the shared request slot and the pause of this cloud. A
+429 starts that pause without ending the connection. Since
 0.9.3-beta.7 a 404 or 405 of that address is followed once by the same report
 to the claiming service of the account's region
 (`https://claiming.euc1.bacon.bosch-tt-cw.com/v1/users/self/live` for the EU,
@@ -327,8 +331,12 @@ Wartezeit wiederholt (5 Sekunden, verdoppelt bis 300), ebenso ein unerwarteter
 Fehler, dessen Typ einmal im Protokoll erscheint. Seit 0.9.3-beta.8 beginnt
 diese Wartezeit nach einer funktionierenden Verbindung wieder von vorn: Ein
 kurzer Abbruch nach einem längeren Ausfall wartet nicht mehr die 300 Sekunden
-des Ausfalls, die kurze Haltezeit behält die Geräte also. Eine lokale Sperre während einer geteilten Cloud-Pause
-verlängert diese Pause nicht mehr. Die stündliche Token-Erneuerung verbindet
+des Ausfalls, die kurze Haltezeit behält die Geräte also. Ein Anfragelimit pausiert alle Anfragen dieser Cloud des Zugangs;
+seit 0.9.3-beta.8 ist das eine eigene Pause: Ein Limit hier pausiert nie die
+Heizungs-Cloud (PointT) desselben Zugangs und ein Limit der Heizungs-Cloud nie
+diese. Nur ein Limit des
+gemeinsamen Anmeldedienstes hält beide an, weil beide dessen Token brauchen.
+Eine lokale Sperre während dieser Pause verlängert sie nicht. Die stündliche Token-Erneuerung verbindet
 sofort neu, ohne Pause und mit der Geräteliste der letzten fünf Minuten.
 Die Grenzen von 128 Geräten, 128 KiB pro Nachricht, 16 JSON-Ebenen und
 256 eingehenden Nachrichten sind eigene Schutzgrenzen. Die Antworten der
@@ -382,7 +390,7 @@ Solange die Verbindung steht und ein Gerät ausgewählt ist, melde ich das Konto
 als aktiven Client mit einem `POST` (JSON-Inhaltstyp, Körper `{}`) an
 `https://claiming.bacon.bosch-tt-cw.com/v1/users/self/live`, direkt nach dem
 Abonnement und dann alle 300 Sekunden, wie ein geöffneter Client. Dabei
-gelten dasselbe Token, der gemeinsame Anfrageplatz und die gemeinsame Cloud-Pause.
+gelten dasselbe Token, der gemeinsame Anfrageplatz und die Pause dieser Cloud.
 Seit 0.9.3-beta.7 folgt auf ein 404 oder 405 dieser Adresse einmal dieselbe
 Meldung an den Dienst der Region des Kontos (`claiming.euc1…` bzw.
 `claiming.use1…`); nimmt diese Adresse sie an, bleibt die Meldung für die
@@ -390,7 +398,7 @@ Sitzung dort, und die Diagnose zeigt `host: regional` statt `regionless`.
 Erst wenn beide mit 404 oder 405 antworten, endet die Meldung für die Verbindung.
 Seit 0.9.3-beta.8 erneuert ein 401 das Token einmal, wie bei jeder anderen
 Anfrage dieser Cloud (vorher stoppte schon ein einzelnes 401 die Meldung). Ein
-429 startet die gemeinsame Pause ohne die Verbindung zu beenden; ein 403 oder ein
+429 startet diese Pause ohne die Verbindung zu beenden; ein 403 oder ein
 zweites 401 stoppt die Meldung für den Rest der Sitzung (einmal im Protokoll
 vermerkt); andere Fehler
 beenden die Verbindung nie; ein 415 (nicht unterstützter Medientyp) wird einmal als
