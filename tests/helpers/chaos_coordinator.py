@@ -57,11 +57,18 @@ TRUNCATED: Final = "truncated"
 UNREADABLE_ANSWERS: Final = (EMPTY, BROKEN, TRUNCATED)
 STATUSES: Final = (400, 401, 403, 404, 408, 409, 410, 429, 499, 500, 502, 503, 504)
 FAILURES: Final[tuple[int | str, ...]] = (*STATUSES, TIMEOUT, *UNREADABLE_ANSWERS)
-# How long one step may take (real time, and on the clock of the test)
-# before it counts as hanging.
+# How long one step may take (real time while the loop runs, and on the clock
+# of the test) before it counts as hanging.
 STEP_SECONDS: Final = 60.0
 STEP_VIRTUAL_SECONDS: Final = 6 * 3600.0
 MAX_JUMP_SECONDS: Final = 600.0
+# The loop stands still when it runs no callback for longer than this (a
+# loaded machine pauses the whole process); that time is not the step's.
+STALL_SECONDS: Final = 1.0
+# A step whose loop stands still for longer than this hangs all the same (a
+# callback that blocks the loop).
+STALL_LIMIT_SECONDS: Final = 300.0
+_HEARTBEAT: Final = "_heartbeat"
 
 _IN_CYCLE: ContextVar[bool] = ContextVar("chaos_in_cycle", default=False)
 
@@ -80,8 +87,12 @@ class LoopBridge:
     step waits only for timers (a read-back wait, a retry pause, a delayed
     call), the bridge moves the clock to the next timer, as time would pass
     in a running installation; everything due by then runs. A step that
-    neither ends nor waits for a timer within ``STEP_SECONDS`` (real time),
-    or needs more than ``STEP_VIRTUAL_SECONDS`` of passing time, hangs.
+    neither ends nor waits for a timer within ``STEP_SECONDS`` (real time
+    while the loop runs), or needs more than ``STEP_VIRTUAL_SECONDS`` of
+    passing time, hangs. Time in which the loop stands still (it runs no
+    callback, the machine is loaded) does not count, up to
+    ``STALL_LIMIT_SECONDS`` per step; ``stalled`` adds it up, so waits of
+    a step in real time (``deadline``) are not cut short by it either.
     """
 
     def __init__(self, hass: HomeAssistant, freezer: Any = None) -> None:
@@ -89,6 +100,19 @@ class LoopBridge:
         self.loop = hass.loop
         self.freezer = freezer
         self._was_idle = False
+        self._beat = 0.0
+        self.stalled = 0.0
+
+    def _heartbeat(self) -> None:
+        """Runs on the loop: the loop runs callbacks."""
+        self._beat = os.times().elapsed
+
+    def deadline(self, seconds: float) -> Callable[[], bool]:
+        """Whether ``seconds`` of the loop's clock have not passed yet; time
+        the loop stood still meanwhile (see ``run``) moves the end on."""
+        clock = self.loop.time
+        end, stalled = clock() + seconds, self.stalled
+        return lambda: clock() < end + (self.stalled - stalled)
 
     def _jump(self) -> float:
         """Move the clock to the next timer once nothing else was ready at
@@ -97,7 +121,8 @@ class LoopBridge:
         loop: Any = self.loop
         idle = not self._executors_busy() and not any(
             not handle.cancelled()
-            and getattr(handle._callback, "__name__", "") != "_read_from_self"
+            and getattr(handle._callback, "__name__", "")
+            not in ("_read_from_self", _HEARTBEAT)
             for handle in loop._ready
         )
         was_idle, self._was_idle = self._was_idle, idle
@@ -147,24 +172,34 @@ class LoopBridge:
             return await factory()
 
         future = asyncio.run_coroutine_threadsafe(step(), self.loop)
-        started = os.times().elapsed
-        passed = 0.0
+        last = self._beat = os.times().elapsed
+        running = stalled = passed = 0.0
         while True:
             try:
                 return future.result(0.02)
             except concurrent.futures.TimeoutError:
                 if future.done():
                     raise  # the step itself ended with a timeout
+            now = os.times().elapsed
+            interval, last = now - last, now
+            if now - self._beat > STALL_SECONDS:
+                stalled += interval
+                self.stalled += interval
+            else:
+                running += interval
+            self.loop.call_soon_threadsafe(self._heartbeat)
             if (
-                os.times().elapsed - started > STEP_SECONDS
+                running > STEP_SECONDS
+                or stalled > STALL_LIMIT_SECONDS
                 or passed > STEP_VIRTUAL_SECONDS
             ):
                 stacks: list[str] = []
                 self._call(partial(self._stacks, stacks))
                 future.cancel()
                 raise AssertionError(
-                    f"A step did not end ({passed:.0f} s passed on the clock "
-                    "of the test): " + "\n".join(stacks)
+                    f"A step did not end ({running:.0f} s with the loop running, "
+                    f"{stalled:.0f} s with the loop standing still, {passed:.0f} s "
+                    "passed on the clock of the test): " + "\n".join(stacks)
                 )
             if self.freezer is not None:
                 passed += self._call(self._jump)
