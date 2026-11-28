@@ -1069,7 +1069,16 @@ tokens and component type numbers only:
   only (see [heating controls](heating-controls.md#icom-systems-on-an-ems1-or-can-bus));
 - `holiday_rules`: whether the HMI800 HP Light rule applies and which heating
   circuits token 16 hides, with `status: expected_untested`
-  (see [older holiday formats](legacy-holidays.md)).
+  (see [older holiday formats](legacy-holidays.md));
+- `holiday_writes`: the ways of the holiday changes since the start of Home
+  Assistant, without dates or values: `slots_without_delete` (slots whose
+  delete resource answered HTTP 403 or 404 when they were discovered),
+  `circuits_after_dates` (the gateway kept the circuits of a new holiday only
+  after its dates), `delete_command_refused` (the gateway refused the delete
+  command of such a slot), `empty_value_known` (the empty value of a free slot
+  is known for a full calendar) and `circuits_not_confirmed` (how often the
+  circuits of a new holiday stayed unconfirmed after its dates; see
+  [older holiday formats](legacy-holidays.md#a-km200-with-icom-circuits-after-the-dates-and-deleting-without-a-delete-resource)).
 
 ## Heat generator modules
 

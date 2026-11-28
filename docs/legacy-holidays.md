@@ -7,7 +7,7 @@ Physical-device confirmation is still outstanding.
 | Format | Reading and interface | Changes |
 |---|---|---|
 | Modern `/holidayMode/list` | Existing calendar and dialog | Existing collection-based transactions |
-| ICOM `/system/holidayModes/hm{id}` | Whole-day calendar events and the existing dialog | Update reported slots; create only in a confirmed free slot; delete only with a writable delete resource |
+| ICOM `/system/holidayModes/hm{id}` | Whole-day calendar events and the existing dialog | Update reported slots; create only in a confirmed free slot; delete with a writable delete resource, on iCom also without one ([see below](#a-km200-with-icom-circuits-after-the-dates-and-deleting-without-a-delete-resource)) |
 | WDDW2 `/system/holidayMode` | Holiday switch and a mode-only options dialog | Offered `on` and `off` values with read-back |
 
 ## ICOM dates, slots and settings
@@ -106,6 +106,8 @@ distinct `{"values":["hc2"]}` body. Deletion sends
 synthetic protocol examples, not commands to apply to an installation.
 Deletion requires a writable scalar string resource without a unit. If it
 advertises allowed values, they must include the documented `TRUE` command.
+A slot of an iCom gateway without a delete resource is handled
+[below](#a-km200-with-icom-circuits-after-the-dates-and-deleting-without-a-delete-resource).
 
 Before editing, I reread the known resources of the selected slot. Changed
 settings are written in this order: hot-water mode, heating mode, fixed
@@ -138,6 +140,63 @@ them. Successfully reread partial results remain visible. A successful
 calendar change is reported only after all requested values match.
 PointT has no atomic compare-and-set for this sequence; a concurrent change
 inside the remaining request window cannot be ruled out.
+
+## A KM200 with iCom: circuits after the dates and deleting without a delete resource
+
+CHLINDE tested two behaviours of a KM200 with iCom in pull request #149:
+
+- A circuit list sent to a free slot before its dates is answered with
+  HTTP 204, but the slot keeps no circuit. Once the dates are set, the
+  gateway fills in circuits by itself (two circuits there). Written in the
+  order modes, dates, circuits, a new holiday was created and also showed
+  in the manufacturer's app.
+- The slots have no delete resource (HTTP 403 when they are discovered).
+  Setting the dates of a slot to the empty value of a free slot deleted the
+  holiday reliably: the gateway cleared its circuits by itself, and the
+  holiday disappeared in Home Assistant and in the manufacturer's app, also
+  with all five slots taken and after a restart of Home Assistant.
+
+From 0.9.3-beta.7 I handle both as follows. My implementation of these ways
+is expected to work like the tested one, untested on a real installation.
+
+**A new holiday.** The order stays: hot water mode, heating mode, fixed
+temperature, circuits, dates. Only when the gateway answers the circuits of
+a free slot (also one whose holiday has ended) with success, and the
+read-back then shows no circuit at all while nothing else changed, the dates
+are sent next. Circuits the gateway fills in together with the dates are no
+conflict then, as long as the slot offers them and each appears once. If
+they differ from the chosen circuits, the circuits are sent once more. Each
+request goes out once; a lost answer, an error or other circuits in the
+read-back never lead to the dates. Once a gateway has shown this, later new
+holidays on it get their dates before the circuits right away, until Home
+Assistant restarts.
+
+**Stopped between the dates and the circuits.** If the circuits are not
+confirmed after the dates (refused, not kept, no answer, a rate limit),
+nothing is undone or sent again: the holiday stays with the circuits the
+gateway chose, and the dialog or the calendar says that it was saved with its
+dates and that its circuits (**Apply to**) need checking. Such an
+interruption has not been tested on the gateway (expected, untested).
+
+**Deleting without a delete resource.** Only on an iCom gateway, and only
+for a slot whose delete resource answered HTTP 403 or 404 when it was
+discovered, the dialog and the calendar offer deleting all the same. The
+delete command `TRUE` goes out once, as for any other slot; on a KM200 this
+is expected, untested. If the gateway refuses it with a client error, the
+dates of the slot are set to the empty value of a free slot of the same
+gateway, read just before; only one of the three known empty values is
+used. The holiday counts as deleted once dates and circuits read back
+empty. A refused delete command is not sent again until Home Assistant
+restarts. With every slot taken, the empty value last seen on this gateway
+is used: I keep it in a private file per gateway, only for iCom gateways
+with such slots, holding nothing but the value and named with a hash
+instead of the gateway ID; it is removed with the entry. Without such a
+value nothing more is sent, and the dialog explains how to go on. Gateways
+with a delete resource delete exactly as before, and so does an HMI800 HP
+Light: there deleting stays bound to a delete resource.
+
+The diagnostics of an iCom gateway show these ways under `holiday_writes`
+(yes/no and counts, no dates or values).
 
 The WDDW2 mode is independent of these slots. It neither creates calendar
 events nor accepts holiday dates. Unknown current modes, missing permissions,
@@ -215,7 +274,8 @@ angebotenen Betriebsart), und ein gespeicherter Urlaub mit konstanter
 Temperatur bleibt nur lesbar.
 
 Die Löschaktion bleibt als Button im Dialog. Sie erscheint nur, wenn die
-zugehörige Löschressource Schreibrechte meldet, und öffnet die Bestätigung.
+zugehörige Löschressource Schreibrechte meldet (bei iCom auch ohne
+Löschressource, siehe unten), und öffnet die Bestätigung.
 Die Ressource muss das skalare Textformat ohne Einheit liefern. Falls sie
 Optionen meldet, muss der Löschbefehl `TRUE` darin enthalten sein.
 Es gibt kein zusätzliches Aktionsmenü. WDDW2 erhält einen Ein-/Aus-Schalter
@@ -318,6 +378,57 @@ den letzten Urlaubstag als Ende im Dialog, das erneute Zurücklesen nach einem
 404, Plätze ohne `fixTemperature`, das direkt geöffnete Formular bei leerem
 Kalender und die Betriebsarten nicht gewählter Kreise. Meine Übernahme ist
 erwartet gleichwertig, an keiner echten Anlage getestet.
+
+CHLINDE hat außerdem zwei Eigenheiten eines KM200 mit iCom getestet: Eine
+Kreisliste, die vor dem Zeitraum an einen freien Platz geht, beantwortet das
+Gateway mit HTTP 204, behält aber keinen Kreis; sobald der Zeitraum gesetzt
+ist, trägt es selbst Kreise ein (dort zwei). In der Reihenfolge Betriebsarten,
+Zeitraum, Kreise entstand der Urlaub und erschien auch in der App des
+Herstellers. Die Plätze haben keine Löschressource (HTTP 403 bei der
+Erkennung); den Zeitraum eines Platzes auf den Leerwert eines freien Platzes
+zu setzen, löschte den Urlaub zuverlässig, auch mit allen fünf Plätzen belegt
+und nach einem Neustart von Home Assistant. Ab 0.9.3-beta.7 gehe ich so damit
+um; meine Umsetzung ist erwartet gleichwertig, an keiner echten Anlage
+getestet:
+
+- **Neuer Urlaub:** Die Reihenfolge bleibt. Nur wenn das Gateway die Kreise
+  eines freien Platzes (auch eines mit vergangenem Urlaub) mit Erfolg
+  beantwortet und das Zurücklesen danach gar keinen Kreis zeigt, ohne dass
+  sich etwas anderes geändert hat, folgt als Nächstes der Zeitraum. Kreise,
+  die das Gateway dabei selbst einträgt, gelten dann nicht als Konflikt,
+  solange der Platz sie anbietet und jeder nur einmal vorkommt. Weichen sie
+  von den gewählten ab, gehen die Kreise noch einmal hinaus. Jede Anfrage
+  geht einmal; eine verlorene Antwort, ein Fehler oder andere Kreise führen
+  nie zum Zeitraum. Hat ein Gateway das einmal gezeigt, bekommen weitere neue
+  Urlaube dort bis zum Neustart von Home Assistant gleich zuerst den
+  Zeitraum.
+- **Abbruch zwischen Zeitraum und Kreisen:** Werden die Kreise danach nicht
+  bestätigt (abgelehnt, nicht übernommen, keine Antwort, Ratenbegrenzung),
+  wird nichts zurückgenommen oder erneut gesendet. Der Urlaub bleibt mit den
+  Kreisen, die das Gateway gewählt hat, und Dialog oder Kalender sagen, dass
+  er mit seinem Zeitraum gespeichert ist und seine Kreise (**Anwenden auf**)
+  zu prüfen sind. Ein solcher Abbruch ist am Gateway nicht getestet
+  (erwartet, ungetestet).
+- **Löschen ohne Löschressource:** Nur bei einem iCom-Gateway und nur für
+  einen Platz, dessen Löschressource bei der Erkennung HTTP 403 oder 404
+  meldete, bieten Dialog und Kalender das Löschen trotzdem an. Der Löschbefehl
+  `TRUE` geht einmal hinaus wie bei jedem anderen Platz; an einem KM200 ist
+  das erwartet, ungetestet. Lehnt das Gateway ihn mit einem Client-Fehler ab,
+  setze ich den Zeitraum des Platzes auf den Leerwert eines freien Platzes
+  desselben Gateways, direkt davor gelesen; nur einer der drei bekannten
+  Leerwerte wird verwendet. Gelöscht ist der Urlaub, wenn Zeitraum und Kreise
+  leer zurückgelesen werden. Einen abgelehnten Löschbefehl sende ich bis zum
+  Neustart von Home Assistant nicht erneut. Sind alle Plätze belegt, gilt
+  der zuletzt an diesem Gateway gesehene Leerwert: Ich bewahre ihn in einer
+  privaten Datei je Gateway auf, nur bei iCom-Gateways mit solchen Plätzen,
+  nur mit diesem Wert und mit einem Hash statt der Gateway-ID im Namen; sie
+  wird mit dem Eintrag entfernt. Ohne einen solchen Wert sende ich nichts
+  weiter, und der Dialog erklärt, wie es weitergeht. Gateways mit
+  Löschressource löschen genau wie bisher, ebenso ein HMI800 HP Light: Dort
+  bleibt das Löschen an eine Löschressource gebunden.
+
+Die Diagnose eines iCom-Gateways zeigt diese Wege unter `holiday_writes`
+(ja/nein und Zähler, keine Daten oder Werte).
 
 Aus der Komponentenliste `/system/info` lese ich nur Typ (`Id`) und Token
 (`Tok`) und wende zwei Regeln an, die nur Auswahl wegnehmen: Bei einem
