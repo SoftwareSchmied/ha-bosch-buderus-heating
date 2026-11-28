@@ -227,7 +227,13 @@ after the other and can take several minutes; the entities appear step by
 step. While the tree is being discovered, a change can be refused as busy; try
 again later. During the regular readings a change goes first between two
 reads. Faults come from the gateway's own list, by the same rules as with the
-cloud. What only the cloud offers is missing: recordings (energy history), the
+cloud. A single path the gateway refuses (403, 404) is paused as with the
+cloud; when the gateway refuses every reading of a request, among them one it
+answered before (for example another device got its address, or the gateway
+refuses everything for a while), the cycle fails like one without an answer:
+the last values stay shown within their limit, no reading is paused for a day,
+and the readings come back once the gateway answers normally again. What only
+the cloud offers is missing: recordings (energy history), the
 firmware update list, the optimised tariff hours of a heat pump and the cloud's
 request counters. If the cloud connection of a system with an iCom access is
 removed, the system continues in the same way.

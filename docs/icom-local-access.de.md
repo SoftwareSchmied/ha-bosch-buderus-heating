@@ -250,7 +250,14 @@ Baum Pfad für Pfad und kann einige Minuten dauern; die Entitäten erscheinen
 nach und nach. Solange der Baum erkannt wird, kann eine Änderung als belegt
 abgelehnt werden; versuche es später erneut. Bei den regelmäßigen Abfragen hat
 eine Änderung zwischen zwei Lesungen Vorrang. Störungen kommen aus der eigenen Liste des Gateways, nach
-denselben Regeln wie mit der Cloud. Es fehlt, was nur die Cloud bietet:
+denselben Regeln wie mit der Cloud. Einen einzelnen Pfad, den das Gateway
+ablehnt (403, 404), pausiert die Abfrage wie bei der Cloud; lehnt das Gateway
+dagegen jede Lesung einer Anfrage ab, darunter eine, die es vorher beantwortet
+hat (etwa weil ein anderes Gerät seine Adresse bekommen hat oder das Gateway
+eine Zeit lang alles ablehnt), scheitert der Zyklus wie einer ohne Antwort: Die
+letzten Werte bleiben innerhalb ihrer Grenze angezeigt, keine Lesung wird für
+einen Tag pausiert, und die Werte kommen zurück, sobald das Gateway wieder
+normal antwortet. Es fehlt, was nur die Cloud bietet:
 Aufzeichnungen (Energieverlauf), die Liste der Firmware-Updates, die optimierten
 Tarifstunden einer Wärmepumpe und die Anfragezähler der Cloud. Wird die
 Cloud-Verbindung einer Anlage mit iCom-Zugang entfernt, läuft die Anlage auf
