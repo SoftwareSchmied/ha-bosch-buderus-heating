@@ -143,3 +143,23 @@ async def test_an_answer_without_any_value_keeps_the_reading_polled(
         assert hass.states.get(heater).state == "off"
     finally:
         await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    ("used", "available", "expected"),
+    [
+        (None, None, True),
+        (False, None, False),
+        (None, False, False),
+        (True, True, False),
+    ],
+)
+def test_an_answer_with_the_use_flags_is_a_new_reading(used, available, expected):
+    """An answer without a value that says whether the value is used and
+    available (a room controller setting no longer used) is a new reading;
+    only an answer with neither a value nor these flags keeps the last one."""
+    resource = Resource(
+        path="/devices/device1/wth/offset",
+        metadata=ResourceMetadata(used=used, available=available),
+    )
+    assert carries_no_value(resource) is expected
