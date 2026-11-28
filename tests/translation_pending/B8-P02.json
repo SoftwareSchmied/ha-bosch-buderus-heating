@@ -8,7 +8,10 @@
     "services.set_can_bus_holiday.fields.end_date.name",
     "services.set_can_bus_holiday.fields.end_date.description",
     "exceptions.holiday_all_day_only.message",
-    "exceptions.holiday_name_not_stored.message"
+    "exceptions.holiday_name_not_stored.message",
+    "dialogs.holiday.durationOne",
+    "dialogs.holiday.durationMany",
+    "dialogs.holiday.normalFrom"
   ],
   "texts": []
 }

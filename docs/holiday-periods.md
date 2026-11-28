@@ -74,9 +74,15 @@ integration's **Configure → Manage holiday periods** dialog and select
 same form, then choose the form’s submit button. If several gateways
 can create holidays, select the installation first. The **New holiday** option
 follows your profile language, independently of the server language. A date-only gateway
-uses date selectors. There the end is the last day of the holiday, and a
+uses date fields. There the end is the last day of the holiday, and a
 holiday of one day has the same start and end; the calendar keeps its
-exclusive end.
+exclusive end. The field of the last day offers the days from the first day
+on and shows below it the length of the holiday and the day normal
+operation returns, for example "Holiday duration: 3 days" and "Normal
+operation from: Monday, November 4, 2030". With clock times the end field
+shows when normal operation returns: at the end itself. These lines follow
+your profile language and change while you pick the dates; the dates you
+save stay as entered.
 
 Both dates are initially empty. Select them explicitly; this avoids invalid
 automatic date values in affected Home Assistant frontends. On installations

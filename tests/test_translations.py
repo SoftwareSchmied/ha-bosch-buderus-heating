@@ -38,6 +38,9 @@ PENDING = Path(__file__).parent / "translation_pending"
 # integration of the packages.
 PENDING_FILE = r"(?:W[0-9]|P[0-9]{2}[a-z]?|B8-P[0-9]{2}|M)\.json"
 DIALOGS = ("controls", "holiday")
+# A text of a dialog (`i18n/*.json`) still missing in the other languages is
+# listed as `dialogs.<dialog>.<key>` among the pending keys.
+_DIALOG_KEY = re.compile(r"dialogs\.(\w+)\.(\w+)")
 _PLACEHOLDER = re.compile(r"\{[^{}]*\}")
 _LINK = re.compile(r"\]\(([^)]*)\)")
 _HTML = re.compile(r"</?[a-zA-Z][^>]*>")
@@ -213,6 +216,16 @@ def test_data_files_translate_every_built_text() -> None:
         assert _markup(german) == _markup(english), english
 
 
+def _is_dialog_text(key: str) -> bool:
+    """A pending dialog text that exists in English."""
+    match = _DIALOG_KEY.fullmatch(key)
+    if match is None:
+        return False
+    texts = i18n.dialog_config(match[1])["texts"]
+    assert isinstance(texts, dict)
+    return match[2] in texts.get("en", {})
+
+
 def test_pending_translations_name_existing_texts() -> None:
     """W0: a pending entry names a real key or built text of its package's
     file, once."""
@@ -224,7 +237,7 @@ def test_pending_translations_name_existing_texts() -> None:
         data = json.loads(path.read_text("utf-8"))
         assert data["package"] == path.stem
         for key in data.get("keys", ()):
-            assert key in source, (path.name, key)
+            assert key in source or _is_dialog_text(key), (path.name, key)
             assert key not in seen, key
             seen.add(key)
         for text in data.get("texts", ()):
@@ -260,7 +273,9 @@ def test_pending_translations_are_missing_only_where_allowed() -> None:
     """The order check skips exactly the pending keys."""
     pending, _ = pending_translations()
     source = list(_flat(json.loads((PACKAGE / "strings.json").read_text("utf-8"))))
-    assert pending <= {key for key, _ in source}
+    assert {key for key in pending if not _DIALOG_KEY.fullmatch(key)} <= {
+        key for key, _ in source
+    }
     for path in TRANSLATIONS.glob("*.json"):
         if path.stem in i18n.SOURCE_LANGUAGES:
             continue
@@ -274,8 +289,14 @@ def test_dialog_texts_have_the_same_keys_in_every_language(name: str) -> None:
     texts = i18n.dialog_config(name)["texts"]
     assert isinstance(texts, dict)
     assert list(texts) == sorted(i18n.LANGUAGES)
+    pending, _ = pending_translations()
     for language, entries in texts.items():
-        assert list(entries) == list(texts["en"]), language
+        # A pending text may be missing; the order of the others holds.
+        assert list(entries) == [
+            key
+            for key in texts["en"]
+            if key in entries or f"dialogs.{name}.{key}" not in pending
+        ], language
         for key, text in entries.items():
             assert text.strip(), (language, key)
             assert _markup(text) == _markup(texts["en"][key]), (language, key)

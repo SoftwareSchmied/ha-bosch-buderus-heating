@@ -9,6 +9,8 @@ from homeassistant.helpers.selector import TextSelector
 from custom_components.bosch_buderus_heating.ha_schema import validation as vol
 from custom_components.bosch_buderus_heating.holiday_ui import (
     DELETE_FIELD,
+    HolidayDateSelector,
+    HolidayDateTimeSelector,
     HolidayDeleteSelector,
     HolidayFormSchema,
     async_setup_holiday_ui,
@@ -67,3 +69,26 @@ async def test_frontend_module_is_registered_once_with_a_content_version(hass):
 async def test_frontend_registration_is_optional_for_headless_instances(hass):
     await async_setup_holiday_ui(hass)
     assert "bosch_buderus_heating.holiday_ui" not in hass.data
+
+
+@pytest.mark.parametrize("last", [False, True])
+def test_the_date_fields_tell_the_last_one(last):
+    """X57.1: the last field shows the length of the holiday and when normal
+    operation returns; the values stay plain texts as before."""
+    from custom_components.bosch_buderus_heating.i18n import dialog_config
+
+    whole_days = HolidayDateSelector(last=last)
+    assert whole_days.serialize() == {
+        "selector": {
+            "bosch-buderus-holiday-date": {"last": last, **dialog_config("holiday")}
+        }
+    }
+    assert whole_days("2030-11-01") == "2030-11-01"
+    clock = HolidayDateTimeSelector(creating=True, last=last).serialize()
+    assert clock["selector"]["bosch-buderus-holiday-datetime"]["last"] is last
+    assert (
+        HolidayDateTimeSelector(creating=False).serialize()["selector"][
+            "bosch-buderus-holiday-datetime"
+        ]["last"]
+        is False
+    )

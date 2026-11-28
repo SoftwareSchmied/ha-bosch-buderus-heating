@@ -28,7 +28,6 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
-    DateSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -93,6 +92,7 @@ from .enum_translation import writable_enum_options
 from .ha_schema import validation as vol
 from .holiday_ui import (
     DELETE_FIELD,
+    HolidayDateSelector,
     HolidayDateTimeSelector,
     HolidayDeleteSelector,
     HolidayFormSchema,
@@ -2152,10 +2152,13 @@ class BoschBuderusOptionsFlow(
             fields[vol.Optional("holiday_name")] = TextSelector()
             suggestions["holiday_name"] = "" if creating else choice.period.name or ""
         for field in ("holiday_start", "holiday_end"):
+            # X57.1: the end shows the length of the holiday and when normal
+            # operation returns; whole days offer the days from the start on.
+            last = field == "holiday_end"
             fields[vol.Required(field)] = (
-                DateSelector()
+                HolidayDateSelector(last=last)
                 if configuration.date_time_mode == "date"
-                else HolidayDateTimeSelector(creating=creating)
+                else HolidayDateTimeSelector(creating=creating, last=last)
             )
         if creating:
             suggestions.update(holiday_start="", holiday_end="")

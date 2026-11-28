@@ -18,7 +18,8 @@ earlier RRC packages used `W<n>.json`):
 ```
 
 - `package`: the file name without `.json`.
-- `keys`: flattened keys of `strings.json` (dots between the levels).
+- `keys`: flattened keys of `strings.json` (dots between the levels), or
+  `dialogs.<dialog>.<key>` for a text of a dialog in `i18n/*.json`.
 - `texts`: English source texts of built texts (the keys of `i18n/*.json`).
 
 `tests/test_translations.py` lets these keys and texts be missing in the
