@@ -1068,3 +1068,14 @@ def test_the_synonym_priority_does_not_depend_on_the_hash_seed() -> None:
                 process.kill()
                 process.communicate()
     assert seen == {"0 12"}
+
+
+def test_a_new_k40_holiday_takes_the_captured_temperature() -> None:
+    """X95: the real K40 capture reports 18 °C within 5 to 30 °C."""
+    from tests.helpers.rrc_cloud import load_tree
+
+    configuration = parse_holiday_write_configuration(
+        load_tree("captures/k40-cloud-2026-11-05.json")
+    )
+    assert configuration is not None
+    assert configuration.fix_temperature == 18.0
