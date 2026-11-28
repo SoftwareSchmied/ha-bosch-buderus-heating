@@ -4,7 +4,9 @@
     "options.abort.holiday_slot_create_unconfirmed",
     "exceptions.holiday_slot_create_unconfirmed.message",
     "options.error.delete_free_slot_unread",
-    "exceptions.holiday_delete_free_slot_unread.message"
+    "exceptions.holiday_delete_free_slot_unread.message",
+    "services.set_can_bus_holiday.fields.end_date.name",
+    "services.set_can_bus_holiday.fields.end_date.description"
   ],
   "texts": []
 }
