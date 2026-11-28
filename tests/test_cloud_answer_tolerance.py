@@ -368,3 +368,91 @@ async def test_a_climate_shows_its_room_temperature_beside_a_text_marker(
     assert stored.value == 21.5
     assert temperature(stored) == 21.5
     await coordinator.async_shutdown()
+
+
+# --- X60: a number no reading can have voids only itself -----------------
+
+
+def _bulk_text(room_value: str, supply_value: str, extra: str = "") -> bytes:
+    def entry(path: str, value: str) -> str:
+        return (
+            '{"resourcePath": "' + path + '", "serverStatus": 200, '
+            '"gatewayResponse": {"status": 200, "payload": {"id": "' + path + '", '
+            '"type": "floatValue", "unitOfMeasure": "C", "value": '
+            + value
+            + extra
+            + "}}}"
+        )
+
+    return (
+        '[{"gatewayId": "'
+        + GATEWAY
+        + '", "resourcePaths": ['
+        + entry(ROOM, room_value)
+        + ", "
+        + entry(SUPPLY, supply_value)
+        + "]}]"
+    ).encode()
+
+
+def coordinator_on_wire(hass, body: bytes, *readings: Resource):
+    """The real coordinator with the real PointT client and transport; every
+    request gets ``body``."""
+    from custom_components.bosch_buderus_heating.pointt import PointTClient
+    from custom_components.bosch_buderus_heating.pointt.transport import RetryPolicy
+    from tests.helpers.chaos_external import Answer, AnswerSession
+
+    entry = MockConfigEntry(
+        domain=DOMAIN, data={"brand": "buderus", "gateway_ids": [GATEWAY]}
+    )
+    entry.add_to_hass(hass)
+    session = AnswerSession(lambda _method, _path, _body: Answer(body=body))
+    client = PointTClient(
+        session,  # type: ignore[arg-type]
+        "synthetic-access",
+        retry_policy=RetryPolicy(attempts=1, base_delay=0.0, maximum_delay=0.0),
+    )
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, client, Gateway(GATEWAY, device_type="k40"), entry
+    )
+    now = datetime.now(UTC)
+    coordinator.resources = {item.path: item for item in readings}
+    coordinator.data = {
+        item.path: ResourceSnapshot(item, True, now) for item in readings
+    }
+    coordinator.last_update_success = True
+    coordinator._rebuild_poll_groups()
+    return coordinator
+
+
+@pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1" + "0" * 400])
+async def test_one_number_no_reading_can_have_leaves_the_other_readings(
+    hass, number
+) -> None:
+    """Real cycle over the transport: before, the whole bulk answer was
+    invalid and every reading of the batch went without a value."""
+    coordinator = coordinator_on_wire(
+        hass, _bulk_text(number, "41.0"), reading(ROOM, 21.0), reading(SUPPLY, 40.0)
+    )
+    await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert coordinator.data[SUPPLY].resource.value == 41.0
+    assert coordinator.data[SUPPLY].available
+    # The reading with the number keeps its last good value.
+    assert coordinator.data[ROOM].resource.value == 21.0
+    await coordinator.async_shutdown()
+
+
+async def test_a_limit_no_reading_can_have_is_not_reported(hass) -> None:
+    coordinator = coordinator_on_wire(
+        hass,
+        _bulk_text("22.0", "41.0", ', "minValue": NaN, "maxValue": 1e400'),
+        reading(ROOM, 21.0),
+        reading(SUPPLY, 40.0),
+    )
+    await coordinator.async_refresh()
+    room = coordinator.data[ROOM].resource
+    assert room.value == 22.0
+    assert room.metadata.minimum is None
+    assert room.metadata.maximum is None
+    await coordinator.async_shutdown()

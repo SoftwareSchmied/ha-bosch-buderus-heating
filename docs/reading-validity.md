@@ -61,6 +61,11 @@ beyond those 15 minutes plus the limit.
   no text, values of another shape than a list or an object, and a
   reference whose path is no valid resource path count as not reported; the
   value and the other references stay.
+- Since 0.9.3-beta.8 a number no reading can have (`NaN`, an infinite
+  number, or a whole number beyond the range of a decimal number) voids only
+  itself: a value with it counts like a null value (the last good value
+  stays), a limit with it counts as not reported. Before, it made the whole
+  answer unusable, in a batch answer every reading of the batch.
 - An explicit answer for the reading ends it immediately: forbidden (403), not
   found (404), not acceptable (406), other client errors (also 409 outside the
   variable tariff), invalid or unreadable

@@ -166,15 +166,18 @@ async def test_a_deeply_nested_cloud_answer_is_an_invalid_answer(body: bytes) ->
         pytest.param(b"-1" + b"0" * 400, id="beyond-the-float-range-negative"),
     ],
 )
-async def test_a_number_beyond_the_float_range_is_an_invalid_cloud_answer(
+async def test_a_number_beyond_the_float_range_voids_only_itself(
     number: bytes,
 ) -> None:
-    """Like 1e400 or NaN: no number a reading can have."""
+    """Like 1e400 or NaN: no number a reading can have. X60: the value alone
+    becomes null (no new reading); the answer itself stays readable."""
     body = b'{"id": "' + PATHS[0].encode() + b'", "type": "floatValue", "value": '
     async with answer_server() as server:
         server.answer = Answer(body=body + number + b"}")
-        _result, error = await _read(server, "resource")
-    assert isinstance(error, InvalidPayload)
+        resource, error = await _read(server, "resource")
+    assert error is None
+    assert resource.has_value
+    assert resource.value is None
 
 
 async def test_the_largest_float_number_is_still_a_reading() -> None:
