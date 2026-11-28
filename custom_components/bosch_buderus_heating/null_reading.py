@@ -8,7 +8,9 @@ the last value for the short time every other missing answer is held.
 
 The same holds for an answer of a reading with a value that carries no value
 at all (an empty object, an object with only references): it must not turn
-the reading into one without a value, which is no longer polled.
+the reading into one without a value, which is no longer polled. An answer
+that says the value is not used or not available is a new reading, also
+without a value.
 """
 
 from __future__ import annotations
@@ -33,8 +35,17 @@ def is_null_reading(resource: Resource) -> bool:
 
 
 def carries_no_value(resource: Resource) -> bool:
-    """An answer without a value and without values (whatever else it has)."""
-    return not resource.has_value and not resource.has_values
+    """An answer without a value, without values and without the flags that
+    say whether the value is used and available. An answer that reports
+    these flags (a room controller setting the device no longer uses) is a
+    new reading."""
+    metadata = resource.metadata
+    return (
+        not resource.has_value
+        and not resource.has_values
+        and metadata.used is None
+        and metadata.available is None
+    )
 
 
 def holds_value(resource: Resource) -> bool:
