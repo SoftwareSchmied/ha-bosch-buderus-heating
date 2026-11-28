@@ -14,7 +14,8 @@ and restarts. After every step it checks:
   Home Assistant's own errors;
 - once the gateway answers again and its regular reads came, every entity
   that was available after the start is available again and the note about
-  a refused address is gone;
+  a refused address is gone (unless answers that could not be decrypted
+  stopped the access: it then waits for the passwords and says so);
 - an unloaded entry leaves no task, timer or listener behind and no note.
 
 The profile "chaos" runs long sequences; ``BBH_CHAOS_EXAMPLES`` limits how
@@ -47,6 +48,7 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.icom_client import IcomClient, IcomError
 from custom_components.bosch_buderus_heating.icom_crypto import derive_key
 from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
+from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from tests.helpers.chaos_coordinator import (
     WRITABLE,
     Leftovers,
@@ -137,6 +139,15 @@ class IcomSystem(RuleBasedStateMachine):
                     await self.hass.async_block_till_done()
                     await asyncio.sleep(0.05)
         return True
+
+    async def _passwords_needed(self) -> bool:
+        await self.hass.async_block_till_done()
+        connections = self.entry.runtime_data.connections
+        return any(
+            (state := connections.local_state(key)) is not None
+            and state.condition is LocalCondition.AUTH_REQUIRED
+            for key in connections.snapshot.bindings
+        )
 
     def _back(self) -> bool:
         """Back after the gateway recovered: every entity available after the
@@ -325,36 +336,42 @@ class IcomSystem(RuleBasedStateMachine):
     def teardown(self) -> None:
         try:
             if self.loaded:
-                self._heal()
-
-                async def recovered() -> bool:
-                    left = self.bridge.deadline(RECOVERY_SECONDS)
-                    while not self._back():
-                        if left() <= 0:
-                            return False
-                        # The regular reads come (every group due) once the
-                        # pause after failed cycles is over: minutes of real
-                        # time in an installation, not under test here.
-                        with suppress(Exception):
-                            view = view_of(self.entry)
-                            view._circuit_open_until = 0.0
-                            async with asyncio.timeout(left()):
-                                await cycle(self.hass, view)
-                        await asyncio.sleep(0.2)
-                    return True
-
-                if not self.bridge.run(recovered):
-                    missing = sorted(self.baseline - self._available())
-                    raise AssertionError(
-                        f"Not back after the gateway recovered: {missing}, "
-                        f"notes {self._notes()}"
-                    )
+                if self.bridge.run(self._passwords_needed):
+                    # Answers that could not be decrypted stopped the access:
+                    # it waits for the passwords (only the user can enter
+                    # them), so nothing comes back; the system says why.
+                    view = view_of(self.entry)
+                    assert view.control_status()[0] == "auth_required"
+                else:
+                    self._heal()
+                    if not self.bridge.run(self._recovered):
+                        missing = sorted(self.baseline - self._available())
+                        raise AssertionError(
+                            f"Not back after the gateway recovered: {missing}, "
+                            f"notes {self._notes()}"
+                        )
                 self.bridge.run(self._stop)
         finally:
             try:
                 self.bridge.run(self._remove)
             finally:
                 self.stack.close()
+
+    async def _recovered(self) -> bool:
+        left = self.bridge.deadline(RECOVERY_SECONDS)
+        while not self._back():
+            if left() <= 0:
+                return False
+            # The regular reads come (every group due) once the pause after
+            # failed cycles is over: minutes of real time in an installation,
+            # not under test here.
+            with suppress(Exception):
+                view = view_of(self.entry)
+                view._circuit_open_until = 0.0
+                async with asyncio.timeout(left()):
+                    await cycle(self.hass, view)
+            await asyncio.sleep(0.2)
+        return True
 
 
 def _settings() -> settings:
