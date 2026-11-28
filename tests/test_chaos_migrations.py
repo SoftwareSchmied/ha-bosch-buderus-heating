@@ -719,3 +719,38 @@ async def test_any_stored_configuration_of_version_3_converts_once_or_stays(
         assert json.loads(json.dumps(converted)) == converted
     finally:
         await hass.config_entries.async_remove(entry.entry_id)
+
+
+@settings(
+    max_examples=settings.default.max_examples,
+    # Each example adds its own entry and removes it again.
+    suppress_health_check=[HealthCheck.function_scoped_fixture],
+)
+@given(old=stored_v3())
+async def test_a_stored_configuration_of_version_4_takes_the_current_minor_version_once(
+    hass: HomeAssistant, old: tuple[dict[str, Any], dict[str, Any]]
+) -> None:
+    """Stored as version 4 of the first minor version (as an earlier
+    version of the integration converted it): the start moves it to the
+    current minor version once and keeps its data and options; a second
+    start changes nothing."""
+    data, options = old
+    entry = MockConfigEntry(
+        domain=DOMAIN, version=3, data=deepcopy(data), options=deepcopy(options)
+    )
+    entry.add_to_hass(hass)
+    try:
+        try:
+            migrate_entry_storage(hass, entry)
+        except ConfigurationError:
+            return
+        first = stored(entry)
+        assert (first["version"], first["minor_version"]) == (4, 1)
+        assert await _update(hass, entry) == {
+            **first,
+            "minor_version": BoschBuderusConfigFlow.MINOR_VERSION,
+        }
+        again = stored(entry)
+        assert await _update(hass, entry) == again
+    finally:
+        await hass.config_entries.async_remove(entry.entry_id)
