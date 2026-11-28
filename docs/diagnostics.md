@@ -1089,6 +1089,21 @@ tokens and component type numbers only:
   is known for a full calendar) and `circuits_not_confirmed` (how often the
   circuits of a new holiday stayed unconfirmed after its dates; see
   [older holiday formats](legacy-holidays.md#a-km200-with-icom-circuits-after-the-dates-and-deleting-without-a-delete-resource)).
+  `last_write` traces the last holiday change since the start (`null` before
+  the first): `operation` (`create`, `update`, `delete`), `stage` where it
+  ended (`read`, `send`, `read_back`, `final_check`), the field names it
+  planned, sent and saw confirmed (`planned_fields`, `sent_fields`,
+  `confirmed_fields`; for example `hcMode`, `assignedTo`, `startStop`,
+  `delete`), how the last request ended (`last_request`: `answered`,
+  `no_answer`, `refused_<status>`, `rate_limited`, `failed`), the number of
+  read-backs and how the last one ended (`read_back_attempts`,
+  `last_read_back`: `confirmed`, `not_yet`, `other_field_changed`,
+  `not_found`, `no_answer`, `unavailable`), how a deletion went
+  (`delete_method`: `command` or `empty_value`), whether the circuits followed
+  the dates (`circuits_after_dates`) and the `result` (`confirmed`,
+  `not_confirmed`, `circuits_not_confirmed`, `changed`, `no_empty_value`,
+  `refused`, `rate_limited`, `sign_in`, `not_sent`, `cancelled`,
+  `failed`). It never names a date, a circuit, a value or an ID.
 
 ## Heat generator modules
 

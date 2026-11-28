@@ -1028,6 +1028,7 @@ async def test_the_diagnostics_name_the_ways_without_values(
     )
     await _delete(coordinator, 1)
     report = _gateway_diagnostics(1, coordinator)["icom"]["holiday_writes"]
+    trace = report.pop("last_write")
     assert report == {
         "slots_without_delete": 5,
         "circuits_after_dates": True,
@@ -1035,7 +1036,72 @@ async def test_the_diagnostics_name_the_ways_without_values(
         "empty_value_known": True,
         "circuits_not_confirmed": 0,
     }
-    assert "2009" not in repr(report) and "2030" not in repr(report)
+    # X57.2: the last change, a deletion: the delete command was refused,
+    # then the empty value of a free slot cleared the holiday.
+    assert trace == {
+        "operation": "delete",
+        "stage": "read_back",
+        "planned_fields": ["delete"],
+        "sent_fields": ["delete", "startStop"],
+        "confirmed_fields": ["startStop"],
+        "last_request": "answered",
+        "read_back_attempts": 1,
+        "last_read_back": "confirmed",
+        "delete_method": "empty_value",
+        "circuits_after_dates": False,
+        "result": "confirmed",
+    }
+    for text in ("2009", "2030", "hc1", "dhw1", "gateway", "hm1"):
+        assert text not in repr(report) + repr(trace)
+
+
+async def test_the_trace_of_a_new_holiday_names_its_steps(
+    hass, enable_custom_integrations
+):
+    # X57.2: field names in the order sent, the read-backs and the result.
+    gateway = Km200(holidays={1: (DATES, ["hc1"])})
+    coordinator = await _discovered(hass, gateway)
+    await coordinator.async_create_holiday(
+        _new_values(coordinator, dates="2030-12-01/2030-12-03")
+    )
+    trace = coordinator.icom_holiday_write_diagnostics()["last_write"]
+    assert trace["operation"] == "create" and trace["result"] == "confirmed"
+    assert trace["sent_fields"] == gateway.sent_fields()
+    assert set(trace["confirmed_fields"]) <= set(trace["planned_fields"]) | {
+        "assignedTo"
+    }
+    assert trace["read_back_attempts"] >= len(trace["sent_fields"])
+    assert trace["stage"] == "final_check"
+    assert "2030" not in repr(trace) and "hc1" not in repr(trace)
+
+
+@pytest.mark.parametrize(
+    ("failure", "result", "last_request"),
+    [
+        (ResourceForbidden(f"{ROOT}/hm2/hcMode", 403), "refused", "refused_403"),
+        (RequestTimeout("PointT request timed out"), "not_confirmed", "no_answer"),
+        (RateLimited(retry_after=600), "rate_limited", "rate_limited"),
+    ],
+)
+async def test_the_trace_of_a_failed_holiday_change_names_how_it_ended(
+    hass, enable_custom_integrations, failure, result, last_request
+):
+    gateway = Km200(holidays={1: (DATES, ["hc1"])})
+    coordinator = await _discovered(hass, gateway)
+    gateway.refuse[f"{ROOT}/hm2/hcMode"] = failure
+    if isinstance(failure, RequestTimeout):
+        gateway.ignored.add(f"{ROOT}/hm2/hcMode")
+    with pytest.raises((WriteRefused, WriteNotConfirmed, RateLimited, HomeAssistantError)):
+        await coordinator.async_create_holiday(
+            _new_values(coordinator, dates="2030-12-01/2030-12-03")
+        )
+    trace = coordinator.icom_holiday_write_diagnostics()["last_write"]
+    assert trace["result"] == result
+    assert trace["last_request"] == last_request
+    assert trace["sent_fields"][-1] == "hcMode"
+    if result == "not_confirmed":
+        assert trace["last_read_back"] == "not_yet"
+        assert trace["read_back_attempts"] >= 1
 
 
 # -- what keeps each way narrow ---------------------------------------------------
