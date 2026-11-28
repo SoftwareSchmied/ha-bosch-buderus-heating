@@ -104,7 +104,9 @@ def cloud_additions() -> tuple[re.Pattern[str], ...]:
 
 def named_threshold_name(item: dict, name: str | None) -> bool:
     """Z3-F2: the summer/winter threshold of a circuit is named like its
-    value; the named exception of the golden master allows only that name."""
+    value; Z4-H1: the readings of a holiday slot are named with the number of
+    their slot. The named exceptions of the golden master allow only these
+    names."""
     change = Difference(
         "entity_changed",
         f"{item['platform']} {item['unique_id']}",
@@ -115,7 +117,7 @@ def named_threshold_name(item: dict, name: str | None) -> bool:
     return any(
         _allows(allow, change)
         for row in NAMED_EXCEPTIONS
-        if row.entry == "Z3-F2" and "icom_gateway" in row.plants
+        if row.entry in ("Z3-F2", "Z4-H1") and "icom_gateway" in row.plants
         for allow in row.allows
     )
 
