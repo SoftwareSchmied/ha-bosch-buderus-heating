@@ -2,19 +2,23 @@
 
 One client belongs to one gateway. Its requests never overlap and keep a gap
 between them: these gateways are slow, and a gateway that hangs only recovers
-after a power interruption. The client reads (GET) and, when a change takes
-the local way (P16.2, P16c), writes one value: the encrypted document
-``{"value": ...}`` is sent once, with the method of the published protocol
-descriptions, and never repeated. A write goes before reads that are still
-waiting. A failure is reported as one fixed category and never with the text
-of an answer, a path, a value or a password. It decides nothing about pauses:
-the source does.
+after a power interruption. Every client of the same gateway address takes
+its turn from the same queue: the access of an entry that is reloaded and
+the access of its new start, or a dialog that checks the address while the
+access runs, never send at the same time either. The client reads (GET)
+and, when a change takes the local way (P16.2, P16c), writes one value: the
+encrypted document ``{"value": ...}`` is sent once, with the method of the
+published protocol descriptions, and never repeated. A write goes before
+reads that are still waiting. A failure is reported as one fixed category and
+never with the text of an answer, a path, a value or a password. It decides
+nothing about pauses: the source does.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import weakref
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from enum import StrEnum
@@ -268,6 +272,42 @@ class IcomMetrics:
         self.failures[problem.value] = self.failures.get(problem.value, 0) + 1
 
 
+def _no_writer() -> asyncio.Event:
+    event = asyncio.Event()
+    event.set()
+    return event
+
+
+@dataclass(eq=False)
+class _Turns:
+    """The queue of one gateway address, shared by all of its clients."""
+
+    lock: asyncio.Lock = field(default_factory=asyncio.Lock)
+    # P16.2: writes waiting for their turn; reads wait until none is left.
+    writers: int = 0
+    no_writer: asyncio.Event = field(default_factory=_no_writer)
+    # When the next request may go out (the gap after the last one).
+    earliest: float = 0.0
+
+
+# Per event loop and address; a queue goes when its last client is gone.
+_TURNS: weakref.WeakValueDictionary[
+    tuple[asyncio.AbstractEventLoop | None, str, int], _Turns
+] = weakref.WeakValueDictionary()
+
+
+def _turns_of(host: str, port: int) -> _Turns:
+    try:
+        loop: asyncio.AbstractEventLoop | None = asyncio.get_running_loop()
+    except RuntimeError:
+        loop = None
+    key = (loop, host.strip("[]").lower(), port)
+    turns = _TURNS.get(key)
+    if turns is None:
+        turns = _TURNS[key] = _Turns()
+    return turns
+
+
 class IcomClient:
     """GET requests of one gateway: serial, spaced, bounded."""
 
@@ -288,12 +328,7 @@ class IcomClient:
         self._gap = REQUEST_GAP if gap is None else gap
         self._timeout = REQUEST_TIMEOUT if timeout is None else timeout
         self._sleep, self._clock = sleep, clock
-        self._lock = asyncio.Lock()
-        # P16.2: writes waiting for their turn; reads wait until none is left.
-        self._writers = 0
-        self._no_writer = asyncio.Event()
-        self._no_writer.set()
-        self._earliest = 0.0
+        self._turns = _turns_of(host, port)
         self.metrics = IcomMetrics()
 
     def use_key(self, key: bytes) -> None:
@@ -323,7 +358,7 @@ class IcomClient:
         try:
             return await self._timed(lambda: self._read(path))
         finally:
-            self._lock.release()
+            self._turns.lock.release()
 
     async def write(self, path: str, value: object) -> int:
         """Send one value once (P16.2); returns the HTTP status of the answer.
@@ -338,32 +373,34 @@ class IcomClient:
         try:
             return await self._timed(lambda: self._send(path, body))
         finally:
-            self._lock.release()
+            self._turns.lock.release()
 
     async def _writer_turn(self) -> None:
         """The lock for a write (or a read of a change), before the reads
         that wait."""
-        self._writers += 1
-        self._no_writer.clear()
+        turns = self._turns
+        turns.writers += 1
+        turns.no_writer.clear()
         try:
-            await self._lock.acquire()
+            await turns.lock.acquire()
         finally:
-            self._writers -= 1
-            if not self._writers:
-                self._no_writer.set()
+            turns.writers -= 1
+            if not turns.writers:
+                turns.no_writer.set()
 
     async def _reader_turn(self) -> None:
         """The lock for a read, after every write that is waiting."""
+        turns = self._turns
         while True:
-            await self._no_writer.wait()
-            await self._lock.acquire()
-            if not self._writers:
+            await turns.no_writer.wait()
+            await turns.lock.acquire()
+            if not turns.writers:
                 return
-            self._lock.release()
+            turns.lock.release()
 
     async def _timed[T](self, request: Callable[[], Awaitable[T]]) -> T:
         """One request under the lock: the gap before it, metrics after it."""
-        wait = self._earliest - self._clock()
+        wait = self._turns.earliest - self._clock()
         if wait > 0:
             await self._sleep(wait)
         started = self._clock()
@@ -374,7 +411,7 @@ class IcomClient:
             self.metrics.failed(error.problem)
             raise
         finally:
-            self._earliest = self._clock() + self._gap
+            self._turns.earliest = self._clock() + self._gap
             self.metrics.last_duration_ms = round((self._clock() - started) * 1000)
 
     async def _send(self, path: str, body: bytes) -> int:
