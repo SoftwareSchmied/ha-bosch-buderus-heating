@@ -33,6 +33,7 @@ def icom_diagnostics(
     read_back_delays: tuple[float, ...],
     *,
     can_parts: Mapping[str, Mapping[str, int]] | None = None,
+    holiday_writes: Mapping[str, object] | None = None,
 ) -> dict[str, object]:
     """The iCom block: load profile, components, bus and holiday rules.
 
@@ -65,6 +66,12 @@ def icom_diagnostics(
         **(
             {"can_parts": {part: dict(counts) for part, counts in can_parts.items()}}
             if can_parts is not None
+            else {}
+        ),
+        # The ways the holiday changes took (counts and yes/no, no values).
+        **(
+            {"holiday_writes": dict(holiday_writes)}
+            if holiday_writes is not None
             else {}
         ),
     }

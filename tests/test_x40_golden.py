@@ -1412,6 +1412,25 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         )
     ),
+    # Z4-P2: an iCom slot whose delete resource the gateway answered with
+    # HTTP 403 or 404 when it was discovered can be deleted all the same, so
+    # the holiday calendar of these plants also offers deleting (5 -> 7). The
+    # HMI800 HP Light keeps deleting bound to a delete resource.
+    GoldenException(
+        "Z4-P2",
+        frozenset({"icom_gateway", "icom_gateway_circuit_token_16"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:holiday_periods",
+                name="supported_features",
+                before=5,
+                after=7,
+                platform="calendar",
+            ),
+        ),
+        "An iCom holiday without a delete resource can be deleted.",
+    ),
     # K-E3: a reading next to a control of the same value on the same device
     # gets "(state)" after its name; only the name and the friendly name
     # change, the entity ID stays (state_twins).
@@ -3835,6 +3854,29 @@ def test_the_z3_f1_exception_allows_only_the_delete_markers_of_the_slots():
     )
     assert not allowed(change(2, "disabled_by", "integration", None))
     assert not allowed(change(2, "translation_key", None, "rrc_whisper_mode"))
+
+
+def test_the_z4_p2_exception_allows_only_deleting_in_the_icom_calendars():
+    """Z4-P2: only the holiday calendar of the two iCom plants, from creating
+    and changing (5) to creating, changing and deleting (7); never on a K40
+    plant or the HMI800 plant, another entity, platform, attribute or value."""
+    (row,) = [item for item in NAMED_EXCEPTIONS if item.entry == "Z4-P2"]
+    assert row.plants == frozenset({"icom_gateway", "icom_gateway_circuit_token_16"})
+    _check_exception(row, set())
+
+    def change(before, after, key="calendar gateway-one:holiday_periods", **kw):
+        name = kw.get("name", "supported_features")
+        return Difference("attribute_changed", key, name, before, after)
+
+    def allowed(diff):
+        return any(_allows(rule, diff) for rule in row.allows)
+
+    assert allowed(change(5, 7))
+    for before, after in ((4, 7), (5, 5), (5, 6), (7, 5), (1, 3)):
+        assert not allowed(change(before, after))
+    assert not allowed(change(5, 7, name="friendly_name"))
+    assert not allowed(change(5, 7, key="calendar gateway-one:holiday_active"))
+    assert not allowed(change(5, 7, key="sensor gateway-one:holiday_periods"))
 
 
 def test_the_z4_h1_exception_allows_only_the_readings_of_the_holiday_slots():

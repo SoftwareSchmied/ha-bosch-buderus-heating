@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Controleer de naam, de data en de tijden die je hebt ingevoerd.",
       "delete_failed": "De vakantie kon niet worden verwijderd. Controleer de verbinding en open de vakantie opnieuw voordat je opnieuw probeert te verwijderen.",
       "delete_not_confirmed": "Het verwijderen kon niet worden bevestigd. Controleer of de vakantie nog bestaat voordat je het opnieuw probeert.",
+      "delete_needs_free_slot": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en alle vakantieplaatsen zijn bezet, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie; zodra er een vakantieplaats vrij is, werkt verwijderen ook hier.",
       "holiday_time_step": "Kies een tijd in kwartieren: minuten 00, 15, 30 of 45.",
       "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd.",
       "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "Het eerdere onopgeloste verzoek is nu bevestigd. Je nieuwe invoer is niet verzonden. Controleer eerst de bestaande vakantie onder Vakantieperiodes beheren.",
       "holiday_already_exists": "Er bestaat al een vakantie met dit begin en deze circuitselectie. Er is geen extra vakantie aangemaakt. Open Vakantieperiodes beheren en bewerk de bestaande invoer.",
       "holiday_create_unconfirmed": "Het aanmaakverzoek kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant. Een nieuwe poging controleert de komende 10 minuten het resultaat van dit verzoek zonder een tweede vakantie aan te maken.",
+      "holiday_circuits_unconfirmed": "De vakantie is met haar datums opgeslagen, maar de circuits waarvoor ze geldt, konden niet worden bevestigd. Er is niets teruggedraaid of opnieuw verzonden. Open Vakantieperiodes beheren en controleer de vakantie, vooral Toepassen voor.",
       "holiday_create_adjusted": "De verwarmingsinstallatie heeft een nieuwe vakantie teruggegeven, maar de instellingen wijken af van je verzoek. Gevraagde periode: {requested}. Teruggegeven periode: {actual}. Open Vakantieperiodes beheren om deze invoer te controleren en te bewerken.",
       "holiday_update_adjusted": "De verwarmingsinstallatie heeft instellingen teruggegeven die afwijken van je gevraagde wijziging. Gevraagde periode: {requested}. Teruggegeven periode: {actual}. Open Vakantieperiodes beheren om de huidige invoer te controleren en te bewerken.",
       "no_rrc_schedules": "Er is geen actueel, ondersteund weektijdprogramma van een kamerregelaar beschikbaar.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Het aanmaken kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant. Een nieuwe poging controleert de komende 10 minuten het onopgeloste verzoek zonder een tweede vakantie aan te maken."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "De vakantie is met haar datums opgeslagen, maar de circuits waarvoor ze geldt, konden niet worden bevestigd. Er is niets teruggedraaid of opnieuw verzonden. Controleer de vakantie onder Configureren → Vakantieperiodes beheren, vooral Toepassen voor."
+    },
     "holiday_update_unconfirmed": {
       "message": "De wijziging kon niet volledig worden bevestigd. Sommige instellingen zijn mogelijk al opgeslagen. Controleer de huidige vakantie onder Configureren → Vakantieperiodes beheren."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "De vakantie kon niet worden verwijderd of bevestigd."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en alle vakantieplaatsen zijn bezet, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie; zodra er een vakantieplaats vrij is, werkt verwijderen ook hier."
     },
     "holiday_recurring_unsupported": {
       "message": "Terugkerende vakanties worden niet ondersteund."

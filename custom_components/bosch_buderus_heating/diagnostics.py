@@ -882,6 +882,7 @@ def _gateway_diagnostics(
                     icom,
                     coordinator.write_read_back_delays(),
                     can_parts=_can_parts(coordinator),
+                    holiday_writes=coordinator.icom_holiday_write_diagnostics(),
                 )
             }
             if (icom := coordinator.icom_profile_diagnostics()) is not None

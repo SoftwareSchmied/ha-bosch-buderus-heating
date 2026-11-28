@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Seiceáil an t-ainm, na dátaí agus na hamanna a chuir tú isteach.",
       "delete_failed": "Níorbh fhéidir an tsaoire a scriosadh. Seiceáil an nasc agus oscail an tsaoire arís sula ndéanann tú iarracht í a scriosadh.",
       "delete_not_confirmed": "Níorbh fhéidir an scriosadh a dheimhniú. Seiceáil an bhfuil an tsaoire ann fós sula ndéanann tú iarracht arís.",
+      "delete_needs_free_slot": "Níor ghlac an córas téimh leis an ordú scriosta, agus tá gach sliotán saoire in úsáid, mar sin níl aon luach folamh de shliotán saor ar eolas chun an tsaoire seo a scriosadh leis. Níor seoladh aon rud eile. Scrios an tsaoire ar aonad rialaithe an chórais téimh; a luaithe a bhíonn sliotán saoire saor, oibríonn an scriosadh anseo freisin.",
       "holiday_time_step": "Roghnaigh am ceathrú uaire le do thoil: nóiméid 00, 15, 30 nó 45.",
       "holiday_time_nonexistent": "Níl an t-am tosaithe nó deiridh roghnaithe ann toisc go dtéann an clog ar aghaidh i gcrios ama an chórais téimh. Roghnaigh am eile.",
       "holiday_time_ambiguous": "Tarlaíonn an t-am tosaithe nó deiridh roghnaithe faoi dhó toisc go dtéann an clog siar i gcrios ama an chórais téimh. Roghnaigh am gan débhrí.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "Tá an t-iarratas gan réiteach roimhe seo deimhnithe anois. Níor seoladh d'ionchuir nua. Seiceáil an tsaoire atá ann cheana faoi Bainistigh tréimhsí saoire ar dtús.",
       "holiday_already_exists": "Tá saoire leis an tosú agus an rogha ciorcad seo ann cheana. Níor cruthaíodh saoire bhreise. Oscail Bainistigh tréimhsí saoire agus cuir an iontráil atá ann cheana in eagar.",
       "holiday_create_unconfirmed": "Níorbh fhéidir an t-iarratas cruthaithe a dheimhniú. B'fhéidir go bhfuil an tsaoire ann cheana. Seiceáil Bainistigh tréimhsí saoire nó aip an déantóra. Ar feadh na 10 nóiméad eile, seiceálann iarracht eile toradh an iarratais seo gan an dara saoire a chruthú.",
+      "holiday_circuits_unconfirmed": "Sábháladh an tsaoire lena dátaí, ach níorbh fhéidir na ciorcaid a mbaineann sí leo a dheimhniú. Níor cealaíodh ná níor seoladh aon rud arís. Oscail Bainistigh tréimhsí saoire agus seiceáil an tsaoire, go háirithe Bailí do.",
       "holiday_create_adjusted": "Sheol an córas téimh saoire nua ar ais, ach tá a socruithe difriúil ó d'iarratas. An tréimhse iarrtha: {requested}. An tréimhse seolta ar ais: {actual}. Oscail Bainistigh tréimhsí saoire chun an iontráil seo a sheiceáil agus a chur in eagar.",
       "holiday_update_adjusted": "Sheol an córas téimh socruithe ar ais atá difriúil ón athrú a d'iarr tú. An tréimhse iarrtha: {requested}. An tréimhse seolta ar ais: {actual}. Oscail Bainistigh tréimhsí saoire chun an iontráil reatha a sheiceáil agus a chur in eagar.",
       "no_rrc_schedules": "Níl aon sceideal seachtainiúil reatha tacaithe de rialaitheoir seomra ar fáil.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Níorbh fhéidir an cruthú a dheimhniú. B'fhéidir go bhfuil an tsaoire ann cheana. Seiceáil Bainistigh tréimhsí saoire nó aip an déantóra. Ar feadh na 10 nóiméad eile, seiceálann iarracht eile an t-iarratas gan réiteach gan an dara saoire a chruthú."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "Sábháladh an tsaoire lena dátaí, ach níorbh fhéidir na ciorcaid a mbaineann sí leo a dheimhniú. Níor cealaíodh ná níor seoladh aon rud arís. Seiceáil an tsaoire faoi Cumraigh → Bainistigh tréimhsí saoire, go háirithe Bailí do."
+    },
     "holiday_update_unconfirmed": {
       "message": "Níorbh fhéidir an t-athrú a dheimhniú go hiomlán. B'fhéidir go bhfuil roinnt socruithe sábháilte cheana. Seiceáil an tsaoire reatha faoi Cumraigh → Bainistigh tréimhsí saoire."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Níorbh fhéidir an tsaoire a scriosadh ná a dheimhniú."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "Níor ghlac an córas téimh leis an ordú scriosta, agus tá gach sliotán saoire in úsáid, mar sin níl aon luach folamh de shliotán saor ar eolas chun an tsaoire seo a scriosadh leis. Níor seoladh aon rud eile. Scrios an tsaoire ar aonad rialaithe an chórais téimh; a luaithe a bhíonn sliotán saoire saor, oibríonn an scriosadh anseo freisin."
     },
     "holiday_recurring_unsupported": {
       "message": "Ní thacaítear le saoirí athfhillteacha."
