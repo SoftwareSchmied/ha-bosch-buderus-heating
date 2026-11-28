@@ -932,6 +932,18 @@ attach the diagnostics: `cloud_data_access` shows the refusals and, if the
 cloud sent one, a short error code, without passwords or identifiers (see
 [Cloud data access](diagnostics.md#cloud-data-access)).
 
+Since 0.9.3-beta.8, for an iCom gateway whose entry in the gateway list of
+the cloud reports no personal password for the pairing in this account (an
+empty field, or no field), **Repairs** shows "The cloud withholds the data of
+this iCom gateway" instead. The pairing of an iCom gateway needs the device
+password and the personal password, so the pairing is probably incomplete, or
+the personal password was reset or changed on the gateway afterwards: remove
+the gateway in the app and add it again; the app asks for the personal
+password. If you do not know it, it can be reset on the system controller;
+every other app or account that uses the gateway with the old password then
+has to be paired again. The integration never sends a password, terms of use
+or a pairing request itself.
+
 The cloud can also answer with HTTP 423 (locked): the password of the device
 was changed. Then **Repairs** shows "The device password of this gateway was
 changed", naming the app in the same way. Connect the device again in that
@@ -978,6 +990,19 @@ der Integration beendet die Wartezeit. Hilft das nicht, öffne ein
 hänge die Diagnose an: `cloud_data_access` zeigt die Ablehnungen und, falls die
 Cloud einen geschickt hat, einen kurzen Fehlercode, ohne Passwörter oder
 Kennungen (siehe [Cloud-Datenzugriff](diagnostics.md#cloud-data-access)).
+
+Seit 0.9.3-beta.8 steht bei einem iCom-Gateway, für dessen Kopplung in diesem
+Konto die Gateway-Liste der Cloud kein persönliches Passwort meldet (ein leeres
+Feld oder kein Feld), unter **Reparaturen** stattdessen „Die Cloud gibt die
+Daten dieses iCom-Gateways nicht frei“. Die Kopplung eines iCom-Gateways
+braucht das Gerätepasswort und das persönliche Passwort; die Kopplung ist
+deshalb wahrscheinlich unvollständig, oder das persönliche Passwort wurde
+danach am Gateway zurückgesetzt oder geändert: Entferne das Gateway in der App
+und füge es erneut hinzu; die App fragt dabei nach dem persönlichen Passwort.
+Ist es unbekannt, lässt es sich am Systemregler zurücksetzen; jede andere App
+und jedes andere Konto, das das Gateway mit dem alten Passwort nutzt, muss
+danach neu gekoppelt werden. Die Integration sendet selbst nie ein Passwort,
+Nutzungsbedingungen oder eine Kopplungsanfrage.
 
 Die Cloud kann auch mit HTTP 423 (Locked) antworten: Das Passwort des Geräts
 wurde geändert. Dann steht unter **Reparaturen** „Das Gerätepasswort dieses

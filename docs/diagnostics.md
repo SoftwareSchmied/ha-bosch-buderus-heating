@@ -1735,7 +1735,9 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   gateway list of the cloud reports the fields `userPassword` and
   `gatewayPassword` as set (`true`, `false`, or `null` if the list does not
   report the field or the gateway was not read from the list). Only this
-  flag is kept, never a value.
+  flag is kept, never a value. Since 0.9.3-beta.8 an iCom gateway whose
+  flag `user_password_set` is not `true` gets the 428 notice that names the
+  personal password of the pairing.
 
 ## iCom local access (beta)
 
