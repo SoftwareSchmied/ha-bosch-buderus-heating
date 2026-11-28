@@ -108,3 +108,54 @@ async def test_a_name_changed_in_the_app_shows_after_a_cycle(hass) -> None:
     assert coordinator.last_update_success
     assert coordinator.data[path].resource.value == "Ground floor"
     await coordinator.async_shutdown()
+
+
+LIVE = (
+    ("/dhwCircuits/dhw1/outTemp", "C"),
+    ("/dhwCircuits/dhw1/volumeFlow", "l/min"),
+    ("/dhwCircuits/dhw1/numberOfShowersAvailable", None),
+    ("/dhwCircuits/dhw1/sensor/waterFlow", "l/min"),
+    ("/dhwCircuits/dhw1/sensor/gasFlow", "l/min"),
+    ("/dhwCircuits/dhw1/sensor/fanSpeed", "%"),
+    ("/system/sensors/temperatures/supply_t1", "C"),
+    ("/system/sensors/temperatures/return", "C"),
+    ("/system/sensors/temperatures/chimney", "C"),
+    ("/heatSources/additionalHeater/flowTemp", "C"),
+    ("/ventilation/zone1/sensors/supplyTemp", "C"),
+    ("/ventilation/zone1/sensors/exhaustTemp", "C"),
+    ("/ventilation/zone1/sensors/extractTemp", "C"),
+    ("/ventilation/zone1/sensors/outdoorTemp", "C"),
+)
+
+
+@pytest.mark.parametrize(("path", "unit"), LIVE)
+def test_documented_live_values_are_read_every_minute(path, unit) -> None:
+    assert poll_group(number(path, 12.0, unit)) is PollGroup.FAST
+
+
+@pytest.mark.parametrize(
+    ("path", "group"),
+    [
+        # Documented with 15 minutes: the outdoor temperature changes slowly.
+        ("/system/sensors/temperatures/outdoor_t1", PollGroup.SLOW),
+        ("/dhwCircuits/dhw1/sensor/somethingElse", PollGroup.SLOW),
+        ("/dhwCircuits/dhw1/outTempLimit", PollGroup.SLOW),
+    ],
+)
+def test_neighbours_of_the_live_values_keep_their_group(path, group) -> None:
+    assert poll_group(number(path, 12.0, "C")) is group
+
+
+async def test_a_live_flow_is_requested_in_the_minute_cycle(hass) -> None:
+    flow = number("/dhwCircuits/dhw1/volumeFlow", 6.5, "l/min")
+    coordinator, client, answers = coordinator_with(hass, flow)
+    coordinator._rebuild_poll_groups()
+    assert flow.path in coordinator._paths_by_group[PollGroup.FAST]
+    assert coordinator.scheduled_interval(flow.path) == (
+        True,
+        coordinator._poll_intervals[PollGroup.FAST],
+    )
+    answers[flow.path] = replace(flow, value=7.0)
+    await coordinator.async_refresh()
+    assert coordinator.data[flow.path].resource.value == 7.0
+    await coordinator.async_shutdown()

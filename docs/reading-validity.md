@@ -14,7 +14,14 @@ quick one does not end a reading a few seconds before the next answer.
 | Live values | 3 minutes | 6 minutes |
 | Control settings, energy counters, notifications | 15 minutes | 30 minutes (notifications 15) |
 | Slow values | 45 minutes | 90 minutes |
+| Hourly values | 3 hours | 3 hours |
 | Static values such as firmware or brand | no limit | no limit |
+
+Hourly values are the tariff state of an iCom gateway (`/application/tbso/enable`,
+`/application/tbso/electricity/tariffID`), lists such as the solar and
+ventilation containers without an entity of their own, and readings whose
+answer has an unexpected type or unit: they are read once an hour, so a
+corrected answer of a later firmware shows without a new discovery.
 
 The group is the one the reading is actually polled in. Local readings follow
 their own polling classes in the same way; see [local polling](local-polling.md).
