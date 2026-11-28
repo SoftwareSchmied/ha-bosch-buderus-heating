@@ -294,5 +294,10 @@ outliers in the statistics stay as they are.
   possibly outdated value. The lock of its room control stays. Other values of
   the zone (humidity, setpoints) stay shown. Without a status reading, or with
   any other status, the temperature is shown as before.
+- A number that no float can hold is no reading on any connection: NaN,
+  infinity or a whole number of hundreds of digits. A cloud answer with such
+  a value is refused like a malformed one; as a limit, a step or a state it
+  counts as not reported and the value stays. A local answer of a K 40 with
+  such a number is refused as well.
 
 Tested with constructed answers; not yet confirmed on a real gateway.
