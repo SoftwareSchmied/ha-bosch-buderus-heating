@@ -338,13 +338,13 @@ async def test_failure_mid_transaction_stops_without_retry_or_rollback(
     assert client.put_resource_value.await_count == 2
     assert state[f"{SLOT}/dhwMode"].value == "LOW"
     assert state[START].value == RESOURCES[START].value
-    if isinstance(failure, RequestTimeout):
-        # The complete read-backs are authoritative and stay visible.
-        assert coordinator.data[START].freshness is Freshness.FRESH
-        assert coordinator.data[f"{SLOT}/hcMode"].resource.value != "ECO"
-    else:
-        assert not coordinator.data[START].available
-        assert coordinator.data[START].freshness is Freshness.STALE
+    # The complete read-backs are authoritative and stay visible. A step
+    # stopped before it was sent (a rate limit, an expired sign-in) changed
+    # nothing either: the slot shows the read-back of the step before it.
+    assert coordinator.data[START].available
+    assert coordinator.data[START].freshness is Freshness.FRESH
+    assert coordinator.data[f"{SLOT}/hcMode"].resource.value != "ECO"
+    assert coordinator.data[f"{SLOT}/dhwMode"].resource.value == "LOW"
 
 
 @pytest.mark.parametrize("when", ["before", "readback", "next_step"])

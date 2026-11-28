@@ -166,13 +166,11 @@ class IcomHolidayWriteService:
                     current,
                     stored_marker=stored_marker,
                 )
-            self.invalidated.update(paths)
-            self.confirmed.clear()
-            try:
-                await self._async_put(gateway_id, f"{source_path}/delete", "TRUE")
-            except WriteRefused:
-                self._keep(current)
-                raise
+            await self._async_send(
+                current,
+                paths,
+                partial(self._async_put, gateway_id, f"{source_path}/delete", "TRUE"),
+            )
             actual = await self._async_read_back(
                 gateway_id,
                 paths,
@@ -268,18 +266,26 @@ class IcomHolidayWriteService:
             # Each read-back compares every other field, so a change in the
             # app between steps stops the transaction. PointT provides no
             # atomic compare-and-set operation.
-            self.invalidated.update(paths)
-            self.confirmed.clear()
             answered = False
             try:
                 if field == "assignedTo":
-                    answered = await self._async_put_assignments(
-                        gateway_id, source_path, values.assigned_to
+                    answered = await self._async_send(
+                        current,
+                        paths,
+                        partial(
+                            self._async_put_assignments,
+                            gateway_id,
+                            source_path,
+                            values.assigned_to,
+                        ),
                     )
                 else:
-                    await self._async_put(gateway_id, path, value)
+                    await self._async_send(
+                        current,
+                        paths,
+                        partial(self._async_put, gateway_id, path, value),
+                    )
             except WriteRefused as err:
-                self._keep(current)
                 if applied:
                     # An earlier step was applied and read back: the holiday
                     # is changed only in part, so it is no plain refusal.
@@ -334,9 +340,31 @@ class IcomHolidayWriteService:
             raise HolidayWriteNotConfirmed(current.get(start_path))
         return current[start_path]
 
+    async def _async_send[T](
+        self,
+        current: Mapping[str, Resource],
+        paths: tuple[str, ...],
+        request: Callable[[], Awaitable[T]],
+    ) -> T:
+        """Send one request of the transaction.
+
+        From the moment it goes out until it is read back, the readings of
+        the slot are uncertain. A request that is not sent (no time left for
+        it, a rate limit, an expired sign-in) or that the gateway refuses
+        changes nothing: the readings just before it stay current and are
+        shown as such, also while a rate limit holds the next cycle back.
+        """
+        ensure_send_window(sum(self._read_back_delays))
+        self.invalidated.update(paths)
+        self.confirmed.clear()
+        try:
+            return await request()
+        except WriteRefused, RateLimited, AuthenticationError:
+            self._keep(current)
+            raise
+
     async def _async_put(self, gateway_id: str, path: str, value: JsonValue) -> None:
         """Send one leaf once; resolve an unknown outcome only by reading."""
-        ensure_send_window(sum(self._read_back_delays))
         try:
             await self.client.put_resource_value(gateway_id, path, value)
         except RateLimited:
@@ -359,7 +387,6 @@ class IcomHolidayWriteService:
 
         True: the gateway answered that it took the request (HTTP 2xx).
         """
-        ensure_send_window(sum(self._read_back_delays))
         try:
             await self.client.put_icom_holiday_assignments(
                 gateway_id, int(source_path.rsplit("hm", 1)[-1]), circuits
@@ -414,16 +441,14 @@ class IcomHolidayWriteService:
         wanted: JsonValue = list(circuits)
         if _field_matches("assignedTo", current[path], wanted):
             return current
-        self.invalidated.update(paths)
-        self.confirmed.clear()
         try:
-            try:
-                await self._async_put_assignments(gateway_id, source_path, circuits)
-            except WriteRefused, RateLimited, AuthenticationError:
-                # Refused, or stopped before it was sent: nothing changed,
-                # the holiday shown stays current.
-                self._keep(current)
-                raise
+            # Refused, or stopped before it was sent: nothing changed, the
+            # holiday shown stays current (``_async_send``).
+            await self._async_send(
+                current,
+                paths,
+                partial(self._async_put_assignments, gateway_id, source_path, circuits),
+            )
             return await self._async_read_back(
                 gateway_id,
                 paths,
@@ -462,12 +487,15 @@ class IcomHolidayWriteService:
         start_path = f"{source_path}/startStop"
         refusal = self.delete_refusal
         if refusal is None:
-            self.invalidated.update(paths)
-            self.confirmed.clear()
             try:
-                await self._async_put(gateway_id, f"{source_path}/delete", "TRUE")
+                await self._async_send(
+                    current,
+                    paths,
+                    partial(
+                        self._async_put, gateway_id, f"{source_path}/delete", "TRUE"
+                    ),
+                )
             except WriteRefused as err:
-                self._keep(current)
                 self.delete_refusal = refusal = err
             else:
                 actual = await self._async_read_back(
@@ -484,13 +512,9 @@ class IcomHolidayWriteService:
         if marker is None:
             raise HolidayDeleteNeedsFreeSlot from refusal
         assigned_path = f"{source_path}/assignedTo"
-        self.invalidated.update(paths)
-        self.confirmed.clear()
-        try:
-            await self._async_put(gateway_id, start_path, marker)
-        except WriteRefused:
-            self._keep(current)
-            raise
+        await self._async_send(
+            current, paths, partial(self._async_put, gateway_id, start_path, marker)
+        )
         actual = await self._async_read_back(
             gateway_id,
             paths,
