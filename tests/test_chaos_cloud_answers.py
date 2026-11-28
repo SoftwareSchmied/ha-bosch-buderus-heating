@@ -21,16 +21,16 @@ from hypothesis import strategies as st
 
 from custom_components.bosch_buderus_heating import tbso_hours, wallbox_history
 from custom_components.bosch_buderus_heating.faults import parse_fault_resource
+from custom_components.bosch_buderus_heating.json_answer import (
+    MAX_DEPTH,
+    JsonAnswerError,
+    load_answer,
+)
 from custom_components.bosch_buderus_heating.pointt import (
     PointTClient,
     PointTError,
     Resource,
     RetryPolicy,
-)
-from custom_components.bosch_buderus_heating.pointt.json_answer import (
-    MAX_DEPTH,
-    JsonAnswerError,
-    load_answer,
 )
 from custom_components.bosch_buderus_heating.recordings.measures import BY_KEY
 from custom_components.bosch_buderus_heating.recordings.parse import parse_cloud

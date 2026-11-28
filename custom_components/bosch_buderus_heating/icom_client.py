@@ -29,7 +29,7 @@ import aiohttp
 from yarl import URL
 
 from .icom_crypto import IcomCryptoError, decrypt, derive_key, encrypt, reset_key
-from .pointt.json_answer import load_answer
+from .json_answer import load_answer
 
 ICOM_PORT: Final = 80
 # The client name some firmware versions expect.
