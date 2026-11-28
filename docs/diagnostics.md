@@ -1738,6 +1738,15 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   flag is kept, never a value. Since 0.9.3-beta.8 an iCom gateway whose
   flag `user_password_set` is not `true` gets the 428 notice that names the
   personal password of the pairing.
+- `leaf_probe` (since 0.9.3-beta.8, only after it ran): when the cloud
+  refuses every root of the discovery of an iCom gateway with 428, the
+  integration reads 15 single readings of the system (outdoor, supply and
+  return temperature, pressure, the first heating and hot water circuit) once
+  in one bulk request. `attempts`, `failure` (the category of a probe
+  without an answer, otherwise `null`), `status_counts` (HTTP status of
+  each reading of the last probe), `answered_paths` (the readings that
+  answered with data) and `readings_used` (they were used as the readings
+  of the gateway). Never a value of a reading.
 
 ## iCom local access (beta)
 
