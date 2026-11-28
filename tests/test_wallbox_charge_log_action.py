@@ -21,7 +21,7 @@ from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating import wallbox_history
 from custom_components.bosch_buderus_heating.action_targets import (
-    TARGET_FIELD_NAMES,
+    OTHER_TARGET_FIELD_NAMES,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.diagnostics import (
@@ -349,9 +349,10 @@ async def test_the_action_is_registered_with_a_required_response(hass, cloud, fr
 def test_services_yaml_matches_the_schema_and_translations():
     services = yaml.safe_load((COMPONENT / "services.yaml").read_text("utf-8"))
     action = services[SERVICE_GET_WALLBOX_CHARGE_LOG]
-    fields = {str(key) for key in SERVICE_SCHEMA.schema} - set(TARGET_FIELD_NAMES)
+    fields = {str(key) for key in SERVICE_SCHEMA.schema} - set(OTHER_TARGET_FIELD_NAMES)
     assert set(action["fields"]) == fields
-    assert action["target"]["device"] == {"integration": DOMAIN}
+    assert "target" not in action
+    assert action["fields"]["device_id"]["selector"]["device"]["integration"] == DOMAIN
     icons = json.loads((COMPONENT / "icons.json").read_text("utf-8"))
     assert icons["services"][SERVICE_GET_WALLBOX_CHARGE_LOG]["service"]
     for name in ("strings.json", "translations/en.json", "translations/de.json"):

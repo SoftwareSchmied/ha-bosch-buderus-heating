@@ -5285,6 +5285,10 @@
       "name": "Régler l'horloge de la passerelle",
       "description": "Règle la date et l'heure de la passerelle sur l'heure actuelle de Home Assistant ; pour une passerelle qui signale son horloge comme modifiable. L'horloge est d'abord relue à neuf. La modification est refusée lorsque la passerelle indique son heure sous une forme ambiguë ou s'écarte de presque un nombre entier d'heures (probablement une autre convention horaire), car une horloge erronée décale chaque programme horaire. L'heure est envoyée une fois puis relue. Fonctionnement attendu, mais pas encore testé sur une vraie installation.",
       "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil de la passerelle dont l'horloge est réglée."
+        },
         "confirm": {
           "name": "Confirmer",
           "description": "Doit être activé : une heure erronée décale chaque programme horaire de l'installation de chauffage."
@@ -5299,6 +5303,10 @@
       "name": "Obtenir le journal de charge de la borne de recharge",
       "description": "Répond avec les sessions de charge d'une borne de recharge sur une période choisie (six mois au maximum ; sans dates, les 30 derniers jours) : début, fin, durée de charge, énergie et puissance moyenne calculée de chaque session. Les données de carte, d'utilisateur et d'authentification ne sont jamais incluses. Fonctionne uniquement si l'option « Lire l'historique de charge » de la borne de recharge est activée ; une requête par appel.",
       "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil de la borne de recharge dont les sessions de charge sont lues."
+        },
         "start": {
           "name": "Date de début",
           "description": "Premier jour de la période (heure locale). Sans lui : 30 jours avant la date de fin."
@@ -5313,6 +5321,10 @@
       "name": "Définir les vacances du bus CAN",
       "description": "Définit ou termine les vacances d'un circuit de chauffage d'une installation iCom sur un bus CAN. La période est d'abord écrite puis relue ; ce n'est qu'ensuite que les vacances sont activées et relues. Si l'activation échoue, la période reste définie. Terminer des vacances ne fait que les désactiver. Uniquement pour une passerelle qui signale les deux valeurs de vacances du circuit comme modifiables. Fonctionnement attendu, mais pas encore testé sur une vraie installation.",
       "fields": {
+        "device_id": {
+          "name": "Appareil",
+          "description": "L'appareil de la passerelle de l'installation iCom."
+        },
         "circuit": {
           "name": "Circuit de chauffage",
           "description": "Le circuit de chauffage, par exemple hc1."

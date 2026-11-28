@@ -5285,6 +5285,10 @@
       "name": "Imposta l'orologio del gateway",
       "description": "Imposta la data e l'ora del gateway sull'ora attuale di Home Assistant; per un gateway che segnala il suo orologio come scrivibile. L'orologio viene prima riletto. La modifica viene rifiutata se il gateway segnala l'ora in una forma poco chiara o si discosta di quasi un numero intero di ore (probabilmente un'altra convenzione oraria), perché un orologio errato sposta ogni programma orario. L'ora viene inviata una volta e riletta. Dovrebbe funzionare, ma non è ancora stato provato su un impianto reale.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo del gateway di cui si imposta l'orologio."
+        },
         "confirm": {
           "name": "Conferma",
           "description": "Deve essere attivo: un'ora errata sposta ogni programma orario dell'impianto di riscaldamento."
@@ -5299,6 +5303,10 @@
       "name": "Leggi il registro delle ricariche della wallbox",
       "description": "Risponde con le ricariche di una wallbox in un periodo scelto (al massimo sei mesi; senza date gli ultimi 30 giorni): inizio, fine, durata di ricarica, energia e potenza media calcolata di ogni ricarica. Dati di schede, utenti e autenticazione non vengono mai inclusi. Funziona solo con l'opzione della wallbox “Leggi la cronologia di ricarica” attiva; una richiesta per chiamata.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo della wallbox di cui si leggono le ricariche."
+        },
         "start": {
           "name": "Data di inizio",
           "description": "Primo giorno del periodo (ora locale). Senza questo valore: 30 giorni prima della data di fine."
@@ -5313,6 +5321,10 @@
       "name": "Imposta vacanza bus CAN",
       "description": "Imposta o termina la vacanza di un circuito di riscaldamento di un impianto iCom su bus CAN. Il periodo viene scritto per primo e riletto; solo dopo la vacanza viene attivata e riletta. Se l'attivazione non riesce, il periodo resta impostato. Terminare una vacanza la disattiva soltanto. Solo per un gateway che segnala entrambi i valori di vacanza del circuito come scrivibili. Dovrebbe funzionare, ma non è ancora stato provato su un impianto reale.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "Il dispositivo del gateway dell'impianto iCom."
+        },
         "circuit": {
           "name": "Circuito di riscaldamento",
           "description": "Il circuito di riscaldamento, ad esempio hc1."

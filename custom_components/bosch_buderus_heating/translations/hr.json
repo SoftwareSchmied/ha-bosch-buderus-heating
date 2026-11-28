@@ -5285,6 +5285,10 @@
       "name": "Postavi sat pristupnika",
       "description": "Postavlja datum i vrijeme pristupnika na trenutačno vrijeme Home Assistanta; za pristupnik koji javlja svoj sat kao zapisiv. Sat se najprije svježe čita. Promjena se odbija kada pristupnik javlja svoje vrijeme u nejasnom obliku ili odstupa za gotovo cijele sate (vjerojatno druga konvencija vremena), jer pogrešan sat pomiče svaki vremenski program. Vrijeme se šalje jednom i čita natrag. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
       "fields": {
+        "device_id": {
+          "name": "Uređaj",
+          "description": "Uređaj pristupnika čiji se sat postavlja."
+        },
         "confirm": {
           "name": "Potvrdi",
           "description": "Mora biti uključeno: pogrešno vrijeme pomiče svaki vremenski program sustava grijanja."
@@ -5299,6 +5303,10 @@
       "name": "Dohvati dnevnik punjenja zidnog punjača",
       "description": "Odgovara popisom punjenja zidnog punjača u odabranom razdoblju (najviše šest mjeseci; bez datuma zadnjih 30 dana): početak, kraj, vrijeme punjenja, energija i izračunata prosječna snaga svakog punjenja. Podaci o kartici, korisniku i autentifikaciji nikada nisu uključeni. Radi samo kada je uključena opcija zidnog punjača Čitaj povijest punjenja; jedan zahtjev po pozivu.",
       "fields": {
+        "device_id": {
+          "name": "Uređaj",
+          "description": "Uređaj zidnog punjača čija se punjenja čitaju."
+        },
         "start": {
           "name": "Datum početka",
           "description": "Prvi dan razdoblja (lokalno vrijeme). Bez toga: 30 dana prije datuma završetka."
@@ -5313,6 +5321,10 @@
       "name": "Postavi odmor na sabirnici CAN",
       "description": "Postavlja ili završava odmor jednog kruga grijanja iCom sustava na sabirnici CAN. Razdoblje se najprije zapisuje i čita natrag; tek tada se odmor uključuje i čita natrag. Ako uključivanje ne uspije, razdoblje ostaje postavljeno. Završetak odmora samo ga isključuje. Samo za pristupnik koji javlja obje vrijednosti odmora kruga kao zapisive. Očekuje se da radi, ali još nije isprobano na pravoj instalaciji.",
       "fields": {
+        "device_id": {
+          "name": "Uređaj",
+          "description": "Uređaj pristupnika iCom sustava."
+        },
         "circuit": {
           "name": "Krug grijanja",
           "description": "Krug grijanja, na primjer hc1."

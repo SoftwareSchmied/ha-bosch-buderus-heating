@@ -5285,6 +5285,10 @@
       "name": "Gatewayklok instellen",
       "description": "Stelt de datum en tijd van de gateway in op de huidige tijd van Home Assistant; voor een gateway die zijn klok als schrijfbaar meldt. De klok wordt eerst vers uitgelezen. De wijziging wordt geweigerd als de gateway zijn tijd in een onduidelijke vorm meldt of bijna precies hele uren afwijkt (waarschijnlijk een andere tijdconventie), omdat een verkeerde klok elk tijdprogramma verschuift. De tijd wordt één keer verzonden en teruggelezen. Naar verwachting werkend, nog niet getest met een echte installatie.",
       "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway waarvan de klok wordt ingesteld."
+        },
         "confirm": {
           "name": "Bevestigen",
           "description": "Moet aan staan: een verkeerde tijd verschuift elk tijdprogramma van de verwarmingsinstallatie."
@@ -5299,6 +5303,10 @@
       "name": "Laadlogboek van de laadpaal ophalen",
       "description": "Antwoordt met de laadsessies van een laadpaal in een gekozen periode (hoogstens zes maanden; zonder datums de laatste 30 dagen): begin, einde, laadtijd, energie en het berekende gemiddelde vermogen van elke sessie. Kaart-, gebruikers- en authenticatiegegevens worden nooit meegestuurd. Werkt alleen als de laadpaaloptie Laadgeschiedenis lezen is ingeschakeld; één verzoek per aanroep.",
       "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de laadpaal waarvan de laadsessies worden gelezen."
+        },
         "start": {
           "name": "Begindatum",
           "description": "Eerste dag van de periode (lokale tijd). Zonder deze waarde: 30 dagen vóór de einddatum."
@@ -5313,6 +5321,10 @@
       "name": "CAN-busvakantie instellen",
       "description": "Stelt de vakantie van één verwarmingscircuit van een iCom-installatie op een CAN-bus in of beëindigt die. Eerst wordt de periode geschreven en teruggelezen; pas daarna wordt de vakantie ingeschakeld en teruggelezen. Als het inschakelen mislukt, blijft de periode ingesteld. Bij het beëindigen van een vakantie wordt die alleen uitgeschakeld. Alleen voor een gateway die beide vakantiewaarden van het circuit als schrijfbaar meldt. Naar verwachting werkend, nog niet getest met een echte installatie.",
       "fields": {
+        "device_id": {
+          "name": "Apparaat",
+          "description": "Het apparaat van de gateway van de iCom-installatie."
+        },
         "circuit": {
           "name": "Verwarmingscircuit",
           "description": "Het verwarmingscircuit, bijvoorbeeld hc1."

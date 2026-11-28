@@ -5285,6 +5285,10 @@
       "name": "Aseta yhdyskäytävän kello",
       "description": "Asettaa yhdyskäytävän päivämäärän ja kellonajan Home Assistantin nykyiseen aikaan; yhdyskäytävälle, joka ilmoittaa kellonsa kirjoitettavaksi. Kello luetaan ensin tuoreena. Muutos hylätään, kun yhdyskäytävä ilmoittaa aikansa epäselvässä muodossa tai poikkeaa lähes tasatunteja (todennäköisesti toinen aikakäytäntö), koska väärä kello siirtää jokaista aikaohjelmaa. Aika lähetetään kerran ja luetaan takaisin. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
       "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Sen yhdyskäytävän laite, jonka kello asetetaan."
+        },
         "confirm": {
           "name": "Vahvista",
           "description": "Oltava päällä: väärä aika siirtää lämmitysjärjestelmän jokaista aikaohjelmaa."
@@ -5299,6 +5303,10 @@
       "name": "Hae latausaseman latausloki",
       "description": "Vastaa latausaseman lataustapahtumilla valitulta jaksolta (enintään kuusi kuukautta; ilman päivämääriä viimeiset 30 päivää): kunkin latauksen alku, loppu, latausaika, energia ja laskettu keskiteho. Kortti-, käyttäjä- ja tunnistautumistietoja ei koskaan sisällytetä. Toimii vain, kun latausaseman asetus Lue lataushistoria on käytössä; yksi pyyntö kutsua kohden.",
       "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "Sen latausaseman laite, jonka lataustapahtumat luetaan."
+        },
         "start": {
           "name": "Alkupäivä",
           "description": "Jakson ensimmäinen päivä (paikallista aikaa). Ilman tätä: 30 päivää ennen loppupäivää."
@@ -5313,6 +5321,10 @@
       "name": "Aseta CAN-väylän loma",
       "description": "Asettaa tai lopettaa CAN-väylällä olevan iCom-järjestelmän yhden lämmityspiirin loman. Jakso kirjoitetaan ensin ja luetaan takaisin; vasta sitten loma kytketään päälle ja luetaan takaisin. Jos päälle kytkeminen epäonnistuu, jakso jää asetetuksi. Loman lopettaminen vain kytkee sen pois päältä. Vain yhdyskäytävälle, joka ilmoittaa piirin molemmat loma-arvot kirjoitettaviksi. Odotetaan toimivan, ei testattu oikeassa asennuksessa.",
       "fields": {
+        "device_id": {
+          "name": "Laite",
+          "description": "iCom-järjestelmän yhdyskäytävän laite."
+        },
         "circuit": {
           "name": "Lämmityspiiri",
           "description": "Lämmityspiiri, esimerkiksi hc1."
