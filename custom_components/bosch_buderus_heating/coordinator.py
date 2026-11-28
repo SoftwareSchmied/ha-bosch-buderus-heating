@@ -3028,7 +3028,9 @@ class BoschBuderusDataUpdateCoordinator(
             self.hass, self._config_entry.entry_id, self.gateway.gateway_id
         )
 
-    async def _async_note_icom_holiday_marker(self) -> None:
+    async def _async_note_icom_holiday_marker(
+        self, snapshots: Mapping[str, ResourceSnapshot]
+    ) -> None:
         """Keep the empty value of a free slot for a full calendar.
 
         Only on an iCom gateway whose slots have no delete resource, and only
@@ -3044,9 +3046,8 @@ class BoschBuderusDataUpdateCoordinator(
                 for slot in icom_slots(self.resources)
                 if self.icom_delete_missing(slot)
             )
-        data = self.data or {}
         for path in self._icom_marker_paths:
-            snapshot = data.get(path)
+            snapshot = snapshots.get(path)
             if not _snapshot_is_fresh(snapshot) or snapshot is None:
                 continue
             resource = snapshot.resource
@@ -3069,6 +3070,8 @@ class BoschBuderusDataUpdateCoordinator(
                 "The empty value of a free holiday slot could not be saved",
                 error=err,
             )
+            # Tried again with the next reading of a free slot.
+            self._icom_marker_seen.clear()
             return
         self._icom_marker = marker
 
@@ -3394,7 +3397,7 @@ class BoschBuderusDataUpdateCoordinator(
                     finally:
                         self.startup_session.release()
                 await self._async_prepare_holiday_timezones()
-                await self._async_note_icom_holiday_marker()
+                await self._async_note_icom_holiday_marker(snapshots)
                 return snapshots
         except Exception as err:
             self.startup_data.record_main_cycle(successful=False)
