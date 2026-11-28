@@ -110,7 +110,15 @@ known, not advertised or not writable keeps the climate shown (an unknown
 mode as no mode) with every change locked; the state attribute
 `write_lock` then reads `mode`. The original select retains additional
 advertised codes. A temperature call never changes a mode. Combined mode/temperature
-calls are rejected before any write; select the mode separately first.
+calls are rejected before any write; select the mode separately first. Since
+0.9.3-beta.8 a call that sends the current mode along with the target (some
+cards, scripts and bridges do) is accepted; only a different mode is
+rejected. Also since 0.9.3-beta.8 a thermostat that can be switched off can
+be switched on again (`climate.turn_on`, for example by a voice assistant):
+an iCom circuit switched off with 0 in its current mode, otherwise in the
+mode the circuit had before the off (kept over a restart of Home Assistant),
+otherwise in auto, heat or cool, whichever is offered first. A circuit that
+is not off stays as it is.
 Bounds and units come from that circuit. I convert temperatures and steps
 between the reported unit and Home Assistant's configured unit.
 Without a writable temporary setpoint, Home Assistant's standard thermostat
@@ -123,7 +131,8 @@ here, or a target that cannot be written): its known target, for example the
 cooling setpoint of an iCom circuit, is in the `temperature` attribute.
 
 Since 0.9.3-beta.7, after a confirmed change of a circuit's mode (heating or
-cooling), manual or temporary room setpoint, the values that depend on it are
+cooling), manual or temporary room setpoint (since 0.9.3-beta.8 also the
+cooling setpoint and the cooling level), the values that depend on it are
 read again about five seconds later instead of with their own interval: the
 active setpoint (`currentRoomSetpoint`), `heatCoolMode`, `currentSuWiMode`,
 `switchProgramMode`, `activeSwitchProgram`, the mode and both setpoints, and
@@ -1380,7 +1389,16 @@ Klimaentität sichtbar (eine unbekannte ohne Betriebsart), jede Änderung ist
 dann gesperrt; das Zustandsattribut `write_lock` lautet `mode`. Die
 ursprüngliche Auswahl bietet weiterhin zusätzliche gemeldete Codes an.
 Temperaturbefehle wechseln niemals die Betriebsart. Kombinierte Befehle für
-Betriebsart und Temperatur werden vor dem Schreiben abgewiesen.
+Betriebsart und Temperatur werden vor dem Schreiben abgewiesen. Seit
+0.9.3-beta.8 wird ein Befehl angenommen, der die aktuelle Betriebsart mit dem
+Ziel mitschickt (manche Karten, Skripte und Brücken tun das); nur eine andere
+Betriebsart wird abgewiesen. Ebenfalls seit 0.9.3-beta.8 lässt sich ein
+Thermostat, das sich ausschalten lässt, auch wieder einschalten
+(`climate.turn_on`, etwa per Sprachassistent): ein mit 0 ausgeschalteter
+iCom-Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
+Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
+automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
+Kreis, der nicht aus ist, bleibt, wie er ist.
 Grenzen und Einheiten stammen aus dem jeweiligen Heizkreis.
 Home Assistants Standardthermostat zeigt im Automatikbetrieb keinen
 Sollwertregler, weil dort keine Temperaturbefehle unterstützt werden.
@@ -1393,7 +1411,8 @@ iCom-Kreises, steht im Attribut `temperature`.
 
 Seit 0.9.3-beta.7 werden nach einer bestätigten Änderung der Betriebsart eines
 Kreises (Heizen oder Kühlen), des manuellen oder des vorübergehenden
-Raumsollwerts die davon abhängigen Werte etwa fünf Sekunden später erneut
+Raumsollwerts (seit 0.9.3-beta.8 auch des Kühl-Sollwerts und der Kühlstufe)
+die davon abhängigen Werte etwa fünf Sekunden später erneut
 gelesen statt erst in ihrem eigenen Takt: der aktive Sollwert
 (`currentRoomSetpoint`), `heatCoolMode`, `currentSuWiMode`,
 `switchProgramMode`, `activeSwitchProgram`, die Betriebsart und beide

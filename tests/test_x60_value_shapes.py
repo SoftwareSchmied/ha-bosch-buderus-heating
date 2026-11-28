@@ -11,8 +11,9 @@ from __future__ import annotations
 from unittest.mock import patch
 
 import pytest
+from homeassistant.components.climate import DATA_COMPONENT as CLIMATE_COMPONENT
 from homeassistant.components.climate import DOMAIN as CLIMATE_DOMAIN
-from homeassistant.helpers.entity_component import EntityComponent
+from homeassistant.setup import async_setup_component
 
 from custom_components.bosch_buderus_heating.heating_climate import (
     HeatingCircuitClimate,
@@ -40,10 +41,11 @@ def text_reading(path: str, value: object, options=("off", "manual", "auto")):
 
 
 async def add_climate(hass, entity) -> str:
-    """Add the climate to the climate component of Home Assistant (no device)."""
-    component = EntityComponent(None, CLIMATE_DOMAIN, hass)
+    """Add the climate to the climate component of Home Assistant (no device),
+    with its services."""
+    assert await async_setup_component(hass, CLIMATE_DOMAIN, {})
     with patch.object(type(entity), "device_info", new=None):
-        await component.async_add_entities([entity])
+        await hass.data[CLIMATE_COMPONENT].async_add_entities([entity])
     await hass.async_block_till_done()
     assert entity.entity_id is not None
     return entity.entity_id

@@ -906,13 +906,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 before=["heat", "auto"],
                 after=["off", "heat", "auto"],
             ),
-            Allow(
-                "changed_attribute",
-                r"gateway-one:heatingCircuits:hc1:climate",
-                name="supported_features",
-                before=1,
-                after=129,
-            ),
+            # Its supported features (TURN_OFF) are in the X94.1 row below,
+            # together with TURN_ON.
         ),
         "The climate of an iCom circuit without the mode off can switch it off.",
     ),
@@ -1005,6 +1000,86 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The water heater changes the active comfort level.",
+    ),
+    # X94.1: a climate that can be switched off can be switched on again
+    # (TURN_ON, 256): 129 -> 385 on the K40 circuit and on circuit 2 of the
+    # zone fixture. On the iCom circuit without the mode off the features go
+    # from 1 to 385: TURN_OFF (128) from P10.3 and TURN_ON from X94.1.
+    GoldenException(
+        "X94.1",
+        frozenset({"k40_cloud", "k40_own_cloud", "k40_cloud_local"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="supported_features",
+                before=129,
+                after=385,
+            ),
+        ),
+        "The climate can be switched on again as well as off.",
+    ),
+    GoldenException(
+        "X94.1",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc2:climate",
+                name="supported_features",
+                before=129,
+                after=385,
+            ),
+        ),
+        "The climate can be switched on again as well as off.",
+    ),
+    GoldenException(
+        "X94.1",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="supported_features",
+                before=1,
+                after=385,
+            ),
+        ),
+        "The iCom climate can be switched off with 0 (P10.3) and on again.",
+    ),
+    # X94.2: a water heater that offers off and another operation can be
+    # switched off and on (ON_OFF, 8): 2 -> 10.
+    GoldenException(
+        "X94.2",
+        frozenset(
+            {
+                "k40_cloud",
+                "k40_own_cloud",
+                "k40_cloud_local",
+                "connectkey_programs_ab",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_ct200",
+                "rrc_dhw",
+            }
+        ),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw\d+:water_heater",
+                name="supported_features",
+                before=2,
+                after=10,
+            ),
+        ),
+        "The water heater can be switched off and on again.",
     ),
     # X71: the water heater shows the number its control writes: circuit 1
     # (the temperature control of P09.1 on the comfort level, no reported

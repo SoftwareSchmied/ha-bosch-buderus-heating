@@ -115,7 +115,9 @@ def test_identity_and_readings_use_the_exact_circuit(hass, german):
     assert heater.native_target_temperature == 52
     assert heater.current_operation == "ownprogram"
     assert heater.operation_list == ["off", "low", "high", "ownprogram", "eco"]
-    assert heater.supported_features == WaterHeaterEntityFeature.OPERATION_MODE
+    assert heater.supported_features == (
+        WaterHeaterEntityFeature.OPERATION_MODE | WaterHeaterEntityFeature.ON_OFF
+    )
     assert set(heater.capability_attributes) == {"operation_list"}
     coordinator.client.get_resource.assert_not_awaited()
     coordinator.client.get_resources_bulk.assert_not_awaited()
