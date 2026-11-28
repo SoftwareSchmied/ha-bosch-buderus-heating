@@ -127,6 +127,8 @@ of frequent requests until their power is interrupted. The local access
 therefore:
 
 - sends one request at a time, with a gap of at least one second after each;
+  this also holds while the integration reloads and while a dialog checks the
+  gateway's address: every request to the same address waits for its turn;
 - reads live values every two minutes at the earliest, settings and energy
   values every five, counters and the firmware every 15, descriptive values
   hourly and identifiers daily (the access's **local polling frequency** can only
