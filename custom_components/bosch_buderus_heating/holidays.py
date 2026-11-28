@@ -48,8 +48,10 @@ HOLIDAY_PERIOD_PATHS = (HOLIDAY_LIST_PATH, HOLIDAY_CONFIGURATION_PATH)
 
 _MAX_CANDIDATES = 64
 _MAX_DEPTH = 6
-_MIN_YEAR = 2000
-_MAX_YEAR = 2100
+# The years a holiday may lie in: a stored day (or time) outside them is not
+# read, and a holiday outside them is not written.
+HOLIDAY_FIRST_YEAR = 2000
+HOLIDAY_LAST_YEAR = 2100
 _MAX_HOLIDAY_ID = 2_147_483_647
 _MAX_NAME_LENGTH = 80
 _CIRCUIT_PATTERN = re.compile(r"(?:hc|dhw|vent)\d+", re.IGNORECASE)
@@ -1098,12 +1100,16 @@ def _parse_period(
         return None
     start, start_is_date = start_result
     end, end_is_date = end_result
+    # The stored values decide: a last day of 2100 is read, its exclusive
+    # end in 2101 too; an open end such as 9999-12-31 is not.
+    if not (HOLIDAY_FIRST_YEAR <= start.year <= HOLIDAY_LAST_YEAR) or not (
+        HOLIDAY_FIRST_YEAR <= end.year <= HOLIDAY_LAST_YEAR
+    ):
+        return None
     if start_is_date and end_is_date:
         # PointT end dates are inclusive; HA calendar end dates are exclusive.
         end += timedelta(days=1)
-    if not (_MIN_YEAR <= start.year <= _MAX_YEAR):
-        return None
-    if not (_MIN_YEAR <= end.year <= _MAX_YEAR) or end <= start:
+    if end <= start:
         return None
 
     identifier = _identifier_text(_find_value(normalized, _ID_KEYS))
@@ -1368,7 +1374,8 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
                 key in normalized for key in ("hour", "minute", "second")
             )
             return parsed, date_only
-        except ValueError:
+        except ValueError, OverflowError:
+            # A part beyond any calendar (a year of 10**30) is no date.
             return None
     if not isinstance(value, str):
         return None
@@ -1397,7 +1404,8 @@ def _parse_datetime(value: JsonValue, timezone: tzinfo) -> tuple[datetime, bool]
                 parsed = datetime.fromisoformat(candidate.replace("Z", "+00:00"))
             if parsed.tzinfo is None:
                 parsed = parsed.replace(tzinfo=timezone)
-    except ValueError:
+    except ValueError, OverflowError:
+        # 24:00 of 9999-12-31 lies beyond the calendar.
         return None
     return parsed, date_only
 

@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Please choose a quarter-hour time: minutes 00, 15, 30 or 45.",
       "holiday_time_nonexistent": "The selected start or end time does not exist because the clock moves forward in the heating system's time zone. Choose another time.",
       "holiday_time_ambiguous": "The selected start or end time occurs twice because the clock moves back in the heating system's time zone. Choose an unambiguous time.",
+      "holiday_dates_out_of_range": "The holiday must lie between 2000 and 2100. Nothing was sent.",
       "write_authentication_failed": "The cloud sign-in is no longer valid. Sign in again under Configure → Connections → cloud access → **Sign in again**, then try again.",
       "write_failed": "The holiday settings could not be changed.",
       "write_busy": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "The selected start or end time occurs twice because the clock moves back in the heating system's time zone. Choose an unambiguous time."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "The holiday must lie between 2000 and 2100. Nothing was sent."
     },
     "holiday_changes_unavailable": {
       "message": "This heating system does not currently allow holiday changes."

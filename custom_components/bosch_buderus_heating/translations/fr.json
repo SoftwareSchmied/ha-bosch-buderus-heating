@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Veuillez choisir une heure au quart d'heure : minutes 00, 15, 30 ou 45.",
       "holiday_time_nonexistent": "L'heure de début ou de fin sélectionnée n'existe pas, car l'horloge avance dans le fuseau horaire de l'installation de chauffage. Choisissez une autre heure.",
       "holiday_time_ambiguous": "L'heure de début ou de fin sélectionnée se produit deux fois, car l'horloge recule dans le fuseau horaire de l'installation de chauffage. Choisissez une heure non ambiguë.",
+      "holiday_dates_out_of_range": "Les vacances doivent se situer entre 2000 et 2100. Rien n'a été envoyé.",
       "write_authentication_failed": "La connexion au compte cloud n'est plus valide. Reconnectez-vous sous Configurer → Connexions → accès cloud → **Se reconnecter**, puis réessayez.",
       "write_failed": "Les réglages des vacances n'ont pas pu être modifiés.",
       "write_busy": "L'installation de chauffage est en cours de lecture ou une autre modification est encore en cours. Rien n'a été envoyé. Réessayez dans un instant.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "L'heure de début ou de fin sélectionnée se produit deux fois, car l'horloge recule dans le fuseau horaire de l'installation de chauffage. Choisissez une heure non ambiguë."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Les vacances doivent se situer entre 2000 et 2100. Rien n'a été envoyé."
     },
     "holiday_changes_unavailable": {
       "message": "Cette installation de chauffage n'autorise actuellement aucune modification des vacances."

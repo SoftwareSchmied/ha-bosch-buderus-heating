@@ -15,6 +15,8 @@ import aiohttp
 
 from .holiday_timezones import async_resolve_holiday_timezones
 from .holidays import (
+    HOLIDAY_FIRST_YEAR,
+    HOLIDAY_LAST_YEAR,
     HOLIDAY_LIST_PATH,
     HOLIDAY_TIMEZONE_PATH,
     ConfirmedHolidayList,
@@ -129,6 +131,19 @@ class HolidayTimeRangeError(WriteValidationError):
 
     def __init__(self) -> None:
         super().__init__("Holiday end must be after its start")
+
+
+class HolidayDateRangeError(WriteValidationError):
+    """A stored day of the holiday lies outside the years a holiday list
+    is read in (2000 to 2100); nothing is sent, as such a holiday would
+    never be read back."""
+
+    translation_key = "holiday_dates_out_of_range"
+
+    def __init__(self) -> None:
+        super().__init__(
+            f"Holiday dates must lie from {HOLIDAY_FIRST_YEAR} to {HOLIDAY_LAST_YEAR}"
+        )
 
 
 class HolidayWriteService:
@@ -751,6 +766,20 @@ def _format_timespan(
     date_time_mode: str,
     timezone: tzinfo,
 ) -> tuple[str, str]:
+    try:
+        return _stored_timespan(start, end, date_time_mode, timezone)
+    except OverflowError as err:
+        # A time at the very end or start of the calendar (9999-12-31 in a
+        # zone behind UTC) cannot even be converted.
+        raise HolidayDateRangeError() from err
+
+
+def _stored_timespan(
+    start: date | datetime,
+    end: date | datetime,
+    date_time_mode: str,
+    timezone: tzinfo,
+) -> tuple[str, str]:
     start_is_datetime = isinstance(start, datetime)
     end_is_datetime = isinstance(end, datetime)
     if start_is_datetime != end_is_datetime:
@@ -769,7 +798,9 @@ def _format_timespan(
         if end_date <= start_date:
             raise HolidayTimeRangeError()
         # PointT date end values are inclusive; Home Assistant ends are exclusive.
-        return start_date.isoformat(), (end_date - timedelta(days=1)).isoformat()
+        last_date = end_date - timedelta(days=1)
+        _validate_years(start_date, last_date)
+        return start_date.isoformat(), last_date.isoformat()
 
     if date_time_mode != "dateTime":
         raise WriteValidationError("Unsupported PointT holiday date mode")
@@ -785,9 +816,20 @@ def _format_timespan(
     )
     if end_datetime <= start_datetime:
         raise HolidayTimeRangeError()
+    _validate_years(start_datetime, end_datetime)
     _validate_time_step(start_datetime, "holiday_start")
     _validate_time_step(end_datetime, "holiday_end")
     return _format_start(start_datetime), _format_end(end_datetime)
+
+
+def _validate_years(start: date, end: date) -> None:
+    """The stored first and last value both lie in the years a holiday list
+    is read in."""
+    if not (
+        HOLIDAY_FIRST_YEAR <= start.year <= HOLIDAY_LAST_YEAR
+        and HOLIDAY_FIRST_YEAR <= end.year <= HOLIDAY_LAST_YEAR
+    ):
+        raise HolidayDateRangeError()
 
 
 def _validate_time_step(

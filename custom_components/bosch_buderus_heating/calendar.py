@@ -31,6 +31,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .holiday_writes import (
     HolidayAlreadyExists,
+    HolidayDateRangeError,
     HolidayLimitReached,
     HolidayTimeError,
     HolidayTimeRangeError,
@@ -212,7 +213,12 @@ class BoschBuderusHolidayCalendar(
                 if isinstance(err, HolidayWriteNotConfirmed) and err.actual is not None
                 else "holiday_create_unconfirmed",
             ) from err
-        except (HolidayTimeError, HolidayTimeRangeError, HolidayTimeStepError) as err:
+        except (
+            HolidayDateRangeError,
+            HolidayTimeError,
+            HolidayTimeRangeError,
+            HolidayTimeStepError,
+        ) as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
@@ -265,7 +271,12 @@ class BoschBuderusHolidayCalendar(
                 if isinstance(err, HolidayWriteNotConfirmed) and err.actual is not None
                 else "holiday_update_unconfirmed",
             ) from err
-        except (HolidayTimeError, HolidayTimeRangeError, HolidayTimeStepError) as err:
+        except (
+            HolidayDateRangeError,
+            HolidayTimeError,
+            HolidayTimeRangeError,
+            HolidayTimeStepError,
+        ) as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key=err.translation_key
             ) from err
