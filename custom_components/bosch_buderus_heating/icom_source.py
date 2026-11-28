@@ -356,7 +356,8 @@ class IcomSource:
 
         Only a running access that recognised its gateway and is neither
         paused nor waiting for new passwords; a write never wakes a paused
-        gateway.
+        gateway, also not one whose pause a failed request asked for and the
+        run loop has not begun yet (X76).
         """
         if (
             not self.current()
@@ -364,9 +365,29 @@ class IcomSource:
             or not self._confirmed
             or self._condition is not LocalCondition.READY
             or self._pause_remaining_raw() > 0
+            or self._pending is not None
         ):
             return None
         return self.client
+
+    def count_write_request(self, error: IcomError | None, *, reading: bool) -> None:
+        """X76: a request of a local change, counted like the access's own
+        reads, so its failures pause and stop the access as well.
+
+        A reading of the change (its checks and its read-back) counts like
+        one of the access's reads: an answer resets the count of failures, a
+        missing path is no failure. The write itself counts only a failure of
+        the connection (no connection, no answer in time, no iCom answer):
+        what the gateway answers to a value says nothing about it.
+        """
+        if not self.current():
+            return
+        if error is None:
+            if reading:
+                self._succeeded()
+            return
+        if reading or error.problem in _TRANSPORT:
+            self._tree_failed(error)
 
     def tree_mode(self) -> bool:
         """P16b.1: whether the system's view reads the whole tree through this

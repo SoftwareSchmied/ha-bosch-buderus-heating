@@ -22,7 +22,8 @@ reported as done when a later reading shows the new value. This module only
 adapts the gateway's answers to that transaction:
 
 * a write while the access is paused, stopped, waiting for new passwords or
-  not confirmed yet is refused at once, without a request;
+  not confirmed yet is refused at once, without a request; the requests of a
+  change count for the pauses of the access like its own reads;
 * the gateway's own settings (``/gateway/...``: passwords, firmware, network,
   clock) are never written locally;
 * a refusal of the gateway (HTTP 4xx) is a refusal; a timeout, a lost
@@ -260,8 +261,16 @@ class IcomWriteClient:
         try:
             reply = await client.get(path, first=True)
         except IcomError as error:
+            # X76: a failed reading counts for the pauses of the access.
+            self._count(error, reading=True)
             raise _error(path, error) from None
+        self._count(None, reading=True)
         return parse_resource(reply.document, path=path)
+
+    def _count(self, error: IcomError | None, *, reading: bool) -> None:
+        source = self._source
+        if source is not None:
+            source.count_write_request(error, reading=reading)
 
     async def read_control(self, gateway_id: str, path: str) -> Resource:
         """P16c.3: a reading of a control while the cloud cannot be used.
@@ -293,6 +302,8 @@ class IcomWriteClient:
         try:
             await client.write(path, value)
         except IcomError as error:
+            # X76: a failed connection counts for the pauses of the access.
+            self._count(error, reading=False)
             converted = _error(path, error)
             if (
                 error.status is not None

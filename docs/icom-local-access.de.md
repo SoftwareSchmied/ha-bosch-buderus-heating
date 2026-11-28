@@ -350,7 +350,11 @@ für ihre Anfrage einplant, richtet sich nach den Grenzen des Gateways (eine
 laufende Lesung, die Pause und zehn Sekunden für die Anfrage), nicht nach denen
 der Cloud. Eine Ablehnung des Gateways wird
 als Ablehnung gezeigt; eine ausbleibende Antwort wird durch Lesen entschieden,
-nie durch erneutes Senden. Urlaubszeiten (auch der Urlaub eines Heizkreises an
+nie durch erneutes Senden. Die Anfragen einer Änderung zählen wie die eigenen
+Lesungen des Zugangs für seine Pausen: Antwortet das Gateway während einer
+Änderung nicht mehr, pausiert der Zugang, und die übrigen Rücklesungen werden
+nicht gesendet (die Änderung bleibt dann unbestätigt); sobald eine Pause fällig
+ist, geht keine Änderung mehr über den lokalen Zugang. Urlaubszeiten (auch der Urlaub eines Heizkreises an
 einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
 über die Cloud, auch solange die Cloud nicht antwortet (sie werden dann
 abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben, und die beiden
