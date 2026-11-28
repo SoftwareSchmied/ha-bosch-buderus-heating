@@ -356,6 +356,48 @@ async def test_one_unusable_answer_fails_only_its_reading(hass, gateway):
     await hass.config_entries.async_unload(entry.entry_id)
 
 
+def _available(hass, entry) -> set[str]:
+    return {
+        item.entity_id
+        for item in registered(hass, entry).values()
+        if item.disabled_by is None
+        and (state := hass.states.get(item.entity_id)) is not None
+        and state.state != "unavailable"
+    }
+
+
+@pytest.mark.parametrize("status", [403, 404])
+async def test_a_gateway_refusing_every_reading_pauses_no_reading(
+    hass, gateway, status
+):
+    """Found by the chaos run: a gateway that refused every request for two
+    cycles (for example another device at its address) paused every reading
+    for a day as one the gateway does not offer; after the gateway answered
+    again, the holidays, the climate and most controls stayed unavailable.
+    Such a refusal fails the cycle like a gateway without an answer."""
+    entry, view = await started(hass, gateway)
+    await cycle(hass, view)
+    before, paused = _available(hass, entry), set(view._negative_until)
+    holidays = {
+        path for path in view.data if path.startswith("/system/holidayModes/hm")
+    }
+    assert holidays and before
+    gateway.status = status
+    for _ in range(3):
+        view._circuit_open_until = 0.0  # the breaker's pause, not under test
+        await cycle(hass, view)
+        assert not view.last_update_success
+    assert set(view._negative_until) == paused
+    gateway.status = None
+    view._circuit_open_until = 0.0
+    await cycle(hass, view)
+    assert view.last_update_success
+    assert set(view._negative_until) == paused
+    assert all(view.data[path].available for path in holidays)
+    assert before <= _available(hass, entry)
+    await hass.config_entries.async_unload(entry.entry_id)
+
+
 async def test_wrong_passwords_stop_the_reads_of_the_system(hass, gateway):
     entry, view = await started(hass, gateway)
     source = source_of(entry)
@@ -543,6 +585,84 @@ async def test_without_any_answer_the_whole_request_failed(hass, monkeypatch):
     client = client_with(hass, monkeypatch, None)
     with pytest.raises(ServiceUnavailable):
         await client.get_resource(GATEWAY_ID, "/a")
+
+
+def _refused(status=403):
+    from custom_components.bosch_buderus_heating.icom_client import (
+        IcomError,
+        IcomProblem,
+    )
+
+    problem = IcomProblem.FORBIDDEN if status == 403 else IcomProblem.NOT_FOUND
+    return IcomError(problem, status)
+
+
+async def test_a_request_refused_in_full_after_answers_failed_as_a_whole(
+    hass, monkeypatch
+):
+    """Every reading refused (403/404), among them one answered before: no
+    word about single readings, the whole request failed; so do single reads
+    of answered paths until the gateway answers again."""
+    source = _Source([_reply("/a"), _reply("/b")])
+    client = client_with(hass, monkeypatch, source)
+    await client.get_resources_bulk(GATEWAY_ID, ("/a",))
+    await client.get_resource(GATEWAY_ID, "/b")
+    # "/b" answered a single read before.
+    source.answers = [_refused(403), _refused(404)]
+    with pytest.raises(ServiceUnavailable) as failed:
+        await client.get_resources_bulk(GATEWAY_ID, ("/x", "/b"))
+    assert not isinstance(failed.value, ResourceForbidden | ResourceNotFound)
+    source.answers = [_refused(403)]
+    with pytest.raises(ServiceUnavailable):
+        await client.get_resource(GATEWAY_ID, "/a")
+    # A path never answered says nothing either way: refused as asked.
+    source.answers = [_refused(404)]
+    with pytest.raises(ResourceNotFound):
+        await client.get_resource(GATEWAY_ID, "/y")
+    # The gateway answers again (a single read): a refusal is the word about
+    # its path.
+    source.answers = [_reply("/a"), _refused(403)]
+    await client.get_resource(GATEWAY_ID, "/a")
+    with pytest.raises(ResourceForbidden):
+        await client.get_resource(GATEWAY_ID, "/b")
+    # Refused everything again, then a bulk read with an answer: the same.
+    source.answers = [_refused(403), _refused(403)]
+    with pytest.raises(ServiceUnavailable):
+        await client.get_resources_bulk(GATEWAY_ID, ("/a", "/b"))
+    source.answers = [_refused(403), _reply("/b")]
+    results = await client.get_resources_bulk(GATEWAY_ID, ("/a", "/b"))
+    assert [item.status for item in results] == [403, 200]
+    source.answers = [_refused(403)]
+    with pytest.raises(ResourceForbidden):
+        await client.get_resource(GATEWAY_ID, "/a")
+
+
+async def test_refusals_beside_an_answer_or_a_failure_stay_single(hass, monkeypatch):
+    """Refusals stay the word about their readings when another reading
+    answered, failed otherwise, or none of them answered before."""
+    from custom_components.bosch_buderus_heating.icom_client import (
+        IcomError,
+        IcomProblem,
+    )
+
+    source = _Source([_reply("/a")])
+    client = client_with(hass, monkeypatch, source)
+    await client.get_resources_bulk(GATEWAY_ID, ("/a",))
+    for answers, statuses in (
+        ([_refused(403), _reply("/b")], [403, 200]),
+        ([_refused(403), IcomError(IcomProblem.TIMEOUT)], [403, None]),
+        ([_refused(404), IcomError(IcomProblem.EMPTY)], [404, None]),
+    ):
+        source.answers = list(answers)
+        results = await client.get_resources_bulk(GATEWAY_ID, ("/a", "/b"))
+        assert [item.status for item in results] == statuses
+    # Never answered (a first discovery of optional parts): refused as asked.
+    client = client_with(hass, monkeypatch, _Source([_refused(403), _refused(404)]))
+    results = await client.get_resources_bulk(GATEWAY_ID, ("/pool", "/pv"))
+    assert [item.status for item in results] == [403, 404]
+    client = client_with(hass, monkeypatch, _Source([_refused(404)]))
+    with pytest.raises(ResourceNotFound):
+        await client.get_resource(GATEWAY_ID, "/pool")
 
 
 async def test_the_client_never_asks_the_cloud_and_never_writes(hass, monkeypatch):

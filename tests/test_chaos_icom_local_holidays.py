@@ -338,7 +338,11 @@ class LocalHolidays(RuleBasedStateMachine):
 
         async def shown() -> bool:
             async def matches() -> bool:
-                await cycle(self.hass, view_of(self.entry))
+                view = view_of(self.entry)
+                # The pause after failed cycles is over (it lasts minutes of
+                # real time; not under test here).
+                view._circuit_open_until = 0.0
+                await cycle(self.hass, view)
                 return await _events(self.hass) == wanted
 
             # The gateway is read in real time: cycles until the calendar
