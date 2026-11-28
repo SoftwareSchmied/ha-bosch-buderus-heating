@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Vælg et tidspunkt i kvarterer: minutterne 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunkt findes ikke, fordi uret stilles frem i varmeanlæggets tidszone. Vælg et andet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunkt forekommer to gange, fordi uret stilles tilbage i varmeanlæggets tidszone. Vælg et entydigt tidspunkt.",
+      "holiday_dates_out_of_range": "Ferien skal ligge mellem 2000 og 2100. Der blev ikke sendt noget.",
       "write_authentication_failed": "Cloudlogin er ikke længere gyldigt. Log ind igen under Konfigurer → Forbindelser → cloudadgang → **Log ind igen**, og prøv derefter igen.",
       "write_failed": "Ferieindstillingerne kunne ikke ændres.",
       "write_busy": "Varmeanlægget bliver aflæst, eller en anden ændring kører stadig. Der blev ikke sendt noget. Prøv igen om et øjeblik.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Det valgte start- eller sluttidspunkt forekommer to gange, fordi uret stilles tilbage i varmeanlæggets tidszone. Vælg et entydigt tidspunkt."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Ferien skal ligge mellem 2000 og 2100. Der blev ikke sendt noget."
     },
     "holiday_changes_unavailable": {
       "message": "Dette varmeanlæg tillader ikke ændringer af ferier lige nu."

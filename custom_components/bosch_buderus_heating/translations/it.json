@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Scegli un orario al quarto d'ora: minuti 00, 15, 30 o 45.",
       "holiday_time_nonexistent": "L'orario di inizio o di fine selezionato non esiste perché nel fuso orario dell'impianto di riscaldamento l'orologio avanza. Scegli un altro orario.",
       "holiday_time_ambiguous": "L'orario di inizio o di fine selezionato si presenta due volte perché nel fuso orario dell'impianto di riscaldamento l'orologio torna indietro. Scegli un orario univoco.",
+      "holiday_dates_out_of_range": "La vacanza deve essere compresa tra il 2000 e il 2100. Non è stato inviato nulla.",
       "write_authentication_failed": "Il login al cloud non è più valido. Accedi di nuovo in Configura → Connessioni → accesso cloud → **Accedi di nuovo**, poi riprova.",
       "write_failed": "Non è stato possibile modificare le impostazioni della vacanza.",
       "write_busy": "L'impianto di riscaldamento è in lettura oppure è ancora in corso un'altra modifica. Non è stato inviato nulla. Riprova tra un momento.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "L'orario di inizio o di fine selezionato si presenta due volte perché nel fuso orario dell'impianto di riscaldamento l'orologio torna indietro. Scegli un orario univoco."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "La vacanza deve essere compresa tra il 2000 e il 2100. Non è stato inviato nulla."
     },
     "holiday_changes_unavailable": {
       "message": "Questo impianto di riscaldamento al momento non consente modifiche alle vacanze."

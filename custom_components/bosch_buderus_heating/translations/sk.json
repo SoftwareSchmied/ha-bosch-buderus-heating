@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Vyberte čas po štvrťhodinách: minúty 00, 15, 30 alebo 45.",
       "holiday_time_nonexistent": "Vybraný čas začiatku alebo konca neexistuje, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dopredu. Vyberte iný čas.",
       "holiday_time_ambiguous": "Vybraný čas začiatku alebo konca nastane dvakrát, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dozadu. Vyberte jednoznačný čas.",
+      "holiday_dates_out_of_range": "Dovolenka musí byť v rozmedzí rokov 2000 až 2100. Nič sa neodoslalo.",
       "write_authentication_failed": "Cloudové prihlásenie už nie je platné. Prihláste sa znova v Konfigurovať → Pripojenia → cloudový prístup → **Prihlásiť sa znova** a potom to skúste ešte raz.",
       "write_failed": "Nastavenia dovolenky sa nepodarilo zmeniť.",
       "write_busy": "Vykurovací systém sa práve číta alebo ešte prebieha iná zmena. Nič sa neodoslalo. Skúste to o chvíľu znova.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Vybraný čas začiatku alebo konca nastane dvakrát, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dozadu. Vyberte jednoznačný čas."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Dovolenka musí byť v rozmedzí rokov 2000 až 2100. Nič sa neodoslalo."
     },
     "holiday_changes_unavailable": {
       "message": "Tento vykurovací systém momentálne nepovoľuje zmeny dovoleniek."

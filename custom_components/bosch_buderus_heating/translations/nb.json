@@ -1267,6 +1267,7 @@
       "holiday_time_step": "Velg et tidspunkt i kvarters trinn: minutt 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunktet finnes ikke fordi klokken stilles frem i varmeanleggets tidssone. Velg et annet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunktet forekommer to ganger fordi klokken stilles tilbake i varmeanleggets tidssone. Velg et entydig tidspunkt.",
+      "holiday_dates_out_of_range": "Ferien må ligge mellom 2000 og 2100. Ingenting ble sendt.",
       "write_authentication_failed": "Skypåloggingen er ikke lenger gyldig. Logg på igjen under Konfigurer → Tilkoblinger → skytilgang → **Logg på igjen**, og prøv deretter på nytt.",
       "write_failed": "Ferieinnstillingene kunne ikke endres.",
       "write_busy": "Varmeanlegget leses av, eller en annen endring pågår fortsatt. Ingenting ble sendt. Prøv igjen om et øyeblikk.",
@@ -1809,6 +1810,9 @@
     },
     "holiday_time_ambiguous": {
       "message": "Det valgte start- eller sluttidspunktet forekommer to ganger fordi klokken stilles tilbake i varmeanleggets tidssone. Velg et entydig tidspunkt."
+    },
+    "holiday_dates_out_of_range": {
+      "message": "Ferien må ligge mellom 2000 og 2100. Ingenting ble sendt."
     },
     "holiday_changes_unavailable": {
       "message": "Dette varmeanlegget tillater ikke endringer av ferier akkurat nå."
