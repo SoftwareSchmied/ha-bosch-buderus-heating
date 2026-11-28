@@ -72,6 +72,10 @@ class BaconEntity(Entity):
             identifiers={(DOMAIN, self._identity)},
             manufacturer=DEFAULT_MANUFACTURER,
         )
+        if self.device.model is not None:
+            # X97: the appliance type the unit reports (never the user's
+            # title), so that several units can be told apart.
+            info["model"] = self.device.model
         if self.hass is None or not registered_device(self.hass, self._identity):
             # C8: a new device is named without the brand.
             info["name"] = f"Appliance (…{self.serial[-6:]})"
