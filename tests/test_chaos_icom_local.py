@@ -12,8 +12,9 @@ and restarts. After every step it checks:
 - a change sends at most one write request per path (two at once: two);
 - nothing logs an error or a traceback, and no action raises anything but
   Home Assistant's own errors;
-- once the gateway answers again, every entity that was available after the
-  start is available again and the note about a refused address is gone;
+- once the gateway answers again and its regular reads came, every entity
+  that was available after the start is available again and the note about
+  a refused address is gone;
 - an unloaded entry leaves no task, timer or listener behind and no note.
 
 The profile "chaos" runs long sequences; ``BBH_CHAOS_EXAMPLES`` limits how
@@ -57,7 +58,7 @@ from tests.helpers.chaos_coordinator import (
     run_machine,
 )
 from tests.helpers.icom_gateway import SimulatedIcomGateway
-from tests.test_icom_local_plant import ROOM, entry_for, registered, view_of
+from tests.test_icom_local_plant import ROOM, cycle, entry_for, registered, view_of
 from tests.test_icom_source import (
     GATEWAY_PASSWORD,
     PRIVATE_PASSWORD,
@@ -136,6 +137,13 @@ class IcomSystem(RuleBasedStateMachine):
                     await self.hass.async_block_till_done()
                     await asyncio.sleep(0.05)
         return True
+
+    def _back(self) -> bool:
+        """Back after the gateway recovered: every entity available after the
+        start is available again, and no note about a refused address."""
+        return (
+            self._ready() and self.baseline <= self._available() and not self._notes()
+        )
 
     def _ready(self) -> bool:
         try:
@@ -320,14 +328,20 @@ class IcomSystem(RuleBasedStateMachine):
                 self._heal()
 
                 async def recovered() -> bool:
-                    return await self._until(
-                        lambda: (
-                            self._ready()
-                            and self.baseline <= self._available()
-                            and not self._notes()
-                        ),
-                        RECOVERY_SECONDS,
-                    )
+                    left = self.bridge.deadline(RECOVERY_SECONDS)
+                    while not self._back():
+                        if left() <= 0:
+                            return False
+                        # The regular reads come (every group due) once the
+                        # pause after failed cycles is over: minutes of real
+                        # time in an installation, not under test here.
+                        with suppress(Exception):
+                            view = view_of(self.entry)
+                            view._circuit_open_until = 0.0
+                            async with asyncio.timeout(left()):
+                                await cycle(self.hass, view)
+                        await asyncio.sleep(0.2)
+                    return True
 
                 if not self.bridge.run(recovered):
                     missing = sorted(self.baseline - self._available())
