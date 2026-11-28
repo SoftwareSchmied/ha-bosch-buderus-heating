@@ -18,8 +18,10 @@ from typing import Any
 from aiohttp import web
 from hypothesis import strategies as st
 
-# Texts an answer may carry that must never reach an error text or the log.
-SECRET = "synthetic-secret-7f3a"
+# A text an answer may carry that must never reach an error text or the log.
+# Long and opaque like a real token, code or key: a short word-like text in
+# a refusal's description is kept as its readable reason.
+SECRET = "synthetic-secret-token-7f3a9c2e4b6d"
 
 # The loggers of the integration (its PointT, Bacon and local parts included).
 LOGGER = "custom_components.bosch_buderus_heating"
