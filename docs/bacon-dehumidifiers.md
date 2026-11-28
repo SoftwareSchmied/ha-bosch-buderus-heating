@@ -76,7 +76,11 @@ Blocked or unknown states have no normal HA action. When power is explicitly
 off, HA action is `off`; the separate status and binary sensors can still
 show a full tank or reported error. Unknown error codes are not silently
 classified as harmless. Only error presence is stored, not codes or text.
-Missing, malformed or retained error information remains unknown.
+Missing or malformed error information remains unknown. Since 0.9.3-beta.8
+the stored information the cloud redelivers after a restart counts: it is the
+last one the unit sent, so status and fault are shown at once instead of only
+after the unit's next message. An explicit null there means no fault, but it
+never clears a fault that is already known; only a live message does.
 
 ## Freshness, writes and diagnostics
 
@@ -135,7 +139,12 @@ Raumtemperatur, Feuchte, voller Wasserbehälter, Abtauen, Ruhezustand und
 laufende Kondensatpumpe werden nur aus passenden Meldungen übernommen.
 Gerätefehler bleiben auch bei unbekannten Fehlercodes sichtbar. Fehlende
 Angaben werden nicht zu Entwarnungen oder zum vermeintlich erreichten
-Sollwert. Normaler Betrieb setzt vollständige, aktuelle Zustandsmeldungen
+Sollwert. Seit 0.9.3-beta.8 zählt nach einem Neustart auch die von der Cloud
+erneut zugestellte gespeicherte Informationsmeldung, denn sie ist die letzte
+Meldung des Geräts: Betriebsstatus und Gerätefehler erscheinen sofort statt
+erst mit der nächsten Meldung. Ein ausdrückliches `null` darin bedeutet kein
+Fehler, löscht aber nie einen bereits bekannten Fehler; das kann nur eine
+Live-Meldung. Normaler Betrieb setzt vollständige, aktuelle Zustandsmeldungen
 voraus und ist kein separater Nachweis eines laufenden Kompressors.
 
 Zielwerte lassen sich in Automatik und Nachtmodus ändern. Im Wäscheprogramm
