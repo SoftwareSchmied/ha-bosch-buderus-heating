@@ -91,7 +91,9 @@ time picker offers quarter hours; a time typed in by hand, for example 22:38,
 is rejected with a message at the affected field; choose an appropriate
 quarter-hour time yourself. No automatic rounding takes place.
 If an input needs correction, the dialog retains the name and dates you entered.
-An end before or equal to the start shows a specific error at the end field.
+With clock times, an end before or equal to the start shows a specific error
+at the end field. On a date-only gateway only an end before the start does:
+an end on the start day is a holiday of one day.
 Existing timestamps with nonstandard seconds remain unchanged when only
 heating settings are edited.
 The calendar also reports the quarter-hour requirement before sending a write.
