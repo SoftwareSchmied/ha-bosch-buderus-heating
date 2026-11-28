@@ -57,8 +57,22 @@ def _float(value: str) -> float:
 
 def _decimal(value: str) -> Decimal:
     number = Decimal(value)
-    if not number.is_finite() or abs(number.adjusted()) > 308:
+    if (
+        not number.is_finite()
+        or abs(number.adjusted()) > 308
+        or not math.isfinite(float(number))
+    ):
         raise ValueError("Number outside parser limits")
+    return number
+
+
+def _integer(value: str) -> int:
+    """A whole number a float can hold; one of 400 digits is no reading."""
+    number = int(value)
+    try:
+        float(number)
+    except OverflowError:
+        raise ValueError("Number outside parser limits") from None
     return number
 
 
@@ -76,6 +90,7 @@ def load_json(
             object_pairs_hook=unique_object,
             parse_constant=_invalid,
             parse_float=_decimal if exact_numbers else _float,
+            parse_int=_integer,
         )
     except ValueError, RecursionError, InvalidOperation:
         raise LocalResourceError(Problem.INVALID_JSON) from None
