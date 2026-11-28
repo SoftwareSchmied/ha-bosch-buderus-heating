@@ -19,7 +19,7 @@ from .auth_diagnostics import (
     auth_diagnostics_for,
     forget_auth_history,
 )
-from .cloud_pauses import cloud_pause_store
+from .cloud_pauses import BACON_SERVICE, cloud_pause_store, service_key
 from .configuration_access import CredentialContext, EntryConfiguration
 from .const import DOMAIN, SIGN_IN_ANSWER_LOST_ISSUE_PREFIX
 from .pointt import (
@@ -44,6 +44,11 @@ ANSWER_LOST_ISSUE_KEY = "sign_in_answer_lost"
 
 ACCOUNT_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
     f"{DOMAIN}.account_backoffs"
+)
+# X108: the pause of the additional cloud (Bacon) of each access, apart from
+# the heating cloud's pause above.
+BACON_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
+    f"{DOMAIN}.bacon_backoffs"
 )
 _TOKEN_MANAGERS: HassKey[dict[ConnectionKey, TokenManager]] = HassKey(
     f"{DOMAIN}.token_managers"
@@ -283,6 +288,25 @@ def connection_backoff(
 
 
 @callback
+def connection_bacon_backoff(
+    hass: HomeAssistant, owner_id: str, connection_id: str
+) -> RateLimitBackoff:
+    """X108: the pause of the additional cloud of one saved access.
+
+    A rate limit of that cloud pauses only its own requests; the heating
+    cloud of the same access goes on, and the other way round. The sign-in
+    service stays shared:
+    its pause is the heating cloud's one, which the token manager uses.
+    """
+    key = (owner_id, connection_id)
+    backoffs = hass.data.setdefault(BACON_BACKOFFS, {})
+    if (backoff := backoffs.get(key)) is None:
+        backoff = backoffs[key] = RateLimitBackoff()
+        cloud_pause_store(hass).attach(service_key(key, BACON_SERVICE), backoff)
+    return backoff
+
+
+@callback
 def _account_backoff(
     hass: HomeAssistant,
     key: ConnectionKey,
@@ -303,9 +327,13 @@ def forget_connection_auth(
     """Remove one saved access without touching another connection's session."""
     clear_answer_lost_issue(hass, owner_id, connection_id)
     cloud_pause_store(hass).discard((owner_id, connection_id))
+    cloud_pause_store(hass).discard(
+        service_key((owner_id, connection_id), BACON_SERVICE)
+    )
     forget_auth_history(hass, owner_id, connection_id)
     for registry in (
         ACCOUNT_BACKOFFS,
+        BACON_BACKOFFS,
         _TOKEN_MANAGERS,
         _AUTH_CONTEXTS,
         _REQUEST_RESOURCES,
@@ -321,6 +349,7 @@ def forget_entry_auth(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
     forget_auth_history(hass, entry.entry_id)
     for registry in (
         ACCOUNT_BACKOFFS,
+        BACON_BACKOFFS,
         _TOKEN_MANAGERS,
         _AUTH_CONTEXTS,
         _REQUEST_RESOURCES,

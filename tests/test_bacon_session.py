@@ -980,7 +980,7 @@ async def test_local_pause_does_not_extend_the_shared_pause():
     )
     pool = SimpleNamespace(
         updated=lambda serial=None: None,
-        connection=SimpleNamespace(backoff=backoff),
+        connection=SimpleNamespace(bacon_backoff=backoff),
         guard=lambda: None,
         auth_failed=asyncio.Event(),
         sources={},

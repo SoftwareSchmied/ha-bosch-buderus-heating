@@ -16,7 +16,7 @@ from custom_components.bosch_buderus_heating import (
     managed_cloud,
 )
 from custom_components.bosch_buderus_heating.auth_lifecycle import (
-    connection_backoff,
+    connection_bacon_backoff,
     connection_resources,
     entry_auth,
     forget_connection_auth,
@@ -195,7 +195,8 @@ async def test_bacon_management_uses_same_slots_and_rechecks_after_wait(
                 if outcome == "changed":
                     manager.set_enabled(edit, False)
                 elif outcome == "rate_limit":
-                    connection_backoff(hass, entry.entry_id, cloud).activate(900)
+                    # X108: the pause of the additional cloud blocks it.
+                    connection_bacon_backoff(hass, entry.entry_id, cloud).activate(900)
                 resources.semaphore.release()
                 if outcome == "complete":
                     await asyncio.wait_for(task, 5)

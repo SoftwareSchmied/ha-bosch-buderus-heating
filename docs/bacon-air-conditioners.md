@@ -121,8 +121,9 @@ below for a mode, never both, or the same energy counts twice. The daily
 statistics reach back further; the totals follow within 30 minutes.
 Request budget: at most one query per unit every 30 minutes, none while no
 energy entity of that unit is enabled and none while the unit is offline. The
-query uses the same sign-in token, request limit and shared pause after a rate
-limit (429) as every other request of the account. If the service answers 404,
+query uses the same sign-in token and request limit as every other request of
+the account, and the pause after a rate limit (429) of this cloud (since
+0.9.3-beta.8 apart from the heating cloud's pause). If the service answers 404,
 405, 403 or a second 401, I stop the query for the rest of the session and log
 it once; the sensors stay unavailable. After other failures the query waits 5
 minutes, then longer each time, at most 30 minutes. Values older than two hours become
@@ -137,8 +138,8 @@ power* (W), *Outdoor temperature* (°C) and *Compressor frequency* (Hz), each
 with the attribute `measured_at` (the time of the record). The units are
 taken as named; that is expected, not confirmed on a real unit. One query
 every five minutes reads the records of the last two hours, only while one of
-these sensors is enabled and the unit is online, with the same token, request
-slot and pause as the other requests of the account. A record older than two
+these sensors is enabled and the unit is online, with the same token and
+request slot as the other requests of the account and the pause of this cloud. A record older than two
 hours is not shown as current: the sensors are then unavailable. A value
 outside a plausible range (power 0 to 20,000 W, outdoor temperature -50 to
 70 °C, frequency 0 to 300 Hz) is left out, never shown as 0. If the service
@@ -174,8 +175,8 @@ name followed by the kind, for example *Appliance (…) Electricity heating (kWh
   that goes on in the next cycle with the token of its next page (kept over a
   restart); if the service no longer takes that token, the query starts once
   from its first page again, after the months already read. Requests share the
-  sign-in token, the request slot and the pause after a rate limit with the
-  other requests of the account.
+  sign-in token and the request slot with the other requests of the account,
+  and the pause after a rate limit with the other requests of this cloud.
 - If the service answers 403, 404, 405, a second 401 or a schema error to the
   query (for example a validation error), the import of that device stops
   until the next start and is logged once; other devices go on. Other
@@ -339,9 +340,10 @@ Je Betriebsart gehört entweder dieser Gesamtwert oder die Tagesstatistik
 unten ins Energie-Dashboard, nie beides, sonst zählt dieselbe Energie doppelt.
 Anfragebudget: höchstens eine Abfrage je Gerät alle 30 Minuten,
 keine, solange keine Energie-Entität dieses Geräts aktiviert ist, und keine,
-solange das Gerät offline ist. Die Abfrage nutzt dasselbe Anmelde-Token, die
-Anfragebegrenzung und die gemeinsame Pause nach einer Ratenbegrenzung (429)
-wie alle anderen Anfragen des Kontos. Antwortet der Dienst mit 404, 405, 403
+solange das Gerät offline ist. Die Abfrage nutzt dasselbe Anmelde-Token und die
+Anfragebegrenzung wie alle anderen Anfragen des Kontos und die Pause nach einer
+Ratenbegrenzung (429) dieser Cloud (seit 0.9.3-beta.8 getrennt von der Pause der
+Heizungs-Cloud). Antwortet der Dienst mit 404, 405, 403
 oder einem zweiten 401, beende ich die Abfrage für den Rest der Sitzung und
 schreibe das einmal ins Protokoll; die Sensoren bleiben nicht verfügbar. Werte
 älter als zwei Stunden werden nicht verfügbar. Warmwassergeräte und
@@ -377,8 +379,8 @@ erneut; ein später geänderter Tag wird ersetzt, die Summen danach folgen.
 Fehlende, negative, ungültige oder über 1.000 kWh je Tag (31.000 je Monat)
 liegende Werte bleiben weg, nie 0, und werden in der Diagnose gezählt. Last:
 erster Durchlauf 15 Minuten nach dem Start, dann alle 3 Stunden, höchstens 8
-Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token,
-Anfrageplatz und derselben Pause wie die anderen Anfragen des Kontos. Seit
+Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token und
+Anfrageplatz wie die anderen Anfragen des Kontos und der Pause dieser Cloud. Seit
 0.9.3-beta.8 setzt eine Monatsabfrage mit mehr Seiten im nächsten Durchlauf mit
 dem Token ihrer nächsten Seite fort (auch über einen Neustart); nimmt der Dienst
 dieses Token nicht mehr an, beginnt sie einmal neu ab der ersten Seite, nach den

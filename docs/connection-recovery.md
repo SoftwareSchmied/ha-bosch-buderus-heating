@@ -31,7 +31,10 @@ cause or prove that the corrections below explain either incident.
   data. The reported delay is honored in full, from seconds or an HTTP date,
   with a minimum of 60 seconds and a safety bound of 24 hours. Without a usable
   value, 300 seconds apply. The pause survives Home Assistant restarts for the
-  same saved cloud access; see [cloud pauses](cloud-pauses.md).
+  same saved cloud access; see [cloud pauses](cloud-pauses.md). Since
+  0.9.3-beta.8 the additional cloud devices (Bacon) have their own pause: a
+  rate limit of that cloud never pauses the heating polling, and a rate limit
+  of the heating cloud never pauses those devices.
 - A delayed refresh from a previous sign-in cannot overwrite replacement
   credentials or update a removed config entry.
 - The config entry's update listener schedules reloads for replacement
@@ -192,6 +195,9 @@ Korrekturen diese konkreten Vorfälle erklären.
   Sekundenzahl oder HTTP-Datum vollständig eingehalten, mindestens 60 Sekunden
   und höchstens 24 Stunden. Ohne verwertbare Angabe gelten 300 Sekunden. Die
   Pause bleibt für denselben gespeicherten Cloud-Zugang über Neustarts erhalten.
+  Seit 0.9.3-beta.8 haben die weiteren Cloud-Geräte (Bacon) eine eigene Pause:
+  Ein Anfragelimit dieser Cloud pausiert nie die Abfrage der Heizung, und ein
+  Anfragelimit der Heizungs-Cloud nie diese Geräte.
 - Eine verspätete Antwort einer früheren Anmeldung überschreibt keine neuen
   Anmeldedaten und aktualisiert keinen bereits entfernten Integrationseintrag.
 - Neue Anmeldedaten, geänderte Geräteauswahl, Marke oder Abfrageprofil lösen

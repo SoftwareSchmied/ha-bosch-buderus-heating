@@ -17,7 +17,11 @@ from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowManager, UnknownFlow
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .auth_lifecycle import connection_resources, entry_auth
+from .auth_lifecycle import (
+    connection_bacon_backoff,
+    connection_resources,
+    entry_auth,
+)
 from .bacon.flow import discover
 from .bacon.models import BaconError, device_key, token_subject
 from .configuration import (
@@ -409,19 +413,24 @@ async def discover_connection(
         request_guard=ensure_current,
     ).get_gateways()
     ensure_current()
-    backoff.raise_if_active()
+    # X108: the additional cloud has its own pause; a limit there never
+    # pauses the heating cloud.
+    bacon_backoff = connection_bacon_backoff(
+        management.hass, management.entry.entry_id, edit.connection_id
+    )
+    bacon_backoff.raise_if_active()
     try:
         devices, account = await discover(
             session,
             tokens.tokens,
             token_provider=tokens,
-            backoff=backoff,
+            backoff=bacon_backoff,
             request_semaphore=resources.semaphore,
             request_guard=ensure_current,
         )
     except BaconError as error:
         if error.category == "rate_limited":
-            backoff.activate(error.retry_after)
+            bacon_backoff.activate(error.retry_after)
         raise
     ensure_current()
     return CloudDiscovery(gateways, devices, account)

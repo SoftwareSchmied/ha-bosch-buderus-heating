@@ -12,10 +12,11 @@ Load on the cloud, per device: a cycle 15 minutes after the start and then
 every 3 hours, at most ``MAX_REQUESTS`` requests per cycle, months included;
 a first filling reaches back ``FIRST_FILL_DAYS`` days (from the first day of
 that month) and is spread over cycles. X46: a month query with more pages goes
-on in the next cycle with the token of its next page, kept in the state. Every cycle reads the last
-``RECOMPUTE_DAYS`` days again, so a day the service changes later is
-recalculated. Requests share the slot, the token and the pause of the other
-cloud requests; a 401 renews the token once.
+on in the next cycle with the token of its next page, kept in the state.
+Every cycle reads the last ``RECOMPUTE_DAYS`` days again, so a day the
+service changes later is recalculated. Requests share the slot and the token
+of the other cloud requests and the pause of this cloud (X108: apart from the
+heating cloud's); a 401 renews the token once.
 
 The import of a device stops for the session when the service refuses it
 (403, a second 401, 404, 405 or a schema error answer to its query), logged
@@ -637,7 +638,9 @@ class _BudgetSpent(Exception):
 
 # X46: answers to a stored next token that mean the token is no longer
 # valid; the month query then starts once from its first page again.
-_TOKEN_FAILURES: Final = frozenset({"query_rejected", "invalid_history", "history_error"})
+_TOKEN_FAILURES: Final = frozenset(
+    {"query_rejected", "invalid_history", "history_error"}
+)
 
 
 class _TokenRepeated(Exception):

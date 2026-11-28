@@ -40,6 +40,15 @@ _ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 type ConnectionKey = tuple[str, str]
 
 _STORES: HassKey[CloudPauseStore] = HassKey(f"{DOMAIN}.cloud_pause_store")
+# X108: the additional cloud (Bacon) pauses on its own, apart from the
+# heating cloud (PointT) of the same access. Its row carries the connection ID
+# with this suffix, so a version without separate pauses never applies it.
+BACON_SERVICE = "bacon"
+
+
+def service_key(key: ConnectionKey, service: str | None = None) -> ConnectionKey:
+    """The key of one service's pause of an access (the heating cloud: none)."""
+    return key if service is None else (key[0], f"{key[1]}:{service}")
 
 
 class CloudPauseStore:

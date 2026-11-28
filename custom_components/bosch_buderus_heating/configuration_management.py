@@ -14,6 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from .auth_lifecycle import (
     connection_backoff,
+    connection_bacon_backoff,
     connection_resources,
     entry_refresh_in_progress,
     forget_connection_auth,
@@ -785,18 +786,22 @@ class ConfigurationManagement:
             enabled or not visible
         ):
             ensure_current()
-            backoff.raise_if_active()
+            # X108: the additional cloud has its own pause.
+            bacon_backoff = connection_bacon_backoff(
+                self.hass, before.owner_id, edit.connection_id
+            )
+            bacon_backoff.raise_if_active()
             try:
                 visible_devices, account = await discover(
                     session,
                     tokens,
-                    backoff=backoff,
+                    backoff=bacon_backoff,
                     request_semaphore=resources.semaphore,
                     request_guard=ensure_current,
                 )
             except BaconError as error:
                 if error.category == "rate_limited":
-                    backoff.activate(error.retry_after)
+                    bacon_backoff.activate(error.retry_after)
                 raise
             if account != selected.get("bacon_account"):
                 raise ConfigurationError("reauth_wrong_account")

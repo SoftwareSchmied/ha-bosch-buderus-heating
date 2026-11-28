@@ -32,7 +32,7 @@ from .aircon import AirconCoordinator
 from .auth_diagnostics import loaded_auth_history
 from .auth_lifecycle import connection_token_manager
 from .circuit_control_writes import circuit_control_diagnostics
-from .cloud_pauses import cloud_pause_store
+from .cloud_pauses import BACON_SERVICE, cloud_pause_store, service_key
 from .configuration import CLOUD_KIND, LOCAL_KIND
 from .configuration_access import EntryConfiguration
 from .configuration_management import section
@@ -327,6 +327,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         if record.kind == CLOUD_KIND:
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
+            )
+            # X108: the pause of the additional cloud of the same access.
+            report["bacon_pause"] = cloud_pause_store(runtime.hass).diagnostics(
+                service_key((runtime.entry.entry_id, key), BACON_SERVICE)
             )
             report["authentication"] = _access_authentication(
                 runtime.hass, runtime.entry.entry_id, key
