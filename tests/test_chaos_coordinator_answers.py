@@ -56,7 +56,7 @@ from tests.test_icom_local_plant import (
     view_of,
 )
 from tests.test_icom_source import fast, gateway
-from tests.test_x40_golden import k40_tree, managed_entry, source_of
+from tests.test_x40_golden import PLANTS, k40_tree, managed_entry, source_of
 
 __all__ = ("fast", "gateway")
 
@@ -192,6 +192,111 @@ async def _k40_cycles(hass, entry, cloud, clock, rounds):
     await source.async_refresh()
     await hass.async_block_till_done()
     return source.last_update_success, before, _states(hass, own)
+
+
+# Systems behind the cloud whose readings are answered in a wrong shape: a
+# choice of every kind of entity in the normal run, every system in the long
+# run.
+SHAPE_PLANTS = (
+    tuple(
+        name
+        for name, plant in PLANTS.items()
+        if plant.kind == "pointt" and not plant.options
+    )
+    if settings.default.max_examples > 100
+    else (
+        "k40_cloud",
+        "connectkey_zone_climate",
+        "connectkey_programs_ab",
+        "rrc_tc100",
+        "rrc_ct200",
+        "icom_gateway",
+        "pointt_air_conditioner",
+        "wddw2_readings",
+        "holidays_legacy",
+    )
+)
+
+
+@pytest.mark.parametrize("plant", SHAPE_PLANTS)
+@pytest.mark.parametrize("value", [[], {"value": 1}], ids=repr)
+@pytest.mark.parametrize("which", ["every", "text"])
+async def test_every_reading_as_a_list_or_object_leaves_the_states(
+    hass, plant: str, value: object, which: str
+) -> None:
+    """A value that is a list or an object where a text or a number belongs
+    leaves every entity with a state and the log without a traceback."""
+    built = PLANTS[plant].build()
+    cloud = FuzzCloud(
+        dict(built.tree), forbidden=built.forbidden, missing_as_500=built.missing_as_500
+    )
+    clock = Clock()
+    entry = managed_entry(hass, PLANTS[plant].gateway)
+    with captured_logs() as records, ExitStack() as stack:
+        stack.enter_context(cloud_patches(cloud, clock, PLANTS[plant].gateway))
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for_sources(hass, entry, 1)
+        own = {state.entity_id for state in hass.states.async_all()}
+        cloud.answers = {
+            path: {**to_wire(resource), "value": value}
+            for path, resource in cloud.tree.items()
+            if resource.has_value
+            and (which == "every" or isinstance(resource.value, str))
+        }
+        clock.now += 3600
+        await source_of(entry).async_refresh()
+        await hass.async_block_till_done()
+        states = _states(hass, own)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert all(state is not None for state in states.values())
+    assert cloud.writes == []
+    assert tracebacks(records) == []
+
+
+@pytest.mark.parametrize("plant", ["k40_cloud", "connectkey_zone_climate"])
+@pytest.mark.parametrize("value", [[], {}], ids=repr)
+async def test_a_control_type_that_is_no_text_keeps_the_climates(
+    hass, plant: str, value: object
+) -> None:
+    """Found by the chaos run: a circuit's control type answered as a list
+    stopped the update of its climate entity with a TypeError, in the cycle
+    of that answer and in each later one that had no newer reading."""
+    built = PLANTS[plant].build()
+    cloud = FuzzCloud(
+        dict(built.tree), forbidden=built.forbidden, missing_as_500=built.missing_as_500
+    )
+    clock = Clock()
+    gateway = PLANTS[plant].gateway
+    entry = managed_entry(hass, gateway)
+    paths = [path for path in cloud.tree if path.endswith("/controlType")]
+    assert paths
+    with captured_logs() as records, ExitStack() as stack:
+        stack.enter_context(cloud_patches(cloud, clock, gateway))
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await wait_for_sources(hass, entry, 1)
+        source = source_of(entry)
+        climates = hass.states.async_entity_ids("climate")
+        assert climates
+        wire = {path: to_wire(cloud.tree[path]) for path in paths}
+        for phase in ("value", "values", "down"):
+            if phase == "down":
+                # The reading fails: the last reading decides.
+                cloud.answers = {}
+                cloud.down.update(dict.fromkeys(paths, 500))
+            else:
+                # "values" as well: no valid reading, the last one decides.
+                extra = {"values": [value]} if phase == "values" else {}
+                cloud.answers = {
+                    path: {**wire[path], "value": value, **extra} for path in paths
+                }
+            clock.now += 3600
+            await source.async_refresh()
+            await hass.async_block_till_done()
+            assert all(hass.states.get(climate) for climate in climates)
+        assert await hass.config_entries.async_unload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert tracebacks(records) == []
 
 
 # --- iCom without a cloud ----------------------------------------------------

@@ -586,7 +586,8 @@ class HeatingCircuitClimate(
             if last is None or not last.has_value:
                 return False
             value = last.value
-        return value in types or self._hands_over(value)
+        # A value of another shape (a list, an object) names no control type.
+        return (isinstance(value, str) and value in types) or self._hands_over(value)
 
     def _hands_over(self, control_type: object) -> bool:
         """P10.5/P10.6: the circuit is controlled elsewhere."""
