@@ -197,6 +197,7 @@ from .unit_contracts import (
     DURATION_UNITS,
     ENERGY_UNITS,
     POWER_UNITS,
+    PRESSURE_UNITS,
     TEMPERATURE_UNITS,
     canonical_unit,
     implied_unit,
@@ -2859,20 +2860,15 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
-    if unit == "bar":
-        return (
-            UnitOfPressure.BAR,
-            SensorDeviceClass.PRESSURE,
-            SensorStateClass.MEASUREMENT,
-            1.0,
-        )
-    if unit in {"mbar", "hPa", "kPa", "Pa"}:
+    # X91: a pressure unit in any letter case ("Bar").
+    if (pressure := PRESSURE_UNITS.get(unit or "")) is not None:
         pressure_unit = {
+            "bar": UnitOfPressure.BAR,
             "mbar": UnitOfPressure.MBAR,
             "hPa": UnitOfPressure.HPA,
             "kPa": UnitOfPressure.KPA,
             "Pa": UnitOfPressure.PA,
-        }[unit]
+        }[pressure]
         return (
             pressure_unit,
             SensorDeviceClass.PRESSURE,
@@ -2886,7 +2882,7 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
-    if unit == "kW":
+    if POWER_UNITS.get(unit or "") == "kW":
         return (
             UnitOfPower.KILO_WATT,
             SensorDeviceClass.POWER,

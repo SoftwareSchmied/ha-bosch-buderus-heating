@@ -225,3 +225,96 @@ def test_the_null_rule_keeps_its_limits() -> None:
     assert is_null_reading(flag(path, None, None))
     assert not is_null_reading(flag(path, False))
     assert not is_null_reading(flag(path, None, "refEnum"))
+
+
+# --- X91: energy, power and pressure units in any letter case -------------
+
+
+@pytest.mark.parametrize(
+    ("reported", "canonical"),
+    [
+        ("kwh", "kWh"),
+        ("KWH", "kWh"),
+        ("kWh ", "kWh"),
+        ("WH", "Wh"),
+        ("kw", "kW"),
+        ("KW", "kW"),
+        ("watt", "W"),
+        ("Bar", "bar"),
+        ("MBAR", "mbar"),
+        ("kpa", "kPa"),
+        ("°c", "°C"),
+    ],
+)
+def test_units_differing_in_letter_case_are_the_same_unit(reported, canonical):
+    from custom_components.bosch_buderus_heating.unit_contracts import (
+        canonical_unit,
+    )
+
+    assert canonical_unit(reported) == canonical
+
+
+@pytest.mark.parametrize("unit", ["mW", "MW", "MWh", "mWh", "Mbit", "kg"])
+def test_a_scale_that_changes_with_the_letter_case_stays_unknown(unit):
+    from custom_components.bosch_buderus_heating.unit_contracts import (
+        ENERGY_UNITS,
+        POWER_UNITS,
+        PRESSURE_UNITS,
+        canonical_unit,
+    )
+
+    assert unit not in POWER_UNITS
+    assert unit not in ENERGY_UNITS
+    assert unit not in PRESSURE_UNITS
+    assert canonical_unit(unit) == unit
+
+
+@pytest.mark.parametrize("unit", ["kwh", "KWH", " kWh"])
+def test_an_energy_counter_in_another_letter_case_is_read(unit) -> None:
+    from custom_components.bosch_buderus_heating.energy_contracts import (
+        assess_energy,
+    )
+
+    counter = Resource(
+        "/heatSources/emon/totalConsumption",
+        value={"compressor": 120.5, "eheater": 3.0},
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="emonValue", unit=unit),
+    )
+    assessment = assess_energy(counter)
+    assert assessment.reason is None
+    assert assessment.scale == 1.0
+
+
+@pytest.mark.parametrize(
+    ("path", "unit", "shown"),
+    [
+        ("/heatSources/systemPressure", "Bar", "bar"),
+        ("/heatSources/hs1/actualPower", "kw", "kW"),
+        ("/heatSources/hs1/actualPower", "W ", "W"),
+    ],
+)
+def test_a_sensor_shows_power_and_pressure_in_another_letter_case(
+    path, unit, shown
+) -> None:
+    from custom_components.bosch_buderus_heating.sensor import _measurement_attributes
+
+    resource = Resource(
+        path,
+        value=1.5,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="floatValue", unit=unit),
+    )
+    native, device_class, _state_class, _scale = _measurement_attributes(resource, None)
+    assert native == shown
+    assert device_class in ("pressure", "power")
+
+
+def test_an_icom_pressure_in_another_letter_case_keeps_its_range() -> None:
+    from custom_components.bosch_buderus_heating.reading_placeholders import (
+        outside_icom_range,
+    )
+
+    path = "/heatSources/systemPressure"
+    assert outside_icom_range(path, "Bar", 25.0)
+    assert not outside_icom_range(path, "BAR", 1.8)
