@@ -373,7 +373,7 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
 }
 # A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
 # Z2-F6, Z3-F1, Z3-F2, Z4-H1).
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+"
+WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|X\d+(?:\.[A-Za-z0-9]+)?"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -731,6 +731,22 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             Allow("requests", r"/heatingCircuits/hc1/manualRoomSetpoint"),
         ),
         "Live values in the fast batch.",
+    ),
+    # X79: a circuit name the gateway reports writable is read every five
+    # minutes like the program names (before: at startup only), so the two
+    # names of the K40 join the control reads of the cycle. They fill the
+    # first batch, so the condenser temperature and the working time of the
+    # heat source move to the next batch of the same cycle.
+    GoldenException(
+        "X79",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (
+            Allow("requests", r"/heatingCircuits/hc1/name"),
+            Allow("requests", r"/dhwCircuits/dhw1/name"),
+            Allow("requests", r"/heatSources/hs1/supplyFlowCondenserTemp"),
+            Allow("requests", r"/heatSources/hs1/workingTime"),
+        ),
+        "A writable circuit name is read again like the program names.",
     ),
     # P01.2: the active notifications sensor counts its history entries.
     GoldenException(

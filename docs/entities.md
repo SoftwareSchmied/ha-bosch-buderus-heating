@@ -854,8 +854,8 @@ no entity; a configured name is added dynamically.
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
 | Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes | 5 min; staggered read-back after change |
-| Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | startup only |
-| Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | startup only; read back after change |
+| Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
+| Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
 | Operation mode | Sensor and select | `/heatingCircuits/{hc}/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
 | Operating status | Sensor | `/heatingCircuits/{hc}/overallStatus` | No | No | 60 s |
 | Schedule type | Sensor | `/heatingCircuits/{hc}/switchProgramMode` | Yes | Since 0.9.3-beta.7 in the schedule dialog after a confirmation (expected, untested) | 5 min |
@@ -988,8 +988,8 @@ set (see [PointT hot water](pointt-hot-water.md)).
 | Extra hot-water remaining time | Sensor | `/dhwCircuits/{dhw}/chargeRemainingTime` | No | No | 60 s |
 | Current setpoint | Sensor; temperature shown by the water heater | `/dhwCircuits/{dhw}/currentSetpoint` | No (on every known gateway) | Only where reported writable: through the water heater and a reset button, disabled by default (expected, untested) | 60 s |
 | Current temperature level | Sensor | `/dhwCircuits/{dhw}/currentTemperatureLevel` | No | No | 60 s |
-| Name | Diagnostic sensor | `/dhwCircuits/{dhw}/name` | Yes | No | startup only |
-| Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | startup only; read back after change |
+| Name | Diagnostic sensor | `/dhwCircuits/{dhw}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
+| Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
 | Active schedule | Sensor (disabled) and select (disabled), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/activeSwitchProgram` | Where reported (iCom: asked once per circuit) | Yes, A/B (expected, untested) | 5 min; read back after change |
 | Operation mode | Sensor and select | `/dhwCircuits/{dhw}/operationMode` | Yes | Yes | 5 min; read back after change |
 | Operating status | Sensor | `/dhwCircuits/{dhw}/overallStatus` | No | No | 60 s |

@@ -1729,6 +1729,10 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/lastUpdate",
     }
 )
+# X79: a circuit name the gateway reports writable is read again like the
+# program names, so a name changed in the app shows and a change made here
+# compares with the current one.
+_WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
 _FAST_HEAT_SOURCE_PATTERN = re.compile(
     r"/heatSources/(?:passiveCooling/inflowTemp|hs[^/]+/(?:actualPower|defrostActive|powerPercentage|brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)))"
 )
@@ -1901,6 +1905,8 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.FAST
     if _FAST_LIVE_PATTERN.fullmatch(resource.path):
         return PollGroup.FAST
+    if resource.metadata.writable and _WRITABLE_CIRCUIT_NAME.fullmatch(resource.path):
+        return PollGroup.CONTROL
     tail = resource.path.rsplit("/", 1)[-1].lower()
     if tail in _STATIC_TOKENS:
         return PollGroup.STATIC
