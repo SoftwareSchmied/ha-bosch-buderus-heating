@@ -82,8 +82,8 @@ there a second time.
 | Reading | Sensor field | Interpretation |
 | --- | --- | --- |
 | Air quality | `airQuality` | 1 good, 2 fair, 3 poor, 4 bad; unitless category |
-| PM2.5 | `pm2_5`, alias `pm2.5` | Integer concentration; explicit µg/m³ or mg/m³, normalized to µg/m³ |
-| TVOC value | `tvoc` | Unscaled integer without a fabricated concentration unit or AQI class |
+| PM2.5 | `pm2_5`, alias `pm2.5` | Concentration, also with decimals since 0.9.3-beta.8; explicit µg/m³ or mg/m³, normalized to µg/m³ |
+| TVOC value | `tvoc` | Unscaled number (also with decimals since 0.9.3-beta.8) without a fabricated concentration unit or AQI class |
 | Room temperature | `roomTemperature` | Floating-point Celsius/Fahrenheit reading, normalized to Celsius |
 | Relative humidity | `relHumidity` | Floating-point value with explicit `%` metadata |
 | Remaining filter life | `filterCapacity` | Remaining percentage, 0..100; not accumulated operating hours |
@@ -181,7 +181,8 @@ zusätzlich per Matter mit Home Assistant verbunden, erscheinen dieselben
 Funktionen dort ein zweites Mal.
 
 Luftqualität ist eine Qualitätsstufe, PM2,5 ein Messwert mit belegter Einheit
-und TVOC ein unskalierter Zahlenwert ohne erfundene Konzentrationseinheit.
+und TVOC ein unskalierter Zahlenwert ohne erfundene Konzentrationseinheit; seit
+0.9.3-beta.8 zählen beide auch mit Nachkommastellen.
 Raumtemperatur und relative Luftfeuchtigkeit behalten ihre jeweiligen
 Einheiten. Die Filterrestlebensdauer ist ein verbleibender Prozentwert.
 Die Warnschwellen unterscheiden sich zwischen Air 1001i und den sechs

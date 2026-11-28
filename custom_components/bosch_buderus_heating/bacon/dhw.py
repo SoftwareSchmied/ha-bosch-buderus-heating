@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import Any
 
@@ -49,28 +50,40 @@ def family(device: Device) -> str | None:
     return None
 
 
-def temperature(value: object, meta: dict[str, Any] | None) -> int | None:
-    """Whole Celsius degrees; reject incompatible units and error-like values.
+def _number(value: object) -> float | None:
+    """A finite number (never a boolean), else None."""
+    if isinstance(value, bool) or not isinstance(value, int | float):
+        return None
+    return value if math.isfinite(value) else None
 
-    The 0..100 interval is a local water-temperature guard, not a vendor limit.
-    Device limits, when present, may narrow it. Missing units are not guessed.
+
+def temperature(value: object, meta: dict[str, Any] | None) -> float | None:
+    """Celsius degrees; reject incompatible units and error-like values.
+
+    X97: a reading with decimals (48.5) counts like a whole one, as for the
+    air conditioners. The 0..100 interval is a local water-temperature guard,
+    not a vendor limit. Device limits, when present, may narrow it. Missing
+    units are not guessed.
     """
+    reading = _number(value)
     if (
-        type(value) is not int
-        or not 0 <= value <= 100
+        reading is None
+        or not 0 <= reading <= 100
         or meta is None
         or not is_celsius(meta.get("unit"))
     ):
         return None
     for key, lower in (("min", True), ("max", False)):
-        bound = meta.get(key)
-        if bound is not None and (
-            type(bound) is not int
+        if meta.get(key) is None:
+            continue
+        bound = _number(meta.get(key))
+        if (
+            bound is None
             or not 0 <= bound <= 100
-            or (value < bound if lower else value > bound)
+            or (reading < bound if lower else reading > bound)
         ):
             return None
-    return value
+    return reading
 
 
 @dataclass(frozen=True, slots=True)

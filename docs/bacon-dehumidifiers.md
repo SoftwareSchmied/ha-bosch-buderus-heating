@@ -49,7 +49,7 @@ There is no generic write service that bypasses these restrictions.
 
 | Reading | Source | Interpretation |
 | --- | --- | --- |
-| Relative humidity | Sensor `relHumidity` | Integer 0..100 with explicit `%` unit, independent of target |
+| Relative humidity | Sensor `relHumidity` | 0..100 with explicit `%` unit, also with decimals since 0.9.3-beta.8, independent of target |
 | Room temperature | Sensor `roomTemperature` | Numeric Celsius/Fahrenheit reading, normalized to Celsius |
 | Water tank full | Sensor `waterTankFull` | Explicit boolean |
 | Defrosting | Sensor `defrostingActive` | Explicit boolean |
@@ -61,8 +61,9 @@ Temperature accepts `C`, `degC`, `Celsius`, `°C`, `ºC`, `degF`, `°F`, `ºF` a
 `Fahrenheit`, also in another letter case (`celsius`); a bare `F` stays unknown.
 Home Assistant handles the selected display unit. The local plausible room
 temperature envelope is -50..70 °C. Missing values, unknown units, invalid
-types and values outside declared bounds remain unavailable. Unlike the Air
-purifier contract, Dry relative humidity is an integer value.
+types and values outside declared bounds remain unavailable. Like the Air
+purifier contract, Dry relative humidity may come with decimals (since
+0.9.3-beta.8; before, only whole numbers counted).
 
 The operating-status sensor prioritizes a reported error, full tank and
 defrosting, then power off, then the explicit idle report. Normal operation
@@ -136,7 +137,8 @@ beschreibbar meldet und einen Ein/Aus-Wert liefert. Messfeuchte und
 Sollwert bleiben getrennt.
 
 Raumtemperatur, Feuchte, voller Wasserbehälter, Abtauen, Ruhezustand und
-laufende Kondensatpumpe werden nur aus passenden Meldungen übernommen.
+laufende Kondensatpumpe werden nur aus passenden Meldungen übernommen; die
+Feuchte zählt seit 0.9.3-beta.8 auch mit Nachkommastellen.
 Gerätefehler bleiben auch bei unbekannten Fehlercodes sichtbar. Fehlende
 Angaben werden nicht zu Entwarnungen oder zum vermeintlich erreichten
 Sollwert. Seit 0.9.3-beta.8 zählt nach einem Neustart auch die von der Cloud
