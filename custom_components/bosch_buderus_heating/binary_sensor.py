@@ -313,6 +313,7 @@ class BoschBuderusHolidayActiveBinarySensor(
             self._available_resources,
             fallback_timezone=dt_util.get_default_time_zone(),
             timezones=self.coordinator.holiday_timezones,
+            gateway_now=self.coordinator.holiday_now(),
         )
 
 
@@ -373,6 +374,7 @@ class BoschBuderusCircuitHolidayBinarySensor(
             self.circuit,
             fallback_timezone=dt_util.get_default_time_zone(),
             timezones=self.coordinator.holiday_timezones,
+            gateway_now=self.coordinator.holiday_now(),
         )
 
 

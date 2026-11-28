@@ -487,22 +487,22 @@ def _clock(value):
 
 
 @pytest.mark.parametrize(
-    "clock,today",
+    "clock,today,ahead",
     [
-        (None, date(2030, 10, 28)),
+        (None, date(2030, 10, 28), 0),
         # One hour ahead: past midnight on the gateway.
-        ("2030-10-29T00:30:00", date(2030, 10, 29)),
+        ("2030-10-29T00:30:00", date(2030, 10, 29), 3600),
         # One hour ahead, reported with a zone of its own.
-        ("zoned", date(2030, 10, 29)),
+        ("zoned", date(2030, 10, 29), 3600),
         # One hour behind.
-        ("2030-10-28T22:30:00", date(2030, 10, 28)),
+        ("2030-10-28T22:30:00", date(2030, 10, 28), -3600),
         # More than a year off or not a time: the date of Home Assistant.
-        ("2032-10-29T00:30:00", date(2030, 10, 28)),
-        ("not a time", date(2030, 10, 28)),
+        ("2032-10-29T00:30:00", date(2030, 10, 28), 0),
+        ("not a time", date(2030, 10, 28), 0),
     ],
 )
 async def test_the_gateway_date_follows_the_gateway_clock(
-    environment, freezer, clock, today
+    environment, freezer, clock, today, ahead
 ):
     zone = dt_util.get_default_time_zone()
     freezer.move_to(datetime(2030, 10, 28, 23, 30, tzinfo=zone))
@@ -516,6 +516,8 @@ async def test_the_gateway_date_follows_the_gateway_clock(
         readings.append(_clock(clock))
     coordinator.data = snapshots(*readings)
     assert coordinator.holiday_today() == today
+    # X95: the time on the gateway, for the holidays of CAN bus circuits.
+    assert coordinator.holiday_now() - dt_util.utcnow() == timedelta(seconds=ahead)
     configuration = parse_holiday_write_configuration(
         holiday_resources_from_snapshots(coordinator.data),
         today=coordinator.holiday_today(),
@@ -1135,6 +1137,30 @@ async def test_reused_slot_ignores_the_outdated_calendar_uid(environment):
     assert delete.value.translation_key == "holiday_not_deletable"
     client.put_resource_value.assert_not_awaited()
     assert state[START].value == "2030-12-20/2030-12-27"
+
+
+async def test_the_calendar_names_refusals_before_anything_is_sent(environment):
+    """X95: whole days only, and no name stored: own messages, nothing sent."""
+    wire(environment)
+    coordinator, client, _ = environment
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    zone = dt_util.get_default_time_zone()
+    with pytest.raises(HomeAssistantError) as timed:
+        await calendar.async_create_event(
+            dtstart=datetime(2030, 11, 1, 10, 0, tzinfo=zone),
+            dtend=datetime(2030, 11, 1, 12, 0, tzinfo=zone),
+            summary="Holiday",
+        )
+    assert timed.value.translation_key == "holiday_all_day_only"
+    event = calendar.event
+    with pytest.raises(HomeAssistantError) as named:
+        await calendar.async_update_event(
+            event.uid,
+            {"dtstart": event.start, "dtend": event.end, "summary": "Ski trip"},
+        )
+    assert named.value.translation_key == "holiday_name_not_stored"
+    client.put_resource_value.assert_not_awaited()
+    client.put_icom_holiday_assignments.assert_not_awaited()
 
 
 async def test_applied_timeout_recovers_on_regular_poll_without_another_put(

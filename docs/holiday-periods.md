@@ -86,9 +86,10 @@ Editing an existing holiday shows its saved hours and minutes. Date and clock
 inputs sit directly beside each other, including on narrow screens. A small
 frontend module renders these native browser inputs and the delete button
 inside the existing integration dialog. Both forms omit seconds, which are sent as 00 for entered times.
-Times use 15-minute steps: minutes must be 00, 15, 30, or 45.
-For example, 22:38 is rejected with a message at the affected field; choose an
-appropriate quarter-hour time yourself. No automatic rounding takes place.
+Times use 15-minute steps: minutes must be 00, 15, 30, or 45. The browser's
+time picker offers quarter hours; a time typed in by hand, for example 22:38,
+is rejected with a message at the affected field; choose an appropriate
+quarter-hour time yourself. No automatic rounding takes place.
 If an input needs correction, the dialog retains the name and dates you entered.
 An end before or equal to the start shows a specific error at the end field.
 Existing timestamps with nonstandard seconds remain unchanged when only
@@ -121,9 +122,11 @@ The integration sends the new period once and reads it back from PointT. Home
 Assistant reports success only after the heating system has confirmed it.
 
 A new period initially uses conservative defaults:
-all advertised circuits, constant-temperature heating at 17 °C when
-supported, hot water off, ventilation off when supported, and thermal
-disinfection on when supported. Review these settings as described below.
+all advertised circuits, constant-temperature heating when supported, hot
+water off, ventilation off when supported, and thermal disinfection on when
+supported. The constant temperature is the one the gateway's holiday
+configuration reports when it lies within the reported limits (a K40
+reports 18 °C), otherwise 17 °C. Review these settings as described below.
 
 ## Configure heating, hot water, and ventilation
 
@@ -235,6 +238,9 @@ Deletion is also confirmed by reading the holiday list back from PointT.
   one. An entry without an ID of its own, or an ID listed twice, still blocks
   all changes.
 - Location and description are not stored by PointT.
+- A calendar event with clock times on a gateway that stores whole days
+  only, and a changed title on a gateway that keeps no holiday name, are
+  refused with their own message before anything is sent.
 - If **Holiday periods** is read-only or **Manage holiday periods** is unavailable, the
   gateway has not supplied a current, complete write configuration. When
   the configuration offers exactly one of the date modes `date` and

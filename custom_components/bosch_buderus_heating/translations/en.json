@@ -1858,6 +1858,12 @@
     "holiday_fields_unsupported": {
       "message": "Holidays have no description or location. Remove them and try again."
     },
+    "holiday_all_day_only": {
+      "message": "This heating system stores holidays as whole days only. Choose an all-day event; nothing was sent."
+    },
+    "holiday_name_not_stored": {
+      "message": "This heating system does not store a holiday name, so the name cannot be changed. Keep the name shown; nothing was sent."
+    },
     "select_option_unavailable": {
       "message": "The heating system no longer offers this option. Reload the values and choose again."
     },

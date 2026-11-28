@@ -41,7 +41,7 @@ class BoschBuderusHolidayDateTime extends HTMLElement {
         input:disabled { opacity: .5; }
       </style>
       <span class="label"></span>
-      <div class="fields"><input type="date"><input type="time" step="60"></div>`;
+      <div class="fields"><input type="date"><input type="time" step="900"></div>`;
     this._date = this.shadowRoot.querySelector('input[type="date"]');
     this._time = this.shadowRoot.querySelector('input[type="time"]');
     for (const input of [this._date, this._time]) {
