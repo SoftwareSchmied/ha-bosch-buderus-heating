@@ -318,3 +318,53 @@ def test_an_icom_pressure_in_another_letter_case_keeps_its_range() -> None:
     path = "/heatSources/systemPressure"
     assert outside_icom_range(path, "Bar", 25.0)
     assert not outside_icom_range(path, "BAR", 1.8)
+
+
+# --- X91: one unreadable entry of the state list -------------------------
+
+
+@pytest.mark.parametrize(
+    "state",
+    [
+        [{"open": -3276.8}, "x"],
+        [{"open": -3276.8}, {"short": "abc"}],
+        [{"open": -3276.8}, {"short": True}],
+        [None, {"open": -3276.8}],
+    ],
+)
+def test_one_unreadable_state_entry_leaves_the_other_markers(state) -> None:
+    resource = parse_resource(payload(ROOM, state=state), path=ROOM)
+    assert resource.metadata.numeric_error_states_valid
+    assert resource.metadata.numeric_error_values == (-3276.8,)
+
+
+def test_a_marker_given_as_text_still_marks_its_value() -> None:
+    resource = parse_resource(
+        payload(ROOM, state=[{"open": "-3276.8"}, {"short": "3276.7 "}]), path=ROOM
+    )
+    assert resource.metadata.numeric_error_values == (-3276.8, 3276.7)
+
+
+@pytest.mark.parametrize("state", ["open", {"open": -3276.8}, [{}] * 33])
+def test_a_state_that_is_no_short_list_makes_the_markers_unknown(state) -> None:
+    resource = parse_resource(payload(ROOM, state=state), path=ROOM)
+    assert not resource.metadata.numeric_error_states_valid
+
+
+async def test_a_climate_shows_its_room_temperature_beside_a_text_marker(
+    hass,
+) -> None:
+    """Real cycle: the room temperature of the climate stays a reading."""
+    from custom_components.bosch_buderus_heating.entity_resources import (
+        temperature,
+    )
+
+    body = payload(ROOM, 21.5, state=[{"open": -3276.8}, "x"])
+    answer = {"body": [envelope(item(ROOM, body))]}
+    coordinator, _client = coordinator_answering(hass, answer, reading(ROOM, 20.0))
+    coordinator._rebuild_poll_groups()
+    await coordinator.async_refresh()
+    stored = coordinator.data[ROOM].resource
+    assert stored.value == 21.5
+    assert temperature(stored) == 21.5
+    await coordinator.async_shutdown()

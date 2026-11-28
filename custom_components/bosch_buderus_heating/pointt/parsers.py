@@ -248,10 +248,31 @@ NOT_AVAILABLE_STATE = "na"
 NOT_AVAILABLE_PATHS = frozenset({"/heatSources/systemPressure"})
 
 
+def _state_marker(value: object) -> int | float | None:
+    """A numeric marker of the state list: a finite number, or a text that
+    holds one ("-3276.8"); anything else marks nothing."""
+    if _finite(value):
+        assert isinstance(value, (int, float))
+        return value
+    if isinstance(value, str):
+        try:
+            number = float(value.strip())
+        except ValueError:
+            return None
+        return number if math.isfinite(number) else None
+    return None
+
+
 def _parse_numeric_error_states(
     value: object, keys: tuple[str, ...] = NUMERIC_ERROR_STATES
 ) -> tuple[tuple[int | float, ...], bool]:
-    """Retain only bounded numeric error markers, never arbitrary state data."""
+    """Retain only bounded numeric error markers, never arbitrary state data.
+
+    X91: an entry that is no object, or a marker that holds no number, is
+    left out; the markers of the other entries still count. Only a state
+    that is no list, or one of more than 32 entries, makes the markers
+    unknown.
+    """
     if value is None:
         return (), True
     if not isinstance(value, list) or len(value) > 32:
@@ -259,14 +280,11 @@ def _parse_numeric_error_states(
     markers: set[int | float] = set()
     for item in value:
         if not isinstance(item, Mapping):
-            return (), False
+            continue
         for key in keys:
-            marker = item.get(key)
-            if marker is None:
-                continue
-            if not _finite(marker):
-                return (), False
-            markers.add(marker)
+            marker = _state_marker(item.get(key))
+            if marker is not None:
+                markers.add(marker)
     return tuple(sorted(markers)), True
 
 
