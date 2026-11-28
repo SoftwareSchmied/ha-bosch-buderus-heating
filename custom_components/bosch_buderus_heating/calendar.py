@@ -25,6 +25,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from . import BoschBuderusConfigEntry, rrc_platforms
+from .cloud_only_actions import refuse_without_cloud
 from .const import DOMAIN
 from .control import refused_error, track_entity_once
 from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -124,7 +125,9 @@ class BoschBuderusHolidayCalendar(
         """Expose writes only while all required capabilities are current."""
         resources = self._available_resources
         result = CalendarEntityFeature(0)
-        if not super().available:
+        if not super().available or self._without_cloud:
+            # Holidays are changed only through the cloud (like the options
+            # dialog): a system without a cloud account offers no change.
             return result
         if (
             parse_holiday_write_configuration(
@@ -182,6 +185,7 @@ class BoschBuderusHolidayCalendar(
     @override
     async def async_create_event(self, **kwargs: Any) -> None:
         """Create a PointT holiday from a Home Assistant calendar event."""
+        refuse_without_cloud(self.coordinator)
         self._validate_event_fields(kwargs)
         configuration = parse_holiday_write_configuration(
             self._available_resources, today=self.coordinator.holiday_today()
@@ -246,6 +250,7 @@ class BoschBuderusHolidayCalendar(
         recurrence_range: str | None = None,
     ) -> None:
         """Update dates and name while preserving all PointT mode settings."""
+        refuse_without_cloud(self.coordinator)
         self._validate_recurrence(recurrence_id, recurrence_range)
         self._validate_event_fields(event)
         period = self._period_for_uid(uid)
@@ -303,6 +308,7 @@ class BoschBuderusHolidayCalendar(
         recurrence_range: str | None = None,
     ) -> None:
         """Delete one PointT holiday by its validated numeric identifier."""
+        refuse_without_cloud(self.coordinator)
         self._validate_recurrence(recurrence_id, recurrence_range)
         period = self._period_for_uid(uid)
         configuration = (
@@ -336,6 +342,11 @@ class BoschBuderusHolidayCalendar(
             ) from err
         except PointTError as err:
             raise _error("holiday_delete_failed") from err
+
+    @property
+    def _without_cloud(self) -> bool:
+        """A system set up without a cloud account (P16b)."""
+        return getattr(self.coordinator, "without_cloud", False) is True
 
     def _delete_missing(self, source_path: str) -> bool:
         """Whether an iCom slot has no delete resource (still deletable)."""

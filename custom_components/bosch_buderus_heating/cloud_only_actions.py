@@ -5,7 +5,9 @@ heating circuit on a CAN bus (``set_can_bus_holiday``) are sent only through
 the cloud access, never through the local access of an iCom gateway. A
 system set up without a cloud account (P16b) therefore refuses them, before
 any request, with a message that says so; the other checks of an action
-(target, permission, values) would only name a consequence.
+(target, permission, values) would only name a consequence. Holidays are
+changed only through the cloud as well: the holiday calendar of such a
+system offers no change and refuses one with the same message.
 """
 
 from __future__ import annotations
