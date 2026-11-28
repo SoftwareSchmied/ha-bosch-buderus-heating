@@ -88,6 +88,10 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `days_behind`, `last_cycle_requests` and the categories `stopped`, `waiting`
   and `reasons`, never values, dates or names (see
   [air conditioners](bacon-air-conditioners.md)).
+  0.9.3-beta.8 adds `withdrawn_commands` (unconfirmed commands whose open
+  fields were taken back) and, in `bacon_history`, `months_in_progress`
+  (devices whose month query goes on in a later cycle); `reasons` may name
+  `history_error` for an error answer that is no schema error.
 - `heat_source_type`, `heat_source_type_evidence` and `unnamed_modules` in
   `gateways[].heat_generator`: the heat source type (`air`, `brine` or
   `water`), the paths or signals it comes from (`reported_defrost` for a

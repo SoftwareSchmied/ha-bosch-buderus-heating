@@ -170,8 +170,12 @@ name followed by the kind, for example *Appliance (…) Electricity heating (kWh
   diagnostics.
 - Load: the first cycle 15 minutes after the start, then every 3 hours, at most
   8 requests per device and cycle (months included); a first import is spread
-  over several cycles. Requests share the sign-in token, the request slot and
-  the pause after a rate limit with the other requests of the account.
+  over several cycles. Since 0.9.3-beta.8 a month query with more pages than
+  that goes on in the next cycle with the token of its next page (kept over a
+  restart); if the service no longer takes that token, the query starts once
+  from its first page again, after the months already read. Requests share the
+  sign-in token, the request slot and the pause after a rate limit with the
+  other requests of the account.
 - If the service answers 403, 404, 405, a second 401 or a schema error to the
   query (for example a validation error), the import of that device stops
   until the next start and is logged once; other devices go on. Other
@@ -374,7 +378,11 @@ Fehlende, negative, ungültige oder über 1.000 kWh je Tag (31.000 je Monat)
 liegende Werte bleiben weg, nie 0, und werden in der Diagnose gezählt. Last:
 erster Durchlauf 15 Minuten nach dem Start, dann alle 3 Stunden, höchstens 8
 Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token,
-Anfrageplatz und derselben Pause wie die anderen Anfragen des Kontos. Bei 403,
+Anfrageplatz und derselben Pause wie die anderen Anfragen des Kontos. Seit
+0.9.3-beta.8 setzt eine Monatsabfrage mit mehr Seiten im nächsten Durchlauf mit
+dem Token ihrer nächsten Seite fort (auch über einen Neustart); nimmt der Dienst
+dieses Token nicht mehr an, beginnt sie einmal neu ab der ersten Seite, nach den
+schon gelesenen Monaten. Bei 403,
 404, 405, einem zweiten 401 oder einem Schemafehler zur Abfrage (etwa einem
 Validierungsfehler) endet der Import dieses Geräts bis zum nächsten Start
 (einmal im Protokoll), andere Geräte laufen weiter; andere Fehler, seit
