@@ -1087,7 +1087,7 @@ async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
     calendar = BoschBuderusHolidayCalendar(coordinator)
     event = calendar.event
     assert (
-        event.uid == "icom-hm2"
+        event.uid.startswith("icom-hm2-")
         and event.start == date(2030, 10, 26)
         and event.end == date(2030, 10, 29)
     )
@@ -1097,7 +1097,7 @@ async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
         | CalendarEntityFeature.DELETE_EVENT
     )
     await calendar.async_update_event(
-        "icom-hm2",
+        event.uid,
         {
             "dtstart": date(2030, 11, 1),
             "dtend": date(2030, 11, 4),
@@ -1105,8 +1105,36 @@ async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
         },
     )
     assert coordinator.data[START].resource.value == "2030-11-01/2030-11-03"
-    await calendar.async_delete_event("icom-hm2")
+    moved = calendar.event.uid
+    assert moved.startswith("icom-hm2-") and moved != event.uid
+    await calendar.async_delete_event(moved)
     assert calendar.event is None
+
+
+async def test_reused_slot_ignores_the_outdated_calendar_uid(environment):
+    # X69: an open calendar still shows the old holiday of hm2; meanwhile
+    # the app (or a second tab) put a new holiday into the same slot.
+    state = wire(environment)
+    coordinator, client, _ = environment
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    outdated = calendar.event.uid
+    state[START] = replace(state[START], value="2030-12-20/2030-12-27")
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    assert calendar.event.uid != outdated
+    event = {
+        "dtstart": date(2030, 11, 1),
+        "dtend": date(2030, 11, 4),
+        "summary": calendar._summary_for_period(calendar._state.periods[0]),
+    }
+    with pytest.raises(HomeAssistantError) as update:
+        await calendar.async_update_event(outdated, event)
+    assert update.value.translation_key == "holiday_change_unsafe"
+    with pytest.raises(HomeAssistantError) as delete:
+        await calendar.async_delete_event(outdated)
+    assert delete.value.translation_key == "holiday_not_deletable"
+    client.put_resource_value.assert_not_awaited()
+    assert state[START].value == "2030-12-20/2030-12-27"
 
 
 async def test_applied_timeout_recovers_on_regular_poll_without_another_put(
