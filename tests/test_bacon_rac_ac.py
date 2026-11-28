@@ -193,7 +193,8 @@ async def test_a_failed_confirmation_is_an_error_without_retry():
     writes = responding(account, data, outcome="desired")
     with pytest.raises(HomeAssistantError):
         await timer(account, "on").async_set_native_value(20)
-    assert len(writes) == 1
+    # X70: one command, then its open field is taken back (no replay).
+    assert len(writes) == 2 and writes[1] == dict.fromkeys(writes[0])
 
 
 async def test_timer_is_unavailable_without_fresh_state_or_declaration():

@@ -135,7 +135,9 @@ async def test_an_unconfirmed_change_is_not_sent_again(outcome):
     with pytest.raises(HomeAssistantError) as raised:
         await switch.async_turn_on()
     assert raised.value.translation_key == "bacon_command_failed"
-    assert writes == [{"sleepEnabled": True}]
+    # X70: the open field is taken back once (not after a rejection).
+    withdrawn = outcome == "desired"
+    assert writes == [{"sleepEnabled": True}] + [{"sleepEnabled": None}] * withdrawn
 
 
 async def test_read_only_functions_are_shown_and_never_written():
