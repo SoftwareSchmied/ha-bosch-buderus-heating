@@ -5,6 +5,10 @@ for an hour or more (hot water operation mode of one K40 for 88 minutes).
 That is no new reading: it must not replace the last good value, so it is
 handled like a reading the answer did not contain, and the entities keep
 the last value for the short time every other missing answer is held.
+
+The same holds for an answer of a reading with a value that carries no value
+at all (an empty object, an object with only references): it must not turn
+the reading into one without a value, which is no longer polled.
 """
 
 from __future__ import annotations
@@ -26,6 +30,11 @@ def is_null_reading(resource: Resource) -> bool:
         and not resource.references
         and not resource.has_values
     )
+
+
+def carries_no_value(resource: Resource) -> bool:
+    """An answer without a value and without values (whatever else it has)."""
+    return not resource.has_value and not resource.has_values
 
 
 def holds_value(resource: Resource) -> bool:

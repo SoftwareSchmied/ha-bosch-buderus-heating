@@ -129,7 +129,7 @@ from .legacy_holidays import (
 )
 from .live_target import with_live_target
 from .log_helpers import log_failure
-from .null_reading import holds_value, is_null_reading
+from .null_reading import carries_no_value, holds_value, is_null_reading
 from .null_reading import without_answer as null_without_answer
 from .plant_model import PlantModel
 from .pointt import (
@@ -6284,12 +6284,16 @@ class BoschBuderusDataUpdateCoordinator(
                 affected_modes.add(mode_path)
             if (
                 result.resource is not None
-                and is_null_reading(result.resource)
+                and (
+                    is_null_reading(result.resource)
+                    or carries_no_value(result.resource)
+                )
                 and (known := snapshots.get(result.path)) is not None
                 and holds_value(known.resource)
             ):
-                # HTTP 200 with a null value: no new reading, the last good
-                # value stays (as for a path the answer did not contain).
+                # HTTP 200 with a null value, or without any value: no new
+                # reading, the last good value stays (as for a path the answer
+                # did not contain) and the path stays in its poll group.
                 result = null_without_answer(result)
             if result.resource is not None:
                 previous = snapshots.get(result.path)

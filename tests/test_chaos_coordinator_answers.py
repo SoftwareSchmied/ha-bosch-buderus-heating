@@ -15,7 +15,7 @@ from contextlib import ExitStack
 from typing import Any
 
 import pytest
-from hypothesis import HealthCheck, given, settings
+from hypothesis import HealthCheck, example, given, settings
 from hypothesis import strategies as st
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -151,6 +151,26 @@ def k40_rounds(draw: st.DrawFn) -> list[tuple[dict[str, Any], bytes | None]]:
     suppress_health_check=[HealthCheck.function_scoped_fixture, HealthCheck.too_slow],
 )
 @given(rounds=k40_rounds())
+# Found by the long chaos run: a reading answered as an object without a value
+# fell out of the polling, its switch stayed unavailable.
+@example(
+    rounds=[
+        (
+            {
+                "/heatSources/emStatus": {"timestamp": None},
+                "/heatSources/Source/eHeater/status": {
+                    "timestamp": None,
+                    "payload": None,
+                    "recording": [None],
+                },
+                "/dhwCircuits/dhw1/charge": {"references": ["on"]},
+            },
+            None,
+        ),
+        ({}, None),
+        ({}, None),
+    ]
+)
 async def test_random_cloud_answers_over_k40_cycles(hass, rounds) -> None:
     cloud = FuzzCloud(dict(K40_TREE), forbidden=set(), missing_as_500=False)
     clock = Clock()
