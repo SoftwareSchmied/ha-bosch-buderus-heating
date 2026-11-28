@@ -2668,6 +2668,7 @@ class BoschBuderusDataUpdateCoordinator(
                 target,
                 delays=self.write_read_back_delays(),
                 on_sent=lambda: self.note_rrc_write_sent(expected.path),
+                on_list_error=self._cloud_refusal,
             ),
             late_check=lambda resource: (
                 resource.path == expected.path

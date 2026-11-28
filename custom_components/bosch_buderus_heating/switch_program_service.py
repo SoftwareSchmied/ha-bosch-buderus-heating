@@ -236,6 +236,7 @@ class SwitchProgramService:
         *,
         delays: tuple[float, ...] = DEFAULT_DELAYS,
         on_sent: Callable[[], None] | None = None,
+        on_list_error: Callable[[PointTError], None] | None = None,
     ) -> tuple[Resource, ...]:
         """P06.6: change the program type of a heating circuit once.
 
@@ -244,7 +245,10 @@ class SwitchProgramService:
         automatic retry; read-back until the type shows ``target``. The
         switch points are not converted: afterwards the programs A and B are
         read once as the gateway reports them. Returns the confirmed type
-        and the programs read.
+        and the programs read. A rate limit or a refused sign-in while the
+        programs are read leaves the confirmed type confirmed (X64): its
+        error goes to ``on_list_error``, so it still takes effect, and the
+        programs follow with the next regular reading.
         """
         path = expected.path
         if target not in mode_change_targets(expected):
@@ -291,8 +295,13 @@ class SwitchProgramService:
                         gateway_id, f"{circuit}/switchPrograms/{letter}"
                     )
                 )
-            except AuthenticationError, RateLimited, SourceStopped:
+            except SourceStopped:
                 raise
+            except (AuthenticationError, RateLimited) as err:
+                # The type is confirmed; nothing more is asked now.
+                if on_list_error is not None:
+                    on_list_error(err)
+                break
             except PointTError:
                 # Read again with the next regular cycle.
                 continue

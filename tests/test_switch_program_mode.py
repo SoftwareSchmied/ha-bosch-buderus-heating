@@ -13,6 +13,8 @@ from unittest.mock import AsyncMock
 import pytest
 
 from custom_components.bosch_buderus_heating.pointt import (
+    AccessTokenRejected,
+    RateLimited,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
     WriteRefused,
@@ -133,6 +135,41 @@ async def test_a_refusal_changes_nothing_and_reads_nothing_back(gateway, status)
     # Only the fresh reading before the PUT; nothing is read back.
     assert gateway.gets[reads_before:] == [MODE]
     assert coordinator.data[MODE].resource.value == "levels"
+
+
+@pytest.mark.parametrize("refusal", ["rate_limited", "sign_in"])
+async def test_a_confirmed_type_stays_confirmed_when_the_programs_meet_a_refusal(
+    gateway, refusal
+):
+    # X64 (B-H2): the type is confirmed; reading program A then meets a rate
+    # limit or a refused sign-in. The change is reported as done and the new
+    # type shown; the refusal still takes effect, program B is not asked.
+    coordinator = gateway.coordinator
+    shown = coordinator.data[MODE].resource
+    sign_ins: list[str] = []
+    coordinator._request_reauthentication = lambda: sign_ins.append("asked")
+    error = (
+        RateLimited(retry_after=600)
+        if refusal == "rate_limited"
+        else AccessTokenRejected("rejected")
+    )
+
+    async def reading(gw, path, **kwargs):
+        if path == PROGRAM_A and gateway.value_puts:
+            gateway.gets.append(path)
+            raise error
+        return await gateway.get(gw, path, **kwargs)
+
+    gateway.client.get_resource.side_effect = reading
+    await coordinator.async_write_switch_program_mode(shown, "absolute")
+    assert gateway.value_puts == [(MODE, "absolute")]
+    assert coordinator.data[MODE].resource.value == "absolute"
+    after = gateway.gets[gateway.gets.index(PROGRAM_A) :]
+    assert after == [PROGRAM_A]
+    if refusal == "rate_limited":
+        assert coordinator._cloud_backoff_until > 0 and sign_ins == []
+    else:
+        assert sign_ins == ["asked"]
 
 
 # The dialog ------------------------------------------------------------------
