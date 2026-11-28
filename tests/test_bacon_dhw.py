@@ -145,7 +145,16 @@ def test_unknown_and_other_families_do_not_match(model):
     assert dhw.family(Device("test", model=model)) is None
 
 
-@pytest.mark.parametrize("value", [True, "48", 48.0, -1, 101, 32767, -32768])
+@pytest.mark.parametrize("value", [48.5, 48.0, 0.5])
+def test_a_current_temperature_with_decimals_counts(value):
+    """X97: a reading with decimals is valid, as for the air conditioners."""
+    account, heater, data = configured()
+    data["sensor"]["items"][0].update(timestamp=3, currentTemp=value)
+    emit(account, "topics/sensor", data["sensor"])
+    assert heater.native_current_temperature == value
+
+
+@pytest.mark.parametrize("value", [True, "48", -1, -0.5, 100.5, 101, 32767, -32768])
 def test_invalid_current_temperature_is_never_zero(value):
     account, heater, data = configured()
     data["sensor"]["items"][0].update(timestamp=3, currentTemp=value)

@@ -101,8 +101,10 @@ def test_profile_capabilities_and_private_diagnostics(profile):
         ("relHumidity", 50, "%", 50),
         ("relHumidity", 0, "%", 0),
         ("relHumidity", 100, "%", 100),
-        ("relHumidity", 50.5, "%", None),
-        ("relHumidity", 50.0, "%", None),
+        # X97: decimals count like whole numbers.
+        ("relHumidity", 50.5, "%", 50.5),
+        ("relHumidity", 50.0, "%", 50),
+        ("relHumidity", 100.5, "%", None),
         ("relHumidity", 101, "%", None),
         ("relHumidity", -1, "%", None),
         ("relHumidity", 50, None, None),

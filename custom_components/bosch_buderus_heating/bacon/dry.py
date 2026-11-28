@@ -115,12 +115,8 @@ def measurement(device: Device, field: str) -> float | None:
         return None
     unit = meta.get("unit")
     if field == "relHumidity":
-        # Unlike the purifier family, Dry reports relative humidity as integer.
-        return (
-            float(value)
-            if type(value) is int and 0 <= value <= 100 and unit == "%"
-            else None
-        )
+        # X97: a reading with decimals counts like a whole one.
+        return float(value) if 0 <= value <= 100 and unit == "%" else None
     if field != "roomTemperature":
         return None
     if is_celsius(unit):

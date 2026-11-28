@@ -158,7 +158,11 @@ def test_family_filter_thresholds_are_remaining_percentage(family, value):
         ("pm2_5", "pm2_5", 1, "mg/m3", (1000, "µg/m³")),
         ("pm2_5", "pm2_5", 1, None, None),
         ("pm2_5", "pm2_5", 12, "ppm", None),
-        ("pm2_5", "pm2_5", 1.5, "µg/m3", None),
+        # X97: PM2.5 and TVOC may come with decimals.
+        ("pm2_5", "pm2_5", 1.5, "µg/m3", (1.5, "µg/m³")),
+        ("pm2_5", "pm2_5", 0.012, "mg/m3", (12.0, "µg/m³")),
+        ("tvoc", "tvoc", 3.5, None, (3.5, None)),
+        ("air_quality", "airQuality", 1.5, None, None),
         ("pm2_5", "pm2_5", -1, "µg/m3", None),
         ("tvoc", "tvoc", 3, None, (3, None)),
         ("tvoc", "tvoc", 3, "ppb", None),

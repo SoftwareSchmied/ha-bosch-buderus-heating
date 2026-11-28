@@ -256,7 +256,11 @@ def reading(device: Device, key: str) -> tuple[str | int | float, str | None] | 
         or type(value) not in (int, float)
         or not -1e9 <= value <= 1e9
         or not _within_bounds(value, meta)
-        or (key not in ("temperature", "humidity") and type(value) is not int)
+        # X97: PM2.5 and TVOC may come with decimals.
+        or (
+            key not in ("temperature", "humidity", "pm2_5", "tvoc")
+            and type(value) is not int
+        )
     ):
         return None
     unit = meta.get("unit")
