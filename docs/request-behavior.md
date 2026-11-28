@@ -579,6 +579,19 @@ The 3/10/20-second sequence and the episode limit above are integration
 policy. How long a particular installation takes to expose its setpoint has not
 been established. No appliance write test is claimed for this change.
 
+## Answers that cannot be read
+
+A cloud answer that is no JSON text, that is larger than 2 MiB, that nests
+more than 64 levels deep or that holds a number that is not finite (NaN, an
+infinite number or an integer too large for a float) is an invalid answer as
+a whole: nothing of it is used, and the request counts as an invalid answer
+in the request metrics. The answers of the sign-in service follow the same
+rules; there a refresh-token lifetime too large for a float counts as not
+reported. Since 0.9.3-beta.7 a deeply nested answer and an integer too large
+for a float are such an invalid answer as well; before, they could end the
+request or the reading of its answer with an unexpected error and a traceback
+in the log.
+
 ## Diagnostics and privacy
 
 Schema 14 distinguishes functional discovery, omitted license data and
@@ -676,6 +689,18 @@ Gültigkeit stehen, kein Wert wird beendet, pausiert oder als nicht unterstützt
 vermerkt; auch Zusatzdaten bleiben zunächst ausstehend. Jede solche Antwort
 zählt aber zu den fünf Antworten, nach denen ein fehlender Wert bis zur
 nächsten Suche als nicht unterstützt gilt.
+
+Eine Antwort der Cloud, die kein JSON-Text ist, größer als 2 MiB ist, mehr
+als 64 Ebenen tief verschachtelt ist oder eine nicht endliche Zahl enthält
+(NaN, eine unendliche Zahl oder eine ganze Zahl, die für eine Gleitkommazahl
+zu groß ist), ist als Ganzes ungültig: Nichts davon wird verwendet, und die
+Anfrage zählt in den Anfragekennzahlen als ungültige Antwort. Für die
+Antworten des Anmeldedienstes gilt dasselbe; dort zählt eine zu große
+Gültigkeitsdauer des Refresh-Tokens als nicht gemeldet. Seit 0.9.3-beta.7
+sind auch eine tief verschachtelte Antwort und eine ganze Zahl, die für eine
+Gleitkommazahl zu groß ist, eine solche ungültige Antwort; vorher konnten sie
+die Anfrage oder das Lesen ihrer Antwort mit einem unerwarteten Fehler und
+einem Traceback im Log beenden.
 
 Die Integration spart wiederholte Metadatenabrufe und lässt unwichtige
 Zusatzabfragen die funktionierende Einrichtung nicht mehr abbrechen. Neue,
