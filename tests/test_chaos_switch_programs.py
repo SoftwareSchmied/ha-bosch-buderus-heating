@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import copy
+import itertools
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -169,7 +170,7 @@ def _setpoint(draw: st.DrawFn, setpoints: Any, low: float, high: float, step: fl
         return draw(st.sampled_from(setpoints))
     if setpoints == "degrees":
         return draw(st.integers(min_value=int(low), max_value=int(high)))
-    ticks = int(round((high - low) / step))
+    ticks = round((high - low) / step)
     value = low + draw(st.integers(min_value=0, max_value=ticks)) * step
     return canonical_number(value) if setpoints == "absolute_text" else value
 
@@ -240,7 +241,7 @@ def _new_week(draw: st.DrawFn, program):
     )
     keys = draw(st.lists(slots, max_size=count, unique=True))
     if program.numeric or program.mixed:
-        ticks = int(round((program.maximum - program.minimum) / program.step))
+        ticks = round((program.maximum - program.minimum) / program.step)
         levels = st.integers(min_value=0, max_value=ticks).map(
             lambda tick: setpoint_text(program, program.minimum + tick * program.step)
         )
@@ -403,7 +404,7 @@ def test_a_program_in_any_form_is_read_or_refused_without_error(
         segments = day["segments"]
         assert segments[0]["start"] == 0
         assert segments[-1]["end"] == MINUTES_PER_DAY
-        for left, right in zip(segments, segments[1:], strict=False):
+        for left, right in itertools.pairwise(segments):
             assert left["end"] == right["start"]
     if assessment.points:
         for day in range(7):
