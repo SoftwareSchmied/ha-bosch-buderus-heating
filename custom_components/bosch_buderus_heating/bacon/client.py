@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import json
 from collections.abc import Callable, Collection
 from time import monotonic, time
 from typing import Protocol
@@ -11,6 +10,7 @@ from typing import Protocol
 import aiohttp
 
 from ..pointt.exceptions import AuthenticationError, PointTError, RateLimited
+from ..pointt.json_answer import load_answer
 from ..pointt.retry_after import (
     MAX_CLOUD_PAUSE_SECONDS,
     MIN_CLOUD_PAUSE_SECONDS,
@@ -322,8 +322,8 @@ class BaconClient:
                     if len(body) > MAX_BYTES:
                         raise BaconError("invalid_device_list")
                 if records:
-                    return claim_records(json.loads(body))
-                return device_list(json.loads(body)), DEFAULT_REGION
+                    return claim_records(load_answer(bytes(body)))
+                return device_list(load_answer(bytes(body))), DEFAULT_REGION
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BaconError("connection") from err
         except (ValueError, UnicodeError) as err:

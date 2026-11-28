@@ -40,6 +40,7 @@ from .exceptions import (
     TokenEndpointRejection,
     UnexpectedHttpStatus,
 )
+from .json_answer import load_answer
 from .models import AuthTokens, Brand
 from .retry_after import parse_retry_after
 
@@ -371,8 +372,8 @@ class OAuthClient:
         if raw is None:
             raise InvalidPayload("OAuth token response exceeded the size limit")
         try:
-            payload = json.loads(raw.decode("utf-8"))
-        except (UnicodeDecodeError, ValueError, RecursionError) as err:
+            payload = load_answer(raw.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError) as err:
             raise InvalidPayload("OAuth token response was not valid JSON") from err
 
         if not isinstance(payload, Mapping):

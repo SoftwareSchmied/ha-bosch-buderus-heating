@@ -25,6 +25,7 @@ import aiohttp
 from yarl import URL
 
 from .icom_crypto import IcomCryptoError, decrypt, derive_key, encrypt, reset_key
+from .pointt.json_answer import load_answer
 
 ICOM_PORT: Final = 80
 # The client name some firmware versions expect.
@@ -185,8 +186,8 @@ def decode_answer(key: bytes, body: bytes) -> IcomReply:
     if not content.strip():
         raise IcomError(IcomProblem.EMPTY, 200)
     try:
-        document = json.loads(content, strict=False)
-    except ValueError, RecursionError:
+        document = load_answer(content, strict=False)
+    except ValueError:
         document = None
     if isinstance(document, dict):
         return IcomReply(text, document)
