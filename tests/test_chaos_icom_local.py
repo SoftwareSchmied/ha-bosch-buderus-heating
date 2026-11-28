@@ -25,7 +25,7 @@ from __future__ import annotations
 import asyncio
 import os
 from collections import Counter
-from contextlib import ExitStack
+from contextlib import ExitStack, suppress
 from typing import Any
 
 import pytest
@@ -126,12 +126,15 @@ class IcomSystem(RuleBasedStateMachine):
     async def _until(self, predicate: Any, seconds: float) -> bool:
         """Whether ``predicate`` holds within ``seconds`` of real time while
         the loop runs (a loaded machine does not cut the wait short)."""
-        running = self.bridge.deadline(seconds)
+        left = self.bridge.deadline(seconds)
         while not predicate():
-            if not running():
+            if left() <= 0:
                 return False
-            await self.hass.async_block_till_done()
-            await asyncio.sleep(0.05)
+            # A wait that does not end is cut off at the deadline as well.
+            with suppress(TimeoutError):
+                async with asyncio.timeout(left()):
+                    await self.hass.async_block_till_done()
+                    await asyncio.sleep(0.05)
         return True
 
     def _ready(self) -> bool:
