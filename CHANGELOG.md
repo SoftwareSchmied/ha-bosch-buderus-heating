@@ -5,7 +5,7 @@ Versioning after its first tagged preview.
 
 ## [Unreleased]
 
-## [0.9.3-beta.7] - 2026-11-26
+## [0.9.3-beta.7] - 2026-11-28
 
 > [!IMPORTANT]
 > **Before you update**
