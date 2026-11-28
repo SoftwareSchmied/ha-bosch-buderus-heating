@@ -2589,7 +2589,7 @@
         "name": "Cooling: room setpoint"
       },
       "cooling_outdoor_threshold": {
-        "name": "Cooling start outdoor temperature"
+        "name": "Cooling: outdoor temperature limit"
       },
       "circuit_cooling_threshold": {
         "name": "Cooling start outdoor temperature"

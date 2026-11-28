@@ -2589,7 +2589,7 @@
         "name": "Jäähdytys: huoneen asetusarvo"
       },
       "cooling_outdoor_threshold": {
-        "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"
+        "name": "Jäähdytys: ulkolämpötilaraja"
       },
       "circuit_cooling_threshold": {
         "name": "Jäähdytyksen aloitus ulkolämpötilan mukaan"

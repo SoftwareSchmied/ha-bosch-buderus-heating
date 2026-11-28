@@ -514,6 +514,7 @@
     "Standby mode": "Modo de espera",
     "Start cooling at outdoor temperature": "Iniciar refrigeración a temperatura exterior",
     "Cooling start outdoor temperature": "Inicio de refrigeración por temperatura exterior",
+    "Cooling: outdoor temperature limit": "Refrigeración: límite de temperatura exterior",
     "Start regeneration": "Iniciar regeneración",
     "Start time": "Hora de inicio",
     "starting": "arrancando",

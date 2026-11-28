@@ -37,9 +37,12 @@ _LABELS = {
     "seasonOptimizer/mode": ("Saisonumschaltung", "Season switching"),
     "additionalHeater/operationMode": ("Zuheizer", "Auxiliary heater"),
     "awayTemperature": ("Abwesenheitstemperatur", "Away temperature"),
+    # Named like the other cooling settings: a circuit may also report the
+    # cooling threshold next to its heating limit (suWiCoolingThreshold,
+    # "Cooling start outdoor temperature").
     "cooling/outdoorThreshold": (
-        "Kühlbeginn Außentemperatur",
-        "Cooling start outdoor temperature",
+        "Kühlen: Außentemperaturgrenze",
+        "Cooling: outdoor temperature limit",
     ),
     "cooling/temperatureLevels/on": ("Kühltemperatur", "Cooling temperature"),
     # Own names, so that the cooling mode does not read as the second

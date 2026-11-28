@@ -438,7 +438,10 @@ def _number_identity(path: str) -> tuple[str, str]:
         "maxRunTime": ("filter_maximum_run_time", "Maximale Filterlaufzeit"),
         "suWiThreshold": ("summer_winter_threshold", "Heizgrenze Außentemperatur"),
         "roomTempSetpoint": ("cooling_room_setpoint", "Kühlen: Raum-Solltemperatur"),
-        "outdoorThreshold": ("cooling_outdoor_threshold", "Kühlbeginn Außentemperatur"),
+        "outdoorThreshold": (
+            "cooling_outdoor_threshold",
+            "Kühlen: Außentemperaturgrenze",
+        ),
         "awayTemperature": ("away_temperature", "Abwesenheitstemperatur"),
         "on": ("cooling_temperature", "Kühltemperatur"),
     }[tail]
