@@ -11,7 +11,8 @@ of an entity, and nothing is added to the energy dashboard by itself.
 Load on the cloud, per device: a cycle 15 minutes after the start and then
 every 3 hours, at most ``MAX_REQUESTS`` requests per cycle, months included;
 a first filling reaches back ``FIRST_FILL_DAYS`` days (from the first day of
-that month) and is spread over cycles. Every cycle reads the last
+that month) and is spread over cycles. X46: a month query with more pages goes
+on in the next cycle with the token of its next page, kept in the state. Every cycle reads the last
 ``RECOMPUTE_DAYS`` days again, so a day the service changes later is
 recalculated. Requests share the slot, the token and the pause of the other
 cloud requests; a 401 renews the token once.
@@ -378,6 +379,11 @@ class HistoryState:
     cursor: date | None = None
     months_done: bool = False
     months_refused: bool = False
+    # X46: the months of an unfinished month query, the token of its next
+    # page and whether it was started from the first page again once.
+    months_read: dict[date, dict[str, float]] = field(default_factory=dict)
+    months_token: int | None = None
+    months_restarted: bool = False
     # Days up to this one are recorded already: never written again.
     floor: date | None = None
     last_day: date | None = None
@@ -402,6 +408,12 @@ class HistoryState:
             "cursor": _iso(self.cursor),
             "months_done": self.months_done,
             "months_refused": self.months_refused,
+            "months_read": {
+                day.isoformat(): dict(values)
+                for day, values in sorted(self.months_read.items())
+            },
+            "months_token": self.months_token,
+            "months_restarted": self.months_restarted,
             "floor": _iso(self.floor),
             "last_day": _iso(self.last_day),
             "zone": self.zone,
@@ -438,6 +450,14 @@ class HistoryState:
             for text, values in raw.items():
                 if (day := _day(text)) is not None:
                     recent[day] = _amounts(values)
+        months_read: dict[date, dict[str, float]] = {}
+        if isinstance(raw := data.get("months_read"), dict):
+            for text, values in raw.items():
+                if (day := _day(text)) is not None and day.day == 1:
+                    months_read[day] = _amounts(values)
+        months_token = data.get("months_token")
+        if isinstance(months_token, bool) or not isinstance(months_token, int):
+            months_token = None
         active: dict[str, date] = {}
         if isinstance(raw := data.get("active"), dict):
             for slug, text in raw.items():
@@ -455,6 +475,9 @@ class HistoryState:
             cursor=_day(data.get("cursor")),
             months_done=data.get("months_done") is True,
             months_refused=data.get("months_refused") is True,
+            months_read=months_read,
+            months_token=months_token if months_token and months_token > 0 else None,
+            months_restarted=data.get("months_restarted") is True,
             floor=_day(data.get("floor")),
             last_day=last_day,
             zone=zone if isinstance(zone, str) else None,
@@ -612,6 +635,11 @@ class _BudgetSpent(Exception):
     pass
 
 
+# X46: answers to a stored next token that mean the token is no longer
+# valid; the month query then starts once from its first page again.
+_TOKEN_FAILURES: Final = frozenset({"query_rejected", "invalid_history", "history_error"})
+
+
 class _TokenRepeated(Exception):
     pass
 
@@ -640,15 +668,24 @@ async def run_cycle(
     if state.cursor is None:
         state.cursor = state.window_start
 
-    async def read(interval: Interval, first: date, last: date) -> list[object]:
+    async def read(
+        interval: Interval,
+        first: date,
+        last: date,
+        token: int = 0,
+        page_read: Callable[[list[object], int | None], None] | None = None,
+    ) -> list[object]:
         query = family.monthly if interval == "MONTHLY" else family.daily
-        token, seen, items = 0, {0}, list[object]()
+        seen, items = {token}, list[object]()
         while True:
             if result.requests >= max_requests:
                 raise _BudgetSpent
             result.requests += 1
             page, following = await fetch(query, interval, first, last, token)
-            items.extend(page)
+            if page_read is not None:
+                page_read(page, following)
+            else:
+                items.extend(page)
             if following is None:
                 return items
             if following in seen:
@@ -656,29 +693,67 @@ async def run_cycle(
             seen.add(following)
             token = following
 
-    try:
-        if not state.months_done and state.last_day is None:
-            first = add_months(state.window_start, -MAX_MONTHS)
-            last = state.window_start - timedelta(days=1)
+    async def read_months() -> None:
+        """X46: the months, page by page over several cycles if need be.
+
+        The months of each page and the token of the next one stay in the
+        state, so the next cycle goes on where this one stopped. If a stored
+        token fails, the query starts once from its first page again, from
+        the month after the last one read.
+        """
+        assert state.window_start is not None
+        first = add_months(state.window_start, -MAX_MONTHS)
+        last = state.window_start - timedelta(days=1)
+
+        def page_read(page: list[object], following: int | None) -> None:
+            parsed = parse_records(
+                page,
+                family,
+                offset_minutes=offset_minutes,
+                first=first,
+                last=last,
+                monthly=True,
+            )
+            state.invalid_records += parsed.invalid
+            state.months_read.update(parsed.values)
+            state.months_token = following
+
+        while True:
+            token = state.months_token or 0
+            start = first
+            if not token and state.months_read:
+                # Skip the months read before.
+                start = max(first, add_months(max(state.months_read), 1))
+            if start > last:
+                break
             try:
-                items = await read("MONTHLY", first, last)
+                await read("MONTHLY", start, last, token, page_read)
             except BaconError as err:
+                if (
+                    token
+                    and err.category in _TOKEN_FAILURES
+                    and not state.months_restarted
+                ):
+                    state.months_restarted = True
+                    state.months_token = None
+                    continue
                 if err.category != "query_rejected":
                     raise
                 # The days still come; the months stay out for good.
                 state.months_refused = True
-            else:
-                parsed = parse_records(
-                    items,
-                    family,
-                    offset_minutes=offset_minutes,
-                    first=first,
-                    last=last,
-                    monthly=True,
-                )
-                state.invalid_records += parsed.invalid
-                if rows := merge_months(state, parsed.values):
-                    write(rows)
+            except _TokenRepeated:
+                # The next cycle starts after the months read so far.
+                state.months_token = None
+                raise
+            break
+        if rows := merge_months(state, state.months_read):
+            write(rows)
+        state.months_read, state.months_token = {}, None
+        state.months_restarted = False
+
+    try:
+        if not state.months_done and state.last_day is None:
+            await read_months()
             state.months_done = True
         yesterday = today - timedelta(days=1)
         start = max(state.window_start, state.cursor - timedelta(days=RECOMPUTE_DAYS))
@@ -1192,6 +1267,11 @@ def diagnostics(client: BaconClient) -> dict[str, object]:
             "imported_days": sum(item.state.imported_days for item in items),
             "imported_months": sum(item.state.imported_months for item in items),
             "months_refused": sum(item.state.months_refused for item in items),
+            # X46: month queries that go on in a later cycle.
+            "months_in_progress": sum(
+                bool(item.state.months_token or item.state.months_read)
+                for item in items
+            ),
             "invalid_records": sum(item.state.invalid_records for item in items),
             "days_behind": max(behind) if behind else None,
             "last_cycle_requests": max(

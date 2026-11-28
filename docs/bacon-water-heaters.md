@@ -116,8 +116,12 @@ name followed by the kind, for example *Appliance (…) Electricity hot water (k
   diagnostics.
 - Load: the first cycle 15 minutes after the start, then every 3 hours, at most
   8 requests per device and cycle (months included); a first import is spread
-  over several cycles. Requests share the sign-in token, the request slot and
-  the pause after a rate limit with the other requests of the account.
+  over several cycles. Since 0.9.3-beta.8 a month query with more pages than
+  that goes on in the next cycle with the token of its next page (kept over a
+  restart); if the service no longer takes that token, the query starts once
+  from its first page again, after the months already read. Requests share the
+  sign-in token, the request slot and the pause after a rate limit with the
+  other requests of the account.
 - If the service answers 403, 404, 405, a second 401 or a schema error to the
   query (for example a validation error), the import of that device stops
   until the next start and is logged once; other devices go on. Other

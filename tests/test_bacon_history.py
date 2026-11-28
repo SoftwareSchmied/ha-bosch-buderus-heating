@@ -418,6 +418,100 @@ async def test_more_pages_than_the_budget_go_on_in_the_next_cycle():
     assert flatten(written)[-1][0] == date(2026, 11, 25)
 
 
+def ten_years_of_months(value=10.0):
+    """120 months before the daily window of 2026-11-26 (2025-10-01)."""
+    return {
+        history.add_months(date(2015, 10, 1), i): {"totalEnergyConsumption": value}
+        for i in range(120)
+    }
+
+
+async def test_more_month_pages_than_the_budget_go_on_from_the_stored_token():
+    """X46: twelve month pages and eight requests a cycle: the next cycle
+    goes on with the stored token (also after a restart), never from 0."""
+    today = date(2026, 11, 26)
+    service = Service(
+        daily=hpwh_days(date(2025, 10, 1), date(2026, 11, 25)),
+        monthly=ten_years_of_months(),
+        page=10,
+    )
+    state = HistoryState()
+    written, results = await cycles(state, service, today)
+    assert results[0].reason == "request_budget_reached"
+    assert not state.months_done and state.months_token == 80
+    assert len(state.months_read) == 80 and flatten(written) == []
+    # A restart in between keeps where the months stand.
+    stored = json.loads(json.dumps(state.to_dict()))
+    state = HistoryState.from_dict(stored)
+    assert state.months_token == 80 and len(state.months_read) == 80
+    written, _ = await cycles(state, service, today)
+    monthly = [call[4] for call in service.calls if call[1] == "MONTHLY"]
+    assert monthly == list(range(0, 120, 10))
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 and state.imported_months == 120
+    assert months[-1][2] == 1200.0
+    assert state.months_done and state.months_read == {}
+    assert state.months_token is None
+    # The days follow and go on from the sum of the months.
+    service.page = 40
+    more, _ = await cycles(state, service, today, rounds=3)
+    rows = flatten(written) + flatten(more)
+    sums = [row[2] for row in sorted(rows)]
+    assert sums == sorted(sums) and rows[-1][0] == date(2026, 11, 25)
+    assert not any(call[1] == "MONTHLY" for call in service.calls[12:])
+
+
+@pytest.mark.parametrize("category", ["query_rejected", "invalid_history"])
+async def test_a_failing_stored_token_starts_once_after_the_months_read(category):
+    """X46: a stored token the service no longer takes: the month query
+    starts once from its first page again, from the month after the last one
+    read, and no month is counted twice."""
+    today = date(2026, 11, 26)
+    service = Service(monthly=ten_years_of_months(), page=10)
+    state = HistoryState()
+    await cycles(state, service, today)
+    assert state.months_token == 80
+    last_read = max(state.months_read)
+    taken = service.fetch
+
+    async def stale(query, interval, first, last, token):
+        if interval == "MONTHLY" and token == 80:
+            service.calls.append((query.operation, interval, first, last, token))
+            raise BaconError(category)
+        return await taken(query, interval, first, last, token)
+
+    service.fetch = stale
+    service.calls.clear()
+    written, _ = await cycles(state, service, today)
+    monthly = [(call[2], call[4]) for call in service.calls if call[1] == "MONTHLY"]
+    assert monthly[0] == (date(2015, 10, 1), 80)
+    assert monthly[1] == (history.add_months(last_read, 1), 0)
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 == len({row[0] for row in months})
+    assert state.months_done and not state.months_refused
+
+
+async def test_a_second_failure_after_the_new_start_is_not_repeated_at_once():
+    """X46: the new start from the first page happens once; a stored token
+    failing again waits for the next cycle like any other failure."""
+    today = date(2026, 11, 26)
+    service = Service(monthly=ten_years_of_months(), page=10)
+    state = HistoryState(months_restarted=True)
+    await cycles(state, service, today)
+    taken = service.fetch
+
+    async def stale(query, interval, first, last, token):
+        if interval == "MONTHLY" and token:
+            raise BaconError("history_error", 0)
+        return await taken(query, interval, first, last, token)
+
+    service.fetch = stale
+    with pytest.raises(BaconError, match="history_error"):
+        await cycles(state, service, today)
+    assert state.months_token == 80 and not state.months_done
+    assert len(state.months_read) == 80
+
+
 async def test_a_repeated_next_token_ends_the_cycle():
     service = Service(daily=hpwh_days(date(2025, 10, 1), date(2026, 11, 25)), page=5)
     service.loop_token = True
