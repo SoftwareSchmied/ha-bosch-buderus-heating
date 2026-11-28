@@ -5,10 +5,13 @@ and its own name. Two entities of one device with the same full name cannot
 be told apart in a dashboard, a list or a voice assistant. Every plant of
 the golden master is set up as a new installation in each of the 19
 languages, through the same setup as ``tests/test_numbered_entity_ids.py``
-(``numbered_entity_ids``), and the name Home Assistant shows
-(``friendly_name``) is compared between the active entities of each device,
-across platforms: those not disabled by the integration. Letter case and
-spaces do not tell names apart. Only ``SAME_NAMES`` names a case, with why.
+(``numbered_entity_ids``), and the full names are compared between the
+active entities of each device, across platforms: those not disabled by the
+integration. The full name is made like Home Assistant makes it, from the
+registry: the name of the device and the entity's own name (also on Home
+Assistant versions that leave the device name out of the state's
+``friendly_name``). Letter case and spaces do not tell names apart. Only
+``SAME_NAMES`` names a case, with why.
 """
 
 from __future__ import annotations
@@ -20,6 +23,7 @@ from typing import Any
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -63,6 +67,19 @@ def allowed(plant: str, language: str, unique_id: str) -> bool:
     )
 
 
+def full_name(item: er.RegistryEntry, devices: dr.DeviceRegistry) -> str:
+    """The full name of an entity as Home Assistant makes it: with its own
+    name, the name of its device in front; without, the device's name."""
+    name = item.name or item.original_name
+    device = devices.async_get(item.device_id) if item.device_id else None
+    if not item.has_entity_name or device is None:
+        return name or ""
+    device_name = device.name_by_user or device.name
+    if not name:
+        return device_name or ""
+    return f"{device_name} {name}" if device_name else name
+
+
 def _shown(name: str) -> str:
     """A name as one reads it: letter case and spaces do not count."""
     return " ".join(name.split()).casefold()
@@ -71,15 +88,13 @@ def _shown(name: str) -> str:
 def same_names(hass: HomeAssistant) -> list[list[tuple[str, str, str]]]:
     """The groups of active entities of the integration with one shown name
     on one device (entities without a device count as one device): each
-    entity as its entity ID, its unique ID and the name Home Assistant
-    shows."""
+    entity as its entity ID, its unique ID and its full name."""
     groups: dict[tuple[str | None, str], list[tuple[str, str, str]]] = defaultdict(list)
+    devices = dr.async_get(hass)
     for item in er.async_get(hass).entities.values():
         if item.platform != DOMAIN or item.disabled_by is not None:
             continue
-        state = hass.states.get(item.entity_id)
-        assert state is not None, item.entity_id
-        name = str(state.attributes.get("friendly_name") or "")
+        name = full_name(item, devices)
         assert name, item.entity_id
         groups[(item.device_id, _shown(name))].append(
             (item.entity_id, item.unique_id, name)
