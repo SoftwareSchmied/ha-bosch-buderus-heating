@@ -57,6 +57,7 @@ from .pointt.exceptions import (
     UnexpectedHttpStatus,
     WriteRefused,
     WriteValidationError,
+    refusal_from,
 )
 from .pointt.models import Resource
 from .pointt.parsers import parse_resource
@@ -305,12 +306,10 @@ class IcomWriteClient:
             # X76: a failed connection counts for the pauses of the access.
             self._count(error, reading=False)
             converted = _error(path, error)
-            if (
-                error.status is not None
-                and 400 <= error.status < 500
-                # P16b.2: an overload answer (429) is no refusal.
-                and error.problem is not IcomProblem.BUSY
-            ):
+            if refusal_from(converted) is not None:
+                # Only a refusal that changed nothing (HTTP 4xx except 401,
+                # 408, 429 and 499); a request timeout (408) or a closed
+                # request (499) leaves the outcome to the read-back (X64).
                 self.stats.refused += 1
             else:
                 key = error.problem.value
