@@ -11,10 +11,15 @@ from homeassistant.const import STATE_UNAVAILABLE
 from homeassistant.core import HomeAssistant
 
 from custom_components.bosch_buderus_heating.null_reading import (
+    carries_no_value,
     holds_value,
     is_null_reading,
 )
-from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
+from custom_components.bosch_buderus_heating.pointt import (
+    Resource,
+    ResourceMetadata,
+    ResourceReference,
+)
 from tests.helpers.rrc_cloud import Clock, RrcCloud
 from tests.test_rrc_dhw import (
     DHW1,
@@ -55,6 +60,16 @@ def test_only_a_scalar_with_a_null_value_is_a_null_reading() -> None:
     assert not holds_value(_scalar("stringValue", None))
 
 
+def test_an_answer_carries_no_value_without_value_and_values() -> None:
+    assert carries_no_value(Resource("/x"))
+    assert carries_no_value(Resource("/x", references=(ResourceReference("/on"),)))
+    assert carries_no_value(Resource("/x", metadata=ResourceMetadata("stringValue")))
+    # A null value is a value of its own (see above); values are a reading.
+    assert not carries_no_value(_scalar("stringValue", None))
+    assert not carries_no_value(Resource("/x", values=(), has_values=True))
+    assert not carries_no_value(Resource("/x", values=(1,), has_values=True))
+
+
 async def test_a_null_mode_keeps_the_last_value_in_real_cycles(
     hass: HomeAssistant,
 ) -> None:
@@ -82,5 +97,49 @@ async def test_a_null_mode_keeps_the_last_value_in_real_cycles(
         assert coordinator.data[MODE].available
         assert hass.states.get(heater).state == "off"
         # A path that is always null keeps today's behaviour (no last value).
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize(
+    "shape",
+    [
+        pytest.param(lambda path: Resource(path), id="empty_object"),
+        pytest.param(
+            lambda path: Resource(path, references=(ResourceReference("/on"),)),
+            id="references",
+        ),
+    ],
+)
+async def test_an_answer_without_any_value_keeps_the_reading_polled(
+    hass: HomeAssistant, shape
+) -> None:
+    """Found by the chaos run: a reading answered as an object without a
+    value (no value, no values, for example only references) replaced the
+    stored reading, which then fell out of the polling; its entity stayed
+    unavailable after the cloud answered normally again. Like a null value,
+    such an answer is no new reading."""
+    cloud, clock_ = RrcCloud(tree()), Clock()
+    entry, coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
+    heater = _entity_id(hass, "water_heater", _uid(DHW1, "water_heater"))
+    try:
+        before = hass.states.get(heater).state
+        assert before != STATE_UNAVAILABLE
+        good = cloud.tree[MODE]
+        cloud.tree[MODE] = shape(MODE)
+        for _ in range(2):
+            clock_.now += 1200
+            await coordinator.async_refresh()
+            await hass.async_block_till_done()
+            assert coordinator.data[MODE].resource == good
+            assert hass.states.get(heater).state == before
+        # The cloud answers normally again: the reading is read and shown.
+        cloud.tree[MODE] = replace(good, value="off")
+        clock_.now += 1200
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        assert coordinator.data[MODE].resource.value == "off"
+        assert coordinator.data[MODE].available
+        assert hass.states.get(heater).state == "off"
     finally:
         await _teardown(hass, entry, stack)
