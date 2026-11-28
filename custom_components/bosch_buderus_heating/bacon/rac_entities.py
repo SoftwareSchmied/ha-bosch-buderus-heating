@@ -369,26 +369,23 @@ def track_entities(
         for serial, device in account.devices.items():
             if not rac.supported(device):
                 continue
-            candidates: list[tuple[str, BaconEntity]] = []
+            # X97: an entity is built only once, never on every message.
             if platform == "sensor":
-                candidates.extend(
-                    (key, BaconRacEnergy(account, serial, key))
-                    for key in rac_energy.TOTALS
-                )
-                candidates.extend(
-                    ("live_" + key, BaconRacLive(account, serial, key))
-                    for key in rac_live.VALUES
-                )
+                for key in rac_energy.TOTALS:
+                    if (serial, key) not in seen:
+                        seen.add((serial, key))
+                        additions.append(BaconRacEnergy(account, serial, key))
+                for key in rac_live.VALUES:
+                    if (serial, "live_" + key) not in seen:
+                        seen.add((serial, "live_" + key))
+                        additions.append(BaconRacLive(account, serial, key))
             elif device.metadata_generation == account.generation:
-                candidates.extend(
-                    (which, BaconRacTimer(account, serial, which))
-                    for which, field in rac_timers.FIELDS.items()
-                    if rac_timers.declared(device, field)
-                )
-            for key, entity in candidates:
-                if (serial, key) not in seen:
-                    seen.add((serial, key))
-                    additions.append(entity)
+                for which, field in rac_timers.FIELDS.items():
+                    if (serial, which) not in seen and rac_timers.declared(
+                        device, field
+                    ):
+                        seen.add((serial, which))
+                        additions.append(BaconRacTimer(account, serial, which))
         if additions:
             async_add_entities(additions)
 

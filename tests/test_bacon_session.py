@@ -979,7 +979,7 @@ async def test_local_pause_does_not_extend_the_shared_pause():
         SimpleNamespace(get=refuse), provider(), backoff=backoff, clock=lambda: now[0]
     )
     pool = SimpleNamespace(
-        updated=lambda: None,
+        updated=lambda serial=None: None,
         connection=SimpleNamespace(backoff=backoff),
         guard=lambda: None,
         auth_failed=asyncio.Event(),
@@ -1417,3 +1417,54 @@ async def test_a_working_connection_restarts_the_reconnect_backoff(ending, after
     # The drop after the working connection, then failed attempts double again.
     assert waits[5:] == after
     assert account.reconnects == 8
+
+
+def test_a_message_tells_only_the_consumers_of_its_device():
+    """X97: in the managed mode a message of one device updates that device's
+    entities only, and only its values are checked for age."""
+    from custom_components.bosch_buderus_heating.managed_bacon import (
+        BaconPool,
+        ManagedBaconAccount,
+    )
+
+    client = BaconClient(None, provider())
+    client.subject = "account-A"
+    pool = BaconPool(SimpleNamespace())
+    sources = {
+        serial: SimpleNamespace(updated=Mock(), current=lambda: True)
+        for serial in ("serial-A", "serial-B")
+    }
+    pool.sources = sources
+    account = ManagedBaconAccount(pool, client)
+    for serial in sources:
+        account.devices[serial] = Device(serial)
+    account.selected = tuple(sources)
+    account._set_membership(tuple(sources))
+    account.connected, account.generation = True, 1
+    for source in sources.values():
+        source.updated.reset_mock()
+    checked = []
+    account.expire_values = checked.append
+    emit(account, "topics/info", {"online": True, "timestamp": 1}, "serial-A")
+    emit(account, "shadows/state/get/accepted", state(), "serial-A")
+    assert sources["serial-A"].updated.call_count == 2
+    sources["serial-B"].updated.assert_not_called()
+    assert {device.serial for device in checked} == {"serial-A"}
+    # A change of the whole account still tells every device.
+    account._set_membership(("serial-A",))
+    assert sources["serial-B"].updated.call_count == 1
+
+
+def test_values_are_copied_only_when_one_expired():
+    """X97: checking the age of the values replaces the state only when a
+    field actually expired."""
+    account = environment()
+    device = account.devices["serial-A"]
+    emit(account, "shadows/state/get/accepted", state())
+    before = device.state
+    account.expire_values(device)
+    assert device.state is before
+    start = device.state_fields_received_at["mode"]
+    with patch(MODULE + ".monotonic", return_value=start + 901):
+        account.expire_values(device)
+    assert device.state is not before and "mode" not in device.state.reported

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
+from functools import partial
 from typing import Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
@@ -86,39 +88,56 @@ def track_entities(
     platform: str,
 ) -> None:
     seen: set[tuple[str, str]] = set()
+    # X97: an entity is built once, not on every message; a switch waiting
+    # for its control keeps the one built.
+    waiting: dict[tuple[str, str], BaconDrySwitch] = {}
 
     @callback
     def discover() -> None:
         additions: list[DryEntity] = []
+
+        def add(serial: str, key: str, build: Callable[[], DryEntity]) -> None:
+            if (serial, key) not in seen:
+                seen.add((serial, key))
+                additions.append(build())
+
         for serial, device in account.devices.items():
             if dry.family(device) is None:
                 continue
-            candidates: list[DryEntity] = []
+            current = device.metadata_generation == account.generation
             if platform == "sensor":
-                candidates.append(BaconDrySensor(account, serial, "operating_status"))
-                if device.metadata_generation == account.generation:
-                    for key, field in (
-                        ("humidity", "relHumidity"),
-                        ("temperature", "roomTemperature"),
-                    ):
-                        if metadata(device, "sensor", field) is not None:
-                            candidates.append(BaconDrySensor(account, serial, key))
+                add(
+                    serial,
+                    "operating_status",
+                    partial(BaconDrySensor, account, serial, "operating_status"),
+                )
+                for key, field in (
+                    ("humidity", "relHumidity"),
+                    ("temperature", "roomTemperature"),
+                ):
+                    if current and metadata(device, "sensor", field) is not None:
+                        add(serial, key, partial(BaconDrySensor, account, serial, key))
             elif platform == "binary_sensor":
-                candidates.append(BaconDryStatus(account, serial, "device_error"))
-                if device.metadata_generation == account.generation:
-                    for key, field in dry.FLAGS.items():
-                        if metadata(device, "sensor", field) is not None:
-                            candidates.append(BaconDryStatus(account, serial, key))
+                add(
+                    serial,
+                    "device_error",
+                    partial(BaconDryStatus, account, serial, "device_error"),
+                )
+                for key, field in dry.FLAGS.items():
+                    if current and metadata(device, "sensor", field) is not None:
+                        add(serial, key, partial(BaconDryStatus, account, serial, key))
             elif platform == "switch":
                 for key in dry.SWITCHES:
-                    switch = BaconDrySwitch(account, serial, key)
+                    identity = (serial, key)
+                    if identity in seen:
+                        continue
+                    switch = waiting.get(identity) or waiting.setdefault(
+                        identity, BaconDrySwitch(account, serial, key)
+                    )
                     if switch.available:
-                        candidates.append(switch)
-            for entity in candidates:
-                identity = (serial, entity.key)
-                if identity not in seen:
-                    seen.add(identity)
-                    additions.append(entity)
+                        waiting.pop(identity)
+                        seen.add(identity)
+                        additions.append(switch)
         if additions:
             async_add_entities(additions)
 

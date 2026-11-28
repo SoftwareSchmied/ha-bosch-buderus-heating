@@ -116,13 +116,23 @@ class BaconAccount:
         self._listeners.add(listener)
         return lambda: self._listeners.discard(listener)
 
-    def _notify(self) -> None:
-        for device in self.devices.values():
+    def _notify(self, serial: str | None = None) -> None:
+        """Tell the consumers about a change.
+
+        X97: a message of one device lets only that device's values expire
+        and, with separate device consumers (managed mode), tells only them.
+        """
+        devices = self.devices.values() if serial is None else (self.devices[serial],)
+        for device in devices:
             self.expire_values(device)
         self._changed.set()
-        self.notify()
+        self._device_updated(serial)
         for listener in tuple(self._listeners):
             listener()
+
+    def _device_updated(self, serial: str | None) -> None:
+        """Allow a managed owner to tell only the consumers of one device."""
+        self.notify()
 
     def expire_values(self, device: Device) -> None:
         expire_values(device, monotonic(), STATE_STALE_AFTER, SENSOR_STALE_AFTER)
@@ -639,7 +649,7 @@ class BaconAccount:
             reader = self._readers.get(serial)
             if reader is not None and not reader.done():
                 reader.set_exception(BaconError("request_rejected"))
-            self._notify()
+            self._notify(serial)
             return
         if suffix not in {
             "topics/info",
@@ -749,7 +759,7 @@ class BaconAccount:
                 if reader and not reader.done():
                     reader.set_result(current)
         device.received_at = monotonic()
-        self._notify()
+        self._notify(serial)
 
     def _alive(self, device: Device) -> None:
         """Record a device-originated, non-retained message on any channel."""
@@ -898,11 +908,11 @@ class BaconAccount:
                         await self._changed.wait()
             except asyncio.CancelledError:
                 device.uncertain = True
-                self._notify()
+                self._notify(serial)
                 raise
             except (TimeoutError, BaconError) as err:
                 device.uncertain = True
-                self._notify()
+                self._notify(serial)
                 await self._withdraw(serial, desired, trigger=trigger)
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err

@@ -5,7 +5,7 @@ import copy
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.components.humidifier.const import HumidifierAction as Action
@@ -701,6 +701,32 @@ def test_display_switch_discovery_follows_metadata():
     track_entities(entry, account, added.extend, "switch")
     # The basic profile declares only the display as writable.
     assert [entity.key for entity in added] == ["display"]
+
+
+@pytest.mark.parametrize("platform", ["sensor", "binary_sensor", "switch"])
+def test_discovery_builds_each_entity_once_over_many_messages(platform):
+    """X97: a message runs the discovery, but an entity is built only once,
+    also a switch that waits for its control (the basic profile has no
+    child lock)."""
+    from custom_components.bosch_buderus_heating.bacon.entity import BaconEntity
+
+    account, _, _ = configured("dry_4000i")
+    built: list[str] = []
+    original = BaconEntity.__init__
+
+    def counting(self, *args):
+        built.append(args[2])
+        original(self, *args)
+
+    added = []
+    entry = SimpleNamespace(async_on_unload=lambda remove: None)
+    with patch.object(BaconEntity, "__init__", counting):
+        track_entities(entry, account, added.extend, platform)
+        for stamp in range(10):
+            emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
+    assert len(built) == len(set(built)) >= len(added) > 0
+    if platform == "switch":
+        assert sorted(built) == ["dry_child_lock", "dry_display"]
 
 
 def test_child_lock_identity_is_unchanged_by_the_switch_rename():

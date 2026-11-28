@@ -5,7 +5,7 @@ import copy
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.components.fan import FanEntityFeature as Feature
@@ -468,6 +468,29 @@ def test_stream_freshness_ordering_and_snapshot_recovery():
         {"timestamp": 4, "online": True, "appliance": {"type": "unknown"}},
     )
     assert not sensor.available and not fan.available
+
+
+def test_discovery_builds_each_waiting_entity_once():
+    """X97: a control the unit does not offer yet is built once and kept
+    until it is added, not built again on every message."""
+    from custom_components.bosch_buderus_heating.bacon.entity import BaconEntity
+
+    account, _, _ = configured("air_1001i")
+    built: list[str] = []
+    original = BaconEntity.__init__
+
+    def counting(self, *args):
+        built.append(args[2])
+        original(self, *args)
+
+    added = []
+    entry = SimpleNamespace(async_on_unload=lambda remove: None)
+    with patch.object(BaconEntity, "__init__", counting):
+        track_entities(entry, account, added.extend, BaconPurifierSwitch, purifier.SWITCHES)
+        for stamp in range(10):
+            emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
+    assert len(built) == len(set(built)) == len(purifier.SWITCHES)
+    assert 0 < len(added) < len(purifier.SWITCHES)
 
 
 async def test_late_metadata_discovery_withdrawal_and_recovery(hass):
