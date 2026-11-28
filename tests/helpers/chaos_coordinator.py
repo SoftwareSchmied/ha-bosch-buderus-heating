@@ -44,6 +44,7 @@ from custom_components.bosch_buderus_heating.pointt import (
 from custom_components.bosch_buderus_heating.pointt.transport import (
     current_write_deadline,
 )
+from tests.helpers.chaos_logs import bounded_log_capture
 from tests.helpers.rrc_cloud import RrcCloud
 from tests.helpers.write_contract import TIMEOUT, write_error
 
@@ -189,7 +190,8 @@ class LoopBridge:
 async def run_machine(hass: HomeAssistant, run: Callable[[], None]) -> None:
     """Run a state machine (``run``) in a thread of its own while the loop
     goes on; not in Home Assistant's executor, whose threads the entry
-    needs for its own jobs (loading translations, files)."""
+    needs for its own jobs (loading translations, files). pytest's log
+    capture stays bounded meanwhile (``bounded_log_capture``)."""
     loop = hass.loop
     finished: asyncio.Future[None] = loop.create_future()
 
@@ -201,12 +203,13 @@ async def run_machine(hass: HomeAssistant, run: Callable[[], None]) -> None:
         else:
             loop.call_soon_threadsafe(finished.set_result, None)
 
-    thread = threading.Thread(target=work, name="chaos-state-machine", daemon=True)
-    thread.start()
-    try:
-        await finished
-    finally:
-        thread.join()
+    with bounded_log_capture():
+        thread = threading.Thread(target=work, name="chaos-state-machine", daemon=True)
+        thread.start()
+        try:
+            await finished
+        finally:
+            thread.join()
 
 
 @dataclass(slots=True)
