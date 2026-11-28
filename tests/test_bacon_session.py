@@ -1385,9 +1385,17 @@ class Dropping(Mqtt):
 
 
 @pytest.mark.parametrize(
-    ("ending", "after"), [("mqtt", [5, 10, 20]), ("stream", [60, 120, 240])]
+    ("ending", "stable", "after"),
+    [
+        ("mqtt", 0, [5, 10, 20]),
+        ("stream", 0, [60, 120, 240]),
+        # A connection dropped at once is no working one: the wait grows on.
+        ("mqtt", 60, [160, 300, 300]),
+    ],
 )
-async def test_a_working_connection_restarts_the_reconnect_backoff(ending, after):
+async def test_a_working_connection_restarts_the_reconnect_backoff(
+    ending, stable, after
+):
     """X80: an outage drives the wait up; once a connection works again, the
     next drop waits the first step again (60 s for a closed stream), not the
     300 s of the outage, so the short hold keeps the devices."""
@@ -1409,6 +1417,7 @@ async def test_a_working_connection_restarts_the_reconnect_backoff(ending, after
             raise asyncio.CancelledError
 
     with (
+        patch(MODULE + ".STABLE_CONNECTION", stable),
         patch(MODULE + ".asyncio.sleep", side_effect=sleep),
         pytest.raises(asyncio.CancelledError),
     ):

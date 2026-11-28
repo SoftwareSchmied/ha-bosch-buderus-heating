@@ -67,9 +67,10 @@ device list is. Only a second refusal or another authentication error requests
 renewed sign-in. A refused subscription counts as the connection failure
 `subscription_rejected`. Connection failures back off (5 seconds, doubling up
 to 300), and so do unexpected errors, which are logged once by their type.
-Since 0.9.3-beta.8 a connection that worked starts the backoff from the
-beginning: a short drop after a longer outage no longer waits the 300 seconds
-the outage reached, so the short hold below keeps the devices. Quota errors wait at least 60
+Since 0.9.3-beta.8 a connection that worked for at least a minute starts the
+backoff from the beginning: a short drop after a longer outage no longer waits
+the 300 seconds the outage reached, so the short hold below keeps the devices.
+A connection dropped sooner keeps the growing wait. Quota errors wait at least 60
 seconds; a longer Retry-After in seconds or as an HTTP date is honored up to
 24 hours and pauses every request of this cloud of the access. Since
 0.9.3-beta.8 this pause is its own: a rate limit here never pauses the heating
@@ -329,9 +330,10 @@ anderes Konto beendet sie. Lehnt der Broker die Anmeldung ab (Code 134 oder
 abgelehntes Abonnement gilt als Verbindungsfehler und wird mit wachsender
 Wartezeit wiederholt (5 Sekunden, verdoppelt bis 300), ebenso ein unerwarteter
 Fehler, dessen Typ einmal im Protokoll erscheint. Seit 0.9.3-beta.8 beginnt
-diese Wartezeit nach einer funktionierenden Verbindung wieder von vorn: Ein
-kurzer Abbruch nach einem längeren Ausfall wartet nicht mehr die 300 Sekunden
-des Ausfalls, die kurze Haltezeit behält die Geräte also. Ein Anfragelimit pausiert alle Anfragen dieser Cloud des Zugangs;
+diese Wartezeit nach einer Verbindung, die mindestens eine Minute stand, wieder
+von vorn: Ein kurzer Abbruch nach einem längeren Ausfall wartet nicht mehr die
+300 Sekunden des Ausfalls, die kurze Haltezeit behält die Geräte also. Eine
+früher abgebrochene Verbindung behält die wachsende Wartezeit. Ein Anfragelimit pausiert alle Anfragen dieser Cloud des Zugangs;
 seit 0.9.3-beta.8 ist das eine eigene Pause: Ein Limit hier pausiert nie die
 Heizungs-Cloud (PointT) desselben Zugangs und ein Limit der Heizungs-Cloud nie
 diese. Nur ein Limit des

@@ -49,6 +49,9 @@ HOLD_FAILURES = frozenset(
     {"connection", "service_unavailable", "rate_limited", "paused"}
 )
 MAINTENANCE_INTERVAL = 60
+# X80: a connection that lasted this long ends an outage; a later drop starts
+# the reconnect backoff from the beginning. One that drops sooner does not.
+STABLE_CONNECTION = MAINTENANCE_INTERVAL
 # A planned token renewal reconnects at once, but never more often than this.
 RENEWAL_MIN_INTERVAL = 300
 # Failures of a periodic device list that still end the connection.
@@ -96,8 +99,8 @@ class BaconAccount:
         # Devices whose model changed; their descriptions are requested again.
         self._refresh: set[str] = set()
         self._renewing = False
-        # X80: whether the current attempt reached a working connection.
-        self._established = False
+        # X80: when the current attempt reached a working connection.
+        self._established_at: float | None = None
         self._renewed_at: float | None = None
         self._synced_at: float | None = None
         self._logged_failures: set[str] = set()
@@ -290,7 +293,7 @@ class BaconAccount:
         try:
             while True:
                 self._renewing, renewed = renewed, False
-                self._established = False
+                self._established_at = None
                 failure: str | None = None
                 try:
                     try:
@@ -299,7 +302,7 @@ class BaconAccount:
                         renewed = self._renewal_allowed()
                         delay = 5
                     except BaconError as err:
-                        if self._established:
+                        if self._stable():
                             # X80: a working connection ends the outage; a
                             # later drop starts the backoff from the beginning.
                             delay = 5.0
@@ -310,7 +313,7 @@ class BaconAccount:
                         if err.category in {"authentication", "account_changed"}:
                             return
                     except aiomqtt.MqttError as err:
-                        if self._established:
+                        if self._stable():
                             delay = 5.0
                         category = _mqtt_error(err)
                         failure = category
@@ -341,6 +344,13 @@ class BaconAccount:
                 delay = min(300, delay * 2)
         finally:
             self._disconnected()
+
+    def _stable(self) -> bool:
+        """X80: whether this attempt's connection worked long enough."""
+        return (
+            self._established_at is not None
+            and monotonic() - self._established_at >= STABLE_CONNECTION
+        )
 
     def _renewal_allowed(self) -> bool:
         """Reconnect at once for a planned renewal, unless renewals pile up."""
@@ -402,7 +412,7 @@ class BaconAccount:
             self._refresh.clear()
             self._start_generation()
             self.connected, self.error = True, None
-            self._established = True
+            self._established_at = monotonic()
             self._notify()
             receiver = asyncio.create_task(self._receive(mqtt, subject))
             last_sync = last_live = 0.0
