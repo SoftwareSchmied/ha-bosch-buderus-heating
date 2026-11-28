@@ -384,6 +384,9 @@ class HistoryState:
     # page and whether it was started from the first page again once.
     months_read: dict[date, dict[str, float]] = field(default_factory=dict)
     months_token: int | None = None
+    # The first month of the query that issued the token: a token belongs to
+    # its query and is sent with the same variables.
+    months_start: date | None = None
     months_restarted: bool = False
     # Days up to this one are recorded already: never written again.
     floor: date | None = None
@@ -414,6 +417,7 @@ class HistoryState:
                 for day, values in sorted(self.months_read.items())
             },
             "months_token": self.months_token,
+            "months_start": _iso(self.months_start),
             "months_restarted": self.months_restarted,
             "floor": _iso(self.floor),
             "last_day": _iso(self.last_day),
@@ -478,6 +482,7 @@ class HistoryState:
             months_refused=data.get("months_refused") is True,
             months_read=months_read,
             months_token=months_token if months_token and months_token > 0 else None,
+            months_start=_day(data.get("months_start")),
             months_restarted=data.get("months_restarted") is True,
             floor=_day(data.get("floor")),
             last_day=last_day,
@@ -700,9 +705,11 @@ async def run_cycle(
         """X46: the months, page by page over several cycles if need be.
 
         The months of each page and the token of the next one stay in the
-        state, so the next cycle goes on where this one stopped. If a stored
-        token fails, the query starts once from its first page again, from
-        the month after the last one read.
+        state, so the next cycle goes on where this one stopped. A token is
+        sent with the first month of the query that issued it. If a stored
+        token fails, the query starts once from its first page again, from the
+        month after the last one read; a page read after that allows another
+        new start, so the import never stalls on a token.
         """
         assert state.window_start is not None
         first = add_months(state.window_start, -MAX_MONTHS)
@@ -720,20 +727,26 @@ async def run_cycle(
             state.invalid_records += parsed.invalid
             state.months_read.update(parsed.values)
             state.months_token = following
+            state.months_restarted = False
 
         while True:
             token = state.months_token or 0
-            start = first
-            if not token and state.months_read:
-                # Skip the months read before.
+            if token:
+                start = state.months_start or first
+            elif state.months_read:
+                # Skip the months read before (the pages come oldest first).
                 start = max(first, add_months(max(state.months_read), 1))
+            else:
+                start = first
             if start > last:
                 break
+            state.months_start = start
             try:
                 await read("MONTHLY", start, last, token, page_read)
             except BaconError as err:
+                # The token of the request that failed (the next page's).
                 if (
-                    token
+                    state.months_token
                     and err.category in _TOKEN_FAILURES
                     and not state.months_restarted
                 ):
@@ -752,7 +765,7 @@ async def run_cycle(
         if rows := merge_months(state, state.months_read):
             write(rows)
         state.months_read, state.months_token = {}, None
-        state.months_restarted = False
+        state.months_start, state.months_restarted = None, False
 
     try:
         if not state.months_done and state.last_day is None:

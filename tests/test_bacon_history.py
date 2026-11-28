@@ -491,12 +491,17 @@ async def test_a_failing_stored_token_starts_once_after_the_months_read(category
     assert state.months_done and not state.months_refused
 
 
-async def test_a_second_failure_after_the_new_start_is_not_repeated_at_once():
-    """X46: the new start from the first page happens once; a stored token
-    failing again waits for the next cycle like any other failure."""
+async def test_tokens_that_keep_failing_never_stall_the_months():
+    """X46: every stored token fails; each new start reads a page, which
+    allows the next new start, so the months still finish and the days
+    follow (no endless retry with the same token)."""
     today = date(2026, 11, 26)
-    service = Service(monthly=ten_years_of_months(), page=10)
-    state = HistoryState(months_restarted=True)
+    service = Service(
+        daily=hpwh_days(date(2026, 10, 1), date(2026, 11, 25)),
+        monthly=ten_years_of_months(),
+        page=10,
+    )
+    state = HistoryState()
     await cycles(state, service, today)
     taken = service.fetch
 
@@ -506,10 +511,35 @@ async def test_a_second_failure_after_the_new_start_is_not_repeated_at_once():
         return await taken(query, interval, first, last, token)
 
     service.fetch = stale
-    with pytest.raises(BaconError, match="history_error"):
-        await cycles(state, service, today)
-    assert state.months_token == 80 and not state.months_done
-    assert len(state.months_read) == 80
+    written, _ = await cycles(state, service, today, rounds=6)
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 == len({row[0] for row in months})
+    assert state.months_done and flatten(written)[-1][0] == date(2026, 11, 25)
+
+
+async def test_a_stored_token_is_sent_with_the_start_of_its_query():
+    """X46: a query that began after the months read issues its own tokens;
+    after a restart such a token goes out with that query's first month."""
+    today = date(2026, 11, 26)
+    service = Service(monthly=ten_years_of_months(), page=10)
+    state = HistoryState(
+        window_start=date(2025, 10, 1),
+        cursor=date(2025, 10, 1),
+        months_read={
+            history.add_months(date(2015, 10, 1), i): {"hpwh_electricity": 10.0}
+            for i in range(30)
+        },
+    )
+    await cycles(state, service, today)
+    started = history.add_months(date(2015, 10, 1), 30)
+    assert state.months_token == 80 and state.months_start == started
+    state = HistoryState.from_dict(json.loads(json.dumps(state.to_dict())))
+    assert state.months_start == started
+    service.calls.clear()
+    written, _ = await cycles(state, service, today)
+    assert service.calls[0][2:] == (started, date(2025, 9, 30), 80)
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 == len({row[0] for row in months})
 
 
 async def test_a_repeated_next_token_ends_the_cycle():
