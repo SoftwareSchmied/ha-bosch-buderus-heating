@@ -64,6 +64,13 @@ const path = require("node:path");
     if (process.env.LOCAL_SETUP_OUTPUT) await page.screenshot({path: path.join(process.env.LOCAL_SETUP_OUTPUT, `menu-${de ? "de" : "en"}.png`)});
     await item(options[choice === "local_only" ? 2 : 0]).click();
     if (choice === "local_only") {
+      // The local setup first asks which gateway is in the home network; a
+      // K40 or MX400 continues at the address of the local gateway.
+      const gateways = de
+        ? ["K40 oder MX400 (EasyControl, HomeCom Easy, MyBuderus)", "iCom-Gateway"]
+        : ["K40 or MX400 (EasyControl, HomeCom Easy, MyBuderus)", "iCom gateway"];
+      for (const gateway of gateways) await item(gateway).waitFor({timeout: 30000});
+      await item(gateways[0]).click();
       // The dialog continues in the new entry's options at the local setup.
       await page.getByText(de ? "Adresse des lokalen Gateways" : "Local gateway address", {exact: true}).first().waitFor();
       await page.getByLabel(de ? "IP-Adresse oder Hostname" : "IP address or hostname", {exact: true}).waitFor();
