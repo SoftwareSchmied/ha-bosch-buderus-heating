@@ -105,7 +105,11 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   [counts that do not fit](recordings.md#counts-that-do-not-fit)), and
   `months_corrected`: months of a recording kept as samples of the mean that
   an earlier version stored too high and that were corrected (see
-  [samples of the mean](recordings.md#samples-of-the-mean-power)).
+  [samples of the mean](recordings.md#samples-of-the-mean-power)), and
+  `import_rows_unknown`: imported rows after the last imported hour of the
+  integration's record that the record did not know (Home Assistant ended
+  without saving it), written again (see
+  [import into the statistics](recordings.md#import-into-the-statistics)).
 - `gateways[].performance`: the history behind the performance factors
   (see [calculated values](calculated-values.md#performance-factors)):
   `recordings_attached`, the number of counter entities found
