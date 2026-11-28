@@ -126,7 +126,8 @@ async def test_other_answers_never_try_the_regional_address(status):
         client = client_for(http, url)
         with pytest.raises(BaconError):
             await client.report_live()
-    assert calls == ["regionless"]
+    # X80: a 401 is asked once more with a renewed token, never regionally.
+    assert calls == ["regionless"] * (2 if status == 401 else 1)
 
 
 @pytest.mark.parametrize("regional,disabled", [(204, False), (404, True)])

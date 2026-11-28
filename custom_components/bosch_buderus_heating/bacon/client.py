@@ -344,10 +344,10 @@ class BaconClient:
     async def report_live(self) -> None:
         """Report this account as an active client (empty POST, no body kept).
 
-        Only the status code is used. A 401 or 403 is a rejected report (never a
-        failed sign-in of the integration, and no forced token refresh: the
-        optional report is no proof of access); 404 and 405 mean the service does
-        not offer the report.
+        Only the status code is used. X80: a 401 renews the token once, as for
+        every other request of this cloud; a second 401 or a 403 is a rejected
+        report (never a failed sign-in of the integration by itself); 404 and
+        405 mean the service does not offer the report.
         """
         self.check_request()
         try:
@@ -361,19 +361,31 @@ class BaconClient:
         if self.clock() < self.retry_at:
             raise BaconError("paused", self.retry_at - self.clock())
         token = await self.access_token()
-        async with self._semaphore:
-            self.check_request()
-            if self.clock() < self.retry_at:
-                raise BaconError("paused", self.retry_at - self.clock())
-            try:
-                await self._request_live(token, self.live_url)
-            except BaconError as err:
-                regional = self._regional_url()
-                if err.category != "live_unsupported" or regional is None:
-                    raise
+        for attempt in range(2):
+            async with self._semaphore:
                 self.check_request()
-                await self._request_live(token, regional)
-                self.live_url, self.live_host = regional, "regional"
+                if self.clock() < self.retry_at:
+                    raise BaconError("paused", self.retry_at - self.clock())
+                if await self._send_live(token, retry=attempt == 0):
+                    return
+            # Release the request slot before the serialized token renewal.
+            token = await self.access_token(rejected=token)
+        raise BaconError("live_rejected")
+
+    async def _send_live(self, token: str, *, retry: bool) -> bool:
+        """The report, once more to the region's address when the address
+        without a region does not offer it; False asks for a renewed token."""
+        try:
+            return await self._request_live(token, self.live_url, retry=retry)
+        except BaconError as err:
+            regional = self._regional_url()
+            if err.category != "live_unsupported" or regional is None:
+                raise
+            self.check_request()
+            if not await self._request_live(token, regional, retry=retry):
+                return False
+            self.live_url, self.live_host = regional, "regional"
+            return True
 
     def _regional_url(self) -> str | None:
         """The report address of the account's region, while not in use yet."""
@@ -381,8 +393,8 @@ class BaconClient:
             return None
         return self._regional_live(self.region)
 
-    async def _request_live(self, token: str, url: str) -> None:
-        """Perform one bounded POST."""
+    async def _request_live(self, token: str, url: str, *, retry: bool) -> bool:
+        """Perform one bounded POST; False asks for one token renewal."""
         try:
             async with self.session.post(
                 url,
@@ -400,6 +412,8 @@ class BaconClient:
             ) as response:
                 self._guard()
                 status = response.status
+                if status == 401 and retry:
+                    return False
                 if status in (401, 403):
                     raise BaconError("live_rejected")
                 if status == 429:
@@ -410,6 +424,6 @@ class BaconClient:
                     raise BaconError("live_media_type")
                 if not 200 <= status < 300:
                     raise BaconError("service_unavailable")
-                return
+                return True
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BaconError("connection") from err
