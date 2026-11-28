@@ -19,6 +19,12 @@ from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
+from custom_components.bosch_buderus_heating.icom_client import (
+    IcomError,
+    IcomProblem,
+    decode_answer,
+)
+from custom_components.bosch_buderus_heating.icom_crypto import encrypt
 from custom_components.bosch_buderus_heating.pointt import Gateway, RetryPolicy
 from custom_components.bosch_buderus_heating.pointt.parsers import (
     parse_batch_response,
@@ -39,7 +45,16 @@ from tests.helpers.chaos_external import (
 from tests.helpers.icom_gateway import SimulatedIcomGateway
 from tests.helpers.managed_runtime import wait_for_sources
 from tests.helpers.rrc_cloud import Clock, RrcCloud, cloud_patches
-from tests.test_icom_local_plant import cycle, entry_for, registered, until, view_of
+from tests.test_icom_local_plant import (
+    OUTDOOR,
+    PRESSURE,
+    cycle,
+    entry_for,
+    registered,
+    started,
+    until,
+    view_of,
+)
 from tests.test_icom_source import fast, gateway
 from tests.test_x40_golden import k40_tree, managed_entry, source_of
 
@@ -231,6 +246,17 @@ async def test_random_gateway_answers_over_icom_cycles(hass, gateway, rounds) ->
     assert tracebacks(records) == []
 
 
+def _noise(key: bytes, kind: str, answer: Any) -> bool:
+    """Whether an answer reads as noise of wrong passwords."""
+    if kind == "status":
+        return False
+    try:
+        decode_answer(key, encrypt(key, answer) if kind == "plain" else answer)
+    except IcomError as err:
+        return err.problem is IcomProblem.UNDECRYPTABLE
+    return False
+
+
 async def _icom_cycles(hass, gateway, entry, rounds) -> None:
     await until(hass, lambda: bool(entry.runtime_data.connections.target_views()))
     view = view_of(entry)
@@ -254,9 +280,44 @@ async def _icom_cycles(hass, gateway, entry, rounds) -> None:
     gateway.path_plain.clear()
     gateway.path_raw.clear()
     gateway.path_status.clear()
-    # Wrong-password noise pauses the access; it reads on by itself.
+    if any(
+        _noise(gateway.key, *answer)
+        for answers in rounds
+        for answer in answers.values()
+    ):
+        # Noise is what wrong passwords give: the access waits for them.
+        return
     async with asyncio.timeout(10):
         while not view.last_update_success:
             view._circuit_open_until = 0.0
             await cycle(hass, view)
             await asyncio.sleep(0.05)
+
+
+async def test_icom_answers_that_are_no_object_fail_only_their_readings(
+    hass, gateway
+) -> None:
+    """Found by the chaos run: readings answered with null or false in one
+    cycle counted as wrong passwords; the access stopped and waited for new
+    passwords."""
+    entry, view = await started(hass, gateway)
+    gateway.path_plain.update(
+        {
+            "/heatingCircuits/hc1/temperatureLevels/comfort2": b"null",
+            "/dhwCircuits/dhw1/tdMode": b"null",
+            "/heatingCircuits/hc1/controlType": b"false",
+            OUTDOOR: b"42",
+        }
+    )
+    view._circuit_open_until = 0.0
+    await cycle(hass, view)
+    assert view.last_update_success
+    assert not view.data[OUTDOOR].available
+    assert view.data[PRESSURE].available
+    gateway.path_plain.clear()
+    for _ in range(2):
+        view._circuit_open_until = 0.0
+        await cycle(hass, view)
+    assert view.control_status()[0] != "auth_required"
+    assert view.last_update_success
+    await hass.config_entries.async_unload(entry.entry_id)

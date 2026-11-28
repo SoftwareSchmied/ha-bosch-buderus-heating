@@ -170,9 +170,10 @@ def decode_answer(key: bytes, body: bytes) -> IcomReply:
     """Decrypt one answer of the gateway into its document.
 
     Raises IcomError: EMPTY for an answer without text, INVALID_RESPONSE for
-    no encrypted text at all, UNUSABLE for a readable text that is no JSON
-    object (the key fits; only this answer is unusable), UNDECRYPTABLE (with
-    the answer kept) when the key gives noise.
+    no encrypted text at all, UNUSABLE for a JSON text that is no object
+    (null, a number, a text, a list) or a readable text that is no JSON (the
+    key fits; only this answer is unusable), UNDECRYPTABLE (with the answer
+    kept) when the key gives noise.
     """
     if not body.strip():
         raise IcomError(IcomProblem.EMPTY, 200)
@@ -188,13 +189,15 @@ def decode_answer(key: bytes, body: bytes) -> IcomReply:
     try:
         document = load_answer(content, strict=False)
     except ValueError:
-        document = None
-    if isinstance(document, dict):
-        return IcomReply(text, document)
-    if _readable(content):
+        if _readable(content):
+            raise IcomError(IcomProblem.UNUSABLE, 200) from None
+        # Noise that is no JSON text: the key is wrong.
+        raise IcomError(IcomProblem.UNDECRYPTABLE, 200, answer=body) from None
+    if not isinstance(document, dict):
+        # Noise is never a JSON text: the key fits, only this answer is
+        # unusable.
         raise IcomError(IcomProblem.UNUSABLE, 200)
-    # Noise that is no JSON text: the key is wrong.
-    raise IcomError(IcomProblem.UNDECRYPTABLE, 200, answer=body)
+    return IcomReply(text, document)
 
 
 # How the private password fits the gateway (diagnostics; never the password).
