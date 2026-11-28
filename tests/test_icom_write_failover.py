@@ -53,7 +53,13 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
 from custom_components.bosch_buderus_heating.pointt.transport import (
     _single_http_attempt,
 )
-from tests.helpers.write_contract import CONFIRMED, TIMEOUT, applied_value
+from tests.helpers.write_contract import (
+    CONFIRMED,
+    MISSING,
+    TIMEOUT,
+    applied_value,
+    write_error,
+)
 from tests.test_icom_local_write import (
     LEVEL,
     local_values,
@@ -305,6 +311,28 @@ async def test_an_open_local_outcome_is_never_sent_through_the_cloud(
     gateway._released.set()
 
 
+@pytest.mark.parametrize("failure", [404, 403, 429, 401, "paused"])
+async def test_an_accepted_local_change_whose_read_back_fails_stays_open(
+    hass, gateway, ready, quiet, failure
+):
+    # X64 (B-S1): the gateway took the request; its read-back then fails
+    # (or the access pauses in between). The outcome is open: never sent
+    # again, never passed to the cloud.
+    coordinator, cloud = await routed(hass, ready, gateway)
+    if failure == "paused":
+        gateway.hang_after_write = True
+    else:
+        gateway.status_after_write = failure
+    with pytest.raises(WriteNotConfirmed):
+        await write_level(coordinator, gateway)
+    assert posts(gateway) == [("POST", LEVEL, 62)]
+    assert cloud.write_count() == 0 and cloud.reads == []
+    report = stats(ready)
+    assert report["failovers"] == {} and report["kept"] == {KEPT_OPEN_OUTCOME: 1}
+    assert report["recent"][-1]["result"] != "confirmed"
+    release(gateway)
+
+
 async def test_read_backs_without_an_answer_pause_the_local_access(
     hass, gateway, ready, quiet
 ):
@@ -468,6 +496,24 @@ async def test_a_cloud_request_that_never_left_passes_the_change_on(
     assert cloud.client.put_resource_value.call_count == 1
     assert posts(gateway) == [("POST", LEVEL, 62)]
     assert stats(ready)["failovers"] == {f"cloud_to_local:{reason}": 1}
+
+
+@pytest.mark.parametrize("failure", [404, 403, 429, 401])
+async def test_an_accepted_cloud_change_whose_read_back_fails_stays_open(
+    hass, gateway, ready, failure
+):
+    # X64 (B-S1): the cloud took the request; every read-back then fails.
+    # Never passed to the local access.
+    coordinator, cloud = await routed(hass, ready, gateway, values=False)
+    coordinator._request_reauthentication = lambda: None
+    start = len(gateway.handled)
+    cloud.read_back(MISSING, error=write_error(failure, LEVEL))
+    with pytest.raises(WriteNotConfirmed):
+        await write_level(coordinator, gateway)
+    assert cloud.write_count() == 1
+    assert posts(gateway) == [] and gets_of_level(gateway, start) == []
+    report = stats(ready)
+    assert report["failovers"] == {} and report["kept"] == {KEPT_OPEN_OUTCOME: 1}
 
 
 @pytest.mark.parametrize(
