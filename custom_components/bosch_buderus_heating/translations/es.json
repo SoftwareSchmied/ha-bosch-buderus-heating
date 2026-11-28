@@ -2589,7 +2589,7 @@
         "name": "Refrigeración: consigna de ambiente"
       },
       "cooling_outdoor_threshold": {
-        "name": "Inicio de refrigeración por temperatura exterior"
+        "name": "Refrigeración: límite de temperatura exterior"
       },
       "circuit_cooling_threshold": {
         "name": "Inicio de refrigeración por temperatura exterior"

@@ -2589,7 +2589,7 @@
         "name": "Arrefecimento: valor de referência ambiente"
       },
       "cooling_outdoor_threshold": {
-        "name": "Início do arrefecimento conforme a temperatura exterior"
+        "name": "Arrefecimento: limite de temperatura exterior"
       },
       "circuit_cooling_threshold": {
         "name": "Início do arrefecimento conforme a temperatura exterior"

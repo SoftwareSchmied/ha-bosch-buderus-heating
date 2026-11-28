@@ -2589,7 +2589,7 @@
         "name": "Hlađenje: zadana vrijednost sobne temperature"
       },
       "cooling_outdoor_threshold": {
-        "name": "Početak hlađenja prema vanjskoj temperaturi"
+        "name": "Hlađenje: granica vanjske temperature"
       },
       "circuit_cooling_threshold": {
         "name": "Početak hlađenja prema vanjskoj temperaturi"

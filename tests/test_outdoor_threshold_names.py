@@ -5,12 +5,17 @@ threshold of the season switching and the summer/winter threshold of a room
 controller's circuit hold the outdoor temperature up to which the circuit
 heats: the "Heating limit outdoor temperature". The cooling threshold of a
 circuit and the central one hold the outdoor temperature from which it cools:
-the "Cooling start outdoor temperature". Up to 0.9.3-beta.6 they were named
-as a command ("Stop heating at outdoor temperature", "Start cooling at
-outdoor temperature"). Only the shown name changes: a new entity keeps the
-entity ID of the earlier name, in the language of Home Assistant, and an
-existing entity keeps its own. The real setups run through Home Assistant
-like tests/test_rrc_circuit.py (setup with the first data read).
+the "Cooling start outdoor temperature". The cooling threshold of a circuit's
+cooling settings (``cooling/outdoorThreshold``) is named like the other
+cooling settings, "Cooling: outdoor temperature limit", so that it has a
+name apart from the cooling threshold next to the heating limit
+(``suWiCoolingThreshold``) on a circuit that reports both. Up to
+0.9.3-beta.6 they were named as a command ("Stop heating at outdoor
+temperature", "Start cooling at outdoor temperature"). Only the shown name
+changes: a new entity keeps the entity ID of the earlier name, in the
+language of Home Assistant, and an existing entity keeps its own. The real
+setups run through Home Assistant like tests/test_rrc_circuit.py (setup with
+the first data read).
 """
 
 from __future__ import annotations
@@ -62,10 +67,12 @@ def legacy_setup_path():
 COMPONENT = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
 HEATING = "heating"
 COOLING = "cooling"
+# The cooling threshold of the cooling settings of a circuit.
+COOLING_SETTING = "cooling setting"
 # Path -> which threshold it holds.
 THRESHOLDS = {
     "/heatingCircuits/hc1/suWiThreshold": HEATING,
-    "/heatingCircuits/hc1/cooling/outdoorThreshold": COOLING,
+    "/heatingCircuits/hc1/cooling/outdoorThreshold": COOLING_SETTING,
     "/heatingCircuits/hc1/suWiCoolingThreshold": COOLING,
     "/system/seasonOptimizer/heatingThreshold": HEATING,
     "/system/seasonOptimizer/coolingThreshold": COOLING,
@@ -73,7 +80,7 @@ THRESHOLDS = {
 # Translation key of the number -> which threshold it holds.
 KEYS = {
     "summer_winter_threshold": HEATING,
-    "cooling_outdoor_threshold": COOLING,
+    "cooling_outdoor_threshold": COOLING_SETTING,
     "circuit_cooling_threshold": COOLING,
     "season_heating_threshold": HEATING,
     "season_cooling_threshold": COOLING,
@@ -261,6 +268,35 @@ NAMES: dict[str, dict[str, tuple[str, str]]] = {
         ),
     },
 }
+# Per language: the name of the cooling threshold of a circuit's cooling
+# settings, in the form of the other cooling settings ("Cooling: room
+# setpoint"); its earlier name is the one of the other cooling thresholds.
+COOLING_SETTING_NAMES: dict[str, str] = {
+    "en": "Cooling: outdoor temperature limit",
+    "de": "Kühlen: Außentemperaturgrenze",
+    "bg": "Охлаждане: граница по външна температура",
+    "cs": "Chlazení: mez venkovní teploty",
+    "da": "Køling: udetemperaturgrænse",
+    "el": "Ψύξη: όριο εξωτερικής θερμοκρασίας",
+    "es": "Refrigeración: límite de temperatura exterior",
+    "fi": "Jäähdytys: ulkolämpötilaraja",
+    "fr": "Rafraîchissement : limite de température extérieure",
+    "ga": "Fuarú: teorainn teochta lasmuigh",
+    "hr": "Hlađenje: granica vanjske temperature",
+    "it": "Raffrescamento: limite di temperatura esterna",
+    "nb": "Kjøling: utetemperaturgrense",
+    "nl": "Koelen: buitentemperatuurgrens",
+    "pl": "Chłodzenie: granica temperatury zewnętrznej",
+    "pt": "Arrefecimento: limite de temperatura exterior",
+    "sk": "Chladenie: limit vonkajšej teploty",
+    "sl": "Hlajenje: mejna zunanja temperatura",
+    "sv": "Kyla: utomhustemperaturgräns",
+}
+for _language, _names in NAMES.items():
+    _names[COOLING_SETTING] = (
+        COOLING_SETTING_NAMES[_language],
+        _names[COOLING][1],
+    )
 # The command words of the earlier names, where a language used a verb.
 COMMANDS = {
     "en": r"^(?:Start|Stop)\b",
@@ -280,7 +316,26 @@ _DASH = " \N{EN DASH} "
 
 
 def test_every_language_is_listed() -> None:
-    assert set(NAMES) == set(i18n.LANGUAGES)
+    assert set(NAMES) == set(i18n.LANGUAGES) == set(COOLING_SETTING_NAMES)
+
+
+@pytest.mark.parametrize("language", sorted(NAMES))
+def test_the_thresholds_of_one_circuit_have_names_apart(language: str) -> None:
+    """The heating limit and both cooling thresholds of one circuit, as
+    readings and as controls, have three names (also as entity IDs of a
+    new name)."""
+    readings = {
+        resource_name(path, language=language)
+        for path in THRESHOLDS
+        if path.startswith("/heatingCircuits/")
+    }
+    controls = {
+        control_label(path, resource_name(path, language=language), language)
+        for path in THRESHOLDS
+        if path.startswith("/heatingCircuits/")
+    }
+    assert len(readings) == len(controls) == 3
+    assert len({slugify(name) for name in readings}) == 3
 
 
 @pytest.mark.parametrize("language", sorted(NAMES))
@@ -296,7 +351,7 @@ def test_a_threshold_is_named_like_its_value_in_every_language(language: str) ->
         assert resource_catalog.earlier_threshold_name(path, language) == earlier, path
     assert (
         control_label("/heatingCircuits/hc1/cooling/outdoorThreshold", "x", language)
-        == (names[COOLING][0])
+        == (names[COOLING_SETTING][0])
     )
     assert (
         rrc_contracts.name("/heatingCircuits/hc2/suWiThreshold", language)
@@ -351,11 +406,15 @@ CIRCUIT_COOLING = "/heatingCircuits/hc1/cooling/outdoorThreshold"
 SUWI_COOLING = "/heatingCircuits/hc1/suWiCoolingThreshold"
 
 
+BOTH_COOLING = "both"
+
+
 def _circuit_plant(cooling: str = CIRCUIT_COOLING) -> dict[str, Any]:
     """A heat pump circuit with cooling (season-circuit V2) and the central
-    thresholds of the season switching. Its cooling threshold is either the
-    one of the cooling settings (``cooling`` is ``CIRCUIT_COOLING``) or the
-    one next to the summer/winter threshold (``SUWI_COOLING``)."""
+    thresholds of the season switching. Its cooling threshold is the one of
+    the cooling settings (``cooling`` is ``CIRCUIT_COOLING``), the one next
+    to the summer/winter threshold (``SUWI_COOLING``) or both
+    (``BOTH_COOLING``)."""
     tree = dict(variant("icom/season-circuit.json", "V2"))
     items = [
         _float("/system/seasonOptimizer/heatingThreshold", 16.0, 10.0, 30.0),
@@ -363,6 +422,7 @@ def _circuit_plant(cooling: str = CIRCUIT_COOLING) -> dict[str, Any]:
     ]
     if cooling == SUWI_COOLING:
         del tree[CIRCUIT_COOLING]
+    if cooling in {SUWI_COOLING, BOTH_COOLING}:
         items.append(_float(SUWI_COOLING, 24.0, 15.0, 35.0))
     for item in items:
         tree[item["id"]] = parse_resource(item)
@@ -420,6 +480,47 @@ async def test_a_new_installation_keeps_the_entity_ids_of_the_earlier_names(
             assert reading_id.endswith("_" + slugify(earlier)), reading_id
         assert controls == len(thresholds) == 4
         assert readings
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+@pytest.mark.parametrize("language", ["en", "de", "fr", "sk"])
+async def test_a_circuit_with_both_cooling_thresholds_names_them_apart(
+    hass: HomeAssistant, language: str
+) -> None:
+    """A circuit that reports the cooling threshold of its cooling settings
+    and the one next to its heating limit: two names, for the controls and
+    for the readings; the entity IDs stay the ones of the earlier name."""
+    hass.config.language = language
+    registry = er.async_get(hass)
+    cloud = RrcCloud(
+        _circuit_plant(BOTH_COOLING), forbidden=set(), missing_as_500=False
+    )
+    entry, _coordinator, _sleeps, stack, _clock = await _setup(
+        hass, cloud, gateway=ICOM
+    )
+    try:
+        earlier = slugify(NAMES[language][COOLING][1])
+        shown: dict[str, list[str]] = {"number": [], "sensor": []}
+        for path, kind in ((CIRCUIT_COOLING, COOLING_SETTING), (SUWI_COOLING, COOLING)):
+            for domain, suffix in (("number", ":control"), ("sensor", "")):
+                entity_id = registry.async_get_entity_id(
+                    domain, DOMAIN, _unique_id(path) + suffix
+                )
+                assert entity_id is not None, (domain, path)
+                item = registry.async_get(entity_id)
+                assert item is not None
+                name = item.original_name or ""
+                if domain == "sensor":
+                    name = name.removesuffix(f" ({state_suffix(language)})")
+                assert _value(name) == NAMES[language][kind][0], name
+                shown[domain].append(name)
+                # The entity ID of the earlier name, which both had.
+                assert re.search(rf"_{re.escape(earlier)}(?:_2)?$", entity_id), (
+                    entity_id
+                )
+        for names in shown.values():
+            assert len(names) == len(set(names)) == 2, names
     finally:
         await _teardown(hass, entry, stack)
 
@@ -498,7 +599,7 @@ async def test_an_existing_entity_keeps_its_entity_id_and_shows_the_new_name(
             shown = registry.async_get(entity_id)
             assert shown is not None
             assert shown.original_name != name
-            kind = HEATING if "suWiThreshold" in unique_id else COOLING
+            kind = HEATING if "suWiThreshold" in unique_id else COOLING_SETTING
             assert _value(shown.original_name) == NAMES["en"][kind][0]
     finally:
         await _teardown(hass, entry, stack)

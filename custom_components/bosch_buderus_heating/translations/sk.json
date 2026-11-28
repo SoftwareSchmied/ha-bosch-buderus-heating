@@ -2589,7 +2589,7 @@
         "name": "Chladenie: požadovaná hodnota v miestnosti"
       },
       "cooling_outdoor_threshold": {
-        "name": "Začiatok chladenia podľa vonkajšej teploty"
+        "name": "Chladenie: limit vonkajšej teploty"
       },
       "circuit_cooling_threshold": {
         "name": "Začiatok chladenia podľa vonkajšej teploty"

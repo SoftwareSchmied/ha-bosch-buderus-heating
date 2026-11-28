@@ -514,6 +514,7 @@
     "Standby mode": "Modalità standby",
     "Start cooling at outdoor temperature": "Avvia il raffrescamento alla temperatura esterna",
     "Cooling start outdoor temperature": "Inizio raffrescamento in base alla temperatura esterna",
+    "Cooling: outdoor temperature limit": "Raffrescamento: limite di temperatura esterna",
     "Start regeneration": "Avvia rigenerazione",
     "Start time": "Ora di inizio",
     "starting": "in avvio",

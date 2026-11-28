@@ -514,6 +514,7 @@
     "Standby mode": "Mode veille",
     "Start cooling at outdoor temperature": "Démarrer le rafraîchissement à la température extérieure",
     "Cooling start outdoor temperature": "Début du rafraîchissement selon la température extérieure",
+    "Cooling: outdoor temperature limit": "Rafraîchissement : limite de température extérieure",
     "Start regeneration": "Démarrer la régénération",
     "Start time": "Heure de début",
     "starting": "démarrage",

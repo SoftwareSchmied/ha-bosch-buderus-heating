@@ -2589,7 +2589,7 @@
         "name": "Køling: rumsætpunkt"
       },
       "cooling_outdoor_threshold": {
-        "name": "Kølestart efter udetemperatur"
+        "name": "Køling: udetemperaturgrænse"
       },
       "circuit_cooling_threshold": {
         "name": "Kølestart efter udetemperatur"
