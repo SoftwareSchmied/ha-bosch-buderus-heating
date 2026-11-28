@@ -31,8 +31,9 @@ _DEVICE_CLASSES = {
     "days_until_regeneration": SensorDeviceClass.DURATION,
     "single_regeneration_days": SensorDeviceClass.DURATION,
 }
-# A measurement; the total water use has no state class: how it resets is
-# not known.
+# A measurement. X97: the total water use is a total (``total``, as the
+# energy totals of the air conditioners): a lower value counts as a correction,
+# never as a new start, because how it resets is not known.
 _MEASUREMENTS = frozenset(
     {
         "salt_level",
@@ -66,6 +67,8 @@ class BaconSoftenerSensor(SoftenerEntity, SensorEntity):
         self.field = softener.SENSORS[key]
         if key in _MEASUREMENTS:
             self._attr_state_class = SensorStateClass.MEASUREMENT
+        elif key == "total_water_consumption":
+            self._attr_state_class = SensorStateClass.TOTAL
         if key == "regeneration_enabled":
             # U-43: neutral name, no device class, disabled.
             self._attr_entity_registry_enabled_default = False

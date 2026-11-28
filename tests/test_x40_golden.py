@@ -371,8 +371,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
 }
-# A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2, Z4-H1).
+# A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1) or a backlog entry (X97, X112.B).
 WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|X\d+(?:\.[A-Za-z0-9]+)?"
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
@@ -1576,6 +1576,22 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "An outdoor temperature threshold is named like its value.",
+    ),
+    # X97: the total water use of a softener of the additional cloud has the
+    # state class total, so it can be chosen as water in the Energy dashboard.
+    GoldenException(
+        "X97",
+        frozenset({"bacon_softener_aq_4000i", "bacon_softener_we_800i"}),
+        (
+            Allow(
+                "new_attribute",
+                r"bacon:[0-9a-f]{64}:softener_total_water_consumption",
+                name="state_class",
+                after="total",
+                platform="sensor",
+            ),
+        ),
+        "The total water use of a softener has the state class total.",
     ),
 )
 

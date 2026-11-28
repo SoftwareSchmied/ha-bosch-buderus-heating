@@ -69,7 +69,8 @@ async def test_softener_entities_in_home_assistant(hass, language):
         assert states["water_flow"].attributes["device_class"] == "volume_flow_rate"
         total = states["total_water_consumption"]
         assert total.attributes["device_class"] == "water"
-        assert "state_class" not in total.attributes
+        # X97: selectable as water in the Energy dashboard.
+        assert total.attributes["state_class"] == "total"
         assert states["days_until_regeneration"].attributes["device_class"] == (
             "duration"
         )
