@@ -449,11 +449,95 @@ def test_the_repair_text_exists_in_every_language() -> None:
             "gateway_precondition"
         ]
         assert issue["title"].strip(), path.name
-        # P01.8: the description names the app; the other languages follow
-        # in the translation step (tests/translation_pending/P01.json).
-        if path.stem in ("en", "de", "strings"):
-            assert len(issue["description"]) > 150, path.name
-            assert "428" in issue["description"], path.name
+        assert len(issue["description"]) > 150, path.name
+        assert "428" in issue["description"], path.name
+
+
+# The old advice to set or confirm the personal password of the gateway, as
+# each language worded it: the app offers no such step for a gateway that is
+# already added, so the notice must not ask for it.
+SET_PASSWORD_ADVICE = {
+    "bg": "задайте или потвърдете личната му парола",
+    "cs": "nastavte nebo potvrďte její osobní heslo",
+    "da": "vælg eller bekræft dens personlige adgangskode",
+    "de": "setze oder bestätige sein persönliches Passwort",
+    "el": "ορίστε ή επιβεβαιώστε τον προσωπικό της κωδικό",
+    "en": "set or confirm its personal password",
+    "es": "define o confirma su contraseña personal",
+    "fi": "aseta tai vahvista sen henkilökohtainen salasana",
+    "fr": "définissez ou confirmez son mot de passe personnel",
+    "ga": "socraigh nó deimhnigh a phasfhocal pearsanta",
+    "hr": "postavite ili potvrdite njegovu osobnu lozinku",
+    "it": "imposta o conferma la sua password personale",
+    "nb": "angi eller bekreft det personlige passordet",
+    "nl": "stel het persoonlijke wachtwoord in of bevestig het",
+    "pl": "ustaw lub potwierdź jej osobiste hasło",
+    "pt": "defina ou confirme a sua palavra-passe pessoal",
+    "sk": "nastavte alebo potvrďte jej osobné heslo",
+    "sl": "nastavite ali potrdite njegovo osebno geslo",
+    "sv": "ange eller bekräfta dess personliga lösenord",
+}
+# What the notice asks instead, per language: check the app signed in with
+# the same account, and add the gateway again there after its personal
+# password was reset or changed (the app asks for it while adding).
+PRECONDITION_ADVICE = {
+    "bg": ("същия акаунт", "личната парола", "добавете отново"),
+    "cs": ("stejným účtem", "osobní heslo", "znovu přidejte"),
+    "da": ("samme konto", "personlige adgangskode", "tilføj den igen"),
+    "de": ("demselben Konto", "persönliche Passwort", "füge es erneut hinzu"),
+    "el": ("ίδιο λογαριασμό", "προσωπικό κωδικό", "προσθέστε την ξανά"),
+    "en": ("same account", "personal password", "add it again"),
+    "es": ("misma cuenta", "contraseña personal", "vuelve a añadirla"),
+    "fi": ("samalla tilillä", "henkilökohtaista salasanaa", "lisää se uudelleen"),
+    "fr": ("même compte", "mot de passe personnel", "ajoutez-la de nouveau"),
+    "ga": ("cuntas céanna", "pasfhocal pearsanta", "cuir leis arís"),
+    "hr": ("istim računom", "osobnu lozinku", "ponovno ga dodajte"),
+    "it": ("stesso account", "password personale", "aggiungilo di nuovo"),
+    "nb": ("samme konto", "personlige passordet", "legger den til på nytt"),
+    "nl": ("hetzelfde account", "persoonlijke wachtwoord", "voeg hem opnieuw toe"),
+    "pl": ("to samo konto", "osobiste hasło", "dodaj ją ponownie"),
+    "pt": ("mesma conta", "palavra-passe pessoal", "adicione-o novamente"),
+    "sk": ("rovnakým účtom", "osobné heslo", "znova pridajte"),
+    "sl": ("istim računom", "osebno geslo", "znova dodajte"),
+    "sv": ("samma konto", "personliga lösenordet", "lägger till den igen"),
+}
+
+
+def _precondition_description(path: Path) -> str:
+    issues = json.loads(path.read_text(encoding="utf-8"))["issues"]
+    return str(issues["gateway_precondition"]["description"])
+
+
+def test_the_428_notice_asks_to_add_the_gateway_again_not_to_set_a_password() -> None:
+    files = sorted(TRANSLATIONS.glob("*.json"))
+    assert {path.stem for path in files} == set(SET_PASSWORD_ADVICE)
+    assert set(PRECONDITION_ADVICE) == set(SET_PASSWORD_ADVICE)
+    for path in files:
+        text = _precondition_description(path)
+        assert SET_PASSWORD_ADVICE[path.stem].casefold() not in text.casefold(), (
+            path.name
+        )
+        for part in PRECONDITION_ADVICE[path.stem]:
+            assert part.casefold() in text.casefold(), (path.name, part)
+    assert _precondition_description(
+        TRANSLATIONS.parent / "strings.json"
+    ) == _precondition_description(TRANSLATIONS / "en.json")
+
+
+@pytest.mark.parametrize(
+    ("language", "setting"),
+    [("en", r"\b(?:set|confirm)\b"), ("de", r"\b(?:setze|bestätige)\b")],
+    ids=["en", "de"],
+)
+def test_no_sentence_of_the_precondition_notice_asks_to_set_the_personal_password(
+    language: str, setting: str
+) -> None:
+    password = {"en": "personal password", "de": "persönliche"}[language]
+    text = _precondition_description(TRANSLATIONS / f"{language}.json")
+    sentences = [part for part in re.split(r"(?<=[.;])\s+", text) if password in part]
+    assert sentences, language
+    for sentence in sentences:
+        assert not re.search(setting, sentence, re.IGNORECASE), sentence
 
 
 # ---- P01.8: HTTP 423 and the app named in the notice -----------------------
@@ -653,9 +737,9 @@ def test_the_notices_name_the_app_once(key: str) -> None:
         issue = json.loads(path.read_text(encoding="utf-8"))["issues"][key]
         assert issue["description"].count("{app}") == 1, path.name
         assert re.findall(r"\{[a-z_]+\}", issue["description"]) == ["{app}"]
-    # The other languages follow in the translation step; until then a
-    # description they still carry names the app once as well.
-    for path in sorted(TRANSLATIONS.glob("*.json")):
-        issue = json.loads(path.read_text(encoding="utf-8"))["issues"].get(key, {})
-        if "description" in issue:
-            assert issue["description"].count("{app}") == 1, path.name
+    # Every language names the app once and has no other placeholder.
+    files = sorted(TRANSLATIONS.glob("*.json"))
+    assert len(files) == 19
+    for path in files:
+        issue = json.loads(path.read_text(encoding="utf-8"))["issues"][key]
+        assert re.findall(r"\{[a-z_]+\}", issue["description"]) == ["{app}"], path.name
