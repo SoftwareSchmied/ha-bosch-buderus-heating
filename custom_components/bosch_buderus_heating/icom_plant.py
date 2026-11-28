@@ -134,6 +134,10 @@ class IcomTreeClient(PointTClient):
             async_get_clientsession(hass), _DormantTokens(), gateway_id=gateway_id
         )
         self._runtime, self._target_id = runtime, target_id
+        # The paths the gateway answered with a reading, and whether its last
+        # answers refused every reading (see the bulk read).
+        self._answered: set[str] = set()
+        self._refusing = False
 
     def source(self) -> IcomSource | None:
         """The running local access of the target, looked up per read."""
@@ -160,8 +164,18 @@ class IcomTreeClient(PointTClient):
         except icom_source.IcomTreeUnavailable:
             raise ServiceUnavailable(request_sent=False) from None
         except IcomError as error:
+            if (
+                self._refusing
+                and normalized in self._answered
+                and error.problem in (IcomProblem.NOT_FOUND, IcomProblem.FORBIDDEN)
+            ):
+                # The gateway still refuses everything (see the bulk read).
+                raise ServiceUnavailable(request_sent=True) from None
             raise _read_error(normalized, error) from None
-        return parse_resource(reply.document, path=normalized)
+        resource = parse_resource(reply.document, path=normalized)
+        self._answered.add(normalized)
+        self._refusing = False
+        return resource
 
     async def get_resources_bulk(
         self,
@@ -175,12 +189,20 @@ class IcomTreeClient(PointTClient):
         """One read after the other; a path the gateway does not offer ends
         alone. Without any answer of the gateway the whole request failed.
 
+        A request in which every reading is refused (401, 403, 404), among
+        them one the gateway answered before, failed as a whole as well: the
+        device at the address refuses everything (another device got the
+        address, or the gateway refuses for a while), which says nothing
+        about a single reading. No reading is paused for a day then; the
+        readings come back with the first normal answer.
+
         Within a polling cycle a waiting change goes first between two reads
         (each takes a second or more on the gateway), not only between two
         blocks."""
         self._encode_gateway(gateway_id)
         results: list[BatchItemResult] = []
         answered = False
+        known_refused = False
         gone: PointTError | None = None
         first: PointTError | None = None
         for index, raw in enumerate(paths):
@@ -202,6 +224,7 @@ class IcomTreeClient(PointTClient):
                 failure = _read_error(path, error)
                 if error.problem in (IcomProblem.NOT_FOUND, IcomProblem.FORBIDDEN):
                     answered = True
+                    known_refused = known_refused or path in self._answered
                     status: int | None = failure.status  # type: ignore[attr-defined]
                 else:
                     # Never read again at once: the next cycle asks again.
@@ -215,9 +238,17 @@ class IcomTreeClient(PointTClient):
             except PointTError as error:
                 results.append(BatchItemResult(gateway_id, path, None, error=error))
                 continue
+            self._answered.add(path)
+            self._refusing = False
             results.append(BatchItemResult(gateway_id, path, 200, resource))
         if not answered and first is not None:
             raise first
+        if known_refused and all(
+            isinstance(item.error, (ResourceForbidden, ResourceNotFound))
+            for item in results
+        ):
+            self._refusing = True
+            raise ServiceUnavailable(request_sent=True)
         return tuple(results)
 
     async def _request_with_sequence(
