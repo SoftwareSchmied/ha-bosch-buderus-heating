@@ -46,6 +46,7 @@ def _cloud(
     *,
     answering: frozenset[str] = frozenset(),
     status: int = 428,
+    empty: frozenset[str] = frozenset(),
 ) -> AsyncMock:
     """A cloud that refuses every path with ``status`` except
     ``answering``, which answer with a temperature, through the real parser."""
@@ -69,6 +70,14 @@ def _cloud(
                                 "unitOfMeasure": "C",
                             },
                         },
+                    }
+                )
+            elif path in empty:
+                items.append(
+                    {
+                        "resourcePath": path,
+                        "serverStatus": 200,
+                        "gatewayResponse": {"status": 200, "payload": {"id": path}},
                     }
                 )
             else:
@@ -277,3 +286,16 @@ async def test_a_probe_without_an_answer_keeps_the_refusal(
     assert coordinator.gateway_access.precondition.active
     report = access_diagnostics(hass, coordinator._config_entry.entry_id, 0.0)
     assert failure in str(report[0]["leaf_probe"]["failure"])
+
+
+async def test_a_single_reading_without_data_is_not_used(hass: HomeAssistant) -> None:
+    """An answer without a value is no reading: the refusal stays."""
+    client = _cloud(empty=frozenset({"/heatSources/systemPressure"}))
+    coordinator = _coordinator(hass, client)
+    with clock():
+        await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert _issue(hass, coordinator) is not None
+    report = access_diagnostics(hass, coordinator._config_entry.entry_id, 0.0)
+    assert report[0]["leaf_probe"]["readings_used"] is False
+    assert report[0]["leaf_probe"]["answered_paths"] == []
