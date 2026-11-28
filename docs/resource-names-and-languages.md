@@ -56,19 +56,43 @@ aktuelle Systemsprache wie üblich auch die erstmalige Entitäts-ID prägen.
 
 ## Reviewed names / Geprüfte Namen
 
-`*` denotes exactly one advertised circuit or zone ID.
-`*` steht für genau eine gemeldete Kreis- oder Zonenkennung.
+Every resource path with a name of its own (the path tables of
+`resource_catalog.py`), with its name in German and English; a test keeps
+this table complete. `*` denotes exactly one advertised circuit, zone or
+ventilation ID, `hm*` one holiday slot, whose number is N in the name.
+
+Jeder Ressourcenpfad mit eigenem Namen (die Pfadtabellen in
+`resource_catalog.py`), mit seinem deutschen und englischen Namen; ein Test
+hält diese Tabelle vollständig. `*` steht für genau eine gemeldete Kreis-,
+Zonen- oder Lüftungskennung, `hm*` für einen Urlaubsplatz, dessen Nummer im
+Namen N ist.
 
 | Path / Pfad | Deutsch | English |
 |---|---|---|
+| `/dhwCircuits/*/extraDhw/activationStatus` | Extra-Warmwasser aktiv | Extra hot water active |
+| `/dhwCircuits/*/extraDhw/stopTemp` | Extra-Warmwasser Stopptemperatur | Extra hot water stop temperature |
+| `/dhwCircuits/*/extraDhw/time` | Extra-Warmwasser Dauer | Extra hot water duration |
+| `/dhwCircuits/*/activeDhwTimeProgram` | Aktives Zeitprogramm | Active schedule |
+| `/heatingCircuits/*/switchPrograms/A` | Zeitprogramm A | Time program A |
+| `/heatingCircuits/*/switchPrograms/B` | Zeitprogramm B | Time program B |
+| `/dhwCircuits/*/switchPrograms/A` | Zeitprogramm A | Time program A |
+| `/dhwCircuits/*/switchPrograms/B` | Zeitprogramm B | Time program B |
 | `/heatSources/hybrid/controlStrategy` | Hybrid-Regelungsstrategie | Hybrid control strategy |
 | `/heatSources/hybrid/outdoorStatus` | Verbindungsstatus der Außeneinheit | Outdoor unit connection status |
 | `/heatSources/hybrid/outdoorVariant` | Variante der Außeneinheit | Outdoor unit variant |
 | `/heatSources/hybrid/reminderDate` | Energiepreis-Erinnerung: Datum | Energy price reminder date |
 | `/heatSources/hybrid/reminderEnable` | Energiepreis-Erinnerung aktiviert | Energy price reminder enabled |
 | `/heatSources/hybrid/reminderLapsed` | Energiepreis-Erinnerung fällig | Energy price reminder due |
+| `/heatingCircuits/*/awayTemperature` | Abwesenheitstemperatur | Away temperature |
+| `/heatingCircuits/*/temperatureLevels/awayTemperature` | Abwesenheitstemperatur | Away temperature |
+| `/heatingCircuits/*/cooling/outdoorThreshold` | Kühlen: Außentemperaturgrenze | Cooling: outdoor temperature limit |
 | `/heatingCircuits/*/cooling/roomTempSetpoint` | Kühlen: Raum-Solltemperatur | Cooling: room setpoint |
 | `/heatingCircuits/*/cooling/temperatureLevels/on` | Kühlen: Temperaturstufe | Cooling: target temperature level |
+| `/heatingCircuits/*/cooling/operationMode` | Kühlen: Betriebsart | Cooling: operation mode |
+| `/heatingCircuits/*/cooling/controlType` | Kühlen: Regelungsart | Cooling: control type |
+| `/heatingCircuits/*/cooling/manualRoomSetpoint` | Kühlen: Manueller Sollwert | Cooling: manual setpoint |
+| `/heatingCircuits/*/cooling/temporaryRoomSetpoint` | Kühlen: Vorübergehender Raum-Sollwert | Cooling: temporary room setpoint |
+| `/heatingCircuits/*/openWindowDetection/enabled` | Fenster-offen-Erkennung | Open window detection |
 | `/heatingCircuits/*/suWiCoolingThreshold` | Kühlbeginn Außentemperatur | Cooling start outdoor temperature |
 | `/heatingCircuits/*/suWiSwitchMode` | Sommer-/Winterumschaltung | Summer/winter switching |
 | `/heatingCircuits/*/suWiThreshold` | Heizgrenze Außentemperatur | Heating limit outdoor temperature |
@@ -80,9 +104,26 @@ aktuelle Systemsprache wie üblich auch die erstmalige Entitäts-ID prägen.
 | `/system/energyTariff/oil` | Ölpreis | Oil price |
 | `/system/energyTariff/pv` | Einspeisevergütung | Feed-in tariff |
 | `/system/lowNoise/mode` | Leiser Betrieb: Betriebsart | Low-noise operation mode |
+| `/system/lowNoise/duration` | Leiser Betrieb: Dauer | Low-noise operation: duration |
+| `/system/silentMode/powerReduction` | Flüstermodus: Leistungsreduzierung | Silent mode: power reduction |
+| `/system/silentMode/startTime` | Flüstermodus: Startzeit | Silent mode: start time |
+| `/system/silentMode/stopTime` | Flüstermodus: Endzeit | Silent mode: stop time |
+| `/gateway/update/enabled` | Automatische Updates | Automatic updates |
+| `/gateway/update/lastCheck` | Letzte Update-Prüfung | Last update check |
+| `/gateway/update/lastUpdate` | Letztes Update | Last update |
+| `/gateway/leds/inactivityTimeout` | LED-Abschaltzeit | LED switch-off time |
 | `/system/seasonOptimizer/coolingThreshold` | Kühlbeginn Außentemperatur | Cooling start outdoor temperature |
 | `/system/seasonOptimizer/heatingThreshold` | Heizgrenze Außentemperatur | Heating limit outdoor temperature |
 | `/ventilation/*/sensors/supplyTemp` | Zulufttemperatur | Supply air temperature |
+| `/ventilation/*/summerBypass/enable` | Sommer-Bypass-Freigabe | Summer bypass release |
+| `/ventilation/*/summerBypass/duration` | Dauer Sommer-Bypass | Summer bypass duration |
+| `/ventilation/*/sensors/exhaustTemp` | Fortlufttemperatur | Exhaust air temperature |
+| `/ventilation/*/sensors/extractTemp` | Ablufttemperatur | Extract air temperature |
+| `/ventilation/*/sensors/outdoorTemp` | Außenlufttemperatur | Outdoor air temperature |
+| `/ventilation/*/sensors/internalAirQuality` | Luftqualität innen | Indoor air quality |
+| `/ventilation/*/sensors/internalHumidity` | Luftfeuchtigkeit innen | Indoor humidity |
+| `/ventilation/*/demand/indoorAirQuality` | Bedarf nach Luftqualität | Air quality demand |
+| `/ventilation/*/demand/relativeHumidity` | Bedarf nach Luftfeuchtigkeit | Humidity demand |
 | `/system/awayMode/temperature` | Abwesenheitstemperatur | Away temperature |
 | `/dhwCircuits/*/sensor/airBoxTemperature` | Lufttemperatur im Gerätegehäuse | Casing air temperature |
 | `/dhwCircuits/*/sensor/exhaustFlueGasTemperature` | Abgastemperatur | Exhaust gas temperature |
@@ -90,10 +131,81 @@ aktuelle Systemsprache wie üblich auch die erstmalige Entitäts-ID prägen.
 | `/dhwCircuits/*/sensor/heatExchangerFlueGasTemperature` | Abgastemperatur am Wärmetauscher | Heat exchanger flue gas temperature |
 | `/dhwCircuits/*/sensor/heatExchangerTemperature` | Wärmetauschertemperatur | Heat exchanger temperature |
 | `/dhwCircuits/*/monitorValues` | Warmwasser-Messwerte | Hot water monitoring values |
+| `/solarCircuits/*/dhwTankTemperature` | Speichertemperatur Solar | Solar tank temperature |
+| `/gateway/wifi/versionFirmware` | WLAN-Firmwareversion | Wi-Fi firmware version |
+| `/gateway/wifi/versionFirmwareBuild` | WLAN-Firmware-Build | Wi-Fi firmware build |
+| `/gateway/hmip/versionOS` | HmIP-Betriebssystemversion | HmIP OS version |
+| `/gateway/hmip/versionApplication` | HmIP-Anwendungsversion | HmIP application version |
+| `/gateway/dataProcessing/status` | Datenverarbeitungsstatus | Data processing status |
+| `/heatSources/actualSupplyTemperature` | Vorlauftemperatur Anlage; mit Wärmepumpe: Vorlauftemperatur Anlage (T0) | System supply temperature; with a heat pump: System supply temperature (T0) |
+| `/heatSources/returnTemperature` | Rücklauf zum Wärmeerzeuger | Return to the heat source |
+| `/heatSources/Source/eHeater/status` | Status elektrischer Zuheizer | Auxiliary heater status |
+| `/heatSources/additionalHeater/operationMode` | Betriebsart des Zuheizers | Auxiliary heater operation mode |
+| `/heatSources/additionalHeater/primary/status` | Status des primären Zuheizers | Primary auxiliary heater status |
+| `/heatSources/additionalHeater/primary/type` | Typ des primären Zuheizers | Primary auxiliary heater type |
+| `/heatSources/compressor/status` | Status Kompressor | Compressor status |
+| `/heatSources/currentEmergencyMode` | Notbetrieb | Emergency mode |
+| `/heatSources/passiveCooling/inflowTemp` | Eintrittstemperatur passive Kühlung | Passive cooling inlet temperature |
+| `/heatSources/pvContactState` | PV-Kontaktstatus | PV contact status |
+| `/heatSources/smartFunction/active` | Smart Function aktiv | Smart Function active |
+| `/heatSources/smartFunction/enabled` | Smart Function aktiviert | Smart Function enabled |
+| `/heatSources/standbyMode` | Standby-Betrieb | Standby mode |
+| `/system/awayMode/enabled` | Abwesenheitsmodus | Away mode |
+| `/system/appliance/enabled` | Anlage aktiviert | System enabled |
+| `/system/powerGuard/active` | Power Guard aktiv | Power Guard active |
+| `/system/powerLimitation/active` | Leistungsbegrenzung aktiv | Power limitation active |
+| `/system/silentMode/enabled` | Flüstermodus aktiviert | Silent mode enabled |
+| `/pv/enable` | Photovoltaik aktiviert | Photovoltaics enabled |
+| `/pv/surplusAvailable` | PV-Überschuss verfügbar | PV surplus available |
+| `/holidayMode/activeModes` | Aktive Urlaubsmodi | Active holiday modes |
+| `/holidayMode/configuration` | Urlaubskonfiguration | Holiday configuration |
+| `/holidayMode/list` | Urlaubszeiten | Holiday periods |
+| `/system/holidayMode` | Urlaubsmodus | Holiday mode |
+| `/system/globalSeasonOptimizer/currentMode` | Aktueller Heiz-/Kühlstatus | Current heating/cooling status |
+| `/system/seasonOptimizer/mode` | Saisonumschaltung | Season switching |
+| `/system/iSRC/supportStatus` | iSRC-Unterstützung | iSRC support |
+| `/system/iSRC/installationStatus` | iSRC-Installationsstatus | iSRC installation status |
+| `/system/variableTariff/supportStatus` | Variabler Tarif – Unterstützung | Variable tariff – support |
+| `/system/variableTariff/ch/optimization` | Tarifoptimierung Heizen | Tariff optimization heating |
+| `/system/variableTariff/dhw/optimization` | Tarifoptimierung Warmwasser | Tariff optimization hot water |
+| `/system/variableTariff/ch/status` | Tarifstatus Heizen | Tariff status heating |
+| `/system/variableTariff/dhw/status` | Tarifstatus Warmwasser | Tariff status hot water |
+| `/system/sensors/outdoorTemperatures/t1` | Außentemperatur | Outdoor temperature |
+| `/systemStates/compressor` | Status Kompressor | Compressor status |
+| `/heatingCircuits/*/cooling/switchPrograms/A` | Zeitprogramm Kühlung | Cooling time program |
+| `/zones/*/switchPrograms/heating` | Zeitprogramm Heizen | Heating time program |
+| `/zones/*/switchPrograms/cooling` | Zeitprogramm Kühlen | Cooling time program |
+| `/ventilation/*/switchPrograms/cp` | Zeitprogramm Lüftung | Ventilation time program |
+| `/dhwCircuits/*/switchPrograms/program1` | Zeitprogramm Warmwasser | Hot water time program |
+| `/system/holidayModes/hm*/delete` | Urlaubszeit N – Löschen | Holiday N – Delete |
 | `/system/holidayModes/hm*/hcMode` | Urlaubszeit N – Heizung | Holiday N – Heating |
 | `/system/holidayModes/hm*/dhwMode` | Urlaubszeit N – Warmwasser | Holiday N – Hot water |
 | `/system/holidayModes/hm*/fixTemperature` | Urlaubszeit N – Konstante Temperatur | Holiday N – Constant temperature |
-| `/system/holidayModes/hm*/delete` | Urlaubszeit N – Löschen | Holiday N – Delete |
+
+
+## One name per device / Ein Name je Gerät
+
+No two active entities of one device have the same name, in any of the 19
+languages: a test sets up every test plant as a new installation in each
+language and compares the names Home Assistant shows. The only exception
+is a plant whose heating circuits have the same name, set on the
+controller; the entities of a circuit are named after it. Since
+0.9.3-beta.7 the cooling threshold of a circuit's cooling settings
+(`cooling/outdoorThreshold`) is named like the other cooling settings,
+*Cooling: outdoor temperature limit*, apart from the cooling threshold next
+to the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
+temperature*); before, both had the same name. Their entity IDs stay.
+
+Keine zwei aktiven Entitäten eines Geräts haben denselben Namen, in keiner
+der 19 Sprachen: Ein Test richtet jede Testanlage in jeder Sprache neu ein
+und vergleicht die Namen, die Home Assistant anzeigt. Die einzige Ausnahme
+ist eine Anlage, deren Heizkreise am Regler denselben Namen haben; die
+Entitäten eines Kreises heißen nach ihm. Seit 0.9.3-beta.7 heißt die
+Kühlschwelle der Kühleinstellungen eines Kreises (`cooling/outdoorThreshold`)
+wie die anderen Kühleinstellungen, *Kühlen: Außentemperaturgrenze*, und
+unterscheidet sich so von der Kühlschwelle neben der Heizgrenze
+(`suWiCoolingThreshold`, *Kühlbeginn Außentemperatur*); vorher hatten beide
+denselben Namen. Ihre Entitäts-IDs bleiben.
 
 ## Entity IDs of renamed readings / Entitäts-IDs umbenannter Werte
 
@@ -158,7 +270,8 @@ The names above describe the same resource in both languages.
 - `cooling/temperatureLevels/on` is a numeric temperature resource. Its label
   must not imply an on/off control. `suWiThreshold` and
   `suWiCoolingThreshold` are the outdoor-temperature thresholds for stopping
-  heating and starting cooling.
+  heating and starting cooling. `cooling/outdoorThreshold` is the cooling
+  threshold of the cooling settings and is named like them.
 - The pool, solar, energy-tariff, low-noise, season-optimizer and ventilation
   names follow their respective path contexts.
 - The RRC away temperature identifies the away-mode temperature. WDDW2 sensor
