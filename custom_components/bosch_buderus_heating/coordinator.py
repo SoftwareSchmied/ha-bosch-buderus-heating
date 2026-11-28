@@ -34,8 +34,10 @@ from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, Upda
 from homeassistant.util import dt as dt_util
 
 from .access_precondition import (
+    ICOM_LEAF_PROBE_PATHS,
     PASSWORD_CHANGED_STATUS,
     PERSONAL_PASSWORD_TRANSLATION_KEY,
+    PRECONDITION_STATUS,
     app_name,
     gateway_access,
     refusal_status,
@@ -5120,6 +5122,10 @@ class BoschBuderusDataUpdateCoordinator(
             raise UpdateFailed("The cloud resources could not be discovered") from err
         finally:
             _keep_module_probes(self)
+        if not resources and (refusal := self.discovery_diagnostics.access_refusal()):
+            # X111: an iCom gateway whose roots are all refused with 428 may
+            # still answer single readings; they are used if they answer.
+            resources = await self._async_probe_leaves(refusal)
         if not resources:
             if refusal := self.discovery_diagnostics.access_refusal():
                 self._note_precondition_refused(refusal)
@@ -6150,6 +6156,48 @@ class BoschBuderusDataUpdateCoordinator(
                 "minimum": HYBRID_UPDATE_MINIMUM,
             },
         )
+
+    async def _async_probe_leaves(self, refusal: int) -> dict[str, Resource]:
+        """X111: read the single readings of an iCom gateway once, in one bulk
+        request, when the cloud refused every root with 428.
+
+        The readings that answer with data become the discovered resources;
+        the others stay unread. Only reads: never a write, a password, terms
+        of use or a pairing call. A refused discovery runs only after the
+        growing pause, so this is at most one request per pause.
+        """
+        if refusal != PRECONDITION_STATUS or not is_icom_gateway(self.gateway):
+            return {}
+        probe = self.gateway_access.leaf_probe
+        try:
+            results = await self.client.get_resources_bulk(
+                self.gateway.gateway_id, ICOM_LEAF_PROBE_PATHS
+            )
+        except AuthenticationError as err:
+            raise ConfigEntryAuthFailed from err
+        except RateLimited as err:
+            self._activate_rate_limit_backoff(err, monotonic())
+            probe.record_failure("rate_limited")
+            return {}
+        except PointTError as err:
+            probe.record_failure(_pointt_result(err))
+            return {}
+        self.gateway_access.item_errors.record(results)
+        found = {
+            result.path: result.resource
+            for result in results
+            if result.resource is not None
+            and (result.resource.has_value or result.resource.has_values)
+        }
+        probe.record(results, found)
+        if found:
+            _LOGGER.warning(
+                "The cloud refuses the main data of this iCom gateway (HTTP 428); "
+                "%d single readings answer and are used. After the pairing was "
+                "fixed in the app, reload the integration to read everything",
+                len(found),
+            )
+        return found
 
     def _precondition_issue_id(self) -> str:
         return repair_id(

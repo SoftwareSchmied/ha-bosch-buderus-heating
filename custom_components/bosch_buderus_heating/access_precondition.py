@@ -10,6 +10,7 @@ Any answer with data ends it, and a reload of the integration starts anew.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from datetime import timedelta
 from typing import TYPE_CHECKING
@@ -20,10 +21,11 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN
 from .hybrid_gateway_update import ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY
 from .item_errors import ItemErrorLog
+from .pointt.redaction import diagnostic_resource_path
 from .system_notice import SYSTEM_LOADING, SYSTEM_NOT_DETECTED
 
 if TYPE_CHECKING:
-    from .pointt import Gateway
+    from .pointt import BatchItemResult, Gateway
 
 _DATA_KEY = "bosch_buderus_heating_gateway_access"
 ISSUE_TRANSLATION_KEY = "gateway_precondition"
@@ -107,6 +109,78 @@ class AccessPrecondition:
         }
 
 
+# X111: single readings of an iCom gateway, read once in one bulk request
+# when the cloud refuses every root of the discovery with 428. Live values
+# an iCom system reports at these paths (outdoor, supply, return, pressure,
+# the first heating and hot water circuit); never a write, a password, terms
+# of use or a pairing call. One request per refused discovery, and a refused
+# discovery runs only after the growing pause (5, 15, 30, then 60 minutes).
+ICOM_LEAF_PROBE_PATHS: tuple[str, ...] = (
+    "/system/sensors/temperatures/outdoor_t1",
+    "/system/sensors/temperatures/supply_t1",
+    "/system/sensors/temperatures/return",
+    "/heatSources/actualSupplyTemperature",
+    "/heatSources/returnTemperature",
+    "/heatSources/systemPressure",
+    "/heatSources/actualModulation",
+    "/heatSources/flameStatus",
+    "/heatingCircuits/hc1/roomtemperature",
+    "/heatingCircuits/hc1/actualSupplyTemperature",
+    "/heatingCircuits/hc1/currentRoomSetpoint",
+    "/heatingCircuits/hc1/operationMode",
+    "/dhwCircuits/dhw1/actualTemp",
+    "/dhwCircuits/dhw1/currentSetpoint",
+    "/dhwCircuits/dhw1/operationMode",
+)
+
+
+class LeafProbe:
+    """X111: what the single readings answered while the roots were refused.
+
+    Only statuses, counts and path names; never a value of a reading.
+    """
+
+    __slots__ = ("answered", "attempts", "failure", "status_counts", "used")
+
+    def __init__(self) -> None:
+        self.attempts = 0
+        self.status_counts: Counter[str] = Counter()
+        self.answered: tuple[str, ...] = ()
+        self.failure: str | None = None
+        self.used = False
+
+    def record(
+        self, results: Iterable[BatchItemResult], answered: Iterable[str]
+    ) -> None:
+        """One answered probe: the status of each reading and those with data."""
+        self.attempts += 1
+        self.failure = None
+        self.status_counts = Counter(
+            str(result.server_status or result.status or "none") for result in results
+        )
+        self.answered = tuple(
+            sorted(diagnostic_resource_path(path) for path in answered)
+        )
+        self.used = bool(self.answered)
+
+    def record_failure(self, category: str) -> None:
+        """One probe without an answer (a timeout, a rate limit ...)."""
+        self.attempts += 1
+        self.failure = category
+        self.status_counts = Counter()
+        self.answered = ()
+        self.used = False
+
+    def diagnostics(self) -> dict[str, object]:
+        return {
+            "attempts": self.attempts,
+            "failure": self.failure,
+            "status_counts": dict(sorted(self.status_counts.items())),
+            "answered_paths": list(self.answered),
+            "readings_used": self.used,
+        }
+
+
 class GatewayAccess:
     """What one gateway's cloud access has shown, kept over source restarts.
 
@@ -118,6 +192,7 @@ class GatewayAccess:
     __slots__ = (
         "gateway_password_set",
         "item_errors",
+        "leaf_probe",
         "precondition",
         "product_type_status",
         "user_password_set",
@@ -126,6 +201,8 @@ class GatewayAccess:
     def __init__(self) -> None:
         self.precondition = AccessPrecondition()
         self.item_errors = ItemErrorLog()
+        # X111: the single readings read while the roots are refused.
+        self.leaf_probe = LeafProbe()
         self.user_password_set: bool | None = None
         self.gateway_password_set: bool | None = None
         # P01.9: the last status of a room controller's product type that was
@@ -148,6 +225,7 @@ class GatewayAccess:
             or self.user_password_set is not None
             or self.gateway_password_set is not None
             or self.product_type_status is not None
+            or self.leaf_probe.attempts > 0
         )
 
     def diagnostics(self, now: float) -> dict[str, object]:
@@ -162,6 +240,12 @@ class GatewayAccess:
             **(
                 {"product_type_status": self.product_type_status}
                 if self.product_type_status is not None
+                else {}
+            ),
+            # X111: added only once a probe ran (no field for other gateways).
+            **(
+                {"leaf_probe": self.leaf_probe.diagnostics()}
+                if self.leaf_probe.attempts
                 else {}
             ),
         }
