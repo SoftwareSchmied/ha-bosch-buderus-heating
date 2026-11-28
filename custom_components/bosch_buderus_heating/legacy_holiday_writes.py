@@ -12,6 +12,8 @@ from .holiday_writes import (
     DEFAULT_HOLIDAY_READ_BACK_ATTEMPTS,
     DEFAULT_HOLIDAY_READ_BACK_DELAY,
     HolidayChangedError,
+    HolidayCircuitsNotConfirmed,
+    HolidayDeleteNeedsFreeSlot,
     HolidayWriteNotConfirmed,
     validate_holiday_values,
 )
@@ -25,9 +27,11 @@ from .legacy_holidays import (
     icom_dates,
     icom_empty,
     icom_free,
+    icom_slots,
     is_icom_slot,
 )
 from .pointt import (
+    AuthenticationError,
     PointTClient,
     PointTError,
     RateLimited,
@@ -62,6 +66,19 @@ class IcomHolidayWriteService:
         self.client = client
         self.confirmed: dict[str, Resource] = {}
         self.invalidated: set[str] = set()
+        # What this gateway showed while Home Assistant runs (one service per
+        # gateway), never stored: it keeps the circuits of a new holiday only
+        # once the slot has its dates; it refused the delete command of a
+        # slot without a delete resource; the empty value of a free slot last
+        # read during a deletion; how often circuits stayed unconfirmed.
+        self.circuits_after_dates = False
+        self.delete_refusal: WriteRefused | None = None
+        self.empty_value: str | None = None
+        self.circuits_not_confirmed = 0
+        # The last read of a read-back (None: its last attempt failed) and
+        # whether it ended on a change of another field.
+        self._last_read: dict[str, Resource] | None = None
+        self._last_conflict = False
         self._sleep = sleep
         # I1: an iCom gateway reads back after 1, 2, 3 and 4 seconds; the
         # default stays 0.5, 1 and 2 seconds.
@@ -79,11 +96,18 @@ class IcomHolidayWriteService:
         expected: HolidayWriteValues | None,
         *,
         today: date | None = None,
+        delete_missing: bool = False,
+        stored_marker: str | None = None,
     ) -> Resource:
         """Recheck each step, commit dates last and stop on any conflict or failure.
 
         ``today`` is the gateway's date: a new holiday may also take a slot
-        whose holiday has ended before it (P08.1).
+        whose holiday has ended before it (P08.1). ``delete_missing``: the
+        gateway has no delete resource for the slot; ``stored_marker``: the
+        empty value of a free slot last seen on this gateway
+        (``_async_delete_without_resource``). A gateway that keeps no
+        circuits in a free slot gets the dates before the circuits
+        (``_circuits_dropped``).
         """
         self.confirmed = {}
         self.invalidated = set()
@@ -111,7 +135,9 @@ class IcomHolidayWriteService:
                 return read
             return {**read, SYSTEM_INFO_PATH: system_info}
 
-        configuration = icom_write_configuration(with_components(current), source_path)
+        configuration = icom_write_configuration(
+            with_components(current), source_path, delete_missing=delete_missing
+        )
         baseline = icom_write_values(with_components(current), source_path)
         if configuration is None or baseline is None:
             raise WriteValidationError("Legacy holiday capabilities are incomplete")
@@ -129,6 +155,16 @@ class IcomHolidayWriteService:
             if not configuration.can_delete or expected is None:
                 raise WriteValidationError(
                     "Deleting this legacy holiday is unavailable"
+                )
+            if f"{source_path}/delete" not in current:
+                # Only a slot whose gateway has no delete resource gets here.
+                return await self._async_delete_without_resource(
+                    gateway_id,
+                    resources,
+                    source_path,
+                    paths,
+                    current,
+                    stored_marker=stored_marker,
                 )
             self.invalidated.update(paths)
             self.confirmed.clear()
@@ -211,6 +247,18 @@ class IcomHolidayWriteService:
         ):
             # P08.9, expected, untested: only the dates change there.
             raise WriteValidationError("This controller keeps the holiday settings")
+        assigned_path = f"{source_path}/assignedTo"
+        # The circuits follow the dates (``_async_settle_circuits``).
+        circuits_later = False
+        if (
+            operation == "create"
+            and self.circuits_after_dates
+            and _no_circuits(current.get(assigned_path))
+        ):
+            # This gateway has kept no circuits of a free slot before: they
+            # follow the dates right away instead of being sent in vain.
+            circuits_later = True
+            steps = [step for step in steps if step[0] != "assignedTo"]
         applied = False
         for field, path, value in steps:
             if _field_matches(field, current[path], value):
@@ -222,9 +270,10 @@ class IcomHolidayWriteService:
             # atomic compare-and-set operation.
             self.invalidated.update(paths)
             self.confirmed.clear()
+            answered = False
             try:
                 if field == "assignedTo":
-                    await self._async_put_assignments(
+                    answered = await self._async_put_assignments(
                         gateway_id, source_path, values.assigned_to
                     )
                 else:
@@ -238,12 +287,46 @@ class IcomHolidayWriteService:
                 raise
             applied = True
             before = current
-            current = await self._async_read_back(
-                gateway_id,
-                paths,
-                start_path,
-                partial(_field_confirmed, field, path, value),
-                conflict=partial(_other_field_changed, path, before),
+            dates_first = circuits_later and field == "startStop"
+            try:
+                current = await self._async_read_back(
+                    gateway_id,
+                    paths,
+                    start_path,
+                    partial(_field_confirmed, field, path, value),
+                    conflict=partial(_dates_conflict, path, before, value)
+                    if dates_first
+                    else partial(_other_field_changed, path, before),
+                )
+            except HolidayWriteNotConfirmed as err:
+                read = self._last_read
+                if (
+                    operation == "create"
+                    and field == "assignedTo"
+                    and answered
+                    and read is not None
+                    and self._circuits_dropped(before, read, source_path, today)
+                ):
+                    # PR #149: a KM200 with iCom answers the circuits of a
+                    # free slot with HTTP 204 but keeps none; it takes them
+                    # once the slot has its dates. The dates follow now, then
+                    # the circuits once more if needed.
+                    self.circuits_after_dates = True
+                    circuits_later = True
+                    current = read
+                    continue
+                if (
+                    dates_first
+                    and read is not None
+                    and _field_matches(field, read[path], value)
+                ):
+                    # The holiday has its dates; its circuits stay open.
+                    self.circuits_not_confirmed += 1
+                    raise HolidayCircuitsNotConfirmed(read[start_path]) from err
+                raise
+        if circuits_later:
+            current = await self._async_settle_circuits(
+                gateway_id, paths, source_path, values.assigned_to, current
             )
         # A full final comparison also covers no-op submissions and slot identity.
         actual_values = icom_write_values(with_components(current), source_path)
@@ -271,8 +354,11 @@ class IcomHolidayWriteService:
 
     async def _async_put_assignments(
         self, gateway_id: str, source_path: str, circuits: tuple[str, ...]
-    ) -> None:
-        """Send the circuit list once; resolve an unknown outcome by reading."""
+    ) -> bool:
+        """Send the circuit list once; resolve an unknown outcome by reading.
+
+        True: the gateway answered that it took the request (HTTP 2xx).
+        """
         ensure_send_window(sum(self._read_back_delays))
         try:
             await self.client.put_icom_holiday_assignments(
@@ -281,13 +367,165 @@ class IcomHolidayWriteService:
         except RateLimited:
             raise
         except RequestTimeout, ServiceUnavailable:
-            pass
+            return False
         except PointTError as err:
             # P03.3: a client error refused the PUT; nothing was
             # applied, so nothing is read back or sent again.
             if (refused := refusal_from(err)) is not None:
                 raise refused from err
             raise
+        return True
+
+    def _circuits_dropped(
+        self,
+        before: Mapping[str, Resource],
+        read: Mapping[str, Resource],
+        source_path: str,
+        today: date | None,
+    ) -> bool:
+        """Whether a free slot answered its circuits but kept none.
+
+        Only then do the dates go first: the slot was free before (P08.1:
+        also one whose holiday has ended), and the last read-back, without a
+        change of another field, shows no circuit at all.
+        """
+        return (
+            not self._last_conflict
+            and _no_circuits(read.get(f"{source_path}/assignedTo"))
+            and icom_free(before.get(f"{source_path}/startStop"), today)
+        )
+
+    async def _async_settle_circuits(
+        self,
+        gateway_id: str,
+        paths: tuple[str, ...],
+        source_path: str,
+        circuits: tuple[str, ...],
+        current: dict[str, Resource],
+    ) -> dict[str, Resource]:
+        """Send the circuits after the dates only if the gateway set others.
+
+        Once the slot has its dates, the gateway fills in circuits by itself.
+        Circuits other than the requested ones are sent once; if that is not
+        confirmed, the holiday stays as it is (no rollback, nothing sent
+        again) and is reported to be checked.
+        """
+        path = f"{source_path}/assignedTo"
+        wanted: JsonValue = list(circuits)
+        if _field_matches("assignedTo", current[path], wanted):
+            return current
+        self.invalidated.update(paths)
+        self.confirmed.clear()
+        try:
+            try:
+                await self._async_put_assignments(gateway_id, source_path, circuits)
+            except WriteRefused, RateLimited, AuthenticationError:
+                # Refused, or stopped before it was sent: nothing changed,
+                # the holiday shown stays current.
+                self._keep(current)
+                raise
+            return await self._async_read_back(
+                gateway_id,
+                paths,
+                f"{source_path}/startStop",
+                partial(_field_confirmed, "assignedTo", path, wanted),
+                conflict=partial(_other_field_changed, path, current),
+            )
+        except PointTError as err:
+            self.circuits_not_confirmed += 1
+            raise HolidayCircuitsNotConfirmed(
+                current.get(f"{source_path}/startStop")
+            ) from err
+
+    async def _async_delete_without_resource(
+        self,
+        gateway_id: str,
+        resources: Mapping[str, Resource],
+        source_path: str,
+        paths: tuple[str, ...],
+        current: Mapping[str, Resource],
+        *,
+        stored_marker: str | None,
+    ) -> Resource:
+        """Delete the holiday of a slot whose gateway has no delete resource.
+
+        The delete command goes out once, as for any slot. Only if the
+        gateway refuses it (HTTP 4xx), the dates of the slot are set to the
+        empty value of a free slot of the same gateway, read just before;
+        with every slot taken, the empty value last seen on this gateway is
+        used, and only one of the three known ones. The gateway then clears
+        the circuits itself: the holiday counts as deleted once dates and
+        circuits read back empty. Without a known empty value nothing more is
+        sent. A refused delete command is not sent again while Home Assistant
+        runs. A KM200 with iCom deleted this way in pull request #149.
+        """
+        start_path = f"{source_path}/startStop"
+        refusal = self.delete_refusal
+        if refusal is None:
+            self.invalidated.update(paths)
+            self.confirmed.clear()
+            try:
+                await self._async_put(gateway_id, f"{source_path}/delete", "TRUE")
+            except WriteRefused as err:
+                self._keep(current)
+                self.delete_refusal = refusal = err
+            else:
+                actual = await self._async_read_back(
+                    gateway_id,
+                    paths,
+                    start_path,
+                    lambda read: icom_empty(read.get(start_path)),
+                )
+                return actual[start_path]
+        marker = (
+            await self._async_empty_value(gateway_id, resources, source_path)
+            or stored_marker
+        )
+        if marker is None:
+            raise HolidayDeleteNeedsFreeSlot from refusal
+        assigned_path = f"{source_path}/assignedTo"
+        self.invalidated.update(paths)
+        self.confirmed.clear()
+        try:
+            await self._async_put(gateway_id, start_path, marker)
+        except WriteRefused:
+            self._keep(current)
+            raise
+        actual = await self._async_read_back(
+            gateway_id,
+            paths,
+            start_path,
+            lambda read: (
+                icom_empty(read.get(start_path))
+                and _no_circuits(read.get(assigned_path))
+            ),
+        )
+        return actual[start_path]
+
+    async def _async_empty_value(
+        self, gateway_id: str, resources: Mapping[str, Resource], source_path: str
+    ) -> str | None:
+        """The empty value of a free slot of this gateway, read just now."""
+        for slot in icom_slots(resources):
+            path = f"{slot}/startStop"
+            if not icom_empty(resources.get(path)):
+                continue  # also the slot to delete: it has dates
+            fresh = await self.client.get_resource(gateway_id, path)
+            if fresh.path != path:
+                raise WriteValidationError("Legacy holiday response has the wrong path")
+            self.confirmed[path] = fresh
+            if icom_empty(fresh):
+                self.empty_value = str(fresh.value)
+                return self.empty_value
+        return None
+
+    def diagnostics(self) -> dict[str, object]:
+        """What this gateway showed, without any value."""
+        return {
+            "circuits_after_dates": self.circuits_after_dates,
+            "delete_command_refused": self.delete_refusal is not None,
+            "circuits_not_confirmed": self.circuits_not_confirmed,
+        }
 
     def _keep(self, current: Mapping[str, Resource]) -> None:
         """A refused step changed nothing: the reading just before it stays
@@ -314,6 +552,7 @@ class IcomHolidayWriteService:
             RequestTimeout | ResourceNotFound | ServiceUnavailable | None
         ) = None
         actual: dict[str, Resource] | None = None
+        self._last_conflict = False
         for delay in self._read_back_delays:
             await self._sleep(delay)
             try:
@@ -324,8 +563,11 @@ class IcomHolidayWriteService:
                 # again and the PUT is never sent again; a lasting 404 ends
                 # unconfirmed. Before the first PUT a 404 still stops.
                 last_temporary_error = err
+                self._last_read = None
                 continue
+            self._last_read = actual
             if conflict(actual):
+                self._last_conflict = True
                 break
             if confirmed(actual):
                 return actual
@@ -392,6 +634,43 @@ def _other_field_changed(
 ) -> bool:
     """C38: whether the app changed another field of the slot meanwhile."""
     return any(read[other] != before[other] for other in before if other != path)
+
+
+def _dates_conflict(
+    path: str,
+    before: Mapping[str, Resource],
+    wanted: JsonValue,
+    read: Mapping[str, Resource],
+) -> bool:
+    """Like ``_other_field_changed``, for the dates of a slot without circuits.
+
+    The gateway may fill in circuits itself once the slot has its dates;
+    only offered circuits, each once, with the requested dates in place,
+    are no conflict. Any other change is.
+    """
+    changed = [
+        other for other in before if other != path and read[other] != before[other]
+    ]
+    if not changed:
+        return False
+    assigned_path = path.rsplit("/", 1)[0] + "/assignedTo"
+    if changed != [assigned_path] or not _field_matches(
+        "startStop", read[path], wanted
+    ):
+        return True
+    # ``before`` shows no circuit (``_circuits_dropped``, ``circuits_after_dates``).
+    old, new = before[assigned_path], read[assigned_path]
+    circuits = new.values
+    return not (
+        new.metadata == old.metadata
+        and len(circuits) == len(set(circuits))
+        and all(circuit in old.metadata.allowed_values for circuit in circuits)
+    )
+
+
+def _no_circuits(resource: Resource | None) -> bool:
+    """A circuit list that is read and holds no circuit."""
+    return resource is not None and not resource.has_value and not resource.values
 
 
 def _same_values(actual: HolidayWriteValues, expected: HolidayWriteValues) -> bool:

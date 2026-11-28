@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Preverite ime, datume in čase, ki ste jih vnesli.",
       "delete_failed": "Počitnic ni bilo mogoče izbrisati. Preverite povezavo in znova odprite počitnice, preden jih poskusite izbrisati.",
       "delete_not_confirmed": "Brisanja ni bilo mogoče potrditi. Preverite, ali počitnice še obstajajo, preden poskusite znova.",
+      "delete_needs_free_slot": "Ogrevalni sistem ni sprejel ukaza za brisanje, vsa mesta za počitnice pa so zasedena, zato ni znana prazna vrednost prostega mesta, s katero bi lahko izbrisali te počitnice. Nič več ni bilo poslano. Izbrišite počitnice na upravljalni enoti ogrevalnega sistema; ko bo katero mesto za počitnice prosto, bo brisanje delovalo tudi tukaj.",
       "holiday_time_step": "Izberite čas v četrt urah: minute 00, 15, 30 ali 45.",
       "holiday_time_nonexistent": "Izbrani čas začetka ali konca ne obstaja, ker se ura v časovnem pasu ogrevalnega sistema premakne naprej. Izberite drug čas.",
       "holiday_time_ambiguous": "Izbrani čas začetka ali konca se pojavi dvakrat, ker se ura v časovnem pasu ogrevalnega sistema premakne nazaj. Izberite nedvoumen čas.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "Prejšnja nerešena zahteva je zdaj potrjena. Vaši novi vnosi niso bili poslani. Najprej preverite obstoječe počitnice v razdelku Upravljanje obdobij počitnic.",
       "holiday_already_exists": "Počitnice s tem začetkom in izbiro kroga že obstajajo. Dodatne počitnice niso bile ustvarjene. Odprite Upravljanje obdobij počitnic in uredite obstoječi vnos.",
       "holiday_create_unconfirmed": "Zahteve za ustvarjanje ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri rezultat te zahteve, ne da bi ustvaril druge počitnice.",
+      "holiday_circuits_unconfirmed": "Počitnice so shranjene s svojimi datumi, vendar krogov, za katere veljajo, ni bilo mogoče potrditi. Nič ni bilo razveljavljeno ali znova poslano. Odprite Upravljanje obdobij počitnic in preverite počitnice, zlasti Uporabi za.",
       "holiday_create_adjusted": "Ogrevalni sistem je vrnil nove počitnice, vendar se njihove nastavitve razlikujejo od vaše zahteve. Zahtevano obdobje: {requested}. Vrnjeno obdobje: {actual}. Odprite Upravljanje obdobij počitnic, da ta vnos preverite in uredite.",
       "holiday_update_adjusted": "Ogrevalni sistem je vrnil nastavitve, ki se razlikujejo od vaše zahtevane spremembe. Zahtevano obdobje: {requested}. Vrnjeno obdobje: {actual}. Odprite Upravljanje obdobij počitnic, da trenutni vnos preverite in uredite.",
       "no_rrc_schedules": "Na voljo ni nobenega trenutnega, podprtega tedenskega časovnega programa sobnega regulatorja.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "Ustvarjanja ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri nerešeno zahtevo, ne da bi ustvaril druge počitnice."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "Počitnice so shranjene s svojimi datumi, vendar krogov, za katere veljajo, ni bilo mogoče potrditi. Nič ni bilo razveljavljeno ali znova poslano. Preverite počitnice v razdelku Konfiguriraj → Upravljanje obdobij počitnic, zlasti Uporabi za."
+    },
     "holiday_update_unconfirmed": {
       "message": "Spremembe ni bilo mogoče v celoti potrditi. Nekatere nastavitve so morda že shranjene. Preverite trenutne počitnice v razdelku Konfiguriraj → Upravljanje obdobij počitnic."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Počitnic ni bilo mogoče izbrisati ali potrditi."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "Ogrevalni sistem ni sprejel ukaza za brisanje, vsa mesta za počitnice pa so zasedena, zato ni znana prazna vrednost prostega mesta, s katero bi lahko izbrisali te počitnice. Nič več ni bilo poslano. Izbrišite počitnice na upravljalni enoti ogrevalnega sistema; ko bo katero mesto za počitnice prosto, bo brisanje delovalo tudi tukaj."
     },
     "holiday_recurring_unsupported": {
       "message": "Ponavljajoče se počitnice niso podprte."

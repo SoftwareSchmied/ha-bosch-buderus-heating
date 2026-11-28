@@ -337,9 +337,9 @@ async def test_hmi800_rule_also_holds_in_the_transaction_itself(environment) -> 
     coordinator, client, _ = environment
     baseline = icom_write_values(state, SLOT)
 
-    def unrestricted(resources, source_path):
+    def unrestricted(resources, source_path, **options):
         plain = {k: v for k, v in resources.items() if k != SYSTEM_INFO_PATH}
-        return icom_write_configuration(plain, source_path)
+        return icom_write_configuration(plain, source_path, **options)
 
     for changes in ({"heating_mode": "ECO"}, {"dhw_mode": "LOW"}):
         with (
@@ -387,13 +387,13 @@ async def test_read_only_field_is_found_before_the_first_put(environment) -> Non
     coordinator.data = snapshots(*state.values())
     baseline = icom_write_values(state, SLOT)
 
-    def offered(resources, source_path):
+    def offered(resources, source_path, **options):
         # A choice offered for a field that the slot reports as read-only.
         writable = {
             path: replace(item, metadata=replace(item.metadata, writable=True))
             for path, item in resources.items()
         }
-        return icom_write_configuration(writable, source_path)
+        return icom_write_configuration(writable, source_path, **options)
 
     with (
         patch.object(legacy_holiday_writes, "icom_write_configuration", offered),

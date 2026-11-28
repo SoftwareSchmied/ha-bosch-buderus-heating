@@ -1264,6 +1264,7 @@
       "invalid_holiday_details": "Veuillez vérifier le nom, les dates et les heures saisis.",
       "delete_failed": "Les vacances n'ont pas pu être supprimées. Vérifiez la connexion et rouvrez les vacances avant de tenter de les supprimer.",
       "delete_not_confirmed": "La suppression n'a pas pu être confirmée. Vérifiez si les vacances existent encore avant de réessayer.",
+      "delete_needs_free_slot": "L'installation de chauffage n'a pas accepté la commande de suppression, et tous les emplacements de vacances sont occupés : aucune valeur vide d'un emplacement libre n'est connue pour effacer ces vacances. Rien d'autre n'a été envoyé. Supprimez les vacances sur l'unité de commande de l'installation de chauffage ; dès qu'un emplacement de vacances est libre, la suppression fonctionne aussi ici.",
       "holiday_time_step": "Veuillez choisir une heure au quart d'heure : minutes 00, 15, 30 ou 45.",
       "holiday_time_nonexistent": "L'heure de début ou de fin sélectionnée n'existe pas, car l'horloge avance dans le fuseau horaire de l'installation de chauffage. Choisissez une autre heure.",
       "holiday_time_ambiguous": "L'heure de début ou de fin sélectionnée se produit deux fois, car l'horloge recule dans le fuseau horaire de l'installation de chauffage. Choisissez une heure non ambiguë.",
@@ -1430,6 +1431,7 @@
       "holiday_previous_request_found": "La requête précédente restée sans réponse est désormais confirmée. Vos nouvelles saisies n'ont pas été envoyées. Vérifiez d'abord les vacances existantes sous Gérer les périodes de vacances.",
       "holiday_already_exists": "Des vacances avec ce début et cette sélection de circuits existent déjà. Aucune période de vacances supplémentaire n'a été créée. Ouvrez Gérer les périodes de vacances et modifiez l'entrée existante.",
       "holiday_create_unconfirmed": "La requête de création n'a pas pu être confirmée. Les vacances existent peut-être déjà. Vérifiez Gérer les périodes de vacances ou l'application du fabricant. Pendant les 10 minutes suivantes, une nouvelle tentative vérifie le résultat de cette requête sans créer de seconde période de vacances.",
+      "holiday_circuits_unconfirmed": "Les vacances ont été enregistrées avec leurs dates, mais les circuits auxquels elles s'appliquent n'ont pas pu être confirmés. Rien n'a été annulé ni renvoyé. Ouvrez Gérer les périodes de vacances et vérifiez les vacances, en particulier Appliquer à.",
       "holiday_create_adjusted": "L'installation de chauffage a renvoyé de nouvelles vacances, mais leurs réglages diffèrent de votre demande. Période demandée : {requested}. Période renvoyée : {actual}. Ouvrez Gérer les périodes de vacances pour vérifier et modifier cette entrée.",
       "holiday_update_adjusted": "L'installation de chauffage a renvoyé des réglages qui diffèrent de la modification demandée. Période demandée : {requested}. Période renvoyée : {actual}. Ouvrez Gérer les périodes de vacances pour vérifier et modifier l'entrée actuelle.",
       "no_rrc_schedules": "Aucun programme hebdomadaire actuel et pris en charge d'un régulateur d'ambiance n'est disponible.",
@@ -1796,6 +1798,9 @@
     "holiday_create_unconfirmed": {
       "message": "La création n'a pas pu être confirmée. Les vacances existent peut-être déjà. Vérifiez Gérer les périodes de vacances ou l'application du fabricant. Pendant les 10 minutes suivantes, une nouvelle tentative vérifie la requête non résolue sans créer de seconde période de vacances."
     },
+    "holiday_circuits_unconfirmed": {
+      "message": "Les vacances ont été enregistrées avec leurs dates, mais les circuits auxquels elles s'appliquent n'ont pas pu être confirmés. Rien n'a été annulé ni renvoyé. Vérifiez les vacances sous Configurer → Gérer les périodes de vacances, en particulier Appliquer à."
+    },
     "holiday_update_unconfirmed": {
       "message": "La modification n'a pas pu être entièrement confirmée. Certains réglages ont peut-être déjà été enregistrés. Vérifiez les vacances actuelles sous Configurer → Gérer les périodes de vacances."
     },
@@ -1831,6 +1836,9 @@
     },
     "holiday_delete_failed": {
       "message": "Les vacances n'ont pas pu être supprimées ou confirmées."
+    },
+    "holiday_delete_needs_free_slot": {
+      "message": "L'installation de chauffage n'a pas accepté la commande de suppression, et tous les emplacements de vacances sont occupés : aucune valeur vide d'un emplacement libre n'est connue pour effacer ces vacances. Rien d'autre n'a été envoyé. Supprimez les vacances sur l'unité de commande de l'installation de chauffage ; dès qu'un emplacement de vacances est libre, la suppression fonctionne aussi ici."
     },
     "holiday_recurring_unsupported": {
       "message": "Les vacances récurrentes ne sont pas prises en charge."
