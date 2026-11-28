@@ -394,7 +394,7 @@ Reports are welcome.
 | Summer/winter switching | `suWiSwitchMode` | select | yes |
 | Heating limit outdoor temperature | `suWiThreshold` | number | yes |
 | Cooling: room setpoint | `cooling/roomTempSetpoint` | number | no |
-| Cooling start outdoor temperature | `cooling/outdoorThreshold` | number | no |
+| Cooling: outdoor temperature limit | `cooling/outdoorThreshold` | number | no |
 | Away temperature | `awayTemperature` or `temperatureLevels/awayTemperature` | number | yes |
 | Cooling temperature | `cooling/temperatureLevels/on` | number | no |
 | Heating temperature, setback temperature | `temperatureLevels/comfort2`, `eco` | number | yes (since 0.9.0) |
@@ -412,10 +412,14 @@ Reports are welcome.
   automatic; I keep them writable in every mode. The cooling threshold exists
   only while the circuit's summer/winter switching offers cooling. Since
   0.9.3-beta.7 they are named like their value, *Heating limit outdoor
-  temperature* and *Cooling start outdoor temperature* (before *Stop heating
+  temperature* and *Cooling: outdoor temperature limit* (before *Stop heating
   at outdoor temperature* and *Start cooling at outdoor temperature*), also
   the central thresholds below and the threshold of a room controller's
-  circuit; the entity IDs stay the ones of the earlier names.
+  circuit; the entity IDs stay the ones of the earlier names. The cooling
+  threshold of the cooling settings is named like the other cooling
+  settings, so that it has a name apart from the cooling threshold next to
+  the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
+  temperature*, below), should a circuit report both.
 - **Cooling setpoint:** the room target of the cooling (heat pumps with
   cooling only). 0 means "off" and is never written; when the circuit reports
   a minimum of 0 or below, the lowest value offered is the first value of the
@@ -1606,7 +1610,7 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 | Sommer-/Winterumschaltung | `suWiSwitchMode` | Auswahl | ja |
 | Heizgrenze Außentemperatur | `suWiThreshold` | Zahl | ja |
 | Kühlen: Raum-Solltemperatur | `cooling/roomTempSetpoint` | Zahl | nein |
-| Kühlbeginn Außentemperatur | `cooling/outdoorThreshold` | Zahl | nein |
+| Kühlen: Außentemperaturgrenze | `cooling/outdoorThreshold` | Zahl | nein |
 | Abwesenheitstemperatur | `awayTemperature` oder `temperatureLevels/awayTemperature` | Zahl | ja |
 | Kühltemperatur | `cooling/temperatureLevels/on` | Zahl | nein |
 | Heiztemperatur, Absenktemperatur | `temperatureLevels/comfort2`, `eco` | Zahl | ja (seit 0.9.0) |
@@ -1625,10 +1629,13 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   lasse sie in jedem Modus schreibbar. Die Kühlschwelle gibt es nur, solange
   die Sommer-/Winterumschaltung des Kreises Kühlen anbietet. Seit
   0.9.3-beta.7 heißen sie nach ihrem Wert, *Heizgrenze Außentemperatur* und
-  *Kühlbeginn Außentemperatur* (vorher *Heizbetrieb bis Außentemperatur* und
-  *Kühlbetrieb ab Außentemperatur*), ebenso die zentralen Schwellen unten und
-  die Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der
-  früheren Namen.
+  *Kühlen: Außentemperaturgrenze* (vorher *Heizbetrieb bis Außentemperatur*
+  und *Kühlbetrieb ab Außentemperatur*), ebenso die zentralen Schwellen unten
+  und die Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der
+  früheren Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
+  anderen Kühleinstellungen, damit sie sich von der Kühlschwelle neben der
+  Heizgrenze unterscheidet (`suWiCoolingThreshold`, *Kühlbeginn
+  Außentemperatur*, unten), falls ein Kreis beide meldet.
 - **Kühl-Sollwert:** die Raum-Solltemperatur der Kühlung (nur Wärmepumpen mit
   Kühlung). 0 bedeutet „aus“ und wird nie geschrieben; meldet der Kreis ein
   Minimum von 0 oder darunter, ist der kleinste angebotene Wert der erste

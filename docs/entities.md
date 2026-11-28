@@ -868,7 +868,7 @@ no entity; a configured name is added dynamically.
 | Summer/winter switching (select since 0.9.2) | Sensor (disabled) and select | `/heatingCircuits/{hc}/suWiSwitchMode` | Yes | Yes, not on room controllers (expected, untested) | 5 min; read back after change |
 | Heating limit outdoor temperature (number since 0.9.2; before 0.9.3-beta.7 *Stop heating at outdoor temperature*) | Sensor (disabled) and number control | `/heatingCircuits/{hc}/suWiThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Cooling: room setpoint (number since 0.9.2) | Sensor and number control (disabled) | `/heatingCircuits/{hc}/cooling/roomTempSetpoint` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Cooling start outdoor temperature (number since 0.9.2; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Sensor (disabled) and number control (disabled), only while cooling is offered | `/heatingCircuits/{hc}/cooling/outdoorThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Cooling: outdoor temperature limit (number since 0.9.2; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Sensor (disabled) and number control (disabled), only while cooling is offered | `/heatingCircuits/{hc}/cooling/outdoorThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Away temperature (number since 0.9.2) | Sensor (disabled) and number control | `/heatingCircuits/{hc}/awayTemperature` or `.../temperatureLevels/awayTemperature` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Cooling temperature (number since 0.9.2) | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/cooling/temperatureLevels/on` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Boost (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (disabled), only with exactly the values `on` and `off` advertised, not on room controllers | `/heatingCircuits/{hc}/boostMode` | Yes | Yes (expected, untested) | 5 min; read back after change |
@@ -878,7 +878,7 @@ no entity; a configured name is added dynamically.
 | Cooling: control type (renamed in 0.9.2-beta.3) | Sensor (disabled) | `/heatingCircuits/{hc}/cooling/controlType` | Yes | No | 5 min |
 | Setpoint optimization (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (disabled), not on room controllers | `/heatingCircuits/{hc}/setpointOptimization` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Open window detection (switch since 0.9.2-beta.3) | Switch (disabled), only when the path is found, not on room controllers | `/heatingCircuits/{hc}/openWindowDetection/enabled` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Cooling threshold of a circuit (number since 0.9.2-beta.3) | Number control (disabled), only when the path is found | `/heatingCircuits/{hc}/suWiCoolingThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Cooling start outdoor temperature (circuit, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Number control (disabled), only when the path is found | `/heatingCircuits/{hc}/suWiCoolingThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
 
 The select is created only when the heating circuit currently reports the
 `stringValue` type, writeability, and all three allowed raw values `off`,
