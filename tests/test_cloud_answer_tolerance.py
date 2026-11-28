@@ -182,3 +182,46 @@ async def test_a_cycle_reads_the_good_items_beside_a_broken_one(hass) -> None:
     # The path the broken item would have answered keeps its last good value.
     assert coordinator.data[SUPPLY].resource.value in (40.0, 41.0)
     await coordinator.async_shutdown()
+
+
+# --- X91: the null rule for booleans and answers without a type ---------
+
+
+def flag(path: str, value: object, resource_type: str | None = "booleanValue"):
+    return Resource(
+        path,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type=resource_type),
+    )
+
+
+@pytest.mark.parametrize("resource_type", ["booleanValue", None])
+async def test_a_null_boolean_or_untyped_answer_keeps_the_last_value(
+    hass, resource_type
+) -> None:
+    """Real cycle: HTTP 200 with a null value is no new reading."""
+    path = "/heatSources/hs1/defrostActive"
+    known = flag(path, True, resource_type)
+    body = {"id": path, "value": None}
+    if resource_type is not None:
+        body["type"] = resource_type
+    answer = {"body": [envelope(item(path, body))]}
+    coordinator, _client = coordinator_answering(hass, answer, known)
+    coordinator._rebuild_poll_groups()
+    await coordinator.async_refresh()
+    assert coordinator.data[path].resource.value is True
+    assert coordinator.data[path].resource.has_value
+    await coordinator.async_shutdown()
+
+
+def test_the_null_rule_keeps_its_limits() -> None:
+    from custom_components.bosch_buderus_heating.null_reading import (
+        is_null_reading,
+    )
+
+    path = "/heatSources/hs1/defrostActive"
+    assert is_null_reading(flag(path, None))
+    assert is_null_reading(flag(path, None, None))
+    assert not is_null_reading(flag(path, False))
+    assert not is_null_reading(flag(path, None, "refEnum"))
