@@ -144,9 +144,9 @@ wird. Der lokale Zugang
   verlangsamen; Werte unter zwei Minuten gelten als zwei Minuten);
 - fragt einen Pfad, der mit 404 oder 403 antwortet, eine Woche lang nicht mehr ab;
 - wertet einen Pfad, den das Gateway unbrauchbar beantwortet (ein Serverfehler,
-  eine leere Antwort, ein Text, der kein JSON-Objekt ist, etwa eine Liste oder
-  ein abgeschnittener Text, oder einer, der mehr als 64 Ebenen tief
-  verschachtelt ist), als Fehler nur dieses Pfads: Die anderen Werte
+  eine leere Antwort, ein Text, der kein JSON-Objekt ist, etwa null, eine
+  Zahl, eine Liste oder ein abgeschnittener Text, oder einer, der mehr als 64
+  Ebenen tief verschachtelt ist), als Fehler nur dieses Pfads: Die anderen Werte
   werden weiter gelesen, der Pfad wird nach einer Minute wieder gefragt. Erst
   sechs solche Antworten in Folge, ohne eine brauchbare dazwischen, pausieren
   den Zugang;
