@@ -13,7 +13,7 @@ from homeassistant.components.climate.const import HVACMode
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.bacon import rac
-from custom_components.bosch_buderus_heating.bacon.models import Device
+from custom_components.bosch_buderus_heating.bacon.models import BaconError, Device
 from custom_components.bosch_buderus_heating.climate import (
     BaconClimate,
     async_setup_entry,
@@ -147,7 +147,6 @@ def test_invalid_temperature_is_unknown(value):
         {"max": 22},
         {"min": True},
         {"max": "30"},
-        {"min": 10**1000},
         {"min": 25, "max": 20},
     ],
 )
@@ -156,6 +155,17 @@ def test_invalid_sensor_bounds(patch):
     data["metadata"]["topics"]["sensor"]["roomTemperature"].update(patch)
     emit(account, "topics/meta", data["metadata"])
     assert entity.native_current_temperature is None
+
+
+def test_a_bound_no_number_can_hold_makes_the_message_invalid():
+    """A whole number beyond any float reads like a non-finite one: the
+    message is invalid, as one with NaN, and the last metadata stays."""
+    account, entity, data = configured()
+    shown = entity.native_current_temperature
+    data["metadata"]["topics"]["sensor"]["roomTemperature"]["min"] = 10**1000
+    with pytest.raises(BaconError, match="invalid_payload"):
+        emit(account, "topics/meta", data["metadata"])
+    assert entity.native_current_temperature == shown
 
 
 @pytest.mark.parametrize(
