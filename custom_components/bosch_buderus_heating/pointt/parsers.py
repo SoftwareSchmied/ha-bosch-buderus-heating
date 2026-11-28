@@ -201,25 +201,39 @@ def parse_part_number(payload: object) -> str:
     )
 
 
-def _parse_references(value: object) -> tuple[ResourceReference, ...]:
+def _parse_references(
+    value: object, issues: list[str] | None = None
+) -> tuple[ResourceReference, ...]:
+    """The references of a container. X91: a list that is no list, or an
+    entry with a path that is no valid resource path, names nothing to read;
+    the other entries and the reading itself stay (noted in ``issues``)."""
     if value is None:
         return ()
-    references = _sequence(value, message="Resource references must be an array")
+    if not isinstance(value, list):
+        if issues is not None:
+            issues.append("references")
+        return ()
     parsed: list[ResourceReference] = []
-    for item in references:
+    for item in value:
         if isinstance(item, str):
-            parsed.append(ResourceReference(path=_response_resource_path(item)))
-            continue
-        if not isinstance(item, Mapping):
+            path: object = item
+            name: object = None
+        elif isinstance(item, Mapping):
+            path = item.get("id", item.get("path"))
+            name = item.get("name")
+        else:
             continue  # an entry without a path names nothing to read
-        data = item
-        path = data.get("id", data.get("path"))
         if not isinstance(path, str) or not path:
             continue  # an entry without a path names nothing to read
-        name = data.get("name")
+        try:
+            reference_path = _response_resource_path(path)
+        except InvalidPayload:
+            if issues is not None and "references" not in issues:
+                issues.append("references")
+            continue
         parsed.append(
             ResourceReference(
-                path=_response_resource_path(path),
+                path=reference_path,
                 name=name if isinstance(name, str) else None,
             )
         )
@@ -450,13 +464,13 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         # formats so downstream entity extraction stays shape-independent.
         if isinstance(values_raw, Mapping):
             values = (_json_value(values_raw),)
+        elif isinstance(values_raw, list):
+            values = tuple(_json_value(item) for item in values_raw)
         else:
-            values = tuple(
-                _json_value(item)
-                for item in _sequence(
-                    values_raw, message="values must be an array or object"
-                )
-            )
+            # X91: values of another shape (a text, a number) are not
+            # reported; the rest of the answer stays.
+            metadata_issues.append("values")
+            values_raw = None
 
     writable = _metadata_writable(data, metadata_issues)
     unit = _metadata_unit(data, metadata_issues)
@@ -503,6 +517,12 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         # TP-05: the text coding of a name (charset, coding, length); kept
         # with its content, and still listed as an unknown field.
         program_fields["valueConfig"] = _json_value(data["valueConfig"])
+    resource_type = data.get("type")
+    if resource_type is not None and not isinstance(resource_type, str):
+        # X91: a type that is no text is not reported; the value stays.
+        metadata_issues.append("type")
+        resource_type = None
+    references = _parse_references(data.get("references"), metadata_issues)
     return Resource(
         path=resource_path,
         value=_json_value(data.get("value")),
@@ -510,7 +530,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
         values=values,
         has_values=values_raw is not None,
         metadata=ResourceMetadata(
-            resource_type=_optional_string(data.get("type")),
+            resource_type=resource_type,
             unit=unit,
             allowed_values=allowed_values,
             allowed_values_missing="allowedValues" not in data,
@@ -528,7 +548,7 @@ def parse_resource(payload: object, *, path: str | None = None) -> Resource:
             availability_flags_valid=used_valid and available_valid,
             metadata_issues=tuple(metadata_issues),
         ),
-        references=_parse_references(data.get("references")),
+        references=references,
         program_fields=program_fields,
         info_text=info_text,
         unknown_fields=frozenset(data)
@@ -579,7 +599,11 @@ def parse_batch_response(
 
     selected: Mapping[str, object] | None = None
     for envelope in envelopes:
-        candidate = _mapping(envelope, message="Bulk gateway item must be an object")
+        if not isinstance(envelope, Mapping):
+            # X91: an entry that is no object answers for no gateway; the
+            # entry of the requested gateway still counts.
+            continue
+        candidate = envelope
         if candidate.get("gatewayId") in (None, gateway_id):
             selected = candidate
             if candidate.get("gatewayId") == gateway_id:
@@ -595,7 +619,11 @@ def parse_batch_response(
     )
     indexed: dict[str, Mapping[str, object]] = {}
     for raw_item in raw_items:
-        item = _mapping(raw_item, message="Bulk resource item must be an object")
+        if not isinstance(raw_item, Mapping):
+            # X91: an item that is no object answers for no path; the paths
+            # it would have answered get their own "omitted" result below.
+            continue
+        item = raw_item
         raw_path = item.get("resourcePath")
         if isinstance(raw_path, str):
             try:
