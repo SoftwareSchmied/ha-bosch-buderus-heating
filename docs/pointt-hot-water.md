@@ -51,19 +51,27 @@ active level is off, not reported, not writable or not in °C, the entity
 offers no control, and a `water_heater.set_temperature` call is refused
 without sending anything. The level is written once and confirmed by reading
 it back, the same setting as its number entity under **Operate appliance**.
-The temperature shown stays the setpoint the appliance reports
-(`currentSetpoint`); after a level change it is unknown until the next
-regular reading. A set temperature call never switches the operating mode
-or starts an extra charge. On a room controller the water heater has no
+Since 0.9.3-beta.8 the temperature shown is the one the control writes: the
+active level, also while the setpoint the appliance reports differs from it
+(during extra hot water or a thermal disinfection the appliance may report
+65 °C while Comfort is 52 °C). A step from the shown value therefore changes
+that level as shown. Before, the reported setpoint was shown, so a step down
+from 65 °C could raise Comfort to its maximum. The reported setpoint stays
+available as its own sensor; without a temperature control the entity shows
+it as before. A set temperature call never switches the operating mode or
+starts an extra charge. On a room controller the water heater has no
 temperature control; its hot water setpoint is a number entity of its own.
 
 Where the gateway reports `currentSetpoint` itself as writable (a number in
 a temperature unit with both limits), the control writes it directly, and a
 **Reset hot water setpoint** button (configuration, disabled by default)
 writes -1. A valid setpoint other than -1 within its limits confirms the
-reset; anything else counts as not confirmed, and nothing is sent again. I
-know of no gateway that reports it as writable; both are expected, untested
-on a real installation.
+reset when it differs from the value before or equals the setpoint of the
+active level, which the button reads in the same request (since
+0.9.3-beta.8; a reading of the unchanged old value alone no longer counts as
+a reset). Anything else counts as not confirmed, and nothing is sent again.
+I know of no gateway that reports it as writable; both are expected,
+untested on a real installation.
 
 ### Risk of scalding
 
@@ -78,8 +86,9 @@ change and changes made elsewhere show none.
 ### Display
 
 Home Assistant's standard more-info dialog shows the current temperature,
-the mode and, where offered, the temperature control. The reported setpoint
-is available as the entity's `temperature` attribute. A standard tile can
+the mode and, where offered, the temperature control. The target (the
+level the control writes, otherwise the reported setpoint) is available as
+the entity's `temperature` attribute. A standard tile can
 show all three values; replace the example entity ID with the one from your
 installation:
 
@@ -217,10 +226,16 @@ beschreibbar oder nicht in °C, bietet die Entität keinen Regler an, und ein
 Aufruf von `water_heater.set_temperature` wird abgelehnt, ohne etwas zu
 senden. Die Stufe wird einmal geschrieben und durch Rücklesen bestätigt; es
 ist dieselbe Einstellung wie ihre Zahlenentität unter **Anlage bedienen**.
-Angezeigt wird weiter der Sollwert, den die Anlage meldet (`currentSetpoint`);
-nach einer Stufenänderung ist er bis zum nächsten regulären Abruf unbekannt.
-Ein Temperaturbefehl schaltet nie die Betriebsart um und startet keine
-Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
+Seit 0.9.3-beta.8 zeigt die Entität die Temperatur, die der Regler schreibt:
+die aktive Stufe, auch wenn der von der Anlage gemeldete Sollwert davon
+abweicht (bei Extra-Warmwasser oder einer thermischen Desinfektion meldet die
+Anlage etwa 65 °C, während Komfort 52 °C ist). Ein Schritt vom angezeigten
+Wert ändert diese Stufe also so, wie sie angezeigt wird. Bisher wurde der
+gemeldete Sollwert angezeigt, sodass ein Schritt nach unten von 65 °C die
+Komfortstufe auf ihr Maximum anheben konnte. Der gemeldete Sollwert bleibt
+als eigener Sensor verfügbar; ohne Temperaturregler zeigt die Entität ihn
+wie bisher. Ein Temperaturbefehl schaltet nie die Betriebsart um und startet
+keine Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
 keinen Temperaturregler; dort ist der Warmwasser-Sollwert eine eigene
 Zahlenentität.
 
@@ -228,10 +243,13 @@ Meldet das Gateway `currentSetpoint` selbst als beschreibbar (eine Zahl in
 einer Temperatureinheit mit beiden Grenzen), schreibt der Regler direkt
 diesen Wert, und eine Taste **Warmwasser-Sollwert zurücksetzen**
 (Konfiguration, standardmäßig deaktiviert) schreibt -1. Eine gültige Lesung
-ungleich -1 innerhalb der Grenzen bestätigt das Zurücksetzen; alles andere
-gilt als nicht bestätigt, und es wird nichts erneut gesendet. Mir ist kein
-Gateway bekannt, das den Wert als beschreibbar meldet; beides ist erwartet,
-an keiner echten Anlage getestet.
+ungleich -1 innerhalb der Grenzen bestätigt das Zurücksetzen, wenn sie sich
+vom Wert davor unterscheidet oder dem Sollwert der aktiven Stufe entspricht,
+den die Taste in derselben Anfrage liest (seit 0.9.3-beta.8; der unveränderte
+alte Wert allein gilt nicht mehr als Zurücksetzen). Alles andere gilt als
+nicht bestätigt, und es wird nichts erneut gesendet. Mir ist kein Gateway
+bekannt, das den Wert als beschreibbar meldet; beides ist erwartet, an keiner
+echten Anlage getestet.
 
 ### Verbrühungsgefahr
 
@@ -247,8 +265,9 @@ anderer Stelle lösen keine aus.
 ### Anzeige
 
 Der Standarddialog von Home Assistant zeigt Isttemperatur, Betriebsart und,
-wo angeboten, den Temperaturregler. Der gemeldete Sollwert steht im Attribut
-`temperature` zur Verfügung.
+wo angeboten, den Temperaturregler. Das Ziel (die Stufe, die der Regler
+schreibt, sonst der gemeldete Sollwert) steht im Attribut `temperature` zur
+Verfügung.
 Das oben gezeigte Beispiel für eine normale Dashboard-Kachel zeigt alle drei
 Angaben gemeinsam. Dafür muss lediglich die Beispiel-Entitäts-ID ersetzt werden.
 

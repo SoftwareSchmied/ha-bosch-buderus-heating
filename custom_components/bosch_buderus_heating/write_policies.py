@@ -246,10 +246,14 @@ class NumberWritePolicy:
     # Readings that confirm a write besides the equal one.
     confirm_if: ConfirmCheck | None = None
     # After writing ``sentinel_value``: the read-back that confirms it,
-    # judged on the whole reading (for example a value within its limits).
+    # judged on the whole reading (for example a value within its limits),
+    # the reading the write started from (None for the answer of the request
+    # itself) and the current readings of the write's request (X71).
     # With it the sentinel is always sent once (a current reading never
     # stands for it), and only this rule confirms it, not an equal reading.
-    sentinel_confirms: Callable[[Resource], bool] | None = None
+    sentinel_confirms: (
+        Callable[[Resource, Resource | None, Mapping[str, Resource]], bool] | None
+    ) = None
     # The resource types the control accepts. A whole number the gateway
     # reports as ``integerValue`` needs it named (``system_controls_extra``).
     resource_types: frozenset[str] = frozenset({"floatValue"})

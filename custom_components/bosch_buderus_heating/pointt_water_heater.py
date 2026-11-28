@@ -26,6 +26,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, SnapshotS
 from .device import device_info_for_resource, grouped_entity_name
 from .device_family import FAMILY_WDDW2
 from .dhw_instant import is_instant_zero
+from .dhw_levels import LEVELS, PROGRAM_MODES, active_level
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members, temperature_unit
 from .held_readings import cloud_usable, held_snapshot
@@ -107,10 +108,6 @@ _POLICIES = (
     CAN_DHW_MODE_POLICY,
 )
 _SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
-# P09.1: the levels a temperature control may change, by their wire code.
-_LEVELS = ("high", "low", "eco")
-# Modes that follow a schedule: the level of the current switch point.
-_PROGRAM_MODES = ("ownprogram", "HCprogram")
 # The step of the temperature control where the device reports none (whole
 # degrees).
 TARGET_STEP = 1.0
@@ -177,7 +174,8 @@ class PointTWaterHeater(
     The control changes the current setpoint where the gateway reports it as
     writable, else the level that is active now: comfort, eco or eco+, the
     level of the current schedule point, or comfort on a combination boiler.
-    It offers none while hot water is off. The temperature shown stays the
+    It offers none while hot water is off. The temperature shown is the one
+    the control writes (X71): the level while the control writes it, else the
     reported setpoint."""
 
     _attr_has_entity_name = True
@@ -348,18 +346,21 @@ class PointTWaterHeater(
 
     @property
     def native_target_temperature(self) -> float | None:
-        if self._wddw2 and (control := self._target_control()) is not None:
-            # P17.3: the manual setpoint of a WDDW2 in its manual mode.
-            return temperature(control.resource)
+        control = self._target_control()
+        if control is not None and control.policy is not DHW_CURRENT_SETPOINT_POLICY:
+            # X71: the number shown is the one the control writes: the level
+            # that is active now (a WDDW2: its manual setpoint, P17.3), also
+            # while the reported setpoint differs (extra hot water, thermal
+            # disinfection), so a step from it changes that level as shown.
+            return temperature(control.resource, icom=context_of(self.coordinator).icom)
         if self._hot_water_type == COMBINATION_BOILER:
             # A combination boiler heats to its comfort level; without one
             # the reported setpoint.
             comfort = temperature(self._resource("temperatureLevels/high"))
             if comfort is not None:
                 return comfort
-        # This is the reported active setpoint. The temperature control
-        # changes the active level (P09.1); the setpoint follows with the
-        # next reading.
+        # The reported active setpoint, without a control or where the control
+        # writes it itself.
         snapshots = self.coordinator.data or {}
         target = snapshots.get(self.root + "/currentSetpoint")
         written_at = _latest(self._mode_write_time(), self._target_not_before)
@@ -385,21 +386,24 @@ class PointTWaterHeater(
         if mode is None or not isinstance(mode.value, str):
             return None
         code = mode.value
-        if self._operations.get(code) == "off":
+        off = self._operations.get(code) == "off"
+        combi = self._hot_water_type == COMBINATION_BOILER
+        current = (
+            read("currentTemperatureLevel")
+            if not off and not combi and code in PROGRAM_MODES
+            else None
+        )
+        if current is not None and current.metadata.resource_type != "stringValue":
+            current = None
+        level = active_level(
+            code,
+            off=off,
+            combi=combi,
+            current_level=current.value if current is not None else None,
+        )
+        if level is None:
             return None
-        if self._hot_water_type == COMBINATION_BOILER:
-            return "high", (mode,)
-        if code in _LEVELS:
-            return code, (mode,)
-        if code in _PROGRAM_MODES:
-            current = read("currentTemperatureLevel")
-            if (
-                current is not None
-                and current.metadata.resource_type == "stringValue"
-                and current.value in _LEVELS
-            ):
-                return str(current.value), (mode, current)
-        return None
+        return level, (mode,) if current is None else (mode, current)
 
     def _target_control(self, *, strict: bool = False) -> TargetControl | None:
         """P09.1: the setting the temperature control writes, if any.
@@ -688,8 +692,9 @@ class HotWaterSetpointResetButton(
 ):
     """Reset the current hot water setpoint to the one of the active level
     (write -1 once). Confirmed by a valid reading other than -1 within the
-    limits; otherwise the change counts as not confirmed and nothing is
-    sent again (U-24). Expected, untested on a real device."""
+    limits that differs from the value before or equals the setpoint of the
+    active level (X71); otherwise the change counts as not confirmed and
+    nothing is sent again (U-24). Expected, untested on a real device."""
 
     _attr_has_entity_name = True
 
@@ -746,7 +751,25 @@ class HotWaterSetpointResetButton(
             self.resource_path,
             DHW_SETPOINT_RESET_VALUE,
             DHW_CURRENT_SETPOINT_POLICY,
-            fresh=(resource,),
+            # X71: the readings of the active level, read in the same request:
+            # its setpoint confirms a reset that changed nothing.
+            fresh=(resource, *self._level_readings()),
+        )
+
+    def _level_readings(self) -> tuple[Resource, ...]:
+        """The circuit's mode, current level, type and levels, as last read."""
+        snapshots = self.coordinator.data or {}
+        paths = (
+            f"{self.root}/operationMode",
+            f"{self.root}/currentTemperatureLevel",
+            f"{self.root}/dhwType",
+            *(f"{self.root}/temperatureLevels/{level}" for level in LEVELS),
+        )
+        return tuple(
+            snapshot.resource
+            for path in paths
+            if (snapshot := snapshots.get(path)) is not None
+            and snapshot.resource.path == path
         )
 
     @property

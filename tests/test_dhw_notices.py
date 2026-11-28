@@ -132,9 +132,13 @@ async def test_the_water_heater_level_and_the_setpoint_count(hass) -> None:
     pn.async_dismiss(
         hass, scald_notification_id(coordinator.config_entry.entry_id, "dhw1")
     )
-    # A reset (-1) confirmed by a setpoint above 60 is no new value.
+    # A reset (-1) confirmed by a setpoint above 60 is no new value. (X71: the
+    # read-back differs from the value before the reset, 66.)
+    gateway = ContractGateway(number(HIGH, 55), number(SETPOINT, 66))
+    coordinator = contract_coordinator(hass, gateway)
     gateway.read_back(DEVIATING, value=65)
     await async_set_control(coordinator, SETPOINT, -1, DHW_CURRENT_SETPOINT_POLICY)
+    assert coordinator.data[SETPOINT].resource.value == 65
     assert not notices(hass)
 
 
