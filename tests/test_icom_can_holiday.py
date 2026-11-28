@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -24,6 +24,10 @@ from homeassistant.util import dt as dt_util
 from custom_components.bosch_buderus_heating import can_holiday
 from custom_components.bosch_buderus_heating.action_targets import (
     OTHER_TARGET_FIELD_NAMES,
+)
+from custom_components.bosch_buderus_heating.binary_sensor import (
+    BoschBuderusCircuitHolidayBinarySensor,
+    BoschBuderusHolidayActiveBinarySensor,
 )
 from custom_components.bosch_buderus_heating.can_holiday_action import (
     SERVICE_SCHEMA,
@@ -247,6 +251,31 @@ async def test_the_circuit_shows_its_holiday(
         state = run.state("heatingCircuits:hc1:holiday_active", "binary_sensor")
         assert state.state == "off"
         assert run.state("holiday_active", "binary_sensor").state == "off"
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_sensors_follow_the_gateway_clock(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X95: an hour ahead, the gateway has reached the return day already."""
+    zone = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2031, 7, 13, 23, 30, tzinfo=zone))
+    ahead = (dt_util.utcnow() + timedelta(hours=1)).isoformat()
+    gateway = ContractGateway(
+        text(PERIOD, NEW),
+        text(SWITCH, "ON"),
+        text("/system/bus", "CAN", writable=False),
+        text("/gateway/DateTime", ahead, writable=False),
+    )
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    circuit_sensor = BoschBuderusCircuitHolidayBinarySensor(coordinator, "hc1")
+    gateway_sensor = BoschBuderusHolidayActiveBinarySensor(coordinator)
+    assert circuit_sensor.is_on is False
+    assert gateway_sensor.is_on is False
+    # Without a reading of the gateway clock the time of Home Assistant applies.
+    del coordinator.data["/gateway/DateTime"]
+    assert circuit_sensor.is_on is True
+    assert gateway_sensor.is_on is True
 
 
 # --- the writes over the real coordinator ----------------------------------------
