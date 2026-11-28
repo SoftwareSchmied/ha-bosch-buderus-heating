@@ -381,8 +381,10 @@ def decode_resource(
         # A value of a readable resource that the pinned schema does not list
         # yet (a later firmware): read and marked, as by the cloud. A setting
         # keeps the strict list.
+        kind = payload.get("type")
         if (
-            payload.get("type") not in _SCALAR_TYPES
+            not isinstance(kind, str)
+            or kind not in _SCALAR_TYPES
             or not read_only(schema)
             or not matches(document, schema, open_value=True)
         ):
