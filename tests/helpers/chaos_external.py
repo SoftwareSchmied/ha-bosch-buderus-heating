@@ -18,6 +18,8 @@ from typing import Any
 from aiohttp import web
 from hypothesis import strategies as st
 
+from tests.helpers.chaos_logs import bounded_log_capture
+
 # A text an answer may carry that must never reach an error text or the log.
 # Long and opaque like a real token, code or key: a short word-like text in
 # a refusal's description is kept as its readable reason.
@@ -39,14 +41,17 @@ class _Records(logging.Handler):
 @contextmanager
 def captured_logs() -> Iterator[list[logging.LogRecord]]:
     """Every log record of the integration while the block runs, debug
-    included (one example at a time; caplog would collect across examples)."""
+    included (one example at a time; caplog would collect across examples).
+    pytest's own capture stays bounded meanwhile: it shows the last records
+    of the last failing example only (``bounded_log_capture``)."""
     handler = _Records()
     logger = logging.getLogger(LOGGER)
     level = logger.level
     logger.addHandler(handler)
     logger.setLevel(logging.DEBUG)
     try:
-        yield handler.records
+        with bounded_log_capture(replace=True):
+            yield handler.records
     finally:
         logger.removeHandler(handler)
         logger.setLevel(level)
