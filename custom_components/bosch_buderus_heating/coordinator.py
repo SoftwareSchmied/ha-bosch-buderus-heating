@@ -524,6 +524,10 @@ _PROGRAM_MODE_PATH = re.compile(r"^/heatingCircuits/hc[1-9][0-9]?/switchProgramM
 # other, each read back over several paths.
 HOLIDAY_WRITE_DEADLINE = timedelta(seconds=180)
 HOLIDAY_WRITE_STEPS = 5
+# X65: a new holiday in an iCom slot reads the slot and may send up to six
+# requests, each read back: three modes, the circuits, the dates and, on a
+# gateway that keeps circuits only with dates (a KM200), the circuits again.
+ICOM_HOLIDAY_WRITE_STEPS = 7
 # D25: what each step needs beyond the waits of its read-back schedule
 # (fresh reads, the request, the read-backs themselves). A slower read-back
 # schedule (an iCom gateway: 1, 2, 3 and 4 s) lengthens the deadline rather
@@ -2815,8 +2819,11 @@ class BoschBuderusDataUpdateCoordinator(
         expected: HolidayWriteValues | None = None,
     ) -> Resource:
         """Run one capability-gated holiday mutation and confirm it."""
+        source = values or expected
+        icom = source is not None and source.source_path != HOLIDAY_CREATE_PATH
         async with self._write_transaction(
-            HOLIDAY_WRITE_DEADLINE, steps=HOLIDAY_WRITE_STEPS
+            HOLIDAY_WRITE_DEADLINE,
+            steps=ICOM_HOLIDAY_WRITE_STEPS if icom else HOLIDAY_WRITE_STEPS,
         ) as window:
             now_monotonic = monotonic()
             if now_monotonic < self._cloud_backoff_until:
@@ -2826,7 +2833,6 @@ class BoschBuderusDataUpdateCoordinator(
                     "Gateway circuit breaker is active; writing is paused"
                 )
             snapshots = self.data or {}
-            source = values or expected
             if source is not None and source.source_path != HOLIDAY_CREATE_PATH:
                 if not is_icom_slot(source.source_path) or (
                     holiday_id is not None

@@ -41,6 +41,7 @@ from .holiday_writes import (
     HolidayTimeStepError,
     HolidayWriteNotConfirmed,
     create_holiday_values,
+    holiday_create_unconfirmed_key,
     holiday_resources_from_snapshots,
     update_holiday_values,
 )
@@ -223,7 +224,7 @@ class BoschBuderusHolidayCalendar(
                 translation_domain=DOMAIN,
                 translation_key="holiday_write_adjusted"
                 if isinstance(err, HolidayWriteNotConfirmed) and err.actual is not None
-                else "holiday_create_unconfirmed",
+                else holiday_create_unconfirmed_key(configuration.source_path),
             ) from err
         except (
             HolidayDateRangeError,

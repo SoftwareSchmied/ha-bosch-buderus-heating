@@ -15,6 +15,7 @@ import aiohttp
 
 from .holiday_timezones import async_resolve_holiday_timezones
 from .holidays import (
+    HOLIDAY_CREATE_PATH,
     HOLIDAY_FIRST_YEAR,
     HOLIDAY_LAST_YEAR,
     HOLIDAY_LIST_PATH,
@@ -116,6 +117,25 @@ class HolidayDeleteNeedsFreeSlot(WriteValidationError):
 
     def __init__(self) -> None:
         super().__init__("No empty value of a free holiday slot is known")
+
+
+class HolidayDeleteFreeSlotUnread(HolidayDeleteNeedsFreeSlot):
+    """X65: like ``HolidayDeleteNeedsFreeSlot``, but not every slot is taken:
+    a slot that may be free has no current reading right now."""
+
+    translation_key = "holiday_delete_free_slot_unread"
+
+
+def holiday_create_unconfirmed_key(source_path: str) -> str:
+    """X65: the text for a new holiday that could not be confirmed.
+
+    Only the holiday list (K30/K40) remembers such a request for ten minutes
+    (``PENDING_CREATION_EXPIRY``); another attempt on an iCom slot takes the
+    next free slot, so its text asks to check the holidays first.
+    """
+    if source_path == HOLIDAY_CREATE_PATH:
+        return "holiday_create_unconfirmed"
+    return "holiday_slot_create_unconfirmed"
 
 
 @dataclass(frozen=True, slots=True)

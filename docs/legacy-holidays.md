@@ -172,7 +172,15 @@ they differ from the chosen circuits, the circuits are sent once more. Each
 request goes out once; a lost answer, an error or other circuits in the
 read-back never lead to the dates. Once a gateway has shown this, later new
 holidays on it get their dates before the circuits right away, until Home
-Assistant restarts.
+Assistant restarts. A new holiday in an iCom slot has time for seven steps,
+each with its read-back, instead of the five of other holiday changes, so a
+slow cloud still leaves time for the dates and the circuits after them.
+
+**A new holiday that is not confirmed.** Only the holiday list of a K30 or
+K40 remembers a new holiday that could not be confirmed for ten minutes. In
+an iCom slot another attempt takes the next free slot, so the message asks
+you to check the holidays in **Manage holiday periods** or in the
+manufacturer's app before you try again.
 
 **Stopped between the dates and the circuits.** If the circuits are not
 confirmed after the dates (refused, not kept, no answer, a rate limit),
@@ -194,7 +202,10 @@ restarts. With every slot taken, the empty value last seen on this gateway
 is used: I keep it in a private file per gateway, only for iCom gateways
 with such slots, holding nothing but the value and named with a hash
 instead of the gateway ID; it is removed with the entry. Without such a
-value nothing more is sent, and the dialog explains how to go on. Gateways
+value nothing more is sent, and the dialog explains how to go on. When a
+slot that may be free could not be read just then, the message says so
+instead of calling every slot taken; another try a few minutes later may
+find its empty value. Gateways
 with a delete resource delete exactly as before, and so does an HMI800 HP
 Light: there deleting stays bound to a delete resource.
 
@@ -408,7 +419,15 @@ getestet:
   geht einmal; eine verlorene Antwort, ein Fehler oder andere Kreise führen
   nie zum Zeitraum. Hat ein Gateway das einmal gezeigt, bekommen weitere neue
   Urlaube dort bis zum Neustart von Home Assistant gleich zuerst den
-  Zeitraum.
+  Zeitraum. Ein neuer Urlaub in einem iCom-Platz hat Zeit für sieben
+  Schritte mit je einem Zurücklesen statt der fünf anderer
+  Urlaubsänderungen, damit auch bei einer langsamen Cloud Zeit für den
+  Zeitraum und die Kreise danach bleibt.
+- **Neuer Urlaub nicht bestätigt:** Nur die Urlaubsliste eines K30 oder K40
+  merkt sich einen nicht bestätigten neuen Urlaub zehn Minuten lang. In einem
+  iCom-Platz belegt ein weiterer Versuch den nächsten freien Platz; die
+  Meldung bittet deshalb, die Urlaube unter **Urlaubszeiten verwalten** oder
+  in der App des Herstellers zu prüfen, bevor du es erneut versuchst.
 - **Abbruch zwischen Zeitraum und Kreisen:** Werden die Kreise danach nicht
   bestätigt (abgelehnt, nicht übernommen, keine Antwort, Ratenbegrenzung),
   wird nichts zurückgenommen oder erneut gesendet. Der Urlaub bleibt mit den
@@ -430,7 +449,10 @@ getestet:
   privaten Datei je Gateway auf, nur bei iCom-Gateways mit solchen Plätzen,
   nur mit diesem Wert und mit einem Hash statt der Gateway-ID im Namen; sie
   wird mit dem Eintrag entfernt. Ohne einen solchen Wert sende ich nichts
-  weiter, und der Dialog erklärt, wie es weitergeht. Gateways mit
+  weiter, und der Dialog erklärt, wie es weitergeht. Ließ sich ein
+  möglicherweise freier Platz gerade nicht lesen, sagt die Meldung das,
+  statt alle Plätze als belegt zu nennen; ein neuer Versuch einige Minuten
+  später kann seinen Leerwert finden. Gateways mit
   Löschressource löschen genau wie bisher, ebenso ein HMI800 HP Light: Dort
   bleibt das Löschen an eine Löschressource gebunden.
 

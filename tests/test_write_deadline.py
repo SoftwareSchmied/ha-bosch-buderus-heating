@@ -71,6 +71,8 @@ def test_the_deadlines_leave_room_for_a_healthy_write() -> None:
     assert coordinator_module.WRITE_TRANSACTION_DEADLINE.total_seconds() == 60
     assert coordinator_module.HOLIDAY_WRITE_DEADLINE.total_seconds() == 180
     assert coordinator_module.HOLIDAY_WRITE_STEPS == 5
+    # X65: a new iCom holiday may send six requests after its first read.
+    assert coordinator_module.ICOM_HOLIDAY_WRITE_STEPS == 7
     assert issubclass(WriteDeadlineExceeded, WriteNotConfirmed)
 
 

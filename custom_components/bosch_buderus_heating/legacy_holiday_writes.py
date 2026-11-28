@@ -13,6 +13,7 @@ from .holiday_writes import (
     DEFAULT_HOLIDAY_READ_BACK_DELAY,
     HolidayChangedError,
     HolidayCircuitsNotConfirmed,
+    HolidayDeleteFreeSlotUnread,
     HolidayDeleteNeedsFreeSlot,
     HolidayWriteNotConfirmed,
     validate_holiday_values,
@@ -510,6 +511,10 @@ class IcomHolidayWriteService:
             or stored_marker
         )
         if marker is None:
+            if _slot_unread(resources, source_path):
+                # X65: a slot that may be free has no current reading; not
+                # every slot is taken, and the hint says so.
+                raise HolidayDeleteFreeSlotUnread from refusal
             raise HolidayDeleteNeedsFreeSlot from refusal
         assigned_path = f"{source_path}/assignedTo"
         await self._async_send(
@@ -695,6 +700,16 @@ def _dates_conflict(
 def _no_circuits(resource: Resource | None) -> bool:
     """A circuit list that is read and holds no circuit."""
     return resource is not None and not resource.has_value and not resource.values
+
+
+def _slot_unread(resources: Mapping[str, Resource], source_path: str) -> bool:
+    """X65: another slot the gateway reports has no current date reading,
+    so it may be free although no empty value could be read."""
+    return any(
+        f"{slot}/startStop" not in resources
+        for slot in icom_slots(resources)
+        if slot != source_path
+    )
 
 
 def _same_values(actual: HolidayWriteValues, expected: HolidayWriteValues) -> bool:
