@@ -142,6 +142,12 @@ def _season_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, 
     return tuple(f"{circuit}/currentSuWiMode" for circuit in circuits)
 
 
+def _read_only_type(value: object) -> bool:
+    """A control type without control; a value of another shape (a list, an
+    object) names none."""
+    return isinstance(value, str) and value in _READ_ONLY_CONTROL_TYPES
+
+
 def zone_number(root: str) -> int | None:
     match = re.fullmatch(r"/zones/zone([0-9]+)", root)
     return int(match.group(1)) if match is not None else None
@@ -403,18 +409,14 @@ class ZoneClimate(
         path = f"{circuit}/controlType"
         resource = self._reading(path, strict=strict)
         if resource is not None:
-            return resource.value in _READ_ONLY_CONTROL_TYPES
+            return _read_only_type(resource.value)
         snapshot = (self.coordinator.data or {}).get(path)
         last = (
             snapshot.resource
             if snapshot is not None
             else self.coordinator.resources.get(path)
         )
-        return (
-            last is not None
-            and last.has_value
-            and last.value in (_READ_ONLY_CONTROL_TYPES)
-        )
+        return last is not None and last.has_value and _read_only_type(last.value)
 
     def _guards(self) -> tuple[Resource, ...] | None:
         """The circuit's season and control type, read again before a write;
