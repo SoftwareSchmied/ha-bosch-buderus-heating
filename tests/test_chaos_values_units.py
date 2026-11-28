@@ -19,6 +19,10 @@ from hypothesis import example, given
 from hypothesis import strategies as st
 
 from custom_components.bosch_buderus_heating.entity_resources import temperature
+from custom_components.bosch_buderus_heating.legacy_holidays import (
+    SYSTEM_INFO_PATH,
+    icom_components,
+)
 from custom_components.bosch_buderus_heating.local_api.errors import (
     LocalResourceError,
     Problem,
@@ -432,3 +436,41 @@ def test_a_local_reading_replaces_the_cloud_value_exactly_in_any_celsius_spellin
     assert shown is not None
     assert shown.resource.value == float(value)
     assert isinstance(shown.resource.value, float)
+
+
+_COMPONENT = st.one_of(
+    st.integers(min_value=-10, max_value=2_000_000),
+    st.sampled_from(("240", "16", " 24 ", "0", "1234567", "", "x")),
+    json_scalars,
+)
+
+
+@given(
+    rows=st.lists(
+        st.one_of(
+            st.fixed_dictionaries(
+                {"Id": _COMPONENT},
+                optional={"Tok": _COMPONENT, "Ver": json_scalars},
+            ),
+            json_scalars,
+        ),
+        max_size=80,
+    )
+)
+def test_the_component_list_reads_only_bounded_component_numbers(rows) -> None:
+    components = icom_components(
+        Resource(
+            SYSTEM_INFO_PATH,
+            values=tuple(rows),
+            has_values=True,
+            metadata=ResourceMetadata(resource_type="systeminfo"),
+        )
+    )
+    assert len(components.items) <= 64
+    for identifier, token in components.items:
+        assert identifier.isdecimal() and len(identifier) <= 6
+        assert token is None or (token.isdecimal() and len(token) <= 6)
+    assert components.hmi800_hp_light == any(
+        identifier == "240" for identifier, _token in components.items
+    )
+    assert components.hidden_circuits <= {"hc1", "hc2", "hc3", "hc4"}
