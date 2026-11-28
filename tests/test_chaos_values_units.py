@@ -259,6 +259,8 @@ _WRITE_PATHS = (
     ("/dhwCircuits/dhw1/temperatureLevels/high", 1.0),
     ("/heatingCircuits/hc1/manualRoomSetpoint", 0.5),
     ("/system/variableTariff/ch/highPriceDelta", None),
+    # A zone of a room controller (the advertised step counts there).
+    ("/zones/zn1/manualTemperatureHeating", None),
 )
 
 
