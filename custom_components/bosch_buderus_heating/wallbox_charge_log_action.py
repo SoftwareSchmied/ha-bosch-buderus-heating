@@ -107,10 +107,17 @@ def months_before(day: date, months: int) -> date:
 
 def period(data: Mapping[str, Any], today: date) -> tuple[date, date]:
     """The dates of the call: refused when the end is before the start or the
-    period covers more than ``MAX_MONTHS`` months."""
+    period covers more than ``MAX_MONTHS`` months, and at the first and last
+    days a date holds, where the days before the end (or the day after it)
+    that make up the period do not exist."""
     end = data.get("end") or today
-    start = data.get("start") or end - timedelta(days=DEFAULT_DAYS)
-    if end < start or start < months_before(end, MAX_MONTHS):
+    try:
+        start = data.get("start") or end - timedelta(days=DEFAULT_DAYS)
+        earliest = months_before(end, MAX_MONTHS)
+    except OverflowError, ValueError:
+        raise _error("wallbox_charge_log_range") from None
+    # The request asks up to the start of the day after the end.
+    if end < start or start < earliest or end == date.max:
         raise _error("wallbox_charge_log_range")
     return start, end
 
