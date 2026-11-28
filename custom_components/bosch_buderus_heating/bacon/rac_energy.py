@@ -9,7 +9,6 @@ token, the semaphore and the shared pause of the other cloud requests.
 from __future__ import annotations
 
 import asyncio
-import json
 import math
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -20,6 +19,7 @@ from weakref import WeakKeyDictionary, ref
 import aiohttp
 from homeassistant.util import dt as dt_util
 
+from ..pointt.json_answer import load_answer
 from .client import BaconClient
 from .models import DEFAULT_REGION, MAX_BYTES, USER_AGENT, BaconError, identifier
 from .models import history_url as region_history_url
@@ -198,7 +198,7 @@ async def _request(
                 raw.extend(chunk)
                 if len(raw) > MAX_BYTES:
                     raise BaconError("invalid_history")
-            return parse(json.loads(raw))
+            return parse(load_answer(bytes(raw)))
     except (TimeoutError, aiohttp.ClientError) as err:
         raise BaconError("connection") from err
     except (ValueError, UnicodeError) as err:

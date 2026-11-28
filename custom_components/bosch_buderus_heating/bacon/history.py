@@ -30,7 +30,6 @@ Expected, untested on a real device: the amounts are taken as kWh.
 from __future__ import annotations
 
 import asyncio
-import json
 import logging
 import math
 from collections.abc import Awaitable, Callable, Mapping
@@ -54,6 +53,7 @@ from ..const import DOMAIN
 from ..ha_compat import device_by_identifier
 from ..log_helpers import log_failure
 from ..name_translations import name_part
+from ..pointt.json_answer import load_answer
 from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
 from . import dhw, rac
 from .client import BaconClient
@@ -795,7 +795,7 @@ async def _request(
                 raw.extend(chunk)
                 if len(raw) > MAX_BYTES:
                     raise BaconError("invalid_history")
-            return answer_page(json.loads(raw), query.alias)
+            return answer_page(load_answer(bytes(raw)), query.alias)
     except (TimeoutError, aiohttp.ClientError) as err:
         raise BaconError("connection") from err
     except (ValueError, UnicodeError) as err:
