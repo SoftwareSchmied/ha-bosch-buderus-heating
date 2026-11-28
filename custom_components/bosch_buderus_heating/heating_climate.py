@@ -404,6 +404,7 @@ class HeatingCircuitClimate(
                 assessment.eligible
                 and assessment.policy is HEATING_CIRCUIT_OPERATION_MODE_POLICY
                 and assessment.current_value_issue is None
+                and isinstance(resource.value, str)
                 and resource.value in _MODES
             )
             else None
@@ -486,6 +487,8 @@ class HeatingCircuitClimate(
             resource is None
             or resource.metadata.resource_type != "stringValue"
             or resource.references
+            # A value of another shape (a list, an object) is no mode.
+            or not isinstance(resource.value, str)
             or resource.value not in _COOL_MODES
         ):
             return None
