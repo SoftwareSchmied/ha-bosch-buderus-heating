@@ -133,7 +133,8 @@ therefore:
   make this slower; values below two minutes count as two minutes);
 - stops asking a path that answered 404 or 403 for a week;
 - treats a path the gateway answers unusably (a server error, an empty
-  answer, a text that is no JSON object such as a list or a cut-off text) as a
+  answer, a text that is no JSON object such as a list or a cut-off text, or
+  one nested more than 64 levels deep) as a
   failure of that path only: the other values read on, and the path is asked
   again after a minute. Only six such answers in a row, without any usable one
   between them, pause the access;
