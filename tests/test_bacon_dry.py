@@ -259,6 +259,35 @@ def test_error_info_presence_is_not_a_guessed_error_class(info, expected):
         )
 
 
+@pytest.mark.parametrize(
+    "error,expected", [(None, False), ({}, True), ("unknown", None)]
+)
+def test_stored_information_after_a_restart_gives_the_fault_state_at_once(
+    error, expected
+):
+    """X80: after a restart only the stored information arrives for hours;
+    it is the unit's last message, so status and fault are shown at once."""
+    account = environment()
+    data = json.loads((FIXTURES / "dry_8000i.json").read_text())
+    emit(account, "topics/info", {**data["info"], "error": error}, retained=True)
+    for suffix, key in (
+        ("topics/meta", "metadata"),
+        ("topics/sensor", "sensor"),
+        ("shadows/state/get/accepted", "shadow"),
+    ):
+        emit(account, suffix, data[key])
+    unit = BaconDehumidifier(account, "serial-A")
+    fault = BaconDryStatus(account, "serial-A", "device_error")
+    status = BaconDrySensor(account, "serial-A", "operating_status")
+    assert fault.is_on is expected and fault.available == (expected is not None)
+    assert status.native_value == {
+        False: "running",
+        True: "device_error",
+        None: None,
+    }[expected]
+    assert unit.action == (Action.DRYING if expected is False else None)
+
+
 def test_error_ordering_retained_data_and_reconnect_cannot_clear_live_error():
     account, unit, data = configured()
     error = BaconDryStatus(account, "serial-A", "device_error")
@@ -274,7 +303,8 @@ def test_error_ordering_retained_data_and_reconnect_cannot_clear_live_error():
         {**data["info"], "timestamp": 5, "error": None},
         retained=True,
     )
-    assert error.is_on is None and unit.action is None
+    # X80: a stored message never clears a known fault.
+    assert error.is_on is True
     emit(account, "topics/info", {**data["info"], "timestamp": 6, "error": None})
     assert error.is_on is False and unit.action == Action.DRYING
     unit.device.alive_at -= 3601
@@ -284,8 +314,9 @@ def test_error_ordering_retained_data_and_reconnect_cannot_clear_live_error():
     account.generation += 1
     assert not error.available
     emit(account, "topics/info", {**data["info"], "timestamp": 7}, retained=True)
-    # The unit is available again; a retained message cannot tell about errors.
-    assert account.available("serial-A") and error.is_on is None
+    # The unit is available again; X80: the stored message is the unit's last
+    # one and keeps "no fault".
+    assert account.available("serial-A") and error.is_on is False
     emit(account, "topics/info", {**data["info"], "timestamp": 8})
     assert error.is_on is False and unit.action is None
 

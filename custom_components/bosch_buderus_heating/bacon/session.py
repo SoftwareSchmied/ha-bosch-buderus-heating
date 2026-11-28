@@ -661,10 +661,13 @@ class BaconAccount:
             device.online = online
             # Preserve only presence, not private/unknown error codes or text.
             # Missing or retained information cannot clear a reported error.
+            # X80: the stored information is the last one the unit sent, so
+            # after a restart it gives the fault state at once: an error object
+            # is a fault and an explicit null is none, unless a fault is known.
             device.error_present = (
                 None
-                if retained or "error" not in data
-                else False
+                if "error" not in data
+                else (device.error_present is True if retained else False)
                 if data["error"] is None
                 else True
                 if isinstance(data["error"], dict)
