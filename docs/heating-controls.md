@@ -578,8 +578,8 @@ sends a write.
 Since 0.9.3-beta.7 the action **Set gateway clock**
 (`bosch_buderus_heating.set_gateway_clock`) sets the date and time of the
 gateway to the current time of Home Assistant, only when you call it; nothing
-sets the clock automatically. Choose the device of the gateway as target and
-turn on **Confirm**. The action is expected to work, but it is untested on a
+sets the clock automatically. Choose the device of the gateway under **Device**
+and turn on **Confirm**. The action is expected to work, but it is untested on a
 real installation. It sends nothing in these cases:
 
 - the system is a room controller (its clock carries an offset and a weekday;
@@ -1799,8 +1799,8 @@ Stunden. Nichts davon schreibt.
 Seit 0.9.3-beta.7 stellt die Aktion **Gateway-Uhr stellen**
 (`bosch_buderus_heating.set_gateway_clock`) Datum und Uhrzeit des Gateways auf
 die aktuelle Zeit von Home Assistant, nur wenn du sie aufrufst; automatisch
-wird die Uhr nie gestellt. Ziel ist das Gerät des Gateways, **Bestätigen**
-muss eingeschaltet sein. Die Aktion ist erwartet, an keiner echten Anlage
+wird die Uhr nie gestellt. Unter **Gerät** wählst du das Gerät des Gateways,
+**Bestätigen** muss eingeschaltet sein. Die Aktion ist erwartet, an keiner echten Anlage
 getestet. Sie sendet nichts, wenn
 
 - die Anlage ein Raumregler ist (seine Uhr trägt einen Versatz und einen

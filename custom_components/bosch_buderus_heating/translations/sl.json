@@ -5285,6 +5285,10 @@
       "name": "Nastavi uro prehoda",
       "description": "Nastavi datum in čas prehoda na trenutni čas Home Assistant; za prehod, ki sporoča, da je njegovo uro mogoče zapisati. Ura se najprej na novo prebere. Sprememba je zavrnjena, če prehod sporoča čas v nejasni obliki ali odstopa za skoraj cele ure (verjetno drug časovni dogovor), saj napačna ura premakne vse časovne programe. Čas se pošlje enkrat in znova prebere. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
       "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda, katerega ura se nastavi."
+        },
         "confirm": {
           "name": "Potrdi",
           "description": "Mora biti vklopljeno: napačen čas premakne vse časovne programe ogrevalnega sistema."
@@ -5299,6 +5303,10 @@
       "name": "Pridobi dnevnik polnjenja stenske polnilnice",
       "description": "Odgovori s polnjenji stenske polnilnice v izbranem obdobju (največ šest mesecev; brez datumov zadnjih 30 dni): začetek, konec, čas polnjenja, energija in izračunana povprečna moč vsakega polnjenja. Podatki o kartici, uporabniku in overjanju niso nikoli vključeni. Deluje le, ko je vklopljena možnost stenske polnilnice Beri zgodovino polnjenja; ena zahteva na klic.",
       "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava stenske polnilnice, katere polnjenja se preberejo."
+        },
         "start": {
           "name": "Začetni datum",
           "description": "Prvi dan obdobja (lokalni čas). Brez tega: 30 dni pred končnim datumom."
@@ -5313,6 +5321,10 @@
       "name": "Nastavi počitnice na vodilu CAN",
       "description": "Nastavi ali konča počitnice enega ogrevalnega kroga sistema iCom na vodilu CAN. Obdobje se najprej zapiše in znova prebere; šele nato se počitnice vklopijo in znova preberejo. Če vklop ne uspe, obdobje ostane nastavljeno. Končanje počitnic jih samo izklopi. Samo za prehod, ki sporoča, da je mogoče zapisati obe vrednosti počitnic kroga. Pričakovano delovanje, še ni preizkušeno na pravi napeljavi.",
       "fields": {
+        "device_id": {
+          "name": "Naprava",
+          "description": "Naprava prehoda sistema iCom."
+        },
         "circuit": {
           "name": "Ogrevalni krog",
           "description": "Ogrevalni krog, na primer hc1."

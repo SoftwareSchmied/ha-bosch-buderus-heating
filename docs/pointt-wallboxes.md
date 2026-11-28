@@ -279,8 +279,8 @@ A user confirmed the paths and the meaning of the fields on a Power Charge 7000i
 ### Charge log action (opt-in)
 
 With **Read charging history** switched on, the action **Get wallbox charge
-log** (`bosch_buderus_heating.get_wallbox_charge_log`, target: the wallbox
-device) answers with the charging sessions of a chosen period: `start` and
+log** (`bosch_buderus_heating.get_wallbox_charge_log`, **Device**: the
+wallbox device) answers with the charging sessions of a chosen period: `start` and
 `end` as dates (local time of Home Assistant), at most six months; without
 them the last 30 days up to today. Each call sends exactly one request
 (`cp0/chargelog`), not repeated. A longer period, an end before the start, a
@@ -295,9 +295,8 @@ never included. Expected, untested on a real wallbox.
 
 ```yaml
 action: bosch_buderus_heating.get_wallbox_charge_log
-target:
-  device_id: <device ID of the wallbox>
 data:
+  device_id: <device ID of the wallbox>
   start: "2026-10-01"
   end: "2026-10-31"
 response_variable: charge_log
@@ -587,7 +586,7 @@ Pfade und Bedeutung der Felder an einer Power Charge 7000i S mit 0.9.2-beta.3 be
 ### Aktion Ladeliste (optional)
 
 Mit eingeschaltetem **Ladeverlauf lesen** antwortet die Aktion **Ladeliste der
-Wallbox abrufen** (`bosch_buderus_heating.get_wallbox_charge_log`, Ziel: das
+Wallbox abrufen** (`bosch_buderus_heating.get_wallbox_charge_log`, **Gerät**: das
 Gerät der Wallbox) mit den Ladungen eines gewählten Zeitraums: `start` und
 `end` als Datum (Ortszeit von Home Assistant), höchstens sechs Monate; ohne
 Angabe die letzten 30 Tage bis heute. Jeder Aufruf sendet genau eine Anfrage
@@ -604,9 +603,8 @@ echten Wallbox getestet.
 
 ```yaml
 action: bosch_buderus_heating.get_wallbox_charge_log
-target:
-  device_id: <Geräte-ID der Wallbox>
 data:
+  device_id: <Geräte-ID der Wallbox>
   start: "2026-10-01"
   end: "2026-10-31"
 response_variable: charge_log

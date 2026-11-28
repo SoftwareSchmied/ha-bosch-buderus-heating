@@ -5285,6 +5285,10 @@
       "name": "Ustaw zegar bramki",
       "description": "Ustawia datę i godzinę bramki na bieżący czas Home Assistant; dla bramki, która zgłasza swój zegar jako zapisywalny. Zegar jest najpierw odczytywany na nowo. Zmiana jest odrzucana, gdy bramka zgłasza swój czas w niejasnej formie lub odbiega niemal o pełne godziny (prawdopodobnie inna konwencja czasu), ponieważ błędny zegar przesuwa każdy program czasowy. Czas jest wysyłany raz i odczytywany ponownie. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
       "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki, której zegar jest ustawiany."
+        },
         "confirm": {
           "name": "Potwierdź",
           "description": "Musi być włączone: błędny czas przesuwa każdy program czasowy instalacji grzewczej."
@@ -5299,6 +5303,10 @@
       "name": "Pobierz dziennik ładowania stacji ładowania",
       "description": "Odpowiada sesjami ładowania stacji ładowania z wybranego okresu (najwyżej sześć miesięcy; bez dat ostatnie 30 dni): początek, koniec, czas ładowania, energia i obliczona średnia moc każdej sesji. Dane kart, użytkowników i uwierzytelniania nigdy nie są dołączane. Działa tylko przy włączonej opcji stacji ładowania Odczytuj historię ładowania; jedno żądanie na wywołanie.",
       "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie stacji ładowania, której sesje ładowania są odczytywane."
+        },
         "start": {
           "name": "Data początkowa",
           "description": "Pierwszy dzień okresu (czas lokalny). Bez tej wartości: 30 dni przed datą końcową."
@@ -5313,6 +5321,10 @@
       "name": "Ustaw urlop na magistrali CAN",
       "description": "Ustawia lub kończy urlop jednego obiegu grzewczego instalacji iCom na magistrali CAN. Najpierw zapisywany i odczytywany ponownie jest okres; dopiero potem urlop jest włączany i odczytywany ponownie. Jeśli włączenie się nie powiedzie, okres pozostaje ustawiony. Zakończenie urlopu tylko go wyłącza. Tylko dla bramki, która zgłasza obie wartości urlopu obiegu jako zapisywalne. Oczekuje się, że działa, ale nie zostało sprawdzone na prawdziwej instalacji.",
       "fields": {
+        "device_id": {
+          "name": "Urządzenie",
+          "description": "Urządzenie bramki instalacji iCom."
+        },
         "circuit": {
           "name": "Obieg grzewczy",
           "description": "Obieg grzewczy, na przykład hc1."

@@ -94,10 +94,13 @@ start_room_boost:
       selector:
         boolean: {}
 set_gateway_clock:
-  target:
-    device:
-      integration: bosch_buderus_heating
   fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bosch_buderus_heating
+          multiple: true
     confirm:
       required: true
       default: false
@@ -110,10 +113,13 @@ set_gateway_clock:
       selector:
         boolean: {}
 get_wallbox_charge_log:
-  target:
-    device:
-      integration: bosch_buderus_heating
   fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bosch_buderus_heating
+          multiple: true
     start:
       required: false
       selector:
@@ -123,10 +129,13 @@ get_wallbox_charge_log:
       selector:
         date: {}
 set_can_bus_holiday:
-  target:
-    device:
-      integration: bosch_buderus_heating
   fields:
+    device_id:
+      required: true
+      selector:
+        device:
+          integration: bosch_buderus_heating
+          multiple: true
     circuit:
       required: true
       example: hc1

@@ -5285,6 +5285,10 @@
       "name": "Ställ in gatewayens klocka",
       "description": "Ställer in gatewayens datum och tid till Home Assistants aktuella tid; för en gateway som rapporterar sin klocka som skrivbar. Klockan läses först på nytt. Ändringen avvisas när gatewayen rapporterar sin tid i en oklar form eller avviker med nästan hela timmar (troligen en annan tidskonvention), eftersom en felaktig klocka förskjuter alla tidsprogram. Tiden skickas en gång och läses tillbaka. Förväntas fungera, ej testat på en riktig anläggning.",
       "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten för den gateway vars klocka ställs in."
+        },
         "confirm": {
           "name": "Bekräfta",
           "description": "Måste vara på: en felaktig tid förskjuter alla tidsprogram i värmesystemet."
@@ -5299,6 +5303,10 @@
       "name": "Hämta laddboxens laddlogg",
       "description": "Svarar med laddningarna för en laddbox under en vald period (högst sex månader; utan datum de senaste 30 dagarna): start, slut, laddtid, energi och den beräknade medeleffekten för varje laddning. Kort-, användar- och autentiseringsdata ingår aldrig. Fungerar bara när laddboxalternativet Läs laddhistorik är påslaget; en förfrågan per anrop.",
       "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten för den laddbox vars laddningar läses."
+        },
         "start": {
           "name": "Startdatum",
           "description": "Periodens första dag (lokal tid). Utan värde: 30 dagar före slutdatumet."
@@ -5313,6 +5321,10 @@
       "name": "Ställ in semester via CAN-buss",
       "description": "Ställer in eller avslutar semestern för en värmekrets i en iCom-anläggning på en CAN-buss. Perioden skrivs först och läses tillbaka; först därefter slås semestern på och läses tillbaka. Om påslaget misslyckas förblir perioden inställd. Att avsluta en semester stänger bara av den. Endast för en gateway som rapporterar båda semestervärdena för kretsen som skrivbara. Förväntas fungera, ej testat på en riktig anläggning.",
       "fields": {
+        "device_id": {
+          "name": "Enhet",
+          "description": "Enheten för iCom-anläggningens gateway."
+        },
         "circuit": {
           "name": "Värmekrets",
           "description": "Värmekretsen, till exempel hc1."

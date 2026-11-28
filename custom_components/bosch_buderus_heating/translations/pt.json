@@ -5285,6 +5285,10 @@
       "name": "Definir o relógio do gateway",
       "description": "Define a data e a hora do gateway para a hora atual do Home Assistant; para um gateway que comunica o seu relógio como gravável. O relógio é primeiro lido de novo. A alteração é recusada quando o gateway comunica a sua hora numa forma pouco clara ou se desvia quase exatamente em horas inteiras (provavelmente outra convenção horária), porque um relógio errado desfasa todos os programas horários. A hora é enviada uma vez e relida. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway cujo relógio é definido."
+        },
         "confirm": {
           "name": "Confirmar",
           "description": "Tem de estar ativado: uma hora errada desfasa todos os programas horários do sistema de aquecimento."
@@ -5299,6 +5303,10 @@
       "name": "Obter o registo de carregamentos do posto de carregamento",
       "description": "Responde com os carregamentos de um posto de carregamento num período escolhido (no máximo seis meses; sem datas, os últimos 30 dias): início, fim, tempo de carregamento, energia e a potência média calculada de cada carregamento. Os dados de cartão, de utilizador e de autenticação nunca são incluídos. Só funciona com a opção Ler o histórico de carregamento do posto de carregamento ativada; um pedido por chamada.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do posto de carregamento cujos carregamentos são lidos."
+        },
         "start": {
           "name": "Data de início",
           "description": "Primeiro dia do período (hora local). Sem ele: 30 dias antes da data de fim."
@@ -5313,6 +5321,10 @@
       "name": "Definir férias do barramento CAN",
       "description": "Define ou termina as férias de um circuito de aquecimento de uma instalação iCom num barramento CAN. O período é escrito primeiro e relido; só depois as férias são ativadas e relidas. Se a ativação falhar, o período mantém-se definido. Terminar as férias apenas as desativa. Apenas para um gateway que comunique ambos os valores de férias do circuito como graváveis. Espera-se que funcione, mas ainda não foi testado numa instalação real.",
       "fields": {
+        "device_id": {
+          "name": "Dispositivo",
+          "description": "O dispositivo do gateway da instalação iCom."
+        },
         "circuit": {
           "name": "Circuito de aquecimento",
           "description": "O circuito de aquecimento, por exemplo hc1."
