@@ -18,11 +18,12 @@ Pure logic: no Home Assistant import, no clock, no request.
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
+
+from .numbers import finite_number as _number
 
 FIRMWARE_PATH: Final = "/gateway/versionFirmware"
 HARDWARE_PATH: Final = "/gateway/versionHardware"
@@ -82,12 +83,6 @@ def text_of(value: object) -> str | None:
         return None
     text = " ".join(value.split()).casefold()
     return text or None
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 def _recent(reading: CloudReading) -> bool:

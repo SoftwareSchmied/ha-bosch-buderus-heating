@@ -52,6 +52,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
 from .number import BoschBuderusNumber, BoschBuderusNumberEntityDescription
 from .number_temperature import temperature_device_class
+from .numbers import finite_number as _number
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_system import (
@@ -328,13 +329,6 @@ def flag(value: object) -> bool | None:
         if text in _FALSE:
             return False
     return None
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    number = float(value)
-    return number if number == number and abs(number) != float("inf") else None
 
 
 def _unit_fits(description: SystemSensorDescription, resource: Resource) -> bool:

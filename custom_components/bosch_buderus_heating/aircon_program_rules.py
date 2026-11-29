@@ -29,6 +29,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from typing import Final
 
+from .numbers import finite_number as _number
 from .pointt.models import JsonValue, Resource
 from .unit_contracts import TEMPERATURE_UNITS
 
@@ -104,12 +105,6 @@ def number_text(value: float) -> str:
     """The shortest decimal text with at least one decimal, e.g. ``24.0``."""
     text = repr(round(value, 2))
     return text if "." in text else f"{text}.0"
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 def setting_from_wire(item: object) -> Setting | None:

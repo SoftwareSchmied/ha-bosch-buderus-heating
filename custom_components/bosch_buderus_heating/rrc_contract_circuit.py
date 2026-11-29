@@ -48,12 +48,12 @@ See ``docs/dev/rrc-packages.md`` for what each table does.
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Mapping
 from types import MappingProxyType
 from typing import Final
 
+from .numbers import finite
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .poll_group import PollGroup
@@ -116,12 +116,7 @@ def control_path(path: str) -> str | None:
 
 def _number(resource: Resource) -> float | None:
     value = resource.value
-    if (
-        not resource.has_value
-        or isinstance(value, bool)
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
-    ):
+    if not resource.has_value or not finite(value):
         return None
     return float(value)
 

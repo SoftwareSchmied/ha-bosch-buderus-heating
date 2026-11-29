@@ -11,12 +11,12 @@ Expected, untested on a real device.
 
 from __future__ import annotations
 
-import math
 import struct
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import Any, Final, Literal
 
+from ..numbers import finite
 from .metadata import metadata as metadata
 from .models import Device
 
@@ -130,16 +130,14 @@ def _value(device: Device, field: Field) -> Any:
 
 def _number(value: object, meta: dict[str, Any]) -> float | int | None:
     """A finite number (never a bool or text) within the declared limits."""
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    if not math.isfinite(value) or not -_LIMIT <= value <= _LIMIT:
+    if not finite(value) or not -_LIMIT <= value <= _LIMIT:
         return None
     number: float | int = value
     for key, lower in (("min", True), ("max", False)):
         bound = meta.get(key)
         if bound is None:
             continue
-        if type(bound) not in (int, float) or not math.isfinite(bound):
+        if not finite(bound):
             return None
         if (number < bound) if lower else (number > bound):
             return None

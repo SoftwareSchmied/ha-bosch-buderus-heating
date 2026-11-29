@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from typing import Any
 
+from ..numbers import finite
 from .metadata import is_celsius
 from .metadata import metadata as metadata
 from .metadata import writable as writable
@@ -52,9 +52,7 @@ def family(device: Device) -> str | None:
 
 def _number(value: object) -> float | None:
     """A finite number (never a boolean), else None."""
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return value if math.isfinite(value) else None
+    return value if finite(value) else None
 
 
 def temperature(value: object, meta: dict[str, Any] | None) -> float | None:

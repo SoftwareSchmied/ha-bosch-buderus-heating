@@ -45,6 +45,7 @@ from .coordinator import (
 from .derived_activity import plant_defrosting
 from .device import device_info_for_resource, grouped_entity_name
 from .ha_compat import temperature_members, temperature_unit
+from .numbers import finite_number as _number
 from .numbers import snap_to_grid
 from .pointt import Resource
 from .writes import (
@@ -172,12 +173,6 @@ def away_guard(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[Resource
     written; a change on the controller refuses the write."""
     away = zone_reading(coordinator, rrc_contract_zone.AWAY_ENABLED, strict=True)
     return (away,) if away is not None else ()
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 @temperature_members

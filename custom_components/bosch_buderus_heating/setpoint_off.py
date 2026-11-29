@@ -15,11 +15,11 @@ Pure logic without Home Assistant imports.
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Mapping
 from typing import Final
 
+from .numbers import finite
 from .pointt import Resource
 
 REPORTED_STATE: Final = "reported_state"
@@ -35,12 +35,7 @@ _CIRCUIT_SETPOINT: Final = re.compile(
 
 def _number(resource: Resource) -> float | None:
     value = resource.value
-    if (
-        not resource.has_value
-        or isinstance(value, bool)
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
-    ):
+    if not resource.has_value or not finite(value):
         return None
     return float(value)
 

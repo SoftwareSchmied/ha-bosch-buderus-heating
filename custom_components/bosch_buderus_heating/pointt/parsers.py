@@ -6,6 +6,7 @@ import math
 import re
 from collections.abc import Mapping, Sequence
 
+from ..numbers import finite as _finite
 from .bulk import normalize_resource_path
 from .exceptions import (
     InvalidBatchEnvelope,
@@ -55,17 +56,6 @@ def _required_string(value: object, *, message: str) -> str:
     if not result:
         raise InvalidPayload(message)
     return result
-
-
-def _finite(value: object) -> bool:
-    """A JSON number a float can hold: no bool, no NaN or infinity and no
-    whole number beyond the range of a float (an integer of 400 digits)."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return False
-    try:
-        return math.isfinite(value)
-    except OverflowError:
-        return False
 
 
 def _optional_number(value: object) -> float | None:

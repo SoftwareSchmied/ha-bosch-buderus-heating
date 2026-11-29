@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import math
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, tzinfo
@@ -57,6 +56,7 @@ from ..ha_compat import device_by_identifier
 from ..json_answer import load_answer
 from ..log_helpers import log_failure
 from ..name_translations import name_part
+from ..numbers import finite_number as _number
 from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
 from . import dhw, rac
 from .client import BaconClient
@@ -226,12 +226,6 @@ async def async_remove_history_store(hass: HomeAssistant, entry_id: str) -> None
 
 
 # ------------------------------------------------------------------ answers
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 def day_of(stamp: object, offset_minutes: int) -> date | None:

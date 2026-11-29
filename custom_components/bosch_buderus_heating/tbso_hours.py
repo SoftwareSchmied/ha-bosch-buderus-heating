@@ -40,6 +40,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.util import dt as dt_util
 
 from .icom_profile import is_icom_gateway
+from .numbers import finite_number as _finite
 from .pointt.exceptions import (
     AuthenticationError,
     InvalidPayload,
@@ -122,12 +123,6 @@ def _status(error: Exception) -> int | None:
     if isinstance(error, RateLimited) and status is None:
         return 429
     return status if isinstance(status, int) and not isinstance(status, bool) else None
-
-
-def _finite(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 def _hour(item: object) -> float | None:

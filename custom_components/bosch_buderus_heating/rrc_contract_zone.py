@@ -31,6 +31,7 @@ from contextvars import ContextVar
 from types import MappingProxyType
 from typing import Final
 
+from .numbers import finite_number
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .poll_group import PollGroup
@@ -326,13 +327,7 @@ def _number(resource: Resource | None) -> float | None:
     if resource is None or not resource.has_value:
         return None
     value = resource.value
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
-    ):
-        return None
-    return float(value)
+    return finite_number(value)
 
 
 def _override_value_check(

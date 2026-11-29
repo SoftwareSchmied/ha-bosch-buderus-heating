@@ -15,7 +15,6 @@ from real downtime and therefore counts as elapsed time.
 from __future__ import annotations
 
 import logging
-import math
 import re
 from collections.abc import Callable, Mapping
 from time import monotonic, time
@@ -27,6 +26,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .log_helpers import log_failure
+from .numbers import finite as _finite
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .pointt.transport import RateLimitBackoff
 
@@ -197,21 +197,13 @@ def _rows(stored: object, now_wall: float) -> list[tuple[ConnectionKey, float]]:
             or not _finite(saved_at)
         ):
             continue
-        saved = min(MAX_CLOUD_PAUSE_SECONDS, float(saved_remaining))  # type: ignore[arg-type]
-        elapsed = now_wall - float(saved_at)  # type: ignore[arg-type]
+        saved = min(MAX_CLOUD_PAUSE_SECONDS, float(saved_remaining))
+        elapsed = now_wall - float(saved_at)
         remaining = saved if elapsed < 0 else min(saved, saved - elapsed)
         if remaining > 0:
             key = (owner, connection)
             result[key] = max(result.get(key, 0.0), remaining)
     return list(result.items())
-
-
-def _finite(value: object) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
 
 
 @callback
