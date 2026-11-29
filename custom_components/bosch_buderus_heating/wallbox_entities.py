@@ -46,6 +46,7 @@ from .pointt.exceptions import (
     PointTError,
     RateLimited,
     WriteNotConfirmed,
+    WriteRejected,
     WriteValidationError,
 )
 from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
@@ -171,6 +172,11 @@ async def async_wallbox_call(
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
+        ) from err
+    except WriteRejected as err:
+        # X102: the wallbox refused the request; nothing was changed.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_refused"
         ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(

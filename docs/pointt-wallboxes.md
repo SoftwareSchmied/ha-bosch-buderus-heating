@@ -232,6 +232,11 @@ authentication is refused or unclear, no start is sent. The
 optional authentication name is the name the vendor app uses; it stays in
 the entry options and never appears in diagnostics.
 
+**Refusals:** a command or setting the wallbox refuses with a client
+error (HTTP 4xx) shows the message that the change was refused and nothing
+was changed (since 0.9.3-beta.8; before, the general failure message); it is
+not read back and never sent again.
+
 **Single values and requests:** after setup the integration asks each
 single value once (at most four per polling cycle) to learn whether it
 exists and is writable. A value answered with 403, 404 or 406 is not asked
@@ -538,6 +543,11 @@ Authentifizierung abgelehnt oder bleibt sie unklar, wird kein Start
 gesendet. Der optionale Authentifizierungsname ist der Name, den die
 Hersteller-App verwendet; er bleibt in den Optionen des Eintrags und
 erscheint nie in der Diagnose.
+
+**Ablehnungen:** Lehnt die Wallbox einen Befehl oder eine Einstellung mit
+einem Client-Fehler (HTTP 4xx) ab, erscheint die Meldung, dass die Änderung
+abgelehnt und nichts geändert wurde (seit 0.9.3-beta.8; vorher die
+allgemeine Fehlermeldung); nichts wird nachgelesen oder erneut gesendet.
 
 **Einzelwerte und Anfragen:** Nach der Einrichtung fragt die Integration
 jeden Einzelwert einmal ab (höchstens vier je Abfragezyklus), um zu
