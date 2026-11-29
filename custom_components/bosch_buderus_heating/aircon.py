@@ -461,12 +461,15 @@ class AirconCoordinator(CloudHoldCoordinator[AirconSnapshot]):
     def program_active(self, path: str) -> bool | None:
         """Whether ``path`` is the active program; ``None`` when unknown."""
         value = self.value(ACTIVE_PROGRAM)
-        return program_path(value) == path if value in PROGRAM_IDS else None
+        # A list or an object is no program (never looked up in the set).
+        if not isinstance(value, str) or value not in PROGRAM_IDS:
+            return None
+        return program_path(value) == path
 
     def switch_points(self) -> list[dict[str, object]] | None:
         """The switch points of the active program, or None when unknown."""
         value = self.value(ACTIVE_PROGRAM)
-        if value not in PROGRAM_IDS:
+        if not isinstance(value, str) or value not in PROGRAM_IDS:
             return None
         return parse_switch_points(self.resource(program_path(value)))
 
