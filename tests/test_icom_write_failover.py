@@ -382,10 +382,14 @@ async def test_a_pause_asked_for_holds_a_change_before_it_begins(
     # on no change is sent, even before the run loop begins the pause.
     src = source(ready)
     timeout = IcomError(IcomProblem.TIMEOUT)
-    # A missing path, a refused value and an answer are no failures.
+    # A refused value or an overload answer to a write says nothing about
+    # the connection, a missing path is no failure: never a pause.
+    for _ in range(icom_source.PATH_FAILURES_BEFORE_PAUSE):
+        src.count_write_request(IcomError(IcomProblem.HTTP_ERROR, 412), reading=False)
+    src.count_write_request(IcomError(IcomProblem.BUSY, 429), reading=False)
     for _ in range(3):
         src.count_write_request(IcomError(IcomProblem.NOT_FOUND, 404), reading=True)
-        src.count_write_request(IcomError(IcomProblem.HTTP_ERROR, 412), reading=False)
+    assert src.write_ready() is not None
     src.count_write_request(timeout, reading=True)
     src.count_write_request(None, reading=True)
     src.count_write_request(timeout, reading=True)
