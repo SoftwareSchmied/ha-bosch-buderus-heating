@@ -743,6 +743,12 @@ async def test_the_entities_are_created_disabled(hass: HomeAssistant) -> None:
         assert day.translation_key == "rrc_energy_electricity_last_24h"
         assert day.original_device_class == "energy"
         assert day.entity_category is None
+        # X96: one decimal for both rolling electricity values (7.4 kWh).
+        rolling = {
+            item.resource_path: item.suggested_display_precision
+            for item in entities.SENSORS
+        }
+        assert rolling[energy.DAY_AVERAGE] == rolling[energy.MONTH_AVERAGE] == 1
         offset = registry.async_get(
             _entity_id(hass, "sensor", uid(energy.OFFSET, "sensor"))
         )
