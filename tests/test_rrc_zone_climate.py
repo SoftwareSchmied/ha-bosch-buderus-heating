@@ -787,6 +787,15 @@ def test_detail_readings_are_checked() -> None:
         )
         is None
     )
+    # X96: without a unit, or in another letter case, it is minutes.
+    assert rrc.detail_value(detail("timeToNextSetpoint", **floats, value=45.0)) == 45.0
+    for unit in ("Min", "MINUTES", " min "):
+        assert (
+            rrc.detail_value(
+                detail("timeToNextSetpoint", **floats, unitOfMeasure=unit, value=30.0)
+            )
+            == 30.0
+        )
     assert (
         rrc.detail_value(
             detail("actualValvePosition", **floats, unitOfMeasure="%", value=101.0)
