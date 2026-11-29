@@ -42,6 +42,7 @@ from .control import async_set_control, track_rrc_entities
 from .control_presentation import control_names
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
+from .entity_keys import semantic_key as _semantic_key
 from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
 from .kept_object_id import KeptObjectId
@@ -82,7 +83,6 @@ from .rrc_device_settings import (
 from .rrc_event_calendar import async_run_rrc_write
 from .rrc_platforms import Tracker
 from .rrc_write import never_sent
-from .sensor import _semantic_key
 from .write_window import ensure_send_window
 from .writes import ControlContext, assess_control, context_of
 
