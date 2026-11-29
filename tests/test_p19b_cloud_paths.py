@@ -541,20 +541,28 @@ async def test_the_night_tariff_is_asked_below_a_refused_tariff_directory(
     """On a room controller the night tariff leaves are read when
     /system/energyTariff is refused, also when the controller is recognised
     only after the refusal (by its zone, without evidence beforehand)."""
+    # Without evidence beforehand, the zone comes one level later than the
+    # refused directory.
+    zones: dict[str, tuple[str, ...]] = {
+        "/zones": ("/zones/group",),
+        "/zones/group": ("/zones/zn1",),
+        "/zones/zn1": (),
+    }
     cloud = TreeCloud(
-        {
-            "/system": ("/system/energyTariff",),
-            "/zones": ("/zones/zn1",),
-            "/zones/zn1": (),
-        },
+        {"/system": ("/system/energyTariff",), **({} if evidence else zones)},
         {"/system/energyTariff"},
     )
     await async_discover_resources(
         cloud.client(),
         "gateway",
-        roots=("/system", "/zones"),
+        roots=("/system",) if evidence else ("/system", "/zones"),
         rrc_evidence=evidence,
     )
+    if not evidence:
+        position = {
+            path: index for index, batch in enumerate(cloud.batches) for path in batch
+        }
+        assert position["/zones/zn1"] > position["/system/energyTariff"]
     reads = cloud.requested()
     for path in NIGHT:
         assert reads.count(path) == 1, path
