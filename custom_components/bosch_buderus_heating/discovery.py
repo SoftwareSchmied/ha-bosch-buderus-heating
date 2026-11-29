@@ -1534,11 +1534,10 @@ async def _async_discover(
                 if result.status in REFUSED_STATUSES:
                     # P19-F3: a refused container keeps the fixed leaves a
                     # contract reads below it (the night tariff below
-                    # /system/energyTariff), like a container that answers.
+                    # /system/energyTariff) also when the room controller is
+                    # recognised only afterwards; once recognised, they are
+                    # scheduled with the reference already.
                     refused_containers.add(result.path)
-                    if rrc_profile:
-                        for child in rrc_contracts.optional_children(result.path):
-                            schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
                 _LOGGER.debug(
                     "Ignoring PointT discovery item %s: status=%s, error=%s (%s)%s",
                     resource_path_template(result.path),
