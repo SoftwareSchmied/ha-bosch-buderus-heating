@@ -176,8 +176,13 @@ _TEXT_IDENTIFIER = re.compile(
 _REDACTED = "\x00"
 _REDACTED_MARK = "[redacted]"
 _TEXT_REMOVED = (_TEXT_EMAIL, _TEXT_MAC, _TEXT_ADDRESS, _TEXT_IPV6, _TEXT_IDENTIFIER)
-# A code longer than this is kept only when the text rule keeps it unchanged.
-_SHORT_CODE = 8
+# A marker cut off at the end of the text.
+_CUT_MARK = re.compile(r"\[[a-z]*$")
+# In a code or error ID: a number of six or more digits (a gateway ID, a
+# serial number) or a long hexadecimal run with a digit (a MAC address
+# without separators, a UUID part, a token piece).
+_CODE_IDENTIFIER = re.compile(r"\d{6,}|(?=[0-9A-Fa-f]*\d)[0-9A-Fa-f]{12,}")
+_CODE_OPAQUE = 24
 
 
 def safe_error_text(value: object) -> str | None:
@@ -196,21 +201,27 @@ def safe_error_text(value: object) -> str | None:
         text = pattern.sub(f" {_REDACTED} ", text)
     text = _TEXT_DISALLOWED.sub(" ", text)
     text = " ".join(text.split()).replace(_REDACTED, _REDACTED_MARK)
-    text = text[:_TEXT_LIMIT].strip()
+    text = _CUT_MARK.sub("", text[:_TEXT_LIMIT]).strip()
     return text or None
 
 
 def _safe_code(token: str) -> str:
     """A code or error ID as given when it cannot identify anything.
 
-    Kept when it is short or when the text rule keeps it unchanged; a long
-    number (a gateway ID, say) or a run with digits becomes ``other``.
+    Codes such as ``HTTP_404_NOT_FOUND`` or ``gateway.connection.timeout``
+    stay. A long number (a gateway ID, say), a long hexadecimal run, a network
+    address or a long run without separators becomes ``other``.
     """
-    if _ERROR_TOKEN.fullmatch(token) is None:
+    if (
+        _ERROR_TOKEN.fullmatch(token) is None
+        or any(
+            pattern.search(token)
+            for pattern in (_CODE_IDENTIFIER, _TEXT_MAC, _TEXT_ADDRESS)
+        )
+        or (len(token) >= _CODE_OPAQUE and re.search(r"[_.-]", token) is None)
+    ):
         return "other"
-    if len(token) <= _SHORT_CODE or safe_error_text(token) == token:
-        return token
-    return "other"
+    return token
 
 
 def _safe_detail(value: object, depth: int = 0) -> object:
@@ -242,9 +253,9 @@ def _safe_detail(value: object, depth: int = 0) -> object:
 def safe_error_details(item: object) -> dict[str, object] | None:
     """The allowlisted error fields of a failed bulk item, reduced and bounded.
 
-    ``code`` and ``errorId`` are kept only as short or plain-word tokens
-    (else ``other``); ``message``, ``description`` and ``details`` as redacted
-    text. The fields come from the item itself or from one error object in it.
+    ``code`` and ``errorId`` are kept only as plain tokens that cannot
+    identify anything (else ``other``); ``message``, ``description`` and
+    ``details`` as redacted text. The fields come from the item itself or from one error object in it.
     """
     if not isinstance(item, Mapping):
         return None

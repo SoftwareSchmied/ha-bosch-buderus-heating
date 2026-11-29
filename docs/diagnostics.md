@@ -1769,9 +1769,10 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   identifiers), `error` (the error class), `count` (how often the same
   failure came again), `last_seen` and `details`. `details` holds only the
   fields `code`, `description`, `details`, `errorId` and `message` of the
-  failed item, if it carried any. `code` and `errorId` are kept only when
-  they have at most eight characters or consist of plain words (else
-  `other`), so a long number such as a gateway ID never stays; the text
+  failed item, if it carried any. `code` and `errorId` become `other` when
+  they hold a number of six or more digits (such as a gateway ID), a long
+  hexadecimal run, a network address or a long run without separators;
+  codes such as `HTTP_404_NOT_FOUND` stay. The text
   fields lose e-mail addresses, MAC, IPv4 and IPv6 addresses, identifiers
   with digits and long opaque runs (each shown as `[redacted]`) and are cut
   at 120 characters. The error description of the sign-in service in the
