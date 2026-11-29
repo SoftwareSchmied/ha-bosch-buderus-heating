@@ -73,11 +73,14 @@ def write_guards(
     ):
         if (item == path and not include_target) or item in coupled:
             continue
-        snapshot = data.get(item)
-        if snapshot is None:
+        if data.get(item) is None:
             continue
+        # X72: a guard held over a request of its own without an answer
+        # counts as shown; the write reads it live before sending.
+        snapshot = coordinator.write_snapshot(item)
         if (
             not coordinator.last_update_success
+            or snapshot is None
             or not snapshot.available
             or snapshot.freshness is not Freshness.FRESH
             or snapshot.resource.path != item

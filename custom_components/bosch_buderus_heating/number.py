@@ -299,7 +299,10 @@ class BoschBuderusNumber(
             and snapshot is not None
             and snapshot.available
             and snapshot.freshness is Freshness.FRESH
-            and self._policy(snapshot.resource) is not None
+            # X72: the policy this entity writes with, as the write checks it;
+            # a path that assesses to another policy now would refuse every
+            # write until the entry is reloaded.
+            and self._policy(snapshot.resource) == self.entity_description.write_policy
             and offered_on(self.coordinator, self.entity_description.resource_path)
         )
 

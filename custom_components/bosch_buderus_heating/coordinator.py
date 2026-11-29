@@ -50,7 +50,7 @@ from .circuit_controls import (
     evidence_answers,
     room_controller_check_complete,
 )
-from .cloud_hold import CloudHold, LastFailedRefresh
+from .cloud_hold import GRACE_CYCLES, CloudHold, LastFailedRefresh
 from .const import (
     DOMAIN,
     PRECONDITION_ISSUE_PREFIX,
@@ -1936,7 +1936,9 @@ class BoschBuderusDataUpdateCoordinator(
                 raise WriteValidationError(
                     "Gateway circuit breaker is active; writing is paused"
                 )
-            snapshot = (self.data or {}).get(path)
+            # X72: a reading held over a request of its own without an answer
+            # is written as shown; it is read live below in any case.
+            snapshot = self.write_snapshot(path)
             if local is not None:
                 # Without a usable cloud the setting is shown from its local
                 # reading; its limits are read live on the gateway below.
@@ -1959,7 +1961,7 @@ class BoschBuderusDataUpdateCoordinator(
             # resources. Recheck them under the polling/write lock and on
             # the gateway before writing, never silently change a mode.
             for before in expected:
-                current = (self.data or {}).get(before.path)
+                current = self.write_snapshot(before.path)
                 if local is not None and not _snapshot_is_fresh(current):
                     # P16.2: without a usable cloud a guard is checked as it
                     # is shown (its local or last valid reading); it is read
@@ -3990,11 +3992,35 @@ class BoschBuderusDataUpdateCoordinator(
             return None
         return self.local_selection.local_only(path, cloud)
 
+    def write_snapshot(self, path: str) -> ResourceSnapshot | None:
+        """X72: the reading a change of ``path`` starts from.
+
+        The stored reading when it is current. A reading whose own request
+        got no answer (no connection, timeout, server error) in a cycle that
+        succeeded otherwise, at most ``GRACE_CYCLES`` times in a row and
+        within its validity limit, counts with its last good value, as its
+        control shows it (``held_readings.held_snapshot``): the change reads
+        it live in its own request before anything is sent. A failed cycle
+        (the display hold), an explicit answer for the reading and an
+        unconfirmed change leave the stored reading, which refuses the change.
+        """
+        snapshot = (self.data or {}).get(path)
+        if (
+            snapshot is None
+            or _snapshot_is_fresh(snapshot)
+            or not self.last_update_success
+            or snapshot.consecutive_failures > GRACE_CYCLES
+        ):
+            return snapshot
+        shown = self.displayed_cloud_snapshot(path)
+        return shown if _snapshot_is_fresh(shown) else snapshot
+
     def displayed_cloud_snapshot(self, path: str) -> ResourceSnapshot | None:
         """Return the cloud snapshot, marked unavailable once it has expired.
 
-        Only the displayed copy changes; stored data, writes and the polling
-        schedule keep the original snapshot.
+        Only the displayed copy changes; stored data and the polling schedule
+        keep the original snapshot, and a write uses it only through
+        ``write_snapshot``.
         """
         snapshot = (self.data or {}).get(path)
         if snapshot is None:
