@@ -20,11 +20,14 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.pointt import Gateway, PointTClient
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    InvalidPayload,
     ProtocolError,
     RateLimited,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
     ServiceUnavailable,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
@@ -347,6 +350,61 @@ async def test_start_authenticates_first_only_when_allowed(hass):
         ("POST", "authenticate", {"name": "Garage"}),
         ("POST", "start", {"name": "Garage"}),
     ]
+
+
+async def test_start_waits_five_seconds_after_the_authentication(hass):
+    """X83: the start goes five seconds after the authenticate command, the
+    spacing the wallbox expects between two commands."""
+    coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
+    fake.conf(auth="on")
+    settle(fake)
+    events: list[tuple[str, object]] = []
+    react = fake.react
+
+    def record(method, target, body):
+        events.append((method, target))
+        react(method, target, body)
+
+    fake.react = record
+
+    async def sleep(delay: float) -> None:
+        events.append(("sleep", delay))
+
+    await async_start(coordinator, sleep=sleep)
+    assert events[:3] == [
+        ("POST", "authenticate"),
+        ("sleep", COMMAND_SPACING),
+        ("POST", "start"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("after_start", "confirmed"),
+    [("Authenticated", False), ("Charging", True), ("Limited", True)],
+)
+async def test_after_an_authentication_only_charging_confirms_the_start(
+    hass, after_start, confirmed
+):
+    """X83: the authenticate command itself may lead to "Authenticated"; a
+    start after it counts only once the wallbox charges."""
+    coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
+    fake.conf(auth="on")
+
+    def react(method, target, body):
+        if target == "authenticate":
+            fake.telemetry(wbState="Authenticated")
+        elif target == "start":
+            fake.telemetry(wbState=after_start)
+
+    fake.react = react
+    if confirmed:
+        await async_start(coordinator, sleep=sleeper())
+        assert coordinator.write_counts == {"start_confirmed": 1}
+    else:
+        with pytest.raises(WriteNotConfirmed):
+            await async_start(coordinator, sleep=sleeper())
+        assert coordinator.write_counts == {"start_not_confirmed": 1}
+    assert [call[1] for call in fake.writes()] == ["authenticate", "start"]
 
 
 async def test_refused_authentication_sends_no_start(hass):
@@ -1232,6 +1290,60 @@ async def test_refused_values_wait_for_new_firmware(hass):
         await coordinator.async_refresh()
         await coordinator.async_refresh()
         assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (ResourcePreconditionRequired("conf/price", 428), "http_428"),
+        (ResourcePasswordChanged("conf/price", 423), "http_423"),
+        (InvalidPayload("Invalid wallbox value envelope"), "invalid_payload"),
+    ],
+)
+async def test_a_passing_refusal_of_a_single_value_is_read_again(hass, error, reason):
+    """X83 in real cycles: 428 and 423 concern the whole gateway and an
+    unusable answer may pass; such a value is read again in the next
+    configuration interval instead of staying refused until a restart, and
+    its control appears once it answers."""
+    fake = FakeWallbox(fixture())
+    fake.errors["conf/price"] = [error]
+    coordinator = WallboxCoordinator(
+        hass, fake, Gateway(GW, device_type="commodule"), config(hass)
+    )
+    coordinator.want_leaves()
+    with patch(ROOT + ".wallbox.monotonic", return_value=100) as now:
+        for _ in range(4):
+            now.return_value += 30
+            await coordinator.async_refresh()
+        assert sum(call == ("GET", "conf/price") for call in fake.calls) == 1
+        assert "conf/price" not in coordinator.leaf_errors
+        assert coordinator.leaf_retry == {"conf/price": reason}
+        assert not _spec("electricity_price").creatable(cached_view(coordinator))
+        assert coordinator.diagnostics()["values"]["retrying"] == {
+            "conf/price": reason
+        }
+        now.return_value += coordinator.intervals["conf"]
+        await coordinator.async_refresh()
+        assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2
+        assert coordinator.leaf_retry == {}
+        assert "conf/price" in coordinator.leaves
+        assert _spec("electricity_price").creatable(cached_view(coordinator))
+
+
+async def test_a_passing_refusal_keeps_a_known_value_and_its_control(hass):
+    """X83: a 428 phase after a new pairing leaves the controls in place."""
+    coordinator, fake = await wallbox(hass)
+    path = "conf/price"
+    assert _spec("electricity_price").creatable(cached_view(coordinator))
+    release = coordinator.demand_leaf(path)
+    fake.errors[path] = ResourcePreconditionRequired(path, 428)
+    coordinator._leaf_next[path] = 0
+    await coordinator.async_refresh()
+    assert ("GET", path) in fake.calls
+    assert path not in coordinator.leaf_errors
+    assert coordinator.leaf_retry == {path: "http_428"}
+    assert _spec("electricity_price").creatable(cached_view(coordinator))
+    release()
 
 
 async def test_single_value_transport_errors_keep_the_objects(hass):
