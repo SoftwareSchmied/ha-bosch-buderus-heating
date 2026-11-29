@@ -193,6 +193,17 @@ def cloud_snapshots(hass: HomeAssistant) -> tuple[ConfigurationSnapshot, ...]:
     return tuple(result)
 
 
+def readable_entry_snapshots(
+    hass: HomeAssistant,
+) -> list[tuple[ConfigEntry[Any], ConfigurationSnapshot]]:
+    """Every entry whose stored configuration can be read, with it."""
+    return [
+        (entry, snapshot)
+        for entry, snapshot in _read_entries(hass)
+        if snapshot is not None
+    ]
+
+
 def _read_entries(
     hass: HomeAssistant,
 ) -> list[tuple[ConfigEntry[Any], ConfigurationSnapshot | None]]:

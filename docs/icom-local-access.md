@@ -48,8 +48,11 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
 
 ## Set up
 
-1. Open the integration, **Configure**, then **Connections**.
-2. Choose **Set up local access (iCom gateway)**.
+1. Open the integration, **Configure**, then **Connections**. After adding
+   the integration with **Cloud and local access** and an iCom gateway, the
+   dialog continues here by itself.
+2. Choose **Set up local access (iCom gateway)**. It is offered while a system
+   fits: a system of the cloud whose gateway is not known as another kind.
 3. Choose the system, unless only one fits.
 4. Enter the address, the gateway password and the private password.
 

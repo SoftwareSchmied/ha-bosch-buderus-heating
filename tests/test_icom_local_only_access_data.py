@@ -330,11 +330,9 @@ async def test_a_k40_system_without_a_cloud_is_not_offered(hass, supported, jour
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "connections"}
     )
-    result = await manager.async_configure(
-        result["flow_id"], {"next_step_id": "icom_setup"}
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "icom_target_required"
+    # X77: no plant fits an iCom access, so the menu does not offer it.
+    assert "icom_setup" not in result["menu_options"]
+    assert "local_setup" in result["menu_options"]
 
 
 def test_a_system_without_a_cloud_never_gets_a_new_icom_access(hass):

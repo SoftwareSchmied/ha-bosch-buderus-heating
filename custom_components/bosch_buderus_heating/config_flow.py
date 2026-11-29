@@ -131,6 +131,7 @@ from .holidays import (
 )
 from .i18n import localize
 from .icom_flow import IcomSetupFlow
+from .icom_profile import is_icom_gateway
 from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots, is_icom_slot
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
@@ -198,6 +199,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # P49b step 7: the marker that opens an options flow at the local setup.
 LOCAL_FIRST_START = "local_first_start"
+# X77: the prepared setup after "cloud and local" is the one of an iCom gateway.
+LOCAL_FIRST_ICOM = "local_first_icom"
 # P16.1: the form errors of an iCom gateway set up without a cloud.
 _P16_ICOM_ERRORS = {
     "icom_cannot_connect": "p16_icom_cannot_connect",
@@ -267,6 +270,8 @@ class BoschBuderusConfigFlow(
 
     # P49b step 7: continue with the local setup of the new entry.
     _then_local = False
+    # X77: every selected gateway is an iCom gateway: its own local setup.
+    _then_local_icom = False
 
     @override
     def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
@@ -448,6 +453,8 @@ class BoschBuderusConfigFlow(
         from .managed_entry import SETUP_ISSUE_PREFIX
 
         start: dict[str, Any] = {LOCAL_FIRST_START: True}
+        if self._then_local_icom:
+            start[LOCAL_FIRST_ICOM] = True
         if (found := self._local_found_address()) is not None:
             # The gateway the setup started from is preselected there.
             start[LOCAL_FOUND_ADDRESS] = found
@@ -723,6 +730,8 @@ class BoschBuderusConfigFlow(
         ):
             return self.async_abort(reason="invalid_flow")
         await self.async_set_unique_id("installation_" + self.flow_id)
+        icom = {gateway.gateway_id for gateway in self._gateways if is_icom_gateway(gateway)}
+        self._then_local_icom = bool(selected) and set(selected) <= icom
         try:
             proposed = new_cloud_configuration(
                 self.hass,
@@ -1208,6 +1217,9 @@ class BoschBuderusOptionsFlow(
             and self._entry.version == 4
         ):
             # Continued from the setup of this entry (P49b step 7).
+            if user_input.get(LOCAL_FIRST_ICOM) is True:
+                # X77: an iCom gateway has its own local setup.
+                return await self.async_step_icom_setup()
             self._local_preselect(user_input.get(LOCAL_FOUND_ADDRESS))
             return await self.async_step_local_setup()
         prepared = [
@@ -1224,11 +1236,15 @@ class BoschBuderusOptionsFlow(
             # it starts a new one (a POST to the options flow endpoint rather
             # than a GET of the prepared flow). This one takes over and the
             # prepared one ends quietly: it is handed off, not abandoned.
+            icom = False
             for flow in prepared:
                 self._local_preselect(flow["context"].get(LOCAL_FOUND_ADDRESS))
+                icom = icom or flow["context"].get(LOCAL_FIRST_ICOM) is True
                 cast(dict[str, Any], flow["context"])["handed_off"] = True
                 with suppress(UnknownFlow):
                     self.hass.config_entries.options.async_abort(flow["flow_id"])
+            if icom:
+                return await self.async_step_icom_setup()
             return await self.async_step_local_setup()
         return self.async_show_menu(
             step_id="init",
