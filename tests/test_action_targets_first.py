@@ -45,9 +45,7 @@ async def test_a_can_bus_holiday_checks_every_device_first() -> None:
         patch.object(module, "async_set_holiday", AsyncMock()) as change,
         pytest.raises(ServiceValidationError) as refused,
     ):
-        await module.async_set_can_bus_holiday(
-            _call(circuit="hc1", active=False)
-        )
+        await module.async_set_can_bus_holiday(_call(circuit="hc1", active=False))
     assert refused.value.translation_key == "legacy_bus_holiday_not_supported"
     change.assert_not_awaited()
 
@@ -86,9 +84,7 @@ async def test_the_gateway_clock_checks_every_device_first() -> None:
         patch.object(module, "_async_set_one", AsyncMock()) as change,
         pytest.raises(ServiceValidationError) as refused,
     ):
-        await module.async_set_gateway_clock(
-            _call(validate_only=False, confirm=True)
-        )
+        await module.async_set_gateway_clock(_call(validate_only=False, confirm=True))
     assert refused.value.translation_key == "gateway_clock_not_writable"
     change.assert_not_awaited()
 
@@ -104,9 +100,7 @@ async def test_the_gateway_clock_needs_the_confirmation_before_any_device() -> N
         patch.object(module, "_async_set_one", AsyncMock()) as change,
         pytest.raises(ServiceValidationError) as refused,
     ):
-        await module.async_set_gateway_clock(
-            _call(validate_only=False, confirm=False)
-        )
+        await module.async_set_gateway_clock(_call(validate_only=False, confirm=False))
     assert refused.value.translation_key == "gateway_clock_confirm_required"
     change.assert_not_awaited()
 
