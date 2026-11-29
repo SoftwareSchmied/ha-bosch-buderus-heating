@@ -94,7 +94,8 @@ def test_temperature_spellings_of_the_cloud_are_known(unit: str) -> None:
     assert local(scalar(unitOfMeasure=unit)).unit == unit
 
 
-@pytest.mark.parametrize("unit", ["KWh", "kWh", "Wh", "wh"])
+# X91: energy units in any letter case, like the cloud reads them.
+@pytest.mark.parametrize("unit", ["KWh", "kWh", "Wh", "wh", "kwH", "KWH", "kwh"])
 def test_energy_spellings_of_the_cloud_are_known(unit: str) -> None:
     raw = {
         "id": "/heatSources/emon/totalConsumption",
@@ -106,7 +107,8 @@ def test_energy_spellings_of_the_cloud_are_known(unit: str) -> None:
     assert DataIssue.UNKNOWN_UNIT not in read(raw).data.issues
 
 
-@pytest.mark.parametrize("unit", ["parsec", "MWh", "kwH"])
+# A scale prefix whose letter case changes its meaning stays unknown (X91).
+@pytest.mark.parametrize("unit", ["parsec", "MWh", "mWh"])
 def test_other_units_stay_unknown(unit: str) -> None:
     raw = {
         "id": "/heatSources/emon/totalConsumption",
