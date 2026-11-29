@@ -751,6 +751,9 @@ class EnergyHistory:
             "hourly_mismatch_days": state.hourly_mismatches,
             "hourly_reason": "hourly_mismatch" if state.hourly_mismatches else None,
             "hourly_refused": state.hourly_refused is not None,
+            # X96: the budget ended between two hourly pages; the next cycle
+            # goes on there.
+            "hourly_resume_pending": state.hourly_resume is not None,
             # Days with older keys wait for the plant type: since how long
             # it has been answered with 5xx (a duration, never a date).
             "heat_source_type_unreadable_seconds": (

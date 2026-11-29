@@ -2706,6 +2706,73 @@ async def test_hourly_pages_stay_within_the_budget_and_keep_whole_days() -> None
     assert state.hourly_days == set(days)
 
 
+async def test_hourly_pages_go_on_where_the_budget_ended() -> None:
+    """X96: with more hourly pages than one cycle can read, each cycle goes on
+    at the page of the unfinished day instead of the first page, so the days
+    on the later pages get their hours too; afterwards the pages start again
+    at the first."""
+    days = [TODAY - timedelta(days=n) for n in range(8, 0, -1)]
+    source = Source([day_record(day, eCh=6.0) for day in days], page=10)
+    pages: list[list[object]] = []
+    for day in days:
+        hours = hours_of(day, 0.25)
+        pages += [hours[:12], hours[12:]]
+    source.hourly_answers = {
+        (None if n == 0 else n): (page, n + 1 if n + 1 < len(pages) else None)
+        for n, page in enumerate(pages)
+    }
+    state, sink = HistoryState(), Sink()
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert state.hourly_resume is not None
+    resume_page, resume_day = state.hourly_resume
+    assert resume_day == min(set(days) - state.hourly_days)
+    for _ in range(3):
+        source.calls.clear()
+        await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+        asked = [detail for name, detail in source.calls if name == "hourly"]
+        if state.hourly_days == set(days):
+            break
+        assert asked[0] is not None  # never the first page again in between
+    assert state.hourly_days == set(days)
+    assert state.hourly_resume is None
+    heating = sink.rows["heat_pump_electricity_heating"]
+    at = rrc_energy._hour_start
+    assert heating[at(days[-1], 0)] == pytest.approx(7 * 6.0 + 0.25)
+    # The resume point survives a restart.
+    state.hourly_resume = (resume_page, resume_day)
+    restored = HistoryState.from_dict(state.to_dict())
+    assert restored.hourly_resume == (resume_page, resume_day)
+    for broken in ({"page": 0, "day": "2026-10-10"}, {"page": 3}, "x", None):
+        data = {**state.to_dict(), "hourly_resume": broken}
+        assert HistoryState.from_dict(data).hourly_resume is None
+    # The next cycle starts at the first page once the last one was reached.
+    state.hourly_resume = None
+    source.calls.clear()
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert [detail for name, detail in source.calls if name == "hourly"][0] is None
+
+
+async def test_a_resumed_page_never_takes_part_of_an_earlier_day() -> None:
+    """X96: a resumed page that still holds the end of an earlier day leaves
+    that day's hours as they were."""
+    first, second = TODAY - timedelta(days=2), YESTERDAY
+    source = Source([day_record(first, eCh=6.0), day_record(second, eCh=6.0)], page=10)
+    state, sink = HistoryState(), Sink()
+    source.hourly_answers = {None: (hours_of(first, 0.25), None)}
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    kept = dict(state.hourly[first])
+    # The page of the second day also ends the first day (its last hour).
+    state.hourly_resume = (5, second)
+    source.hourly_answers = {
+        5: (hours_of(first, 9.0, range(23, 24)) + hours_of(second, 0.25), None)
+    }
+    source.calls.clear()
+    await cycle(state, source, sink, firmware=NEW_FIRMWARE)
+    assert [detail for name, detail in source.calls if name == "hourly"] == [5]
+    assert state.hourly[first] == kept
+    assert second in state.hourly_days and state.hourly_resume is None
+
+
 async def test_older_firmware_never_asks_for_hourly_values() -> None:
     source = Source([day_record(YESTERDAY)], page=10)
     source.hourly_answers = {None: (hours_of(YESTERDAY, 1 / 24), None)}
