@@ -479,6 +479,158 @@ async def test_an_outage_during_a_charge_on_real_cycles(
             listener()
 
 
+async def test_an_outage_while_the_counters_settle_on_real_cycles(
+    hass: HomeAssistant,
+) -> None:
+    """The cloud fails for an hour right after a charge, and the heat pump
+    charges again meanwhile: the failed cycles still update the monitor, so
+    the charge finishes during the outage with the last counters read, never
+    with the later ones that hold the other charge."""
+    with _cloud_plant(hass) as (coordinator, cloud, clock):
+        entry = _entry()
+        added: list[Any] = []
+        track_dhw_charge_event(entry, coordinator, added.extend)
+        monitor = dhw_charge._MONITORS[coordinator]
+        events: list[dict[str, Any]] = []
+        monitor.add_event_listener(events.append)
+        _dhw(cloud, 357.42, 103.22)
+        await _cycle(coordinator, clock)
+        _set(cloud, COMPRESSOR_STATUS, value="dhw")
+        await _cycle(coordinator, clock)
+        assert monitor.running
+        _dhw(cloud, 358.42, 103.47)
+        await _cycle(coordinator, clock)
+        _set(cloud, COMPRESSOR_STATUS, value="heating")
+        await _cycle(coordinator, clock)
+        assert not monitor.running
+        cloud.all_status = cloud.get_status = 504
+        for _ in range(60):
+            await _cycle(coordinator, clock)
+        assert not coordinator.last_update_success
+        # The charge during the outage that no reading showed.
+        _dhw(cloud, 361.42, 104.22)
+        cloud.all_status = cloud.get_status = None
+        for _ in range(3):
+            await _cycle(coordinator, clock)
+        assert coordinator.last_update_success
+        assert len(events) == 1
+        assert events[0]["heat_kwh"] == pytest.approx(1.0)
+        assert events[0]["electricity_kwh"] == pytest.approx(0.25)
+        for listener in entry.listeners:
+            listener()
+
+
+async def test_a_defrost_during_a_charge_on_real_cycles(
+    hass: HomeAssistant,
+) -> None:
+    """The compressor status reports a defrost in the middle of a charge:
+    the charge goes on, counts the defrost and nets the counter's dip."""
+    with _cloud_plant(hass) as (coordinator, cloud, clock):
+        entry = _entry()
+        added: list[Any] = []
+        track_dhw_charge_event(entry, coordinator, added.extend)
+        monitor = dhw_charge._MONITORS[coordinator]
+        events: list[dict[str, Any]] = []
+        monitor.add_event_listener(events.append)
+        _dhw(cloud, 357.42, 103.22)
+        await _cycle(coordinator, clock)
+        _set(cloud, COMPRESSOR_STATUS, value="dhw")
+        await _cycle(coordinator, clock)
+        _dhw(cloud, 358.42, 103.47)
+        await _cycle(coordinator, clock)
+        _set(cloud, COMPRESSOR_STATUS, value="defrost")
+        _dhw(cloud, 358.12, 103.52)
+        for _ in range(4):
+            await _cycle(coordinator, clock)
+            assert monitor.running
+        _set(cloud, COMPRESSOR_STATUS, value="dhw")
+        for _ in range(5):
+            await _cycle(coordinator, clock)
+        _dhw(cloud, 359.62, 103.92)
+        _set(cloud, COMPRESSOR_STATUS, value="heating")
+        for _ in range(int(MAX_SETTLE.total_seconds() / INTERVAL) + 1):
+            await _cycle(coordinator, clock)
+        assert len(events) == 1
+        assert events[0]["defrosts"] == 1
+        assert events[0]["heat_kwh"] == pytest.approx(2.2)
+        assert events[0]["electricity_kwh"] == pytest.approx(0.7)
+        for listener in entry.listeners:
+            listener()
+
+
+@pytest.mark.parametrize("status", [500, 404])
+async def test_counters_failing_through_a_charge_on_real_cycles(
+    hass: HomeAssistant, status: int
+) -> None:
+    """The hot water counters fail from before a charge to after its end
+    (their batch reading and the single read after it) while the rest
+    answers: the event names missing counters and reports no energy from a
+    held or old counter value."""
+    with _cloud_plant(hass) as (coordinator, cloud, clock):
+        entry = _entry()
+        added: list[Any] = []
+        track_dhw_charge_event(entry, coordinator, added.extend)
+        monitor = dhw_charge._MONITORS[coordinator]
+        events: list[dict[str, Any]] = []
+        monitor.add_event_listener(events.append)
+        _dhw(cloud, 357.42, 103.22)
+        await _cycle(coordinator, clock)
+        cloud.failing[DHW] = status
+        cloud.get_status = status if status >= 500 else None
+        for _ in range(40):
+            await _cycle(coordinator, clock)
+        _set(cloud, COMPRESSOR_STATUS, value="dhw")
+        for _ in range(20):
+            await _cycle(coordinator, clock)
+        assert monitor.running
+        _dhw(cloud, 359.42, 103.72)
+        _set(cloud, COMPRESSOR_STATUS, value="heating")
+        for _ in range(int(MAX_SETTLE.total_seconds() / INTERVAL) + 1):
+            await _cycle(coordinator, clock)
+        assert len(events) == 1
+        assert events[0]["heat_kwh"] is None
+        assert events[0]["reason"] == COUNTERS_MISSING
+        for listener in entry.listeners:
+            listener()
+
+
+async def test_a_restart_during_a_charge_on_real_cycles(
+    hass: HomeAssistant,
+) -> None:
+    """Home Assistant starts while the heat pump charges: that charge has no
+    known start and gives no event; the next one does."""
+    with _cloud_plant(hass) as (coordinator, cloud, clock):
+        _set(cloud, COMPRESSOR_STATUS, value="dhw")
+        _dhw(cloud, 357.42, 103.22)
+        await _cycle(coordinator, clock)
+        entry = _entry()
+        added: list[Any] = []
+        track_dhw_charge_event(entry, coordinator, added.extend)
+        monitor = dhw_charge._MONITORS[coordinator]
+        events: list[dict[str, Any]] = []
+        monitor.add_event_listener(events.append)
+        for _ in range(10):
+            await _cycle(coordinator, clock)
+        assert not monitor.running
+        _dhw(cloud, 358.42, 103.47)
+        _set(cloud, COMPRESSOR_STATUS, value="heating")
+        for _ in range(int(MAX_SETTLE.total_seconds() / INTERVAL) + 1):
+            await _cycle(coordinator, clock)
+        assert events == []
+        _set(cloud, COMPRESSOR_STATUS, value="dhw")
+        for _ in range(10):
+            await _cycle(coordinator, clock)
+        assert monitor.running
+        _dhw(cloud, 359.92, 103.97)
+        _set(cloud, COMPRESSOR_STATUS, value="heating")
+        for _ in range(int(MAX_SETTLE.total_seconds() / INTERVAL) + 1):
+            await _cycle(coordinator, clock)
+        assert len(events) == 1
+        assert events[0]["heat_kwh"] == pytest.approx(1.5)
+        for listener in entry.listeners:
+            listener()
+
+
 # ------------------------------------------------------------------ entity
 async def test_the_entity_follows_real_coordinator_updates(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
