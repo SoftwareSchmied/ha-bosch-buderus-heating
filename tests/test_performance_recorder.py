@@ -230,18 +230,45 @@ async def test_a_start_during_the_day_takes_the_statistic_at_midnight(
     assert engine.diagnostics()["today_start"] == "statistics"
 
 
+class _InstantRecorder:
+    """The recorder of a test whose statistic answers before the lookup
+    awaits it: the lookup started at midnight then runs to its end at once
+    (it is an eager task)."""
+
+    def __init__(self, hass: HomeAssistant, inner) -> None:
+        self.hass = hass
+        self.inner = inner
+
+    def async_add_executor_job(self, target, *args):
+        result = self.inner._db_executor.submit(target, *args).result()
+        future = self.hass.loop.create_future()
+        future.set_result(result)
+        return future
+
+
+@pytest.mark.parametrize("instant", [False, True], ids=["recorder", "instant"])
 async def test_a_mode_not_read_before_midnight_takes_the_statistic(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     monkeypatch,
+    instant: bool,
 ) -> None:
     """X98 (review 10-03): the heating collection was last read at 21:00, the
     total up to midnight. The total starts the day from its last reading,
-    the heating from its statistic in the hour before midnight."""
+    the heating from its statistic in the hour before midnight. Also when
+    the statistic answers at once: the lookup starts only after the midnight
+    reading of every mode is noted, so it sees the heating read today."""
     plant, engine = await _engine(hass, freezer, monkeypatch, None)
     await _counter_statistics(hass, plant)
+    if instant:
+        from homeassistant.components import recorder
+
+        real = recorder.get_instance
+        monkeypatch.setattr(
+            recorder, "get_instance", lambda h: _InstantRecorder(h, real(h))
+        )
     hours = 5 * 24
     plant.at = datetime(2026, 11, 14, 21, 0, tzinfo=Z).astimezone(UTC)
     freezer.move_to(plant.at)
