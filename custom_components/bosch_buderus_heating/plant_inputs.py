@@ -21,7 +21,10 @@ sources, the inputs, the gate of the hybrid manager rule, the result, and
 the results of targeted reads (``probes``, filled later). The row is read
 before the first result is worked out and written only when its content
 changes. An input that is missing now is taken from the row; only a new
-reading that says something else changes the result. Serial numbers are
+reading that says something else changes the result. A stored heat source
+or heat pump type comes back only while its path is still in the inventory
+after a discovery that answered every path (an outage keeps it, a removed
+heat source does not), and a CAN system takes none (X100). Serial numbers are
 never part of it; versions are kept in the row and shown in the
 diagnostics only, never in attributes or the log.
 
@@ -231,6 +234,9 @@ class _Gathered:
     platform: str | None
     # True when a ventilation value was read, None when none was.
     ventilation_values: bool | None = None
+    # X100: the type paths a discovery that answered every path lists (with
+    # the current readings); None without such a discovery.
+    listed_type_paths: frozenset[str] | None = None
 
 
 def gateway_class(gateway: Any) -> str:
@@ -403,6 +409,31 @@ def _hybrid_evidence(
     return hybrid_evidence(readings)
 
 
+def _inventory_complete(coordinator: Any) -> bool:
+    """X100: whether the inventory comes from a discovery in which every path
+    got a final answer, so that a type path missing from it is gone from the
+    plant. A start from the stored inventory, a discovery that is still
+    running and one with a failed or refused read are not complete."""
+    from .faults import discovery_fully_answered
+
+    diagnostics = getattr(coordinator, "discovery_diagnostics", None)
+    if diagnostics is None:
+        return False
+    try:
+        return discovery_fully_answered(diagnostics)
+    except Exception:  # an unexpected report is no complete discovery
+        _LOGGER.debug("Discovery report not readable", exc_info=True)
+        return False
+
+
+def _type_key_path(name: str, key: str) -> str:
+    """The path of a stored heat source type or heat pump type."""
+    if name == "heat_pump_types" and key == CENTRAL:
+        return "/heatSources/heatPumpType"
+    tail = "type" if name == "heat_source_types" else "heatPumpType"
+    return f"/heatSources/{key}/{tail}"
+
+
 def _allowed(values: tuple[object, ...]) -> tuple[str, ...]:
     tokens: list[str] = []
     for value in values:
@@ -500,6 +531,7 @@ def _gather(coordinator: Any, readings: _Readings) -> _Gathered:
             for path in VENTILATION_VALUE_PATHS
         )
         else None,
+        frozenset(paths) if _inventory_complete(coordinator) else None,
     )
 
 
@@ -936,14 +968,34 @@ class PlantTracker:
                 return kept[name]
             return None
 
+        listed = gathered.listed_type_paths
+
         def pick_map(
             name: str, value: tuple[tuple[str, str], ...]
         ) -> tuple[tuple[str, str], ...]:
             merged = dict(kept.get(name) or {})
+            if listed is not None:
+                # X100: after a discovery that answered every path, a stored
+                # type stays only while its path is still there (an outage
+                # keeps it, a removed heat source does not).
+                merged = {
+                    key: item
+                    for key, item in merged.items()
+                    if _type_key_path(name, key) in listed
+                }
             if merged and set(merged) - {key for key, _ in value}:
                 restored.add(name)
             merged.update(dict(value))
             return tuple(sorted(merged.items()))
+
+        bus = pick("bus", gathered.bus)
+        # X100: a CAN system names its kind in /system/appliance/type alone;
+        # heat source types stored before do not come back either.
+        heat_source_types = (
+            ()
+            if bus_of(bus) == BUS_CAN
+            else pick_map("heat_source_types", gathered.heat_source_types)
+        )
 
         hybrid_evidence = gathered.hybrid_evidence
         if hybrid_evidence is None:
@@ -952,10 +1004,10 @@ class PlantTracker:
             gateway_class=gathered.gateway_class,
             gateway_firmware=pick("gateway_firmware", gathered.gateway_firmware),
             system_type=pick("system_type", gathered.system_type),
-            heat_source_types=pick_map("heat_source_types", gathered.heat_source_types),
+            heat_source_types=heat_source_types,
             heat_sources_type=pick("heat_sources_type", gathered.heat_sources_type),
             heat_pump_types=pick_map("heat_pump_types", gathered.heat_pump_types),
-            bus=pick("bus", gathered.bus),
+            bus=bus,
             outdoor_status=pick("outdoor_status", gathered.outdoor_status),
             components=shown.rows if shown is not None else (),
             hybrid_evidence=tuple(hybrid_evidence),
