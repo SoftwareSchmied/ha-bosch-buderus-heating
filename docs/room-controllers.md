@@ -637,7 +637,11 @@ and hot water and the daily mean outdoor temperature.
   than 31 days are written as one daily row each, so their hourly values
   are no longer shown. If the controller refuses the hourly
   values (HTTP 400 or 404), they are not asked again until its firmware
-  changes.
+  changes. When the requests of a run end between two pages of hourly
+  values, the next run goes on at the page of the unfinished day (since
+  0.9.3-beta.8; before, every run started again at the first page, so days on
+  later pages never got their hours); after the last page the next run
+  starts at the first page again.
 - **Costs (calculated):** for the electricity and gas values a cost
   statistic is imported next to each value, named "… cost (calculated)",
   using the prices stored in the controller: on a hybrid system the energy
@@ -1115,7 +1119,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   5.3.0 kommen abgeschlossene Tage mit Stundenwerten stündlich in dieselben
   Statistiken, nur wenn die Stunden die Tagessumme ergeben (0,05 kWh
   Toleranz); nach einem erneuten Lesen der ganzen Historie stehen Tage, die
-  älter als 31 Tage sind, wieder als eine Tageszeile da. Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
+  älter als 31 Tage sind, wieder als eine Tageszeile da. Reichen die Anfragen
+  eines Laufs nicht für alle Seiten der Stundenwerte, setzt der nächste Lauf
+  an der Seite des unfertigen Tages fort (seit 0.9.3-beta.8). Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
   den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
   Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
   neuen Tag; beim erneuten Lesen der ganzen Historie (einmal nach dem Update
