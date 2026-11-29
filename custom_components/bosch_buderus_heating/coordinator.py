@@ -2164,9 +2164,11 @@ class BoschBuderusDataUpdateCoordinator(
                         ended=True,
                     )
                     self._publish_write_data(updated, local)
-                    if contract is not None and sent:
-                        # An RRC controller often applies a change late: its
-                        # reading comes with the next cycle, not its group's.
+                    if window.sent or sent:
+                        # X66: a sent change may still take effect late (an
+                        # RRC controller often does, any gateway may answer
+                        # with a server error): its reading comes with the
+                        # next cycle, not with its group's.
                         self._read_soon_after_write(path)
                 raise
 
@@ -2258,10 +2260,10 @@ class BoschBuderusDataUpdateCoordinator(
         self.async_set_updated_data(snapshots)
 
     def _read_soon_after_write(self, path: str) -> None:
-        """ZONE-03: read a path that an unconfirmed RRC write concerns with
-        the next regular cycle (at most a minute later) rather than with its
-        group, which may be due only in five or ten minutes. Nothing is
-        written again."""
+        """ZONE-03, X66: read a path that a sent but unconfirmed write
+        concerns with the next regular cycle (at most a minute later) rather
+        than with its group, which may be due only in five or ten minutes;
+        until then its control is unavailable. Nothing is written again."""
         if path in self.resources:
             self._urgent_reads.add(path)
 
