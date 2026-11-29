@@ -112,6 +112,13 @@ _KNOWN_CHILDREN: dict[str, tuple[str, ...]] = {
         "/boostShortcut",
         "/cooling",
         "/openWindowDetection",
+        # P19-F3: the supply setpoints, the short name of the supply
+        # temperature and the humidity sync of the cooling, as the cloud
+        # offers them below a circuit.
+        "/targetSupplyTemp",
+        "/heatingFlowSetpoint",
+        "/actualSupplyTemp",
+        "/cooling/humiditySync",
     ),
     "dhwCircuits": (
         "/name",

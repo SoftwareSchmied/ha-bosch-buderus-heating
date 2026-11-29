@@ -2245,6 +2245,22 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "Two readings in directories the cloud does not list are read directly.",
     ),
+    # P19b.3 (P19-F3): the humidity sync of the cooling is a known child of a
+    # heating circuit; the iCom fixtures refuse the cooling directory of
+    # circuit 1, so it is read directly once in the discovery (404 there,
+    # nothing else changes).
+    GoldenException(
+        "P19b.3",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (Allow("requests", r"/heatingCircuits/hc1/cooling/humiditySync"),),
+        "The humidity sync below a refused cooling directory is read directly.",
+    ),
 )
 
 # X114: since 0.9.3-beta.8 each entity ID is the one of the current name of

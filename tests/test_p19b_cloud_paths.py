@@ -16,6 +16,7 @@ clock; its refused directories answer 403 as on the plant.
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager
 from datetime import datetime
@@ -24,10 +25,15 @@ from unittest.mock import AsyncMock, patch
 
 import pytest
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import issue_registry as ir
 
 from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
+)
+from custom_components.bosch_buderus_heating.discovery import (
+    DiscoveryDiagnostics,
+    async_discover_resources,
 )
 from custom_components.bosch_buderus_heating.i18n import LANGUAGES, localize
 from custom_components.bosch_buderus_heating.local_api.catalog import CATALOG
@@ -41,9 +47,11 @@ from custom_components.bosch_buderus_heating.pointt import (
     RequestMetrics,
     Resource,
     ResourceMetadata,
+    ResourceReference,
 )
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RequestTimeout,
+    ResourceNotFound,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import (
     resource_error,
@@ -357,4 +365,249 @@ async def test_an_outage_keeps_the_states_like_every_other_reading(
                 break
         assert silent.available and silent.native_value == "active"
         assert reference.available
+        await coordinator.async_shutdown()
+
+
+# ------------------------------------------------------------------ P19-F3
+
+HC_NEW = (
+    "/targetSupplyTemp",
+    "/heatingFlowSetpoint",
+    "/actualSupplyTemp",
+    "/cooling/humiditySync",
+)
+NIGHT = tuple(
+    f"/system/energyTariff/night/electricity/{leaf}"
+    for leaf in ("enable", "price", "startTime", "endTime")
+)
+
+
+class TreeCloud:
+    """Directories answer with their listed children; ``refused`` answer
+    403, ``answers`` as given, everything else 404."""
+
+    def __init__(
+        self,
+        tree: dict[str, tuple[str, ...]],
+        refused: set[str],
+        answers: dict[str, Answer] | None = None,
+    ) -> None:
+        self.tree = tree
+        self.refused = refused
+        self.answers = dict(answers or {})
+        self.batches: list[tuple[str, ...]] = []
+        self.gets: list[str] = []
+
+    def answer(self, gateway: str, path: str) -> BatchItemResult:
+        if (scripted := self.answers.get(path)) is not None:
+            if isinstance(scripted, Resource):
+                return BatchItemResult(gateway, path, 200, resource=scripted)
+            return scripted(gateway, path)
+        if path in self.refused:
+            return BatchItemResult(gateway, path, 403, error=resource_error(path, 403))
+        if path in self.tree:
+            return BatchItemResult(
+                gateway,
+                path,
+                200,
+                resource=Resource(
+                    path,
+                    references=tuple(
+                        ResourceReference(child) for child in self.tree[path]
+                    ),
+                    metadata=ResourceMetadata(resource_type="refEnum"),
+                ),
+            )
+        return BatchItemResult(gateway, path, 404, error=resource_error(path, 404))
+
+    async def bulk(self, gateway: str, paths) -> tuple[BatchItemResult, ...]:
+        self.batches.append(tuple(paths))
+        return tuple(self.answer(gateway, path) for path in paths)
+
+    async def get(self, gateway: str, path: str, **_kwargs: Any) -> Resource:
+        self.gets.append(path)
+        raise ResourceNotFound(path, 404)
+
+    def requested(self) -> list[str]:
+        return [path for batch in self.batches for path in batch]
+
+    def client(self) -> AsyncMock:
+        client = AsyncMock()
+        client.get_resources_bulk.side_effect = self.bulk
+        client.get_resource.side_effect = self.get
+        return client
+
+
+async def test_a_refused_heating_circuit_has_the_new_readings_read() -> None:
+    """No readable sibling lists them: the known children of the kind are
+    read directly, the four readings of the gap list among them, once."""
+    cloud = TreeCloud(
+        {"/heatingCircuits": ("/heatingCircuits/hc1",)}, {"/heatingCircuits/hc1"}
+    )
+    report = DiscoveryDiagnostics()
+    await async_discover_resources(
+        cloud.client(), "gateway", roots=("/heatingCircuits",), diagnostics=report
+    )
+    reads = cloud.requested()
+    for suffix in HC_NEW:
+        assert reads.count(f"/heatingCircuits/hc1{suffix}") == 1, suffix
+    assert set(report.direct_probes["/heatingCircuits/hc1"].paths) >= {
+        f"/heatingCircuits/hc1{suffix}" for suffix in HC_NEW
+    }
+    # Within the bound of one circuit; 404 everywhere gives no single read.
+    assert len(report.direct_probes["/heatingCircuits/hc1"].paths) <= 64
+    assert not cloud.gets
+
+
+async def test_a_refused_cooling_directory_has_its_humidity_sync_read() -> None:
+    cloud = TreeCloud(
+        {
+            "/heatingCircuits": ("/heatingCircuits/hc1",),
+            "/heatingCircuits/hc1": ("/heatingCircuits/hc1/cooling",),
+        },
+        {"/heatingCircuits/hc1/cooling"},
+    )
+    await async_discover_resources(
+        cloud.client(), "gateway", roots=("/heatingCircuits",)
+    )
+    assert "/heatingCircuits/hc1/cooling/humiditySync" in cloud.requested()
+
+
+async def test_a_readable_sibling_keeps_the_reads_as_before() -> None:
+    """hc1 answers and does not list the new readings: a refused hc2 reads
+    its known children (the new ones among them), hc1 none of them."""
+    cloud = TreeCloud(
+        {
+            "/heatingCircuits": ("/heatingCircuits/hc1", "/heatingCircuits/hc2"),
+            "/heatingCircuits/hc1": ("/heatingCircuits/hc1/operationMode",),
+        },
+        {"/heatingCircuits/hc2"},
+    )
+    await async_discover_resources(
+        cloud.client(), "gateway", roots=("/heatingCircuits",)
+    )
+    reads = cloud.requested()
+    assert "/heatingCircuits/hc2/targetSupplyTemp" in reads
+    assert "/heatingCircuits/hc1/targetSupplyTemp" not in reads
+
+
+def _number(path: str, value: float = 35.5, unit: str = "C") -> Resource:
+    return Resource(
+        path,
+        value=value,
+        has_value=True,
+        metadata=ResourceMetadata(resource_type="floatValue", unit=unit),
+    )
+
+
+def test_the_new_circuit_readings_follow_the_existing_rules() -> None:
+    """Generic, disabled diagnostic sensors (curated names later, X123); the
+    short name of the supply temperature is the circuit's supply temperature."""
+    circuit = "/heatingCircuits/hc1"
+    resources = {
+        f"{circuit}/targetSupplyTemp": _number(f"{circuit}/targetSupplyTemp"),
+        f"{circuit}/heatingFlowSetpoint": _number(f"{circuit}/heatingFlowSetpoint"),
+        f"{circuit}/cooling/humiditySync": _text(
+            f"{circuit}/cooling/humiditySync", "true"
+        ),
+        f"{circuit}/actualSupplyTemp": _number(f"{circuit}/actualSupplyTemp"),
+    }
+    found = {item.resource_path: item for item in build_sensor_descriptions(resources)}
+    for path in (f"{circuit}/targetSupplyTemp", f"{circuit}/heatingFlowSetpoint"):
+        assert found[path].value_kind == "unknown_number"
+        assert not found[path].entity_registry_enabled_default
+    assert found[f"{circuit}/cooling/humiditySync"].value_kind == "unknown_flag"
+    supply = found[f"{circuit}/actualSupplyTemp"]
+    assert supply.entity_registry_enabled_default
+    assert supply.unique_key == "heatingCircuits:hc1:actualSupplyTemperature"
+
+
+@pytest.mark.parametrize("evidence", [("zones",), ()])
+async def test_the_night_tariff_is_asked_below_a_refused_tariff_directory(
+    evidence,
+) -> None:
+    """On a room controller the night tariff leaves are read when
+    /system/energyTariff is refused, also when the controller is recognised
+    only after the refusal (by its zone, without evidence beforehand)."""
+    cloud = TreeCloud(
+        {
+            "/system": ("/system/energyTariff",),
+            "/zones": ("/zones/zn1",),
+            "/zones/zn1": (),
+        },
+        {"/system/energyTariff"},
+    )
+    await async_discover_resources(
+        cloud.client(),
+        "gateway",
+        roots=("/system", "/zones"),
+        rrc_evidence=evidence,
+    )
+    reads = cloud.requested()
+    for path in NIGHT:
+        assert reads.count(path) == 1, path
+    position = {
+        path: index for index, batch in enumerate(cloud.batches) for path in batch
+    }
+    assert all(position[path] > position["/system/energyTariff"] for path in NIGHT)
+
+
+async def test_no_night_tariff_without_a_room_controller() -> None:
+    cloud = TreeCloud({"/system": ("/system/energyTariff",)}, {"/system/energyTariff"})
+    await async_discover_resources(cloud.client(), "gateway", roots=("/system",))
+    assert not set(NIGHT) & set(cloud.requested())
+
+
+@pytest.mark.parametrize("status", [403, 500, 404])
+async def test_a_missing_night_tariff_leaf_leaves_nothing(status) -> None:
+    """A controller without the leaf: nothing, no single read."""
+    cloud = TreeCloud(
+        {"/system": ("/system/energyTariff",)},
+        {"/system/energyTariff"},
+        {
+            path: (
+                lambda gateway, item: BatchItemResult(
+                    gateway, item, status, error=resource_error(item, status)
+                )
+            )
+            for path in NIGHT
+        },
+    )
+    found = await async_discover_resources(
+        cloud.client(), "gateway", roots=("/system",), rrc_evidence=("zones",)
+    )
+    assert not set(NIGHT) & set(found)
+    assert not cloud.gets
+
+
+async def test_a_refused_circuit_on_my_plant_through_real_cycles(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """My plant with its heating circuit refused: the new readings are read
+    once in the discovery, never while running, no notice, no warning."""
+    caplog.set_level(logging.WARNING)
+    circuit = "/heatingCircuits/hc1"
+
+    def factory(clock: Clock) -> PlantCloud:
+        return PlantCloud(clock, refused=(*REFUSED, circuit))
+
+    with _plant(hass, factory) as (coordinator, cloud, clock):
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        for suffix in HC_NEW:
+            assert cloud.reads(f"{circuit}{suffix}") == 1, suffix
+        start = clock.now
+        await _cycles(coordinator, clock, 30)
+        assert not {f"{circuit}{suffix}" for suffix in HC_NEW} & cloud.requested(start)
+        assert not [
+            issue
+            for (domain, _), issue in ir.async_get(hass).issues.items()
+            if domain == DOMAIN
+        ]
+        words = ("targetsupplytemp", "heatingflowsetpoint", "humiditysync")
+        assert not [
+            record
+            for record in caplog.records
+            if any(word in record.getMessage().casefold() for word in words)
+        ]
         await coordinator.async_shutdown()
