@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Въздух/вода",
           "brine_water": "Разсол/вода",
-          "exhaust_air_water": "Отработен въздух/вода"
+          "exhaust_air_water": "Отработен въздух/вода",
+          "water_water": "Вода/вода"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Мазутен котел",
           "boiler_gas": "Газов котел",
           "boiler_unknown": "Неизвестен котел",
-          "hybrid": "Хибридна система"
+          "hybrid": "Хибридна система",
+          "hybrid_gas": "Хибридна система (газ)",
+          "hybrid_oil": "Хибридна система (мазут)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Единична термопомпа",
           "heatpump_cascade": "Каскада от термопомпи",
           "boiler_single": "Единичен котел",
-          "hybrid": "Хибридна система"
+          "hybrid": "Хибридна система",
+          "ehybrid": "Термопомпа с допълнителен нагревател"
         }
       },
       "energy_management_status": {

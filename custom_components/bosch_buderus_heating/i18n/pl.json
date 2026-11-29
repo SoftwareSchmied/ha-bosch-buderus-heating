@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Klimatyzator {number}",
     "Device error ({error})": "Błąd urządzenia ({error})",
     "Charge (calculated)": "Ładowanie (obliczone)",
-    "Boiler": "Kocioł"
+    "Boiler": "Kocioł",
+    "Hot water reduction on alarm": "Obniżenie ciepłej wody przy usterce",
+    "External input: auxiliary heater block": "Wejście zewnętrzne: blokada dogrzewacza",
+    "External input: power limit": "Wejście zewnętrzne: ograniczenie mocy",
+    "External input: cooling block": "Wejście zewnętrzne: blokada chłodzenia",
+    "External input: hot water block": "Wejście zewnętrzne: blokada ciepłej wody",
+    "External input: heating block": "Wejście zewnętrzne: blokada grzania",
+    "External input: photovoltaics": "Wejście zewnętrzne: fotowoltaika",
+    "Cooling stop: source temperature too high": "Zatrzymanie chłodzenia: za wysoka temperatura źródła",
+    "Heating stop: source temperature too high": "Zatrzymanie grzania: za wysoka temperatura źródła",
+    "Cooling stop: source temperature too low": "Zatrzymanie chłodzenia: za niska temperatura źródła",
+    "Heating stop: source temperature too low": "Zatrzymanie grzania: za niska temperatura źródła",
+    "Maintenance mode": "Tryb konserwacji",
+    "Electrical power target": "Zadana moc elektryczna",
+    "Electrical power limitation": "Ograniczenie mocy elektrycznej",
+    "Power guard (status)": "Strażnik mocy (stan)",
+    "Auxiliary heater blocked by the user": "Dogrzewacz zablokowany przez użytkownika",
+    "Maintenance request": "Żądanie konserwacji",
+    "First maintenance request": "Pierwsze żądanie konserwacji",
+    "Locking fault": "Usterka ryglująca"
   }
 }

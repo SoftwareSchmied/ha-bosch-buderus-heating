@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Ar condicionado {number}",
     "Device error ({error})": "Erro do aparelho ({error})",
     "Charge (calculated)": "Carga (calculada)",
-    "Boiler": "Caldeira"
+    "Boiler": "Caldeira",
+    "Hot water reduction on alarm": "Redução da água quente em caso de avaria",
+    "External input: auxiliary heater block": "Entrada externa: bloqueio do aquecedor auxiliar",
+    "External input: power limit": "Entrada externa: limitação de potência",
+    "External input: cooling block": "Entrada externa: bloqueio do arrefecimento",
+    "External input: hot water block": "Entrada externa: bloqueio da água quente",
+    "External input: heating block": "Entrada externa: bloqueio do aquecimento",
+    "External input: photovoltaics": "Entrada externa: fotovoltaico",
+    "Cooling stop: source temperature too high": "Paragem do arrefecimento: temperatura da fonte demasiado alta",
+    "Heating stop: source temperature too high": "Paragem do aquecimento: temperatura da fonte demasiado alta",
+    "Cooling stop: source temperature too low": "Paragem do arrefecimento: temperatura da fonte demasiado baixa",
+    "Heating stop: source temperature too low": "Paragem do aquecimento: temperatura da fonte demasiado baixa",
+    "Maintenance mode": "Modo de manutenção",
+    "Electrical power target": "Potência elétrica pretendida",
+    "Electrical power limitation": "Limitação da potência elétrica",
+    "Power guard (status)": "Vigilância de potência (estado)",
+    "Auxiliary heater blocked by the user": "Aquecedor auxiliar bloqueado pelo utilizador",
+    "Maintenance request": "Pedido de manutenção",
+    "First maintenance request": "Primeiro pedido de manutenção",
+    "Locking fault": "Avaria com bloqueio"
   }
 }

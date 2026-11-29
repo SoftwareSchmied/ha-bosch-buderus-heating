@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Aerchóiritheoir {number}",
     "Device error ({error})": "Earráid ghléis ({error})",
     "Charge (calculated)": "Luchtú (ríofa)",
-    "Boiler": "Coire"
+    "Boiler": "Coire",
+    "Hot water reduction on alarm": "Laghdú uisce te le linn loicht",
+    "External input: auxiliary heater block": "Ionchur seachtrach: blocáil an téitheora chúnta",
+    "External input: power limit": "Ionchur seachtrach: teorainn chumhachta",
+    "External input: cooling block": "Ionchur seachtrach: blocáil fuaraithe",
+    "External input: hot water block": "Ionchur seachtrach: blocáil uisce te",
+    "External input: heating block": "Ionchur seachtrach: blocáil téimh",
+    "External input: photovoltaics": "Ionchur seachtrach: fótavoltach",
+    "Cooling stop: source temperature too high": "Stop fuaraithe: teocht na foinse ró-ard",
+    "Heating stop: source temperature too high": "Stop téimh: teocht na foinse ró-ard",
+    "Cooling stop: source temperature too low": "Stop fuaraithe: teocht na foinse ró-íseal",
+    "Heating stop: source temperature too low": "Stop téimh: teocht na foinse ró-íseal",
+    "Maintenance mode": "Mód cothabhála",
+    "Electrical power target": "Sprioc cumhachta leictrí",
+    "Electrical power limitation": "Teorannú cumhachta leictrí",
+    "Power guard (status)": "Garda cumhachta (stádas)",
+    "Auxiliary heater blocked by the user": "Téitheoir cúnta blocáilte ag an úsáideoir",
+    "Maintenance request": "Iarratas cothabhála",
+    "First maintenance request": "An chéad iarratas cothabhála",
+    "Locking fault": "Locht glasála"
   }
 }

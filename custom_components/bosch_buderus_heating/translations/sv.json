@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Luft/vatten",
           "brine_water": "Köldbärare/vatten",
-          "exhaust_air_water": "Frånluft/vatten"
+          "exhaust_air_water": "Frånluft/vatten",
+          "water_water": "Vatten/vatten"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Oljepanna",
           "boiler_gas": "Gaspanna",
           "boiler_unknown": "Okänd panna",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "hybrid_gas": "Hybridsystem (gas)",
+          "hybrid_oil": "Hybridsystem (olja)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Enskild värmepump",
           "heatpump_cascade": "Värmepumpskaskad",
           "boiler_single": "Enskild panna",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "ehybrid": "Värmepump med tillsatsvärme"
         }
       },
       "energy_management_status": {

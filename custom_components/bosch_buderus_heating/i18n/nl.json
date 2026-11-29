@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Airconditioner {number}",
     "Device error ({error})": "Apparaatfout ({error})",
     "Charge (calculated)": "Lading (berekend)",
-    "Boiler": "Ketel"
+    "Boiler": "Ketel",
+    "Hot water reduction on alarm": "Warmwaterverlaging bij storing",
+    "External input: auxiliary heater block": "Externe ingang: blokkering bijverwarming",
+    "External input: power limit": "Externe ingang: vermogensbegrenzing",
+    "External input: cooling block": "Externe ingang: koelblokkering",
+    "External input: hot water block": "Externe ingang: warmwaterblokkering",
+    "External input: heating block": "Externe ingang: verwarmingsblokkering",
+    "External input: photovoltaics": "Externe ingang: zonnepanelen",
+    "Cooling stop: source temperature too high": "Koelstop: brontemperatuur te hoog",
+    "Heating stop: source temperature too high": "Verwarmingsstop: brontemperatuur te hoog",
+    "Cooling stop: source temperature too low": "Koelstop: brontemperatuur te laag",
+    "Heating stop: source temperature too low": "Verwarmingsstop: brontemperatuur te laag",
+    "Maintenance mode": "Onderhoudsmodus",
+    "Electrical power target": "Gewenst elektrisch vermogen",
+    "Electrical power limitation": "Elektrische vermogensbegrenzing",
+    "Power guard (status)": "Vermogensbewaking (status)",
+    "Auxiliary heater blocked by the user": "Bijverwarming door de gebruiker geblokkeerd",
+    "Maintenance request": "Onderhoudsverzoek",
+    "First maintenance request": "Eerste onderhoudsverzoek",
+    "Locking fault": "Vergrendelende storing"
   }
 }

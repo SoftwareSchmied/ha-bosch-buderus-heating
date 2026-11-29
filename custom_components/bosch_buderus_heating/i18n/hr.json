@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Klimatizacijski uređaj {number}",
     "Device error ({error})": "Greška uređaja ({error})",
     "Charge (calculated)": "Punjenje (izračunato)",
-    "Boiler": "Kotao"
+    "Boiler": "Kotao",
+    "Hot water reduction on alarm": "Smanjenje tople vode pri smetnji",
+    "External input: auxiliary heater block": "Vanjski ulaz: blokada dodatnog grijača",
+    "External input: power limit": "Vanjski ulaz: ograničenje snage",
+    "External input: cooling block": "Vanjski ulaz: blokada hlađenja",
+    "External input: hot water block": "Vanjski ulaz: blokada tople vode",
+    "External input: heating block": "Vanjski ulaz: blokada grijanja",
+    "External input: photovoltaics": "Vanjski ulaz: fotonapon",
+    "Cooling stop: source temperature too high": "Zaustavljanje hlađenja: previsoka temperatura izvora",
+    "Heating stop: source temperature too high": "Zaustavljanje grijanja: previsoka temperatura izvora",
+    "Cooling stop: source temperature too low": "Zaustavljanje hlađenja: preniska temperatura izvora",
+    "Heating stop: source temperature too low": "Zaustavljanje grijanja: preniska temperatura izvora",
+    "Maintenance mode": "Način održavanja",
+    "Electrical power target": "Zadana električna snaga",
+    "Electrical power limitation": "Ograničenje električne snage",
+    "Power guard (status)": "Nadzor snage (stanje)",
+    "Auxiliary heater blocked by the user": "Dodatni grijač blokirao korisnik",
+    "Maintenance request": "Zahtjev za održavanje",
+    "First maintenance request": "Prvi zahtjev za održavanje",
+    "Locking fault": "Smetnja sa zaključavanjem"
   }
 }

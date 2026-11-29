@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Климатик {number}",
     "Device error ({error})": "Грешка на устройството ({error})",
     "Charge (calculated)": "Зареждане (изчислено)",
-    "Boiler": "Котел"
+    "Boiler": "Котел",
+    "Hot water reduction on alarm": "Понижаване на горещата вода при повреда",
+    "External input: auxiliary heater block": "Външен вход: блокировка на допълнителния нагревател",
+    "External input: power limit": "Външен вход: ограничение на мощността",
+    "External input: cooling block": "Външен вход: блокировка на охлаждането",
+    "External input: hot water block": "Външен вход: блокировка на горещата вода",
+    "External input: heating block": "Външен вход: блокировка на отоплението",
+    "External input: photovoltaics": "Външен вход: фотоволтаици",
+    "Cooling stop: source temperature too high": "Спиране на охлаждането: твърде висока температура на източника",
+    "Heating stop: source temperature too high": "Спиране на отоплението: твърде висока температура на източника",
+    "Cooling stop: source temperature too low": "Спиране на охлаждането: твърде ниска температура на източника",
+    "Heating stop: source temperature too low": "Спиране на отоплението: твърде ниска температура на източника",
+    "Maintenance mode": "Режим на поддръжка",
+    "Electrical power target": "Зададена електрическа мощност",
+    "Electrical power limitation": "Ограничение на електрическата мощност",
+    "Power guard (status)": "Пазач на мощността (състояние)",
+    "Auxiliary heater blocked by the user": "Допълнителният нагревател е блокиран от потребителя",
+    "Maintenance request": "Заявка за поддръжка",
+    "First maintenance request": "Първа заявка за поддръжка",
+    "Locking fault": "Повреда със заключване"
   }
 }

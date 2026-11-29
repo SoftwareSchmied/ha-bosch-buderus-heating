@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Aria/acqua",
           "brine_water": "Salamoia/acqua",
-          "exhaust_air_water": "Aria di scarico/acqua"
+          "exhaust_air_water": "Aria di scarico/acqua",
+          "water_water": "Acqua/acqua"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Caldaia a gasolio",
           "boiler_gas": "Caldaia a gas",
           "boiler_unknown": "Caldaia sconosciuta",
-          "hybrid": "Impianto ibrido"
+          "hybrid": "Impianto ibrido",
+          "hybrid_gas": "Impianto ibrido (gas)",
+          "hybrid_oil": "Impianto ibrido (gasolio)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Pompa di calore singola",
           "heatpump_cascade": "Cascata di pompe di calore",
           "boiler_single": "Caldaia singola",
-          "hybrid": "Impianto ibrido"
+          "hybrid": "Impianto ibrido",
+          "ehybrid": "Pompa di calore con riscaldatore ausiliario"
         }
       },
       "energy_management_status": {

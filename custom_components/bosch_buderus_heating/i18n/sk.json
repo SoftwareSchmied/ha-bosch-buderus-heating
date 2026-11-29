@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Klimatizácia {number}",
     "Device error ({error})": "Chyba zariadenia ({error})",
     "Charge (calculated)": "Nabíjanie (vypočítané)",
-    "Boiler": "Kotol"
+    "Boiler": "Kotol",
+    "Hot water reduction on alarm": "Zníženie teplej vody pri poruche",
+    "External input: auxiliary heater block": "Externý vstup: blokovanie prídavného ohrevu",
+    "External input: power limit": "Externý vstup: obmedzenie výkonu",
+    "External input: cooling block": "Externý vstup: blokovanie chladenia",
+    "External input: hot water block": "Externý vstup: blokovanie teplej vody",
+    "External input: heating block": "Externý vstup: blokovanie vykurovania",
+    "External input: photovoltaics": "Externý vstup: fotovoltika",
+    "Cooling stop: source temperature too high": "Zastavenie chladenia: teplota zdroja príliš vysoká",
+    "Heating stop: source temperature too high": "Zastavenie vykurovania: teplota zdroja príliš vysoká",
+    "Cooling stop: source temperature too low": "Zastavenie chladenia: teplota zdroja príliš nízka",
+    "Heating stop: source temperature too low": "Zastavenie vykurovania: teplota zdroja príliš nízka",
+    "Maintenance mode": "Režim údržby",
+    "Electrical power target": "Požadovaný elektrický výkon",
+    "Electrical power limitation": "Obmedzenie elektrického výkonu",
+    "Power guard (status)": "Strážca výkonu (stav)",
+    "Auxiliary heater blocked by the user": "Prídavný ohrev zablokovaný používateľom",
+    "Maintenance request": "Požiadavka na údržbu",
+    "First maintenance request": "Prvá požiadavka na údržbu",
+    "Locking fault": "Porucha s uzamknutím"
   }
 }
