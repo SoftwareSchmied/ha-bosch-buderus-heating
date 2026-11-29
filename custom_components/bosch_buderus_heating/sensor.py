@@ -1780,6 +1780,7 @@ def shown_source(
 ) -> str | None:
     """``local`` or ``cloud`` for a paired reading with a local access (P18)."""
     from .coordinator import SnapshotSource
+    from .local_selection import LOCAL_STAND_INS
     from .observations import pair_for_path
 
     selection = coordinator.local_selection
@@ -1790,7 +1791,7 @@ def shown_source(
         or not snapshot.available
         or not isinstance(path, str)
         or getattr(description, "value_kind", "value") in _COMBINED_VALUE_KINDS
-        or pair_for_path(path) is None
+        or (pair_for_path(path) is None and path not in LOCAL_STAND_INS)
         or not selection.has_local_access
     ):
         return None
