@@ -120,7 +120,8 @@ def test_the_off_entry_is_parsed_apart_from_the_error_values():
         [{"on": 0}],
         [{"OFF": 0}],
         [{"off": True}],
-        [{"off": "0"}],
+        [{"off": "x"}],
+        [{"off": "nan"}],
         [{"off": math.nan}],
         {"off": 0},
         "off",
@@ -133,6 +134,23 @@ def test_other_or_broken_state_entries_declare_no_off(state):
 def test_a_broken_entry_leaves_the_rest_of_the_list():
     resource = reading(0, [{"off": "x"}, {"off": 1.5}])
     assert resource.metadata.off_values == (1.5,)
+
+
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        # RV1-R7: an entry that is no object no longer voids the list.
+        (["off", {"off": 0}], (0,)),
+        ([None, 7, [{"off": 1}], {"off": 0}], (0,)),
+        # A text that holds a number is a marker, like the error markers.
+        ([{"off": "0"}], (0,)),
+        ([{"off": " 1.5 "}], (1.5,)),
+        (["x", {"off": "0"}, {"open": "-3276.8"}], (0,)),
+    ],
+)
+def test_text_markers_and_broken_entries_like_the_error_markers(state, expected):
+    resource = reading(0, state)
+    assert resource.metadata.off_values == expected
 
 
 def test_the_stored_inventory_keeps_the_off_values():
@@ -153,6 +171,19 @@ def test_the_stored_inventory_keeps_the_off_values():
 async def test_a_declared_off_setpoint_is_unknown_and_marked(hass: HomeAssistant):
     entity = sensor(hass, reading(0, [{"off": 0}]))
     assert entity.available
+    assert entity.native_value is None
+    assert entity.extra_state_attributes == OFF
+
+
+@pytest.mark.parametrize(
+    "state", [["broken", {"off": 0}], [{"off": "0"}], [None, {"off": "0"}]]
+)
+async def test_an_off_beside_a_broken_entry_or_as_text_is_no_temperature(
+    hass: HomeAssistant, state
+):
+    """RV1-R7: the setpoint "off" never shows as 0 °C because of one broken
+    entry or a marker sent as text."""
+    entity = sensor(hass, reading(0, state))
     assert entity.native_value is None
     assert entity.extra_state_attributes == OFF
 
