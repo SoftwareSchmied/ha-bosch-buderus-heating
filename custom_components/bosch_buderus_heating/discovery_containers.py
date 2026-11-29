@@ -62,9 +62,10 @@ _SECTION_EXTRA_CHILDREN: tuple[str, ...] = (
     "/heatSources/hybrid/llhTemperature",
     "/heatSources/hybrid/oduSystemPressure",
 )
-# Administrative data (the update report carries the gateway's identity and
-# its logs): never read this way.
-_SECTION_EXCLUDED = ("/system/update",)
+# P19-F4: the software update of the system (``/system/update/status`` and
+# ``report``) is read this way as well; its report is shown only as a
+# bounded summary, never with the gateway's identity or its logs
+# (``system_update``).
 # At most this many such direct reads per discovery.
 MAX_SECTION_PROBES = 128
 
@@ -245,10 +246,7 @@ def section_children(container: str) -> tuple[str, ...]:
     The readings of the local API list without a placeholder or a required
     query, and the further readings the cloud offers there.
     """
-    if not is_section(container) or any(
-        container == excluded or container.startswith(f"{excluded}/")
-        for excluded in _SECTION_EXCLUDED
-    ):
+    if not is_section(container):
         return ()
     prefix = f"{container}/"
     found = {

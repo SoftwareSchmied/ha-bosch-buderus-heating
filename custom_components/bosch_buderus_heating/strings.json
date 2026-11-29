@@ -3815,7 +3815,8 @@
           "idle": "Idle",
           "running": "Running",
           "success": "Successful",
-          "failed": "Failed"
+          "failed": "Failed",
+          "cancelled": "Cancelled"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Software update"
+      },
+      "name_part_software_update_report": {
+        "name": "Software update report"
       },
       "name_part_heat_source_type": {
         "name": "Heat source type"

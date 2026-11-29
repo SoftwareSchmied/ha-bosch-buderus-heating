@@ -3815,7 +3815,8 @@
           "idle": "Lepotilassa",
           "running": "Käynnissä",
           "success": "Onnistui",
-          "failed": "Epäonnistui"
+          "failed": "Epäonnistui",
+          "cancelled": "Peruttu"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Ohjelmistopäivitys"
+      },
+      "name_part_software_update_report": {
+        "name": "Ohjelmistopäivityksen raportti"
       },
       "name_part_heat_source_type": {
         "name": "Lämmönlähteen tyyppi"

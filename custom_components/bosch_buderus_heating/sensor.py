@@ -57,6 +57,7 @@ from . import (
     rrc_platforms,
     setpoint_off,
     switch_program_sensor,
+    system_update,
 )
 from . import legacy_bus_controls as legacy_bus
 from .aircon_program_sensor import track_aircon_program_sensors
@@ -242,6 +243,7 @@ type ValueKind = Literal[
     "dew_point",
     "switch_program",
     "local_state",
+    "update_report",
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -1305,6 +1307,9 @@ def build_sensor_descriptions(
         if is_switch_program_path(resource.path):
             descriptions.append(_switch_program_description(resource))
             continue
+        if resource.path == system_update.REPORT_PATH:
+            descriptions.append(_update_report_description(resource))
+            continue
         if is_runtime_path(resource.path):
             descriptions.extend(
                 _description(resource, key, "value" if key is None else "nested")
@@ -1445,6 +1450,26 @@ def _appliance_flag(
         native_unit_of_measurement=None,
         state_class=None,
         translation_key="on_off_state",
+    )
+
+
+def _update_report_description(
+    resource: Resource,
+) -> BoschBuderusSensorEntityDescription:
+    """P19-F4: the result of the system's last software update, disabled;
+    never a value of the report as its state (``system_update``)."""
+    return replace(
+        _description(resource, None, "value"),
+        value_kind="update_report",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(system_update.REPORT_STATES),
+        translation_key="update_status",
+        native_unit_of_measurement=None,
+        state_class=None,
+        value_scale=1.0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        suggested_display_precision=None,
     )
 
 
@@ -1799,6 +1824,7 @@ _LOCAL_GATED_KINDS = frozenset(
         "unknown_flag",
         "heat_demand",
         "local_state",
+        "update_report",
     }
 )
 
@@ -2066,6 +2092,8 @@ class BoschBuderusSensor(
             return self._switch_program_level()
         if (local := self._local_state_reading()) is not None:
             return power_constraint_states.value(*local)
+        if description.value_kind == "update_report":
+            return system_update.report_state(resource)
         if rrc.scalar_field(resource.path):
             if rrc.scalar_field(resource.path) == rrc_climate.ACTUAL and (
                 rrc_climate.zone_unreachable_now(
@@ -2457,6 +2485,16 @@ class BoschBuderusSensor(
             and self._reported_off(snapshot.resource)
         ):
             attributes = {**(attributes or {}), **setpoint_off.off_attributes()}
+        if (
+            self.entity_description.value_kind == "update_report"
+            and snapshot is not None
+            and snapshot.available
+        ):
+            # P19-F4: a bounded summary, never an ID or a log text.
+            attributes = {
+                **(attributes or {}),
+                **system_update.report_attributes(snapshot.resource),
+            }
         source = shown_source(self.coordinator, self.entity_description, self._snapshot)
         if source is None:
             return attributes
@@ -3097,7 +3135,10 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
         softener := softener_capability(resource.path)
     ) is not None and softener.kind == "phase":
         return "softener_regeneration_phase"
-    if resource.path == "/gateway/update/status" and value_key == "status.value":
+    if (
+        resource.path in ("/gateway/update/status", system_update.STATUS_PATH)
+        and value_key == "status.value"
+    ):
         return "update_status"
     if (
         resource.path == "/system/variableTariff/supportStatus"
