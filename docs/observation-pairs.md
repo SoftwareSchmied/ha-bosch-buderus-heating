@@ -43,8 +43,9 @@ with local values on, and while the cloud cannot be used, for example while a
 new sign-in is required; its `source` attribute says which source it shows,
 and the optional "(cloud)" and "(local)" entities show each source alone. A
 local state the cloud does not declare is not shown, and a plant that reports
-a second refrigerant circuit keeps the cloud alone, since the system's status
-is not the one of a single circuit there.
+a second refrigerant circuit (also one whose reading has expired since) keeps
+the cloud alone, since the system's status is not the one of a single circuit
+there.
 
 ## Diagnostics
 
