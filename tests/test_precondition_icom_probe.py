@@ -60,9 +60,11 @@ def _cloud(
     answering: frozenset[str] = frozenset(),
     status: int = 428,
     empty: frozenset[str] = frozenset(),
+    null: frozenset[str] = frozenset(),
 ) -> AsyncMock:
     """A cloud that refuses every path with ``status`` except
-    ``answering``, which answer with a temperature, through the real parser."""
+    ``answering``, which answer with a temperature, through the real parser.
+    ``empty`` answer without a value, ``null`` with the value null."""
     client = AsyncMock()
     client.metrics = RequestMetrics()
 
@@ -81,6 +83,21 @@ def _cloud(
                                 "type": "floatValue",
                                 "value": 21.5,
                                 "unitOfMeasure": "C",
+                            },
+                        },
+                    }
+                )
+            elif path in null:
+                items.append(
+                    {
+                        "resourcePath": path,
+                        "serverStatus": 200,
+                        "gatewayResponse": {
+                            "status": 200,
+                            "payload": {
+                                "id": path,
+                                "type": "floatValue",
+                                "value": None,
                             },
                         },
                     }
@@ -325,6 +342,38 @@ async def test_a_single_reading_without_data_is_not_used(hass: HomeAssistant) ->
     report = access_diagnostics(hass, coordinator._config_entry.entry_id, 0.0)
     assert report[0]["leaf_probe"]["readings_used"] is False
     assert report[0]["leaf_probe"]["answered_paths"] == []
+
+
+async def test_single_readings_that_answer_only_null_are_not_used(
+    hass: HomeAssistant,
+) -> None:
+    """Readings that all answer with the value null hold no data: the
+    refusal, its notice and its pause stay."""
+    client = _cloud(null=frozenset(ICOM_LEAF_PROBE_PATHS[:3]))
+    coordinator = _coordinator(hass, client)
+    with clock():
+        await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+    assert _issue(hass, coordinator) is not None
+    assert coordinator.gateway_access.precondition.active
+    assert not coordinator.gateway_access.leaf_probe.reading_leaves
+    report = access_diagnostics(hass, coordinator._config_entry.entry_id, 0.0)
+    assert report[0]["leaf_probe"]["readings_used"] is False
+
+
+async def test_a_null_reading_next_to_one_with_data_is_used(
+    hass: HomeAssistant,
+) -> None:
+    """One reading with data is enough; a null one beside it is kept like
+    any reading of the discovery that has no value yet."""
+    nulls = frozenset({ICOM_LEAF_PROBE_PATHS[-1]}) - ANSWERING
+    client = _cloud(answering=ANSWERING, null=nulls)
+    coordinator = _coordinator(hass, client)
+    with clock():
+        await coordinator.async_refresh()
+    assert coordinator.last_update_success
+    assert _issue(hass, coordinator) is None
+    assert set(coordinator.resources) == ANSWERING | nulls
 
 
 # ---- (3) P01-F1: the roots are checked again every hour -----------------
