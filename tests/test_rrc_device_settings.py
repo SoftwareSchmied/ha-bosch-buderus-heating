@@ -350,6 +350,10 @@ def test_contract_policies_apply_only_on_a_controller() -> None:
         ({"stepSize": -1}, "invalid_step"),
         ({"stepSize": 10}, "invalid_step"),
         ({"unitOfMeasure": "%"}, "unsupported_unit"),
+        # X96: a difference in °F would be shown as °C.
+        ({"unitOfMeasure": "F"}, "unsupported_unit"),
+        # X96: an offset is a few kelvin, never twenty.
+        ({"minValue": -20.0}, "implausible_bounds"),
         ({"type": "stringValue"}, "unsupported_resource_type"),
     ],
 )
@@ -369,6 +373,33 @@ def test_offset_needs_complete_metadata(fields: dict[str, object], reason: str) 
             }
         )
     assert assess_control(resource, RRC_CONTEXT).rejection_reason == reason
+
+
+@pytest.mark.parametrize("unit", ["C", "°C", "c", "K", None])
+def test_offset_and_sensitivity_are_temperature_differences(unit: str | None) -> None:
+    """X96: °C, K and a missing unit count alike for both settings, with a
+    plausible range of a difference instead of the absolute one of °C."""
+    offset = _offset(unitOfMeasure=unit, minValue=-3.0, maxValue=3.0)
+    assessment = assess_control(offset, RRC_CONTEXT)
+    assert assessment.policy is rrc_contract_devices.OFFSET_POLICY
+    assert assessment.eligible, assessment.rejection_reason
+    fields: dict[str, object] = {
+        "type": "floatValue",
+        "minValue": 0.0,
+        "maxValue": 3.0,
+        "stepSize": 0.5,
+        "value": 1.5,
+    }
+    if unit is not None:
+        fields["unitOfMeasure"] = unit
+    sensitivity = wire(SENSITIVITY, **fields)
+    assessment = assess_control(sensitivity, RRC_CONTEXT)
+    assert assessment.policy is rrc_contract_devices.SENSITIVITY_POLICY
+    assert assessment.eligible, assessment.rejection_reason
+    too_wide = wire(SENSITIVITY, **{**fields, "maxValue": 20.0})
+    assert assess_control(too_wide, RRC_CONTEXT).rejection_reason == (
+        "implausible_bounds"
+    )
 
 
 @pytest.mark.parametrize(
