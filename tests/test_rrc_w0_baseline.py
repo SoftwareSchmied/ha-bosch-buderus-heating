@@ -97,6 +97,11 @@ and boost duration of the K40 heat pump are registered enabled; only their
 ``disabled_by`` changed in the file. X94.3 (P04-F1) offers the boost of the
 K40 heat pump's circuit as a preset of its climate: only the capability
 ``preset_modes`` was added to that climate. Requests stay the same.
+P19 (0.9.3-beta.8) reads two readings whose directory the cloud does not
+list (the auxiliary heater power and the fallback operation of a hybrid) once
+at setup on purpose, after every other path: the CT200 tree and the K40 heat
+pump read both once more at setup (the K40 heat pump in one bulk request
+more); neither tree answers them, so entities and the cycle stay the same.
 """
 
 from __future__ import annotations

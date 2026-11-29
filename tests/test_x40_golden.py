@@ -2216,6 +2216,35 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The charging controls of the wallbox are enabled by default.",
     ),
+    # P19.1: the electric power of the auxiliary heater and the fallback
+    # operation of a hybrid system, whose directories the cloud does not
+    # list, are read once per discovery after every other path, in a batch
+    # of their own (these fixtures answer 404, so nothing else changes).
+    GoldenException(
+        "P19.1",
+        frozenset(
+            {
+                "connectkey_readings",
+                "connectkey_zone_climate",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_ct200",
+                "rrc_system",
+                "wddw2_readings",
+            }
+        ),
+        (
+            Allow(
+                "requests",
+                r"/heatSources/(?:eHeater/powerElecActual|fallbackOperation/status)",
+            ),
+        ),
+        "Two readings in directories the cloud does not list are read directly.",
+    ),
 )
 
 # X114: since 0.9.3-beta.8 each entity ID is the one of the current name of

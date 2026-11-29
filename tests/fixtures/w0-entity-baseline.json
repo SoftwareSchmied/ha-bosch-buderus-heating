@@ -5336,8 +5336,10 @@
     "/heatSources/chStatus",
     "/heatSources/compressor/status",
     "/heatSources/currentEmergencyMode",
+    "/heatSources/eHeater/powerElecActual",
     "/heatSources/electricityTotalConsumption",
     "/heatSources/enabled",
+    "/heatSources/fallbackOperation/status",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hybrid/activeHeatSource",
     "/heatSources/hybrid/bivalentSetpoint",
@@ -8587,7 +8589,7 @@
     }
    ],
    "setup_calls": {
-    "bulk": 15,
+    "bulk": 16,
     "single": 0
    },
    "setup_requests": [
@@ -8720,6 +8722,7 @@
     "/heatSources/currentSupplySetpoint",
     "/heatSources/dhw",
     "/heatSources/eHeater",
+    "/heatSources/eHeater/powerElecActual",
     "/heatSources/electricityConsumption",
     "/heatSources/electricityTotalConsumption",
     "/heatSources/emStatus",
@@ -8729,6 +8732,7 @@
     "/heatSources/emon/dhwConsumption",
     "/heatSources/emon/poolConsumption",
     "/heatSources/emon/totalConsumption",
+    "/heatSources/fallbackOperation/status",
     "/heatSources/flameStatus",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hs1",
