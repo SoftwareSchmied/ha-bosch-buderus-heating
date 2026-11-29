@@ -669,8 +669,15 @@ async def test_without_a_counter_an_unanswered_heater_day_counts_as_zero(
     monkeypatch.setattr(rec, "_answered", lambda path: False)
     (day,) = rec.daily("total_electricity", first, last)
     assert day.value is None
+    # A heater day without any row counts as 0 the same way.
     monkeypatch.setattr(rec, "_answered", lambda path: True)
-    rec.ledgers["total_eheater"].days["2026-11-03"][1] = 24
+    del rec.ledgers["total_eheater"].days["2026-11-03"]
+    (day,) = rec.daily("total_electricity", first, last)
+    assert day.value == pytest.approx(float(compressor[0]))
+    monkeypatch.setattr(rec, "_answered", lambda path: False)
+    assert rec.daily("total_electricity", first, last) == ()
+    monkeypatch.setattr(rec, "_answered", lambda path: True)
+    rec.ledgers["total_eheater"].days["2026-11-03"] = list(compressor)
     compressor[1] = 0
     (day,) = rec.daily("total_electricity", first, last)
     assert day.value is None
