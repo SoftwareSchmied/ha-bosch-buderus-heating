@@ -115,6 +115,9 @@ class AccessPrecondition:
 # the first heating and hot water circuit); never a write, a password, terms
 # of use or a pairing call. One request per refused discovery, and a refused
 # discovery runs only after the growing pause (5, 15, 30, then 60 minutes).
+# P01-F1: while the gateway runs on these single readings, the main paths
+# below are read again once an hour in one bulk request; when one of them
+# answers with data, the full discovery runs.
 ICOM_LEAF_PROBE_PATHS: tuple[str, ...] = (
     "/system/sensors/temperatures/outdoor_t1",
     "/system/sensors/temperatures/supply_t1",
@@ -132,15 +135,34 @@ ICOM_LEAF_PROBE_PATHS: tuple[str, ...] = (
     "/dhwCircuits/dhw1/currentSetpoint",
     "/dhwCircuits/dhw1/operationMode",
 )
+ROOT_CHECK_PATHS: tuple[str, ...] = (
+    "/gateway",
+    "/system",
+    "/heatingCircuits",
+    "/dhwCircuits",
+    "/heatSources",
+)
+ROOT_CHECK_INTERVAL = timedelta(hours=1)
 
 
 class LeafProbe:
     """X111: what the single readings answered while the roots were refused.
 
     Only statuses, counts and path names; never a value of a reading.
+    P01-F1: while the single readings are in use, when the main paths are
+    checked again and what the last check showed.
     """
 
-    __slots__ = ("answered", "attempts", "failure", "status_counts", "used")
+    __slots__ = (
+        "answered",
+        "attempts",
+        "failure",
+        "root_check_due",
+        "root_check_result",
+        "root_checks",
+        "status_counts",
+        "used",
+    )
 
     def __init__(self) -> None:
         self.attempts = 0
@@ -148,6 +170,34 @@ class LeafProbe:
         self.answered: tuple[str, ...] = ()
         self.failure: str | None = None
         self.used = False
+        # P01-F1: the time of the next check of the main paths while the
+        # single readings are in use; None otherwise.
+        self.root_check_due: float | None = None
+        self.root_checks = 0
+        self.root_check_result: str | None = None
+
+    @property
+    def reading_leaves(self) -> bool:
+        """Whether the gateway runs on the single readings of the probe."""
+        return self.root_check_due is not None
+
+    def leaves_in_use(self, now: float) -> None:
+        """A discovery uses the single readings: check the roots in an hour."""
+        self.root_check_due = now + ROOT_CHECK_INTERVAL.total_seconds()
+
+    def roots_answer(self) -> None:
+        """A discovery read the main paths: no further check."""
+        self.root_check_due = None
+
+    def root_check_wanted(self, now: float) -> bool:
+        """Whether the hourly check of the main paths is due."""
+        return self.root_check_due is not None and now >= self.root_check_due
+
+    def record_root_check(self, now: float, result: str) -> None:
+        """One check of the main paths; the next one follows in an hour."""
+        self.root_checks += 1
+        self.root_check_result = result
+        self.root_check_due = now + ROOT_CHECK_INTERVAL.total_seconds()
 
     def record(
         self, results: Iterable[BatchItemResult], answered: Iterable[str]
@@ -171,13 +221,22 @@ class LeafProbe:
         self.answered = ()
         self.used = False
 
-    def diagnostics(self) -> dict[str, object]:
+    def diagnostics(self, now: float) -> dict[str, object]:
         return {
             "attempts": self.attempts,
             "failure": self.failure,
             "status_counts": dict(sorted(self.status_counts.items())),
             "answered_paths": list(self.answered),
             "readings_used": self.used,
+            # P01-F1: the hourly check of the main paths.
+            "reading_single_readings": self.reading_leaves,
+            "root_checks": self.root_checks,
+            "root_check_result": self.root_check_result,
+            "next_root_check_in_seconds": (
+                max(0, round(self.root_check_due - now))
+                if self.root_check_due is not None
+                else None
+            ),
         }
 
 
@@ -244,7 +303,7 @@ class GatewayAccess:
             ),
             # X111: added only once a probe ran (no field for other gateways).
             **(
-                {"leaf_probe": self.leaf_probe.diagnostics()}
+                {"leaf_probe": self.leaf_probe.diagnostics(now)}
                 if self.leaf_probe.attempts
                 else {}
             ),

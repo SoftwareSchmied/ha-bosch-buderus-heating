@@ -515,6 +515,12 @@ only; every other gateway keeps the behaviour described above:
   (10 s in all) instead of 0.5, 1 and 2 seconds. A write is still sent only
   once. The overall deadline of a write stays 60 seconds; a holiday change
   gets 200 seconds instead of 180 (five steps of 10 s waits plus 30 s).
+- **HTTP 428 on every main path** (since 0.9.3-beta.8): the discovery runs
+  again only after the growing pause (5, 15, 30, then 60 minutes), each time
+  with one bulk request of 15 single readings. While single readings that
+  answered are in use, one bulk request of five main paths per hour checks
+  whether the cloud answers them again; only then the full discovery runs.
+  See [the cloud returns no data for a gateway](setup.md#the-cloud-returns-no-data-for-a-gateway-http-428).
 
 I tested this with simulated outages of this shape (timeouts, a rate limit
 after four failed cycles, recovery). It is expected, untested on a real iCom
@@ -738,7 +744,12 @@ eines Ausfalls 5, 10, 20 und höchstens 30 Minuten und beginnt nach dem ersten
 brauchbaren Zyklus wieder bei 5 Minuten. Schreibvorgänge werden nach 1, 2, 3
 und 4 Sekunden zurückgelesen; die Gesamtfrist einer Urlaubsänderung beträgt
 dort 200 statt 180 Sekunden. Ich habe das mit simulierten Ausfällen geprüft;
-an einem echten iCom-Gateway ist es erwartet, aber ungetestet.
+an einem echten iCom-Gateway ist es erwartet, aber ungetestet. Lehnt die
+Cloud alle Hauptpfade mit 428 ab (seit 0.9.3-beta.8), läuft die Erkennung erst
+nach der wachsenden Pause (5, 15, 30, dann 60 Minuten) erneut, jeweils mit
+einer Sammelanfrage für 15 einzelne Werte. Solange antwortende Einzelwerte in
+Gebrauch sind, prüft eine Sammelanfrage mit fünf Hauptpfaden pro Stunde, ob
+die Cloud sie wieder beantwortet; erst dann läuft die volle Erkennung.
 
 Für einen fehlenden manuellen Heizkreis-Sollwert gibt es zusätzlich höchstens
 drei gezielte Abrufe pro zusammenhängendem Ausfall. Die Wartezeiten von 3, 10

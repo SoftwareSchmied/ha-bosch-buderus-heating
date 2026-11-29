@@ -38,6 +38,7 @@ from .access_precondition import (
     PASSWORD_CHANGED_STATUS,
     PERSONAL_PASSWORD_TRANSLATION_KEY,
     PRECONDITION_STATUS,
+    ROOT_CHECK_PATHS,
     app_name,
     gateway_access,
     refusal_status,
@@ -3352,6 +3353,9 @@ class BoschBuderusDataUpdateCoordinator(
                 # P07.6: the search a program change asked for while another
                 # one ran or a pause held starts now, once.
                 self._request_program_search()
+                # P01-F1: on single readings, the hourly check of the roots;
+                # when they answer, the discovery below runs in this cycle.
+                await self._async_check_roots()
                 if (
                     self._reconcile_due is not None
                     and self.last_update_success
@@ -5154,10 +5158,12 @@ class BoschBuderusDataUpdateCoordinator(
             raise UpdateFailed("The cloud resources could not be discovered") from err
         finally:
             _keep_module_probes(self)
+        leaf_readings = False
         if not resources and (refusal := self.discovery_diagnostics.access_refusal()):
             # X111: an iCom gateway whose roots are all refused with 428 may
             # still answer single readings; they are used if they answer.
             resources = await self._async_probe_leaves(refusal)
+            leaf_readings = bool(resources)
         if not resources:
             if refusal := self.discovery_diagnostics.access_refusal():
                 self._note_precondition_refused(refusal)
@@ -5169,6 +5175,11 @@ class BoschBuderusDataUpdateCoordinator(
             self.last_failed_refresh.cycle_failure("unknown")
             raise UpdateFailed("The cloud discovery returned no resources")
         self._clear_precondition()
+        # P01-F1: on single readings the roots are checked again every hour.
+        if leaf_readings:
+            self.gateway_access.leaf_probe.leaves_in_use(monotonic())
+        else:
+            self.gateway_access.leaf_probe.roots_answer()
         self._note_product_type(
             *discovery_answer(self.discovery_diagnostics.paths, bool(resources))
         )
@@ -6225,11 +6236,62 @@ class BoschBuderusDataUpdateCoordinator(
         if found:
             _LOGGER.warning(
                 "The cloud refuses the main data of this iCom gateway (HTTP 428); "
-                "%d single readings answer and are used. After the pairing was "
-                "fixed in the app, reload the integration to read everything",
+                "%d single readings answer and are used. The main data are "
+                "checked again every hour; once they answer, everything is read",
                 len(found),
             )
         return found
+
+    async def _async_check_roots(self) -> None:
+        """P01-F1: while the gateway runs on the single readings of the 428
+        probe (X111), read its main paths again once an hour.
+
+        One bulk request of a few roots. When one answers with data, the full
+        discovery is planned now (like a requested one, it keeps the single
+        readings it does not report). A refusal, a timeout or a rate limit
+        leaves the single readings in use until the next check an hour
+        later. Waits for every pause; never runs during a discovery.
+        """
+        probe = self.gateway_access.leaf_probe
+        now = monotonic()
+        if (
+            not probe.root_check_wanted(now)
+            or not self.resources
+            or not self.last_update_success
+            or now < self._cloud_backoff_until
+            or now < self._circuit_open_until
+            or self._shared_pause_remaining() > 0
+            or self._rescan_due is not None
+            or self.rescan_result == "running"
+        ):
+            return
+        try:
+            results = await self.client.get_resources_bulk(
+                self.gateway.gateway_id, ROOT_CHECK_PATHS
+            )
+        except AuthenticationError as err:
+            raise ConfigEntryAuthFailed from err
+        except RateLimited as err:
+            self._activate_rate_limit_backoff(err, monotonic())
+            probe.record_root_check(monotonic(), "rate_limited")
+            return
+        except PointTError as err:
+            probe.record_root_check(monotonic(), _pointt_result(err))
+            return
+        self.gateway_access.item_errors.record(results)
+        if any(result.resource is not None for result in results):
+            probe.record_root_check(monotonic(), "answered")
+            self._rescan_due = monotonic()
+            self.rescan_result = "planned"
+            _LOGGER.info(
+                "The cloud answers the main data of this iCom gateway again; "
+                "the integration discovers everything now"
+            )
+            return
+        refused = refusal_status(result.status for result in results)
+        probe.record_root_check(
+            monotonic(), f"http_{refused}" if refused is not None else "no_data"
+        )
 
     def _precondition_issue_id(self) -> str:
         return repair_id(
