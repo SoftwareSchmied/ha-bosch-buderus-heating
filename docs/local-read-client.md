@@ -79,7 +79,7 @@ request all of it. History windows and discovery have separate limits.
 | Busy gate or active pause | Deferred, without a network request |
 | Kept connection closed or reset before any answer | Deferred (`reused_connection_closed`) without a pause; the next read opens a new connection |
 | Kept connection broken off within the answer | Deferred (`reused_connection_cut`) without a pause, like a connection closed before the answer; the value read before stays and the next read opens a new connection. On a new connection a broken answer stays a path error |
-| HTTP 408 | Handled like a timeout after the request headers: the value read before stays, a known resource is read once more at once, and on a kept connection it counts as a `timeout` failure |
+| HTTP 408 | Handled like a timeout after the request headers: the value read before stays, a known resource is read once more at once, and on a kept connection it counts as a `timeout` failure; as an answer of the gateway it never starts the latency brake |
 | HTTP 400, 403, 404, 406 or 409 | Path error; no permanent unsupported-device decision. 409 (function switched off) is reported as `conflict` and handled as unavailable |
 | Redirect or other non-success status below 500 | Path error; no redirect is followed |
 | Invalid body, wrong resource or timeout after request headers start | Path error; earlier successful observations remain intact. A timeout after the response headers arrived (a slow body, or a complete answer just after the deadline on a busy host) does not count against kept connections |

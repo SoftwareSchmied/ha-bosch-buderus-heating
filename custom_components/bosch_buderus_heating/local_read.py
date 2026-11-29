@@ -309,7 +309,7 @@ class LocalReadClient:
         # keep-alive fallback. Answers add their gateway time only, so the
         # connection set-up (also a TLS handshake in the fallback), the body,
         # decoding and other work of Home Assistant never slow the reads.
-        if result.problem == TransportFailure.TIMEOUT:
+        if result.problem == TransportFailure.TIMEOUT and attempt.status != 408:
             if attempt.connection is not ConnectionKind.REUSED:
                 self._budget.brake("timeout")
         elif attempt.status is not None and attempt.status >= 500:

@@ -348,6 +348,23 @@ async def test_broken_answer_on_kept_connection_counts_as_reuse_failure(
         assert transport_client.metrics.tls_inspections == 1
 
 
+async def test_a_408_on_a_new_connection_does_not_brake(keepalive_gateway, clock):
+    """X75: 408 is an answer of the gateway, not a slow one: no latency brake."""
+
+    async def request_timeout(raw, writer, number):
+        answer(writer, 408)
+
+    _, _, binding = await keepalive_gateway(request_timeout)
+    transport_client, budget = reuse_client(binding, clock)
+    async with transport_client:
+        clock.advance()
+        result = await transport_client.read(REQUEST)
+        assert result.state is ReadState.PATH_ERROR
+        assert result.problem == TransportFailure.TIMEOUT
+        assert budget.start_spacing()["brake_active"] is False
+        assert transport_client.connection_reuse()["reuse_failures"] == {}
+
+
 async def test_broken_answer_on_a_new_connection_stays_a_path_error(
     keepalive_gateway, clock
 ):
