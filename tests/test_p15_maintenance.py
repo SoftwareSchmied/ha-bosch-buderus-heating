@@ -363,3 +363,37 @@ def test_a_whole_number_beyond_a_float_is_no_value_in_any_helper():
     assert wallbox_history._number(-1) is None
     assert wallbox_leaves._finite("-1") == -1.0
     assert dhw._number(45) == 45 and type(dhw._number(45)) is int
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        b'{"value": 21, "value": 85}',
+        b'{"a": [{"id": 1, "id": 1}]}',
+        '{"x": {"y": 1, "y": 2}}',
+    ],
+)
+def test_an_answer_naming_a_key_twice_is_refused_like_locally(text):
+    from custom_components.bosch_buderus_heating.json_answer import (
+        JsonAnswerError,
+        load_answer,
+    )
+    from custom_components.bosch_buderus_heating.local_api.errors import (
+        LocalResourceError,
+    )
+    from custom_components.bosch_buderus_heating.local_api.json import load_json
+
+    with pytest.raises(JsonAnswerError, match="duplicate_key"):
+        load_answer(text)
+    with pytest.raises(LocalResourceError):
+        load_json(text if isinstance(text, bytes) else text.encode())
+
+
+def test_an_answer_with_distinct_keys_reads_as_before():
+    from custom_components.bosch_buderus_heating.json_answer import load_answer
+
+    assert load_answer(b'{"a": 1, "b": {"a": 2}, "c": [{"a": 3}, {}]}') == {
+        "a": 1,
+        "b": {"a": 2},
+        "c": [{"a": 3}, {}],
+    }
