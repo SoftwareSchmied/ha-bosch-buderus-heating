@@ -24,6 +24,7 @@ missing input gives no value, never a guessed one.
 from __future__ import annotations
 
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import TYPE_CHECKING, Final
@@ -520,6 +521,23 @@ def heat_pump_counter_possible(
     resources = getattr(coordinator, "resources", None) or {}
     resource = resources.get(heat_pump_path(root, mode))
     return resource is not None and _resource_has_counters(resource)
+
+
+def heat_pump_counters_offered(resources: Mapping[str, Resource], mode: str) -> bool:
+    """X112: the discovered resources hold a heat pump's own counters of a
+    mode under its heat source (a hybrid system): the heat source's total and
+    the mode's collection report heat and electricity and no burner energy.
+    The heat source is the one ``heat_pump_root`` takes (the first in order
+    whose total reports them)."""
+    for path in sorted(resources):
+        if _HEAT_SOURCE_TOTAL.fullmatch(path) is None:
+            continue
+        if not _resource_has_counters(resources[path]):
+            continue
+        root = path.removesuffix("/emon/totalConsumption")
+        resource = resources.get(heat_pump_path(root, mode))
+        return resource is not None and _resource_has_counters(resource)
+    return False
 
 
 def counter_possible(coordinator: BoschBuderusDataUpdateCoordinator, mode: str) -> bool:

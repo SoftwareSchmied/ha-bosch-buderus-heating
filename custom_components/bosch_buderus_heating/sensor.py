@@ -147,7 +147,11 @@ from .local_only_sensor import (
 )
 from .outdoor_unit_software import track_outdoor_unit_software_sensor
 from .performance import COLLECTIONS as _GATEWAY_COLLECTIONS
-from .performance import HEAT_PUMP_COUNTERS, heat_pump_environmental
+from .performance import (
+    HEAT_PUMP_COUNTERS,
+    heat_pump_counters_offered,
+    heat_pump_environmental,
+)
 from .performance_sensors import track_performance_sensors
 from .plant_inputs import track_plant
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
@@ -1319,7 +1323,7 @@ def build_sensor_descriptions(
         ):
             continue
         if resource.metadata.resource_type == "emonValue" and "/emon/" in resource.path:
-            descriptions.extend(_energy_descriptions(resource))
+            descriptions.extend(_energy_descriptions(resource, resources))
             continue
 
         known_keys = _known_value_keys(resource.path)
@@ -1493,7 +1497,7 @@ def _dew_point_descriptions(
 
 
 def _energy_descriptions(
-    resource: Resource,
+    resource: Resource, resources: Mapping[str, Resource] | None = None
 ) -> list[BoschBuderusSensorEntityDescription]:
     keys = set(_energy_values(resource))
     if not keys and (
@@ -1517,11 +1521,10 @@ def _energy_descriptions(
         descriptions.append(
             _description(resource, "total_electricity", "total_electricity")
         )
-    if has_environmental_energy(resource.path) and {
-        "compressor",
-        "eheater",
-        "outputProduced",
-    }.issubset(keys):
+    if has_environmental_energy(resource.path) and (
+        {"compressor", "eheater", "outputProduced"}.issubset(keys)
+        or _heat_pump_counters_offered(resource.path, resources or {})
+    ):
         description = _description(
             resource,
             "environmental_energy",
@@ -1531,6 +1534,16 @@ def _energy_descriptions(
             description = replace(description, entity_registry_enabled_default=False)
         descriptions.append(description)
     return descriptions
+
+
+def _heat_pump_counters_offered(path: str, resources: Mapping[str, Resource]) -> bool:
+    """X112: a gateway collection without its own electricity parts (a hybrid
+    system's, which counts the boiler) gets its environmental energy from the
+    heat pump's own counters of the same mode, where the plant offers them."""
+    for mode, collection in _GATEWAY_COLLECTIONS.items():
+        if collection == path:
+            return heat_pump_counters_offered(resources, mode)
+    return False
 
 
 def _switch_program_description(
@@ -2054,10 +2067,17 @@ class BoschBuderusSensor(
                 return None
             return fsum((compressor, auxiliary))
         if description.value_kind == "environmental_energy":
-            if self._burner_share(resource):
+            values = _energy_values(resource)
+            burner_share = self._burner_share(resource)
+            if burner_share or not _electricity_parts(resource):
+                # X112: a collection without its own electricity parts takes
+                # the heat pump's own counters as well, where they exist.
                 found = self._heat_pump_environmental(resource)
-                return found[0] if found is not None else None
-            return environmental_energy(_energy_values(resource))
+                if found is not None:
+                    return found[0]
+                if burner_share:
+                    return None
+            return environmental_energy(values)
         if description.value_kind == "unknown_number":
             value = resource.value
             if (
@@ -2251,11 +2271,15 @@ class BoschBuderusSensor(
         description = self.entity_description
         if description.value_kind == "environmental_energy":
             snapshot = self._snapshot
-            if snapshot is not None and self._burner_share(snapshot.resource):
+            if snapshot is None:
+                return None
+            burner_share = self._burner_share(snapshot.resource)
+            if burner_share or not _electricity_parts(snapshot.resource):
                 found = self._heat_pump_environmental(snapshot.resource)
                 if found is not None:
                     return {"basis": HEAT_PUMP_COUNTERS}
-                return {"reason": BURNER_SHARE}
+                if burner_share:
+                    return {"reason": BURNER_SHARE}
             return None
         if description.value_kind == "switch_program":
             return self._switch_program_attributes()
@@ -2798,6 +2822,13 @@ def _energy_values(resource: Resource) -> dict[str, float]:
         for key, reading in assess_energy(resource).readings
         if reading.value is not None
     }
+
+
+def _electricity_parts(resource: Resource) -> bool:
+    """The collection reports the compressor and the heater part, valid or
+    not: its environmental energy is its own (X112)."""
+    keys = {key for key, _ in assess_energy(resource).readings}
+    return {"compressor", "eheater"} <= keys
 
 
 def _quantity(device_class: SensorDeviceClass | None) -> SensorDeviceClass | None:
