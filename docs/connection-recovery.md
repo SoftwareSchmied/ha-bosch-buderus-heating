@@ -108,7 +108,9 @@ this is not a claim of complete compatibility with an unreleased HA version.
   sign-ins could not be completed
   ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127)).
   0.9.1 asks for the full set again. A token renewal sends no permissions, so
-  existing sign-ins were not affected.
+  existing sign-ins were not affected. The set includes permissions the
+  integration never uses; see [stored sign-in data](../SECURITY.md#stored-sign-in-data)
+  for what this means for a stored token.
 - One unreadable entry of the gateway list, for example a new device without
   an ID, is left out and counted (`gateway_list_entries_skipped` in the request
   metrics) instead of making the whole list unusable.
