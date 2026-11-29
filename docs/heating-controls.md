@@ -618,6 +618,10 @@ real installation. It sends nothing in these cases:
   convention, and a wrong one would shift every time program by hours;
 - **Confirm** is off.
 
+Since 0.9.3-beta.8, with several gateway devices, these checks (all but the
+fresh reading) run for every device first; one that fails stops the action
+before any clock is set.
+
 The value is the local time of Home Assistant in its time zone, in the same
 form. It is sent once and read back; the clock counts as set when it then
 deviates by at most 60 seconds. If the gateway refuses the request, nothing
@@ -848,7 +852,10 @@ the gateway already holds is not sent again. It is refused unless the
 gateway reports the bus CAN and both values as writable (expected, untested
 on a real installation). The holiday is set only through the cloud access;
 a system without a cloud account refuses the action (see
-[iCom local access](icom-local-access.md#writing-beta)).
+[iCom local access](icom-local-access.md#writing-beta)). Since 0.9.3-beta.8,
+with several gateway devices, every device is checked first (the bus, both
+values writable, the dates); one that cannot take the holiday stops the
+action before any device is changed.
 
 ### Hybrid systems: strategy and energy prices
 
@@ -1882,6 +1889,10 @@ getestet. Sie sendet nichts, wenn
   Zeitprogramme um Stunden verschieben;
 - **Bestätigen** ausgeschaltet ist.
 
+Seit 0.9.3-beta.8 laufen diese Prüfungen (außer der frischen Lesung) bei
+mehreren Gateway-Geräten zuerst für jedes Gerät; scheitert eine, endet die
+Aktion, bevor eine Uhr gestellt wird.
+
 Gesendet wird die Ortszeit von Home Assistant in seiner Zeitzone in derselben
 Form, genau einmal, danach wird zurückgelesen; die Uhr gilt als gestellt, wenn
 sie dann höchstens 60 Sekunden abweicht. Lehnt das Gateway die Anfrage ab,
@@ -2131,7 +2142,10 @@ Gateway schon hat, wird nicht erneut gesendet. Sie wird abgelehnt, solange
 das Gateway nicht den Bus CAN und beide Werte als beschreibbar meldet
 (erwartet, an keiner echten Anlage getestet). Der Urlaub wird nur über den
 Cloud-Zugang gesetzt; eine Anlage ohne Cloud-Konto lehnt die Aktion ab (siehe
-[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
+[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)). Seit
+0.9.3-beta.8 prüft die Aktion bei mehreren Gateway-Geräten zuerst jedes
+Gerät (Bus, beide Werte beschreibbar, Daten); kann eines den Urlaub nicht
+übernehmen, endet die Aktion, bevor ein Gerät geändert wird.
 
 ### Hybridanlagen: Strategie und Energiepreise
 
