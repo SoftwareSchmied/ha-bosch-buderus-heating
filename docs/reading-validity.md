@@ -161,7 +161,11 @@ They keep showing their last values while at most **three refreshes in a row
 failed** (about three minutes with the one-minute refresh) and the outage began
 less than **five minutes** ago. A fourth failed refresh, or the five minutes, ends
 this; the entities are then `unavailable` as before and return with the first
-refresh that answers. A reading that failed alone while the refresh as a whole
+refresh that answers. Since 0.9.3-beta.8 the calculated values among them (the
+current COP, the primary-circuit and brine spreads, the performance factors and
+the boiler efficiency) stay available after that as long as their own inputs
+are current, for example read over the local access or still within their
+validity limit, like the defrost and activity values. A reading that failed alone while the refresh as a whole
 worked is shown with its last good value as long as it failed at most three
 times in a row and is within its validity limit above.
 
