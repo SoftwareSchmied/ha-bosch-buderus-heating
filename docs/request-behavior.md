@@ -370,6 +370,16 @@ for the hybrid control strategy. A rate limit (429) and a sign-in to renew
 (401) keep their own messages; a timeout, 408, 499 or a server error is read
 back as before.
 
+Since 0.9.3-beta.8 a success answer to a write that cannot be read, holds no
+value or another value (an empty object, or a controller that applies the
+change late and echoes the old value) is read back like a timeout instead of
+being reported as failed; only the read-back decides, and nothing is sent
+again. A request that certainly never left (no connection could be made, or
+the sign-in failed before it was sent) is reported as not sent: nothing is
+read back, and the value shown stays current. A change that was sent but not
+confirmed is read again with the next cycle, at most a minute later, on every
+gateway.
+
 A polling cycle lets a waiting write go first: before each of its requests (a
 batch, a single read, or a repeated attempt after a timeout or a server error)
 it hands the gateway to the writes waiting for it, which then read fresh, send
@@ -386,7 +396,13 @@ that has started also has an overall deadline of 60 seconds (180 seconds for a
 holiday change, which may send up to five values) for its fresh reads, its
 requests and the read-backs. A gateway that is read back more slowly gets
 correspondingly longer, at least its read-back waits plus 30 seconds per step,
-so a healthy change is never cut short. With a
+so a healthy change is never cut short. Overlapping changes are not
+refused but run one after the other: a scene that sets three controls sends
+them in turn. One change can therefore hold its service call for at most the
+75 seconds of waiting plus its own deadline, about 135 seconds with the
+cloud's read-back; longer for a holiday change, a gateway that is read back
+more slowly, or a call that makes two changes (extra hot water of a
+combination boiler sets its duration first). With a
 slow cloud it then no longer holds the polling of its gateway and the calling
 automation for minutes. Right before each request the integration checks the
 time left: if it no longer covers the write timeout (30 seconds) and the
@@ -681,7 +697,17 @@ der Vorgang als belegt gemeldet, er kann also einfach wiederholt werden. Ein
 Abbruch vor der Anfrage ändert keinen Wert. Läuft die Frist nach einer Anfrage
 ab, gilt der Vorgang als nicht bestätigt; der betroffene Wert gilt bis zum
 nächsten Lesen nicht mehr als aktuell, und nichts wird ein zweites Mal
-gesendet.
+gesendet. Seit 0.9.3-beta.8 wird ein solcher Wert an jedem Gateway mit dem
+nächsten Zyklus neu gelesen, höchstens eine Minute später. Überlappende
+Änderungen werden nicht abgewiesen, sondern nacheinander ausgeführt; eine
+Änderung kann ihren Dienstaufruf also höchstens die 75 Sekunden Wartezeit plus
+ihre eigene Frist blockieren, mit dem Zurücklesen der Cloud etwa 135
+Sekunden; länger bei einer Urlaubsänderung, einem langsamer zurückgelesenen
+Gateway oder einem Aufruf mit zwei Änderungen (Extra-Warmwasser eines
+Kombikessels setzt zuerst die Dauer). Eine Erfolgsantwort ohne lesbaren oder mit
+abweichendem Wert wird wie ein Timeout zurückgelesen. Eine Anfrage, die sicher
+nicht abging (keine Verbindung, oder die Anmeldung scheiterte vorher), wird
+als nicht gesendet gemeldet; der angezeigte Wert bleibt aktuell.
 
 Seit 0.9.3-beta.7 pausiert ein Wert, der in drei Zyklen nacheinander mit
 HTTP 500 antwortet, während andere Werte antworten, 15 Minuten lang, wie
