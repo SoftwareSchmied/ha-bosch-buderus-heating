@@ -315,7 +315,9 @@ defrosts, so the heat taken back from the water is netted.
 - With [plant recordings](recordings.md) the history goes back to the first
   recorded day, also on a new installation. Only days the recordings have
   confirmed count; until then (yesterday shortly after midnight) the
-  counters stand in. A month whose days are not all
+  counters stand in. They also stand in for a day on which one part of the
+  recorded electricity (compressor or electric heater) has no data, so such
+  a day never counts the compressor alone. A month whose days are not all
   known takes the plant's month value (whole kWh on some plants). Without
   recordings the counters' long-term statistics are used where Home
   Assistant has them.
