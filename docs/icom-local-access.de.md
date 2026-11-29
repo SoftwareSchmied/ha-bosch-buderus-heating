@@ -408,7 +408,10 @@ Störung, die die Cloud noch als aktuell meldet. Hat die Cloud nie eine eigene
 Störungsliste geliefert, weil sie diese verweigert oder nicht anbietet, oder gibt
 es diese nicht mehr, entscheidet die lokale Liste allein. Eine Cloud-Liste, die
 bisher nur keine Antwort bekam (zum Beispiel ein Serverfehler), zählt weiter,
-solange die Cloud sie erneut liest.
+während die Cloud sie nach 15 Minuten, einer Stunde und sechs Stunden erneut
+liest. Ab der dritten dieser Lesungen ohne Antwort entscheidet die lokale Liste
+allein; die Cloud liest die Liste weiter alle sechs Stunden, und sobald sie
+antwortet, zählt sie wieder.
 
 ## Datenschutz und Sicherheit
 

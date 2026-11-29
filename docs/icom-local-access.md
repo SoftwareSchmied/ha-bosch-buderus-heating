@@ -367,7 +367,9 @@ fault the cloud still reports as current. If the cloud has never delivered an
 error list of its own because it refuses it or does not offer it, or that list
 no longer exists, the local list decides alone. A cloud list that has only got
 no answer so far (for example a server error) still counts while the cloud
-keeps reading it.
+reads it again after 15 minutes, one hour and six hours. From the third of
+these reads without an answer on, the local list decides alone; the cloud
+still reads that list every six hours, and once it answers, it counts again.
 
 ## Privacy and security
 
