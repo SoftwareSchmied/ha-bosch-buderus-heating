@@ -200,13 +200,32 @@ def _token(value: object) -> str | None:
 
 
 def _timestamp(value: object) -> datetime | None:
-    if not isinstance(value, str) or len(value) > 64:
-        return None
+    """A time with an offset as given; X102: one without is local time of
+    Home Assistant, as the times of the charge log."""
+    if not isinstance(value, str) or len(value) > 64 or "T" not in value.upper():
+        return None  # a date alone is no time
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    if parsed.tzinfo is not None:
+        return parsed
+    return parsed.replace(tzinfo=dt_util.get_default_time_zone())
+
+
+# The largest charging time kept, in minutes.
+_MAX_MINUTES: Final = 2**63 - 1
+
+
+def _minutes(value: object) -> int | None:
+    """X102: whole minutes as a JSON integer, as text or as a whole decimal
+    ("45", 45.0); never negative."""
+    if type(value) is int:
+        return value if 0 <= value <= _MAX_MINUTES else None
+    number = _number(value)
+    if number is None or not number.is_integer() or number > _MAX_MINUTES:
+        return None
+    return int(number)
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,9 +271,7 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
             # (Power Charge 7000i S, software 5.3.0).
             "energy_total": _amount(raw.get("energyTotal")),
             "power": power / 1000 if power is not None else None,
-            "duration": duration
-            if type(duration) is int and 0 <= duration <= 2**63 - 1
-            else None,
+            "duration": _minutes(duration),
             "current_limit": _number(raw.get("limit")),
             "charging_start": _timestamp(raw.get("chargingStart")),
             # The raw tokens below decide whether a command is allowed.
