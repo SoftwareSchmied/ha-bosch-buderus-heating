@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Polling frequency",
-        "description": "**Standard** reads current operating values every minute and settings and energy values every 5 minutes. **Cloud-friendly** doubles these intervals. Active faults are checked every minute in both profiles.",
+        "description": "**Standard** reads current operating values every minute and settings and energy values every 5 minutes. **Cloud-friendly** doubles these intervals. Active faults are checked every minute with **Standard** and every two minutes with **Cloud-friendly**; maintenance and information messages alone keep the 5 minutes.",
         "data": {
           "polling_profile": "Polling profile"
         }

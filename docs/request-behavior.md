@@ -275,8 +275,8 @@ poll healthy. Stored values and unavailable states are not fabricated.
 | Group | Standard profile | Cloud-friendly profile |
 | --- | --- | --- |
 | Operating values | 60 seconds | 120 seconds |
-| Notifications without an active notification | 300 seconds | 300 seconds |
-| Notifications while active | 60 seconds | 60 seconds |
+| Notifications without an active fault | 300 seconds | 300 seconds |
+| Notifications while a fault is active | 60 seconds | 120 seconds |
 | Controls and energy counters | 300 seconds | 600 seconds |
 | Slow values, such as operating hours | 900 seconds | 1800 seconds |
 | Hourly values (iCom tariff state, lists without an entity, readings with an unexpected type or unit) | 3600 seconds | 3600 seconds |
@@ -484,6 +484,18 @@ outage. The same holds for a batch with this reading alone while no reading
 answered earlier in the cycle. A new discovery (on request or after a firmware update) forgets the
 count. I checked this with simulated cloud answers; with a real gateway it is
 expected, untested.
+
+Since 0.9.3-beta.8 the same pause applies to a reading whose answers keep
+giving no readable value: its bulk item holds data that cannot be read (or
+the bulk answer leaves it out) and the single read in the same cycle gives no
+value either. From the third such cycle in a row it waits 15 minutes instead
+of a single read in every cycle, about 1,440 extra requests a day for one such
+reading before. A further such answer right after the pause pauses it again;
+a value ends the count. Data that cannot be read still ends the reading at
+once; a left-out reading keeps its value within its validity limit. The
+gateway's `runtime` in the diagnostics counts these pauses as
+`malformed_reading_pauses`. Checked with simulated cloud answers; with a real
+gateway it is expected, untested.
 
 Some gateways answer HTTP 406 for every reading of a batch for a while, mostly
 right after a gateway timeout, for example for the firmware version, while the
@@ -731,6 +743,14 @@ allein in einem Paket, der keine Antwort bekommt (408, 499 oder ein
 Serverfehler), auch nicht beim Einzelabruf, während andere Werte des Zyklus
 antworten: Er wird nicht jede Minute erneut abgefragt. Ein dauerhaftes HTTP 500
 behält seine eigene Zählung, und die Störungsquellen haben ihre eigenen Regeln.
+Seit 0.9.3-beta.8 wartet auch ein Wert 15 Minuten, dessen Antworten drei
+Zyklen in Folge keinen lesbaren Wert liefern (unlesbare Daten im Paket oder
+im Paket ausgelassen, und der Einzelabruf liefert ebenfalls keinen Wert),
+statt in jedem Zyklus einzeln abgefragt zu werden; ein gültiger Wert beendet
+die Zählung (Diagnose: `malformed_reading_pauses`). Die Störungsquellen
+werden nur bei einer echten Störung (Störung, kritisch, unbekannt) jede Minute
+gelesen, mit dem cloud-schonenden Profil alle zwei Minuten; Wartungs-,
+Warn- und Infomeldungen allein ändern die 5 Minuten nicht.
 
 Antworten in einem Paket mit mindestens drei Werten alle Werte mit HTTP 406,
 einem Serverfehler oder ohne Antwort in der Zeit (408, 499) (mindestens einer

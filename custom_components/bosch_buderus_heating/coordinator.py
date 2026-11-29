@@ -497,6 +497,11 @@ FORBIDDEN_PAUSE_THRESHOLD = 2
 # gateway answers other readings is paused like a gateway timeout, from the
 # third such answer in a row.
 SERVER_ERROR_PAUSE_THRESHOLD = 3
+# X78: a reading whose bulk item and single read keep giving data that cannot
+# be read (or that the bulk answer keeps leaving out) is paused like a gateway
+# timeout from the third such cycle in a row, instead of a single read in
+# every cycle.
+MALFORMED_PAUSE_THRESHOLD = 3
 CIRCUIT_FAILURE_THRESHOLD = 3
 CIRCUIT_OPEN_INTERVAL = timedelta(minutes=5)
 MAX_FALLBACK_PATHS = 5
@@ -505,6 +510,10 @@ RATE_LIMIT_REPAIR_THRESHOLD = 3
 # answered within this window, not requests the shared pause held back.
 RATE_LIMIT_REPAIR_WINDOW = timedelta(hours=24)
 ACTIVE_NOTIFICATION_INTERVAL = timedelta(seconds=60)
+# X78: with the cloud-friendly profile an active fault is checked every two
+# minutes. Maintenance, warning and information notices keep the group's own
+# interval in both profiles.
+ACTIVE_FAULT_INTERVAL_CLOUD_FRIENDLY = timedelta(minutes=2)
 # Short, bounded recovery of controls temporarily absent in automatic mode.
 # Delays are incremental: at most three targeted reads per unavailability episode.
 MANUAL_SETPOINT_RETRY_DELAYS = (3.0, 10.0, 20.0)
@@ -929,6 +938,10 @@ class BoschBuderusDataUpdateCoordinator(
         self._negative_until: dict[str, float] = {}
         # P21.6: HTTP 500 answers in a row, per reading.
         self._server_error_streak: dict[str, int] = {}
+        # X78: cycles in a row whose bulk item and single read gave no
+        # readable value, per reading, and the pauses this caused.
+        self._malformed_streak: dict[str, int] = {}
+        self._malformed_pauses = 0
         self._gateway_failure_count = 0
         self._circuit_open_until = 0.0
         # I1: the load profile of an iCom gateway; None on every other one.
@@ -3604,11 +3617,9 @@ class BoschBuderusDataUpdateCoordinator(
     def _fault_state_limit(self, confirmed_at: datetime) -> timedelta | None:
         """How long the last confirmed fault state stays shown without a new
         read: the validity limit of the fault sources' group."""
-        interval = self._poll_intervals.get(PollGroup.NOTIFICATIONS)
-        if interval is None:
+        if PollGroup.NOTIFICATIONS not in self._poll_intervals:
             return None
-        if self.faults.active:
-            interval = ACTIVE_NOTIFICATION_INTERVAL
+        interval = self._group_interval(PollGroup.NOTIFICATIONS)
         cycle = min(self._longest_cycle_since(confirmed_at), interval)
         return (interval + cycle) * VALIDITY_INTERVALS
 
@@ -4442,11 +4453,11 @@ class BoschBuderusDataUpdateCoordinator(
             "circuit_breaker_active": now < self._circuit_open_until,
             "consecutive_gateway_failures": self._gateway_failure_count,
             "polling_profile": self.polling_profile.value,
-            "notification_poll_interval_seconds": (
-                ACTIVE_NOTIFICATION_INTERVAL.total_seconds()
-                if self.faults.active
-                else self._poll_intervals[PollGroup.NOTIFICATIONS].total_seconds()
-            ),
+            "notification_poll_interval_seconds": self._group_interval(
+                PollGroup.NOTIFICATIONS
+            ).total_seconds(),
+            # X78: readings paused after unreadable answers in a row.
+            "malformed_reading_pauses": self._malformed_pauses,
             "capability_attempts": {
                 "total": capability_attempts,
                 "successful": capability_successful,
@@ -4841,6 +4852,10 @@ class BoschBuderusDataUpdateCoordinator(
             if pause_slow_faults:
                 self._pause_slow_fault_sources(
                     results, bulk_item_fallback, fault_sources, now_monotonic
+                )
+            if result_source is SnapshotSource.BATCH and not gateway_unanswered:
+                self._pause_lasting_malformed(
+                    results, bulk_item_fallback, now_monotonic
                 )
             if any(result.status == 429 for result in results):
                 interrupted_paths.update(chunk)
@@ -5311,13 +5326,8 @@ class BoschBuderusDataUpdateCoordinator(
         self._rebuild_poll_groups()
         now_monotonic = monotonic()
         self._next_update = {
-            group: now_monotonic
-            + (
-                ACTIVE_NOTIFICATION_INTERVAL
-                if group is PollGroup.NOTIFICATIONS and self.faults.active
-                else interval
-            ).total_seconds()
-            for group, interval in self._poll_intervals.items()
+            group: now_monotonic + self._group_interval(group).total_seconds()
+            for group in self._poll_intervals
         }
         # Everything was just read: a new period for every path.
         self._spread_progress.clear()
@@ -5437,6 +5447,7 @@ class BoschBuderusDataUpdateCoordinator(
         # New firmware: earlier "not found"/"forbidden" pauses no longer hold.
         self._negative_until.clear()
         self._server_error_streak.clear()
+        self._malformed_streak.clear()
         try:
             discovered = await self._async_discover_data(announce=False)
         except UpdateFailed:
@@ -5547,6 +5558,7 @@ class BoschBuderusDataUpdateCoordinator(
         previous_data = dict(self.data or {})
         self._negative_until.clear()
         self._server_error_streak.clear()
+        self._malformed_streak.clear()
         try:
             discovered = await self._async_discover_data(announce=False)
         except UpdateFailed:
@@ -6524,6 +6536,7 @@ class BoschBuderusDataUpdateCoordinator(
                         )
                 self._negative_until.pop(result.path, None)
                 self._server_error_streak.pop(result.path, None)
+                self._malformed_streak.pop(result.path, None)
                 successful += 1
                 continue
 
@@ -6671,6 +6684,37 @@ class BoschBuderusDataUpdateCoordinator(
                 now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
             )
 
+    def _pause_lasting_malformed(
+        self,
+        results: tuple[BatchItemResult, ...],
+        single_reads: tuple[BatchItemResult, ...],
+        now_monotonic: float,
+    ) -> None:
+        """X78: pause a reading whose answers keep giving no readable value.
+
+        A bulk item with data that cannot be read, or one the bulk answer
+        left out, gets a single read in the same cycle. When that gives no
+        value either, three cycles in a row, the reading waits like a gateway
+        timeout (15 minutes) instead of a single read in every cycle. A value
+        ends the series. Meanwhile its value follows the usual rules: data
+        that cannot be read has ended it (X92), a left-out reading keeps it
+        within its validity limit.
+        """
+        recovered = {item.path for item in single_reads if item.resource is not None}
+        for item in results:
+            if item.resource is not None or not isinstance(item.error, ProtocolError):
+                continue
+            if item.path in recovered:
+                self._malformed_streak.pop(item.path, None)
+                continue
+            streak = self._malformed_streak.get(item.path, 0) + 1
+            self._malformed_streak[item.path] = streak
+            if streak >= MALFORMED_PAUSE_THRESHOLD:
+                self._negative_until[item.path] = (
+                    now_monotonic + GATEWAY_TIMEOUT_PAUSE.total_seconds()
+                )
+                self._malformed_pauses += 1
+
     def _pause_slow_fault_sources(
         self,
         results: tuple[BatchItemResult, ...],
@@ -6783,11 +6827,17 @@ class BoschBuderusDataUpdateCoordinator(
         return set(read) | interrupted
 
     def _group_interval(self, group: PollGroup) -> timedelta:
-        return (
-            ACTIVE_NOTIFICATION_INTERVAL
-            if group is PollGroup.NOTIFICATIONS and self.faults.active
-            else self._poll_intervals[group]
+        interval = self._poll_intervals[group]
+        if group is not PollGroup.NOTIFICATIONS or not self.faults.active_faults:
+            return interval
+        # X78: shorter only while a real fault (fault, critical, unknown) is
+        # active, never for maintenance or information notices.
+        active = (
+            ACTIVE_FAULT_INTERVAL_CLOUD_FRIENDLY
+            if self.polling_profile is PollingProfile.CLOUD_FRIENDLY
+            else ACTIVE_NOTIFICATION_INTERVAL
         )
+        return min(interval, active)
 
     def _slot_plan(self) -> dict[str, tuple[PollGroup, int]]:
         """O41: the slot of each path, planned again when the groups change."""

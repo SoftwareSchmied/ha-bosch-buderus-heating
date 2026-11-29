@@ -470,7 +470,11 @@ under `local_error_list` (`not_attached`, `success`, `partial`, `no_answer`,
 ## Timing and reliability
 
 PointT is checked every five minutes during normal operation and every minute
-while any notification is active. A new notification is emitted once. An
+while a fault is active (with the cloud-friendly profile every two minutes).
+Since 0.9.3-beta.8 only a real fault counts for this (a fault, a critical or
+an unknown notification); a maintenance, warning or information message
+alone keeps the five minutes, so a lasting maintenance notice no longer
+reads the fault sources every minute for weeks. A new notification is emitted once. An
 existing notification must be absent from two consecutive complete successful
 reads before `resolved` is emitted.
 
@@ -493,7 +497,8 @@ unavailable instead of reporting that the system is healthy.
 During a short cloud outage the fault entities keep the last state that a
 complete read confirmed, as long as the requests only get no answer (also
 HTTP 408 or 499, no answer in time, like a gateway timeout): for
-15 minutes after that read (3 minutes while a notification is active), see
+15 minutes after that read (3 minutes while a fault is active, 6 with the
+cloud-friendly profile), see
 [validity of readings](reading-validity.md#display-values-of-several-readings).
 Nothing is resolved or announced meanwhile. The first cycle that answers
 again reads the fault sources at once, after its other readings. An explicit

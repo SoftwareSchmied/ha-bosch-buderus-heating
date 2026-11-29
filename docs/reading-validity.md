@@ -125,7 +125,7 @@ control:
 - **System fault**, **Active faults** and **Active notifications:** the last
   fault state that a complete read confirmed, while later reads only got no
   answer, for three intervals of the fault list (15 minutes, 3 minutes while
-  a notification is active), extended like a reading by the longest cycle
+  a fault is active, 6 with the cloud-friendly profile), extended like a reading by the longest cycle
   since. An explicit answer for a fault source (for example 403), invalid
   entries, a rejected sign-in or a stopped cloud connection end it at once.
   Nothing is resolved or announced meanwhile.

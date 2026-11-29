@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Abfragehäufigkeit",
-        "description": "**Standard** liest aktuelle Betriebswerte jede Minute sowie Einstellungen und Energiewerte alle 5 Minuten. **Cloud-schonend** verdoppelt diese Abstände. Aktive Störungen werden in beiden Profilen jede Minute geprüft.",
+        "description": "**Standard** liest aktuelle Betriebswerte jede Minute sowie Einstellungen und Energiewerte alle 5 Minuten. **Cloud-schonend** verdoppelt diese Abstände. Aktive Störungen werden mit **Standard** jede Minute und mit **Cloud-schonend** alle zwei Minuten geprüft; Wartungs- und Infomeldungen allein ändern die 5 Minuten nicht.",
         "data": {
           "polling_profile": "Abfrageprofil"
         }
