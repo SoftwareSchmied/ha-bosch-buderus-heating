@@ -346,15 +346,8 @@ def test_the_entity_ids_of_beta6_are_of_plants_of_the_golden_master():
                 (f"{golden.GATEWAY_ID}:", "<entry>:", "bacon:")
             )
             assert row["device"] is None or json.dumps(sorted(row["device"])) in devices
+    rows = [row for plant in data.values() for row in plant["entities"]]
     # Disabled entities of then are there too.
-    assert sum(
-        row["disabled_by"] == "integration"
-        for plant in data.values()
-        for row in plant["entities"]
-    ) > 1000
+    assert sum(row["disabled_by"] == "integration" for row in rows) > 1000
     # Every entity with a number of then is there, with the one before it.
-    assert sum(
-        bool(row.get("numbered"))
-        for plant in data.values()
-        for row in plant["entities"]
-    ) == 81
+    assert sum(bool(row.get("numbered")) for row in rows) == 81
