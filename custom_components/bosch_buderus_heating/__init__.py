@@ -63,6 +63,7 @@ from .discovery_inventory import (
     discovery_inventory,
     is_transient_result,
 )
+from .entity_id_names import async_start_entity_id_names
 from .ha_compat import device_by_identifier, identifier_owned_elsewhere
 from .holiday_ui import (
     async_setup_controls_ui,
@@ -212,6 +213,8 @@ async def async_setup_entry(
         _remove_unconfigured_gateway_entries(hass, entry)
         # X67/X113: once, the defaults of this version on existing entries.
         await async_promote_defaults(hass, entry)
+        # X114: once, the entity IDs of the current names.
+        await async_start_entity_id_names(hass, entry)
         await async_setup_managed_entry(hass, entry)
         return True
     return await _async_setup_legacy_entry(hass, cast(LegacyConfigEntry, entry))
@@ -417,6 +420,8 @@ async def _async_setup_legacy_entry(
     # X67/X113: once, the defaults of this version on existing entries.
     await async_promote_defaults(hass, entry)
     _enable_new_default_entities(hass, entry, coordinators)
+    # X114: once, the entity IDs of the current names.
+    await async_start_entity_id_names(hass, entry)
     # #122: the platform setups must not import in the event loop.
     await rrc_platforms.async_load_trackers(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)

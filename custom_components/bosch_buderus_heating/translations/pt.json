@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "É necessária uma atualização do gateway para as definições híbridas",
       "description": "O gestor híbrido (XCU) desta instalação precisa do firmware do gateway {minimum} ou mais recente; o gateway comunica {firmware}. Até o gateway ser atualizado, a estratégia de regulação híbrida e os preços da energia não podem ser alterados a partir do Home Assistant, tal como na aplicação HomeCom Easy. Os valores continuam disponíveis. Atualize o gateway, por exemplo na aplicação HomeCom Easy ou MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "IDs de entidade adaptados aos nomes atuais",
+      "description": "{count} IDs de entidade ainda tinham os nomes antigos das suas entidades e agora correspondem aos nomes atuais, como numa instalação nova (antigo → novo): {entities}. As definições, o histórico e as estatísticas acompanharam-nos. Automatizações, scripts, painéis e modelos que usam um ID de entidade antigo precisam do novo. Os IDs de entidade que alterou manualmente mantêm-se. Pode ignorar este aviso."
+    },
+    "entity_ids_kept": {
+      "title": "IDs de entidade mantidos porque o novo já está ocupado",
+      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade. Pode ignorar este aviso."
     }
   },
   "exceptions": {

@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Za hibridne nastavitve je potrebna posodobitev prehoda",
       "description": "Hibridni upravitelj (XCU) tega sistema potrebuje vdelano programsko opremo prehoda {minimum} ali novejšo; prehod sporoča {firmware}. Dokler prehod ni posodobljen, strategije hibridne regulacije in cen energije ni mogoče spreminjati iz Home Assistant, tako kot v aplikaciji HomeCom Easy. Vrednosti ostanejo na voljo. Posodobite prehod, na primer v aplikaciji HomeCom Easy ali MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID-ji entitet prilagojeni trenutnim imenom",
+      "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
+    },
+    "entity_ids_kept": {
+      "title": "ID-ji entitet ohranjeni, ker je novi zaseden",
+      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta (stari → želeni): {entities}. Ohranijo svoje ID-je entitet in še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete. To obvestilo lahko prezrete."
     }
   },
   "exceptions": {

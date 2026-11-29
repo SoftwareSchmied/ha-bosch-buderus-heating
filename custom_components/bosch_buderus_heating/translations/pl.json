@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Wymagana aktualizacja bramki dla ustawień hybrydowych",
       "description": "Menedżer hybrydowy (XCU) tej instalacji wymaga oprogramowania układowego bramki w wersji {minimum} lub nowszej; bramka zgłasza {firmware}. Dopóki bramka nie zostanie zaktualizowana, strategii regulacji hybrydowej i cen energii nie można zmieniać z poziomu Home Assistant, tak jak w aplikacji HomeCom Easy. Odczyty pozostają dostępne. Zaktualizuj bramkę, na przykład w aplikacji HomeCom Easy lub MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Identyfikatory encji dopasowane do obecnych nazw",
+      "description": "{count} identyfikatorów encji nadal zawierało stare nazwy swoich encji, a teraz odpowiada obecnym nazwom, jak przy nowej instalacji (stary → nowy): {entities}. Ustawienia, historia i statystyki zostały przeniesione razem z nimi. Automatyzacje, skrypty, pulpity i szablony, które używają starego identyfikatora encji, potrzebują nowego. Identyfikatory encji zmienione przez Ciebie pozostają bez zmian. Możesz zignorować to powiadomienie."
+    },
+    "entity_ids_kept": {
+      "title": "Identyfikatory encji zachowane, bo nowy jest zajęty",
+      "description": "{count} identyfikatorów encji nie udało się dopasować do obecnych nazw, ponieważ inna encja ma już nowy identyfikator (stary → żądany): {entities}. Zachowują swoje identyfikatory encji i działają dalej. Aby użyć nowego identyfikatora encji, zwolnij go i zmień identyfikator w ustawieniach encji. Możesz zignorować to powiadomienie."
     }
   },
   "exceptions": {
