@@ -5,7 +5,8 @@ number) shows the name of ``resource_name``; the ``name`` of its translation key
 in ``translations/*.json`` is never shown. It stays the same as the shown name,
 so that nobody reading the translation files finds a stale or a doubled
 name. Two values that English and German tell apart keep two names in every
-language.
+language. The two disabled schedule controls of an air conditioner (X61)
+have two names in every language as well.
 """
 
 from __future__ import annotations
@@ -60,3 +61,13 @@ def test_two_values_keep_two_names(
 ) -> None:
     assert first[1] != second[1] and first[0] != second[0]
     assert localize(language, *first) != localize(language, *second)
+
+
+@pytest.mark.parametrize("language", LANGUAGES)
+def test_the_schedule_select_and_switch_of_an_air_conditioner_differ(
+    language: str,
+) -> None:
+    entity = _translations(language)["entity"]
+    select = entity["select"]["aircon_active_schedule"]["name"]  # type: ignore[index]
+    switch = entity["switch"]["aircon_schedule_enabled"]["name"]  # type: ignore[index]
+    assert select.casefold() != switch.casefold()
