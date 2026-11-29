@@ -4,6 +4,36 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 51 (0.9.3-beta.8) adds further fields, again only counts, flags and
+fixed codes, never readings, names, addresses or identifiers:
+
+- cloud access: `leaf_probe` in `cloud_data_access[]` of an iCom gateway
+  whose discovery the cloud refuses with 428 (see
+  [cloud data access](#cloud-data-access)); in `connections[]`
+  `bacon_pause` (additional cloud) and `auth_pause` (sign-in service) next
+  to `cloud_pause` (see [cloud pauses](cloud-pauses.md));
+- requests: the result category `malformed` in the call results and in
+  `last_error_category`, the deferred reason `reused_connection_cut`, and
+  in the gateway `runtime` `malformed_reading_pauses`,
+  `fault_sources_waiting`, `fault_sources_retry_in_seconds`,
+  `fault_source_reads_without_answer` and
+  `fault_sources_counted_as_waiting` (see [faults](faults.md));
+- faults: `resource_results` counts the results of several sources behind
+  one masked path; a gateway whose report meets an answer of an unexpected
+  shape appears only as `{"label": "gateway_<n>", "error": "unavailable"}`;
+- holidays: `calendar_writes_available` matches what the calendar offers;
+- iCom: `holiday_writes.last_write` (the last holiday change, see
+  [iCom gateways](#icom-gateways)) and `address_search.reset_found`
+  (gateways found whose private password was reset);
+- performance factors: `today_start` can be `midnight_and_statistics`;
+- room controllers: `hourly_resume_pending` in `energy_history`;
+- wallboxes: `retrying` for single values and connection states;
+- additional cloud: `withdrawn_commands`, `months_in_progress` in
+  `bacon_history` and the reason `history_error`;
+- privacy: removed parts of a text show as `[redacted]`, and `code` or
+  `errorId` with a long number, a long hexadecimal run or a network address
+  show as `other`.
+
 Schema 50 (0.9.3-beta.7) adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
 
@@ -123,7 +153,9 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   (`counter_entities`), the number of days and months per mode and quantity
   from the recordings (`days_recorded`, `months_recorded`) and from the
   counters' statistics (`days_counted`), how today's start was found
-  (`today_start`: `midnight`, `statistics` or `null`; `today_modes`;
+  (`today_start`: `midnight`, `statistics`, `midnight_and_statistics` (some
+  modes from their last readings, the others from the statistic) or `null`;
+  `today_modes`;
   `today_start_lookup` for the last search in the statistics), whether the
   history was read since the start (`history_read`) and the last refresh
   (`last_refresh`). `{"waiting": "not_started"}` before the first
@@ -865,7 +897,7 @@ entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 entity category, why it is disabled and the kind of its state. It contains no
 reading, name, entity ID, unique ID or serial number, and no firmware text
 except the software version of a component device (below). Its schema number
-is the one of the report of the integration (50 since 0.9.3-beta.7).
+is the one of the report of the integration (51 since 0.9.3-beta.8).
 
 The report of an optional component device (0.9.3-beta.6, see
 [System components](system-components.md#component-devices-optional)) adds
