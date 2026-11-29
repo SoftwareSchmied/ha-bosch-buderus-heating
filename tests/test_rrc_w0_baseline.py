@@ -94,7 +94,9 @@ option of its heat demand; only these options changed in the file.
 X67 (0.9.3-beta.8) enables the everyday controls by default on purpose: the
 child locks and the automatic absence of the CT200 tree and the boost switch
 and boost duration of the K40 heat pump are registered enabled; only their
-``disabled_by`` changed in the file. Requests stay the same.
+``disabled_by`` changed in the file. X94.3 (P04-F1) offers the boost of the
+K40 heat pump's circuit as a preset of its climate: only the capability
+``preset_modes`` was added to that climate. Requests stay the same.
 """
 
 from __future__ import annotations
