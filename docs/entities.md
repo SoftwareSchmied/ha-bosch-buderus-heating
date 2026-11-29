@@ -423,7 +423,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Current heat demand | Sensor | `/heatSources/actualHeatDemand` | No | No | 60 s |
 | Current modulation | Sensor | `/heatSources/actualModulation` | No | No | 60 s |
 | Central heating status | Diagnostic sensor | `/heatSources/chStatus` | No | No | 60 s |
-| Compressor status | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
+| Compressor status (with a local access also from the refrigerant circuit status, see [observation pairs](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
 | Auxiliary-heater status | Sensor | `/heatSources/Source/eHeater/status` | No | No | 60 s |
 | Primary auxiliary-heater status | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
 | Auxiliary-heater operation mode | Diagnostic sensor (disabled) and select | `/heatSources/additionalHeater/operationMode` | Yes | Yes | 5 min; staggered read-back after change |

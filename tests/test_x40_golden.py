@@ -129,6 +129,8 @@ is meant to change:
   - ``changed_attribute``, ``changed_entity`` (a registry field such as
     ``translation_key``) and ``changed_state``: entity pattern, the old and
     the new value, each a value or a check (a callable);
+  - ``changed_writes``: entity pattern, the phase (``setup`` or ``cycle``)
+    and the old and the new number of state writes in it (X41);
   - ``removed_entity``: only on ``icom_gateway_hmi800_hp_light`` and only
     for ``REMOVABLE_ENTITIES`` (P08.9): the entity, its state and its writes;
   - ``requests``: request path pattern: new or changed reads of these paths
@@ -371,6 +373,9 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_entity": frozenset({"entity_changed"}),
     "changed_state": frozenset({"state_changed"}),
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
+    # X41: the state writes of one entity in one phase (name), old and new
+    # count; for an entity that now follows another reading as well.
+    "changed_writes": frozenset({"state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
     "changed_device": frozenset({"device_changed"}),
 }
@@ -1809,6 +1814,38 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "Counters of a system set up with the local access only start locally.",
+    ),
+    # X41: the compressor status of the cloud-and-local K40 follows the local
+    # refrigerant circuit status like a paired reading: its optional "(cloud)"
+    # and "(local)" entities, the source attribute, and one more state write in
+    # the cycle, where the local reading changes (like the refrigerant circuit
+    # status entity itself).
+    GoldenException(
+        "X41",
+        frozenset({"k40_cloud_local"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:heatSources:compressor:status:source_(?:cloud|local)",
+                platform="sensor",
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatSources:compressor:status",
+                name="source",
+                after=lambda source: source in ("cloud", "local"),
+                platform="sensor",
+            ),
+            Allow(
+                "changed_writes",
+                r"gateway-one:heatSources:compressor:status",
+                name="cycle",
+                before=1,
+                after=2,
+                platform="sensor",
+            ),
+        ),
+        "The compressor status falls back to the local refrigerant circuit status.",
     ),
 )
 
@@ -3279,6 +3316,7 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
         "changed_attribute",
         "changed_entity",
         "changed_device",
+        "changed_writes",
     )
     assert (rule.name is not None) is named, where
     if rule.kind.startswith("changed_"):
