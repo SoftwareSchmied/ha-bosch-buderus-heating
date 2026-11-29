@@ -527,8 +527,9 @@ class PerformanceHistory:
         if not readings and not boiler:
             return
         today = self.today(now)
+        lookup = False
         if self._baseline_day != today:
-            self._roll(today, now)
+            lookup = self._roll(today, now)
         elif readings == self._live and boiler == self._boiler_live:
             # Unchanged (the heat pump stands still): still a reading at this
             # time, so the next midnight starts the day from it; saved at
@@ -544,6 +545,14 @@ class PerformanceHistory:
         self._note_times(readings, boiler_at, now)
         self._last_at = self._saved_at = now
         self._save()
+        if lookup and not self.stopped:
+            # The other modes take the counters' statistic at midnight. Started
+            # only after this reading is noted: the lookup starts at once and
+            # checks which modes read today still lack their start.
+            self.hass.async_create_background_task(
+                self._async_statistics_baseline(today),
+                "bosch_buderus_heating_performance_baseline",
+            )
 
     def _note_times(
         self,
@@ -656,7 +665,9 @@ class PerformanceHistory:
         live = self._live.get(mode)
         return live.origin if live is not None and live.origin != "restored" else None
 
-    def _roll(self, today: date, now: datetime) -> None:
+    def _roll(self, today: date, now: datetime) -> bool:
+        """Start a new day; True when the counters' statistic at midnight is
+        to be looked up for the modes the last readings do not start."""
         self._baseline_day = today
         yesterday = today - timedelta(days=1)
 
@@ -692,15 +703,10 @@ class PerformanceHistory:
                 item not in boiler and self._read_on(when, yesterday)
                 for item, when in self._boiler_live_at.items()
             ):
-                return
+                return False
         else:
             self._baseline_method = None
-        # The other modes take the counters' statistic at midnight.
-        if not self.stopped:
-            self.hass.async_create_background_task(
-                self._async_statistics_baseline(today),
-                "bosch_buderus_heating_performance_baseline",
-            )
+        return True
 
     def _read_on(self, when: datetime | None, day: date | None) -> bool:
         return when is not None and day is not None and self.today(when) == day
