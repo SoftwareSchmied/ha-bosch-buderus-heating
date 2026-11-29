@@ -33,6 +33,7 @@ from custom_components.bosch_buderus_heating.diagnostics import (
     _discovery_diagnostics,
 )
 from custom_components.bosch_buderus_heating.discovery import (
+    LATE_CONTAINER_CHILDREN,
     MAX_EXTRA_PROBES,
     ROOT_RESOURCE_PATHS,
     DiscoveryDiagnostics,
@@ -155,8 +156,14 @@ def assert_last(cloud: RrcCloud, paths: set[str]) -> None:
 
 
 def _derived(cloud: RrcCloud) -> set[str]:
-    """Paths read because a targeted read answered (the circuit's children)."""
-    return {path for bulk in cloud.requests for path in bulk if path.startswith(DHW1)}
+    """Paths read because a targeted read answered (the circuit's children),
+    and the readings of unlisted directories, read at the same point (P19)."""
+    return {
+        path
+        for bulk in cloud.requests
+        for path in bulk
+        if path.startswith(DHW1) or path in LATE_CONTAINER_CHILDREN["/heatSources"]
+    }
 
 
 # ------------------------------------------------------------------ trees

@@ -105,6 +105,32 @@ the discovery (`resource_limit_scope`: `shared_budget` or
 `extra_allowance`). The search for missing parts after the start does not
 get this allowance.
 
+Since 0.9.3-beta.8 a refused directory below `/heatSources` or `/system`
+that is no circuit (for example `/heatSources/compressor`,
+`/heatSources/additionalHeater` or `/system/powerConstraints`, answered with
+HTTP 403 or 406) no longer hides its readings: the cloud answers them one by
+one. I read the readings the local API names below such a directory, and a
+few more the cloud offers there (the modulation of the auxiliary heater and
+the control type, low-loss header temperature and outdoor unit pressure of a
+hybrid system), once per discovery, at most 128 per discovery, after every
+other path, as optional reads. Administrative data such as the update report
+is never read this way. Two readings whose directory the cloud often does not
+list (the electric power of the auxiliary heater and the fallback operation
+of a hybrid system) are read the same way on every plant with
+`/heatSources`. A 403 or 404 answer leaves nothing and raises no notice; it
+counts as an answer, so the tree is not taken as incomplete for it. A timeout
+or server error for one of these readings while the cloud answers counts as
+missing without a single read of its own, and a request for them that fails
+as a whole ends only these last reads; what the discovery found stays. None
+of them is read again while running; the next discovery (a restart, a
+firmware change or a requested search) reads them once more. A directory
+that answers 404 gets no such reads. A reading that answered once and is
+missing at a later start is searched again like every previously known part
+(with the usual log warning). On my plant this means up to 32 more reads per
+discovery, in one or two batches of their own, and none while running unless
+a reading answers. Whether the cloud answers these readings on a real
+installation is not yet confirmed.
+
 On a room controller, the setting leaves of the listed radio devices are read
 last and have a limit of their own of 192 paths, outside the 512. The first
 leaf of every device comes first, then the second, so a limit drops the least

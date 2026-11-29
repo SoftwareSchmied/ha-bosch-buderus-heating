@@ -402,7 +402,15 @@ async def test_new_references_interrupt_remaining_optional_batches() -> None:
     calls = client.get_resources_bulk.await_args_list
     assert len(calls[1].args[1]) == 30
     assert calls[2] == call("gateway", ("/system/reported",))
-    assert len(calls) == 4
+    # P19: the two readings of directories the cloud does not list come last.
+    assert calls[4] == call(
+        "gateway",
+        (
+            "/heatSources/eHeater/powerElecActual",
+            "/heatSources/fallbackOperation/status",
+        ),
+    )
+    assert len(calls) == 5
 
 
 async def test_rrc_service_leaves_answering_500_are_missing_not_an_outage() -> None:
