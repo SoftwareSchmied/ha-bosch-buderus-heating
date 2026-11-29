@@ -158,8 +158,12 @@ CONTRACT = RrcContract(
         }
     ),
     categories=MappingProxyType({SYSTEM_OFFSET_PATTERN: "config"}),
-    # The reading stays disabled, with or without the number.
-    default_enabled=MappingProxyType({SYSTEM_OFFSET_PATTERN: False}),
+    # The reading stays disabled, with or without the number. X117: the
+    # first maintenance request, enabled on other systems, stays disabled
+    # here next to the controller's own maintenance entities.
+    default_enabled=MappingProxyType(
+        {SYSTEM_OFFSET_PATTERN: False, rf"^{FIRST_MAINTENANCE_REQUEST}$": False}
+    ),
     icons=MappingProxyType({SYSTEM_OFFSET_PATTERN: "mdi:thermometer-plus"}),
     optional_children=MappingProxyType(
         {

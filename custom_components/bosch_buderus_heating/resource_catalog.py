@@ -11,6 +11,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import lru_cache
 from types import MappingProxyType
+from typing import Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
@@ -288,6 +289,16 @@ _VERIFIED_PATTERNS = tuple(
     )
 )
 
+# X117: the maintenance and locking state of the appliance (a heating system
+# without a room controller); a room controller has entities of its own.
+APPLIANCE_MAINTENANCE_PATTERN: Final = (
+    r"^/system/appliance/(?:firstMaintenanceRequest|lockingError|maintenanceRequest)$"
+)
+# The two of them that read "true" or "false".
+APPLIANCE_FLAG_PATTERN: Final = (
+    r"^/system/appliance/(?:lockingError|maintenanceRequest)$"
+)
+
 _UNDERSTOOD_PATHS = frozenset(
     {
         "/notifications",
@@ -371,6 +382,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|appliance/(?:enabled|model|versionFirmware)|iSRC/installationStatus|powerGuard/active|powerLimitation/active)$",
+        # X117: the maintenance and locking state of the appliance.
+        APPLIANCE_MAINTENANCE_PATTERN,
         r"^/system/(?:awayMode/temperature|energyTariff/(?:electricity|gas|oil|pv)|lowNoise/(?:duration|mode)|seasonOptimizer/(?:coolingThreshold|heatingThreshold|mode)|silentMode/(?:enabled|powerReduction|startTime|stopTime)|systemOfUnits)$",
         r"^/system/variableTariff/(?:currentPriceCatagorization|priceInfo|supportStatus|tariffId|(?:ch|dhw)/(?:currentOpmode|currentSetpoint|highPriceDelta|highPriceEnable|lowPriceDelta|lowPriceEnable|midPriceSetpoint|optimization|status))$",
         r"^/system/sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)$",
@@ -444,6 +457,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|lowNoise/mode|powerGuard/active|powerLimitation/active|silentMode/enabled)$",
+        APPLIANCE_MAINTENANCE_PATTERN,
         r"^/system/sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)$",
         r"^/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature|maxTemperatureReached|pumpModulation|solarYield)$",
         r"^/pool/(?:currentTemp|enabled|setpointTemp)$",
@@ -761,6 +775,10 @@ _GERMAN_PATH_NAMES = {
     "/heatSources/standbyMode": "Standby-Betrieb",
     "/system/awayMode/enabled": "Abwesenheitsmodus",
     "/system/appliance/enabled": "Anlage aktiviert",
+    # X117: the maintenance and locking state of the appliance.
+    "/system/appliance/maintenanceRequest": "Wartungsanforderung",
+    "/system/appliance/firstMaintenanceRequest": "Erste Wartungsanforderung",
+    "/system/appliance/lockingError": "Verriegelnde Störung",
     "/system/powerGuard/active": "Power Guard aktiv",
     "/system/powerLimitation/active": "Leistungsbegrenzung aktiv",
     "/system/silentMode/enabled": "Flüstermodus aktiviert",
@@ -935,6 +953,9 @@ _ENGLISH_PATH_NAMES = {
     "/heatSources/standbyMode": "Standby mode",
     "/system/awayMode/enabled": "Away mode",
     "/system/appliance/enabled": "System enabled",
+    "/system/appliance/maintenanceRequest": "Maintenance request",
+    "/system/appliance/firstMaintenanceRequest": "First maintenance request",
+    "/system/appliance/lockingError": "Locking fault",
     "/system/powerGuard/active": "Power Guard active",
     "/system/powerLimitation/active": "Power limitation active",
     "/system/silentMode/enabled": "Silent mode enabled",

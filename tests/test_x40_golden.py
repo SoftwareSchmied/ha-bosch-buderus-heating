@@ -249,7 +249,14 @@ HEAT_GENERATOR_CONTRACT_KEYS: frozenset[str] = frozenset(
 NEW_ATTRIBUTES: dict[str, frozenset[str]] = {
     r".*:heat_generator": HEAT_GENERATOR_CONTRACT_KEYS,
 }
-WRITE_DELTAS: dict[str, dict[str, int]] = {}
+WRITE_DELTAS: dict[str, dict[str, int]] = {
+    # X117: the maintenance readings of the appliance are enabled by default,
+    # so each writes its state once in setup and once in the cycle.
+    "rrc_system": {
+        r"gateway-one:system:appliance:(?:firstMaintenanceRequest|lockingError"
+        r"|maintenanceRequest)": 1,
+    },
+}
 # Targeted reads (module_probes): a fixture tree whose /system does not list
 # /system/info reads it once in the first batch, and a heating plant whose hot
 # water list names no circuit asks for the operation mode of dhw1 and dhw2 (R5).
@@ -852,6 +859,58 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "An empty text is no option of the heat demand.",
+    ),
+    # X117: the maintenance request, the first maintenance request and the
+    # locking fault of the appliance have curated names and are enabled by
+    # default (this fixture is not recognised as a room controller here, so
+    # they are the readings of a heating system). The locking fault gets the
+    # entity ID of its new name on a new installation.
+    GoldenException(
+        "X117",
+        frozenset({"rrc_system"}),
+        (
+            Allow(
+                "changed_entity",
+                r"gateway-one:system:appliance:(?:firstMaintenanceRequest"
+                r"|lockingError|maintenanceRequest)",
+                "disabled_by",
+                "integration",
+                None,
+                platform="sensor",
+            ),
+            *(
+                Allow(
+                    "changed_entity",
+                    re.escape(f"gateway-one:system:appliance:{leaf}"),
+                    "original_name",
+                    f"System{_DASH}{before}",
+                    f"System{_DASH}{after}",
+                    platform="sensor",
+                )
+                for leaf, before, after in (
+                    (
+                        "firstMaintenanceRequest",
+                        "First Maintenance Request",
+                        "First maintenance request",
+                    ),
+                    ("lockingError", "Locking Error", "Locking fault"),
+                    (
+                        "maintenanceRequest",
+                        "Maintenance Request",
+                        "Maintenance request",
+                    ),
+                )
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:system:appliance:lockingError",
+                "entity_id",
+                "sensor.heating_system_locking_error",
+                "sensor.heating_system_locking_fault",
+                platform="sensor",
+            ),
+        ),
+        "The maintenance readings of the appliance are named and enabled.",
     ),
     # X91: the supply, return and flue gas temperatures of an iCom system are
     # live values read every minute (before: every 15 minutes). In the cycle

@@ -6,5 +6,25 @@
     "entity.sensor.heat_source_type.state.hybrid_oil",
     "entity.sensor.system_type.state.ehybrid"
   ],
-  "texts": []
+  "texts": [
+    "Hot water reduction on alarm",
+    "External input: auxiliary heater block",
+    "External input: power limit",
+    "External input: cooling block",
+    "External input: hot water block",
+    "External input: heating block",
+    "External input: photovoltaics",
+    "Cooling stop: source temperature too high",
+    "Heating stop: source temperature too high",
+    "Cooling stop: source temperature too low",
+    "Heating stop: source temperature too low",
+    "Maintenance mode",
+    "Electrical power target",
+    "Electrical power limitation",
+    "Power guard (status)",
+    "Auxiliary heater blocked by the user",
+    "Maintenance request",
+    "First maintenance request",
+    "Locking fault"
+  ]
 }
