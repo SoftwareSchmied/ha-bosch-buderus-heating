@@ -66,9 +66,7 @@ async def test_an_unclear_season_shows_the_heating_target(hass):
 
 
 async def test_a_cooling_mode_that_cannot_be_changed_shows_its_target(hass):
-    _, state = await shown(
-        hass, readings(cooling="manual", cooling_writable=False)
-    )
+    _, state = await shown(hass, readings(cooling="manual", cooling_writable=False))
     assert state.state == "cool"
     assert state.attributes["write_lock"] == "mode"
     assert state.attributes["temperature"] == 24

@@ -70,9 +70,7 @@ def fahrenheit(value: float) -> float:
 def test_the_grid_value_stays_within_the_limits(
     value, base, step, minimum, maximum, expected
 ):
-    assert (
-        snap_to_grid(value, base, step, minimum=minimum, maximum=maximum) == expected
-    )
+    assert snap_to_grid(value, base, step, minimum=minimum, maximum=maximum) == expected
 
 
 def test_limits_that_are_no_numbers_are_ignored():
@@ -103,7 +101,8 @@ async def test_the_climate_writes_the_last_step_below_its_maximum(hass):
         for item in readings(su_wi="forced", heat_cool="heat", cooling=None)
     ]
     items = [
-        item if item.path != MANUAL.replace("manualRoomSetpoint", "operationMode")
+        item
+        if item.path != MANUAL.replace("manualRoomSetpoint", "operationMode")
         else scalar(item.path, "manual", options=("off", "manual", "auto"))
         for item in items
     ]
@@ -144,9 +143,8 @@ async def test_a_number_writes_the_last_step_below_its_maximum(hass):
 async def test_the_zone_climate_writes_the_last_step_below_its_maximum(hass):
     from tests.test_zone_climate import MANUAL as ZONE_MANUAL
     from tests.test_zone_climate import MODE as ZONE_MODE
-    from tests.test_zone_climate import changed
+    from tests.test_zone_climate import changed, zone_plant
     from tests.test_zone_climate import climate as zone_climate
-    from tests.test_zone_climate import zone_plant
 
     coordinator, cloud = zone_plant.__wrapped__(hass)
     hass.config.units = US_CUSTOMARY_SYSTEM
