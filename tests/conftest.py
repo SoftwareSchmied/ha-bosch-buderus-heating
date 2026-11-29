@@ -1,8 +1,9 @@
 """Explicit compatibility fixtures for tests that inject a legacy runtime."""
 
 import ipaddress
+import logging
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from unittest.mock import patch
 
 import aiohttp
@@ -106,6 +107,30 @@ def _restore_client() -> list[str]:
         else:
             delattr(PointTClient, name)
     return left
+
+
+# The logger of the integration and of all its modules.
+PACKAGE_LOGGER = "custom_components.bosch_buderus_heating"
+
+
+@pytest.fixture
+def assert_not_logged(caplog: pytest.LogCaptureFixture) -> Callable[..., None]:
+    """X104: the privacy check of the log, with the debug lines.
+
+    A user with debug logging attaches those lines to an issue, so a secret
+    must not appear at any level. The fixture switches debug logging of the
+    integration on before the test runs, on its own and not only through the
+    ``caplog`` fixture of the Home Assistant test plugin (which sets debug
+    today); the returned check fails for each text that was logged."""
+    caplog.set_level(logging.DEBUG, logger=PACKAGE_LOGGER)
+
+    def check(*secrets: str) -> None:
+        assert secrets
+        logged = caplog.text
+        found = [secret for secret in secrets if secret in logged]
+        assert found == [], f"logged: {found}"
+
+    return check
 
 
 @pytest.hookimpl(wrapper=True)

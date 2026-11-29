@@ -284,7 +284,7 @@ async def test_checkpoint_and_clean_stop_save_remaining_monotonic_duration(manag
 
 
 async def test_storage_failure_keeps_pauses_in_memory_and_saves_later(
-    manager, monkeypatch, caplog
+    manager, monkeypatch, caplog, assert_not_logged
 ):
     first = await manager.budget(CONTEXT)
     second = await manager.budget(context())
@@ -302,7 +302,8 @@ async def test_storage_failure_keeps_pauses_in_memory_and_saves_later(
     assert lease is not None
     second.release(lease)
     warnings = [r for r in caplog.records if "could not be saved" in r.getMessage()]
-    assert len(warnings) == 1 and "private" not in caplog.text
+    assert len(warnings) == 1
+    assert_not_logged("private")
     assert manager._unsaved and manager._checkpoint is not None
     monkeypatch.setattr(module, "_save", original)
     manager._checkpoint._run()
