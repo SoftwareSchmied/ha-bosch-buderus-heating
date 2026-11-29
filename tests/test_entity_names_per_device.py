@@ -8,9 +8,10 @@ languages, through the same setup as ``tests/test_numbered_entity_ids.py``
 (``numbered_entity_ids``), and the full names are compared between the
 active entities of each device, across platforms: those not disabled by the
 integration. The full name is made like Home Assistant makes it, from the
-registry: the name of the device and the entity's own name (also on Home
-Assistant versions that leave the device name out of the state's
-``friendly_name``). Letter case and spaces do not tell names apart. Only
+registry: the name of the device and the entity's own name. The states are
+read after the setup has ended; older Home Assistant versions such as
+2026.5 write the state an unloaded entity leaves behind (unavailable,
+restored) with the entity's own name only, without the device name. Letter case and spaces do not tell names apart. Only
 ``SAME_NAMES`` names a case, with why.
 """
 
@@ -124,6 +125,28 @@ async def test_no_device_has_two_active_entities_with_one_name(
             if len(others) > 1:
                 problems.append(f"{language}: {group[0][2]!r} {others}")
     assert problems == []
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_an_air_conditioner_shows_its_device_name_while_loaded(
+    hass: HomeAssistant, freezer: Any
+) -> None:
+    """X61: while the entry is loaded, every state of the air conditioner
+    carries its device name in ``friendly_name``, on every supported Home
+    Assistant version. Only the state Home Assistant leaves behind after the
+    entry is unloaded shows the entity's own name on 2026.5."""
+    freezer.move_to(golden.FROZEN)
+    snapshot = await golden.build_snapshot(hass, golden.PLANTS["pointt_air_conditioner"])
+    names = {
+        key: state["attributes"].get("friendly_name")
+        for key, state in snapshot["states"].items()
+    }
+    assert names["climate gateway-one:airConditioning:climate"] == "Air conditioner"
+    assert len(names) > 1
+    assert all(
+        isinstance(name, str) and name.startswith("Air conditioner")
+        for name in names.values()
+    ), names
 
 
 def test_the_named_same_names_cover_only_their_cases() -> None:
