@@ -4,6 +4,19 @@ Releases are built from a verified Git tag. The HACS archive contains the
 integration directly at its root and is published together with a SHA-256
 checksum file.
 
+## Before a stable release
+
+The frontend job of CI runs the dialog tests in the Home Assistant frontend
+(`tests/frontend/ha_*.py`) only with the current Home Assistant release; the
+minimum-version job does not collect them. Before a stable release I run them
+once more with the oldest supported version: install the test environment of
+the minimum-version job (`pytest-homeassistant-custom-component==0.13.333`,
+Home Assistant 2026.5.4) and the requirements of the frontend components as
+the frontend job does, then run the same `pytest --no-cov tests/frontend/ha_*.py`
+command. The dialogs rely on parts of the frontend that can change between
+releases (the flow form, the dialog and its close button); a difference
+shows here before users see it.
+
 ## 0.9.2 verification
 
 I am preparing **0.9.2 as the stable release**; it becomes Stable/Latest
