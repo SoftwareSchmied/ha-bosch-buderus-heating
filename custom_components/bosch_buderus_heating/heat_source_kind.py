@@ -154,15 +154,3 @@ def heat_pump_type(reported: Iterable[object]) -> str | None:
         and (known := _HEAT_PUMP_TYPES.get(_NOT_LETTER.sub("", value.casefold())))
     }
     return next(iter(types)) if len(types) == 1 else None
-
-
-def evidence_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:
-    """Every reading ``classify`` may look at (entity use)."""
-    return (
-        *known_paths(coordinator, HEAT_PUMP_TYPE),
-        DEFROST_SIGNAL,
-        *known_paths(coordinator, DEFROST_FLAG),
-        AIR_INLET,
-        *known_paths(coordinator, OUTDOOR_FAN),
-        *known_paths(coordinator, BRINE_CIRCUIT),
-    )

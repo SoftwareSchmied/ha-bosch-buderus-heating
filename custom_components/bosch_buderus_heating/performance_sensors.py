@@ -36,6 +36,7 @@ from .cop_plausibility import LowCopWatch
 from .cop_start import StartPhase
 from .derived_inputs import read
 from .device import device_info_for_resource, grouped_entity_name
+from .entity_keys import semantic_key
 from .held_readings import cloud_usable
 from .i18n import localize
 from .performance import (
@@ -117,7 +118,23 @@ _LONG_PERIODS: Final = frozenset(
 
 
 def _key(path: str) -> str:
-    return path.strip("/").replace("/", ":")
+    return semantic_key(path, None)
+
+
+def sync_once(
+    coordinator: BoschBuderusDataUpdateCoordinator, engine: PerformanceHistory
+) -> None:
+    """Take the counters' readings once per update pass: all calculated
+    sensors of a gateway that share one engine (performance factors, boiler
+    efficiency), and the readings cannot change while a synchronous pass
+    runs."""
+    from .local_selection import LocalSelection
+
+    selection = getattr(coordinator, "local_selection", None)
+    if isinstance(selection, LocalSelection):
+        selection._cached(("performance_sync", id(engine)), engine.sync)
+    else:
+        engine.sync()
 
 
 class _LiveSensor(CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], SensorEntity):
@@ -588,16 +605,7 @@ class PerformanceFactorSensor(
         self._result = self._engine.value(self._period, self._engine_mode)
 
     def _sync_once(self) -> None:
-        """Take the counters' readings once per update pass: all factor
-        sensors of a gateway share one engine, and the readings cannot change
-        while a synchronous pass runs."""
-        from .local_selection import LocalSelection
-
-        selection = getattr(self.coordinator, "local_selection", None)
-        if isinstance(selection, LocalSelection):
-            selection._cached(("performance_sync", id(self._engine)), self._engine.sync)
-        else:
-            self._engine.sync()
+        sync_once(self.coordinator, self._engine)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

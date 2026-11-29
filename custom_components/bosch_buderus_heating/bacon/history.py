@@ -58,6 +58,9 @@ from ..log_helpers import log_failure
 from ..name_translations import name_part
 from ..numbers import finite_number as _number
 from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
+from ..stored_dates import iso_day as _iso
+from ..stored_dates import stored_day as _day
+from ..stored_dates import stored_time as _when
 from . import dhw, rac
 from .client import BaconClient
 from .models import MAX_BYTES, USER_AGENT, BaconError, device_key, identifier
@@ -322,29 +325,6 @@ def parse_records(
 
 
 # -------------------------------------------------------------------- state
-
-
-def _iso(day: date | None) -> str | None:
-    return day.isoformat() if day is not None else None
-
-
-def _day(value: object) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
-def _when(value: object) -> datetime | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo is not None else None
 
 
 def _amounts(value: object) -> dict[str, float]:
