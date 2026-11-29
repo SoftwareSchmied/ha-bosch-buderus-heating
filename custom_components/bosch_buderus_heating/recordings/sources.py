@@ -42,6 +42,7 @@ from ..pointt.exceptions import (
     RefreshRefused,
     ResourceError,
     ServiceUnavailable,
+    SignInRateLimited,
     SignInUnavailable,
     SourceStopped,
     TransportError,
@@ -136,6 +137,11 @@ async def read_cloud(
         return Answer(Outcome.NOT_FOUND)
     except ResourceForbidden:
         return Answer(Outcome.FORBIDDEN)
+    except SignInRateLimited as err:
+        # P03-F2: the sign-in service's own pause holds the token back; no
+        # limit of the heating cloud, so the next run goes on.
+        _log_cloud(err)
+        return Answer(Outcome.UNREACHABLE)
     except RateLimited:
         return Answer(Outcome.RATE_LIMITED)
     except (
