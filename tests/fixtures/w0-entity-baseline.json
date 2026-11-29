@@ -5936,6 +5936,22 @@
     {
      "capabilities": {
       "event_types": [
+       "dhw_charge_finished"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "event",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Hot water 1 \u2013 Charge (calculated)",
+     "translation_key": "calculated_dhw_charge",
+     "unique_id": "gateway-one:dhwCircuits:calculated_dhw_charge",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "event_types": [
        "defrost_finished"
       ]
      },
