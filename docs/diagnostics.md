@@ -1431,6 +1431,11 @@ notification resource. `not_run` means none has been parsed since startup;
 valid notifications; and `partial` means invalid entries were encountered.
 Unrelated temperature, energy, or settings reads preserve this result.
 
+`resource_results` holds the last result of each fault source by its masked
+path. Since 0.9.3-beta.8, when several sources share one masked path (the
+error lists of several radio devices, `/devices/{device}/errors`), it holds
+the number of each result instead, for example `{"403": 1, "success": 2}`.
+
 This field is not a connectivity or current-health indicator. A subsequent
 failed request remains visible in `resource_results` and the existing fault
 availability handling, even when the last parser result was `empty`. Unrelated
@@ -1440,7 +1445,10 @@ These fault-parser fields retain their existing meanings in schema 15.
 `/heatSources/{hs}/activefailure` and `failurelist` are probed only for heat
 sources found during discovery. A 404 or 403 counts as "not supported": that
 path pauses for 24 hours (counted in the gateway `runtime` as
-`negative_pauses_active`), and a 403 or 404 never clears a known fault.
+`negative_pauses_active`), and a 403 or 404 never clears a known fault by
+itself; a source that was read once and then keeps answering 403 or 404 for
+a day is no longer required (see
+[faults](faults.md#fault-sources-that-no-longer-exist)).
 
 ## Supplementary startup data
 

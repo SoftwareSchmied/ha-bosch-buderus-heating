@@ -3,5 +3,7 @@
   "keys": [
     "options.step.connection_polling.description"
   ],
-  "texts": []
+  "texts": [
+    "Device error ({error})"
+  ]
 }

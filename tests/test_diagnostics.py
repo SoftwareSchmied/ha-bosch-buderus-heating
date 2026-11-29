@@ -501,3 +501,26 @@ async def test_one_gateway_report_failing_keeps_the_download(hass):
     assert "capabilities" in second and "faults" in second
     assert report["setup"] == {"runtime_available": True}
     assert "gateway-one" not in json.dumps(report)
+
+
+def test_fault_results_of_several_devices_are_counted(hass):
+    """X101: several device error lists under one masked path keep every
+    result as a count, not only the last one."""
+    entry = MockConfigEntry(domain=DOMAIN)
+    coordinator = BoschBuderusDataUpdateCoordinator(
+        hass, PointTClient(AsyncMock(), "private-token"), Gateway("gateway"), entry
+    )
+    errors = Resource("/devices/private-c/errors", values=(), has_values=True)
+    coordinator.faults.record_results(
+        (
+            BatchItemResult("gateway", "/devices/private-a/errors", 403),
+            BatchItemResult("gateway", "/devices/private-b/errors", 404),
+            BatchItemResult("gateway", errors.path, 200, resource=errors),
+            BatchItemResult("gateway", "/heatSources/hs1/activefailure", 503),
+        )
+    )
+    results = _gateway_diagnostics(1, coordinator)["faults"]["resource_results"]
+    (devices,) = (value for path, value in results.items() if "/devices/" in path)
+    assert devices == {"403": 1, "404": 1, "success": 1}
+    assert results["/heatSources/hs1/activefailure"] == "503"
+    assert "private" not in json.dumps(results)

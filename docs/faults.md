@@ -46,6 +46,10 @@ A maintenance message, warning or information without a text of its own is
 named by its kind, for example "Maintenance message (code 1234)" or
 "Warning (code 5000)", never "Unknown fault". Only a fault or a room
 controller's notification of an unknown class reads "Unknown fault (code …)".
+Since 0.9.3-beta.8 a row of a device's error list that names an error type
+instead of a numeric code reads "Device error (…)" with that type, for
+example "Device error (defectiveTempSensor)", and has no link to the code
+search.
 
 ### Notification classes
 
@@ -548,8 +552,14 @@ keep every fault from ending. It is no longer required when:
   client error such as 404) no longer finds it, neither as a resource nor as
   a fault source of the discovered components.
 
-A 5xx answer, a timeout, a lost permission (403) or a discovery that ended
-early or with such an answer never counts. Any successful read of the source
+Since 0.9.3-beta.8 a lasting refusal (HTTP 403) of a component's fault
+source, a heat source's `activefailure` or a device's error list, counts like
+404: a run of 403 or 404 answers for at least 24 hours (and at least two
+reads) retires it. Before, such a source stayed required for good, and
+System fault, Active faults and Active notifications stayed unavailable even
+after restarts. A 403 of the system's own list (`/notifications`), a 5xx
+answer, a timeout or a discovery that ended early or with such an answer
+never counts. Any successful read of the source
 ends a run of 404 answers. When a source is no longer required, Home
 Assistant shows a repair notice and the log has a warning. Faults that only
 this source reported then end after the next two complete reads with a

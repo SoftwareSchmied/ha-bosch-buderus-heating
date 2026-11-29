@@ -959,11 +959,7 @@ def _gateway_diagnostics(
                     if isinstance(path, str)
                 )
             ),
-            "resource_results": {
-                diagnostic_resource_path(path): _safe_token(result)
-                for path, result in fault_resource_results.items()
-                if isinstance(path, str)
-            },
+            "resource_results": _masked_results(fault_resource_results),
         },
         "holidays": {
             "supported_resources": holiday_state.supported_paths,
@@ -1017,6 +1013,22 @@ def _gateway_diagnostics(
                 resources, key=lambda item: _path_template(item.path)
             )
         ],
+    }
+
+
+def _masked_results(results: Mapping[Any, Any]) -> dict[str, object]:
+    """The last result of each fault source by masked path. X101: several
+    sources under one masked path (the error lists of several devices) give
+    the number of each result instead of only the last one."""
+    grouped: dict[str, list[str]] = {}
+    for path, result in results.items():
+        if isinstance(path, str):
+            grouped.setdefault(diagnostic_resource_path(path), []).append(
+                _safe_token(result)
+            )
+    return {
+        path: items[0] if len(items) == 1 else dict(sorted(Counter(items).items()))
+        for path, items in sorted(grouped.items())
     }
 
 
