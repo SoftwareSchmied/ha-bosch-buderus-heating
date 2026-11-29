@@ -1981,7 +1981,9 @@ class RecordingsManager:
                 by_day.setdefault(item.day, {})[part] = item
         found: list[DailyValue] = []
         for day, parts in sorted(by_day.items()):
-            if len(parts) != len(rows):
+            if len(parts) != len(rows) and not (
+                heater_as_zero and set(measure.parts) - set(parts) == {heater}
+            ):
                 continue
             items = list(parts.values())
             missing = [part for part, item in parts.items() if item.c <= 0]
