@@ -196,9 +196,7 @@ async def test_cold_start_clears_the_token_kept_by_a_changed_local_access(
         options["connections"][connection]["local_interval"] = 120
     if change == "address_and_interval":
         data["connections"][connection]["endpoint"]["host"] = "192.0.2.77"
-    management.hass.config_entries.async_update_entry(
-        entry, data=data, options=options
-    )
+    management.hass.config_entries.async_update_entry(entry, data=data, options=options)
     boot = reopened(journal)
     management.hass.set_state(CoreState.starting)
     monkeypatch.setattr(enrollment, "PROCESS_ID", "next-process")
