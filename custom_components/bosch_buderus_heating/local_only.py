@@ -1404,6 +1404,126 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
             ),
         )
     ),
+    # X117: the other states of power constraints the controller reports,
+    # each active or inactive like the silent mode and the utility block;
+    # disabled by default like the affected domains. The meaning of the
+    # states is expected, untested on a real installation.
+    *(
+        _define(
+            f"/system/powerConstraints/{path}",
+            key,
+            STATE,
+            names,
+            translation_key="pv_contact_state",
+            options=("active", "inactive"),
+        )
+        for path, key, names in (
+            (
+                "dhwReduceTempOnAlarm/status",
+                "power_constraint_dhw_reduce_on_alarm",
+                ("Warmwasser-Absenkung bei Störung", "Hot water reduction on alarm"),
+            ),
+            (
+                "externalInputs/additionalHeaterBlock/status",
+                "external_input_auxiliary_heater_block",
+                (
+                    "Externer Eingang: Zuheizer-Sperre",
+                    "External input: auxiliary heater block",
+                ),
+            ),
+            (
+                "externalInputs/appliancePowerLimit/status",
+                "external_input_power_limit",
+                (
+                    "Externer Eingang: Leistungsbegrenzung",
+                    "External input: power limit",
+                ),
+            ),
+            (
+                "externalInputs/coolingBlock/status",
+                "external_input_cooling_block",
+                ("Externer Eingang: Kühlsperre", "External input: cooling block"),
+            ),
+            (
+                "externalInputs/dhwBlock/status",
+                "external_input_dhw_block",
+                (
+                    "Externer Eingang: Warmwassersperre",
+                    "External input: hot water block",
+                ),
+            ),
+            (
+                "externalInputs/heatingBlock/status",
+                "external_input_heating_block",
+                ("Externer Eingang: Heizsperre", "External input: heating block"),
+            ),
+            (
+                "externalInputs/pv/status",
+                "external_input_pv",
+                ("Externer Eingang: Photovoltaik", "External input: photovoltaics"),
+            ),
+            (
+                "highSourceTempStopCooling/status",
+                "high_source_temperature_stop_cooling",
+                (
+                    "Kühlstopp: Quellentemperatur zu hoch",
+                    "Cooling stop: source temperature too high",
+                ),
+            ),
+            (
+                "highSourceTempStopHeating/status",
+                "high_source_temperature_stop_heating",
+                (
+                    "Heizstopp: Quellentemperatur zu hoch",
+                    "Heating stop: source temperature too high",
+                ),
+            ),
+            (
+                "lowSourceTempStopCooling/status",
+                "low_source_temperature_stop_cooling",
+                (
+                    "Kühlstopp: Quellentemperatur zu niedrig",
+                    "Cooling stop: source temperature too low",
+                ),
+            ),
+            (
+                "lowSourceTempStopHeating/status",
+                "low_source_temperature_stop_heating",
+                (
+                    "Heizstopp: Quellentemperatur zu niedrig",
+                    "Heating stop: source temperature too low",
+                ),
+            ),
+            (
+                "maintenanceMode/status",
+                "maintenance_mode",
+                ("Wartungsmodus", "Maintenance mode"),
+            ),
+            (
+                "powerElecDesired/status",
+                "power_elec_desired",
+                ("Elektrische Leistungsvorgabe", "Electrical power target"),
+            ),
+            (
+                "powerElecLimitation/status",
+                "power_elec_limitation_status",
+                ("Elektrische Leistungsbegrenzung", "Electrical power limitation"),
+            ),
+            (
+                "powerGuard/status",
+                "power_guard_status",
+                ("Leistungswächter (Status)", "Power guard (status)"),
+            ),
+            (
+                "userAdditionalHeaterBlock/status",
+                "user_auxiliary_heater_block",
+                (
+                    "Zuheizer vom Benutzer gesperrt",
+                    "Auxiliary heater blocked by the user",
+                ),
+            ),
+        )
+    ),
     # The refrigerant circuit temperatures. Since 0.9.0-alpha.6 the ones a
     # hydraulic view of the heat pump shows are enabled (hot gas TR6, liquid
     # line heating TR3, high and low pressure JR1/JR0, suction line TR5); the

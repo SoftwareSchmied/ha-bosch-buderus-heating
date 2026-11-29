@@ -164,6 +164,7 @@ from .program_names import coded_display_name, is_circuit_name_path, value_confi
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
+    APPLIANCE_FLAG_PATTERN,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
     CapabilityMaturity,
@@ -1393,6 +1394,7 @@ def build_sensor_descriptions(
             _rrc_presentation(item, resources.get(item.resource_path))
             for item in descriptions
         )
+    descriptions = [_appliance_flag(item) for item in descriptions]
     return tuple(descriptions)
 
 
@@ -1420,6 +1422,27 @@ def _with_icom_units(resources: Mapping[str, Resource]) -> dict[str, Resource]:
             else replace(resource, metadata=replace(resource.metadata, unit=unit))
         )
     return found
+
+
+def _appliance_flag(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """X117: the maintenance request and the locking fault of the appliance
+    read "true" or "false": shown as on or off (a room controller has
+    entities of its own for them)."""
+    if description.value_kind != "value" or not re.fullmatch(
+        APPLIANCE_FLAG_PATTERN, description.resource_path
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="unknown_flag",
+        device_class=SensorDeviceClass.ENUM,
+        options=["on", "off"],
+        native_unit_of_measurement=None,
+        state_class=None,
+        translation_key="on_off_state",
+    )
 
 
 def _rrc_presentation(

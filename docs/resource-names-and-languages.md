@@ -152,6 +152,9 @@ Namen N ist.
 | `/heatSources/standbyMode` | Standby-Betrieb | Standby mode |
 | `/system/awayMode/enabled` | Abwesenheitsmodus | Away mode |
 | `/system/appliance/enabled` | Anlage aktiviert | System enabled |
+| `/system/appliance/maintenanceRequest` | Wartungsanforderung | Maintenance request |
+| `/system/appliance/firstMaintenanceRequest` | Erste Wartungsanforderung | First maintenance request |
+| `/system/appliance/lockingError` | Verriegelnde Störung | Locking fault |
 | `/system/powerGuard/active` | Power Guard aktiv | Power Guard active |
 | `/system/powerLimitation/active` | Leistungsbegrenzung aktiv | Power limitation active |
 | `/system/silentMode/enabled` | Flüstermodus aktiviert | Silent mode enabled |
