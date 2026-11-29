@@ -47,8 +47,9 @@ type ConnectionKey = tuple[str, str]
 REFRESH_MIGRATION_TIMEOUT_SECONDS = 30
 # X85: when Home Assistant stops, a running token renewal may still finish and
 # hand its rotated token to the configuration for at most this long. The
-# first stop stage of Home Assistant waits for this listener (its own limit
-# is longer); the configuration is written in the stage after it. Without
+# stop stage of Home Assistant that stops the integrations waits for this
+# listener (its own limit is longer); the configuration is written in the
+# final write stage after it. Without
 # the wait the answer could arrive too late, and the next start would
 # present the old, already replaced refresh token.
 STOP_REFRESH_WAIT_SECONDS = 45
@@ -327,23 +328,30 @@ async def async_wait_for_refreshes_at_stop(
     Home Assistant lets it.
     """
     limit = STOP_REFRESH_WAIT_SECONDS if limit is None else limit
-    tasks = {
-        task
-        for manager in tuple(hass.data.get(_TOKEN_MANAGERS, {}).values())
-        if isinstance(manager, TokenManager)
-        and (task := manager.pending_refresh) is not None
-    }
-    if not tasks:
-        return 0
-    _, pending = await asyncio.wait(tasks, timeout=limit)
-    if pending:
-        _LOGGER.warning(
-            "A token renewal was still waiting for the sign-in service after "
-            "%.0f s while Home Assistant stopped; if its answer comes too late, "
-            "signing in again may be required after the start",
-            limit,
-        )
-    return len(pending)
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + limit
+    while True:
+        # A renewal that a request starts meanwhile (an expired token) is
+        # waited for as well, within the same limit.
+        tasks = {
+            task
+            for manager in tuple(hass.data.get(_TOKEN_MANAGERS, {}).values())
+            if isinstance(manager, TokenManager)
+            and (task := manager.pending_refresh) is not None
+        }
+        if not tasks:
+            return 0
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            break
+        await asyncio.wait(tasks, timeout=remaining)
+    _LOGGER.warning(
+        "A token renewal was still waiting for the sign-in service after "
+        "%.0f s while Home Assistant stopped; if its answer comes too late, "
+        "signing in again may be required after the start",
+        limit,
+    )
+    return len(tasks)
 
 
 @callback
