@@ -1326,9 +1326,9 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         translation_key="pv_contact_state",
         options=("active", "inactive"),
     ),
-    # Which parts a power limitation affects: four of the eight domains the
-    # controller reports. Only the three limitation states are translated;
-    # any other state is shown as reported. Disabled by default.
+    # Which parts a power limitation affects: every domain the controller
+    # reports. Only the three limitation states are translated; any other
+    # state is shown as reported. Disabled by default.
     *(
         _define(
             f"/system/powerConstraints/affectedDomain/{domain}",
@@ -1372,6 +1372,19 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
                     "Power limitation: refrigerant circuit",
                 ),
             ),
+            # X117: the heating, cooling, hot water and pool domains.
+            ("ch", "ch", ("Leistungsbegrenzung: Heizung", "Power limitation: heating")),
+            (
+                "cooling",
+                "cooling",
+                ("Leistungsbegrenzung: Kühlung", "Power limitation: cooling"),
+            ),
+            (
+                "dhw",
+                "dhw",
+                ("Leistungsbegrenzung: Warmwasser", "Power limitation: hot water"),
+            ),
+            ("pool", "pool", ("Leistungsbegrenzung: Pool", "Power limitation: pool")),
         )
     ),
     # X117: the other states of power constraints the controller reports,

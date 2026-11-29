@@ -943,15 +943,22 @@ SHOWN_DOMAINS = {
         "power_constraint_additional_heater_primary_circuit"
     ),
     "refrigerantCircuit": "power_constraint_refrigerant_circuit",
+    # X117: the other four domains the controller reports.
+    "ch": "power_constraint_ch",
+    "cooling": "power_constraint_cooling",
+    "dhw": "power_constraint_dhw",
+    "pool": "power_constraint_pool",
 }
-OTHER_DOMAINS = ("ch", "cooling", "dhw", "pool")
+ADDED_DOMAIN_NAMES = {
+    "ch": ("Leistungsbegrenzung: Heizung", "Power limitation: heating"),
+    "cooling": ("Leistungsbegrenzung: Kühlung", "Power limitation: cooling"),
+    "dhw": ("Leistungsbegrenzung: Warmwasser", "Power limitation: hot water"),
+    "pool": ("Leistungsbegrenzung: Pool", "Power limitation: pool"),
+}
 
 
 def domain_readings(value="powerGuard"):
-    return [
-        text(f"{DOMAIN_ROOT}/{domain}", value, [])
-        for domain in (*SHOWN_DOMAINS, *OTHER_DOMAINS)
-    ]
+    return [text(f"{DOMAIN_ROOT}/{domain}", value, []) for domain in SHOWN_DOMAINS]
 
 
 def test_power_limitation_domains_are_defined() -> None:
@@ -968,11 +975,11 @@ def test_power_limitation_domains_are_defined() -> None:
             "power_peak_shaving",
         )
         assert definition.names[1].startswith("Power limitation: ")
-    for domain in OTHER_DOMAINS:
-        assert definition_for(f"{DOMAIN_ROOT}/{domain}") is None, domain
+    for domain, names in ADDED_DOMAIN_NAMES.items():
+        assert definition_for(f"{DOMAIN_ROOT}/{domain}").names == names
 
 
-async def test_power_limitation_domains_are_four_disabled_sensors(
+async def test_power_limitation_domains_are_eight_disabled_sensors(
     hass: HomeAssistant,
 ) -> None:
     coordinator = coordinator_with(hass, domain_readings())
