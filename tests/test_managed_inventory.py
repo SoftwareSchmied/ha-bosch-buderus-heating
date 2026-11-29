@@ -215,7 +215,9 @@ async def test_entities_from_the_inventory_stay_unavailable_until_an_answer(hass
             return getattr(hass.states.get(entity_id or ""), "state", None)
 
         # Fault entities have no notifications in this backend; the number has a value.
-        assert {"20.0", "7.5"} <= set(gateway_states().values())
+        # The reading platform adds its entities after the control platforms
+        # (K-E3), so the sensor can still be missing when the number is there.
+        await eventually(lambda: {"20.0", "7.5"} <= set(gateway_states().values()))
         backend.status["gateways"] = 503
         backend.status[GATEWAY] = 503
         fresh = await _restart(hass, owner, cloud, first)
