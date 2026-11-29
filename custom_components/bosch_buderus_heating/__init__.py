@@ -54,6 +54,7 @@ from .const import (
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .counter_selection import counter_source_store
+from .default_promotion import async_promote_defaults
 from .device import device_info_for_resource
 from .discovery import error_category
 from .discovery_inventory import (
@@ -209,6 +210,8 @@ async def async_setup_entry(
         await async_resume_gateway_exchange(hass, entry)
         # Before any source starts: no entity of this entry is running yet.
         _remove_unconfigured_gateway_entries(hass, entry)
+        # X67/X113: once, the defaults of this version on existing entries.
+        await async_promote_defaults(hass, entry)
         await async_setup_managed_entry(hass, entry)
         return True
     return await _async_setup_legacy_entry(hass, cast(LegacyConfigEntry, entry))
@@ -411,6 +414,8 @@ async def _async_setup_legacy_entry(
     sync_firmware_compatibility_issue(hass, entry, coordinators)
 
     _remove_unselected_gateway_entries(hass, entry, selected_ids)
+    # X67/X113: once, the defaults of this version on existing entries.
+    await async_promote_defaults(hass, entry)
     _enable_new_default_entities(hass, entry, coordinators)
     # #122: the platform setups must not import in the event loop.
     await rrc_platforms.async_load_trackers(hass)
