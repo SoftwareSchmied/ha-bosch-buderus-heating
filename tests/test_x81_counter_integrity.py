@@ -7,6 +7,7 @@ is held like that of a paired counter, through real polling cycles.
 
 from __future__ import annotations
 
+from datetime import timedelta
 from unittest.mock import AsyncMock
 
 import pytest
@@ -30,6 +31,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
     build_sensor_descriptions,
 )
+from tests.ha_test_helpers import async_fire_time_changed
 from tests.test_coordinator import _coordinator, _snapshot
 
 HS2 = "/heatSources/hs2/emon/totalConsumption"
@@ -114,3 +116,47 @@ async def test_a_failed_cycle_keeps_the_unpaired_collections_own_state(
     )
     assert entity.native_value == 6000.0
     await coordinator.async_shutdown()
+
+
+async def test_frequent_calculated_values_never_postpone_the_save(
+    hass: HomeAssistant, hass_storage, freezer
+) -> None:
+    """Review 10-04, 15-01: ten changes 30 s apart; the file is written a
+    minute after the first one, not only when Home Assistant stops."""
+    from custom_components.bosch_buderus_heating.derived_store import (
+        STORAGE_KEY,
+        DerivedStore,
+    )
+
+    store = DerivedStore(hass)
+    await store.async_load()
+
+    async def tick(seconds: float) -> None:
+        freezer.tick(timedelta(seconds=seconds))
+        async_fire_time_changed(hass)
+        await hass.async_block_till_done()
+
+    def saved() -> dict:
+        return hass_storage[STORAGE_KEY]["data"]["rows"]
+
+    store.set("gw:a", {"total": 0})
+    await tick(30)
+    store.set("gw:a", {"total": 1})
+    assert STORAGE_KEY not in hass_storage
+    await tick(31)  # 61 s after the first change, 31 s after the last one
+    assert saved() == {"gw:a": {"total": 1}}
+    for value in range(2, 10):
+        store.set("gw:a", {"total": value})
+        await tick(30)
+        if value % 2:
+            # a save at most a minute after the first change since the last
+            assert saved()["gw:a"]["total"] == value
+    # A save at once goes first and leaves no pending save behind.
+    store.set("gw:b", {"total": 5}, now=True)
+    await tick(1)
+    assert saved()["gw:b"] == {"total": 5}
+    store.set("gw:b", {"total": 6})
+    await tick(59)
+    assert saved()["gw:b"] == {"total": 5}
+    await tick(2)
+    assert saved()["gw:b"] == {"total": 6}
