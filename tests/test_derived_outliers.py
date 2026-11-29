@@ -144,6 +144,32 @@ async def test_a_return_after_a_confirmed_drop_counts_no_net_heat(
     assert "before_drop" not in sensor._store.get(sensor._row_key())
 
 
+async def test_a_counter_grown_back_by_itself_counts_a_later_jump(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X81: after a real reset the new counter grows past 90 % of the old
+    reading in small steps; a later large step (a day without readings) is
+    new heat again, not the end of an outlier."""
+    plant = air(hass, freezer)
+    sensor = await _net(hass, plant)
+    for value in (0.0, 0.0, 0.0, 0.0):
+        plant.later(5).energy(CH, value)
+        sensor._refresh()
+    total = sensor.native_value
+    assert sensor._before_drop == pytest.approx(1234.16)
+    value = 0.0
+    while value < 1120.0:  # small steps up to past 90 % of 1234.16
+        value += 8.0
+        plant.later(5).energy(CH, value)
+        sensor._refresh()
+    assert sensor._before_drop is None
+    counted = sensor.native_value
+    assert counted == pytest.approx(total + value)
+    plant.later(24 * 60).energy(CH, value + 60.0)  # a day later, 60 kWh more
+    sensor._refresh()
+    assert sensor.native_value == pytest.approx(counted + 60.0)
+
+
 async def test_a_single_low_heat_reading_is_no_defrost_dip(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
