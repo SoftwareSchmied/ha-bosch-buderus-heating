@@ -3815,7 +3815,8 @@
           "idle": "Inactief",
           "running": "Wordt uitgevoerd",
           "success": "Geslaagd",
-          "failed": "Mislukt"
+          "failed": "Mislukt",
+          "cancelled": "Geannuleerd"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Software-update"
+      },
+      "name_part_software_update_report": {
+        "name": "Software-updaterapport"
       },
       "name_part_heat_source_type": {
         "name": "Type warmtebron"

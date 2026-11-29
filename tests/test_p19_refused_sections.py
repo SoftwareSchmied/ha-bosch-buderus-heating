@@ -207,8 +207,6 @@ def _local_list_leaves() -> dict[str, str]:
             or len(parts) < 4
             or is_private_resource(path)
             or is_never_read(path)
-            # Administrative data, never read this way (see below).
-            or path.startswith("/system/update/")
         ):
             continue
         section = "/".join(parts[:3])
@@ -449,8 +447,13 @@ async def test_a_refused_direct_read_leaves_the_tree_complete() -> None:
     assert report.snapshot()["access_reason"] is None
 
 
-def test_administrative_data_is_never_read_this_way() -> None:
-    assert section_children("/system/update") == ()
+def test_the_system_update_is_read_this_way_since_p19_f4() -> None:
+    """P19-F4: the status and report of the system's software update; the
+    report shows only a bounded summary (``test_p19b_cloud_paths``)."""
+    assert section_children("/system/update") == (
+        "/system/update/report",
+        "/system/update/status",
+    )
 
 
 def test_the_local_reading_stands_in_like_for_every_pair() -> None:

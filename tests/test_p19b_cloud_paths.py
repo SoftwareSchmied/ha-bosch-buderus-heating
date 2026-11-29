@@ -16,6 +16,7 @@ clock; its refused directories answer 403 as on the plant.
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Callable
 from contextlib import ExitStack, contextmanager
@@ -31,6 +32,7 @@ from custom_components.bosch_buderus_heating.const import DOMAIN, PollingProfile
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
 )
+from custom_components.bosch_buderus_heating.diagnostics import _gateway_diagnostics
 from custom_components.bosch_buderus_heating.discovery import (
     DiscoveryDiagnostics,
     async_discover_resources,
@@ -54,18 +56,28 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ResourceNotFound,
 )
 from custom_components.bosch_buderus_heating.pointt.parsers import (
+    parse_resource,
     resource_error,
 )
 from custom_components.bosch_buderus_heating.resource_catalog import (
     CapabilityMaturity,
+    PollGroup,
     capability_maturity,
     entity_enabled_by_default,
+    poll_group,
     resource_name,
     supports_entity,
 )
 from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
     build_sensor_descriptions,
+)
+from custom_components.bosch_buderus_heating.system_update import (
+    MAX_MODULES,
+    REPORT_PATH,
+    STATUS_PATH,
+    report_attributes,
+    report_state,
 )
 from tests.ha_test_helpers import MockConfigEntry
 from tests.test_cloud_polling_plan import Clock, _capture, _patched
@@ -609,5 +621,246 @@ async def test_a_refused_circuit_on_my_plant_through_real_cycles(
             record
             for record in caplog.records
             if any(word in record.getMessage().casefold() for word in words)
+        ]
+        await coordinator.async_shutdown()
+
+
+# ------------------------------------------------------------------ P19-F4
+
+GATEWAY_SECRET = "4711002233"
+LOG_SECRET = "pre-inst running unit-zeta"
+DISTRIBUTION_SECRET = "dist-8822991"
+RECIPE_SECRET = "Rx8Qz31VwPp2"
+
+
+def _status(value: str = "success") -> Resource:
+    return parse_resource(
+        {
+            "id": STATUS_PATH,
+            "type": "updateStatus",
+            "writeable": 0,
+            "value": {
+                "recipeId": RECIPE_SECRET,
+                "updateId": "45625",
+                "status": {"value": value, "allowedValues": ["idle", value]},
+                "progress": {"nsteps": 2, "cur_step": 1, "percent": 90},
+            },
+        }
+    )
+
+
+def _report(*statuses: str, logs: int = 2) -> Resource:
+    return parse_resource(
+        {
+            "id": REPORT_PATH,
+            "type": "updateReport",
+            "writeable": 0,
+            "timeStamp": "1708683200",
+            "recipeId": RECIPE_SECRET,
+            "status": "SUCCESS",
+            "gatewayId": GATEWAY_SECRET,
+            "logs": [{"msg": LOG_SECRET, "timeStampMs": "1712741772170"}],
+            "values": [
+                {
+                    "moduleId": GATEWAY_SECRET,
+                    "distributionSetId": DISTRIBUTION_SECRET,
+                    "status": status,
+                    "previousSwVersion": "4.0.0-charlie",
+                    "statusCode": 0,
+                    "timeStamp": "1721825354",
+                    "logs": [
+                        {"msg": LOG_SECRET, "timeStampMs": "1721825354359"}
+                        for _ in range(logs)
+                    ],
+                }
+                for status in statuses
+            ],
+        }
+    )
+
+
+@pytest.mark.parametrize(
+    ("statuses", "state"),
+    [
+        (("SUCCESS",), "success"),
+        (("SUCCESS", "success"), "success"),
+        (("SUCCESS", "ERROR"), "failed"),
+        (("CANCELLED", "SUCCESS"), "cancelled"),
+        (("CANCELLED", "ERROR"), "failed"),
+        (("SUCCESS", "PENDING"), None),
+        ((), None),
+    ],
+)
+def test_the_result_of_the_last_update(statuses, state) -> None:
+    assert report_state(_report(*statuses)) == state
+
+
+def test_the_report_summary_has_no_id_and_no_log_text() -> None:
+    attributes = report_attributes(_report("SUCCESS", "ERROR"))
+    assert attributes == {
+        "module_count": 2,
+        "modules": [
+            {
+                "result": result,
+                "previous_version": "4.0.0-charlie",
+                "status_code": 0,
+                "time": "2024-07-24T12:49:14+00:00",
+                "log_entries": 2,
+            }
+            for result in ("success", "failed")
+        ],
+    }
+    text = repr(attributes)
+    for secret in (GATEWAY_SECRET, LOG_SECRET, DISTRIBUTION_SECRET, RECIPE_SECRET):
+        assert secret not in text
+
+
+def test_the_report_summary_is_bounded() -> None:
+    many = report_attributes(_report(*("SUCCESS",) * 50, logs=500))
+    assert many["module_count"] == 50
+    assert len(many["modules"]) == MAX_MODULES
+    assert len(repr(many)) < 2000
+    odd = _report("SUCCESS")
+    module = dict(odd.values[0])
+    module.update(
+        previousSwVersion="x" * 40,
+        statusCode=True,
+        timeStamp="1721825354359",
+        logs="text",
+    )
+    (summary,) = report_attributes(
+        Resource(REPORT_PATH, values=(module,), has_values=True)
+    )["modules"]
+    # Milliseconds are read as such; an overlong version, a flag as a code
+    # and logs of another shape are left out.
+    assert summary == {
+        "result": "success",
+        "previous_version": None,
+        "status_code": None,
+        "time": "2024-07-24T12:49:14+00:00",
+        "log_entries": 0,
+    }
+
+
+def test_the_update_readings_are_disabled_diagnostics() -> None:
+    found = {
+        (item.resource_path, item.value_key): item
+        for item in build_sensor_descriptions(
+            {STATUS_PATH: _status(), REPORT_PATH: _report("SUCCESS")}
+        )
+    }
+    report = found[(REPORT_PATH, None)]
+    assert report.value_kind == "update_report"
+    assert report.options == ["success", "failed", "cancelled"]
+    assert report.translation_key == "update_status"
+    status = found[(STATUS_PATH, "status.value")]
+    assert status.translation_key == "update_status"
+    for item in found.values():
+        assert not item.entity_registry_enabled_default
+        assert item.entity_category == "diagnostic"
+        assert item.resource_path in (STATUS_PATH, REPORT_PATH)
+    # The identifiers of the status and every part of the report other than
+    # its result never become an entity.
+    assert {key for path, key in found if path == STATUS_PATH} == {
+        "status.value",
+        "progress.nsteps",
+        "progress.cur_step",
+        "progress.percent",
+    }
+    assert [key for path, key in found if path == REPORT_PATH] == [None]
+    assert resource_name(REPORT_PATH, language="de") == "Softwareupdate-Bericht"
+    assert resource_name(STATUS_PATH, language="en") == "Software update"
+    assert poll_group(_report("SUCCESS")) is PollGroup.SLOW
+    assert poll_group(_status()) is PollGroup.SLOW
+
+
+async def test_the_update_of_my_plant_through_real_cycles(
+    hass: HomeAssistant, assert_not_logged
+) -> None:
+    """/system/update refused as on many plants: status and report are read
+    once in the discovery, then with the slow group. Neither the gateway ID
+    nor a log text of the report shows in a state, an attribute, the
+    diagnostics or the log (debug included)."""
+    answers: dict[str, Answer] = {
+        STATUS_PATH: _status(),
+        REPORT_PATH: _report("SUCCESS"),
+    }
+
+    def factory(clock: Clock) -> PlantCloud:
+        return PlantCloud(clock, answers, refused=(*REFUSED, "/system/update"))
+
+    with _plant(hass, factory) as (coordinator, cloud, clock):
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert cloud.reads(STATUS_PATH) == cloud.reads(REPORT_PATH) == 1
+        report = _sensor(coordinator, REPORT_PATH)
+        status = _sensor(coordinator, STATUS_PATH, "status.value")
+        assert report.native_value == "success"
+        assert status.native_value == "success"
+        start = clock.now
+        cloud.answers[REPORT_PATH] = _report("SUCCESS", "ERROR")
+        cloud.answers[STATUS_PATH] = _status("idle")
+        await _cycles(coordinator, clock, 31)
+        # Every 15 minutes, in the batches sent anyway.
+        assert cloud.reads(REPORT_PATH, start) == 2
+        assert report.native_value == "failed"
+        assert status.native_value == "idle"
+        assert report.extra_state_attributes is not None
+        assert report.extra_state_attributes["module_count"] == 2
+        shown = [
+            (sensor.native_value, sensor.extra_state_attributes)
+            for item in build_sensor_descriptions(coordinator.resources)
+            for sensor in (BoschBuderusSensor(coordinator, item),)
+        ]
+        diagnostics = _gateway_diagnostics(1, coordinator)
+        secrets = (GATEWAY_SECRET, LOG_SECRET, DISTRIBUTION_SECRET, RECIPE_SECRET)
+        for secret in secrets:
+            assert secret not in repr(shown), secret
+            assert secret not in json.dumps(diagnostics, default=str), secret
+        assert_not_logged(*secrets)
+        await coordinator.async_shutdown()
+
+
+async def test_a_missing_update_report_raises_no_notice(
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+) -> None:
+    """A refused /system/update whose readings answer 403 or fail: one read
+    each in the discovery, none while running, no notice, no warning."""
+    caplog.set_level(logging.WARNING)
+
+    def failing(gateway: str, path: str) -> BatchItemResult:
+        return BatchItemResult(
+            gateway,
+            path,
+            504,
+            error=resource_error(path, 504),
+            server_status=200,
+            gateway_status=504,
+        )
+
+    def factory(clock: Clock) -> PlantCloud:
+        return PlantCloud(
+            clock,
+            {STATUS_PATH: failing, REPORT_PATH: failing},
+            refused=(*REFUSED, "/system/update"),
+        )
+
+    with _plant(hass, factory) as (coordinator, cloud, clock):
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert cloud.reads(STATUS_PATH) == cloud.reads(REPORT_PATH) == 1
+        assert not {STATUS_PATH, REPORT_PATH} & set(cloud.gets)
+        start = clock.now
+        await _cycles(coordinator, clock, 30)
+        assert not {STATUS_PATH, REPORT_PATH} & cloud.requested(start)
+        assert not [
+            issue
+            for (domain, _), issue in ir.async_get(hass).issues.items()
+            if domain == DOMAIN
+        ]
+        assert not [
+            record
+            for record in caplog.records
+            if "/system/update" in record.getMessage()
         ]
         await coordinator.async_shutdown()

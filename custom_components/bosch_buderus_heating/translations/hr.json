@@ -3815,7 +3815,8 @@
           "idle": "Mirovanje",
           "running": "Radi",
           "success": "Uspješno",
-          "failed": "Neuspjelo"
+          "failed": "Neuspjelo",
+          "cancelled": "Otkazano"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Ažuriranje softvera"
+      },
+      "name_part_software_update_report": {
+        "name": "Izvješće o ažuriranju softvera"
       },
       "name_part_heat_source_type": {
         "name": "Vrsta izvora topline"

@@ -220,6 +220,8 @@ _NO_ENTITY_PATHS = frozenset(
         "/gateway",
         "/gateway/tzInfo",
         "/gateway/update",
+        # P19-F4: the directory of the system's software update.
+        "/system/update",
         # L-24: the status icons of a room controller give states of their
         # own (``rrc_system_entities``); the list itself is no entity.
         "/gateway/ui/icons",
@@ -392,6 +394,9 @@ _UNDERSTOOD_PATHS = frozenset(
         "/gateway/update/status",
         "/gateway/uuid",
         "/gateway/versionFirmware",
+        # P19-F4: the software update of the system (``system_update``).
+        "/system/update/status",
+        "/system/update/report",
         "/gateway/versionHardware",
         "/heatSources",
         "/heatSources/additionalHeater/operationMode",
@@ -1834,6 +1839,9 @@ _SLOW_SETTLED_PATHS = frozenset(
     {
         "/system/sensors/temperatures/outdoorTemperatureSource",
         "/gateway/update/status",
+        # P19-F4: the software update of the system, like the gateway's.
+        "/system/update/status",
+        "/system/update/report",
         # The automatic update changes rarely. The gateway clock stays in the
         # regular cycle: the hot water program level needs a fresh reading.
         "/gateway/update/enabled",
@@ -2180,8 +2188,10 @@ def resource_name(
     elif _PROGRAM_NAME.fullmatch(tail):
         suffix = tail.removeprefix("name")
         base = name_part(language, "name_part_schedule_name", suffix=suffix)
-    elif path == "/gateway/update/status":
+    elif path in ("/gateway/update/status", "/system/update/status"):
         base = name_part(language, "name_part_software_update")
+    elif path == "/system/update/report":
+        base = name_part(language, "name_part_software_update_report")
     elif path in _ENGLISH_PATH_NAMES:
         base = _name(language, _GERMAN_PATH_NAMES, _ENGLISH_PATH_NAMES, path)
     elif _HEAT_SOURCE_TYPE.fullmatch(path) or path == APPLIANCE_TYPE_PATH:

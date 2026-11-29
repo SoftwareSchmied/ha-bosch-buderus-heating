@@ -3815,7 +3815,8 @@
           "idle": "Inattivo",
           "running": "In esecuzione",
           "success": "Riuscito",
-          "failed": "Non riuscito"
+          "failed": "Non riuscito",
+          "cancelled": "Annullato"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Aggiornamento software"
+      },
+      "name_part_software_update_report": {
+        "name": "Rapporto aggiornamento software"
       },
       "name_part_heat_source_type": {
         "name": "Tipo di fonte di calore"

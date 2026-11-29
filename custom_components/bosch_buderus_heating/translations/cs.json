@@ -3815,7 +3815,8 @@
           "idle": "Nečinný",
           "running": "Běží",
           "success": "Úspěšné",
-          "failed": "Selhalo"
+          "failed": "Selhalo",
+          "cancelled": "Zrušeno"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Aktualizace softwaru"
+      },
+      "name_part_software_update_report": {
+        "name": "Zpráva o aktualizaci softwaru"
       },
       "name_part_heat_source_type": {
         "name": "Typ zdroje tepla"

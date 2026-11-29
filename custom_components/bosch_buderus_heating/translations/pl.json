@@ -3815,7 +3815,8 @@
           "idle": "Bezczynność",
           "running": "W toku",
           "success": "Zakończona pomyślnie",
-          "failed": "Niepowodzenie"
+          "failed": "Niepowodzenie",
+          "cancelled": "Anulowana"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Aktualizacja oprogramowania"
+      },
+      "name_part_software_update_report": {
+        "name": "Raport aktualizacji oprogramowania"
       },
       "name_part_heat_source_type": {
         "name": "Typ źródła ciepła"

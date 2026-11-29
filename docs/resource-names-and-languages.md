@@ -146,6 +146,8 @@ Namen N ist.
 | `/heatSources/compressor/status` | Status Kompressor | Compressor status |
 | `/heatSources/compressor/powerElecActual` | Elektrische Leistung Kompressor | Compressor electric power |
 | `/heatSources/eHeater/powerElecActual` | Leistung Zuheizer | Auxiliary heater power |
+| `/system/update/status` | Softwareupdate | Software update |
+| `/system/update/report` | Softwareupdate-Bericht | Software update report |
 | `/system/powerConstraints/…` (since 0.9.3-beta.8, from the cloud) | the names of the same local readings, for example EVU-Sperre, Leistungsbegrenzung: Kältekreis | the names of the same local readings, for example Utility power block, Power limitation: refrigerant circuit |
 | `/heatSources/currentEmergencyMode` | Notbetrieb | Emergency mode |
 | `/heatSources/passiveCooling/inflowTemp` | Eintrittstemperatur passive Kühlung | Passive cooling inlet temperature |

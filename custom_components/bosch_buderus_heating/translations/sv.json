@@ -3815,7 +3815,8 @@
           "idle": "Inaktiv",
           "running": "Pågår",
           "success": "Lyckades",
-          "failed": "Misslyckades"
+          "failed": "Misslyckades",
+          "cancelled": "Avbruten"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Programuppdatering"
+      },
+      "name_part_software_update_report": {
+        "name": "Rapport för programuppdatering"
       },
       "name_part_heat_source_type": {
         "name": "Typ av värmekälla"

@@ -3815,7 +3815,8 @@
           "idle": "Mirovanje",
           "running": "Poteka",
           "success": "Uspešno",
-          "failed": "Neuspešno"
+          "failed": "Neuspešno",
+          "cancelled": "Preklicano"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Posodobitev programske opreme"
+      },
+      "name_part_software_update_report": {
+        "name": "Poročilo o posodobitvi programske opreme"
       },
       "name_part_heat_source_type": {
         "name": "Vrsta vira toplote"

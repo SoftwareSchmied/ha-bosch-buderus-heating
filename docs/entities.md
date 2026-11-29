@@ -528,6 +528,8 @@ counters—not holiday dates, names, or raw configuration data.
 | Software update – total steps | Diagnostic sensor | `/gateway/update/status` → `progress.nsteps` | No | No | 15 min |
 | Software update – progress | Diagnostic sensor | `/gateway/update/status` → `progress.percent` | No | No | 15 min |
 | Software update – status | Diagnostic sensor | `/gateway/update/status` → `status.value` | No | No | 15 min |
+| System: Software update – status, progress, current and total steps (disabled; from 0.9.3-beta.8, where the cloud answers them) | Diagnostic sensors | `/system/update/status` → `status.value`, `progress.*` | No | No | 15 min |
+| System: Software update report (disabled; from 0.9.3-beta.8, where the cloud answers it): the result of the last update (successful, failed or cancelled); attributes `module_count` and `modules` (at most 8, each with result, previous software version, status code, time and number of log entries). The gateway ID, the module and distribution IDs and the log texts of the report are never shown, and the diagnostics leave the report out | Diagnostic sensor | `/system/update/report` | No | No | 15 min |
 | Firmware version | Diagnostic sensor | `/gateway/versionFirmware` | No | No | startup only |
 | Firmware | Update entity | firmware update list (`firmwareUpdates`, no resource path) | No | No | 10 min after start, then 6 h |
 | Hardware version | Diagnostic sensor | `/gateway/versionHardware` | No | No | startup only |

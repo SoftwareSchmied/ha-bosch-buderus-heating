@@ -3815,7 +3815,8 @@
           "idle": "Inaktiv",
           "running": "Kjører",
           "success": "Vellykket",
-          "failed": "Mislyktes"
+          "failed": "Mislyktes",
+          "cancelled": "Avbrutt"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Programvareoppdatering"
+      },
+      "name_part_software_update_report": {
+        "name": "Rapport for programvareoppdatering"
       },
       "name_part_heat_source_type": {
         "name": "Varmekildetype"

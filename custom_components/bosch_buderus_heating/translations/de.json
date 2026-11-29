@@ -3815,7 +3815,8 @@
           "idle": "Bereit",
           "running": "Läuft",
           "success": "Erfolgreich",
-          "failed": "Fehlgeschlagen"
+          "failed": "Fehlgeschlagen",
+          "cancelled": "Abgebrochen"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Softwareupdate"
+      },
+      "name_part_software_update_report": {
+        "name": "Softwareupdate-Bericht"
       },
       "name_part_heat_source_type": {
         "name": "Typ des Wärmeerzeugers"

@@ -3815,7 +3815,8 @@
           "idle": "Αδράνεια",
           "running": "Σε εκτέλεση",
           "success": "Επιτυχής",
-          "failed": "Απέτυχε"
+          "failed": "Απέτυχε",
+          "cancelled": "Ακυρώθηκε"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Ενημέρωση λογισμικού"
+      },
+      "name_part_software_update_report": {
+        "name": "Αναφορά ενημέρωσης λογισμικού"
       },
       "name_part_heat_source_type": {
         "name": "Τύπος πηγής θερμότητας"

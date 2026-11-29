@@ -113,8 +113,10 @@ one. I read the readings the local API names below such a directory, and a
 few more the cloud offers there (the modulation of the auxiliary heater and
 the control type, low-loss header temperature and outdoor unit pressure of a
 hybrid system), once per discovery, at most 128 per discovery, after every
-other path, as optional reads. Administrative data such as the update report
-is never read this way. Two readings whose directory the cloud often does not
+other path, as optional reads. This includes the status and the report of the
+system's software update below `/system/update` (refused on many plants);
+the report is shown only as a summary without the gateway ID and without the
+update logs (see [entities](entities.md)). Two readings whose directory the cloud often does not
 list (the electric power of the auxiliary heater and the fallback operation
 of a hybrid system) are read the same way on every plant with
 `/heatSources`. A 403 or 404 answer leaves nothing and raises no notice; it

@@ -3815,7 +3815,8 @@
           "idle": "Неактивен",
           "running": "Изпълнява се",
           "success": "Успешно",
-          "failed": "Неуспешно"
+          "failed": "Неуспешно",
+          "cancelled": "Отменено"
         }
       },
       "pressure_status": {
@@ -4490,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Актуализация на софтуера"
+      },
+      "name_part_software_update_report": {
+        "name": "Отчет за актуализацията на софтуера"
       },
       "name_part_heat_source_type": {
         "name": "Тип топлинен източник"
