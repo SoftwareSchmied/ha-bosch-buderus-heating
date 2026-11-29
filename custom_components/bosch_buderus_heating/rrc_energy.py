@@ -44,6 +44,7 @@ from .pointt import (
     UnexpectedHttpStatus,
 )
 from .pointt.bulk import MAX_QUERY_POSITION
+from .pointt.exceptions import SignInRateLimited
 from .pointt.models import JsonValue
 from .stored_dates import iso_day as _iso
 from .stored_dates import stored_day as _day
@@ -1381,6 +1382,12 @@ async def run_cycle(
     except HistoryRefused:
         state.server_errors = 0
         _refused(state, mode, result, now)
+    except SignInRateLimited as err:
+        # P03-F2: the sign-in service's own pause holds the token back; no
+        # limit of the heating cloud, whose pause neither starts nor grows.
+        state.reason = "paused"
+        if err.retry_after is not None:
+            result.defer = timedelta(seconds=err.retry_after)
     except RateLimited as err:
         state.reason = "rate_limited"
         result.retry_after = err.retry_after
