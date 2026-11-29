@@ -42,6 +42,7 @@ from .exceptions import (
     UnexpectedHttpStatus,
 )
 from .models import AuthTokens, Brand
+from .redaction import safe_error_text
 from .retry_after import parse_retry_after
 
 
@@ -430,9 +431,6 @@ _DEFINITE_REFRESH_REJECTIONS = frozenset(
 )
 _OAUTH_ERROR = re.compile(r"[A-Za-z0-9_.-]{1,64}")
 _CONTENT_TYPE = re.compile(r"[a-z0-9.+-]{1,32}/[a-z0-9.+-]{1,64}")
-# Long opaque runs could be tokens, codes or identifiers; never keep them.
-_OPAQUE_RUN = re.compile(r"[A-Za-z0-9_\-+/=.]{24,}")
-_DESCRIPTION_DISALLOWED = re.compile(r"[^A-Za-z0-9 .,:;()'\[\]_-]")
 
 
 async def _read_rejection(response: aiohttp.ClientResponse) -> TokenEndpointRejection:
@@ -493,16 +491,12 @@ async def _read_bounded(
 
 
 def _safe_description(value: object) -> str | None:
-    """Keep a short human-readable reason; drop anything resembling a secret."""
-    if not isinstance(value, str):
-        return None
-    text = _OPAQUE_RUN.sub("[redacted]", value)
-    if "@" in text:
-        # E-mail addresses or account names are not needed to classify the reason.
-        text = re.sub(r"\S*@\S*", "[redacted]", text)
-    text = _DESCRIPTION_DISALLOWED.sub(" ", text)
-    text = " ".join(text.split())[:120].strip()
-    return text or None
+    """Keep a short human-readable reason; drop anything resembling a secret.
+
+    The same rule as for the error texts of the heating cloud: accounts,
+    network addresses, identifiers with digits and opaque runs never stay.
+    """
+    return safe_error_text(value)
 
 
 def _optional_duration(value: object) -> float | None:
