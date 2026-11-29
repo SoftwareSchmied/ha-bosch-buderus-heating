@@ -13,6 +13,7 @@ from typing import Any
 
 import aiohttp
 from homeassistant.helpers import device_registry as dr
+from homeassistant.helpers import entity_registry as er
 
 MAX_LOCAL_HEADERS = 64
 
@@ -120,3 +121,31 @@ def via_device(
     if "via_device_id" not in dr.DeviceInfo.__optional_keys__:
         return {"via_device": identifier}
     return {"via_device_id": parent.id}
+
+
+# X106: the removed entries of the entity registry have no public API; the
+# device registry already marks its counterpart as an internal detail. Every
+# use goes through these two, and a release without them only loses the
+# restored entity ID.
+
+
+def deleted_entity(
+    registry: er.EntityRegistry, key: tuple[str, str, str]
+) -> er.DeletedRegistryEntry | None:
+    """The removed registry entry of (domain, platform, unique ID), if kept."""
+    deleted = getattr(registry, "deleted_entities", None)
+    if deleted is None:
+        return None
+    entry: er.DeletedRegistryEntry | None = deleted.get(key)
+    return entry
+
+
+def forget_deleted_entity(
+    registry: er.EntityRegistry, key: tuple[str, str, str]
+) -> None:
+    """Drop the removed registry entry of (domain, platform, unique ID)."""
+    deleted = getattr(registry, "deleted_entities", None)
+    if deleted is None:
+        return
+    deleted.pop(key, None)
+    registry.async_schedule_save()
