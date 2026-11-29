@@ -565,3 +565,28 @@ def test_the_key_of_a_unique_id_keeps_its_form(path, subkey, key):
     assert sensor._semantic_key(path, subkey) == key
     for platform in (number, select, switch):
         assert platform._semantic_key is semantic_key
+
+
+def test_the_removed_registry_entries_are_used_only_while_the_registry_keeps_them():
+    """19-04: a release without ``deleted_entities`` only loses the restore."""
+    from unittest.mock import Mock
+
+    from custom_components.bosch_buderus_heating.ha_compat import (
+        deleted_entity,
+        forget_deleted_entity,
+    )
+
+    key = ("sensor", "bosch_buderus_heating", "gw:local:x")
+    without = Mock(spec=["async_schedule_save"])
+    assert deleted_entity(without, key) is None
+    forget_deleted_entity(without, key)
+    without.async_schedule_save.assert_not_called()
+
+    kept = object()
+    registry = Mock(spec=["deleted_entities", "async_schedule_save"])
+    registry.deleted_entities = {key: kept}
+    assert deleted_entity(registry, key) is kept
+    assert deleted_entity(registry, ("sensor", "x", "y")) is None
+    forget_deleted_entity(registry, key)
+    assert registry.deleted_entities == {}
+    registry.async_schedule_save.assert_called_once()
