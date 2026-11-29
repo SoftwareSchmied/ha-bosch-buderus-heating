@@ -683,37 +683,27 @@ class BoschBuderusConfigFlow(
 
                 await self.async_set_unique_id(self._account_identity())
                 self._abort_if_unique_id_configured()
-                if self._reconfigure_entry is not None:
-                    ir.async_delete_issue(
-                        self.hass,
-                        DOMAIN,
-                        f"{RATE_LIMIT_ISSUE_PREFIX}{self._reconfigure_entry.entry_id}",
-                    )
-                    return self._update_and_restart(
-                        self._reconfigure_entry,
-                        unique_id=self._account_identity(),
-                        title=self._reconfigure_entry.title,
-                        data_updates={
-                            CONF_BRAND: self._brand.value,
-                            CONF_GATEWAY_IDS: selected,
-                            **bacon_flow.config_data(
-                                self._selected_bacon, self._bacon_account
-                            ),
-                            **tokens_to_data(self._tokens),
-                        },
-                        options={
-                            CONF_POLLING_PROFILE: self._pending_polling_profile.value,
-                        },
-                    )
-                return self.async_create_entry(
-                    title=f"{self._brand.value.title()} Home Comfort",
-                    data={
+                # X106: a new entry was created above; this is a
+                # reconfiguration of the entry in hand.
+                ir.async_delete_issue(
+                    self.hass,
+                    DOMAIN,
+                    f"{RATE_LIMIT_ISSUE_PREFIX}{self._reconfigure_entry.entry_id}",
+                )
+                return self._update_and_restart(
+                    self._reconfigure_entry,
+                    unique_id=self._account_identity(),
+                    title=self._reconfigure_entry.title,
+                    data_updates={
                         CONF_BRAND: self._brand.value,
                         CONF_GATEWAY_IDS: selected,
                         **bacon_flow.config_data(
                             self._selected_bacon, self._bacon_account
                         ),
                         **tokens_to_data(self._tokens),
+                    },
+                    options={
+                        CONF_POLLING_PROFILE: self._pending_polling_profile.value,
                     },
                 )
 
