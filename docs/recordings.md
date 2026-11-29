@@ -295,8 +295,7 @@ catches W and kW mixed up. Expected, untested on a real installation.
 
 The compressor and the electric heater have period entities of their own,
 *Total – Compressor electricity* and *Total – Electric heater electricity*,
-enabled by default since 0.9.3-beta.8 (as the manufacturer's app shows them
-next to the heat). Since 0.9.3-beta.8 the environmental energy follows from
+enabled by default since 0.9.3-beta.8. Since 0.9.3-beta.8 the environmental energy follows from
 these recordings as well: *Total – Environmental energy yesterday
 (calculated)* and the other four periods, the heat produced minus the
 electricity (compressor plus heater, a heater without any data in the period
@@ -318,7 +317,7 @@ the confirmed recordings and was not compared with the app.
 *Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
 und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
 Verdichter*, *Gesamt – Strom Heizstab*, seit 0.9.3-beta.8 standardmäßig
-aktiviert, wie die Hersteller-App sie neben der Wärme zeigt). Seit
+aktiviert). Seit
 0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
 (berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
 plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
