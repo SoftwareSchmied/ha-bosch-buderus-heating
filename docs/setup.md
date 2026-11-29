@@ -587,6 +587,9 @@ Was das Entfernen bewirkt und was nicht:
   another entry: its setup stops after the brand is chosen. Select more
   gateways and devices of the account under **Configure → Connections →** the
   cloud access **→ Search and select devices**.
+- **Shown as cloud polling.** Home Assistant allows one connection class per
+  integration, and this one is listed as *cloud polling*. A K40/MX400 or an
+  iCom gateway also works with a local access only, without the cloud.
 - **Requirements.** Home Assistant 2026.5.0 or newer, and a gateway that is
   connected to the account of the manufacturer's app for the cloud access.
   Pairing a gateway, setting its passwords and accepting the terms of use stay
@@ -624,6 +627,10 @@ Was das Entfernen bewirkt und was nicht:
   Markenwahl. Weitere Gateways und Geräte des Kontos wählst du unter
   **Konfigurieren → Verbindungen →** Cloud-Zugang **→ Geräte suchen und
   auswählen** aus.
+- **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration nur
+  eine Verbindungsart; diese ist als *Cloud-Abfrage* (cloud polling)
+  eingetragen. Ein K40/MX400- oder iCom-Gateway funktioniert auch nur mit dem
+  lokalen Zugang, ohne Cloud.
 - **Voraussetzungen.** Home Assistant 2026.5.0 oder neuer und für den
   Cloud-Zugang ein Gateway, das mit dem Konto der Hersteller-App verbunden
   ist. Ein Gateway koppeln, seine Passwörter festlegen und die

@@ -15,6 +15,10 @@ setup dialog can continue directly with the local access of the new entry. The
 automated checks run the full suite on Home Assistant 2026.5.4, 2026.9.2 and
 the current release.
 
+Home Assistant allows one connection class (`iot_class`) per integration.
+This one is registered as *cloud polling*, although a K40/MX400 and an iCom
+gateway also work with a local access only, without the cloud.
+
 ## Supported systems at a glance
 
 The integration uses the cloud interface shared by the Bosch and Buderus
