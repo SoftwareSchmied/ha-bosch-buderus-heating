@@ -430,6 +430,14 @@ antwortet, zählt sie wieder.
   Inhalt mit dem eigenen Verfahren des Herstellers verschlüsselt ist (AES mit
   einem aus den beiden Passwörtern gebildeten Schlüssel); es ist keine
   TLS-Verbindung, und das Verfahren stammt vom Hersteller, nicht von mir.
+- Das Verfahren des Herstellers verschlüsselt dieselbe Nachricht jedes Mal
+  gleich und fügt weder Zähler noch Signatur hinzu. Wer den Datenverkehr in
+  deinem Heimnetz mitschneiden kann, kann einen mitgeschnittenen Befehl
+  deshalb später erneut senden, etwa „Warmwasser an“, ohne die Passwörter zu
+  kennen. Das liegt am Verfahren, nicht an der Integration. Wenn dir das
+  wichtig ist, setze das Gateway in ein eigenes Netz (VLAN) oder schalte
+  **Lokale Werte für vorhandene Entitäten verwenden** aus, damit Änderungen
+  zuerst über die Cloud gehen.
 - Die Diagnose der Integration nennt Zähler, Alter und feste Codes. Sie enthält nie
   ein Passwort, einen Schlüssel, eine Adresse oder eine Gateway-Kennung oder
   Seriennummer.
