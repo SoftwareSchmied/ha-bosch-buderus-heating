@@ -519,5 +519,12 @@ async def test_no_entity_without_a_hot_water_circuit(
     plant = air(hass, freezer)
     assert not charge_capable(plant.coordinator)
     added: list[Any] = []
-    track_dhw_charge_event(_entry(), plant.coordinator, added.extend)
+    entry = _entry()
+    track_dhw_charge_event(entry, plant.coordinator, added.extend)
     assert added == []
+    # It keeps waiting for the plant to show a circuit until it unloads.
+    plant.cloud(TEMPERATURE, 45.0, unit="°C")
+    plant.coordinator.async_update_listeners()
+    assert len(added) == 1
+    for listener in entry.listeners:
+        listener()
