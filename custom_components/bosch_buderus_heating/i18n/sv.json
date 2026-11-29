@@ -23,7 +23,10 @@
       "date": "Datum",
       "time": "Tid",
       "deleteFailed": "Bekräftelsen av borttagningen kunde inte öppnas. Läs in sidan igen och försök på nytt.",
-      "reopen": "Stäng och öppna dialogrutan igen."
+      "reopen": "Stäng och öppna dialogrutan igen.",
+      "durationOne": "Semesterns längd: 1 dag",
+      "durationMany": "Semesterns längd: {days} dagar",
+      "normalFrom": "Normal drift från: {date}"
     },
     "schedule": {
       "title": "Veckovy",

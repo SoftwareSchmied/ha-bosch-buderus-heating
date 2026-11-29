@@ -23,7 +23,10 @@
       "date": "Dato",
       "time": "Tidspunkt",
       "deleteFailed": "Slettebekreftelsen kunne ikke åpnes. Last siden på nytt og prøv igjen.",
-      "reopen": "Lukk og åpne dialogen på nytt."
+      "reopen": "Lukk og åpne dialogen på nytt.",
+      "durationOne": "Feriens varighet: 1 dag",
+      "durationMany": "Feriens varighet: {days} dager",
+      "normalFrom": "Normal drift fra: {date}"
     },
     "schedule": {
       "title": "Ukevisning",

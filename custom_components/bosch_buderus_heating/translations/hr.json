@@ -1265,6 +1265,7 @@
       "delete_failed": "Odmor se nije mogao obrisati. Provjerite vezu i ponovno otvorite odmor prije nego što ga pokušate obrisati.",
       "delete_not_confirmed": "Brisanje se nije moglo potvrditi. Provjerite postoji li odmor još uvijek prije ponovnog pokušaja.",
       "delete_needs_free_slot": "Sustav grijanja nije prihvatio naredbu za brisanje, a sva mjesta za odmor su zauzeta, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Izbrišite odmor na upravljačkoj jedinici sustava grijanja; čim neko mjesto za odmor bude slobodno, brisanje radi i ovdje.",
+      "delete_free_slot_unread": "Sustav grijanja nije prihvatio naredbu za brisanje, a mjesto za odmor koje je možda slobodno trenutno se nije moglo pročitati, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Pokušajte ponovno za nekoliko minuta ili izbrišite odmor na upravljačkoj jedinici sustava grijanja.",
       "holiday_time_step": "Odaberite vrijeme u razmacima od četvrt sata: minute 00, 15, 30 ili 45.",
       "holiday_time_nonexistent": "Odabrano vrijeme početka ili završetka ne postoji jer se sat u vremenskoj zoni sustava grijanja pomiče unaprijed. Odaberite drugo vrijeme.",
       "holiday_time_ambiguous": "Odabrano vrijeme početka ili završetka pojavljuje se dvaput jer se sat u vremenskoj zoni sustava grijanja pomiče unatrag. Odaberite jednoznačno vrijeme.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Raniji neriješeni zahtjev sada je potvrđen. Vaši novi unosi nisu poslani. Prvo provjerite postojeći odmor pod Upravljanje razdobljima odmora.",
       "holiday_already_exists": "Odmor s ovim početkom i odabirom krugova već postoji. Nije stvoren dodatni odmor. Otvorite Upravljanje razdobljima odmora i uredite postojeći unos.",
       "holiday_create_unconfirmed": "Zahtjev za stvaranje nije se mogao potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava ishod ovog zahtjeva bez stvaranja drugog odmora.",
+      "holiday_slot_create_unconfirmed": "Zahtjev za stvaranje nije se mogao potvrditi. Odmor možda već postoji. Prije ponovnog pokušaja provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača: novi pokušaj zauzima sljedeće slobodno mjesto za odmor.",
       "holiday_circuits_unconfirmed": "Odmor je spremljen sa svojim datumima, ali krugovi na koje se odnosi nisu se mogli potvrditi. Ništa nije poništeno ni ponovno poslano. Otvorite Upravljanje razdobljima odmora i provjerite odmor, osobito Primijeni na.",
       "holiday_create_adjusted": "Sustav grijanja vratio je novi odmor, ali se njegove postavke razlikuju od vašeg zahtjeva. Traženo razdoblje: {requested}. Vraćeno razdoblje: {actual}. Otvorite Upravljanje razdobljima odmora kako biste provjerili i uredili ovaj unos.",
       "holiday_update_adjusted": "Sustav grijanja vratio je postavke koje se razlikuju od vaše tražene promjene. Traženo razdoblje: {requested}. Vraćeno razdoblje: {actual}. Otvorite Upravljanje razdobljima odmora kako biste provjerili i uredili trenutni unos.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Stvaranje se nije moglo potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava neriješeni zahtjev bez stvaranja drugog odmora."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Stvaranje se nije moglo potvrditi. Odmor možda već postoji. Prije ponovnog pokušaja provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača: novi pokušaj zauzima sljedeće slobodno mjesto za odmor."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Odmor je spremljen sa svojim datumima, ali krugovi na koje se odnosi nisu se mogli potvrditi. Ništa nije poništeno ni ponovno poslano. Provjerite odmor pod Konfiguriraj → Upravljanje razdobljima odmora, osobito Primijeni na."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Sustav grijanja nije prihvatio naredbu za brisanje, a sva mjesta za odmor su zauzeta, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Izbrišite odmor na upravljačkoj jedinici sustava grijanja; čim neko mjesto za odmor bude slobodno, brisanje radi i ovdje."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Sustav grijanja nije prihvatio naredbu za brisanje, a mjesto za odmor koje je možda slobodno trenutno se nije moglo pročitati, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Pokušajte ponovno za nekoliko minuta ili izbrišite odmor na upravljačkoj jedinici sustava grijanja."
+    },
     "holiday_recurring_unsupported": {
       "message": "Ponavljajući odmori nisu podržani."
     },
     "holiday_fields_unsupported": {
       "message": "Odmori nemaju opis ni lokaciju. Uklonite ih i pokušajte ponovno."
+    },
+    "holiday_all_day_only": {
+      "message": "Ovaj sustav grijanja sprema odmore samo kao cijele dane. Odaberite cjelodnevni događaj; ništa nije poslano."
+    },
+    "holiday_name_not_stored": {
+      "message": "Ovaj sustav grijanja ne sprema naziv odmora, pa se naziv ne može promijeniti. Zadržite prikazani naziv; ništa nije poslano."
     },
     "select_option_unavailable": {
       "message": "Sustav grijanja više ne nudi ovu opciju. Ponovno učitajte vrijednosti i odaberite ponovno."
@@ -5338,8 +5352,8 @@
           "description": "Prvi dan odmora (potreban za postavljanje odmora)."
         },
         "end_date": {
-          "name": "Zadnji dan",
-          "description": "Zadnji dan odmora (potreban za postavljanje odmora)."
+          "name": "Dan povratka",
+          "description": "Dan na čijem početku (00:00) odmor završava; potreban za postavljanje odmora. Za odmor od jednog dana ponovno odaberite prvi dan."
         },
         "active": {
           "name": "Odmor uključen",

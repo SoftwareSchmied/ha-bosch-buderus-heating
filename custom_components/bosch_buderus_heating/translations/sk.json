@@ -1265,6 +1265,7 @@
       "delete_failed": "Dovolenku sa nepodarilo odstrániť. Skontrolujte pripojenie a pred ďalším pokusom o odstránenie dovolenku znova otvorte.",
       "delete_not_confirmed": "Odstránenie sa nepodarilo potvrdiť. Pred ďalším pokusom skontrolujte, či dovolenka ešte existuje.",
       "delete_needs_free_slot": "Vykurovací systém neprijal príkaz na odstránenie a všetky miesta pre dovolenky sú obsadené, takže nie je známa prázdna hodnota voľného miesta, ktorou by sa dala táto dovolenka odstrániť. Nič ďalšie nebolo odoslané. Odstráňte dovolenku na ovládacej jednotke vykurovacieho systému; hneď ako bude niektoré miesto pre dovolenku voľné, odstránenie bude fungovať aj tu.",
+      "delete_free_slot_unread": "Vykurovací systém neprijal príkaz na odstránenie a miesto pre dovolenku, ktoré môže byť voľné, sa práve nepodarilo prečítať, takže nie je známa prázdna hodnota voľného miesta, ktorou by sa dala táto dovolenka odstrániť. Nič ďalšie nebolo odoslané. Skúste to znova o niekoľko minút alebo odstráňte dovolenku na ovládacej jednotke vykurovacieho systému.",
       "holiday_time_step": "Vyberte čas po štvrťhodinách: minúty 00, 15, 30 alebo 45.",
       "holiday_time_nonexistent": "Vybraný čas začiatku alebo konca neexistuje, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dopredu. Vyberte iný čas.",
       "holiday_time_ambiguous": "Vybraný čas začiatku alebo konca nastane dvakrát, pretože sa v časovom pásme vykurovacieho systému posúvajú hodiny dozadu. Vyberte jednoznačný čas.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Predchádzajúca nevyriešená požiadavka je teraz potvrdená. Vaše nové vstupy sa neodoslali. Najprv skontrolujte existujúcu dovolenku v časti Správa období dovolenky.",
       "holiday_already_exists": "Dovolenka s týmto začiatkom a výberom okruhov už existuje. Nevytvorila sa žiadna ďalšia dovolenka. Otvorte Správa období dovolenky a upravte existujúci záznam.",
       "holiday_create_unconfirmed": "Požiadavku na vytvorenie sa nepodarilo potvrdiť. Dovolenka už mohla existovať. Skontrolujte Správa období dovolenky alebo aplikáciu výrobcu. Ďalších 10 minút ďalší pokus skontroluje výsledok tejto požiadavky bez vytvorenia druhej dovolenky.",
+      "holiday_slot_create_unconfirmed": "Požiadavku na vytvorenie sa nepodarilo potvrdiť. Dovolenka už mohla existovať. Skôr než to skúsite znova, skontrolujte Správa období dovolenky alebo aplikáciu výrobcu: ďalší pokus obsadí ďalšie voľné miesto pre dovolenku.",
       "holiday_circuits_unconfirmed": "Dovolenka je uložená so svojimi dátumami, okruhy, pre ktoré platí, sa však nepodarilo potvrdiť. Nič nebolo vrátené ani odoslané znova. Otvorte Správa období dovolenky a skontrolujte dovolenku, najmä Použiť pre.",
       "holiday_create_adjusted": "Vykurovací systém vrátil novú dovolenku, ale jej nastavenia sa líšia od vašej požiadavky. Požadované obdobie: {requested}. Vrátené obdobie: {actual}. Otvorte Správa období dovolenky, skontrolujte tento záznam a upravte ho.",
       "holiday_update_adjusted": "Vykurovací systém vrátil nastavenia, ktoré sa líšia od vami požadovanej zmeny. Požadované obdobie: {requested}. Vrátené obdobie: {actual}. Otvorte Správa období dovolenky, skontrolujte aktuálny záznam a upravte ho.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Vytvorenie sa nepodarilo potvrdiť. Dovolenka už mohla existovať. Skontrolujte Správa období dovolenky alebo aplikáciu výrobcu. Ďalších 10 minút ďalší pokus skontroluje nevyriešenú požiadavku bez vytvorenia druhej dovolenky."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Vytvorenie sa nepodarilo potvrdiť. Dovolenka už mohla existovať. Skôr než to skúsite znova, skontrolujte Správa období dovolenky alebo aplikáciu výrobcu: ďalší pokus obsadí ďalšie voľné miesto pre dovolenku."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Dovolenka je uložená so svojimi dátumami, okruhy, pre ktoré platí, sa však nepodarilo potvrdiť. Nič nebolo vrátené ani odoslané znova. Skontrolujte dovolenku v časti Konfigurovať → Správa období dovolenky, najmä Použiť pre."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Vykurovací systém neprijal príkaz na odstránenie a všetky miesta pre dovolenky sú obsadené, takže nie je známa prázdna hodnota voľného miesta, ktorou by sa dala táto dovolenka odstrániť. Nič ďalšie nebolo odoslané. Odstráňte dovolenku na ovládacej jednotke vykurovacieho systému; hneď ako bude niektoré miesto pre dovolenku voľné, odstránenie bude fungovať aj tu."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Vykurovací systém neprijal príkaz na odstránenie a miesto pre dovolenku, ktoré môže byť voľné, sa práve nepodarilo prečítať, takže nie je známa prázdna hodnota voľného miesta, ktorou by sa dala táto dovolenka odstrániť. Nič ďalšie nebolo odoslané. Skúste to znova o niekoľko minút alebo odstráňte dovolenku na ovládacej jednotke vykurovacieho systému."
+    },
     "holiday_recurring_unsupported": {
       "message": "Opakujúce sa dovolenky nie sú podporované."
     },
     "holiday_fields_unsupported": {
       "message": "Dovolenky nemajú popis ani miesto. Odstráňte ich a skúste to znova."
+    },
+    "holiday_all_day_only": {
+      "message": "Tento vykurovací systém ukladá dovolenky iba ako celé dni. Zvoľte celodennú udalosť; nič nebolo odoslané."
+    },
+    "holiday_name_not_stored": {
+      "message": "Tento vykurovací systém neukladá názov dovolenky, preto sa názov nedá zmeniť. Ponechajte zobrazený názov; nič nebolo odoslané."
     },
     "select_option_unavailable": {
       "message": "Vykurovací systém už túto možnosť neponúka. Znova načítajte hodnoty a vyberte znova."
@@ -5338,8 +5352,8 @@
           "description": "Prvý deň dovolenky (potrebný na nastavenie dovolenky)."
         },
         "end_date": {
-          "name": "Posledný deň",
-          "description": "Posledný deň dovolenky (potrebný na nastavenie dovolenky)."
+          "name": "Deň návratu",
+          "description": "Deň, ktorého začiatkom (00:00) sa dovolenka končí; potrebný na nastavenie dovolenky. Pre jednodňovú dovolenku zvoľte znova prvý deň."
         },
         "active": {
           "name": "Dovolenka zapnutá",

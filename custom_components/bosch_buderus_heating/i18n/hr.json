@@ -23,7 +23,10 @@
       "date": "Datum",
       "time": "Vrijeme",
       "deleteFailed": "Potvrda brisanja nije se mogla otvoriti. Ponovno učitajte stranicu i pokušajte ponovno.",
-      "reopen": "Zatvorite i ponovno otvorite dijalog."
+      "reopen": "Zatvorite i ponovno otvorite dijalog.",
+      "durationOne": "Trajanje odmora: 1 dan",
+      "durationMany": "Trajanje odmora u danima: {days}",
+      "normalFrom": "Normalan rad od: {date}"
     },
     "schedule": {
       "title": "Tjedni prikaz",

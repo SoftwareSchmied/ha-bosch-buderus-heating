@@ -1265,6 +1265,7 @@
       "delete_failed": "Lomaa ei voitu poistaa. Tarkista yhteys ja avaa loma uudelleen ennen kuin yrität poistaa sen.",
       "delete_not_confirmed": "Poistoa ei voitu vahvistaa. Tarkista, onko loma vielä olemassa, ennen kuin yrität uudelleen.",
       "delete_needs_free_slot": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, ja kaikki lomapaikat ovat varattuja, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Poista loma lämmitysjärjestelmän käyttöyksiköstä; kun jokin lomapaikka on vapaa, poistaminen onnistuu myös täällä.",
+      "delete_free_slot_unread": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, eikä mahdollisesti vapaata lomapaikkaa voitu juuri nyt lukea, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Yritä uudelleen muutaman minuutin kuluttua tai poista loma lämmitysjärjestelmän käyttöyksiköstä.",
       "holiday_time_step": "Valitse vartin tarkkuudella oleva aika: minuutit 00, 15, 30 tai 45.",
       "holiday_time_nonexistent": "Valittua alkamis- tai päättymisaikaa ei ole, koska kello siirtyy eteenpäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse toinen aika.",
       "holiday_time_ambiguous": "Valittu alkamis- tai päättymisaika toistuu kahdesti, koska kello siirtyy taaksepäin lämmitysjärjestelmän aikavyöhykkeellä. Valitse yksiselitteinen aika.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Aiempi ratkaisematon pyyntö on nyt vahvistettu. Uusia syötteitäsi ei lähetetty. Tarkista ensin olemassa oleva loma kohdassa Hallitse lomajaksoja.",
       "holiday_already_exists": "Loma tällä alkamisajalla ja piirivalinnalla on jo olemassa. Lisälomaa ei luotu. Avaa Hallitse lomajaksoja ja muokkaa olemassa olevaa merkintää.",
       "holiday_create_unconfirmed": "Luontipyyntöä ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus. Seuraavien 10 minuutin ajan uusi yritys tarkistaa tämän pyynnön tuloksen luomatta toista lomaa.",
+      "holiday_slot_create_unconfirmed": "Luontipyyntöä ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus ennen uutta yritystä: uusi yritys varaa seuraavan vapaan lomapaikan.",
       "holiday_circuits_unconfirmed": "Loma tallennettiin päivämäärineen, mutta piirejä, joita se koskee, ei voitu vahvistaa. Mitään ei peruttu eikä lähetetty uudelleen. Avaa Hallitse lomajaksoja ja tarkista loma, erityisesti Käytä kohteille.",
       "holiday_create_adjusted": "Lämmitysjärjestelmä palautti uuden loman, mutta sen asetukset poikkeavat pyynnöstäsi. Pyydetty jakso: {requested}. Palautettu jakso: {actual}. Avaa Hallitse lomajaksoja tarkistaaksesi ja muokataksesi tätä merkintää.",
       "holiday_update_adjusted": "Lämmitysjärjestelmä palautti asetukset, jotka poikkeavat pyytämästäsi muutoksesta. Pyydetty jakso: {requested}. Palautettu jakso: {actual}. Avaa Hallitse lomajaksoja tarkistaaksesi ja muokataksesi nykyistä merkintää.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Luontia ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus. Seuraavien 10 minuutin ajan uusi yritys tarkistaa ratkaisemattoman pyynnön luomatta toista lomaa."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Luontia ei voitu vahvistaa. Loma voi olla jo olemassa. Tarkista Hallitse lomajaksoja tai valmistajan sovellus ennen uutta yritystä: uusi yritys varaa seuraavan vapaan lomapaikan."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Loma tallennettiin päivämäärineen, mutta piirejä, joita se koskee, ei voitu vahvistaa. Mitään ei peruttu eikä lähetetty uudelleen. Tarkista loma kohdassa Määritä → Hallitse lomajaksoja, erityisesti Käytä kohteille."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, ja kaikki lomapaikat ovat varattuja, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Poista loma lämmitysjärjestelmän käyttöyksiköstä; kun jokin lomapaikka on vapaa, poistaminen onnistuu myös täällä."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Lämmitysjärjestelmä ei hyväksynyt poistokomentoa, eikä mahdollisesti vapaata lomapaikkaa voitu juuri nyt lukea, joten vapaan paikan tyhjää arvoa, jolla tämän loman voisi poistaa, ei tunneta. Mitään muuta ei lähetetty. Yritä uudelleen muutaman minuutin kuluttua tai poista loma lämmitysjärjestelmän käyttöyksiköstä."
+    },
     "holiday_recurring_unsupported": {
       "message": "Toistuvia lomia ei tueta."
     },
     "holiday_fields_unsupported": {
       "message": "Lomilla ei ole kuvausta eikä sijaintia. Poista ne ja yritä uudelleen."
+    },
+    "holiday_all_day_only": {
+      "message": "Tämä lämmitysjärjestelmä tallentaa lomat vain kokonaisina päivinä. Valitse koko päivän tapahtuma; mitään ei lähetetty."
+    },
+    "holiday_name_not_stored": {
+      "message": "Tämä lämmitysjärjestelmä ei tallenna loman nimeä, joten nimeä ei voi muuttaa. Säilytä näytetty nimi; mitään ei lähetetty."
     },
     "select_option_unavailable": {
       "message": "Lämmitysjärjestelmä ei enää tarjoa tätä vaihtoehtoa. Lataa arvot uudelleen ja valitse uudelleen."
@@ -5338,8 +5352,8 @@
           "description": "Loman ensimmäinen päivä (tarvitaan loman asettamiseen)."
         },
         "end_date": {
-          "name": "Viimeinen päivä",
-          "description": "Loman viimeinen päivä (tarvitaan loman asettamiseen)."
+          "name": "Paluupäivä",
+          "description": "Päivä, jonka alkaessa (klo 00.00) loma päättyy; tarvitaan loman asettamiseen. Yhden päivän lomaa varten valitse ensimmäinen päivä uudelleen."
         },
         "active": {
           "name": "Loma päällä",

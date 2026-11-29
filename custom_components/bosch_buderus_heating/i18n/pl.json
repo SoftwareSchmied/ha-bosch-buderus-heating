@@ -23,7 +23,10 @@
       "date": "Data",
       "time": "Godzina",
       "deleteFailed": "Nie udało się otworzyć potwierdzenia usunięcia. Odśwież stronę i spróbuj ponownie.",
-      "reopen": "Zamknij okno i otwórz je ponownie."
+      "reopen": "Zamknij okno i otwórz je ponownie.",
+      "durationOne": "Długość urlopu: 1 dzień",
+      "durationMany": "Długość urlopu w dniach: {days}",
+      "normalFrom": "Normalna praca od: {date}"
     },
     "schedule": {
       "title": "Widok tygodniowy",
