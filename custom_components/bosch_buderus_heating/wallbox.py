@@ -31,7 +31,7 @@ from .name_match import same_as_any
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
 from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
-from .wallbox_connection import ConnectionStates
+from .wallbox_connection import REFUSED_FOR_GOOD, ConnectionStates
 from .wallbox_history import (
     MAX_UNKNOWN_NAMES as MAX_UNKNOWN_NAMES,
 )
@@ -340,9 +340,13 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         # Single values: read once the control platforms ask (``want_leaves``).
         self.leaves_wanted = False
         self.leaves: dict[str, Leaf] = {}
-        # 403/404/406 or an unusable answer: not read again until the
-        # firmware changes or the integration starts again.
+        # 403/404/406: not read again until the firmware changes or the
+        # integration starts again.
         self.leaf_errors: dict[str, str] = {}
+        # X83: any other refusal (such as 428 or 423, which concern the whole
+        # gateway) or an unusable answer: read again in the next
+        # configuration interval.
+        self.leaf_retry: dict[str, str] = {}
         self._leaf_next: dict[str, float] = {}
         self._leaf_demand: dict[str, int] = {}
         self._firmware_text: str | None = None
@@ -545,6 +549,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
             and path not in self.leaves
             and path not in self.leaf_errors
             and path not in polled
+            # X83: a value refused for a while waits for its next interval.
+            and self._leaf_next.get(path, 0) <= now
             and firmware is not None
             and firmware_reaches(firmware, spec.firmware)
         ]
@@ -559,10 +565,14 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                 payload = await getter(self.gateway.gateway_id, path)
                 self.leaves[path] = parse_leaf(LEAVES[path], payload, monotonic())
                 self.leaf_errors.pop(path, None)
+                self.leaf_retry.pop(path, None)
             except ResourceError as err:
-                self.leaf_errors[path] = f"http_{err.status}"
+                if err.status in REFUSED_FOR_GOOD:
+                    self.leaf_errors[path] = f"http_{err.status}"
+                else:
+                    self.leaf_retry[path] = f"http_{err.status}"
             except ProtocolError:
-                self.leaf_errors[path] = "invalid_payload"
+                self.leaf_retry[path] = "invalid_payload"
             except PointTError:
                 # A transport or account problem ends the single reads of
                 # this cycle; the objects already read stay valid.
@@ -591,6 +601,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         """A fresh reading of a write transaction."""
         self.leaves[path] = leaf
         self.leaf_errors.pop(path, None)
+        self.leaf_retry.pop(path, None)
         self._leaf_next[path] = monotonic() + self.intervals["conf"]
 
     def store_section(self, section: Section, snapshot: SectionSnapshot) -> None:
@@ -631,6 +642,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                     path for path, leaf in self.leaves.items() if leaf.writeable
                 ),
                 "refused": dict(sorted(self.leaf_errors.items())),
+                # X83: refused for a while, read again in the next interval.
+                "retrying": dict(sorted(self.leaf_retry.items())),
                 "polled": sorted(self._leaf_demand),
             },
             "cloud_hold": self.hold_diagnostics(),

@@ -4,7 +4,9 @@ Only the two paths of ``GATEWAY_STATE_PATHS`` are read, never a MAC address,
 a network name or an identifier. Each is asked once after setup to learn
 whether it answers; a path that answers with 403, 404 or 406 is not asked
 again until the wallbox reports new software or the integration starts again,
-and creates no entity. Afterwards a state is read again, in the information
+and creates no entity. X83: any other refusal (428 or 423 concern the whole
+gateway, not one path) or an unusable answer is asked again in the next
+information interval. Afterwards a state is read again, in the information
 interval (15 or 30 minutes), only while an enabled entity shows it. The value
 is shown as reported (a short text); the diagnostics list the paths, never
 the values.
@@ -27,6 +29,10 @@ if TYPE_CHECKING:
 
 # A connection state is a short word; anything longer is not shown.
 MAX_STATE_LENGTH: Final = 32
+# X83: the answers that mean a single path is not there for this wallbox; a
+# single value of the wallbox with one of them is not asked again until new
+# software either. Every other refusal is read again later.
+REFUSED_FOR_GOOD: Final = frozenset({403, 404, 406})
 
 
 def parse_state(path: str, payload: object) -> str | None:
@@ -56,6 +62,8 @@ class ConnectionStates:
     values: dict[str, str | None] = field(default_factory=dict)
     received: dict[str, float] = field(default_factory=dict)
     errors: dict[str, str] = field(default_factory=dict)
+    # X83: refused for a while; asked again once due.
+    retry: dict[str, str] = field(default_factory=dict)
     demand: dict[str, int] = field(default_factory=dict)
     next_due: dict[str, float] = field(default_factory=dict)
 
@@ -82,10 +90,8 @@ class ConnectionStates:
             path
             for path in GATEWAY_STATE_PATHS
             if path not in self.errors
-            and (
-                (wanted and path not in self.received)
-                or (path in self.demand and self.next_due.get(path, 0) <= now)
-            )
+            and self.next_due.get(path, 0) <= now
+            and ((wanted and path not in self.received) or path in self.demand)
         ]
 
     async def read_due(
@@ -107,12 +113,15 @@ class ConnectionStates:
                 payload = await getter(gateway_id, path)
                 self.values[path] = parse_state(path, payload)
                 self.received[path] = monotonic()
+                self.retry.pop(path, None)
             except ResourceError as err:
-                self.errors[path] = f"http_{err.status}"
-                self.values.pop(path, None)
+                if err.status in REFUSED_FOR_GOOD:
+                    self.errors[path] = f"http_{err.status}"
+                    self.values.pop(path, None)
+                else:
+                    self.retry[path] = f"http_{err.status}"
             except ProtocolError:
-                self.errors[path] = "invalid_payload"
-                self.values.pop(path, None)
+                self.retry[path] = "invalid_payload"
             except PointTError:
                 return
             self.next_due[path] = monotonic() + interval
@@ -122,5 +131,6 @@ class ConnectionStates:
         return {
             "known": sorted(self.received),
             "refused": dict(sorted(self.errors.items())),
+            "retrying": dict(sorted(self.retry.items())),
             "polled": sorted(self.demand),
         }
