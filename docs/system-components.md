@@ -435,7 +435,13 @@ seen and, for 30 days, when it disappeared, the reported type values, the
 gateway class and firmware, the inputs of the hybrid manager rule and the
 plant kind with its evidence and conflicts. The row is written only when its
 content changes. After a restart it gives the plant kind at once; an outage
-changes nothing, only a new reading that says something else does.
+changes nothing, only a new reading that says something else does. Since
+0.9.3-beta.8 a stored heat source type or heat pump type counts only while
+its path is still in the inventory after a discovery in which every path got
+a final answer: a heat source that is gone then (for example a removed
+boiler) no longer counts, while a start from the stored inventory or a
+discovery with a failed read keeps it. A CAN system names its kind in
+`/system/appliance/type` alone and takes no stored heat source type.
 
 The row never contains serial numbers, UUIDs or the `No` field. It is
 deleted with the gateway when no entry uses the gateway any more. Its form
@@ -757,7 +763,14 @@ Artikelnummer des Modells), wann jede Komponente zuerst gesehen wurde und, für
 -Firmware, die Eingaben der Hybrid-Manager-Regel sowie die Anlagenart mit
 Belegen und Widersprüchen. Die Zeile wird nur geschrieben, wenn sich ihr Inhalt
 ändert. Nach einem Neustart liefert sie die Anlagenart sofort; ein Ausfall
-ändert nichts, nur eine neue Lesung mit anderer Aussage.
+ändert nichts, nur eine neue Lesung mit anderer Aussage. Seit 0.9.3-beta.8
+zählt ein gespeicherter Wärmequellen- oder Wärmepumpentyp nur, solange sein
+Pfad nach einer Erkennung, in der jeder Pfad eine endgültige Antwort bekam,
+noch im Bestand steht: Eine dann fehlende Wärmequelle (zum Beispiel ein
+ausgebauter Kessel) zählt nicht mehr, ein Start aus dem gespeicherten Bestand
+oder eine Erkennung mit einem fehlgeschlagenen Lesen behält sie. Eine
+CAN-Anlage nennt ihre Art nur in `/system/appliance/type` und übernimmt keinen
+gespeicherten Wärmequellentyp.
 
 Die Zeile enthält nie Seriennummern, UUIDs oder das Feld `No`. Sie wird mit
 dem Gateway gelöscht, sobald kein Eintrag das Gateway mehr nutzt. Ihr Aufbau
