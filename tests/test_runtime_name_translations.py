@@ -35,8 +35,14 @@ RUNTIME_NAMED = (
 
 # German and English of two values each that must not share a name.
 DISTINCT = (
-    (("Saisonumschaltung", "Season switching"), ("Sommer-/Winterumschaltung", "Summer/winter switching")),
-    (("Austrittstemperatur", "Outlet temperature"), ("Ausgangstemperatur", "Output temperature")),
+    (
+        ("Saisonumschaltung", "Season switching"),
+        ("Sommer-/Winterumschaltung", "Summer/winter switching"),
+    ),
+    (
+        ("Austrittstemperatur", "Outlet temperature"),
+        ("Ausgangstemperatur", "Output temperature"),
+    ),
     (("Leiser Betrieb", "Low-noise operation"), ("Flüstermodus", "Silent mode")),
 )
 

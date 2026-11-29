@@ -11,8 +11,9 @@ integration. The full name is made like Home Assistant makes it, from the
 registry: the name of the device and the entity's own name. The states are
 read after the setup has ended; older Home Assistant versions such as
 2026.5 write the state an unloaded entity leaves behind (unavailable,
-restored) with the entity's own name only, without the device name. Letter case and spaces do not tell names apart. Only
-``SAME_NAMES`` names a case, with why.
+restored) with the entity's own name only, without the device name. Letter
+case and spaces do not tell names apart. Only ``SAME_NAMES`` names a case,
+with why.
 """
 
 from __future__ import annotations
@@ -136,7 +137,9 @@ async def test_an_air_conditioner_shows_its_device_name_while_loaded(
     Assistant version. Only the state Home Assistant leaves behind after the
     entry is unloaded shows the entity's own name on 2026.5."""
     freezer.move_to(golden.FROZEN)
-    snapshot = await golden.build_snapshot(hass, golden.PLANTS["pointt_air_conditioner"])
+    snapshot = await golden.build_snapshot(
+        hass, golden.PLANTS["pointt_air_conditioner"]
+    )
     names = {
         key: state["attributes"].get("friendly_name")
         for key, state in snapshot["states"].items()
