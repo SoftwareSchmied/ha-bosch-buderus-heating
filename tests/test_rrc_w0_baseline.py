@@ -84,6 +84,10 @@ child lock and offset (switch, number and their two readings each) and the
 four cycle reads of these leaves were added to the CT200 part of the file on
 purpose; nothing else changed, the TC100.2 tree and the K40 heat pump stay
 the same.
+X99 names the heat pump types of the K40 heat pump like the attribute
+heat_pump_type of the heat generator sensor on purpose (``exhaust_air_water``
+instead of ``exhaust_air``, and ``water_water``); only these options changed
+in the file (see test_heat_source_kind_types.py).
 """
 
 from __future__ import annotations

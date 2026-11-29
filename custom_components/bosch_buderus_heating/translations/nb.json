@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Luft/vann",
           "brine_water": "Kollektorvæske/vann",
-          "exhaust_air": "Avtrekksluft/vann"
+          "exhaust_air_water": "Avtrekksluft/vann"
         }
       },
       "heat_source_type": {

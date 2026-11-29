@@ -71,10 +71,17 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "Boiler": "boiler",
         "Hybrid": "hybrid",
         "gas_boiler": "boiler",
+        # X99: the heat source types of a room controller; the devices write
+        # "No_Applicance" so.
+        "Hybrid_Gas": "hybrid_gas",
+        "Hybrid_Oil": "hybrid_oil",
+        "No_Applicance": "no_appliance",
     },
+    # X99: the same names as the attribute heat_pump_type of the heat
+    # generator sensor.
     "heat_pump_type": {
         "liquid_water": "brine_water",
-        "exhaustAir_water": "exhaust_air",
+        "exhaustAir_water": "exhaust_air_water",
     },
     "hot_water_operation_mode": {
         "Off": "off",
@@ -103,9 +110,11 @@ _POINTT_TO_HA: dict[str, dict[str, str]] = {
         "additionalHeater_only": "additional_heater_only",
         "heatpump_and_additionalHeater": "heatpump_and_additional_heater",
     },
+    # X99: eHybrid is a heat pump with an additional heater, not a hybrid
+    # system, and has a state of its own.
     "system_type": {
         "boiler": "boiler_single",
-        "eHybrid": "hybrid",
+        "eHybrid": "ehybrid",
         "hybman": "hybrid",
         "hybridBoiler": "hybrid",
     },

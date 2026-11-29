@@ -7661,7 +7661,8 @@
       "options": [
        "air_water",
        "brine_water",
-       "exhaust_air"
+       "exhaust_air_water",
+       "water_water"
       ]
      },
      "device_class": "enum",

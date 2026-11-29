@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Lucht/water",
           "brine_water": "Brine/water",
-          "exhaust_air": "Afvoerlucht/water"
+          "exhaust_air_water": "Afvoerlucht/water"
         }
       },
       "heat_source_type": {

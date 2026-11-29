@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Luft/vatten",
           "brine_water": "Köldbärare/vatten",
-          "exhaust_air": "Frånluft/vatten"
+          "exhaust_air_water": "Frånluft/vatten"
         }
       },
       "heat_source_type": {

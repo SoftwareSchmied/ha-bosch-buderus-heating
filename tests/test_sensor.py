@@ -620,14 +620,19 @@ def test_temperature_levels_switch_program_mode_is_a_known_value(
         ("/heatSources/emStatus", "activeDhw", "active_dhw"),
         ("/heatSources/emStatus", "activeEm", "active_em"),
         ("/heatSources/hs1/heatPumpType", "liquid_water", "brine_water"),
-        ("/heatSources/hs1/heatPumpType", "exhaustAir_water", "exhaust_air"),
+        ("/heatSources/hs1/heatPumpType", "exhaustAir_water", "exhaust_air_water"),
+        ("/heatSources/hs1/heatPumpType", "water_water", "water_water"),
         ("/heatSources/hs1/type", "No_Appliance", "no_appliance"),
         ("/heatSources/hs1/type", "OilBoiler", "boiler_oil"),
         ("/heatSources/hs1/type", "GasBoiler", "boiler_gas"),
         ("/heatSources/hs1/type", "unknownBoiler", "boiler_unknown"),
         ("/heatSources/type", "GasBoiler", "boiler_gas"),
+        ("/heatSources/type", "Hybrid_Gas", "hybrid_gas"),
+        ("/heatSources/type", "Hybrid_Oil", "hybrid_oil"),
+        ("/heatSources/type", "No_Applicance", "no_appliance"),
+        ("/heatSources/type", "Hybrid", "hybrid"),
         ("/system/type", "heatpump_cascade", "heatpump_cascade"),
-        ("/system/type", "eHybrid", "hybrid"),
+        ("/system/type", "eHybrid", "ehybrid"),
         ("/system/type", "hybman", "hybrid"),
         ("/system/type", "hybridBoiler", "hybrid"),
         ("/system/type", "boiler", "boiler_single"),
@@ -747,6 +752,8 @@ def test_gas_boiler_heat_source_type_uses_canonical_boiler_state(
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ]
 
 
@@ -1306,6 +1313,8 @@ def test_pointt_enum_spelling_is_normalized_only_at_ha_boundary(
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ]
 
 

@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Ar/água",
           "brine_water": "Salmoura/água",
-          "exhaust_air": "Ar de exaustão/água"
+          "exhaust_air_water": "Ar de exaustão/água"
         }
       },
       "heat_source_type": {

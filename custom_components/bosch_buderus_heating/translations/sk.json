@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Vzduch/voda",
           "brine_water": "Nemrznúca zmes/voda",
-          "exhaust_air": "Odpadový vzduch/voda"
+          "exhaust_air_water": "Odpadový vzduch/voda"
         }
       },
       "heat_source_type": {

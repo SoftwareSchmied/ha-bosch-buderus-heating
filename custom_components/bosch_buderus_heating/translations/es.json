@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Aire/agua",
           "brine_water": "Salmuera/agua",
-          "exhaust_air": "Aire de extracción/agua"
+          "exhaust_air_water": "Aire de extracción/agua"
         }
       },
       "heat_source_type": {

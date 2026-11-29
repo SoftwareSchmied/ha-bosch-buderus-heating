@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Luft/Wasser",
           "brine_water": "Sole/Wasser",
-          "exhaust_air": "Abluft/Wasser"
+          "exhaust_air_water": "Abluft/Wasser",
+          "water_water": "Wasser/Wasser"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Öl-Heizkessel",
           "boiler_gas": "Gas-Heizkessel",
           "boiler_unknown": "Unbekannter Heizkessel",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "hybrid_gas": "Hybridsystem (Gas)",
+          "hybrid_oil": "Hybridsystem (Öl)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Einzelne Wärmepumpe",
           "heatpump_cascade": "Wärmepumpenkaskade",
           "boiler_single": "Einzelner Heizkessel",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "ehybrid": "Wärmepumpe mit Zusatzheizer"
         }
       },
       "energy_management_status": {

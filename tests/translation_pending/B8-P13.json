@@ -1,0 +1,10 @@
+{
+  "package": "B8-P13",
+  "keys": [
+    "entity.sensor.heat_pump_type.state.water_water",
+    "entity.sensor.heat_source_type.state.hybrid_gas",
+    "entity.sensor.heat_source_type.state.hybrid_oil",
+    "entity.sensor.system_type.state.ehybrid"
+  ],
+  "texts": []
+}

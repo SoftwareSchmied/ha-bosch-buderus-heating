@@ -482,7 +482,7 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "td",
     ),
     "on_off_state": ("off", "on", "stop", "start"),
-    "heat_pump_type": ("air_water", "brine_water", "exhaust_air"),
+    "heat_pump_type": ("air_water", "brine_water", "exhaust_air_water", "water_water"),
     "heat_source_type": (
         "no_appliance",
         "heatpump",
@@ -491,12 +491,15 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ),
     "system_type": (
         "heatpump_single",
         "heatpump_cascade",
         "boiler_single",
         "hybrid",
+        "ehybrid",
     ),
     "energy_management_status": (
         "not_connected",

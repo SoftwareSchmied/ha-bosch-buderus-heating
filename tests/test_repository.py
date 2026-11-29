@@ -141,6 +141,8 @@ def test_heat_source_type_translations_are_complete() -> None:
         "boiler_gas": "Gas boiler",
         "boiler_unknown": "Unknown boiler",
         "hybrid": "Hybrid system",
+        "hybrid_gas": "Hybrid system (gas)",
+        "hybrid_oil": "Hybrid system (oil)",
     }
     assert english["heat_source_type"]["state"] == source["heat_source_type"]["state"]
     assert german["heat_source_type"]["state"] == {
@@ -151,6 +153,8 @@ def test_heat_source_type_translations_are_complete() -> None:
         "boiler_gas": "Gas-Heizkessel",
         "boiler_unknown": "Unbekannter Heizkessel",
         "hybrid": "Hybridsystem",
+        "hybrid_gas": "Hybridsystem (Gas)",
+        "hybrid_oil": "Hybridsystem (Öl)",
     }
 
 
