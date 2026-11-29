@@ -5,7 +5,6 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-import math
 import re
 from collections.abc import Callable
 from itertools import islice
@@ -22,6 +21,7 @@ from ..local_api.catalog import (
 )
 from ..local_api.errors import LocalResourceError, Problem
 from ..local_api.json import JsonLimits, load_json
+from ..numbers import finite
 from .inventory import NOT_FOUND_RETRY, ResourceRecord
 from .planner import WHEEL, PollPlanner
 from .policy import MAX_RECORDS, MAX_SIGNALS, REVISION, candidates
@@ -167,10 +167,9 @@ def schedule_state(planner: PollPlanner) -> tuple[object, object]:
 def _number(value: object, maximum: float, *, integer: bool = False) -> float:
     if type(value) not in (int, float) or (integer and type(value) is not int):
         raise ScheduleStorageError()
-    number = float(value)  # type: ignore[arg-type]
-    if not math.isfinite(number) or not 0 <= number <= maximum:
+    if not finite(value) or not 0 <= value <= maximum:
         raise ScheduleStorageError()
-    return number
+    return float(value)
 
 
 def restore(planner: PollPlanner, saved: object, now: float) -> None:

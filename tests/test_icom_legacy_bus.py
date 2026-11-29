@@ -114,7 +114,8 @@ def test_ems1_modes():
     (select,) = build_select_descriptions({HC_MODE: resource}, EMS1)
     assert select.translation_key == "legacy_bus_hc_operation_mode"
     assert select.options == ["night", "day", "auto", "permanently_frost"]
-    assert select.entity_registry_enabled_default is False
+    # X67: enabled by default.
+    assert select.entity_registry_enabled_default is True
 
 
 def test_can_modes():
@@ -147,7 +148,7 @@ def test_the_levels_follow_the_bus():
     assert {path.rsplit("/", 1)[-1] for path in ems1} == {"day", "night"}
     day = ems1["/heatingCircuits/hc1/temperatureLevels/day"]
     assert day.translation_key == "legacy_bus_level_day"
-    assert day.entity_registry_enabled_default is False
+    assert day.entity_registry_enabled_default is True
     can = by_path(build_number_descriptions(levels, CAN))
     assert {path.rsplit("/", 1)[-1] for path in can} == {"normal", "exception"}
 
@@ -201,7 +202,7 @@ def test_extra_hot_water_in_whole_hours():
     assert description.native_step == 1.0
     assert description.native_unit_of_measurement == "h"
     assert (description.native_min_value, description.native_max_value) == (0.0, 6.0)
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     # Whole hours also where the gateway reports a finer step.
     finer = number(EXTRA, 0.0, minimum=0.0, maximum=6.0, step=0.5, unit="hours")
     (whole,) = build_number_descriptions({EXTRA: finer}, CAN)

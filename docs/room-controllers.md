@@ -200,7 +200,12 @@ unknown and the zone can still be controlled.
   reading.
 - **Zone details:** sensors for the next setpoint, the minutes until it and
   the zone status (idle, heat request, zone error, communication error or
-  warning, low battery); the valve opening and the
+  warning, low battery); the climate entity's action follows the status
+  (heat request heating, idle idle). With a low battery or a communication
+  warning the zone goes on heating: since 0.9.3-beta.8 the action is heating
+  while the valve is open or the active setpoint lies above the room
+  temperature, otherwise idle, and without these readings the last action
+  stays (before: unknown). The valve opening and the
   optimum start with its heat-up rate (disabled by default); a binary sensor
   "Window open". The window sensor follows the special function the zone
   list reports for the zone (`window_open`); only where the list does not
@@ -213,7 +218,8 @@ unknown and the zone can still be controlled.
   the other details are expected, untested.*
 - **Open window detection:** a switch per zone and one for the system, and
   the system's open window duration and temperature where the controller
-  allows writing them (disabled by default). A zone switch is refused while
+  allows writing them (the system's settings enabled by default since
+  0.9.3-beta.8). A zone switch is refused while
   the controller does not offer the system's open window detection (not
   available). *Turning a zone's detection off and on is confirmed on a
   TC100.2; the system's settings are expected, untested.*
@@ -329,7 +335,9 @@ settings readings look right; everything else is expected, untested.*
   boost is read again with the next cycle. `validate_only: true` only
   checks and answers. The answer lists the rooms, the duration, the
   temperature and `confirmed`. The values kept by the boost numbers are
-  not used by the action. Example:
+  not used by the action. Since 0.9.3-beta.8, with several boost switches,
+  the rooms of every controller are checked first; a room of another
+  controller stops the action before any boost starts. Example:
 
   ```yaml
   action: bosch_buderus_heating.start_room_boost
@@ -341,7 +349,7 @@ settings readings look right; everything else is expected, untested.*
     duration: 2
     temperature: 23
   ```
-- **Fireplace function:** a switch, disabled by default.
+- **Fireplace function:** a switch, enabled by default since 0.9.3-beta.8.
 
 ## Hot water
 
@@ -367,8 +375,9 @@ is expected, untested.*
   0.9.3-beta.7 it is named **Hot water setpoint**, apart from the measured
   hot water temperature next to it; from 0.9.0 it was called "Hot water
   temperature", before that "Comfort start temperature", the name this level
-  has on other gateways. Its entity ID stays, also on a new installation; a
-  name you set yourself stays as well. It follows the
+  has on other gateways. Since 0.9.3-beta.8 its entity ID follows this name
+  (`number.…_hot_water_setpoint`); an entity ID or a name you set yourself
+  stays. It follows the
   step the controller reports; without one, since 0.9.3-beta.7 it takes 0.5 °C
   steps from its minimum (expected, untested). Above 60 °C a notice about
   the risk of scalding follows a confirmed change.
@@ -408,8 +417,9 @@ hot water values without having hot water.
 
 *Expected, untested.*
 
-- Summer/winter switching and night setback by outdoor temperature (off or
-  automatic), with their outdoor temperature thresholds, disabled by
+- Summer/winter switching by outdoor temperature (off or automatic) with its
+  heating limit, enabled by default since 0.9.3-beta.8, and night setback by
+  outdoor temperature (off or automatic) with its threshold, disabled by
   default.
 - The season mode, only when the controller offers at least two modes and
   reports its current mode among them, and the setpoint optimization. Both
@@ -449,8 +459,8 @@ hot water values without having hot water.
   above accept changes again without a restart.
 - **Cooling humidity synchronisation** (since 0.9.3-beta.7, *expected,
   untested on a real installation*): a switch over the strings
-  `true`/`false`, a configuration entity disabled by default, only on a
-  controller with cooling that lists the leaf as writable. A controller that
+  `true`/`false`, a configuration entity enabled by default since
+  0.9.3-beta.8, only on a controller with cooling that lists the leaf as writable. A controller that
   does not list it is never asked for it.
 - Installer settings (heating system type, room control type) are never
   written. Changing the heating system type resets the heating curve
@@ -546,7 +556,7 @@ on a TC100.2; everything else is expected, untested.*
 on a TC100.2, nothing was switched or compared against the app.*
 
 - **Automatic absence** and **Notification light** are switches over the
-  strings `true`/`false`, disabled by default. They exist only while the
+  strings `true`/`false`, enabled by default since 0.9.3-beta.8. They exist only while the
   controller offers the leaf as writable with these two values; a plant that
   reports another format gets no switch. The list of users of the automatic
   absence is never read.
@@ -635,7 +645,11 @@ and hot water and the daily mean outdoor temperature.
   than 31 days are written as one daily row each, so their hourly values
   are no longer shown. If the controller refuses the hourly
   values (HTTP 400 or 404), they are not asked again until its firmware
-  changes.
+  changes. When the requests of a run end between two pages of hourly
+  values, the next run goes on at the page of the unfinished day (since
+  0.9.3-beta.8; before, every run started again at the first page, so days on
+  later pages never got their hours); after the last page the next run
+  starts at the first page again.
 - **Costs (calculated):** for the electricity and gas values a cost
   statistic is imported next to each value, named "… cost (calculated)",
   using the prices stored in the controller: on a hybrid system the energy
@@ -651,7 +665,9 @@ and hot water and the daily mean outdoor temperature.
   with a server error and the gas price of the energy view depends on it,
   the import waits for it (at most a day) so that no day is stored without
   its gas cost; without such a price (no gas price, or the per-kWh gas
-  tariff of a hybrid system) nothing waits. After the update to
+  tariff of a hybrid system) nothing waits. Since 0.9.3-beta.8 nothing waits
+  either on a controller whose heat source type is a heat pump alone: it
+  burns no gas even if the controller reports a gas price. After the update to
   0.9.3-beta.7 the first run reads the gas unit again before it prices
   anything, unless the previous version had already read kWh. The gas price of the
   energy view is per unit of the selected gas unit, so the kWh are
@@ -746,8 +762,11 @@ as missing), and they are refreshed with the slow readings. The history paths (`
 ## Radio devices
 
 Every radio device in the controller's device list becomes its own device
-below the controller, named after its type (for example "Radiator
-thermostat 2"), with its zone as the suggested area. *On a TC100.2 the
+below the controller, with its zone as the suggested area. Since
+0.9.3-beta.8 a new device takes the name its list entry carries (the name
+given in the app, sent in Base64 like the zone names); without one it is
+named after its type and list ID (for example "Radiator thermostat 2"), as
+before. A device created before keeps its name and entity IDs. *On a TC100.2 the
 eight radiator thermostats appear as separate devices in the right areas,
 and their battery and valve state look right.*
 
@@ -761,17 +780,22 @@ and their battery and valve state look right.*
   error position, or that its adaption waits (for example because the
   thermostat is not mounted correctly); its attribute `valve_problems` names
   the states.
-- **Settings** *(expected, untested, disabled by default):* the child lock,
-  the temperature offset (only while the device uses it) and the
-  sensitivity of the open window detection (high, medium, low). Where the
+- **Settings** *(expected, untested):* the child lock (enabled by default
+  since 0.9.3-beta.8), the temperature offset (only while the device uses
+  it) and the sensitivity of the open window detection (high, medium, low),
+  both disabled by default. Where the
   child lock is not writable, there is no switch; its reading shows the
   child lock as on or off (a diagnostic entity, enabled; up to 0.9.3-beta.6
   the raw value `true`/`false`). The
   sensitivity offers only the levels that lie within the limits and on the
   step the device reports; with limits that leave fewer than two levels
   there is no selection, and the diagnostics count it as
-  `window_sensitivity_too_few_options`. The real limits are not confirmed
-  yet.
+  `window_sensitivity_too_few_options`. A level read from the device that
+  its limits do not offer (set elsewhere) is listed too, so the selection
+  shows it, but only an offered level is sent. The real limits are not
+  confirmed yet. The offset and the sensitivity are temperature differences: limits in
+  °C, in K or without a unit count alike, within ±10 K; a device that
+  reports them in °F gets no control.
 - **Calibrate valve** (since 0.9.3-beta.7, *expected, untested on a real
   installation*): a button for each radiator thermostat whose calibration
   leaf the controller reports as writable, a configuration entity disabled
@@ -915,12 +939,17 @@ Die Funktionen im Überblick; **was oben nicht als bestätigt genannt ist,
 ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
 
 - **Zonen:** vorübergehender Sollwert bis zum nächsten Schaltpunkt mit
-  Aufheben-Taste, nächster Sollwert, Minuten bis dahin, Zonenstatus,
+  Aufheben-Taste, nächster Sollwert, Minuten bis dahin, Zonenstatus (bei
+  schwacher Batterie oder Kommunikationswarnung heizt die Zone weiter: seit
+  0.9.3-beta.8 zeigt die Klima-Aktion „heizen“, solange das Ventil offen ist
+  oder der aktive Sollwert über der Raumtemperatur liegt, sonst „Leerlauf“,
+  ohne diese Werte die letzte Aktion),
   Ventilöffnung, optimierter Start, Fenster offen (aus der Sonderfunktion
   der Zonenliste, sonst aus dem Fensterstatus der Zone; solange die
   Fenster-offen-Erkennung einer Zone ausgeschaltet ist, meldet die Zone
   ihren Fensterstatus als „nicht verwendet“),
-  Fenster-offen-Erkennung (der Zonenschalter nur, solange der Regler die
+  Fenster-offen-Erkennung (die Einstellungen des Systems seit 0.9.3-beta.8
+  standardmäßig aktiviert; der Zonenschalter nur, solange der Regler die
   Erkennung des Systems anbietet). Die Taste **Nächsten Schaltpunkt
   vorziehen** setzt den vorübergehenden Sollwert auf den nächsten Sollwert,
   nur im Zeitprogramm und nur mit einem nächsten Sollwert, den der
@@ -967,7 +996,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   und Dauer gehen nur zusammen mit dem Start hinaus, bei ausgeschaltetem
   Boost merke ich sie als Vorgabe für den nächsten Start, bei laufendem
   Boost wird eine Änderung abgelehnt; ein Start heizt nur Räume, die es noch
-  gibt und die der Regler für den Boost erlaubt; Kaminfunktion. Die Aktion
+  gibt und die der Regler für den Boost erlaubt; Kaminfunktion (seit
+  0.9.3-beta.8 standardmäßig aktiviert). Die Aktion
   **Raum-Boost starten** (`bosch_buderus_heating.start_room_boost`, seit
   0.9.3-beta.7, erwartet, an keiner echten Anlage getestet) startet den
   Boost für gewählte Räume, optional mit Dauer und Temperatur: Räume, die
@@ -975,7 +1005,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   außerhalb der Grenzen werden ohne Senden abgelehnt; ohne gemeldete
   Grenzen gelten 1 bis 8 Stunden und 5 bis 30 °C in Schritten von 0,5; ohne
   Dauer läuft der Boost 8 Stunden, wenn die Grenzen das zulassen, sonst mit
-  der Dauer des Reglers; einmal gesendet und zurückgelesen.
+  der Dauer des Reglers; einmal gesendet und zurückgelesen. Seit
+  0.9.3-beta.8 werden bei mehreren Boost-Schaltern zuerst die Räume jedes
+  Reglers geprüft; ein Raum eines anderen Reglers beendet die Aktion, bevor
+  ein Boost startet.
 - **Warmwasser:** Betriebsart, Warmwasser-Sollwert (seit 0.9.3-beta.7 so
   benannt, getrennt von der gemessenen Warmwassertemperatur daneben; ab 0.9.0
   „Warmwassertemperatur“, vorher „Komfort-Starttemperatur“; die Entitäts-ID
@@ -1006,8 +1039,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   gemeldete Warmwassersystem die übrigen Warmwasser-Entitäten nicht aus; ein
   Regler, der Warmwasserwerte meldet, ohne Warmwasser zu haben, ist nicht
   bekannt.
-- **Heizkreis:** Sommer-/Winterumschaltung und Nachtabsenkung mit ihren
-  Schwellen (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
+- **Heizkreis:** Sommer-/Winterumschaltung mit ihrer Heizgrenze (seit
+  0.9.3-beta.8 standardmäßig aktiviert) und Nachtabsenkung mit ihrer
+  Schwelle (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
   zwei angebotenen Betriebsarten und wenn die aktuelle darunter ist) und
   Sollwertoptimierung als alltägliche Einstellungen standardmäßig aktiviert,
   Betriebssaison; „Leistungsanforderung“ (%) und „Vorlauf-Sollwert“ (°C)
@@ -1030,7 +1064,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   deaktivierte Konfigurationsentität, nur bei beschreibbarem Wert
   `weather` oder `room`; **sie ändert, wie der Heizkreis geregelt
   wird**) und Schalter **Feuchte-Synchronisation Kühlung** (`true`/`false`,
-  standardmäßig deaktiviert, nur wenn der Regler den Wert listet). Heizsystem-
+  seit 0.9.3-beta.8 standardmäßig aktiviert, nur wenn der Regler den Wert
+  listet). Heizsystem-
   und Raumregelungsart werden nie geschrieben: Eine geänderte Heizsystemart
   setzt die Einstellungen der Heizkurve auf ihre Vorgaben zurück, worauf
   EasyControl und MyMode hinweisen; ändere sie dort.
@@ -1068,7 +1103,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   behält seine ID und bleibt deaktiviert.
 - **Weitere Einstellungen und Messwerte (erwartet, ungetestet):**
   Schalter „Auto-Abwesenheit“ und „Benachrichtigungslicht“ (Zeichenketten
-  `true`/`false`, standardmäßig deaktiviert, nur bei genau diesen Werten),
+  `true`/`false`, seit 0.9.3-beta.8 standardmäßig aktiviert, nur bei genau
+  diesen Werten),
   Binärsensor „Heimkehr erwartet“, Sensor „Prognose Heimkehr“ (Minuten),
   „Einstellung Präsenzsensor“ und Binärsensor „Hydraulischer Abgleich“
   (nur lesend), „Solar-Gesamtertrag“ (kWh, `total_increasing`) und
@@ -1106,7 +1142,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   5.3.0 kommen abgeschlossene Tage mit Stundenwerten stündlich in dieselben
   Statistiken, nur wenn die Stunden die Tagessumme ergeben (0,05 kWh
   Toleranz); nach einem erneuten Lesen der ganzen Historie stehen Tage, die
-  älter als 31 Tage sind, wieder als eine Tageszeile da. Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
+  älter als 31 Tage sind, wieder als eine Tageszeile da. Reichen die Anfragen
+  eines Laufs nicht für alle Seiten der Stundenwerte, setzt der nächste Lauf
+  an der Seite des unfertigen Tages fort (seit 0.9.3-beta.8). Kostenstatistiken „… Kosten (berechnet)“ für Strom und Gas mit
   den im Regler hinterlegten Preisen (Hybrid: Energietarife), Währung vom
   Regler, sonst die von Home Assistant; der Preis gilt ab dem nächsten
   neuen Tag; beim erneuten Lesen der ganzen Historie (einmal nach dem Update
@@ -1117,7 +1155,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Serverfehler und hängt der Gaspreis der Energieansicht von ihr ab, wartet
   der Import auf sie (höchstens einen Tag), damit kein Tag ohne seine
   Gaskosten gespeichert wird; ohne einen solchen Preis (kein Gaspreis oder
-  der Gastarif je kWh eines Hybridsystems) wartet nichts; nach dem Update
+  der Gastarif je kWh eines Hybridsystems) wartet nichts, seit
+  0.9.3-beta.8 auch nicht bei einem Regler, dessen Wärmequellentyp eine
+  reine Wärmepumpe ist (sie verbrennt kein Gas, auch wenn der Regler einen
+  Gaspreis meldet); nach dem Update
   auf 0.9.3-beta.7 liest der erste Lauf die Gaseinheit neu, bevor er etwas
   bepreist, außer die Vorversion hatte schon kWh gelesen; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
   der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
@@ -1150,11 +1191,17 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Steuerung nur, wenn der Regler den Wert als beschreibbar meldet, sonst ein
   Lesesensor. Die Discovery liest die Historienpfade nie. Erwartet, an
   keiner echten Anlage getestet.
-- **Funkgeräte:** Batterie, Funksignal, Firmware, Ventilwerte und
+- **Funkgeräte:** Seit 0.9.3-beta.8 heißt ein neues Funkgerät wie sein
+  Eintrag in der Geräteliste (der Name aus der App); ohne Namen wie bisher
+  nach Typ und Listen-ID. Vorhandene Geräte behalten Namen und Entitäts-IDs.
+  Batterie, Funksignal, Firmware, Ventilwerte und
   Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
-  Ventiladaption); Kindersicherung, Temperatur-Offset und Empfindlichkeit der
+  Ventiladaption); Kindersicherung (seit 0.9.3-beta.8 standardmäßig
+  aktiviert), Temperatur-Offset und Empfindlichkeit der
   Fenster-offen-Erkennung (standardmäßig deaktiviert; nur die Stufen, die
-  Grenzen und Schrittweite des Geräts erlauben). Seit 0.9.3-beta.7
+  Grenzen und Schrittweite des Geräts erlauben; beide sind
+  Temperaturdifferenzen: Grenzen in °C, K oder ohne Einheit gelten gleich,
+  innerhalb von ±10 K, in °F gibt es keine Steuerung). Seit 0.9.3-beta.7
   (erwartet, an keiner echten Anlage getestet, standardmäßig deaktiviert):
   Taste **Ventil kalibrieren** je Heizkörperthermostat mit beschreibbarem
   Wert (das Ventil fährt seinen ganzen Weg; das Ergebnis aus dem

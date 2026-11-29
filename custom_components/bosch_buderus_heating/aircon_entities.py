@@ -3,9 +3,10 @@
 Extra functions as switches, the spot air direction and the active schedule
 as selects, the switch-on/off timers as numbers, ending a temporary change of
 the schedule as a button and the solar operation as a binary sensor (and,
-where the unit reports it as writable, as a switch). All of
-them are disabled by default; each exists only when the unit reports its
-path as writable (and names the function, where it lists them).
+where the unit reports it as writable, as a switch). The controls are
+enabled by default (X67), except the solar operation, which locks modes of
+the unit; each exists only when the unit reports its path as writable (and
+names the function, where it lists them).
 """
 
 from __future__ import annotations
@@ -91,9 +92,8 @@ def _switch_translation(coordinator: AirconCoordinator, path: str) -> str:
 
 
 class AirconControl(AirconEntity):
-    """A disabled-by-default setting of the unit."""
+    """A setting of the unit, enabled by default (X67)."""
 
-    _attr_entity_registry_enabled_default = False
     _attr_entity_category = EntityCategory.CONFIG
 
     def __init__(self, coordinator: AirconCoordinator, path: str) -> None:
@@ -114,6 +114,8 @@ class AirconSwitch(AirconControl, SwitchEntity):
         super().__init__(coordinator, path)
         self._policy = policy
         self._attr_translation_key = _switch_translation(coordinator, path)
+        # X67: the solar operation stays disabled (it locks modes).
+        self._attr_entity_registry_enabled_default = path != PV_ENABLE
 
     @property
     def is_on(self) -> bool | None:

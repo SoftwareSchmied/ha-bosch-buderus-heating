@@ -62,9 +62,13 @@ def write_guards(
     ``()`` for every other control. ``None`` when one of them exists but
     has no current reading: then nothing is written. Without
     ``include_coupled`` the other one of two coupled levels is left out (an
-    entity reads it again with the write instead, ``fresh``).
+    entity reads it again with the write instead, ``fresh``). On the local
+    way of an iCom plant without a usable cloud (P16.2) a guard counts as it
+    is shown, its local or last valid reading, as in the write transaction;
+    it is read live on the gateway before anything is sent.
     """
     data = coordinator.data or {}
+    local_way = _writes_locally(coordinator)
     guards: list[Resource] = []
     coupled = () if include_coupled else circuit_controls.coupled_paths(path, policy)
     for item in (
@@ -73,11 +77,20 @@ def write_guards(
     ):
         if (item == path and not include_target) or item in coupled:
             continue
-        snapshot = data.get(item)
-        if snapshot is None:
+        if data.get(item) is None:
             continue
+        # X72: a guard held over a request of its own without an answer
+        # counts as shown; the write reads it live before sending.
+        snapshot = coordinator.write_snapshot(item)
+        if local_way and not (
+            snapshot is not None
+            and snapshot.available
+            and snapshot.freshness is Freshness.FRESH
+        ):
+            snapshot = coordinator.display_snapshot(item)
         if (
-            not coordinator.last_update_success
+            not (coordinator.last_update_success or local_way)
+            or snapshot is None
             or not snapshot.available
             or snapshot.freshness is not Freshness.FRESH
             or snapshot.resource.path != item
@@ -85,6 +98,29 @@ def write_guards(
             return None
         guards.append(snapshot.resource)
     return tuple(guards)
+
+
+def _writes_locally(coordinator: object) -> bool:
+    """P16.2: whether the next change takes the local way first."""
+    local = getattr(coordinator, "writes_locally", None)
+    return callable(local) and bool(local())
+
+
+def guards_current(
+    coordinator: BoschBuderusDataUpdateCoordinator, path: str, policy: object
+) -> bool:
+    """X72: whether a change of this setting finds its guards as it needs
+    them (``write_guards``), for the availability of its entity. After a
+    failed cycle the display hold decides instead: the entity stays shown,
+    and a change is refused with the cloud's reason (``refuse_in_hold``)."""
+    if not coordinator.last_update_success and not _writes_locally(coordinator):
+        return True
+    return (
+        write_guards(
+            coordinator, path, policy, include_target=False, include_coupled=False
+        )
+        is not None
+    )
 
 
 def offered_on(coordinator: BoschBuderusDataUpdateCoordinator, path: str) -> bool:

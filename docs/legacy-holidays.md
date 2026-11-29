@@ -18,7 +18,8 @@ assumed set of five slots and no guessed circuit assignment. The date string
 event runs from 26 October to the exclusive end on 29 October. The dialog shows
 the stored days instead: the end is the last day of the holiday (28 October),
 the list of holidays names 26 to 28 October, and a holiday of one day has the
-same start and end. ICOM has no clock fields, quarter-hour requirement or
+same start and end. Below the last day the dialog shows the length of the
+holiday (three days) and the day normal operation returns (29 October). ICOM has no clock fields, quarter-hour requirement or
 writable custom holiday name.
 
 The unused-slot markers `2009-01-01/2009-01-01`,
@@ -55,7 +56,8 @@ nothing is sent for them.
 
 Each slot supplies its own `assignedTo`, `hcMode`, `dhwMode` and optional
 `fixTemperature`. Assignment lists and offered modes must be valid.
-Temperature readings use unit `C` or `°C` without scaling. Changes require the
+Every spelling of degrees Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) counts
+alike, without scaling. Changes require the
 resource's write permission, current limits and any advertised step.
 The fixed temperature can only be changed with `FIX_TEMP` or
 `FIX_TEMPERATURE`. Some gateways offer these modes but report no
@@ -172,7 +174,15 @@ they differ from the chosen circuits, the circuits are sent once more. Each
 request goes out once; a lost answer, an error or other circuits in the
 read-back never lead to the dates. Once a gateway has shown this, later new
 holidays on it get their dates before the circuits right away, until Home
-Assistant restarts.
+Assistant restarts. A new holiday in an iCom slot has time for seven steps,
+each with its read-back, instead of the five of other holiday changes, so a
+slow cloud still leaves time for the dates and the circuits after them.
+
+**A new holiday that is not confirmed.** Only the holiday list of a K30 or
+K40 remembers a new holiday that could not be confirmed for ten minutes. In
+an iCom slot another attempt takes the next free slot, so the message asks
+you to check the holidays in **Manage holiday periods** or in the
+manufacturer's app before you try again.
 
 **Stopped between the dates and the circuits.** If the circuits are not
 confirmed after the dates (refused, not kept, no answer, a rate limit),
@@ -194,12 +204,17 @@ restarts. With every slot taken, the empty value last seen on this gateway
 is used: I keep it in a private file per gateway, only for iCom gateways
 with such slots, holding nothing but the value and named with a hash
 instead of the gateway ID; it is removed with the entry. Without such a
-value nothing more is sent, and the dialog explains how to go on. Gateways
+value nothing more is sent, and the dialog explains how to go on. When a
+slot that may be free could not be read just then, the message says so
+instead of calling every slot taken; another try a few minutes later may
+find its empty value. Gateways
 with a delete resource delete exactly as before, and so does an HMI800 HP
 Light: there deleting stays bound to a delete resource.
 
 The diagnostics of an iCom gateway show these ways under `holiday_writes`
-(yes/no and counts, no dates or values).
+(yes/no and counts, no dates or values), and under `last_write` a trace of
+the last holiday change: the field names it planned, sent and saw confirmed,
+where it ended and how (see [diagnostics](diagnostics.md#icom-gateways)).
 
 The WDDW2 mode is independent of these slots. It neither creates calendar
 events nor accepts holiday dates. Unknown current modes, missing permissions,
@@ -259,12 +274,15 @@ Enddatum der erste Tag nach dem Urlaub: Aus `2030-10-26/2030-10-28` wird ein
 Zeitraum vom 26. bis zum exklusiven Ende am 29. Oktober. Der Dialog zeigt
 dagegen die gespeicherten Tage: Ende ist der letzte Urlaubstag (28. Oktober),
 die Auswahl nennt den 26. bis 28. Oktober, und ein Urlaub von einem Tag hat
-denselben Beginn und dasselbe Ende. Uhrzeiten, Viertelstunden und frei
+denselben Beginn und dasselbe Ende. Unter dem letzten Tag zeigt der Dialog
+die Urlaubsdauer (drei Tage) und den Tag, ab dem wieder Normalbetrieb gilt
+(29. Oktober). Uhrzeiten, Viertelstunden und frei
 wählbare Urlaubsnamen sind für dieses Format nicht vorgesehen.
 
 Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
-aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit der
-Einheit `C` oder `°C` an. Eine fehlende oder fehlerhafte Antwort
+aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit jeder
+Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) gleich und
+ohne Umrechnung an. Eine fehlende oder fehlerhafte Antwort
 gilt nicht als freier Platz. Nur die oben genannten bekannten Leerkennungen
 geben einen Platz für das Anlegen frei. Wie in der neuen Urlaubsliste liegen
 die Tage zwischen 2000 und 2100; andere Tage lehnt der Dialog mit eigener
@@ -408,7 +426,15 @@ getestet:
   geht einmal; eine verlorene Antwort, ein Fehler oder andere Kreise führen
   nie zum Zeitraum. Hat ein Gateway das einmal gezeigt, bekommen weitere neue
   Urlaube dort bis zum Neustart von Home Assistant gleich zuerst den
-  Zeitraum.
+  Zeitraum. Ein neuer Urlaub in einem iCom-Platz hat Zeit für sieben
+  Schritte mit je einem Zurücklesen statt der fünf anderer
+  Urlaubsänderungen, damit auch bei einer langsamen Cloud Zeit für den
+  Zeitraum und die Kreise danach bleibt.
+- **Neuer Urlaub nicht bestätigt:** Nur die Urlaubsliste eines K30 oder K40
+  merkt sich einen nicht bestätigten neuen Urlaub zehn Minuten lang. In einem
+  iCom-Platz belegt ein weiterer Versuch den nächsten freien Platz; die
+  Meldung bittet deshalb, die Urlaube unter **Urlaubszeiten verwalten** oder
+  in der App des Herstellers zu prüfen, bevor du es erneut versuchst.
 - **Abbruch zwischen Zeitraum und Kreisen:** Werden die Kreise danach nicht
   bestätigt (abgelehnt, nicht übernommen, keine Antwort, Ratenbegrenzung),
   wird nichts zurückgenommen oder erneut gesendet. Der Urlaub bleibt mit den
@@ -430,12 +456,18 @@ getestet:
   privaten Datei je Gateway auf, nur bei iCom-Gateways mit solchen Plätzen,
   nur mit diesem Wert und mit einem Hash statt der Gateway-ID im Namen; sie
   wird mit dem Eintrag entfernt. Ohne einen solchen Wert sende ich nichts
-  weiter, und der Dialog erklärt, wie es weitergeht. Gateways mit
+  weiter, und der Dialog erklärt, wie es weitergeht. Ließ sich ein
+  möglicherweise freier Platz gerade nicht lesen, sagt die Meldung das,
+  statt alle Plätze als belegt zu nennen; ein neuer Versuch einige Minuten
+  später kann seinen Leerwert finden. Gateways mit
   Löschressource löschen genau wie bisher, ebenso ein HMI800 HP Light: Dort
   bleibt das Löschen an eine Löschressource gebunden.
 
 Die Diagnose eines iCom-Gateways zeigt diese Wege unter `holiday_writes`
-(ja/nein und Zähler, keine Daten oder Werte).
+(ja/nein und Zähler, keine Daten oder Werte) und unter `last_write` eine Spur
+der letzten Urlaubsänderung: die Feldnamen, die sie geplant, gesendet und
+bestätigt gesehen hat, wo sie endete und wie (siehe
+[Diagnose](diagnostics.md#icom-gateways)).
 
 Aus der Komponentenliste `/system/info` lese ich nur Typ (`Id`) und Token
 (`Tok`) und wende zwei Regeln an, die nur Auswahl wegnehmen: Bei einem

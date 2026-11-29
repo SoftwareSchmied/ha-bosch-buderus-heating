@@ -35,9 +35,9 @@ from tests.helpers.managed_runtime import wait_for_sources
 
 pytestmark = [pytest.mark.chaos, pytest.mark.usefixtures("enable_custom_integrations")]
 
-NUMBER = "number.heating_hc_1_heating_temperature"
+NUMBER = "number.heating_heating_circuit_1_heating_temperature"
 NUMBER_PATH = "/heatingCircuits/hc1/temperatureLevels/comfort2"
-SELECT = "select.heating_hc_1_operating_mode"
+SELECT = "select.heating_heating_circuit_1_operating_mode"
 
 
 def _golden() -> Any:

@@ -34,6 +34,7 @@ from enum import StrEnum
 from typing import Final
 
 from ..local_api.models import DataIssue, Recording, RecordingGroup
+from ..numbers import finite_number_or_text
 from .series import (
     REQUIRES_BOILER,
     Quantity,
@@ -140,13 +141,7 @@ def day_hours(day: date, zone: tzinfo) -> int:
 
 
 def _number(value: object) -> float | None:
-    if isinstance(value, bool):
-        return None
-    try:
-        number = float(value)  # type: ignore[arg-type]
-    except TypeError, ValueError:
-        return None
-    return number if math.isfinite(number) else None
+    return finite_number_or_text(value)
 
 
 def _matches_zone(moment: datetime, zone: tzinfo) -> bool:

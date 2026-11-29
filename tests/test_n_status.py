@@ -45,6 +45,8 @@ from custom_components.bosch_buderus_heating.local_pause_stats import (
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from custom_components.bosch_buderus_heating.pointt import (
     AuthTokens,
+    BatchItemResult,
+    InvalidPayload,
     RefreshAttempt,
     RefreshRefused,
     RefreshTokenRejected,
@@ -658,8 +660,15 @@ def test_cloud_failure_categories_cover_everything_a_cycle_can_report() -> None:
         )
         for status in (None, 200, 403, 404, 429, 500, 502, 503, 504)
     }
-    reported -= {"success", "http_500"}
+    reported -= {"success", "http_500", "malformed"}
     assert reported <= set(CLOUD_FAILURE_CATEGORIES)
+    # X92: a cycle of answers that could not be read shows a failed request.
+    unreadable = BatchItemResult(
+        "gateway", "/heatSources/returnTemperature", 200, error=InvalidPayload("x")
+    )
+    assert coordinator_module._cycle_failure_category([unreadable]) == (
+        "request_failed"
+    )
     assert coordinator_module._pointt_result(None) in CLOUD_FAILURE_CATEGORIES
     assert {"rate_limited", "forbidden", "not_found"} <= set(CLOUD_FAILURE_CATEGORIES)
 

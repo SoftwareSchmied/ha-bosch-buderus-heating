@@ -228,8 +228,7 @@ async def test_program_selection_is_named_in_the_system_language(
     environment, language, expected, earlier
 ):
     """Named like the selected schedule it shows and changes (as its
-    reading); the entity ID of a new entity stays the one of the earlier
-    name."""
+    reading), also its entity ID (X114), not like the earlier command."""
     coordinator, _, _ = environment
     state = wire_coordinator(environment, program_list(), manual_selection())
     (description,) = descriptions(state)
@@ -237,10 +236,8 @@ async def test_program_selection_is_named_in_the_system_language(
     entity = RrcProgramSelect(coordinator, description)
     assert entity.name.endswith(expected)
     assert entity.name != expected  # grouped under the zone
-    assert entity.suggested_object_id.endswith(earlier)
-    assert entity.suggested_object_id.removesuffix(earlier) == (
-        entity.name.removesuffix(expected)
-    )
+    assert entity.suggested_object_id == entity.name
+    assert not entity.name.endswith(earlier)
 
 
 @pytest.mark.parametrize(

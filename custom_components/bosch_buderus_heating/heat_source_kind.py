@@ -43,6 +43,7 @@ _REPORTED: Final = {
     "air_water": AIR,
     "exhaustair_water": AIR,
     "exhaust_air": AIR,
+    "exhaust_air_water": AIR,
     "liquid_water": BRINE,
     "brine_water": BRINE,
     "water_water": WATER,
@@ -96,7 +97,13 @@ def _air_evidence(coordinator: BoschBuderusDataUpdateCoordinator) -> list[str]:
         found.append("reported_defrost")
     if flag(read(coordinator, DEFROST_SIGNAL)) is not None:
         found.append(DEFROST_SIGNAL)
-    found.extend(known_paths(coordinator, DEFROST_FLAG))
+    # X100: like the signal, only a current reading of the flag counts; a
+    # path the inventory lists without a value proves nothing.
+    found.extend(
+        path
+        for path in known_paths(coordinator, DEFROST_FLAG)
+        if flag(read(coordinator, path)) is not None
+    )
     if number(read(coordinator, AIR_INLET)) is not None:
         found.append(AIR_INLET)
     found.extend(
@@ -147,15 +154,3 @@ def heat_pump_type(reported: Iterable[object]) -> str | None:
         and (known := _HEAT_PUMP_TYPES.get(_NOT_LETTER.sub("", value.casefold())))
     }
     return next(iter(types)) if len(types) == 1 else None
-
-
-def evidence_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[str, ...]:
-    """Every reading ``classify`` may look at (entity use)."""
-    return (
-        *known_paths(coordinator, HEAT_PUMP_TYPE),
-        DEFROST_SIGNAL,
-        *known_paths(coordinator, DEFROST_FLAG),
-        AIR_INLET,
-        *known_paths(coordinator, OUTDOOR_FAN),
-        *known_paths(coordinator, BRINE_CIRCUIT),
-    )

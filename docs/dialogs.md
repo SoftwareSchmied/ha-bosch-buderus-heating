@@ -43,6 +43,14 @@ its number only appears when it has no name or another program has the same
 one. Devices of the second cloud service (for example a water softener) are
 still listed by their identifier.
 
+When the second cloud service does not answer (an outage, no answer in time or
+a requested pause), the device search and **Connect cloud access** still list
+the heating systems, as the first setup does: the dialog says that the other
+devices could not be queried, offers no change of them, and keeps the devices
+of that service that are selected now. Its pause never pauses the heating
+cloud. Only when there is no heating system to list does the dialog end with
+the reason (a requested pause is named as such).
+
 ## Signing in again
 
 **Configure → Connections → cloud access → Sign in again** opens the same
@@ -108,7 +116,8 @@ least as often as in the cloud. See [local polling](local-polling.md).
 **Standard** reads current heating operating values every minute, settings
 and energy values every 5 minutes and slower information every 15 minutes.
 **Cloud-friendly** doubles these intervals. Active faults are checked every
-minute in both profiles. The profile applies to the heating and wallbox
+minute with **Standard** and every two minutes with **Cloud-friendly**; a
+maintenance or information message alone keeps the 5 minutes. The profile applies to the heating and wallbox
 polling of the selected cloud access; additional cloud devices report changes
 as messages. Sign-in, device checks and the confirmation after a change can
 add requests outside this schedule. If a polling cycle takes longer than its
@@ -143,4 +152,6 @@ discovery. Use it after a firmware update or when circuits, hot water
 systems, heat sources or gateways have changed. **Standard** reads current
 operating values every minute; **Cloud-friendly** reads them every two
 minutes and all other changing values less often. Changing the app brand
-requires a new SingleKey ID sign-in. See [reconfiguration](reconfiguration.md).
+requires a new SingleKey ID sign-in. An entry in the current format changes
+these settings under **Connections** and searches again with **Search the
+system again**. See [reconfiguration](reconfiguration.md).

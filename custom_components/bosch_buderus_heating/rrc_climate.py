@@ -45,6 +45,8 @@ from .coordinator import (
 from .derived_activity import plant_defrosting
 from .device import device_info_for_resource, grouped_entity_name
 from .ha_compat import temperature_members, temperature_unit
+from .numbers import finite_number as _number
+from .numbers import snap_to_grid
 from .pointt import Resource
 from .writes import (
     RRC_OPERATION_MODE_POLICY,
@@ -75,6 +77,9 @@ LEAVES: Final = (
 # The system and list readings the locks and the shown target depend on.
 CONTEXT_PATHS: Final = (rrc_contract_zone.ZONE_LIST, rrc_contract_zone.AWAY_ENABLED)
 _ACTIONS: Final = {"heat_request": HVACAction.HEATING, "idle": HVACAction.IDLE}
+# X96: warnings under which the zone goes on heating; its action comes from
+# the valve opening or the setpoint against the room temperature.
+_WARNINGS: Final = frozenset({"low_battery", "comm_warning"})
 # A special function of the zone after which the active setpoint is shown.
 _FOLLOWS_ACTIVE: Final = frozenset(
     {
@@ -170,12 +175,6 @@ def away_guard(coordinator: BoschBuderusDataUpdateCoordinator) -> tuple[Resource
     return (away,) if away is not None else ()
 
 
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
-
-
 @temperature_members
 class RrcZoneClimate(
     HeldCapabilities,
@@ -216,6 +215,8 @@ class RrcZoneClimate(
             *(f"{root}/{leaf}" for leaf in LEAVES),
             *CONTEXT_PATHS,
         )
+        # X96: the last action a heat request or idle status showed.
+        self._last_action: HVACAction | None = None
 
     # ---------------------------------------------------------- readings
     def _reading(self, leaf: str, *, strict: bool = False) -> Resource | None:
@@ -397,10 +398,27 @@ class RrcZoneClimate(
             return HVACAction.OFF
         status = self._detail(rrc_contract_zone.STATUS)
         action = _ACTIONS.get(status) if isinstance(status, str) else None
+        if action is not None:
+            self._last_action = action
+        elif status in _WARNINGS:
+            action = self._warning_action()
         if action is HVACAction.HEATING and plant_defrosting(self.coordinator):
             # Only on a plant whose heat pump reports a defrost.
             return HVACAction.DEFROSTING
         return action
+
+    def _warning_action(self) -> HVACAction | None:
+        """X96: with a low battery or a communication warning the zone keeps
+        heating: an open valve, else an active setpoint above the room
+        temperature, means heating; without either reading the last action
+        a status showed stays."""
+        valve = self._detail(rrc_contract_zone.VALVE_POSITION)
+        if isinstance(valve, float):
+            return HVACAction.HEATING if valve > 0 else HVACAction.IDLE
+        target, actual = self._value(ACTIVE), self._value(ACTUAL)
+        if target is not None and actual is not None:
+            return HVACAction.HEATING if target > actual else HVACAction.IDLE
+        return self._last_action
 
     @property
     def native_current_temperature(self) -> float | None:
@@ -574,7 +592,8 @@ class RrcZoneClimate(
             # C31: a converted value (70 °F) never lies on the controller's
             # grid; use the nearest grid value from the path's minimum.
             base = resource.metadata.minimum or 0.0
-            raw = round(base + round((raw - base) / step) * step, 4)
+            # X59: a maximum off the grid keeps a value within the limits.
+            raw = snap_to_grid(raw, base, step, minimum=minimum, maximum=maximum)
         if not minimum - 1e-7 <= raw <= maximum + 1e-7:
             # Never clear a temporary setpoint through a target of 0.
             raise _invalid()

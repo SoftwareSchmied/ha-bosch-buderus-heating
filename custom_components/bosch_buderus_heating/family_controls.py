@@ -69,14 +69,13 @@ class EntitySpec:
 
 # P17.5 (L-69, R-14): the pool heating of an iCom gateway, written as the
 # text "on" or "off" on /heatSources/poolStatus. Only where the gateway lists
-# exactly these two values and allows writing; disabled by default. Expected,
-# untested on a real installation.
+# exactly these two values and allows writing; enabled by default (X67).
+# Expected, untested on a real installation.
 ICOM_POOL_STATUS_POLICY: Final = EnumWritePolicy(
     r"^/heatSources/poolStatus$",
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
-    enabled_by_default=False,
     options_rule="exact",
     on_value="on",
     off_value="off",

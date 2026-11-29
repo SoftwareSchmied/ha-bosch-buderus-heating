@@ -22,11 +22,11 @@ Pure logic without Home Assistant imports.
 
 from __future__ import annotations
 
-import math
 import re
 from typing import Final
 
-from .unit_contracts import TEMPERATURE_UNITS
+from .numbers import finite_number as _number
+from .unit_contracts import PRESSURE_UNITS, TEMPERATURE_UNITS
 
 TEMPERATURE_PLACEHOLDERS: Final = frozenset(
     {3276.7, -3276.7, 3276.8, -3276.8, 32767.0, -32768.0}
@@ -50,16 +50,6 @@ _PRESSURE_TO_BAR: Final = {
     "kPa": 0.01,
     "Pa": 0.00001,
 }
-
-
-def _number(value: object) -> float | None:
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
-    ):
-        return None
-    return float(value)
 
 
 def is_placeholder(path: str, unit: str | None, value: object) -> bool:
@@ -101,7 +91,7 @@ def outside_icom_range(path: str, unit: str | None, value: object) -> bool:
         return not low <= celsius <= high
     if unit == "%":
         return number < 0
-    if (scale := _PRESSURE_TO_BAR.get(unit or "")) is not None:
+    if (scale := _PRESSURE_TO_BAR.get(PRESSURE_UNITS.get(unit or "", ""))) is not None:
         low, high = ICOM_PRESSURE_RANGE_BAR
         return not low <= number * scale <= high
     return False

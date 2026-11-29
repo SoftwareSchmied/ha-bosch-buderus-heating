@@ -39,12 +39,12 @@ from homeassistant.util import dt as dt_util
 from . import rrc, rrc_contracts, rrc_devices
 from .const import DOMAIN
 from .control import async_set_control, track_rrc_entities
-from .control_presentation import control_names
+from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
+from .entity_keys import semantic_key as _semantic_key
 from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
-from .kept_object_id import KeptObjectId
 from .number import BoschBuderusNumber, BoschBuderusNumberEntityDescription
 from .number_temperature import temperature_device_class
 from .platform_scope import DiscoveryLifecycle
@@ -82,7 +82,6 @@ from .rrc_device_settings import (
 from .rrc_event_calendar import async_run_rrc_write
 from .rrc_platforms import Tracker
 from .rrc_write import never_sent
-from .sensor import _semantic_key
 from .write_window import ensure_send_window
 from .writes import ControlContext, assess_control, context_of
 
@@ -232,7 +231,7 @@ class SettingDescription(SelectEntityDescription):
 
 
 class WindowSensitivitySelect(
-    KeptObjectId, CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SelectEntity
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SelectEntity
 ):
     """CT-E05: the sensitivity of the open window detection of a valve.
 
@@ -254,7 +253,7 @@ class WindowSensitivitySelect(
         self.entity_description = description
         self.resource_path = description.resource_path
         self._attr_options = list(description.options or ())
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             description.resource_path,
             _name(coordinator, description.resource_path),
@@ -288,11 +287,22 @@ class WindowSensitivitySelect(
     @property
     def options(self) -> list[str]:
         """The levels the current limits allow; without a current reading
-        those of the discovery."""
+        those of the discovery.
+
+        X96: a read level the limits do not offer (another client wrote it)
+        is listed too, so the selection shows it instead of unknown; the
+        write path still sends only an offered level.
+        """
         resource = self._resource
-        if resource is not None:
-            return list(resource_sensitivity_options(resource))
-        return self._attr_options
+        if resource is None:
+            return self._attr_options
+        offered_levels = resource_sensitivity_options(resource)
+        current = sensitivity_level(resource)
+        return [
+            name
+            for name in SENSITIVITY_LEVELS
+            if name in offered_levels or name == current
+        ]
 
     @property
     def current_option(self) -> str | None:
@@ -490,7 +500,7 @@ class CalibrationDescription(ButtonEntityDescription):
 
 
 class ValveCalibrationButton(
-    KeptObjectId, CoordinatorEntity[BoschBuderusDataUpdateCoordinator], ButtonEntity
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], ButtonEntity
 ):
     """P12.1: start the calibration of a valve; disabled by default.
 
@@ -518,7 +528,7 @@ class ValveCalibrationButton(
         self.resource_path = description.resource_path
         # The reading is the contract's "Valve calibration"; the button
         # names the action.
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             description.resource_path,
             localize(

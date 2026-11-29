@@ -1,7 +1,8 @@
 """Extra hot water of a combination boiler starts with one hour (P09.3).
 
-A combination boiler (``dhwType`` "COMBI", exactly as the gateway reports
-it) heats extra hot water for a fixed hour. Where such a circuit reports its
+A combination boiler heats extra hot water for a fixed hour. It is the same
+kind the water heater shows (``hot_water_type``: ``dhwType`` "COMBI" in any
+letter case, X94). Where such a circuit reports its
 extra hot water duration and that duration can be set to 60 minutes now,
 switching extra hot water on first sets the duration to 60 minutes and then
 starts it, each as its own write that is read back. If the duration is
@@ -16,6 +17,7 @@ import re
 from typing import TYPE_CHECKING, Final
 
 from .entity_resources import fresh_resource
+from .hot_water_type import COMBINATION_BOILER, component_rows, hot_water_type
 from .pointt import Resource, WriteValidationError
 from .writes import (
     CHARGE_DURATION_POLICY,
@@ -28,7 +30,6 @@ if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
 
 _CHARGE: Final = re.compile(r"^(/dhwCircuits/[^/]+)/charge$")
-COMBI_TYPE: Final = "COMBI"
 COMBI_DURATION: Final = 60.0
 START: Final = "start"
 
@@ -43,8 +44,14 @@ def combi_duration(
     if match is None or value != START:
         return None
     root = match[1]
-    kind = (coordinator.resources or {}).get(f"{root}/dhwType")
-    if kind is None or not kind.has_value or kind.value != COMBI_TYPE:
+    resources = coordinator.resources or {}
+    kind = resources.get(f"{root}/dhwType")
+    rows = component_rows(resources.get("/system/info"))
+    if (
+        kind is None
+        or not kind.has_value
+        or hot_water_type(root, rows, kind.value) != COMBINATION_BOILER
+    ):
         return None
     duration = fresh_resource(coordinator, f"{root}/chargeDuration")
     if duration is None or duration.references:

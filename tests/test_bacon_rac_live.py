@@ -101,6 +101,34 @@ def test_no_record_and_malformed_answers():
             rac_live.newest(body)
 
 
+@pytest.mark.parametrize(
+    ("errors", "category"),
+    [
+        ([{"errorType": "Validation"}], "history_unsupported"),
+        (
+            [{"message": "Validation error of type FieldUndefined: Field 'x'"}],
+            "history_unsupported",
+        ),
+        (
+            [{"extensions": {"classification": "ValidationError"}}],
+            "history_unsupported",
+        ),
+        ([{"errorType": "ExecutionTimeout"}], "history_error"),
+        ([{"errorType": "DynamoDB:ProvisionedThroughputExceeded"}], "history_error"),
+        ([{"message": "x" * 300 + "validation"}], "history_error"),
+        (
+            [{"message": "Validation error of type FieldUndefined: " + "x" * 300}],
+            "history_unsupported",
+        ),
+        ([None, 3], "history_error"),
+    ],
+)
+def test_only_a_schema_error_means_no_live_values(errors, category):
+    """X80: only a schema error stops the live values; others are retried."""
+    with pytest.raises(BaconError, match=f"^{category}$"):
+        rac_live.newest(records(errors=errors))
+
+
 def test_an_old_record_is_not_current():
     values = rac_live.newest(records(record(NOW - rac_live.WINDOW + 1)))
     assert rac_live.current(values, "power", NOW) == 850.0
@@ -161,6 +189,38 @@ async def test_a_service_without_live_values_stops_once(monkeypatch, status):
         release()
     assert calls == [1] and logged == ["history_unsupported"]
     assert BaconRacLive(account, "serial-A", "power").native_value is None
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_a_temporary_error_answer_is_retried(monkeypatch):
+    """X80: a failed resolver answers with an error and no data; the live
+    values are asked again after the usual wait, never stopped."""
+    calls = []
+
+    async def graphql(request):
+        calls.append(1)
+        if len(calls) == 1:
+            return web.json_response(
+                records(errors=[{"errorType": "ExecutionTimeout"}])
+            )
+        return web.json_response(records(record(NOW - 60)))
+
+    monkeypatch.setattr(rac_live, "INTERVAL", 10.0)
+    monkeypatch.setattr(rac_energy, "RETRY_AFTER_FAILURE", 0.05)
+    async with (
+        serve([("POST", "/graphql", graphql)]) as url,
+        aiohttp.ClientSession() as http,
+    ):
+        account = configured()[0]
+        account.client = BaconClient(http, provider(), url=url + "/devices")
+        account.client.subject = "account-A"
+        feed = rac_live.feed(account, "serial-A")
+        logged = []
+        release = feed.subscribe(Mock(), asyncio.create_task, logged.append)
+        await until(lambda: feed.values.get("power") == 850.0)
+        release()
+    assert len(calls) == 2 and logged == [] and feed.stopped is None
+    assert BaconRacLive(account, "serial-A", "power").native_value == 850.0
 
 
 @pytest.mark.usefixtures("socket_enabled")

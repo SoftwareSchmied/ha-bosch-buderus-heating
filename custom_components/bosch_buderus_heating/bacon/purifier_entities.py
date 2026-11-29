@@ -50,7 +50,7 @@ class PurifierEntity(BaconEntity):
             and self.state_current
         )
 
-    async def write(self, desired: dict[str, Any]) -> None:
+    async def write(self, desired: dict[str, Any], *, trigger: bool = False) -> None:
         model = self.device.model
         if model is None or not self.controls_current:
             raise invalid_command()
@@ -63,7 +63,9 @@ class PurifierEntity(BaconEntity):
         if not validate(self.device, desired):
             raise invalid_command()
         try:
-            await self.account.write_state(self.serial, desired, validate)
+            await self.account.write_state(
+                self.serial, desired, validate, trigger=trigger
+            )
         except BaconError as err:
             raise HomeAssistantError(
                 translation_domain=DOMAIN, translation_key="bacon_command_failed"
@@ -80,6 +82,8 @@ def track_entities(
     sensor: bool = False,
 ) -> None:
     seen: set[tuple[str, str]] = set()
+    # X97: an entity waiting for its control is built once, not per message.
+    waiting: dict[tuple[str, str], PurifierEntity] = {}
 
     @callback
     def discover() -> None:
@@ -96,7 +100,9 @@ def track_entities(
                 identity = (serial, key)
                 if identity in seen:
                     continue
-                entity = entity_type(account, serial, key)
+                entity = waiting.get(identity) or waiting.setdefault(
+                    identity, entity_type(account, serial, key)
+                )
                 if (
                     purifier.sensor_metadata(device, field) is not None
                     if sensor
@@ -104,6 +110,7 @@ def track_entities(
                     and purifier.control_available(device, field)
                 ):
                     seen.add(identity)
+                    waiting.pop(identity, None)
                     additions.append(entity)
         if additions:
             async_add_entities(additions)
@@ -196,7 +203,6 @@ class BaconPurifierTimer(PurifierEntity, NumberEntity):
     _attr_device_class = NumberDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_entity_registry_enabled_default = False
 
     @property
     def limits(self) -> purifier.IntegerRange | None:
@@ -247,8 +253,9 @@ class BaconPurifierFilterReset(PurifierEntity, ButtonEntity):
     """P21.5: confirms a filter change; disabled by default.
 
     The unit declares the flag writable, but what it does with it is not
-    confirmed. One press sends the flag once and waits for the reported
-    state; nothing is sent again.
+    confirmed. X109: every press sends the flag once, also while the unit
+    still reports it as set, and waits until the unit reports it again; an
+    unconfirmed press is not sent again.
     """
 
     _attr_entity_category = EntityCategory.CONFIG
@@ -261,7 +268,7 @@ class BaconPurifierFilterReset(PurifierEntity, ButtonEntity):
         )
 
     async def async_press(self) -> None:
-        await self.write({purifier.FILTER_RESET: True})
+        await self.write({purifier.FILTER_RESET: True}, trigger=True)
 
 
 class BaconPurifierColor(PurifierEntity, SelectEntity):

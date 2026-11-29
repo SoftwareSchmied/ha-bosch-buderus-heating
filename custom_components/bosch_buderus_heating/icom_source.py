@@ -103,7 +103,7 @@ from .local_polling.inventory import (
     late_after,
 )
 from .local_polling.policy import period
-from .local_state import LocalCondition, LocalSourceState
+from .local_state import LocalCondition, LocalSourceState, forget_validated
 from .log_helpers import log_failure
 
 _LOGGER = logging.getLogger(__name__)
@@ -261,6 +261,10 @@ class IcomSource:
         self._circuits: dict[str, tuple[str, ...]] = {}
         self._discovery_due = 0.0
         self._identity_at: float | None = None
+        # When a check last recognised the gateway (also before a pause): a
+        # cloud reading of a static value older than that says nothing about
+        # the gateway now (X76).
+        self._recognised_at: float | None = None
         self._confirmed = False
         self._condition: LocalCondition | None = None
         self._problem: str | None = None
@@ -352,7 +356,8 @@ class IcomSource:
 
         Only a running access that recognised its gateway and is neither
         paused nor waiting for new passwords; a write never wakes a paused
-        gateway.
+        gateway, also not one whose pause a failed request asked for and the
+        run loop has not begun yet (X76).
         """
         if (
             not self.current()
@@ -360,9 +365,29 @@ class IcomSource:
             or not self._confirmed
             or self._condition is not LocalCondition.READY
             or self._pause_remaining_raw() > 0
+            or self._pending is not None
         ):
             return None
         return self.client
+
+    def count_write_request(self, error: IcomError | None, *, reading: bool) -> None:
+        """X76: a request of a local change, counted like the access's own
+        reads, so its failures pause and stop the access as well.
+
+        A reading of the change (its checks and its read-back) counts like
+        one of the access's reads: an answer resets the count of failures, a
+        missing path is no failure. The write itself counts only a failure of
+        the connection (no connection, no answer in time, no iCom answer):
+        what the gateway answers to a value says nothing about it.
+        """
+        if not self.current():
+            return
+        if error is None:
+            if reading:
+                self._succeeded()
+            return
+        if reading or error.problem in _TRANSPORT:
+            self._tree_failed(error)
 
     def tree_mode(self) -> bool:
         """P16b.1: whether the system's view reads the whole tree through this
@@ -974,7 +999,12 @@ class IcomSource:
                     continue
                 raise
             local[path] = reply.document.get("value")
-        outcome = compare(local, cloud)
+        recognised = self._recognised_at
+        outcome = compare(
+            local,
+            cloud,
+            newer_than=None if recognised is None else monotonic() - recognised,
+        )
         check: dict[str, object]
         if access.identity_method == IDENTITY_VALUES:
             check = {"fingerprint_matches": False if offered else None}
@@ -1133,7 +1163,7 @@ class IcomSource:
 
     def _identity_confirmed(self) -> None:
         self._succeeded()
-        self._identity_at = monotonic()
+        self._identity_at = self._recognised_at = monotonic()
         # The gateway answers at its address: no refusal to note.
         self._withdraw_refusal_note()
         if not self._confirmed or self._condition is not LocalCondition.READY:
@@ -1398,6 +1428,8 @@ class IcomSource:
                     "A connection resource could not be closed",
                     error=error,
                 )
+        # X105: the check cache of the published states is not needed any more.
+        forget_validated(self.binding.connection_id)
 
 
 def refusal_issue_id(entry_id: str, connection_id: str) -> str:

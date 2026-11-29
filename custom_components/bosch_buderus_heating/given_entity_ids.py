@@ -261,8 +261,22 @@ def move_given_entity_ids(coordinator: BoschBuderusDataUpdateCoordinator) -> Non
     new name. Only to a free entity ID. Where the same resource of another
     gateway with the same device name has the old entity ID with a lower
     number (or none), that one moves and this one stays, whichever gateway
-    starts first.
+    starts first. An unexpected failure is logged and never keeps the
+    entities of the view from being added (X63).
     """
+    try:
+        _move_given_entity_ids(coordinator)
+    except Exception as err:
+        log_failure(
+            _LOGGER,
+            logging.ERROR,
+            "Entity IDs of renamed readings could not be changed",
+            error=err,
+        )
+
+
+def _move_given_entity_ids(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+    """The moves of ``move_given_entity_ids``."""
     hass = coordinator.hass
     registry = er.async_get(hass)
     for entry, renamed in list(_renamed_entries(coordinator, registry)):

@@ -190,6 +190,11 @@ def access_status(entry: ConfigEntry[Any], connection_id: str) -> AccessStatus:
         driver = connections.connection_driver(connection_id)
         remaining = getattr(getattr(driver, "backoff", None), "remaining", 0.0)
         remaining = remaining if isinstance(remaining, int | float) else 0.0
+        # P03-F2: the sign-in pause counts once it holds requests back (the
+        # current access token is no longer valid).
+        held = getattr(getattr(driver, "tokens", None), "pause_remaining", 0.0)
+        if isinstance(held, int | float) and not isinstance(held, bool):
+            remaining = max(remaining, float(held))
         coordinators = [
             data
             for key in bindings
@@ -399,7 +404,7 @@ async def test_connection(
 ) -> TestOutcome:
     """Read once on explicit request and name the outcome."""
     from .pointt import AuthenticationError, PointTError, RateLimited
-    from .pointt.exceptions import SourceStopped
+    from .pointt.exceptions import SignInRateLimited, SourceStopped
 
     connections = _runtime(entry)
     status = access_status(entry, key)
@@ -435,9 +440,12 @@ async def test_connection(
             return "not_running", {}
         except AuthenticationError:
             return "auth_cloud", {}
-        except RateLimited:
+        except RateLimited as err:
             remaining = getattr(getattr(driver, "backoff", None), "remaining", 0.0)
             seconds = remaining if isinstance(remaining, int | float) else 0.0
+            if isinstance(err, SignInRateLimited):
+                # P03-F2: a pause of the sign-in service names its own end.
+                seconds = max(seconds, err.retry_after or 0.0)
             return _paused(_in(seconds) if seconds > 0 else None)
         except TimeoutError, PointTError:
             return "unreachable", {"ms": elapsed()}

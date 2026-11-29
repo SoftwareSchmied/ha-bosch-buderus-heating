@@ -16,9 +16,12 @@ an hour that an answer of another length does not place clearly has no
 value.
 
 One request a day. After a failure one more each hour; after a refusal (401,
-403, 404, 405) only on the next day. Without the tariff optimisation, with
-tariff 0, on a plant that is not a heat pump and on every other gateway
-nothing is asked. Without an answer for the current day there is no value.
+403, 404, 405) only on the next day. The tariff readings count as the entities
+show them: a failed hourly read of them keeps the last values within their
+validity limit, so the hours of the day stay; only the optimisation switched
+off, another tariff or readings past that limit end them. Without the tariff
+optimisation, with tariff 0, on a plant that is not a heat pump and on every
+other gateway nothing is asked. Without an answer for the current day there is no value.
 The diagnostics keep the result class, the HTTP status and the number of
 hours only: no prices, no tariff name, no identifier. Expected, untested on
 a real installation.
@@ -37,6 +40,7 @@ from typing import TYPE_CHECKING, Final
 from homeassistant.util import dt as dt_util
 
 from .icom_profile import is_icom_gateway
+from .numbers import finite_number as _finite
 from .pointt.exceptions import (
     AuthenticationError,
     InvalidPayload,
@@ -121,12 +125,6 @@ def _status(error: Exception) -> int | None:
     return status if isinstance(status, int) and not isinstance(status, bool) else None
 
 
-def _finite(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
-
-
 def _hour(item: object) -> float | None:
     """One hour: 0 with ``c`` 0, otherwise ``y / c``; None when unreadable."""
     if not isinstance(item, Mapping):
@@ -193,6 +191,29 @@ def requested_tariff(
     if plant is None or plant.plant_kind not in HEAT_PUMP_KINDS:
         return None
     return number
+
+
+def _current_or_shown(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    snapshots: Mapping[str, ResourceSnapshot | None],
+) -> dict[str, ResourceSnapshot | None]:
+    """The tariff readings of this cycle where they are current, otherwise
+    the ones the entities show (X76): a failed read keeps the last values
+    within their validity limit, like ``shown_tariff``."""
+    from .coordinator import Freshness
+
+    found: dict[str, ResourceSnapshot | None] = {}
+    for path in (TARIFF_ENABLE_PATH, TARIFF_ID_PATH):
+        snapshot = snapshots.get(path)
+        if (
+            snapshot is not None
+            and snapshot.available
+            and snapshot.freshness is Freshness.FRESH
+        ):
+            found[path] = snapshot
+        else:
+            found[path] = coordinator.display_snapshot(path)
+    return found
 
 
 def shown_tariff(coordinator: BoschBuderusDataUpdateCoordinator) -> int | None:
@@ -309,9 +330,12 @@ class OptimisedHours:
         on_rate_limit: Callable[[RateLimited], None] | None = None,
     ) -> None:
         """After a cycle: ask for the hours of today when they are due."""
-        tariff = requested_tariff(coordinator, snapshots)
+        tariff = requested_tariff(
+            coordinator, _current_or_shown(coordinator, snapshots)
+        )
         if tariff is None:
-            # Off, no tariff or no heat pump: nothing shown, nothing asked.
+            # Off, no tariff, no heat pump, or the tariff readings are past
+            # their validity limit: nothing shown, nothing asked.
             self.tariff = self.day = self.hours = None
             return
         day = dt_util.now().date()

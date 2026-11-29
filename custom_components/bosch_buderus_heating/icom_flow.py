@@ -15,6 +15,7 @@ from __future__ import annotations
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
+from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     SelectSelector,
@@ -93,38 +94,13 @@ class IcomSetupFlow(NavigatingOptionsFlow):
         return ConfigurationManagement(self.hass, self._entry).current()
 
     def _icom_gateways(self, snapshot: Any) -> dict[str, str]:
-        """The plants this dialog may set an access up (or change it) for.
-
-        A plant of the cloud, or a plant set up without a cloud that has an
-        iCom access already (its data can be changed; a new one needs a cloud).
-        """
-        edit = getattr(self, "_connection_edit", None)
-        result: dict[str, str] = {}
-        for key, target in snapshot.targets.items():
-            namespace = GATEWAY_NAMESPACES.get(target.kind)
-            if namespace is None:
-                continue
-            if namespace is GatewayNamespace.K40_LOCAL and not _has_icom_access(
-                snapshot, key
-            ):
-                continue
-            if edit is not None and not any(
-                binding.connection_id == edit.connection_id and binding.target_id == key
-                for binding in snapshot.bindings.values()
-            ):
-                continue
-            identities = cast(list[dict[str, Any]], target.to_data()["identities"])
-            gateway = next(
-                (
-                    item["value"]
-                    for item in identities
-                    if item["namespace"] == namespace
-                ),
-                None,
-            )
-            if isinstance(gateway, str):
-                result[key] = gateway
-        return result
+        """The plants this dialog may set an access up (or change it) for."""
+        return icom_gateways(
+            self.hass,
+            self._entry.entry_id,
+            snapshot,
+            getattr(self, "_connection_edit", None),
+        )
 
     async def async_step_icom_setup(
         self, user_input: dict[str, Any] | None = None
@@ -195,8 +171,15 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="configuration_changed")
         errors: dict[str, str] = {}
         placeholders = {"found": ""}
+        typed: dict[str, str] = {}
         if user_input is not None:
             self._icom_host = str(user_input.get("host", "")).strip()
+            # X90: offered again after an error, only in this answer.
+            typed = {
+                key: user_input[key]
+                for key in ("gateway_password", "private_password")
+                if isinstance(user_input.get(key), str) and user_input[key]
+            }
             try:
                 result = await self._icom_save(target, user_input)
             except ConfigurationError as error:
@@ -209,23 +192,26 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             else:
                 self._icom_attempt(None)
                 return result
+        schema = vol.Schema(
+            {
+                vol.Optional("host", default=self._icom_host): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+                vol.Required("gateway_password"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+                vol.Required("private_password"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+            }
+        )
         return self.async_show_form(
             # A plant without a cloud has neither a cloud way nor the choice
             # of local values: its form names its local access only.
             step_id="icom_access_local_only" if local_only else "icom_access",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional("host", default=self._icom_host): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.TEXT)
-                    ),
-                    vol.Required("gateway_password"): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    ),
-                    vol.Required("private_password"): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    ),
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(schema, typed)
+            if errors and typed
+            else schema,
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -296,6 +282,88 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             "connections",
             "icom_local_only_connected" if local_only else "icom_connected",
         )
+
+
+def gateway_is_icom(hass: HomeAssistant, entry_id: str, gateway_id: str) -> bool | None:
+    """Whether the cloud listed this gateway as an iCom gateway (X77).
+
+    From the entry's stored discovery inventory (the reported device type);
+    None while it is not known (not read yet, or no type reported).
+    """
+    from .discovery_inventory import discovery_inventory
+    from .icom_profile import is_icom_gateway
+
+    inventory = discovery_inventory(hass, entry_id)
+    if not inventory.loaded:
+        return None
+    stored = inventory.gateway(gateway_id)
+    if stored is None or stored.gateway.device_type is None:
+        return None
+    return is_icom_gateway(stored.gateway)
+
+
+def icom_gateways(
+    hass: HomeAssistant,
+    entry_id: str,
+    snapshot: Any,
+    edit: ConnectionEdit | None = None,
+) -> dict[str, str]:
+    """The plants an iCom access may be set up (or changed) for, by gateway.
+
+    A plant of the cloud whose gateway is not known as another kind (X77), or
+    a plant set up without a cloud that has an iCom access already (its data
+    can be changed; a new one needs a cloud).
+    """
+    result: dict[str, str] = {}
+    for key, target in snapshot.targets.items():
+        namespace = GATEWAY_NAMESPACES.get(target.kind)
+        if namespace is None:
+            continue
+        if namespace is GatewayNamespace.K40_LOCAL and not _has_icom_access(
+            snapshot, key
+        ):
+            continue
+        if edit is not None and not any(
+            binding.connection_id == edit.connection_id and binding.target_id == key
+            for binding in snapshot.bindings.values()
+        ):
+            continue
+        identities = cast(list[dict[str, Any]], target.to_data()["identities"])
+        gateway = next(
+            (item["value"] for item in identities if item["namespace"] == namespace),
+            None,
+        )
+        if not isinstance(gateway, str):
+            continue
+        if (
+            namespace is GatewayNamespace.POINTT
+            and not _has_icom_access(snapshot, key)
+            and gateway_is_icom(hass, entry_id, gateway) is False
+        ):
+            continue  # a K40/MX400 or another gateway of the cloud
+        result[key] = gateway
+    return result
+
+
+def icom_plant(hass: HomeAssistant, entry_id: str, snapshot: Any, key: str) -> bool:
+    """Whether a plant is known to have an iCom gateway (X77)."""
+    target = snapshot.targets.get(key)
+    if target is None:
+        return False
+    if _has_icom_access(snapshot, key):
+        return True
+    data = target.to_data()
+    details = data.get("local_details")
+    if isinstance(details, dict) and details.get("device_type") == "icom":
+        return True
+    if target.kind != "pointt_object":
+        return False
+    return any(
+        item.get("namespace") == GatewayNamespace.POINTT
+        and isinstance(item.get("value"), str)
+        and gateway_is_icom(hass, entry_id, item["value"]) is True
+        for item in cast(list[dict[str, Any]], data.get("identities") or ())
+    )
 
 
 def _local_only(snapshot: Any, target_id: str) -> bool:

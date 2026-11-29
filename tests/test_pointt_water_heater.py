@@ -115,7 +115,9 @@ def test_identity_and_readings_use_the_exact_circuit(hass, german):
     assert heater.native_target_temperature == 52
     assert heater.current_operation == "ownprogram"
     assert heater.operation_list == ["off", "low", "high", "ownprogram", "eco"]
-    assert heater.supported_features == WaterHeaterEntityFeature.OPERATION_MODE
+    assert heater.supported_features == (
+        WaterHeaterEntityFeature.OPERATION_MODE | WaterHeaterEntityFeature.ON_OFF
+    )
     assert set(heater.capability_attributes) == {"operation_list"}
     coordinator.client.get_resource.assert_not_awaited()
     coordinator.client.get_resources_bulk.assert_not_awaited()
@@ -462,21 +464,17 @@ async def test_the_active_level_is_the_temperature_control(hass):
     assert heater.capability_attributes["target_temp_step"] == 1.0
     assert heater.capability_attributes["min_temp"] == 40
     assert heater.capability_attributes["max_temp"] == 55
-    # The temperature shown stays the reported setpoint.
-    assert heater.native_target_temperature == 52
+    # X71: the temperature shown is the level the control writes, not the
+    # reported setpoint (52).
+    assert heater.native_target_temperature == 48
     await heater.async_set_temperature(temperature=50)
     coordinator.client.put_resource_value.assert_awaited_once_with(
         "gateway", LEVEL + "high", 50.0
     )
     assert plant[LEVEL + "high"].value == 50
     assert coordinator.data[LEVEL + "high"].resource.value == 50
-    # The setpoint of the level follows with the next reading.
-    assert heater.native_target_temperature is None
-    coordinator.data[TARGET] = replace(
-        coordinator.data[TARGET],
-        last_success=datetime.now(UTC) + timedelta(seconds=1),
-    )
-    assert heater.native_target_temperature == 52
+    # The confirmed level is shown at once.
+    assert heater.native_target_temperature == 50
 
 
 def _from_fahrenheit(value: float) -> float:

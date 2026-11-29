@@ -22,7 +22,8 @@ reported as done when a later reading shows the new value. This module only
 adapts the gateway's answers to that transaction:
 
 * a write while the access is paused, stopped, waiting for new passwords or
-  not confirmed yet is refused at once, without a request;
+  not confirmed yet is refused at once, without a request; the requests of a
+  change count for the pauses of the access like its own reads;
 * the gateway's own settings (``/gateway/...``: passwords, firmware, network,
   clock) are never written locally;
 * a refusal of the gateway (HTTP 4xx) is a refusal; a timeout, a lost
@@ -56,6 +57,7 @@ from .pointt.exceptions import (
     UnexpectedHttpStatus,
     WriteRefused,
     WriteValidationError,
+    refusal_from,
 )
 from .pointt.models import Resource
 from .pointt.parsers import parse_resource
@@ -260,8 +262,16 @@ class IcomWriteClient:
         try:
             reply = await client.get(path, first=True)
         except IcomError as error:
+            # X76: a failed reading counts for the pauses of the access.
+            self._count(error, reading=True)
             raise _error(path, error) from None
+        self._count(None, reading=True)
         return parse_resource(reply.document, path=path)
+
+    def _count(self, error: IcomError | None, *, reading: bool) -> None:
+        source = self._source
+        if source is not None:
+            source.count_write_request(error, reading=reading)
 
     async def read_control(self, gateway_id: str, path: str) -> Resource:
         """P16c.3: a reading of a control while the cloud cannot be used.
@@ -293,13 +303,13 @@ class IcomWriteClient:
         try:
             await client.write(path, value)
         except IcomError as error:
+            # X76: a failed connection counts for the pauses of the access.
+            self._count(error, reading=False)
             converted = _error(path, error)
-            if (
-                error.status is not None
-                and 400 <= error.status < 500
-                # P16b.2: an overload answer (429) is no refusal.
-                and error.problem is not IcomProblem.BUSY
-            ):
+            if refusal_from(converted) is not None:
+                # Only a refusal that changed nothing (HTTP 4xx except 401,
+                # 408, 429 and 499); a request timeout (408) or a closed
+                # request (499) leaves the outcome to the read-back (X64).
                 self.stats.refused += 1
             else:
                 key = error.problem.value
@@ -379,8 +389,9 @@ def kept_reason(error: BaseException, *, sent: bool) -> str:
     return KEPT_NOT_ELIGIBLE
 
 
-def _icom_access(runtime: object, target_id: str) -> tuple[str, str] | None:
-    """(binding ID, connection ID) of the target's local iCom access."""
+def icom_binding(runtime: object, target_id: str) -> tuple[str, str] | None:
+    """(binding ID, connection ID) of the target's local iCom access; the
+    reads of the plant (icom_plant) and the writes find it the same way."""
     snapshot = getattr(runtime, "snapshot", None)
     if snapshot is None:
         return None
@@ -409,7 +420,7 @@ def write_route(
     ``cloud_down``: the cloud is known to be unusable now; ``cloud``: the
     plant has a cloud way (False for a system without a cloud account).
     """
-    found = _icom_access(runtime, target_id)
+    found = icom_binding(runtime, target_id)
     if found is None:
         return None
     binding_id, connection_id = found

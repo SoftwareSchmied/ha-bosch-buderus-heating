@@ -52,6 +52,24 @@ def test_other_states_are_no_low_flow() -> None:
     assert flow(5, ["lowflow"]).metadata.below_range_values == ()
 
 
+@pytest.mark.parametrize(
+    ("state", "expected"),
+    [
+        # RV1-R7: an entry that is no object no longer voids the list.
+        (["lowflow", {"lowflow": 65535}], (65535,)),
+        ([None, 3, [{"lowflow": 1}], {"lowflow": 65535}], (65535,)),
+        # A text that holds a number is a marker, like the error markers.
+        ([{"lowflow": "65535"}], (65535,)),
+        ([{"LOW_FLOW": " 9999 "}, {"lowflow": "x"}], (9999,)),
+    ],
+)
+def test_text_markers_and_broken_entries_like_the_error_markers(
+    state, expected
+) -> None:
+    metadata = flow(5, state).metadata
+    assert metadata.below_range_values == expected
+
+
 def test_the_stored_inventory_keeps_the_low_flow_value() -> None:
     resource = flow(65535, [{"lowflow": 65535}])
     data = resource_to_data(resource)

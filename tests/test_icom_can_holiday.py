@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import replace
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -25,6 +25,10 @@ from custom_components.bosch_buderus_heating import can_holiday
 from custom_components.bosch_buderus_heating.action_targets import (
     OTHER_TARGET_FIELD_NAMES,
 )
+from custom_components.bosch_buderus_heating.binary_sensor import (
+    BoschBuderusCircuitHolidayBinarySensor,
+    BoschBuderusHolidayActiveBinarySensor,
+)
 from custom_components.bosch_buderus_heating.can_holiday_action import (
     SERVICE_SCHEMA,
     SERVICE_SET_CAN_BUS_HOLIDAY,
@@ -32,10 +36,14 @@ from custom_components.bosch_buderus_heating.can_holiday_action import (
     async_setup_actions,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
-from custom_components.bosch_buderus_heating.holidays import circuit_holiday_state
+from custom_components.bosch_buderus_heating.holidays import (
+    circuit_holiday_state,
+    parse_holiday_state,
+)
 from custom_components.bosch_buderus_heating.icom_profile import ICOM_READ_BACK_DELAYS
 from custom_components.bosch_buderus_heating.legacy_holidays import (
     is_legacy_holiday_path,
+    legacy_active,
 )
 from custom_components.bosch_buderus_heating.pointt import (
     Resource,
@@ -168,6 +176,56 @@ def test_a_holiday_of_a_single_day_applies_on_that_day(
         )
 
 
+# X74: the gateway's holiday state includes the holidays of the circuits.
+
+
+@pytest.mark.parametrize(
+    ("now", "switch", "active"),
+    [
+        (datetime(2031, 7, 5, tzinfo=UTC), "ON", True),
+        (datetime(2031, 7, 5, tzinfo=UTC), "on", True),
+        (datetime(2031, 7, 14, 0, 0, tzinfo=UTC), "ON", False),
+        (datetime(2031, 7, 5, tzinfo=UTC), "OFF", False),
+        (datetime(2031, 7, 5, tzinfo=UTC), "maybe", None),
+    ],
+)
+def test_the_gateway_state_includes_a_circuit_on_a_can_bus(
+    now: datetime, switch: str, active: bool | None
+) -> None:
+    """Without any holiday slot the gateway follows the circuits (any)."""
+    state = parse_holiday_state(circuit(switch), now=now)
+    assert state.active is active
+    other = "/heatingCircuits/hc2/holidayMode"
+    both = {
+        **circuit(switch),
+        f"{other}/activated": text(f"{other}/activated", "OFF"),
+        f"{other}/startStop": text(f"{other}/startStop", NEW),
+    }
+    # hc2 is off: the gateway is on only while hc1's holiday is.
+    assert parse_holiday_state(both, now=now).active is (active is True)
+
+
+@pytest.mark.parametrize(
+    ("value", "active"), [("HM2", True), ("hm2", True), ("OFF", False), ("Off", False)]
+)
+def test_the_state_of_a_circuit_is_read_in_any_case(value: str, active: bool) -> None:
+    path = "/dhwCircuits/dhw1/holidayMode/activated"
+    assert legacy_active({path: text(path, value)}) is active
+    assert parse_holiday_state({path: text(path, value)}).active is active
+
+
+def test_a_circuit_on_a_can_bus_follows_the_gateway_clock() -> None:
+    """X95: the period is compared with the time on the gateway."""
+    home = datetime(2031, 7, 13, 23, 30, tzinfo=UTC)
+    ahead = datetime(2031, 7, 14, 0, 30, tzinfo=UTC)
+    assert circuit_holiday_state(circuit("ON"), "hc1", now=home).active is True
+    state = circuit_holiday_state(circuit("ON"), "hc1", now=home, gateway_now=ahead)
+    assert state.active is False
+    assert (
+        parse_holiday_state(circuit("ON"), now=home, gateway_now=ahead).active is False
+    )
+
+
 @pytest.mark.usefixtures("enable_custom_integrations")
 async def test_the_circuit_shows_its_holiday(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
@@ -186,10 +244,38 @@ async def test_the_circuit_shows_its_holiday(
     async with Run(hass, tree, forbidden) as run:
         state = run.state("heatingCircuits:hc1:holiday_active", "binary_sensor")
         assert state.state == "on"
+        # X74: the gateway's sensor follows the circuit.
+        assert run.state("holiday_active", "binary_sensor").state == "on"
         run.cloud.tree[SWITCH] = replace(run.cloud.tree[SWITCH], value="OFF")
         await run.cycle()
         state = run.state("heatingCircuits:hc1:holiday_active", "binary_sensor")
         assert state.state == "off"
+        assert run.state("holiday_active", "binary_sensor").state == "off"
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_the_sensors_follow_the_gateway_clock(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X95: an hour ahead, the gateway has reached the return day already."""
+    zone = dt_util.get_default_time_zone()
+    freezer.move_to(datetime(2031, 7, 13, 23, 30, tzinfo=zone))
+    ahead = (dt_util.utcnow() + timedelta(hours=1)).isoformat()
+    gateway = ContractGateway(
+        text(PERIOD, NEW),
+        text(SWITCH, "ON"),
+        text("/system/bus", "CAN", writable=False),
+        text("/gateway/DateTime", ahead, writable=False),
+    )
+    coordinator = contract_coordinator(hass, gateway, device_type="icom")
+    circuit_sensor = BoschBuderusCircuitHolidayBinarySensor(coordinator, "hc1")
+    gateway_sensor = BoschBuderusHolidayActiveBinarySensor(coordinator)
+    assert circuit_sensor.is_on is False
+    assert gateway_sensor.is_on is False
+    # Without a reading of the gateway clock the time of Home Assistant applies.
+    del coordinator.data["/gateway/DateTime"]
+    assert circuit_sensor.is_on is True
+    assert gateway_sensor.is_on is True
 
 
 # --- the writes over the real coordinator ----------------------------------------

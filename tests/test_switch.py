@@ -103,7 +103,7 @@ def test_switch_state_identity_and_device(hass: HomeAssistant) -> None:
     assert not entity.is_on
     assert entity.entity_description.entity_registry_enabled_default
     assert entity.name == "Hot water 1 \N{EN DASH} Extra hot water"
-    assert entity.suggested_object_id == "DHW 1: Extra hot water"
+    assert entity.suggested_object_id == entity.name
     assert entity.unique_id == "gateway-one:dhwCircuits:dhw1:charge:control"
     assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
 
@@ -240,17 +240,40 @@ async def test_a_combination_boiler_sets_one_hour_before_the_start(
         (_kind("COMBI"), _duration(writable=False)),
         (_kind("COMBI"), _duration(90, minimum=90, maximum=240)),
         (_kind("COMBI"), _duration(15, minimum=15, maximum=45)),
-        # A cylinder, a layered cylinder, a storage combination boiler, no
-        # type, and another spelling (the type is compared exactly).
+        # A cylinder, a layered cylinder, a storage combination boiler and
+        # no type.
         (_kind("CYL"), _duration()),
         (_kind("SLS"), _duration()),
         (_kind("STORAGE_COMBI"), _duration()),
-        (_kind("combi"), _duration()),
         (_duration(),),
     ],
 )
 async def test_otherwise_only_the_start_is_written(hass: HomeAssistant, extra) -> None:
     gateway, _coordinator, switch = _charge_switch(hass, *extra)
+    await switch.async_turn_on()
+    assert _sent(gateway) == [(PATH, "start")]
+
+
+@pytest.mark.parametrize("spelling", ["combi", "Combi", " COMBI "])
+async def test_the_combination_boiler_of_the_water_heater_in_any_spelling(
+    hass: HomeAssistant, spelling
+) -> None:
+    """X94: the same kind the water heater shows (``hot_water_type``)."""
+    gateway, _coordinator, switch = _charge_switch(hass, _kind(spelling), _duration())
+    await switch.async_turn_on()
+    assert _sent(gateway) == [(DURATION, 60.0), (PATH, "start")]
+
+
+async def test_a_fresh_water_station_is_no_combination_boiler(
+    hass: HomeAssistant,
+) -> None:
+    """The first circuit with a component at place 42 is a fresh water
+    station for the water heater, whatever its type says; so here."""
+    from tests.test_pointt_water_heater import system_info
+
+    gateway, _coordinator, switch = _charge_switch(
+        hass, _kind("COMBI"), _duration(), system_info(42)
+    )
     await switch.async_turn_on()
     assert _sent(gateway) == [(PATH, "start")]
 

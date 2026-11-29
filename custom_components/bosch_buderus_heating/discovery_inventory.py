@@ -24,6 +24,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .log_helpers import log_failure
+from .numbers import finite
 from .pointt import Gateway, Resource, ResourceMetadata, ResourceReference
 from .pointt.redaction import resource_path_template
 from .resource_catalog import is_identifier_path, is_never_read, is_private_resource
@@ -34,6 +35,7 @@ from .rrc import (
     profile_evidence,
 )
 from .rrc_contract_energy import is_unread_energy_entry
+from .system_update import stored_resource as system_update_stored
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -82,7 +84,8 @@ def stored_resource(resource: Resource) -> Resource:
     """
     if is_private_resource(resource.path) or is_identifier_path(resource.path):
         return metadata_only(resource)
-    return resource
+    # P19-F4: the system's update status and report without IDs or logs.
+    return system_update_stored(resource)
 
 
 def resource_to_data(resource: Resource) -> dict[str, Any]:
@@ -159,7 +162,7 @@ def _number(value: object) -> float | None:
     number = _optional(value, (int, float))
     if number is None:
         return None
-    if not math.isfinite(number):
+    if not finite(number):
         raise _Invalid
     return float(number)
 

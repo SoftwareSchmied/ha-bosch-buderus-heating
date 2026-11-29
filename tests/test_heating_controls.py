@@ -153,8 +153,11 @@ def test_climate_identity_and_measurement(hass):
     assert entity.target_temperature_step == 0.5
     assert entity.capability_attributes["target_temp_step"] == 0.5
     assert entity.hvac_action is None
+    # X94: a climate that can be switched off can be switched on again.
     assert entity.supported_features == (
-        ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TURN_OFF
+        ClimateEntityFeature.TARGET_TEMPERATURE
+        | ClimateEntityFeature.TURN_OFF
+        | ClimateEntityFeature.TURN_ON
     )
     del coordinator.data[ROOT + "/roomtemperature"]
     assert entity.native_current_temperature is None
@@ -630,12 +633,10 @@ async def test_real_options_flow_selector_round_trip(hass, enable_custom_integra
 
 
 @pytest.mark.parametrize(
-    "language,prefix,earlier",
-    [("de", "Heizkreis 2", "HK 2"), ("en", "Heating circuit 2", "HC 2")],
+    "language,prefix",
+    [("de", "Heizkreis 2"), ("en", "Heating circuit 2")],
 )
-def test_control_names_icons_categories_and_custom_groups(
-    hass, language, prefix, earlier
-):
+def test_control_names_icons_categories_and_custom_groups(hass, language, prefix):
     from homeassistant.const import EntityCategory
 
     from custom_components.bosch_buderus_heating.control_presentation import (
@@ -652,10 +653,10 @@ def test_control_names_icons_categories_and_custom_groups(
         {TARGET: coordinator.data[TARGET].resource}
     )[0]
     entity = BoschBuderusNumber(coordinator, description)
-    # P16e: written out like every other entity; the entity ID of a new
-    # entity still comes from the short name of before.
+    # P16e: written out like every other entity; since X114 the entity ID
+    # of a new entity comes from this name too.
     assert entity.name.startswith(prefix + " \N{EN DASH} ")
-    assert entity.suggested_object_id.startswith(earlier + ": ")
+    assert entity.suggested_object_id == entity.name
     assert description.icon == "mdi:thermometer"
     assert description.entity_category is EntityCategory.CONFIG
     assert description.mode == "box"

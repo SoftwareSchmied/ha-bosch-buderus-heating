@@ -34,6 +34,9 @@ from custom_components.bosch_buderus_heating.pointt import (
     RateLimited,
     Resource,
 )
+from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    SignInRateLimited,
+)
 from custom_components.bosch_buderus_heating.pointt.parsers import parse_resource
 from custom_components.bosch_buderus_heating.rrc_energy import (
     HEAT_SOURCE_TYPE_PATH,
@@ -464,6 +467,33 @@ async def test_a_history_answer_with_rate_limit_counts_once(
         history = history_of(coordinator)
         assert history.state.reason == "rate_limited"
         assert coordinator.client.backoff.remaining > 0
+        assert history.state.next_due >= dt_util.utcnow() + CADENCE - timedelta(
+            minutes=1
+        )
+    finally:
+        await stop(hass, entry, stack)
+
+
+async def test_a_pause_of_the_sign_in_service_pauses_no_heating_cloud(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, recorder_loaded
+) -> None:
+    """P03-F2: a token held back by the sign-in service's own pause is no
+    rate limit of the heating cloud: its pause neither starts nor grows, the
+    history waits for its next run."""
+    freezer.move_to(START)
+    cloud = history_cloud(records())
+    entry, stack = await start(hass, cloud)
+    try:
+        coordinator = entry.runtime_data.coordinators[0]
+        with patch.object(
+            coordinator.client,
+            "get_resource_query",
+            AsyncMock(side_effect=SignInRateLimited(retry_after=120)),
+        ):
+            await advance(hass, freezer, START_DELAY + timedelta(minutes=1))
+        history = history_of(coordinator)
+        assert history.state.reason == "paused"
+        assert coordinator.client.backoff.remaining == 0
         assert history.state.next_due >= dt_util.utcnow() + CADENCE - timedelta(
             minutes=1
         )

@@ -11,11 +11,13 @@ cooling settings, "Cooling: outdoor temperature limit", so that it has a
 name apart from the cooling threshold next to the heating limit
 (``suWiCoolingThreshold``) on a circuit that reports both. Up to
 0.9.3-beta.6 they were named as a command ("Stop heating at outdoor
-temperature", "Start cooling at outdoor temperature"). Only the shown name
-changes: a new entity keeps the entity ID of the earlier name, in the
-language of Home Assistant, and an existing entity keeps its own. The real
-setups run through Home Assistant like tests/test_rrc_circuit.py (setup with
-the first data read).
+temperature", "Start cooling at outdoor temperature"). Since 0.9.3-beta.8
+the entity ID follows the name (X114): a new entity gets the entity ID of
+the name now, in the language of Home Assistant, and an existing entity
+whose entity ID Home Assistant gave to the earlier name gets it once at its
+next start; an entity ID set in Home Assistant stays. The real setups run
+through Home Assistant like tests/test_rrc_circuit.py (setup with the first
+data read).
 """
 
 from __future__ import annotations
@@ -35,7 +37,6 @@ from custom_components.bosch_buderus_heating import (
     hc_controls_extra,
     i18n,
     number,
-    resource_catalog,
     rrc_contracts,
 )
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -86,8 +87,8 @@ KEYS = {
     "season_cooling_threshold": COOLING,
     "rrc_summer_winter_threshold": HEATING,
 }
-# Per language: the name now, then the name of 0.9.3-beta.6 (the entity ID
-# of a new entity is made from it).
+# Per language: the name now, then the name of 0.9.3-beta.6 (an entity ID
+# Home Assistant gave to it follows the name now, X114).
 NAMES: dict[str, dict[str, tuple[str, str]]] = {
     "en": {
         HEATING: (
@@ -341,14 +342,13 @@ def test_the_thresholds_of_one_circuit_have_names_apart(language: str) -> None:
 @pytest.mark.parametrize("language", sorted(NAMES))
 def test_a_threshold_is_named_like_its_value_in_every_language(language: str) -> None:
     """The names Home Assistant shows (built next to the code and in the data
-    files), the names of the translation files and the earlier name that
-    only makes the entity ID."""
+    files), the names of the translation files, and a name of their own
+    instead of the earlier command."""
     names = NAMES[language]
     for path, kind in THRESHOLDS.items():
-        now, earlier = names[kind]
+        now, _earlier = names[kind]
         assert resource_name(path, language=language) == now, path
         assert control_label(path, "fallback", language) in {now, "fallback"}, path
-        assert resource_catalog.earlier_threshold_name(path, language) == earlier, path
     assert (
         control_label("/heatingCircuits/hc1/cooling/outdoorThreshold", "x", language)
         == (names[COOLING_SETTING][0])
@@ -378,16 +378,6 @@ def test_the_german_names_of_the_number_descriptions() -> None:
         if identity is None:
             identity = number._number_identity(path)
         assert identity[1] == NAMES["de"][kind][0], path
-
-
-def test_other_paths_have_no_earlier_threshold_name() -> None:
-    for path in (
-        "/heatingCircuits/hc1/nightThreshold",
-        "/heatingCircuits/hc1/suWiSwitchMode",
-        "/system/seasonOptimizer/mode",
-        "/heatingCircuits/hc1/cooling/roomTempSetpoint",
-    ):
-        assert resource_catalog.earlier_threshold_name(path, "en") is None, path
 
 
 def _float(path: str, value: float, low: float, high: float) -> dict[str, Any]:
@@ -442,7 +432,7 @@ ICOM = Gateway("gateway-one", device_type="icom")
 
 @pytest.mark.parametrize("cooling", [CIRCUIT_COOLING, SUWI_COOLING])
 @pytest.mark.parametrize("language", ["en", "de", "cs", "hr", "fr"])
-async def test_a_new_installation_keeps_the_entity_ids_of_the_earlier_names(
+async def test_a_new_installation_gets_the_entity_ids_of_the_names_now(
     hass: HomeAssistant, language: str, cooling: str
 ) -> None:
     hass.config.language = language
@@ -465,8 +455,8 @@ async def test_a_new_installation_keeps_the_entity_ids_of_the_earlier_names(
             control = registry.async_get(control_id)
             assert control is not None
             assert _value(control.original_name) == now, control.original_name
-            assert control_id.endswith("_" + slugify(earlier)), control_id
-            assert slugify(now) not in control_id
+            assert control_id.endswith("_" + slugify(now)), control_id
+            assert slugify(earlier) not in control_id
             controls += 1
             reading_id = registry.async_get_entity_id(
                 "sensor", DOMAIN, _unique_id(path)
@@ -477,7 +467,7 @@ async def test_a_new_installation_keeps_the_entity_ids_of_the_earlier_names(
             reading = registry.async_get(reading_id)
             assert reading is not None
             assert reading.original_name == control.original_name + suffix
-            assert reading_id.endswith("_" + slugify(earlier)), reading_id
+            assert reading_id.endswith("_" + slugify(now)), reading_id
         assert controls == len(thresholds) == 4
         assert readings
     finally:
@@ -490,7 +480,7 @@ async def test_a_circuit_with_both_cooling_thresholds_names_them_apart(
 ) -> None:
     """A circuit that reports the cooling threshold of its cooling settings
     and the one next to its heating limit: two names, for the controls and
-    for the readings; the entity IDs stay the ones of the earlier name."""
+    for the readings, and two entity IDs of these names."""
     hass.config.language = language
     registry = er.async_get(hass)
     cloud = RrcCloud(
@@ -500,7 +490,6 @@ async def test_a_circuit_with_both_cooling_thresholds_names_them_apart(
         hass, cloud, gateway=ICOM
     )
     try:
-        earlier = slugify(NAMES[language][COOLING][1])
         shown: dict[str, list[str]] = {"number": [], "sensor": []}
         for path, kind in ((CIRCUIT_COOLING, COOLING_SETTING), (SUWI_COOLING, COOLING)):
             for domain, suffix in (("number", ":control"), ("sensor", "")):
@@ -515,8 +504,8 @@ async def test_a_circuit_with_both_cooling_thresholds_names_them_apart(
                     name = name.removesuffix(f" ({state_suffix(language)})")
                 assert _value(name) == NAMES[language][kind][0], name
                 shown[domain].append(name)
-                # The entity ID of the earlier name, which both had.
-                assert re.search(rf"_{re.escape(earlier)}(?:_2)?$", entity_id), (
+                # The entity ID of its own name, without a number.
+                assert entity_id.endswith("_" + slugify(NAMES[language][kind][0])), (
                     entity_id
                 )
         for names in shown.values():
@@ -529,7 +518,7 @@ ROOM_CONTROLLER_THRESHOLD = "/heatingCircuits/hc1/suWiThreshold"
 
 
 @pytest.mark.parametrize("language", ["en", "de", "hr"])
-async def test_the_threshold_of_a_room_controller_keeps_its_entity_id(
+async def test_the_threshold_of_a_room_controller_gets_the_entity_id_of_its_name(
     hass: HomeAssistant, language: str
 ) -> None:
     hass.config.language = language
@@ -550,8 +539,9 @@ async def test_the_threshold_of_a_room_controller_keeps_its_entity_id(
         assert control is not None and reading is not None
         assert control.translation_key == "rrc_summer_winter_threshold"
         assert _value(control.original_name) == now
-        assert control_id.endswith("_" + slugify(earlier)), control_id
-        assert reading_id.endswith("_" + slugify(earlier)), reading_id
+        assert control_id.endswith("_" + slugify(now)), control_id
+        assert reading_id.endswith("_" + slugify(now)), reading_id
+        assert slugify(earlier) not in control_id + reading_id
         assert reading.original_name == (
             f"{control.original_name} ({state_suffix(language)})"
         )
@@ -559,47 +549,70 @@ async def test_the_threshold_of_a_room_controller_keeps_its_entity_id(
         await _teardown(hass, entry, stack)
 
 
-async def test_an_existing_entity_keeps_its_entity_id_and_shows_the_new_name(
+async def test_an_existing_entity_gets_the_entity_id_of_the_name_now(
     hass: HomeAssistant,
 ) -> None:
-    """An update: the registry entries of before stay, with their entity IDs
-    (also one the user set); only the name Home Assistant shows changes."""
+    """An update (X114): an entity ID Home Assistant gave to the earlier name
+    moves to the one of the name now, once at the start; an entity ID set in
+    Home Assistant stays. Both show the new name."""
+    from homeassistant.helpers import device_registry as dr
+
     hass.config.language = "en"
     registry = er.async_get(hass)
     entry = _entry(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, ICOM.gateway_id)},
+        name="iCom",
+    )
     path = "/heatingCircuits/hc1/cooling/outdoorThreshold"
     before = {
         ("number", _unique_id(path) + ":control"): (
-            "number.heating_hc_1_start_cooling_at_outdoor_temperature",
             "HC 1: Start cooling at outdoor temperature",
+            None,
         ),
         ("number", _unique_id(ROOM_CONTROLLER_THRESHOLD) + ":control"): (
-            "number.my_heating_limit",
             "HC 1: Stop heating at outdoor temperature",
+            "number.my_heating_limit",
         ),
     }
-    for (domain, unique_id), (entity_id, name) in before.items():
-        registry.async_get_or_create(
+    for (domain, unique_id), (name, own) in before.items():
+        item = registry.async_get_or_create(
             domain,
             DOMAIN,
             unique_id,
             config_entry=entry,
-            suggested_object_id=entity_id.split(".", 1)[1],
+            device_id=device.id,
+            has_entity_name=True,
+            object_id_base=name,
             original_name=name,
         )
+        if own is not None:
+            registry.async_update_entity(item.entity_id, new_entity_id=own)
+    assert registry.async_get_entity_id(
+        "number", DOMAIN, _unique_id(path) + ":control"
+    ) == ("number.icom_hc_1_start_cooling_at_outdoor_temperature")
     with patch("tests.test_rrc_circuit._entry", return_value=entry):
         entry, _coordinator, _sleeps, stack, _clock = await _setup(
             hass,
             RrcCloud(_circuit_plant(), forbidden=set(), missing_as_500=False),
             gateway=ICOM,
         )
+    await hass.async_block_till_done()
     try:
-        for (domain, unique_id), (entity_id, name) in before.items():
-            assert registry.async_get_entity_id(domain, DOMAIN, unique_id) == entity_id
-            shown = registry.async_get(entity_id)
+        prefix = slugify(dr.async_get(hass).async_get(device.id).name or "")
+        for (domain, unique_id), (name, own) in before.items():
+            entity_id = registry.async_get_entity_id(domain, DOMAIN, unique_id)
+            shown = registry.async_get(entity_id or "")
             assert shown is not None
-            assert shown.original_name != name
             kind = HEATING if "suWiThreshold" in unique_id else COOLING_SETTING
             assert _value(shown.original_name) == NAMES["en"][kind][0]
+            assert shown.original_name != name
+            assert entity_id == (
+                own
+                or f"number.{prefix}_heating_circuit_1_{slugify(NAMES['en'][kind][0])}"
+            )
+            # The entity runs under its entity ID of now.
+            assert hass.states.get(entity_id) is not None
     finally:
         await _teardown(hass, entry, stack)

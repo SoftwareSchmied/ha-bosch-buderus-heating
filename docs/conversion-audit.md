@@ -45,6 +45,12 @@ formats, partial reports, sign-in isolation and the identified write edge cases.
 - I interpret scalar energy units explicitly: `Wh`/`wh`, `kWh`/`KWh` and
   `kBtu`. Since HA has no native kBtu energy unit, I convert it once using
   `1 kBtu = 0.29307107 kWh`. Native scalar Wh readings retain Wh.
+- Since 0.9.3-beta.8 energy, power and pressure units of the cloud are read
+  in any letter case and without surrounding spaces, like temperatures:
+  `kwh`, `KWH` or `kWh ` is kWh, `kw` is kW and `Bar` is bar (also
+  `mbar`, `hPa`, `kPa` and `Pa`). A prefix whose meaning depends on the
+  letter case is never folded: `mW` and `MW`, or `mWh` and `MWh`, stay
+  unknown units.
 - I normalize multipart `emonValue` readings with the collection's unit:
   `1000 Wh` becomes `1 kWh`, while `1 kWh` stays `1 kWh`. Unknown explicit
   units, invalid numbers, reported error values and contradictory duplicate

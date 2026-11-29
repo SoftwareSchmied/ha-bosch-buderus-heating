@@ -214,8 +214,8 @@ async def test_a_retry_of_a_replaced_dialog_aborts(hass, backend) -> None:
         (AuthenticationError(), None, "invalid_auth"),
         (None, BaconError("authentication"), "invalid_auth"),
         (None, BaconError("account_changed"), "invalid_auth"),
-        (None, BaconError("rate_limited", 120), "cannot_connect"),
-        (None, BaconError("unavailable"), "cannot_connect"),
+        # X89: an outage of the additional cloud alone keeps the gateways
+        # selectable (tests/test_x89_setup_gaps.py).
         (PointTError("down"), None, "cannot_connect"),
     ],
 )
@@ -232,12 +232,6 @@ async def test_listing_failures_after_a_new_sign_in(
         "cloud_auth" if key == "invalid_auth" else "cloud_retry"
     )
     assert dict(entry.data) == before
-    if isinstance(devices, BaconError) and devices.category == "rate_limited":
-        # The announced pause blocks the retry without a request.
-        calls = backend.devices.await_count
-        shown = await hass.config_entries.options.async_configure(result["flow_id"], {})
-        assert shown["errors"] == {"base": "cloud_rate_limited"}
-        assert backend.devices.await_count == calls
 
 
 async def test_a_new_sign_in_without_any_system_is_reported(hass, backend) -> None:
@@ -340,10 +334,12 @@ async def test_a_rejected_token_during_registration_asks_for_a_new_sign_in(
     assert result["errors"] == {"base": "invalid_auth"}
 
 
-@pytest.mark.parametrize("error", [BaconError("unavailable"), PointTError("down")])
-async def test_connection_listing_failures_offer_a_retry(hass, backend, error) -> None:
+async def test_connection_listing_failures_offer_a_retry(hass, backend) -> None:
     entry, cloud, _ = existing(hass)
-    backend.devices.side_effect = error
+    # X89: an outage of the additional cloud alone keeps the gateways
+    # selectable (tests/test_x89_setup_gaps.py); the heating cloud's own
+    # failure offers a retry.
+    backend.gateways.side_effect = PointTError("down")
     result = await choose_connection(hass, entry, cloud)
     result = await hass.config_entries.options.async_configure(
         result["flow_id"], {"next_step_id": "connection_discover"}
@@ -351,7 +347,7 @@ async def test_connection_listing_failures_offer_a_retry(hass, backend, error) -
     assert result["step_id"] == "connection_discover_retry"
     assert result["errors"] == {"base": "cannot_connect"}
     # A retry asks again: the cloud answers now.
-    backend.devices.side_effect = None
+    backend.gateways.side_effect = None
     result = await hass.config_entries.options.async_configure(result["flow_id"], {})
     assert result["step_id"] == "connection_discover"
 

@@ -423,8 +423,9 @@ async def test_other_put_failures_keep_their_handling(hass, status, key, read_ba
 
 
 async def test_an_invalid_write_answer_still_fails_and_is_not_current(hass):
-    """P03.3: an unreadable answer is no refusal: ``write_failed``, and the
-    reading is no longer current."""
+    """P03.3: an unreadable answer is no refusal. X93: its outcome is open,
+    so it is read back like a timeout; unconfirmed, the reading is no longer
+    current, and nothing is sent again."""
     gateway, coordinator = setup(hass)
     chosen, _ = await entities(hass, coordinator)
 
@@ -437,9 +438,10 @@ async def test_an_invalid_write_answer_still_fails_and_is_not_current(hass):
     with pytest.raises(HomeAssistantError) as error:
         await chosen[STRATEGY].async_select_option("max_renewable_share")
 
-    assert error.value.translation_key == "write_failed"
+    assert error.value.translation_key == "write_not_confirmed"
     assert not isinstance(error.value.__cause__, WriteRefused)
     assert coordinator.data[STRATEGY].freshness is Freshness.STALE
+    assert len(gateway.puts) == 1
 
 
 async def test_a_rate_limit_on_the_put_starts_the_backoff_and_ends_the_requests(hass):

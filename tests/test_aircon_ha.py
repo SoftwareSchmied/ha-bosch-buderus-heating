@@ -354,8 +354,12 @@ async def test_extra_controls_and_their_defaults(hass):
         for build in (_switches, _selects, _timers, _buttons, _binary_sensors)
         for _, factory in build(coordinator)
     ]
+    # X67: the controls are enabled by default; the solar operation (switch
+    # and binary sensor) stays disabled.
     for entity in entities:
-        assert entity.entity_registry_enabled_default is False
+        assert entity.entity_registry_enabled_default is (
+            not entity.unique_id.endswith(":pv:enable")
+        ), entity.unique_id
         assert entity.unique_id.startswith(f"{GATEWAY}:")
     assert {entity.entity_category for entity in entities} == {
         EntityCategory.CONFIG,

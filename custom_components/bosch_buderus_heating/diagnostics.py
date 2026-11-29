@@ -6,6 +6,7 @@ import logging
 import math
 import re
 from collections import Counter
+from collections.abc import Mapping
 from time import monotonic, time
 from typing import TYPE_CHECKING, Any
 
@@ -31,7 +32,12 @@ from .aircon import AirconCoordinator
 from .auth_diagnostics import loaded_auth_history
 from .auth_lifecycle import connection_token_manager
 from .circuit_control_writes import circuit_control_diagnostics
-from .cloud_pauses import cloud_pause_store
+from .cloud_pauses import (
+    AUTH_SERVICE,
+    BACON_SERVICE,
+    cloud_pause_store,
+    service_key,
+)
 from .configuration import CLOUD_KIND, LOCAL_KIND
 from .configuration_access import EntryConfiguration
 from .configuration_management import section
@@ -133,7 +139,7 @@ from .writes import (
 )
 from .zone_climate import zone_climate_diagnostics
 
-DIAGNOSTICS_SCHEMA_VERSION = 50
+DIAGNOSTICS_SCHEMA_VERSION = 51
 _LOGGER = logging.getLogger(__name__)
 
 if TYPE_CHECKING:
@@ -211,7 +217,7 @@ async def async_get_config_entry_diagnostics(
             "gateways": [],
         }
     gateway_reports = [
-        _gateway_diagnostics(index, coordinator)
+        _guarded_gateway_diagnostics(index, coordinator)
         for index, coordinator in enumerate(runtime.coordinators, start=1)
     ]
     if _contains_technical_values(gateway_reports):
@@ -327,6 +333,14 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
             report["cloud_pause"] = cloud_pause_store(runtime.hass).diagnostics(
                 (runtime.entry.entry_id, key)
             )
+            # X108: the pause of the additional cloud of the same access.
+            report["bacon_pause"] = cloud_pause_store(runtime.hass).diagnostics(
+                service_key((runtime.entry.entry_id, key), BACON_SERVICE)
+            )
+            # P03-F2: the pause of the sign-in service of the same access.
+            report["auth_pause"] = cloud_pause_store(runtime.hass).diagnostics(
+                service_key((runtime.entry.entry_id, key), AUTH_SERVICE)
+            )
             report["authentication"] = _access_authentication(
                 runtime.hass, runtime.entry.entry_id, key
             )
@@ -369,7 +383,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         value = state.source_data(key)
         if isinstance(value, BoschBuderusDataUpdateCoordinator):
             gateways.append(
-                {**_gateway_diagnostics(len(gateways) + 1, value), **relationship}
+                {
+                    **_guarded_gateway_diagnostics(len(gateways) + 1, value),
+                    **relationship,
+                }
             )
         elif isinstance(value, WallboxCoordinator):
             wallboxes.append({**value.diagnostics(), **relationship})
@@ -383,7 +400,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         ):
             gateways.append(
                 {
-                    **_gateway_diagnostics(len(gateways) + 1, view),
+                    **_guarded_gateway_diagnostics(len(gateways) + 1, view),
                     "target": targets.get(target_id),
                     "local_tree": True,
                     "local_control": getattr(view, "local_control", False) is True,
@@ -449,7 +466,7 @@ def _contains_technical_values(reports: list[dict[str, Any]]) -> bool:
     modules (schema 47) or the components and type values of the plant
     (schema 49) are part of the report."""
     return any(
-        report["technical_metadata"]
+        report.get("technical_metadata")
         or (report.get("heat_generator") or {}).get("modules")
         or plant_has_values(report.get("plant"))
         for report in reports
@@ -783,6 +800,19 @@ def _local_plant_view(
     )
 
 
+def _guarded_gateway_diagnostics(
+    number: int, coordinator: BoschBuderusDataUpdateCoordinator
+) -> dict[str, object]:
+    """X82: the report of one gateway. An unexpected shape in any of its
+    parts gives a fixed note for this gateway; the rest of the download
+    stays available."""
+    try:
+        return _gateway_diagnostics(number, coordinator)
+    except Exception:  # the report must stay available
+        _LOGGER.debug("Gateway report not available", exc_info=True)
+        return {"label": f"gateway_{number}", "error": "unavailable"}
+
+
 def _gateway_diagnostics(
     number: int, coordinator: BoschBuderusDataUpdateCoordinator
 ) -> dict[str, object]:
@@ -938,11 +968,7 @@ def _gateway_diagnostics(
                     if isinstance(path, str)
                 )
             ),
-            "resource_results": {
-                diagnostic_resource_path(path): _safe_token(result)
-                for path, result in fault_resource_results.items()
-                if isinstance(path, str)
-            },
+            "resource_results": _masked_results(fault_resource_results),
         },
         "holidays": {
             "supported_resources": holiday_state.supported_paths,
@@ -950,16 +976,8 @@ def _gateway_diagnostics(
             "invalid_period_count": holiday_state.invalid_period_count,
             "active_status_available": holiday_state.active is not None,
             "timezone_source": holiday_state.timezone_source,
-            "calendar_writes_available": parse_holiday_write_configuration(
-                current_holiday_resources
-            )
-            is not None
-            or any(
-                parse_holiday_write_configuration(
-                    current_holiday_resources, source_path=period.source_path
-                )
-                is not None
-                for period in holiday_state.periods
+            "calendar_writes_available": _calendar_writes_available(
+                coordinator, current_holiday_resources
             ),
             # T8: a room controller's absence (calendar, away mode, boost)
             # is reported in its own block, not here.
@@ -1004,6 +1022,22 @@ def _gateway_diagnostics(
                 resources, key=lambda item: _path_template(item.path)
             )
         ],
+    }
+
+
+def _masked_results(results: Mapping[Any, Any]) -> dict[str, object]:
+    """The last result of each fault source by masked path. X101: several
+    sources under one masked path (the error lists of several devices) give
+    the number of each result instead of only the last one."""
+    grouped: dict[str, list[str]] = {}
+    for path, result in results.items():
+        if isinstance(path, str):
+            grouped.setdefault(diagnostic_resource_path(path), []).append(
+                _safe_token(result)
+            )
+    return {
+        path: items[0] if len(items) == 1 else dict(sorted(Counter(items).items()))
+        for path, items in sorted(grouped.items())
     }
 
 
@@ -1548,6 +1582,31 @@ def _control_diagnostics(
 
 def _finite_bound(value: float | None) -> float | None:
     return value if value is not None and math.isfinite(value) else None
+
+
+def _calendar_writes_available(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    resources: Mapping[str, Resource],
+) -> bool:
+    """X95: whether the holiday calendar offers a change, checked as the
+    calendar checks it, on the current readings: a new holiday also in a slot
+    whose holiday has ended (the gateway's date), or a change of a holiday it
+    shows."""
+    if (
+        parse_holiday_write_configuration(resources, today=coordinator.holiday_today())
+        is not None
+    ):
+        return True
+    state = parse_holiday_state(
+        resources,
+        fallback_timezone=dt_util.get_default_time_zone(),
+        timezones=coordinator.holiday_timezones,
+    )
+    return any(
+        parse_holiday_write_configuration(resources, source_path=period.source_path)
+        is not None
+        for period in state.periods
+    )
 
 
 def _supported_without_value(

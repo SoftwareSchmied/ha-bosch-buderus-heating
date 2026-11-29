@@ -1,4 +1,4 @@
-"""Stateful chaos runs over an iCom system without a cloud (local access).
+"""Stateful chaos runs over an iCom system: without a cloud, and with both.
 
 A Hypothesis state machine drives the iCom system of the golden master,
 read from its gateway (simulated: real HTTP and encryption, real time) by a
@@ -18,6 +18,22 @@ and restarts. After every step it checks:
   stopped the access: it then waits for the passwords and says so);
 - an unloaded entry leaves no task, timer or listener behind and no note.
 
+A second machine drives an iCom system with a cloud and a local access
+(X64): the real write transaction of the coordinator with its two ways, the
+cloud a contract gateway that counts every request, the local way the
+running local access on the simulated gateway. Random failures on each way
+(refusals, no answer, rate limits, sign-in, writes kept or never answered,
+read-backs that fail after an accepted write, a paused access), the choice of
+"local values" and changes in between. After every change it checks:
+
+- each way got at most one write request, both ways together at most one
+  that may have arrived: a second one only after the first way refused the
+  change clearly or never sent it;
+- a change whose outcome on its first way is open (no answer, a server
+  error, a read-back that failed or did not confirm) never reaches the other
+  way;
+- nothing logs an error or a traceback.
+
 The profile "chaos" runs long sequences; ``BBH_CHAOS_EXAMPLES`` limits how
 many.
 """
@@ -33,7 +49,7 @@ from typing import Any
 import pytest
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from hypothesis import HealthCheck, settings
+from hypothesis import HealthCheck, Phase, settings
 from hypothesis import strategies as st
 from hypothesis.stateful import (
     RuleBasedStateMachine,
@@ -48,7 +64,15 @@ from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.icom_client import IcomClient, IcomError
 from custom_components.bosch_buderus_heating.icom_crypto import derive_key
 from custom_components.bosch_buderus_heating.icom_plan import UUID_PATH
+from custom_components.bosch_buderus_heating.icom_write import (
+    FAILOVER_CONNECT,
+    FAILOVER_RATE_LIMITED,
+    FAILOVER_REFUSED,
+    FAILOVER_SIGN_IN,
+)
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
+from custom_components.bosch_buderus_heating.pointt import PointTError
+from tests import test_icom_write_failover as failover
 from tests.helpers.chaos_coordinator import (
     WRITABLE,
     Leftovers,
@@ -60,7 +84,9 @@ from tests.helpers.chaos_coordinator import (
     run_machine,
 )
 from tests.helpers.icom_gateway import SimulatedIcomGateway
+from tests.helpers.write_contract import MISSING, TIMEOUT, write_error
 from tests.test_icom_local_plant import ROOM, cycle, entry_for, registered, view_of
+from tests.test_icom_local_write import LEVEL, local_values, set_local_values
 from tests.test_icom_source import (
     GATEWAY_PASSWORD,
     PRIVATE_PASSWORD,
@@ -102,6 +128,10 @@ class IcomSystem(RuleBasedStateMachine):
         self.gateway.writes.clear()
         self.entry = entry_for(self.hass, self.gateway)
         self.loaded = False
+        # X104 (20-02): a failure of the gateway happened in this run. Until
+        # then every start and reload must be ready on its own; afterwards a
+        # pause of the access may still last (minutes in an installation).
+        self.disturbed = False
         try:
             self.bridge.run(self._start)
             self.baseline = self._available()
@@ -167,8 +197,14 @@ class IcomSystem(RuleBasedStateMachine):
         self.leftovers.mark()
         assert await self.hass.config_entries.async_setup(self.entry.entry_id)
         await self._until(lambda: ROOM in registered(self.hass, self.entry), 20)
-        await self._until(self._ready, 20)
+        await self._ready_on_a_healthy_gateway()
         self.loaded = True
+
+    async def _ready_on_a_healthy_gateway(self) -> None:
+        """Wait until the entry is ready; without a failure so far it must
+        be ready within the time, without any help."""
+        ready = await self._until(self._ready, 20)
+        assert ready or self.disturbed, "Not ready on a healthy gateway"
 
     async def _stop(self) -> None:
         self.loaded = False
@@ -214,6 +250,7 @@ class IcomSystem(RuleBasedStateMachine):
         count=st.integers(1, 4),
     )
     def gateway_fails(self, kind: str, status: int, count: int) -> None:
+        self.disturbed = True
         gateway = self.gateway
         if kind == "status":
             gateway.status = status
@@ -234,6 +271,8 @@ class IcomSystem(RuleBasedStateMachine):
         status=st.sampled_from((403, 404, 429, 500, 503)),
     )
     def writes_fail(self, kind: str, status: int) -> None:
+        # A refused write may pause the access as well.
+        self.disturbed = True
         if kind == "status":
             self.gateway.write_status = status
         elif kind == "kept":
@@ -298,7 +337,7 @@ class IcomSystem(RuleBasedStateMachine):
             else:
                 self.loaded = False
                 assert await self.hass.config_entries.async_reload(self.entry.entry_id)
-                await self._until(self._ready, 20)
+                await self._ready_on_a_healthy_gateway()
                 self.loaded = True
 
         self.bridge.run(run)
@@ -318,7 +357,7 @@ class IcomSystem(RuleBasedStateMachine):
             self.loaded = False
             assert await self.hass.config_entries.async_reload(self.entry.entry_id)
             await change
-            await self._until(self._ready, 20)
+            await self._ready_on_a_healthy_gateway()
             self.loaded = True
 
         self.bridge.run(run)
@@ -510,7 +549,8 @@ async def test_a_reload_while_a_change_waits_for_the_gateway_sends_nothing_besid
                 await _in_flight(gateway)
                 assert await hass.config_entries.async_reload(machine.entry.entry_id)
                 await change
-                await machine._until(machine._ready, 20)
+                # The change failed alone; the gateway is healthy again.
+                assert await machine._until(machine._ready, 20)
 
             machine.bridge.run(run)
             machine.one_request_at_a_time()
@@ -545,3 +585,248 @@ async def test_the_icom_system_stays_consistent_through_random_sequences(
         )
     finally:
         IcomSystem.hass = IcomSystem.gateway = None
+
+
+# --- an iCom system with a cloud and a local access (X64) ---------------------
+
+# A write the first way certainly refused or never sent: the other way may
+# take the change (icom_write.failover_reason).
+CLEAR_FAILOVERS = frozenset(
+    {FAILOVER_REFUSED, FAILOVER_RATE_LIMITED, FAILOVER_SIGN_IN, FAILOVER_CONNECT}
+)
+# Cloud write failures whose outcome is open: only the read-back decides.
+CLOUD_OPEN = (408, 499, 500, 503, TIMEOUT)
+CLOUD_FAILURES = (400, 401, 403, 404, 409, 412, 429, *CLOUD_OPEN)
+# Local write answers whose outcome is open.
+LOCAL_OPEN = (408, 499, 500, 503)
+LOCAL_FAILURES = (403, 404, 405, 412, 429, *LOCAL_OPEN)
+READ_BACK_FAILURES = (404, 403, 429, 401, TIMEOUT)
+VALUES = (58, 60, 62, 64)
+
+
+class IcomCloudAndLocal(RuleBasedStateMachine):
+    """One iCom system with both ways, on the simulated gateway."""
+
+    hass: Any = None
+    gateway: Any = None
+    access: Any = None
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.bridge = LoopBridge(self.hass)
+        self.stack = ExitStack()
+        self.watch = LogWatch()
+        self.stack.enter_context(self.watch.watching())
+        self.coordinator: Any = None
+        try:
+            self.bridge.run(self._start)
+        except BaseException:
+            self.stack.close()
+            raise
+        # What the next change meets on each way (for the open outcomes).
+        self.cloud_failures: list[Any] = []
+        self.cloud_read_back_fails = False
+        self.local_write: Any = None
+        self.local_read_back_fails = False
+
+    # ------------------------------------------------------------ helpers
+    def _heal(self) -> None:
+        gateway = self.gateway
+        gateway.hang = False
+        gateway.hang_next = 0
+        gateway.status = None
+        gateway.retry_after = None
+        gateway.write_status = None
+        gateway.ignore_writes = False
+        gateway.hang_writes = False
+        gateway.hang_after_write = False
+        gateway.status_after_write = None
+
+    async def _release(self) -> None:
+        """Requests that wait on the gateway end (on the loop of the test)."""
+        self._heal()
+        self.gateway._released.set()
+        await asyncio.sleep(0)
+        self.gateway._released.clear()
+
+    async def _start(self) -> None:
+        await self._release()
+        hass, access = self.hass, self.access
+        await failover.until(
+            hass, lambda: failover.source(access).write_ready() is not None, seconds=20
+        )
+        self.coordinator, self.cloud = await failover.routed(hass, access, self.gateway)
+        # A refused sign-in would start the sign-in dialog of the entry.
+        self.coordinator._request_reauthentication = lambda: None
+        # Only this machine's coordinator; the shared list is for the tests.
+        failover._MADE.remove(self.coordinator)
+
+    async def _stop(self) -> None:
+        coordinator = self.coordinator
+        if coordinator is None:
+            return
+        await failover.until(
+            self.hass, lambda: coordinator._local_controls_task is None, seconds=20
+        )
+        await coordinator.async_shutdown()
+
+    # ------------------------------------------------------------- rules
+    @rule(failure=st.sampled_from(CLOUD_FAILURES), applied=st.booleans())
+    def cloud_write_fails(self, failure: Any, applied: bool) -> None:
+        # Planned failures are used in order, one per cloud write request.
+        self.cloud.fail_next_write(failure, applied=applied, retry_after="1")
+        self.cloud_failures.append(failure)
+
+    @rule(failure=st.sampled_from(READ_BACK_FAILURES))
+    def cloud_read_back_fails(self, failure: Any) -> None:
+        self.cloud.read_back(MISSING, error=write_error(failure, LEVEL))
+        self.cloud_read_back_fails = True
+
+    @rule(kind=st.sampled_from((*LOCAL_FAILURES, "kept", "no_answer")))
+    def local_write_fails(self, kind: Any) -> None:
+        gateway = self.gateway
+        gateway.write_status = None
+        gateway.ignore_writes = gateway.hang_writes = False
+        if kind == "kept":
+            gateway.ignore_writes = True
+        elif kind == "no_answer":
+            gateway.hang_writes = True
+        else:
+            gateway.write_status = kind
+        self.local_write = kind
+
+    @rule(kind=st.sampled_from((404, 403, 429, 401, "paused")))
+    def local_read_back_fails(self, kind: Any) -> None:
+        self.gateway.hang_after_write = False
+        self.gateway.status_after_write = None
+        if kind == "paused":
+            self.gateway.hang_after_write = True
+        else:
+            self.gateway.status_after_write = kind
+        self.local_read_back_fails = True
+
+    @rule()
+    def gateway_hangs_briefly(self) -> None:
+        self.gateway.hang_next = 2
+
+    @rule(enabled=st.booleans())
+    def local_values(self, enabled: bool) -> None:
+        async def run() -> None:
+            set_local_values(self.hass, self.access, enabled)
+            await failover.until(
+                self.hass, lambda: local_values(self.access) is enabled
+            )
+
+        self.bridge.run(run)
+
+    @rule(seconds=st.sampled_from((0.1, 0.5, 1.5)))
+    def time_passes(self, seconds: float) -> None:
+        self.bridge.run(lambda: asyncio.sleep(seconds))
+
+    @rule()
+    def both_heal(self) -> None:
+        self.bridge.run(self._release)
+        self.cloud.read_back("shown")
+        self.local_write = None
+        self.cloud_read_back_fails = self.local_read_back_fails = False
+
+    @rule(value=st.sampled_from(VALUES))
+    def change(self, value: int) -> None:
+        coordinator, cloud, gateway = self.coordinator, self.cloud, self.gateway
+        local_before = len(failover.posts(gateway))
+        cloud_before = cloud.write_count()
+        recent_before = len(failover.stats(self.access)["recent"])
+
+        async def run() -> None:
+            # The coordinator reads the setting again (a failed change may
+            # have left it unconfirmed).
+            coordinator._next_update = {}
+            await coordinator.async_refresh()
+            with suppress(PointTError):
+                await failover.write_level(coordinator, gateway, value)
+            await self.hass.async_block_till_done()
+
+        self.bridge.run(run)
+        local = len(failover.posts(gateway)) - local_before
+        remote = cloud.write_count() - cloud_before
+        assert local <= 1 and remote <= 1, (local, remote)
+        report = failover.stats(self.access)
+        if len(report["recent"]) == recent_before or not (local or remote):
+            return
+        last = report["recent"][-1]
+        if local and remote:
+            # The second request only after the first way refused clearly.
+            assert last["failover"] in CLEAR_FAILOVERS, last
+        first_local = last["first"] == "local"
+        first_sent = local if first_local else remote
+        open_first = (
+            (
+                self.local_write in (*LOCAL_OPEN, "kept", "no_answer")
+                or (self.local_write is None and self.local_read_back_fails)
+            )
+            if first_local
+            else (
+                (self.cloud_failures[0] if self.cloud_failures else None) in CLOUD_OPEN
+                or (not self.cloud_failures and self.cloud_read_back_fails)
+            )
+        )
+        if first_sent and open_first:
+            # An open outcome is never sent on the other way.
+            assert (remote if first_local else local) == 0, last
+            assert last["kept"] is not None or last["result"] == "confirmed", last
+        # A planned cloud failure is used by the cloud's write request.
+        if remote and self.cloud_failures:
+            self.cloud_failures.pop(0)
+
+    # -------------------------------------------------------- invariants
+    @invariant()
+    def one_request_at_a_time(self) -> None:
+        assert self.gateway.max_concurrent <= 1
+
+    @invariant()
+    def nothing_logged_an_error(self) -> None:
+        assert not self.watch.records, "\n".join(self.watch.lines())
+
+    def teardown(self) -> None:
+        try:
+            self.bridge.run(self._release)
+            self.bridge.run(self._stop)
+        finally:
+            self.stack.close()
+
+
+def _both_settings() -> settings:
+    """Like the other machine; a long run reports its first failure without
+    shrinking it (every step runs in real time)."""
+    if CHAOS:
+        return settings(
+            _settings(), phases=(Phase.explicit, Phase.reuse, Phase.generate)
+        )
+    return _settings()
+
+
+@pytest.mark.usefixtures("quick_read_back")
+async def test_an_icom_system_with_both_ways_never_sends_a_change_twice(
+    hass, gateway
+) -> None:
+    from tests.test_icom_source import build, state, until
+
+    p = build(hass, gateway)
+    p.runtime.start()
+    await until(
+        hass,
+        lambda: state(p) is not None and state(p).condition is LocalCondition.READY,
+    )
+    IcomCloudAndLocal.hass, IcomCloudAndLocal.gateway = hass, gateway
+    IcomCloudAndLocal.access = p
+    try:
+        await run_machine(
+            hass,
+            lambda: run_state_machine_as_test(
+                IcomCloudAndLocal, settings=_both_settings()
+            ),
+        )
+    finally:
+        IcomCloudAndLocal.hass = IcomCloudAndLocal.gateway = None
+        IcomCloudAndLocal.access = None
+        await p.runtime.close()

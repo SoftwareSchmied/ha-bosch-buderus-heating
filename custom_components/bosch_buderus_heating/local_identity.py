@@ -285,6 +285,94 @@ class _IdentityEvidence(Protocol):
     ) -> tuple[object, object]: ...
 
 
+class _ResourceReader(Protocol):
+    async def get_resource(self, gateway_id: str, path: str) -> Any: ...
+
+
+def _running_icom_source(
+    owner: object, snapshot: ConfigurationSnapshot, target_id: str
+) -> tuple[str, Any] | None:
+    """X89: the running iCom access of a plant, None for another access.
+
+    The access must be switched on, running, its gateway recognised and not
+    paused (the state in which it may write); else the plant cannot join.
+    """
+    from .icom_access import is_icom_connection
+    from .managed_entry import ManagedEntry
+
+    candidates = [
+        (key, binding)
+        for key, binding in snapshot.bindings.items()
+        if binding.target_id == target_id and binding.adapter == LOCAL_KIND
+    ]
+    if len(candidates) != 1:
+        return None
+    key, binding = candidates[0]
+    connection = snapshot.connections.get(binding.connection_id)
+    if connection is None or not is_icom_connection(connection.to_data()):
+        return None
+    unavailable = ConfigurationError("cloud_local_first_local_unavailable")
+    if not isinstance(owner, ManagedEntry):
+        raise unavailable
+    options = cast(dict[str, dict[str, dict[str, Any]]], snapshot.to_options())
+    source = owner.connections.source_driver(key)
+    ready = getattr(source, "write_ready", None)
+    if (
+        not options["connections"][binding.connection_id]["enabled"]
+        or not options["bindings"][key]["enabled"]
+        or not callable(ready)
+        or ready() is None
+    ):
+        raise unavailable
+    return key, source
+
+
+async def _compare_icom_systems(
+    source: Any, cloud: _ResourceReader, gateway: str
+) -> None:
+    """X89: an iCom plant set up without a cloud joins it by its values.
+
+    The plant's gateway ID is the cloud's (the selection matched it). Both
+    sides are read now: the paths the setup compares (versions, type, live
+    values, starts), locally through the running access and from the cloud.
+    As at the setup of an iCom access with the cloud, only a clear
+    contradiction refuses; a path one side lacks is left out.
+    """
+    from .icom_client import PATH_FAILURES, PATH_PROBLEMS, IcomError
+    from .icom_identity import FALLBACK_PATHS, CloudReading, Verdict, compare
+    from .pointt.exceptions import ResourceError
+
+    client = source.write_ready()
+    if client is None:
+        raise ConfigurationError("cloud_local_first_local_unavailable")
+    local: dict[str, object] = {}
+    try:
+        async with asyncio.timeout(30):
+            for path in FALLBACK_PATHS:
+                try:
+                    reply = await client.get(path)
+                except IcomError as error:
+                    if error.problem in PATH_PROBLEMS or error.problem in PATH_FAILURES:
+                        continue  # only this value is missing
+                    raise
+                local[path] = reply.document.get("value")
+    except IcomError, TimeoutError:
+        raise ConfigurationError("cloud_local_first_local_unavailable") from None
+    readings: dict[str, CloudReading] = {}
+    try:
+        async with asyncio.timeout(30):
+            for path in local:
+                try:
+                    resource = await cloud.get_resource(gateway, path)
+                except ResourceError:
+                    continue  # the cloud does not offer this path
+                readings[path] = CloudReading(getattr(resource, "value", None), 0.0)
+    except TimeoutError:
+        raise ConfigurationError("cannot_connect") from None
+    if compare(local, readings).verdict is Verdict.CONTRADICTION:
+        raise ConfigurationError("cloud_local_first_conflict")
+
+
 def _running_local_source(
     owner: object, snapshot: ConfigurationSnapshot, target_id: str
 ) -> tuple[str, Any]:
@@ -350,8 +438,24 @@ async def verify_local_first_merges(
     cloud = client() if pending else None
     for gateway, target_id in sorted(pending.items()):
         assert cloud is not None
-        binding_id, source = _running_local_source(owner, snapshot, target_id)
         fingerprint = target_fingerprint(snapshot.targets[target_id].to_data())
+        if (icom := _running_icom_source(owner, snapshot, target_id)) is not None:
+            # X89: an iCom plant set up without a cloud (P16).
+            binding_id, source = icom
+            await _compare_icom_systems(source, cast(_ResourceReader, cloud), gateway)
+            current = cast(Any, owner).connections.management.current()
+            target = current.targets.get(target_id)
+            if (
+                target is None
+                or target_fingerprint(target.to_data()) != fingerprint
+                or cast(Any, owner).connections.source_driver(binding_id) is not source
+            ):
+                raise ConfigurationError("configuration_changed")
+            proofs[gateway] = LocalFirstProof(
+                snapshot.owner_id, target_id, gateway, binding_id, fingerprint
+            )
+            continue
+        binding_id, source = _running_local_source(owner, snapshot, target_id)
         try:
             async with asyncio.timeout(30):
                 local = await source.read_system()

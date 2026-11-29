@@ -15,16 +15,20 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
+from homeassistant.components.number import NumberMode
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.pointt import Gateway, PointTClient
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
+    InvalidPayload,
     ProtocolError,
     RateLimited,
     RequestTimeout,
     ResourceForbidden,
     ResourceNotFound,
+    ResourcePasswordChanged,
+    ResourcePreconditionRequired,
     ServiceUnavailable,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
@@ -349,6 +353,61 @@ async def test_start_authenticates_first_only_when_allowed(hass):
     ]
 
 
+async def test_start_waits_five_seconds_after_the_authentication(hass):
+    """X83: the start goes five seconds after the authenticate command, the
+    spacing the wallbox expects between two commands."""
+    coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
+    fake.conf(auth="on")
+    settle(fake)
+    events: list[tuple[str, object]] = []
+    react = fake.react
+
+    def record(method, target, body):
+        events.append((method, target))
+        react(method, target, body)
+
+    fake.react = record
+
+    async def sleep(delay: float) -> None:
+        events.append(("sleep", delay))
+
+    await async_start(coordinator, sleep=sleep)
+    assert events[:3] == [
+        ("POST", "authenticate"),
+        ("sleep", COMMAND_SPACING),
+        ("POST", "start"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("after_start", "confirmed"),
+    [("Authenticated", False), ("Charging", True), ("Limited", True)],
+)
+async def test_after_an_authentication_only_charging_confirms_the_start(
+    hass, after_start, confirmed
+):
+    """X83: the authenticate command itself may lead to "Authenticated"; a
+    start after it counts only once the wallbox charges."""
+    coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
+    fake.conf(auth="on")
+
+    def react(method, target, body):
+        if target == "authenticate":
+            fake.telemetry(wbState="Authenticated")
+        elif target == "start":
+            fake.telemetry(wbState=after_start)
+
+    fake.react = react
+    if confirmed:
+        await async_start(coordinator, sleep=sleeper())
+        assert coordinator.write_counts == {"start_confirmed": 1}
+    else:
+        with pytest.raises(WriteNotConfirmed):
+            await async_start(coordinator, sleep=sleeper())
+        assert coordinator.write_counts == {"start_not_confirmed": 1}
+    assert [call[1] for call in fake.writes()] == ["authenticate", "start"]
+
+
 async def test_refused_authentication_sends_no_start(hass):
     coordinator, fake = await wallbox(hass, options={OPTION_AUTHENTICATE: True})
     fake.conf(auth="on")
@@ -569,6 +628,20 @@ async def test_cloud_pause_sends_nothing_at_all(hass):
     with pytest.raises(HomeAssistantError) as caught:
         await async_wallbox_call(coordinator, async_start(coordinator))
     assert caught.value.translation_key == "command_cloud_rate_limited"
+
+
+async def test_a_refused_command_reads_refused_nothing_changed(hass):
+    """X102: a command the wallbox answers with HTTP 409 shows the message
+    for a refusal (nothing was changed), not the general failure; it is not
+    read back."""
+    coordinator, fake = await wallbox(hass)
+    fake.errors["POST start"] = UnexpectedHttpStatus(409)
+    sleep = sleeper()
+    with pytest.raises(HomeAssistantError) as caught:
+        await async_wallbox_call(coordinator, async_start(coordinator, sleep=sleep))
+    assert caught.value.translation_key == "write_refused"
+    assert not sleep.await_count
+    assert fake.writes() == [("POST", "start", {"name": ""})]
 
 
 async def test_rate_limited_command_is_not_read_back(hass):
@@ -901,6 +974,19 @@ async def test_entities_follow_the_firmware_thresholds(hass, software, present, 
     assert not absent & creatable
 
 
+async def test_current_numbers_are_boxes_like_the_other_numbers(hass):
+    """X102: commands keep five seconds apart, so the charging current and
+    the phase limits are entered in a box, not dragged on a slider."""
+    coordinator, _ = await wallbox(hass)
+    for key in (
+        "charging_current_limit",
+        "current_limit_l1",
+        "power_limit",
+        "electricity_price",
+    ):
+        assert WallboxNumber(coordinator, _spec(key)).mode is NumberMode.BOX, key
+
+
 async def test_phase_list_is_read_fresh_and_sent_whole(hass):
     coordinator, fake = await wallbox(hass)
     settle(fake)
@@ -959,6 +1045,24 @@ async def test_overload_protection_needs_meter_brand_and_all_values(
     view = cached_view(coordinator)
     keys = ("current_limiter", "power_limiter", "power_limit", "current_limit_l1")
     assert all(_spec(key).creatable(view) is created for key in keys)
+
+
+async def test_overload_protection_writes_need_a_connected_meter(hass):
+    """X102: all four overload protection settings follow one rule: with the
+    external meter in error none is sent, like the two limiter switches."""
+    data = fixture()
+    data["leaves"]["telemetry/extmeterState"]["value"] = "ERROR"
+    coordinator, fake = await wallbox(hass, data)
+    settle(fake)
+    for call in (
+        async_set_setting(coordinator, "power_limit", 5000, sleep=sleeper()),
+        async_set_phase_limit(coordinator, 0, 20, sleep=sleeper()),
+        async_set_setting(coordinator, "current_limiter", True, sleep=sleeper()),
+    ):
+        with pytest.raises(WallboxRejected) as caught:
+            await call
+        assert caught.value.translation_key == "wallbox_meter_missing"
+    assert fake.writes() == []
 
 
 async def test_overload_needs_all_four_values_writeable(hass):
@@ -1149,6 +1253,13 @@ async def test_readings_show_values_and_unknown_never_defaults(hass):
 async def test_default_enablement(hass):
     enabled = {spec.key for spec in SPECS if spec.enabled}
     assert enabled == {
+        # X67: charging itself.
+        "start_charging",
+        "pause_charging",
+        "charging_current_limit",
+        "boost",
+        "charging_strategy",
+        "charging_mode",
         "external_meter",
         "limiter",
         "energy_manager",
@@ -1159,11 +1270,20 @@ async def test_default_enablement(hass):
     }
     from homeassistant.const import Platform
 
-    assert all(
-        not spec.enabled
+    # X67: of the controls, only charging itself is enabled by default.
+    assert {
+        spec.key
         for spec in SPECS
-        if spec.platform not in (Platform.SENSOR, Platform.BINARY_SENSOR)
-    )
+        if spec.enabled
+        and spec.platform not in (Platform.SENSOR, Platform.BINARY_SENSOR)
+    } == {
+        "start_charging",
+        "pause_charging",
+        "charging_current_limit",
+        "boost",
+        "charging_strategy",
+        "charging_mode",
+    }
 
 
 # Polling budget and diagnostics ------------------------------------------------------
@@ -1232,6 +1352,58 @@ async def test_refused_values_wait_for_new_firmware(hass):
         await coordinator.async_refresh()
         await coordinator.async_refresh()
         assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [
+        (ResourcePreconditionRequired("conf/price", 428), "http_428"),
+        (ResourcePasswordChanged("conf/price", 423), "http_423"),
+        (InvalidPayload("Invalid wallbox value envelope"), "invalid_payload"),
+    ],
+)
+async def test_a_passing_refusal_of_a_single_value_is_read_again(hass, error, reason):
+    """X83 in real cycles: 428 and 423 concern the whole gateway and an
+    unusable answer may pass; such a value is read again in the next
+    configuration interval instead of staying refused until a restart, and
+    its control appears once it answers."""
+    fake = FakeWallbox(fixture())
+    fake.errors["conf/price"] = [error]
+    coordinator = WallboxCoordinator(
+        hass, fake, Gateway(GW, device_type="commodule"), config(hass)
+    )
+    coordinator.want_leaves()
+    with patch(ROOT + ".wallbox.monotonic", return_value=100) as now:
+        for _ in range(4):
+            now.return_value += 30
+            await coordinator.async_refresh()
+        assert sum(call == ("GET", "conf/price") for call in fake.calls) == 1
+        assert "conf/price" not in coordinator.leaf_errors
+        assert coordinator.leaf_retry == {"conf/price": reason}
+        assert not _spec("electricity_price").creatable(cached_view(coordinator))
+        assert coordinator.diagnostics()["values"]["retrying"] == {"conf/price": reason}
+        now.return_value += coordinator.intervals["conf"]
+        await coordinator.async_refresh()
+        assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2
+        assert coordinator.leaf_retry == {}
+        assert "conf/price" in coordinator.leaves
+        assert _spec("electricity_price").creatable(cached_view(coordinator))
+
+
+async def test_a_passing_refusal_keeps_a_known_value_and_its_control(hass):
+    """X83: a 428 phase after a new pairing leaves the controls in place."""
+    coordinator, fake = await wallbox(hass)
+    path = "conf/price"
+    assert _spec("electricity_price").creatable(cached_view(coordinator))
+    release = coordinator.demand_leaf(path)
+    fake.errors[path] = ResourcePreconditionRequired(path, 428)
+    coordinator._leaf_next[path] = 0
+    await coordinator.async_refresh()
+    assert ("GET", path) in fake.calls
+    assert path not in coordinator.leaf_errors
+    assert coordinator.leaf_retry == {path: "http_428"}
+    assert _spec("electricity_price").creatable(cached_view(coordinator))
+    release()
 
 
 async def test_single_value_transport_errors_keep_the_objects(hass):
@@ -1315,9 +1487,13 @@ async def test_entities_show_current_values(hass):
         entity.unique_id.startswith(GW + ":wallbox:cp0:")
         for entity in (select, text, boost, current, locked)
     )
+    # X67: strategy, boost and current enabled; name and lock stay disabled.
     assert all(
-        entity.entity_registry_enabled_default is False
-        for entity in (select, text, boost, current, locked)
+        entity.entity_registry_enabled_default is True
+        for entity in (select, boost, current)
+    )
+    assert all(
+        entity.entity_registry_enabled_default is False for entity in (text, locked)
     )
 
 

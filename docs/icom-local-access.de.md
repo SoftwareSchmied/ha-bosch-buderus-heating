@@ -39,7 +39,8 @@ und darüber bedient. Englische Fassung: [icom-local-access.md](icom-local-acces
 - Das private Passwort wird genau so verwendet, wie du es eingibst. Lässt sich
   die Antwort des Gateways damit nicht entschlüsseln, probiert die Einrichtung
   dieselbe Antwort auch ohne Leerzeichen am Anfang und Ende des Passworts (ohne
-  weitere Anfrage); passt das, wird diese Form gespeichert. Die Diagnose zeigt,
+  weitere Anfrage); passt das, wird diese Form gespeichert. Das gilt auch, wenn
+  die Adresse leer bleibt und das Gateway gesucht wird. Die Diagnose zeigt,
   welche Form gepasst hat (`private_password.variant`: `exact` oder `trimmed`).
 - Die Adresse des Gateways im Heimnetz (IP-Adresse oder Hostname) oder keine:
   Dann wird das Gateway gesucht (siehe [Gateway finden](#gateway-finden)). Eine
@@ -72,7 +73,12 @@ später (zum Beispiel nach einem Firmware-Update), entscheiden wieder die Werte
 wie bei der Einrichtung; bestätigen sie das Gateway, wird der gespeicherte Wert
 erneuert (der Zugang startet damit einmal neu). Nur ein eindeutiger
 Widerspruch (andere Version, anderer Typ oder andere Marke oder ein weit
-abweichender Livewert) stoppt die Einrichtung als anderes Gateway. Stimmt zu
+abweichender Livewert) stoppt die Einrichtung als anderes Gateway. Version,
+Typ und Marke liest die Cloud nur, wenn sie die Geräte sucht (beim Start, beim
+Neuladen oder bei einer erneuten Suche): Ein abweichender Wert gilt nur dann als
+Widerspruch, wenn die Cloud ihn gelesen hat, nachdem das Gateway zuletzt lokal
+erkannt wurde (bei der Einrichtung: in den letzten 15 Minuten); ein älterer Wert
+bleibt außen vor. Stimmt zu
 wenig überein (zum Beispiel, weil die Cloud noch keine aktuellen Werte hat), wird
 der Zugang **unbestätigt** eingerichtet: Er liest das Gateway ohne
 Kennungsprüfung, eine fehlende oder seltsame Kennung hält ihn also nie an. Auch
@@ -107,7 +113,7 @@ Entitäten zeigen den aktuellen lokalen Wert eines Werts, den beide Zugänge
 liefern, und Änderungen gehen zuerst über den lokalen Zugang, solange er bereit
 ist (siehe [Schreiben](#schreiben-beta)). Ohne bereiten lokalen Zugang bleibt
 die Cloud zuerst. Willst du die Cloud-Werte behalten, schalte unter dem Zugang
-**Lokale Werte für vorhandene Entitäten verwenden** aus; eine gespeicherte Wahl
+**Lokale Werte für vorhandene Entitäten** aus; eine gespeicherte Wahl
 bleibt. Ein mit einer früheren Version eingerichteter iCom-Zugang, bei dem
 keine Wahl gespeichert wurde, verwendet seine lokalen Werte ebenfalls. Ohne
 nutzbare Cloud werden lokale Werte trotzdem verwendet (siehe
@@ -279,7 +285,7 @@ Urlaubskalender einer solchen Anlage zeigt die Urlaube des Gateways, bietet aber
 keine Änderung an; eine trotzdem verlangte Änderung (etwa mit der
 Kalender-Aktion) wird vor jeder Anfrage mit derselben Meldung abgelehnt. Eine
 solche Anlage hat
-keine Wahl **Lokale Werte für vorhandene Entitäten verwenden**: Ihre Werte und
+keine Wahl **Lokale Werte für vorhandene Entitäten**: Ihre Werte und
 Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
 getestet.
 
@@ -344,7 +350,11 @@ für ihre Anfrage einplant, richtet sich nach den Grenzen des Gateways (eine
 laufende Lesung, die Pause und zehn Sekunden für die Anfrage), nicht nach denen
 der Cloud. Eine Ablehnung des Gateways wird
 als Ablehnung gezeigt; eine ausbleibende Antwort wird durch Lesen entschieden,
-nie durch erneutes Senden. Urlaubszeiten (auch der Urlaub eines Heizkreises an
+nie durch erneutes Senden. Die Anfragen einer Änderung zählen wie die eigenen
+Lesungen des Zugangs für seine Pausen: Antwortet das Gateway während einer
+Änderung nicht mehr, pausiert der Zugang, und die übrigen Rücklesungen werden
+nicht gesendet (die Änderung bleibt dann unbestätigt); sobald eine Pause fällig
+ist, geht keine Änderung mehr über den lokalen Zugang. Urlaubszeiten (auch der Urlaub eines Heizkreises an
 einem CAN-Bus), Zeitprogramme und die Aktion **Gateway-Uhr stellen** gehen immer
 über die Cloud, auch solange die Cloud nicht antwortet (sie werden dann
 abgelehnt); ohne Cloud-Zugang werden sie nicht geschrieben, und die beiden
@@ -362,18 +372,30 @@ während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
 
 Beta: erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
 die Adresse leer, sucht die Integration das Gateway im Heimnetz: Jedes Gerät,
-das eine Weboberfläche ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach
-der eigenen Kennung des Gateways. Ein Gerät, das antwortet, dass dieser Pfad
+das eine Weboberfläche unter einer privaten oder Link-Local-IPv4-Adresse
+ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach der eigenen Kennung des
+Gateways (eine öffentliche, Loopback- oder andere besondere Adresse wird nie
+angefragt). Ein Gerät, das antwortet, dass dieser Pfad
 fehlt oder gesperrt ist, bekommt bis zu drei weitere nach Pfaden, die jedes
 iCom-Gateway beantwortet; so wird auch ein Gateway ohne eigenen Kennungspfad
 gefunden. Nur ein Gerät, dessen Antwort sich mit beiden Passwörtern
-entschlüsseln lässt, zählt; meldet es seine eigene Kennung, muss es die des
-Gateways sein. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
+entschlüsseln lässt, zählt (auch eine Antwort, die sich zu lesbarem Text ohne
+JSON-Objekt entschlüsseln lässt); meldet es seine eigene Kennung, muss es die des
+Gateways sein. Eine Antwort, die sich nicht entschlüsseln lässt, wird ohne
+weitere Anfrage noch mit dem privaten Passwort ohne Leerzeichen am Anfang und
+Ende und mit einem leeren geprüft: Antwortet ein Gateway nur zum leeren, ist
+kein privates Passwort gespeichert, und die Einrichtung sagt das statt „kein
+Gateway hat geantwortet“. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
 richtige Adresse eingeben kannst. Solange ein laufender Zugang pausiert, weil
 sein Gateway nicht antwortet, läuft dieselbe Suche (höchstens acht Prüfungen
-in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Eine Suche
-prüft Geräte höchstens eine Minute lang; scheitert das mDNS von Home Assistant,
-endet sie, und die Einrichtung meldet dann, dass kein Gateway geantwortet hat.
+in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Die Suche der
+Einrichtung endet insgesamt nach etwa einer halben Minute, damit der Dialog
+antwortet, bevor ein Proxy vor Home Assistant die Anfrage beendet; die Suche
+eines pausierten Zugangs prüft Geräte höchstens eine Minute lang. Scheitert das
+mDNS von Home Assistant, endet die Suche, und die Einrichtung meldet dann, dass
+kein Gateway geantwortet hat. Nach einer gescheiterten Prüfung bieten die
+Formulare der Einrichtung die eingegebenen Passwörter erneut an (nur in dieser
+Antwort, gespeichert wird nichts).
 Antwortet das Gateway unter einer anderen Adresse, bietet ein Reparaturhinweis sie an;
 gespeichert wird sie erst, wenn du bestätigst und das Gateway dort noch einmal
 geprüft wurde. Der Hinweis verschwindet, wenn das Gateway wieder unter seiner
@@ -393,7 +415,10 @@ Störung, die die Cloud noch als aktuell meldet. Hat die Cloud nie eine eigene
 Störungsliste geliefert, weil sie diese verweigert oder nicht anbietet, oder gibt
 es diese nicht mehr, entscheidet die lokale Liste allein. Eine Cloud-Liste, die
 bisher nur keine Antwort bekam (zum Beispiel ein Serverfehler), zählt weiter,
-solange die Cloud sie erneut liest.
+während die Cloud sie nach 15 Minuten, einer Stunde und sechs Stunden erneut
+liest. Ab der dritten dieser Lesungen ohne Antwort entscheidet die lokale Liste
+allein; die Cloud liest die Liste weiter alle sechs Stunden, und sobald sie
+antwortet, zählt sie wieder.
 
 ## Datenschutz und Sicherheit
 
@@ -405,6 +430,14 @@ solange die Cloud sie erneut liest.
   Inhalt mit dem eigenen Verfahren des Herstellers verschlüsselt ist (AES mit
   einem aus den beiden Passwörtern gebildeten Schlüssel); es ist keine
   TLS-Verbindung, und das Verfahren stammt vom Hersteller, nicht von mir.
+- Das Verfahren des Herstellers verschlüsselt dieselbe Nachricht jedes Mal
+  gleich und fügt weder Zähler noch Signatur hinzu. Wer den Datenverkehr in
+  deinem Heimnetz mitschneiden kann, kann einen mitgeschnittenen Befehl
+  deshalb später erneut senden, etwa „Warmwasser an“, ohne die Passwörter zu
+  kennen. Das liegt am Verfahren, nicht an der Integration. Wenn dir das
+  wichtig ist, setze das Gateway in ein eigenes Netz (VLAN) oder schalte
+  **Lokale Werte für vorhandene Entitäten** aus, damit Änderungen
+  zuerst über die Cloud gehen.
 - Die Diagnose der Integration nennt Zähler, Alter und feste Codes. Sie enthält nie
   ein Passwort, einen Schlüssel, eine Adresse oder eine Gateway-Kennung oder
   Seriennummer.
@@ -427,6 +460,15 @@ solange die Cloud sie erneut liest.
 | iCom-Gateway antwortet unter seiner Adresse nicht wie erwartet (Reparaturhinweis) | Ein laufender Zugang wurde bei drei Prüfungen hintereinander unter seiner Adresse abgelehnt (etwa HTTP 400 oder 410). Prüfe Adresse oder Passwörter über **iCom-Zugangsdaten ändern**; der Hinweis verschwindet, sobald das Gateway wieder erkannt ist. |
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
+
+## Zurück auf 0.9.2
+
+Die stabile Version 0.9.2 kennt den lokalen iCom-Zugang nicht. Sie hält ihn
+für den Zugang eines K40-Gateways ohne Token und lädt den ganzen Eintrag nicht,
+auch nicht seinen Cloud-Zugang. Entferne den iCom-Zugang deshalb vorher unter
+**Konfigurieren → Verbindungen** (Zugang öffnen, **Zugang entfernen**) oder
+spiele nach dem Wechsel die Sicherung von vor dem Update zurück. Ein Eintrag,
+der nur den iCom-Zugang hat, lässt sich mit 0.9.2 nicht verwenden.
 
 ## Rückmeldung
 

@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Configure uma instalação sem a cloud com \"Apenas acesso local\" ao adicionar a integração. Um gateway detetado pode ser adicionado a uma configuração existente.",
       "local_target_required": "Esta configuração não tem nenhuma instalação adequada retida para uma ligação local.",
       "local_setup_complete": "O acesso local foi configurado. O estado e a frequência de consulta encontram-se em Configurar → Ligações.",
+      "local_plant_known": "Este gateway já pertence a um sistema na entrada «{entry}». Configure aí o respetivo acesso local, para esse sistema (Configurar → Ligações → Configurar o acesso local).",
+      "local_plant_known_revoked": "Este gateway já pertence a um sistema na entrada «{entry}». Configure aí o respetivo acesso local, para esse sistema (Configurar → Ligações → Configurar o acesso local). O token criado para esta tentativa foi novamente revogado.",
+      "local_plant_known_token_kept": "Este gateway já pertence a um sistema na entrada «{entry}». Configure aí o respetivo acesso local, para esse sistema (Configurar → Ligações → Configurar o acesso local). Não foi possível revogar o token criado para esta tentativa; pode ficar sem utilização na lista de tokens do gateway.",
       "local_pending_saved": "A tentativa pendente foi mantida. Pode retomá-la a partir da configuração local.",
       "local_storage_failed": "Não foi possível ler ou guardar o registo privado da configuração. Verifique o armazenamento do Home Assistant antes de continuar.",
       "already_in_progress": "A configuração deste gateway local já está em curso.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Frequência de consulta",
-        "description": "**Padrão** lê os valores de funcionamento atuais a cada minuto e as definições e os valores de energia a cada 5 minutos. **Poupar a nuvem** duplica estes intervalos. As avarias ativas são verificadas a cada minuto em ambos os perfis.",
+        "description": "**Padrão** lê os valores de funcionamento atuais a cada minuto e as definições e os valores de energia a cada 5 minutos. **Poupar a nuvem** duplica estes intervalos. As avarias ativas são verificadas a cada minuto com **Padrão** e a cada dois minutos com **Poupar a nuvem**; as mensagens de manutenção e de informação, por si só, mantêm os 5 minutos.",
         "data": {
           "polling_profile": "Perfil de consulta"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Não foi possível eliminar o período de férias. Verifique a ligação e abra novamente o período de férias antes de tentar eliminá-lo.",
       "delete_not_confirmed": "Não foi possível confirmar a eliminação. Verifique se o período de férias ainda existe antes de tentar novamente.",
       "delete_needs_free_slot": "O sistema de aquecimento não aceitou o comando de eliminação e todas as posições de férias estão ocupadas, por isso não se conhece nenhum valor vazio de uma posição livre com que apagar este período de férias. Nada mais foi enviado. Elimine o período de férias na unidade de comando do sistema de aquecimento; assim que uma posição de férias estiver livre, eliminar aqui também funciona.",
+      "delete_free_slot_unread": "O sistema de aquecimento não aceitou o comando de eliminação e não foi possível ler neste momento uma posição de férias que pode estar livre, por isso não se conhece nenhum valor vazio de uma posição livre com que apagar este período de férias. Nada mais foi enviado. Tente novamente dentro de alguns minutos ou elimine o período de férias na unidade de comando do sistema de aquecimento.",
       "holiday_time_step": "Escolha uma hora de quarto em quarto de hora: minutos 00, 15, 30 ou 45.",
       "holiday_time_nonexistent": "A hora de início ou de fim selecionada não existe porque o relógio avança no fuso horário do sistema de aquecimento. Escolha outra hora.",
       "holiday_time_ambiguous": "A hora de início ou de fim selecionada ocorre duas vezes porque o relógio recua no fuso horário do sistema de aquecimento. Escolha uma hora inequívoca.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Não foi possível confirmar a última alteração. Pode já ter produzido efeito no equipamento. As alterações confirmadas anteriormente mantêm-se aplicadas. Recarregue os valores antes de tentar novamente.",
       "controls_failed": "A comunicação com o equipamento falhou. A última alteração pode já ter produzido efeito. As alterações confirmadas anteriormente mantêm-se aplicadas. Recarregue os valores antes de tentar novamente.",
       "controls_busy": "O equipamento está a ser lido ou outra alteração ainda está em curso. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
+      "controls_not_sent": "A alteração não foi enviada porque não foi possível estabelecer ligação ou o início de sessão falhou antes. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
+      "controls_auth_required": "O acesso à cloud necessita de um novo início de sessão. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_cloud_stopped": "O acesso à cloud está parado ou a ser reiniciado. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_rate_limited": "Os controlos estão em pausa após um limite de pedidos da cloud até cerca das {until}. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_protection_pause": "Os controlos estão em pausa após erros repetidos da cloud até cerca das {until}. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_cloud_unreachable": "A cloud está inacessível neste momento. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
+      "controls_not_current": "A cloud não entregou valores atuais. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
       "controls_locked": "O equipamento bloqueia atualmente esta definição. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente mais tarde.",
       "controls_unused": "O equipamento não utiliza esta definição de momento. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_curve_order": "A curva de aquecimento e os limites de ida têm de manter a ordem: o ponto base e a temperatura de ida mínima não acima do ponto final nem da temperatura de ida máxima. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "O dispositivo selecionado não consta da lista confirmada. Pesquise novamente.",
       "cloud_connection_disabled": "Ative esta ligação à cloud antes de procurar dispositivos.",
       "cloud_rate_limited": "A cloud solicitou uma pausa. Aguarde antes de tentar novamente.",
+      "bacon_selection_unavailable": "Não foi possível consultar os dispositivos adicionais na cloud neste momento. Pode selecionar gateways de aquecimento acessíveis. As seleções existentes de dispositivos na cloud serão mantidas.",
       "invalid_auth": "O SingleKey ID rejeitou a autorização ou esta expirou. Utilize a nova ligação do SingleKey ID apresentada acima e repita o início de sessão.",
       "reauth_targets_missing": "Este início de sessão não encontrou nenhuma das instalações e dispositivos ativados. As credenciais anteriores foram mantidas. Verifique se iniciou sessão com a mesma conta de antes. Se as instalações foram removidas da conta, abra Configurar → Ligações → o acesso à cloud: ative uma instalação que ainda exista na conta em **Utilizar para instalações e dispositivos** ou desative as removidas e remova-as com **Esquecer instalações desselecionadas**. Se não restar nenhuma, remova o acesso à cloud e ligue-o novamente.",
       "invalid_redirect": "O Home Assistant não conseguiu utilizar este endereço. Copie o endereço completo da aplicação a partir da mensagem vermelha **Failed to launch** ou **Connecting to** na consola do Chrome. Tem de começar pelo esquema indicado acima e pertencer à tentativa de início de sessão atual.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "O pedido anterior por resolver está agora confirmado. As suas novas entradas não foram enviadas. Verifique primeiro o período de férias existente em Gerir períodos de férias.",
       "holiday_already_exists": "Já existe um período de férias com este início e esta seleção de circuitos. Não foi criado nenhum período de férias adicional. Abra Gerir períodos de férias e edite a entrada existente.",
       "holiday_create_unconfirmed": "Não foi possível confirmar o pedido de criação. O período de férias pode já existir. Verifique Gerir períodos de férias ou a aplicação do fabricante. Durante os próximos 10 minutos, uma nova tentativa verifica o resultado deste pedido sem criar um segundo período de férias.",
+      "holiday_slot_create_unconfirmed": "Não foi possível confirmar o pedido de criação. O período de férias pode já existir. Verifique Gerir períodos de férias ou a aplicação do fabricante antes de tentar novamente: uma nova tentativa ocupa a posição de férias livre seguinte.",
       "holiday_circuits_unconfirmed": "O período de férias foi guardado com as suas datas, mas não foi possível confirmar os circuitos a que se aplica. Nada foi anulado nem enviado novamente. Abra Gerir períodos de férias e verifique o período de férias, em especial Aplicar a.",
       "holiday_create_adjusted": "O sistema de aquecimento devolveu um novo período de férias, mas as definições diferem do seu pedido. Período pedido: {requested}. Período devolvido: {actual}. Abra Gerir períodos de férias para verificar e editar esta entrada.",
       "holiday_update_adjusted": "O sistema de aquecimento devolveu definições que diferem da alteração pedida. Período pedido: {requested}. Período devolvido: {actual}. Abra Gerir períodos de férias para verificar e editar a entrada atual.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Configure uma instalação sem a cloud com \"Apenas acesso local\" ao adicionar a integração. Um gateway detetado pode ser adicionado a uma configuração existente.",
       "local_target_required": "Esta configuração não tem nenhuma instalação adequada retida para uma ligação local.",
       "local_setup_complete": "O acesso local foi configurado. O estado e a frequência de consulta encontram-se em Configurar → Ligações.",
+      "local_plant_known": "Este gateway já pertence a um sistema na entrada «{entry}». Configure aí o respetivo acesso local, para esse sistema (Configurar → Ligações → Configurar o acesso local).",
+      "local_plant_known_revoked": "Este gateway já pertence a um sistema na entrada «{entry}». Configure aí o respetivo acesso local, para esse sistema (Configurar → Ligações → Configurar o acesso local). O token criado para esta tentativa foi novamente revogado.",
+      "local_plant_known_token_kept": "Este gateway já pertence a um sistema na entrada «{entry}». Configure aí o respetivo acesso local, para esse sistema (Configurar → Ligações → Configurar o acesso local). Não foi possível revogar o token criado para esta tentativa; pode ficar sem utilização na lista de tokens do gateway.",
       "local_pending_saved": "A tentativa pendente foi mantida. Pode retomá-la a partir da configuração local.",
       "local_storage_failed": "Não foi possível ler ou guardar o registo privado da configuração. Verifique o armazenamento do Home Assistant antes de continuar.",
       "cloud_local_first_other_entry": "Esta instalação já está configurada através do respetivo acesso local noutra entrada desta integração. Adicione o acesso à cloud nessa entrada.",
@@ -1745,6 +1761,10 @@
       "title": "A cloud não fornece os dados deste gateway",
       "description": "A cloud responde aos pedidos de dados deste gateway com \"precondition required\" (HTTP 428), pelo que não chegam valores. Causas possíveis: o emparelhamento do gateway com a cloud está incompleto ou já não é válido, por exemplo depois de a respetiva palavra-passe pessoal ter sido reposta ou alterada, os termos de utilização na aplicação ainda não foram confirmados, ou um regulador de ambiente foi reposto para as definições de fábrica ou a respetiva palavra-passe foi alterada. Verifique em {app}, com sessão iniciada na mesma conta que esta integração usa, se são mostrados valores atuais do gateway e confirme os termos pendentes. Se a palavra-passe pessoal do gateway foi reposta ou alterada, ou se o dispositivo foi reposto para as definições de fábrica, remova o gateway na aplicação e adicione-o novamente; a aplicação pede então a palavra-passe pessoal. A integração volta a perguntar após pausas crescentes (5, 15 e 30 minutos, depois de hora a hora) e remove este aviso automaticamente assim que chegarem dados. Para perguntar novamente de imediato, recarregue a integração."
     },
+    "gateway_precondition_personal_password": {
+      "title": "A cloud não fornece os dados deste gateway iCom",
+      "description": "A cloud responde aos pedidos de dados deste gateway com \"precondition required\" (HTTP 428), pelo que não chegam valores. Para este gateway iCom, a cloud não indica nenhuma palavra-passe pessoal no respetivo emparelhamento nesta conta. O emparelhamento de um gateway iCom com a cloud requer a palavra-passe do aparelho e a palavra-passe pessoal, pelo que o emparelhamento está provavelmente incompleto, ou a palavra-passe pessoal foi reposta ou alterada no gateway depois do emparelhamento. Verifique em {app}, com sessão iniciada na mesma conta que esta integração usa, se são mostrados valores atuais do gateway. Se não forem, remova o gateway na aplicação e adicione-o novamente; a aplicação pede então a palavra-passe pessoal. Se não souber a palavra-passe pessoal, pode repô-la no regulador do sistema; qualquer outra aplicação ou conta que use o gateway com a palavra-passe antiga tem depois de ser emparelhada novamente. A integração nunca envia ela própria uma palavra-passe nem termos de utilização. Volta a perguntar após pausas crescentes (5, 15 e 30 minutos, depois de hora a hora) e remove este aviso automaticamente assim que chegarem dados. Para perguntar novamente de imediato, recarregue a integração."
+    },
     "gateway_password_changed": {
       "title": "A palavra-passe do aparelho deste gateway foi alterada",
       "description": "A cloud responde aos pedidos de dados deste gateway com \"locked\" (HTTP 423), pelo que não chegam valores: a palavra-passe do aparelho foi alterada. Ligue novamente o aparelho em {app}. A integração nunca envia ela própria uma palavra-passe do aparelho. Volta a perguntar após pausas crescentes (5, 15 e 30 minutos, depois de hora a hora) e remove este aviso automaticamente assim que chegarem dados. Para perguntar novamente de imediato, recarregue a integração."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "É necessária uma atualização do gateway para as definições híbridas",
       "description": "O gestor híbrido (XCU) desta instalação precisa do firmware do gateway {minimum} ou mais recente; o gateway comunica {firmware}. Até o gateway ser atualizado, a estratégia de regulação híbrida e os preços da energia não podem ser alterados a partir do Home Assistant, tal como na aplicação HomeCom Easy. Os valores continuam disponíveis. Atualize o gateway, por exemplo na aplicação HomeCom Easy ou MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "IDs de entidade adaptados aos nomes atuais",
+      "description": "{count} IDs de entidade ainda tinham os nomes antigos das suas entidades e agora correspondem aos nomes atuais, como numa instalação nova (antigo → novo): {entities}. As definições, o histórico e as estatísticas acompanharam-nos. Automatizações, scripts, painéis e modelos que usam um ID de entidade antigo precisam do novo. O Home Assistant não atualiza o painel de energia: volte a selecionar aí as fontes de energia e os dispositivos com um ID de entidade alterado; o histórico e as estatísticas mantêm-se. Os IDs de entidade que alterou manualmente mantêm-se. Pode ignorar este aviso."
+    },
+    "entity_ids_kept": {
+      "title": "IDs de entidade mantidos porque o novo já está ocupado",
+      "description": "{count} IDs de entidade não puderam ser adaptados aos nomes atuais porque outra entidade já tem o novo ID de entidade (antigo → pretendido): {entities}. Mantêm os seus IDs de entidade e continuam a funcionar. Para usar o novo ID de entidade, liberte-o e altere o ID nas definições da entidade. Pode ignorar este aviso."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Não foi possível confirmar a criação. O período de férias pode já existir. Verifique Gerir períodos de férias ou a aplicação do fabricante. Durante os próximos 10 minutos, uma nova tentativa verifica o pedido por resolver sem criar um segundo período de férias."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Não foi possível confirmar a criação. O período de férias pode já existir. Verifique Gerir períodos de férias ou a aplicação do fabricante antes de tentar novamente: uma nova tentativa ocupa a posição de férias livre seguinte."
     },
     "holiday_circuits_unconfirmed": {
       "message": "O período de férias foi guardado com as suas datas, mas não foi possível confirmar os circuitos a que se aplica. Nada foi anulado nem enviado novamente. Verifique o período de férias em Configurar → Gerir períodos de férias, em especial Aplicar a."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "O sistema de aquecimento não aceitou o comando de eliminação e todas as posições de férias estão ocupadas, por isso não se conhece nenhum valor vazio de uma posição livre com que apagar este período de férias. Nada mais foi enviado. Elimine o período de férias na unidade de comando do sistema de aquecimento; assim que uma posição de férias estiver livre, eliminar aqui também funciona."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "O sistema de aquecimento não aceitou o comando de eliminação e não foi possível ler neste momento uma posição de férias que pode estar livre, por isso não se conhece nenhum valor vazio de uma posição livre com que apagar este período de férias. Nada mais foi enviado. Tente novamente dentro de alguns minutos ou elimine o período de férias na unidade de comando do sistema de aquecimento."
+    },
     "holiday_recurring_unsupported": {
       "message": "Os períodos de férias recorrentes não são suportados."
     },
     "holiday_fields_unsupported": {
       "message": "Os períodos de férias não têm descrição nem local. Remova-os e tente novamente."
+    },
+    "holiday_all_day_only": {
+      "message": "Este sistema de aquecimento guarda as férias apenas como dias inteiros. Escolha um evento de dia inteiro; nada foi enviado."
+    },
+    "holiday_name_not_stored": {
+      "message": "Este sistema de aquecimento não guarda um nome para as férias, por isso o nome não pode ser alterado. Mantenha o nome apresentado; nada foi enviado."
     },
     "select_option_unavailable": {
       "message": "O sistema de aquecimento já não oferece esta opção. Recarregue os valores e escolha novamente."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "O sistema de aquecimento está a ser lido ou outra alteração ainda está em curso. Nada foi enviado. Tente novamente dentro de instantes."
+    },
+    "write_not_sent": {
+      "message": "A alteração não foi enviada porque não foi possível estabelecer ligação ou o início de sessão falhou antes. Nada foi alterado; o valor atual continua a ser apresentado. Tente novamente dentro de instantes."
     },
     "write_refused": {
       "message": "O sistema de aquecimento recusou a alteração. Nada foi alterado; o valor atual continua a ser apresentado."
@@ -3261,7 +3304,7 @@
         "name": "Purificação do ar"
       },
       "aircon_schedule_enabled": {
-        "name": "Programa horário ativo"
+        "name": "Programa horário ativado"
       },
       "rrc_repeater": {
         "name": "Função de repetidor"
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Ar/água",
           "brine_water": "Salmoura/água",
-          "exhaust_air": "Ar de exaustão/água"
+          "exhaust_air_water": "Ar de exaustão/água",
+          "water_water": "Água/água"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Caldeira a gasóleo",
           "boiler_gas": "Caldeira a gás",
           "boiler_unknown": "Caldeira desconhecida",
-          "hybrid": "Sistema híbrido"
+          "hybrid": "Sistema híbrido",
+          "hybrid_gas": "Sistema híbrido (gás)",
+          "hybrid_oil": "Sistema híbrido (gasóleo)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Bomba de calor única",
           "heatpump_cascade": "Cascata de bombas de calor",
           "boiler_single": "Caldeira única",
-          "hybrid": "Sistema híbrido"
+          "hybrid": "Sistema híbrido",
+          "ehybrid": "Bomba de calor com aquecedor auxiliar"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Inativo",
           "running": "Em execução",
           "success": "Concluída com êxito",
-          "failed": "Falhou"
+          "failed": "Falhou",
+          "cancelled": "Cancelada"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Programa horário de aquecimento selecionado"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Definir temperatura ambiente"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Definir valor de referência de aquecimento ativo"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Definir valor de referência de aquecimento manual"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Definir valor de referência de aquecimento temporário"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Definir modo de aquecimento"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Definir programa horário de aquecimento selecionado"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Eletricidade bomba de calor, aquecimento (kWh, não confirmado)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Atualização de software"
+      },
+      "name_part_software_update_report": {
+        "name": "Relatório da atualização de software"
       },
       "name_part_heat_source_type": {
         "name": "Tipo de fonte de calor"
@@ -4620,7 +4653,7 @@
         "name": "Desvio do relógio do gateway (calculado)"
       },
       "hybrid_active_heat_source": {
-        "name": "Fonte de calor ativa",
+        "name": "Fonte de calor em uso",
         "state": {
           "heatpump_only": "Bomba de calor",
           "appliance_only": "Caldeira",
@@ -4933,6 +4966,16 @@
           "event_type": {
             "state": {
               "defrost_finished": "Descongelação concluída"
+            }
+          }
+        }
+      },
+      "calculated_dhw_charge": {
+        "name": "Carga (calculada)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Carga concluída"
             }
           }
         }
@@ -5334,8 +5377,8 @@
           "description": "O primeiro dia das férias (necessário para definir férias)."
         },
         "end_date": {
-          "name": "Último dia",
-          "description": "O último dia das férias (necessário para definir férias)."
+          "name": "Dia de regresso",
+          "description": "O dia em cujo início (00:00) as férias terminam; necessário para definir férias. Para férias de um só dia, escolha novamente o primeiro dia."
         },
         "active": {
           "name": "Férias ativas",

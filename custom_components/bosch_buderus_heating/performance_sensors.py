@@ -34,14 +34,22 @@ from .auxiliary_heater_note import auxiliary_heater_note
 from .burner_share import BURNER_SHARE, burner_share
 from .cop_plausibility import LowCopWatch
 from .cop_start import StartPhase
+from .derived_inputs import read
 from .device import device_info_for_resource, grouped_entity_name
+from .entity_keys import semantic_key
 from .held_readings import cloud_usable
 from .i18n import localize
 from .performance import (
     COLLECTIONS,
+    COMPRESSOR_POWER,
+    HEAT_OUTPUT,
     HEAT_PUMP_COUNTERS,
     HP_PREFIX,
+    INLET,
     MODES,
+    OUTLET,
+    RETURN,
+    SUPPLY,
     LiveResult,
     brine_input_paths,
     brine_roots,
@@ -51,6 +59,7 @@ from .performance import (
     counter_possible,
     heat_pump_counter_possible,
     heat_pump_lifetime,
+    lifetime,
     live_cop,
     primary_spread,
     spread_input_paths,
@@ -109,7 +118,23 @@ _LONG_PERIODS: Final = frozenset(
 
 
 def _key(path: str) -> str:
-    return path.strip("/").replace("/", ":")
+    return semantic_key(path, None)
+
+
+def sync_once(
+    coordinator: BoschBuderusDataUpdateCoordinator, engine: PerformanceHistory
+) -> None:
+    """Take the counters' readings once per update pass: all calculated
+    sensors of a gateway that share one engine (performance factors, boiler
+    efficiency), and the readings cannot change while a synchronous pass
+    runs."""
+    from .local_selection import LocalSelection
+
+    selection = getattr(coordinator, "local_selection", None)
+    if isinstance(selection, LocalSelection):
+        selection._cached(("performance_sync", id(engine)), engine.sync)
+    else:
+        engine.sync()
 
 
 class _LiveSensor(CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], SensorEntity):
@@ -136,8 +161,21 @@ class _LiveSensor(CoordinatorEntity["BoschBuderusDataUpdateCoordinator"], Sensor
 
     @property
     def available(self) -> bool:
-        # H-B3-2: over a short cloud blip the value stays shown.
-        return cloud_usable(self.coordinator)
+        # H-B3-2: over a short cloud blip the value stays shown; X11
+        # (H-B3-2b): after that too while its own inputs are current (read
+        # locally), like the defrost and activity values.
+        return cloud_usable(self.coordinator) or self._inputs_current()
+
+    def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
+        """Groups of paths; each group needs one current reading."""
+        return ()
+
+    def _inputs_current(self) -> bool:
+        groups = self._required_inputs()
+        return bool(groups) and all(
+            any(read(self.coordinator, path) is not None for path in group)
+            for group in groups
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -198,6 +236,9 @@ class CurrentCopSensor(_LiveSensor):
             cop_input_paths(coordinator),
         )
 
+    def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
+        return ((HEAT_OUTPUT,), COMPRESSOR_POWER)
+
     def _derive(self) -> LiveResult:
         return live_cop(self.coordinator, self._phase, self._low)
 
@@ -231,6 +272,9 @@ class PrimarySpreadSensor(_LiveSensor):
             spread_input_paths(),
         )
 
+    def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
+        return (SUPPLY, RETURN)
+
     def _derive(self) -> LiveResult:
         return primary_spread(self.coordinator)
 
@@ -261,6 +305,9 @@ class BrineSpreadSensor(_LiveSensor):
             ),
             brine_input_paths(coordinator, root),
         )
+
+    def _required_inputs(self) -> tuple[tuple[str, ...], ...]:
+        return ((self._root + INLET,), (self._root + OUTLET,))
 
     def _derive(self) -> LiveResult:
         return brine_spread(self.coordinator, self._root)
@@ -380,8 +427,13 @@ class PerformanceFactorSensor(
 
     @property
     def available(self) -> bool:
-        # H-B3-2: over a short cloud blip the value stays shown.
-        return cloud_usable(self.coordinator)
+        # H-B3-2: over a short cloud blip the value stays shown; X11
+        # (H-B3-2b): after that too while the counters of its mode are
+        # current (read locally).
+        return (
+            cloud_usable(self.coordinator)
+            or lifetime(self.coordinator, self._engine_mode) is not None
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -553,16 +605,7 @@ class PerformanceFactorSensor(
         self._result = self._engine.value(self._period, self._engine_mode)
 
     def _sync_once(self) -> None:
-        """Take the counters' readings once per update pass: all factor
-        sensors of a gateway share one engine, and the readings cannot change
-        while a synchronous pass runs."""
-        from .local_selection import LocalSelection
-
-        selection = getattr(self.coordinator, "local_selection", None)
-        if isinstance(selection, LocalSelection):
-            selection._cached(("performance_sync", id(self._engine)), self._engine.sync)
-        else:
-            self._engine.sync()
+        sync_once(self.coordinator, self._engine)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

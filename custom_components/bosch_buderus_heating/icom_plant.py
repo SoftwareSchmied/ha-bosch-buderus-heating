@@ -33,12 +33,10 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
 from . import icom_source
-from .configuration import LOCAL_KIND
 from .const import PollingProfile
-from .icom_access import is_icom_connection
 from .icom_client import IcomError, IcomProblem, IcomReply
 from .icom_profile import is_icom_gateway
-from .icom_write import LocalWriteUnavailable
+from .icom_write import LocalWriteUnavailable, icom_binding
 from .local_state import LocalCondition
 from .managed_local_plant import TargetHost
 from .managed_pointt import ManagedPointTCoordinator
@@ -69,20 +67,6 @@ _LOGGER = logging.getLogger(__name__)
 # tried again after this many seconds while nothing was found.
 START_RETRY: Final = 30.0
 _NOT_WRITTEN: Final = "The local system view does not write this way"
-
-
-def icom_binding(runtime: object, target_id: str) -> tuple[str, str] | None:
-    """(binding ID, connection ID) of the target's local iCom access."""
-    snapshot = getattr(runtime, "snapshot", None)
-    if snapshot is None:
-        return None
-    for binding_id, binding in snapshot.bindings.items():
-        if binding.target_id != target_id or binding.adapter != LOCAL_KIND:
-            continue
-        connection = snapshot.connections.get(binding.connection_id)
-        if connection is not None and is_icom_connection(connection.to_data()):
-            return binding_id, binding.connection_id
-    return None
 
 
 def icom_plant_target(runtime: object, target_id: str) -> bool:

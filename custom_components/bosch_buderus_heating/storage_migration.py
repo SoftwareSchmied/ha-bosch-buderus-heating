@@ -24,7 +24,9 @@ def migrate_entry_storage(
 
     ``minor_version`` is the format the setup flow advertises. A converted or
     older version-4 entry ends there, so HA does not migrate it at every start;
-    later minor versions only add optional data, so the stored data stays.
+    a later minor version is read like this one where it can be (unknown
+    fields stay stored and unused, docs/configuration-storage.md), so the
+    stored data stays.
     """
     if hass.config_entries.async_get_entry(entry.entry_id) is not entry:
         raise ConfigurationError("entry_not_current")

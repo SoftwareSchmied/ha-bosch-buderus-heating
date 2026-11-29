@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Set up a system without the cloud with \"Local access only\" when adding the integration. A discovered gateway can be added to an existing setup.",
       "local_target_required": "This setup has no suitable retained installation for a local connection.",
       "local_setup_complete": "The local access has been set up. Its status and polling frequency are under Configure → Connections.",
+      "local_plant_known": "This gateway already belongs to a system in the entry “{entry}”. Set up its local access there, for that system (Configure → Connections → Set up local access).",
+      "local_plant_known_revoked": "This gateway already belongs to a system in the entry “{entry}”. Set up its local access there, for that system (Configure → Connections → Set up local access). The token created for this attempt has been revoked again.",
+      "local_plant_known_token_kept": "This gateway already belongs to a system in the entry “{entry}”. Set up its local access there, for that system (Configure → Connections → Set up local access). The token created for this attempt could not be revoked; it may stay in the gateway's token list, unused.",
       "local_pending_saved": "The pending attempt is retained. You can resume it from local setup.",
       "local_storage_failed": "The private setup record could not be read or saved. Check Home Assistant storage before continuing.",
       "already_in_progress": "Setup for this local gateway is already in progress.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Polling frequency",
-        "description": "**Standard** reads current operating values every minute and settings and energy values every 5 minutes. **Cloud-friendly** doubles these intervals. Active faults are checked every minute in both profiles.",
+        "description": "**Standard** reads current operating values every minute and settings and energy values every 5 minutes. **Cloud-friendly** doubles these intervals. Active faults are checked every minute with **Standard** and every two minutes with **Cloud-friendly**; maintenance and information messages alone keep the 5 minutes.",
         "data": {
           "polling_profile": "Polling profile"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "The holiday could not be deleted. Check the connection and open the holiday again before trying to delete it.",
       "delete_not_confirmed": "The deletion could not be confirmed. Check whether the holiday still exists before trying again.",
       "delete_needs_free_slot": "The heating system did not accept the delete command, and every holiday slot is taken, so no empty value of a free slot is known to clear this holiday with. Nothing more was sent. Delete the holiday on the control unit of the heating system; once a holiday slot is free, deleting here works as well.",
+      "delete_free_slot_unread": "The heating system did not accept the delete command, and a holiday slot that may be free could not be read just now, so no empty value of a free slot is known to clear this holiday with. Nothing more was sent. Try again in a few minutes, or delete the holiday on the control unit of the heating system.",
       "holiday_time_step": "Please choose a quarter-hour time: minutes 00, 15, 30 or 45.",
       "holiday_time_nonexistent": "The selected start or end time does not exist because the clock moves forward in the heating system's time zone. Choose another time.",
       "holiday_time_ambiguous": "The selected start or end time occurs twice because the clock moves back in the heating system's time zone. Choose an unambiguous time.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "The last change could not be confirmed. It may already have taken effect on the appliance. Previously confirmed changes remain applied. Reload the values before trying again.",
       "controls_failed": "Communication with the appliance failed. The last change may already have taken effect. Previously confirmed changes remain applied. Reload the values before trying again.",
       "controls_busy": "The appliance is being read or another change is still running. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
+      "controls_not_sent": "The change was not sent because no connection could be made or the sign-in failed first. Previously confirmed changes remain applied. Try again in a moment.",
+      "controls_auth_required": "The cloud access needs a new sign-in. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_cloud_stopped": "The cloud access is stopped or being restarted. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_rate_limited": "Controls are paused after a rate limit of the cloud until about {until}. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_protection_pause": "Controls are paused after repeated cloud errors until about {until}. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_cloud_unreachable": "The cloud is not reachable right now. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
+      "controls_not_current": "The cloud has not delivered current values. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
       "controls_locked": "The appliance currently locks this setting. This change was not sent. Previously confirmed changes remain applied. Try again later.",
       "controls_unused": "The appliance does not use this setting at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_curve_order": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. This change was not sent. Previously confirmed changes remain applied.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "The selected device is not in the confirmed list. Please search again.",
       "cloud_connection_disabled": "Enable this cloud connection before searching for devices.",
       "cloud_rate_limited": "The cloud has requested a pause. Please wait before trying again.",
+      "bacon_selection_unavailable": "Additional cloud devices could not be queried at this time. You can select reachable heating gateways. Existing cloud device selections will be preserved.",
       "invalid_auth": "SingleKey ID rejected or expired the authorization. Use the new SingleKey ID link shown above and repeat sign-in.",
       "reauth_targets_missing": "This sign-in found none of the switched-on systems and devices. The previous credentials are kept. Check that you signed in with the same account as before. If the systems were removed from the account, open Configure → Connections → the cloud access: switch on a system that is still in the account under **Use for systems and devices**, or switch the removed ones off and remove them with **Forget deselected systems**. If none is left, remove the cloud access and connect it again.",
       "invalid_redirect": "Home Assistant could not use this address. Copy the complete app address from the red **Failed to launch** or **Connecting to** message in the Chrome console. It must begin with the scheme shown above and belong to the current sign-in attempt.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "The earlier unresolved request is now confirmed. Your new inputs were not sent. Check the existing holiday under Manage holiday periods first.",
       "holiday_already_exists": "A holiday with this start and circuit selection already exists. No additional holiday was created. Open Manage holiday periods and edit the existing entry.",
       "holiday_create_unconfirmed": "The creation request could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app. For the next 10 minutes, another attempt checks the result of this request without creating a second holiday.",
+      "holiday_slot_create_unconfirmed": "The creation request could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app before you try again: another attempt takes the next free holiday slot.",
       "holiday_circuits_unconfirmed": "The holiday was saved with its dates, but the circuits it applies to could not be confirmed. Nothing was undone or sent again. Open Manage holiday periods and check the holiday, in particular Apply to.",
       "holiday_create_adjusted": "The heating system returned a new holiday, but its settings differ from your request. Requested period: {requested}. Returned period: {actual}. Open Manage holiday periods to check and edit this entry.",
       "holiday_update_adjusted": "The heating system returned settings that differ from your requested change. Requested period: {requested}. Returned period: {actual}. Open Manage holiday periods to check and edit the current entry.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Set up a system without the cloud with \"Local access only\" when adding the integration. A discovered gateway can be added to an existing setup.",
       "local_target_required": "This setup has no suitable retained installation for a local connection.",
       "local_setup_complete": "The local access has been set up. Its status and polling frequency are under Configure → Connections.",
+      "local_plant_known": "This gateway already belongs to a system in the entry “{entry}”. Set up its local access there, for that system (Configure → Connections → Set up local access).",
+      "local_plant_known_revoked": "This gateway already belongs to a system in the entry “{entry}”. Set up its local access there, for that system (Configure → Connections → Set up local access). The token created for this attempt has been revoked again.",
+      "local_plant_known_token_kept": "This gateway already belongs to a system in the entry “{entry}”. Set up its local access there, for that system (Configure → Connections → Set up local access). The token created for this attempt could not be revoked; it may stay in the gateway's token list, unused.",
       "local_pending_saved": "The pending attempt is retained. You can resume it from local setup.",
       "local_storage_failed": "The private setup record could not be read or saved. Check Home Assistant storage before continuing.",
       "cloud_local_first_other_entry": "This system is already set up through its local access in another entry of this integration. Add the cloud access in that entry instead.",
@@ -1745,6 +1761,10 @@
       "title": "The cloud withholds the data of this gateway",
       "description": "The cloud answers the data requests of this gateway with \"precondition required\" (HTTP 428), so no readings arrive. Possible causes: the cloud pairing of the gateway is incomplete or no longer fits, for example after its personal password was reset or changed, terms of use in the app have not been confirmed yet, or a room controller was reset to its factory settings or its password was changed. Check in {app}, signed in with the same account as this integration, whether it shows current values of the gateway, and confirm any pending terms. If the personal password of the gateway was reset or changed, or the device was reset to its factory settings, remove the gateway in the app and add it again; the app asks for the personal password while adding it. The integration asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
     },
+    "gateway_precondition_personal_password": {
+      "title": "The cloud withholds the data of this iCom gateway",
+      "description": "The cloud answers the data requests of this gateway with \"precondition required\" (HTTP 428), so no readings arrive. For this iCom gateway the cloud reports no personal password with its pairing in this account. The cloud pairing of an iCom gateway needs the device password and the personal password, so the pairing is probably incomplete, or the personal password was reset or changed on the gateway after the pairing. Check in {app}, signed in with the same account as this integration, whether it shows current values of the gateway. If not, remove the gateway in the app and add it again; the app asks for the personal password while adding it. If you do not know the personal password, it can be reset on the system controller; every other app or account that uses the gateway with the old password then has to be paired again. The integration never sends a password or terms of use itself. It asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
+    },
     "gateway_password_changed": {
       "title": "The device password of this gateway was changed",
       "description": "The cloud answers the data requests of this gateway with \"locked\" (HTTP 423), so no readings arrive: the password of the device was changed. Connect the device again in {app}. The integration never sends a device password itself. It asks again after growing pauses (5, 15 and 30 minutes, then hourly) and removes this notice by itself as soon as data arrives. To ask again right away, reload the integration."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gateway update needed for the hybrid settings",
       "description": "The hybrid manager (XCU) of this system needs gateway firmware {minimum} or newer; the gateway reports {firmware}. Until the gateway is updated, the hybrid control strategy and the energy prices cannot be changed from Home Assistant, like in the HomeCom Easy app. The readings stay available. Please update the gateway, for example in the HomeCom Easy or MyBuderus app."
+    },
+    "entity_ids_renamed": {
+      "title": "Entity IDs changed to the current names",
+      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Home Assistant does not update the Energy dashboard: choose the energy sources and devices with a changed entity ID there again; their history and statistics stay. Entity IDs you changed yourself stay as they are. You can ignore this notice."
+    },
+    "entity_ids_kept": {
+      "title": "Entity IDs kept because the new one is taken",
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID (old → wanted): {entities}. They keep their entity IDs and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity. You can ignore this notice."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Creation could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app. For the next 10 minutes, another attempt checks the unresolved request without creating a second holiday."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Creation could not be confirmed. The holiday may already exist. Check Manage holiday periods or the manufacturer app before you try again: another attempt takes the next free holiday slot."
     },
     "holiday_circuits_unconfirmed": {
       "message": "The holiday was saved with its dates, but the circuits it applies to could not be confirmed. Nothing was undone or sent again. Check the holiday under Configure → Manage holiday periods, in particular Apply to."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "The heating system did not accept the delete command, and every holiday slot is taken, so no empty value of a free slot is known to clear this holiday with. Nothing more was sent. Delete the holiday on the control unit of the heating system; once a holiday slot is free, deleting here works as well."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "The heating system did not accept the delete command, and a holiday slot that may be free could not be read just now, so no empty value of a free slot is known to clear this holiday with. Nothing more was sent. Try again in a few minutes, or delete the holiday on the control unit of the heating system."
+    },
     "holiday_recurring_unsupported": {
       "message": "Recurring holidays are not supported."
     },
     "holiday_fields_unsupported": {
       "message": "Holidays have no description or location. Remove them and try again."
+    },
+    "holiday_all_day_only": {
+      "message": "This heating system stores holidays as whole days only. Choose an all-day event; nothing was sent."
+    },
+    "holiday_name_not_stored": {
+      "message": "This heating system does not store a holiday name, so the name cannot be changed. Keep the name shown; nothing was sent."
     },
     "select_option_unavailable": {
       "message": "The heating system no longer offers this option. Reload the values and choose again."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment."
+    },
+    "write_not_sent": {
+      "message": "The change was not sent because no connection could be made or the sign-in failed first. Nothing was changed; the current value stays shown. Try again in a moment."
     },
     "write_refused": {
       "message": "The heating system refused the change. Nothing was changed; the current value stays shown."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Air/water",
           "brine_water": "Brine/water",
-          "exhaust_air": "Exhaust air/water"
+          "exhaust_air_water": "Exhaust air/water",
+          "water_water": "Water/water"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Oil boiler",
           "boiler_gas": "Gas boiler",
           "boiler_unknown": "Unknown boiler",
-          "hybrid": "Hybrid system"
+          "hybrid": "Hybrid system",
+          "hybrid_gas": "Hybrid system (gas)",
+          "hybrid_oil": "Hybrid system (oil)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Single heat pump",
           "heatpump_cascade": "Heat pump cascade",
           "boiler_single": "Single boiler",
-          "hybrid": "Hybrid system"
+          "hybrid": "Hybrid system",
+          "ehybrid": "Heat pump with additional heater"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Idle",
           "running": "Running",
           "success": "Successful",
-          "failed": "Failed"
+          "failed": "Failed",
+          "cancelled": "Cancelled"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Selected heating schedule"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Set room temperature"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Set active heating setpoint"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Set manual heating setpoint"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Set temporary heating setpoint"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Set heating mode"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Set selected heating schedule"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Heat pump electricity heating (kWh expected)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Software update"
+      },
+      "name_part_software_update_report": {
+        "name": "Software update report"
       },
       "name_part_heat_source_type": {
         "name": "Heat source type"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Charge (calculated)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Charge finished"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "The first day of the holiday (needed to set a holiday)."
         },
         "end_date": {
-          "name": "Last day",
-          "description": "The last day of the holiday (needed to set a holiday)."
+          "name": "Return day",
+          "description": "The day the holiday ends, at its start (00:00); needed to set a holiday. For a holiday of a single day, choose the first day again."
         },
         "active": {
           "name": "Holiday on",

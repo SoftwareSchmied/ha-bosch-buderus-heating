@@ -100,9 +100,9 @@ async def test_native_water_heater_services_and_preserved_controls(
             119.3 if fahrenheit else 48.5
         )
         assert state.attributes["temperature"] == (125.6 if fahrenheit else 52)
-        assert (
-            state.attributes["supported_features"]
-            == WaterHeaterEntityFeature.OPERATION_MODE
+        # X94: off and on as well.
+        assert state.attributes["supported_features"] == (
+            WaterHeaterEntityFeature.OPERATION_MODE | WaterHeaterEntityFeature.ON_OFF
         )
         assert state.attributes["operation_list"] == [
             "off",
@@ -232,6 +232,7 @@ async def test_the_temperature_control_through_the_services(
         assert state.attributes["supported_features"] == (
             WaterHeaterEntityFeature.OPERATION_MODE
             | WaterHeaterEntityFeature.TARGET_TEMPERATURE
+            | WaterHeaterEntityFeature.ON_OFF
         )
         assert (state.attributes["min_temp"], state.attributes["max_temp"]) == (
             (104, 131) if fahrenheit else (40, 55)
@@ -250,7 +251,10 @@ async def test_the_temperature_control_through_the_services(
         coordinator.client.put_resource_value.assert_awaited_once_with(
             "gateway", LEVEL + "high", 50.0
         )
-        assert hass.states.get(heater_id).attributes["temperature"] is None
+        # X71: the confirmed level is shown at once.
+        assert hass.states.get(heater_id).attributes["temperature"] == (
+            122 if fahrenheit else 50
+        )
         await hass.services.async_call(
             "water_heater",
             "set_operation_mode",
@@ -259,7 +263,7 @@ async def test_the_temperature_control_through_the_services(
         )
         state = hass.states.get(heater_id)
         assert state.attributes["supported_features"] == (
-            WaterHeaterEntityFeature.OPERATION_MODE
+            WaterHeaterEntityFeature.OPERATION_MODE | WaterHeaterEntityFeature.ON_OFF
         )
         assert not {"min_temp", "max_temp", "target_temp_step"} & set(state.attributes)
         assert "target_temp_step" not in registry.async_get(heater_id).capabilities

@@ -337,6 +337,14 @@ def is_fault_resource_path(path: str) -> bool:
     )
 
 
+def _component_source(path: str) -> bool:
+    """X101: the fault source of one component (a heat source's active
+    failure or a device's error list), not the system's own lists."""
+    return bool(
+        _ACTIVE_FAILURE_PATH.fullmatch(path) or _DEVICE_ERRORS_PATH.fullmatch(path)
+    )
+
+
 def is_active_fault_resource_path(path: str) -> bool:
     """Return whether a path is authoritative for current notifications."""
     return bool(
@@ -674,6 +682,12 @@ def fault_summary(fault: ActiveFault, language: str | None) -> str:
                 language, "Information (Code {code})", "Information (code {code})"
             )
         return text.format(code=fault.code)
+    if _device_error_row(fault):
+        # X101: a row of a device's error list names its error type, which
+        # is no fault code.
+        return localize(
+            language, "Gerätefehler ({error})", "Device error ({error})"
+        ).format(error=fault.code)
     if normalized_subcode == RADIO_DISPLAY_CODE and fault.code:
         return localize(
             language,
@@ -697,6 +711,8 @@ def fault_code_search_url(fault: ActiveFault) -> str | None:
     """
     if (
         not fault.code
+        # X101: an error type of a device's error list is no searchable code.
+        or _device_error_row(fault)
         or (fault.code, fault.subcode.upper() if fault.subcode else None)
         in _KNOWN_SUMMARIES
         or (fault.code, None) in _KNOWN_SUMMARIES
@@ -708,6 +724,16 @@ def fault_code_search_url(fault: ActiveFault) -> str | None:
     if fault.severity in _NOTICE_SEVERITIES and not fault.class_unknown:
         return None
     return FAULT_CODE_SEARCH_URL
+
+
+def _device_error_row(fault: ActiveFault) -> bool:
+    """X101: a row of a device's error list (B06), named by an error type
+    such as ``defectiveTempSensor`` instead of a numeric code."""
+    return (
+        fault.family is None
+        and not (fault.code or "").isdigit()
+        and fault.component_type == "device"
+    )
 
 
 def _documented_summary(fault: ActiveFault) -> tuple[fault_texts.Texts, ...]:
@@ -1238,9 +1264,16 @@ class FaultTracker:
                 self._unanswered_source_keys.add(key)
             else:
                 self._unanswered_source_keys.discard(key)
-            if result.resource is not None or result.status != 404:
-                # FAULT-2: an answer, or any other error (5xx, timeout, 403),
-                # ends a run of 404 answers; only an unbroken run counts.
+            if result.resource is not None or not (
+                result.status == 404
+                or (result.status == 403 and _component_source(result.path))
+            ):
+                # FAULT-2: an answer, or any other error (5xx, timeout), ends
+                # a run of 404 answers; only an unbroken run counts. X101: a
+                # lasting 403 of a component's fault source (a heat source,
+                # a device) counts like 404, so a source that stays forbidden
+                # no longer keeps the fault state unknown for good; the
+                # system's own lists never retire on a 403.
                 changed |= self._end_not_found_run(result.path)
             elif key in self._required_source_keys:
                 # Saved when the run starts; later reads only count.

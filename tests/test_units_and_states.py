@@ -471,7 +471,9 @@ def test_other_units_keep_their_letter_case(unit: str) -> None:
     assert unit_contracts.TEMPERATURE_UNITS.get(unit) is None
     with pytest.raises(KeyError):
         unit_contracts.TEMPERATURE_UNITS[unit]
-    assert unit_contracts.canonical_unit(unit) == unit
+    # X91: power and energy units are read in any letter case ("kw" is kW).
+    expected = {"kw": "kW", "WH": "Wh"}.get(unit, unit)
+    assert unit_contracts.canonical_unit(unit) == expected
 
 
 def test_the_table_lists_each_spelling_once() -> None:

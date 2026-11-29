@@ -3,7 +3,9 @@
 A WDDW2 is recognised by the device type the cloud reports (``wddw2``, P17.0);
 these policies apply only to it (``family_controls``). Every control appears
 only where the device reports its path as writable with matching values or
-limits, is created disabled, is read fresh, sent once and read back.
+limits, is read fresh, sent once and read back. The mode, the manual
+setpoint, boost and recirculation are enabled by default; the power of the
+device, the safety temperature and the system of units stay disabled (X67).
 Expected, untested on a real device.
 
 Pure data without Home Assistant imports, like ``write_policies``.
@@ -23,7 +25,6 @@ WDDW2_OPERATION_MODE_POLICY: Final = EnumWritePolicy(
     frozenset({"stringValue"}),
     frozenset(WDDW2_OPERATION_MODES),
     known_only=True,
-    enabled_by_default=False,
 )
 # The temperature of the manual mode (a floating point number in °C, both
 # spellings of the path); the device's own limits and step.
@@ -31,7 +32,6 @@ WDDW2_MANUAL_SETPOINT_POLICY: Final = NumberWritePolicy(
     r"^/dhwCircuits/dhw[0-9]+/manual[sS]etpoint$",
     "C",
     1.0,
-    enabled_by_default=False,
     live_step=True,
 )
 # Boost: exactly the values the device lists (at least two, the current one
@@ -41,7 +41,6 @@ WDDW2_BOOST_POLICY: Final = EnumWritePolicy(
     r"^/dhwCircuits/dhw[0-9]+/charge$",
     frozenset({"stringValue"}),
     frozenset(),
-    enabled_by_default=False,
     min_options=2,
     current_required=True,
 )
@@ -49,14 +48,17 @@ _START_STOP: Final = frozenset({"start", "stop"})
 
 
 def _on_off(
-    pattern: str, read_back_delays: tuple[float, ...] | None = None
+    pattern: str,
+    read_back_delays: tuple[float, ...] | None = None,
+    *,
+    enabled: bool = False,
 ) -> EnumWritePolicy:
     return EnumWritePolicy(
         pattern,
         frozenset({"stringValue"}),
         frozenset({"on", "off"}),
         known_only=True,
-        enabled_by_default=False,
+        enabled_by_default=enabled,
         options_rule="exact",
         on_value="on",
         off_value="off",
@@ -74,6 +76,7 @@ WDDW2_RECIRCULATION_READ_BACK: Final = (2.0, 4.0, 8.0)
 WDDW2_RECIRCULATION_POLICY: Final = _on_off(
     r"^/dhwCircuits/dhw[0-9]+/recirculation/enabled$",
     read_back_delays=WDDW2_RECIRCULATION_READ_BACK,
+    enabled=True,
 )
 # The safety temperature (protection against scalding); configuration.
 WDDW2_SAFETY_TEMPERATURE_POLICY: Final = _on_off(

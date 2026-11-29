@@ -84,8 +84,10 @@ steht in der [WE800i-Prüfanleitung](water-softener-validation.md).
 
 ### Vorbereitete Bedienfunktionen
 
-Die folgenden Bedienelemente sind standardmäßig deaktiviert. Für die
-Freigabe steht noch die Bestätigung an einem echten Gerät aus. Sie erscheinen
+Seit 0.9.3-beta.8 sind Salz-Warnschwelle und Urlaubsmodus standardmäßig
+aktiviert; die übrigen Bedienelemente (Regeneration planen, Regeneration
+starten) bleiben standardmäßig deaktiviert. Die Bestätigung an einem echten
+Gerät steht noch aus. Sie erscheinen
 nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 
 | Bedienelement | Verhalten |
@@ -95,9 +97,9 @@ nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 | Regeneration planen | Zahlenfeld in Tagen; Grenzen stammen vom Gerät |
 | Regeneration starten | Eigene Taste für den belegten Befehl `on` |
 
-Eine Schrittweite von 1 dient der Bedienung. Sie wird nicht zu einer
-erfundenen Protokollgrenze. Gültige Zwischenwerte innerhalb der gemeldeten
-Grenzen werden nicht aufgrund dieses Bedienhinweises abgewiesen.
+Seit 0.9.3-beta.8 nehmen die Salz-Warnschwelle und die Tage bis zur geplanten
+Regeneration nur ganze Zahlen an; ein Wert mit Nachkommastellen wird vor dem
+Senden abgewiesen. Die Grenzen stammen weiter vom Gerät.
 Alle Schreibzugriffe verwenden die vorhandene gemeinsame Prüfung,
 Serialisierung und Rücklesebestätigung. Ein Timeout führt zu keinem zweiten
 Startbefehl. Seit 0.9.3-beta.7 lese ich den Start und die geplante
@@ -105,6 +107,11 @@ Regeneration nach 2, 4 und 8 Sekunden zurück (14 Sekunden statt 3,5), damit
 eine langsamere Bestätigung nicht als „nicht bestätigt“ gemeldet wird; nach
 einer bestätigten geplanten Regeneration wird die Zeit bis zur nächsten
 Regeneration (falls vorhanden) etwa fünf Sekunden später einmal neu gelesen.
+Seit 0.9.3-beta.8 sendet die Taste *Regeneration starten* den Befehl bei
+jedem Druck, auch wenn der Enthärter noch „läuft“ meldet, und liest ihn danach
+zurück; vorher galt ein bereits gemeldetes `on` als erledigt, und es wurde nichts
+gesendet. Die übrigen Bedienelemente senden für einen Wert, den das Gerät
+schon meldet, weiterhin nichts.
 Erwartet, an keiner echten Anlage getestet. Eine Abbruchtaste für die Regeneration ist nicht freigegeben,
 weil ein angebotener Code `off` allein keinen bestätigten Abbruchablauf belegt.
 
@@ -207,15 +214,23 @@ phase casing on a physical device. See the
 [WE800i validation guide](water-softener-validation.md) for the pending checks.
 
 Prepared controls cover the salt threshold, holiday switch, regeneration
-delay in days and a separate regeneration start button. They are disabled by
-default pending device verification. Current rights, options and bounds are
-required; UI steps do not invent API restrictions. Writes use the shared
+delay in days and a separate regeneration start button. Since 0.9.3-beta.8
+the salt threshold and the holiday switch are enabled by default; the
+regeneration delay and the start button stay disabled by default. Device
+verification is pending. Current rights, options and bounds are
+required. Since 0.9.3-beta.8 the salt threshold and the days until a planned
+regeneration take whole numbers only; a value with a fraction is refused
+before anything is sent. Writes use the shared
 transaction and read-back. A timed-out command is not resent. Since
 0.9.3-beta.7 the start and the planned regeneration are read back after 2, 4
 and 8 seconds (14 s instead of 3.5 s), so a slower confirmation is no longer
 reported as not confirmed; after a confirmed planned regeneration the time
 until the next one (when found) is read again once, about five seconds
-later. Expected, untested on a real installation. Cancellation
+later. Since 0.9.3-beta.8 the *Start regeneration* button sends its command
+on every press, also while the softener still reports it as running, and
+reads it back; before, a reported `on` counted as done and nothing was sent.
+The other controls still send nothing for a value the device already reports.
+Expected, untested on a real installation. Cancellation
 is not offered without a verified command contract.
 
 I use the same scalar-schema checks for readings and controls. References,

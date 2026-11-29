@@ -49,6 +49,9 @@ HOLD_FAILURES = frozenset(
     {"connection", "service_unavailable", "rate_limited", "paused"}
 )
 MAINTENANCE_INTERVAL = 60
+# X80: a connection that lasted this long ends an outage; a later drop starts
+# the reconnect backoff from the beginning. One that drops sooner does not.
+STABLE_CONNECTION = MAINTENANCE_INTERVAL
 # A planned token renewal reconnects at once, but never more often than this.
 RENEWAL_MIN_INTERVAL = 300
 # Failures of a periodic device list that still end the connection.
@@ -78,6 +81,8 @@ class BaconAccount:
         self.reconnects = 0
         self.renewals = 0
         self.invalid_messages = 0
+        # X70: unconfirmed commands whose open fields were taken back.
+        self.withdrawn_commands = 0
         # P18.1: reconnects because the device list named another region.
         self.region_changes = 0
         # The broker of the current connection.
@@ -94,6 +99,8 @@ class BaconAccount:
         # Devices whose model changed; their descriptions are requested again.
         self._refresh: set[str] = set()
         self._renewing = False
+        # X80: when the current attempt reached a working connection.
+        self._established_at: float | None = None
         self._renewed_at: float | None = None
         self._synced_at: float | None = None
         self._logged_failures: set[str] = set()
@@ -112,13 +119,23 @@ class BaconAccount:
         self._listeners.add(listener)
         return lambda: self._listeners.discard(listener)
 
-    def _notify(self) -> None:
-        for device in self.devices.values():
+    def _notify(self, serial: str | None = None) -> None:
+        """Tell the consumers about a change.
+
+        X97: a message of one device lets only that device's values expire
+        and, with separate device consumers (managed mode), tells only them.
+        """
+        devices = self.devices.values() if serial is None else (self.devices[serial],)
+        for device in devices:
             self.expire_values(device)
         self._changed.set()
-        self.notify()
+        self._device_updated(serial)
         for listener in tuple(self._listeners):
             listener()
+
+    def _device_updated(self, serial: str | None) -> None:
+        """Allow a managed owner to tell only the consumers of one device."""
+        self.notify()
 
     def expire_values(self, device: Device) -> None:
         expire_values(device, monotonic(), STATE_STALE_AFTER, SENSOR_STALE_AFTER)
@@ -276,6 +293,7 @@ class BaconAccount:
         try:
             while True:
                 self._renewing, renewed = renewed, False
+                self._established_at = None
                 failure: str | None = None
                 try:
                     try:
@@ -284,6 +302,10 @@ class BaconAccount:
                         renewed = self._renewal_allowed()
                         delay = 5
                     except BaconError as err:
+                        if self._stable():
+                            # X80: a working connection ends the outage; a
+                            # later drop starts the backoff from the beginning.
+                            delay = 5.0
                         failure = err.category
                         self._failed(err.category)
                         self.on_error(err)
@@ -291,6 +313,8 @@ class BaconAccount:
                         if err.category in {"authentication", "account_changed"}:
                             return
                     except aiomqtt.MqttError as err:
+                        if self._stable():
+                            delay = 5.0
                         category = _mqtt_error(err)
                         failure = category
                         self._failed(category)
@@ -320,6 +344,13 @@ class BaconAccount:
                 delay = min(300, delay * 2)
         finally:
             self._disconnected()
+
+    def _stable(self) -> bool:
+        """X80: whether this attempt's connection worked long enough."""
+        return (
+            self._established_at is not None
+            and monotonic() - self._established_at >= STABLE_CONNECTION
+        )
 
     def _renewal_allowed(self) -> bool:
         """Reconnect at once for a planned renewal, unless renewals pile up."""
@@ -381,6 +412,7 @@ class BaconAccount:
             self._refresh.clear()
             self._start_generation()
             self.connected, self.error = True, None
+            self._established_at = monotonic()
             self._notify()
             receiver = asyncio.create_task(self._receive(mqtt, subject))
             last_sync = last_live = 0.0
@@ -627,7 +659,7 @@ class BaconAccount:
             reader = self._readers.get(serial)
             if reader is not None and not reader.done():
                 reader.set_exception(BaconError("request_rejected"))
-            self._notify()
+            self._notify(serial)
             return
         if suffix not in {
             "topics/info",
@@ -659,10 +691,13 @@ class BaconAccount:
             device.online = online
             # Preserve only presence, not private/unknown error codes or text.
             # Missing or retained information cannot clear a reported error.
+            # X80: the stored information is the last one the unit sent, so
+            # after a restart it gives the fault state at once: an error object
+            # is a fault and an explicit null is none, unless a fault is known.
             device.error_present = (
                 None
-                if retained or "error" not in data
-                else False
+                if "error" not in data
+                else (device.error_present is True if retained else False)
                 if data["error"] is None
                 else True
                 if isinstance(data["error"], dict)
@@ -683,6 +718,7 @@ class BaconAccount:
                     device.sensor_fields_received_at.clear()
                     device.state_fields_received_at.clear()
                     device.state_fields_version.clear()
+                    device.state_fields_pushed.clear()
                     device.state_snapshot_version = -1
                     device.sensor_timestamp = -1
                     device.state_generation = 0
@@ -734,7 +770,7 @@ class BaconAccount:
                 if reader and not reader.done():
                     reader.set_result(current)
         device.received_at = monotonic()
-        self._notify()
+        self._notify(serial)
 
     def _alive(self, device: Device) -> None:
         """Record a device-originated, non-retained message on any channel."""
@@ -798,8 +834,15 @@ class BaconAccount:
         serial: str,
         desired: dict[str, Any],
         validator: WriteValidator,
+        *,
+        trigger: bool = False,
     ) -> Shadow:
-        """Internal family adapter API; no generic HA write service is exposed."""
+        """Internal family adapter API; no generic HA write service is exposed.
+
+        X109: a ``trigger`` (a command button such as a filter reset) is sent
+        also while the unit still reports the value, and only a newer report
+        of each field by the unit confirms it.
+        """
         if serial not in self.devices:
             raise BaconError("invalid_identifier")
         async with self._locks[serial]:
@@ -817,7 +860,13 @@ class BaconAccount:
                 or not desired
             ):
                 raise BaconError("device_unavailable")
-            if not _contains(baseline.reported, baseline.desired):
+            # X70: only an open change of a field this command touches makes it
+            # wait. An open change of another field, for example a comfort
+            # function the unit did not take, never blocks other commands.
+            pending = {
+                key: value for key, value in baseline.desired.items() if key in desired
+            }
+            if not _contains(baseline.reported, pending):
                 raise BaconError("busy")
             # Family-specific options, limits and metadata must be checked here.
             if not validator(device, desired):
@@ -826,7 +875,7 @@ class BaconAccount:
             object_payload(encoded)
             if len(encoded.encode()) > MAX_BYTES:
                 raise BaconError("invalid_payload")
-            if _contains(baseline.reported, desired):
+            if not trigger and _contains(baseline.reported, desired):
                 return baseline
             self._rejected.discard(serial)
             assert self.client.subject is not None
@@ -857,9 +906,19 @@ class BaconAccount:
                             and current.timestamp >= baseline.timestamp
                             and _contains(current.reported, desired)
                             and all(
-                                _contains(baseline.reported, {key: value})
-                                or device.state_fields_version.get(key, -1)
-                                > baseline.version
+                                # X109: a trigger needs a newer report pushed
+                                # by the unit; a state read refreshes every
+                                # field and confirms nothing.
+                                (
+                                    device.state_fields_pushed.get(key, -1)
+                                    > baseline.version
+                                )
+                                if trigger
+                                else (
+                                    _contains(baseline.reported, {key: value})
+                                    or device.state_fields_version.get(key, -1)
+                                    > baseline.version
+                                )
                                 for key, value in desired.items()
                             )
                         ):
@@ -867,13 +926,50 @@ class BaconAccount:
                         await self._changed.wait()
             except asyncio.CancelledError:
                 device.uncertain = True
-                self._notify()
+                self._notify(serial)
                 raise
             except (TimeoutError, BaconError) as err:
                 device.uncertain = True
-                self._notify()
+                self._notify(serial)
+                await self._withdraw(serial, desired, trigger=trigger)
                 await self._clarify(serial)
                 raise BaconError("command_unconfirmed") from err
+
+    async def _withdraw(
+        self, serial: str, desired: dict[str, Any], *, trigger: bool = False
+    ) -> None:
+        """X70: take back the open fields of an unconfirmed command.
+
+        A field the unit did not take stays in the requested state of the
+        cloud and would make every later command of that field wait; the unit
+        could also still carry it out much later. Each field of the command
+        that the reported state does not show is set to ``null`` once, which
+        removes it from the requested state. A rejected command changed
+        nothing, and without the connection nothing is sent. This is no
+        retransmission of the command. An unconfirmed trigger is taken back
+        as a whole: the unit may report its value already.
+        """
+        device = self.devices[serial]
+        if (
+            serial in self._rejected
+            or not self.connected
+            or self._mqtt is None
+            or serial not in self._claimed
+        ):
+            return
+        reported = device.state.reported if device.state is not None else {}
+        open_fields = {
+            key: None
+            for key, value in desired.items()
+            if trigger or not _contains(reported, {key: value})
+        }
+        if not open_fields:
+            return
+        encoded = json.dumps({"state": {"desired": open_fields}})
+        with contextlib.suppress(TimeoutError, BaconError, aiomqtt.MqttError):
+            async with asyncio.timeout(self._timeout):
+                await self._publish(serial, "shadows/state/update", encoded)
+                self.withdrawn_commands += 1
 
     async def _clarify(self, serial: str) -> None:
         """C50: a plain state read settles an unconfirmed outcome quickly.
@@ -917,6 +1013,7 @@ class BaconAccount:
             "states_received": sum(d.state is not None for d in self.devices.values()),
             "metadata_received": sum(bool(d.metadata) for d in self.devices.values()),
             "unconfirmed_commands": sum(d.uncertain for d in self.devices.values()),
+            "withdrawn_commands": self.withdrawn_commands,
             "air_conditioners": {
                 "midea_climate": {
                     "identified": sum(rac.supported(d) for d in self.devices.values()),

@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Final, Literal, Protocol
 
+from .numbers import finite_number
 from .pointt import (
     PointTError,
     RateLimited,
@@ -43,7 +44,11 @@ from .pointt import (
     UnexpectedHttpStatus,
 )
 from .pointt.bulk import MAX_QUERY_POSITION
+from .pointt.exceptions import SignInRateLimited
 from .pointt.models import JsonValue
+from .stored_dates import iso_day as _iso
+from .stored_dates import stored_day as _day
+from .stored_dates import stored_time as _when
 
 HISTORY_PATH: Final = "/energy/history"
 ENTRIES_PATH: Final = "/energy/historyEntries"
@@ -257,9 +262,7 @@ def _number(value: object) -> float | None:
         return None
     if isinstance(value, str) and _NUMBER.fullmatch(value.strip()):
         value = float(value)
-    if not isinstance(value, int | float) or not math.isfinite(value):
-        return None
-    return float(value)
+    return finite_number(value)
 
 
 def _wire_names(wire: str, legacy: Legacy | None) -> tuple[str, ...]:
@@ -470,29 +473,6 @@ def _other(mode: Mode) -> Mode:
     return "entry" if mode == "date" else "date"
 
 
-def _iso(day: date | None) -> str | None:
-    return day.isoformat() if day is not None else None
-
-
-def _day(value: object) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
-def _when(value: object) -> datetime | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo is not None else None
-
-
 def _float_map(value: object, slugs: Iterable[str] = KEY_BY_SLUG) -> dict[str, float]:
     result: dict[str, float] = {}
     if not isinstance(value, dict):
@@ -635,6 +615,9 @@ class HistoryState:
     hourly_refused: str | None = None
     hourly_pages: int = 0
     hourly_mismatches: int = 0
+    # X96: where the hourly pages go on when the budget ended between two
+    # pages: the page the unfinished day began on, and that day.
+    hourly_resume: tuple[int, date] | None = None
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -717,6 +700,14 @@ class HistoryState:
             "hourly_refused": self.hourly_refused,
             "hourly_pages": self.hourly_pages,
             "hourly_mismatches": self.hourly_mismatches,
+            "hourly_resume": (
+                {
+                    "page": self.hourly_resume[0],
+                    "day": self.hourly_resume[1].isoformat(),
+                }
+                if self.hourly_resume is not None
+                else None
+            ),
         }
 
     @classmethod
@@ -841,7 +832,23 @@ class HistoryState:
             hourly_refused=refused if isinstance(refused, str) else None,
             hourly_pages=integer("hourly_pages") or 0,
             hourly_mismatches=integer("hourly_mismatches") or 0,
+            hourly_resume=_hourly_resume(data.get("hourly_resume")),
         )
+
+
+def _hourly_resume(value: object) -> tuple[int, date] | None:
+    """X96: a stored resume point of the hourly pages, else none."""
+    if not isinstance(value, dict):
+        return None
+    page, day = value.get("page"), _day(value.get("day"))
+    if (
+        isinstance(page, bool)
+        or not isinstance(page, int)
+        or not 0 < page <= MAX_QUERY_POSITION
+        or day is None
+    ):
+        return None
+    return page, day
 
 
 def _known_row_slug(slug: str) -> bool:
@@ -1329,12 +1336,18 @@ async def run_cycle(
                 state.gas_checked_at = now
                 state.gas_unit_open_since = None
             state.gas_unit_confirmed = state.gas_unit == "kwh"
-        if unit_open and _priced_by_gas_unit(prices):
+        if (
+            unit_open
+            and _priced_by_gas_unit(prices)
+            and not is_heat_pump_only(heat_source_type)
+        ):
             # The cycle reads no page: a day read now would keep its missing
             # gas price for good. Only after ``GAS_UNIT_WAIT`` are the days
             # taken without one, while the unit is still asked every cycle.
             # Where no price follows the unit (no gas price, or a hybrid
             # tariff per kWh), nothing waits: the unit would change no cost.
+            # X54: nor on a heat pump alone, which burns no gas even when its
+            # controller reports a gas price.
             since = state.gas_unit_open_since
             if since is None:
                 since = state.gas_unit_open_since = now
@@ -1369,6 +1382,12 @@ async def run_cycle(
     except HistoryRefused:
         state.server_errors = 0
         _refused(state, mode, result, now)
+    except SignInRateLimited as err:
+        # P03-F2: the sign-in service's own pause holds the token back; no
+        # limit of the heating cloud, whose pause neither starts nor grows.
+        state.reason = "paused"
+        if err.retry_after is not None:
+            result.defer = timedelta(seconds=err.retry_after)
     except RateLimited as err:
         state.reason = "rate_limited"
         result.retry_after = err.retry_after
@@ -1825,7 +1844,10 @@ async def _hourly_pages(
     to its daily value is written hour by hour; otherwise it stays one row
     and counts as a mismatch of this read. If the budget ends between two
     pages, the days read so far are taken except the last one, whose hours
-    may go on on the next page; the next cycle starts again at the first.
+    may go on on the next page. X96: the next cycle goes on at the page that
+    day began on and takes the days from it on, so the days on later pages
+    get their hours too; after the last page the next cycle starts again at
+    the first.
     """
     state.hourly_pages = 0
     state.hourly_mismatches = 0
@@ -1839,19 +1861,29 @@ async def _hourly_pages(
         return
     read: dict[date, dict[str, dict[int, float]]] = {}
     after: int | None = None
+    # A day before the resume day ended on an earlier page: never taken in part.
+    from_day: date | None = None
+    if state.hourly_resume is not None:
+        after, from_day = state.hourly_resume
+    first_page: dict[date, int | None] = {}
     seen_pages: set[int] = set()
     spent = False
     while True:
+        page = after
         try:
             answer = await call(source.hourly, after)
         except _BudgetSpent:
             if not read:
                 raise
             spent = True
-            del read[max(read)]
+            last = max(read)
+            del read[last]
+            begun = first_page[last]
+            state.hourly_resume = (begun, last) if begun is not None else None
             break
         except HistoryRefused, ResourceError:
             state.hourly_refused = state.firmware
+            state.hourly_resume = None
             return
         except ServiceUnavailable, UnexpectedHttpStatus:
             return  # perhaps passing; the next cycle asks again
@@ -1862,12 +1894,19 @@ async def _hourly_pages(
         for item in items:
             record = _record(item, legacy)
             hour = _hour(item.get("h")) if isinstance(item, dict) else None
-            if record is None or hour is None or record.day >= today:
+            if (
+                record is None
+                or hour is None
+                or record.day >= today
+                or (from_day is not None and record.day < from_day)
+            ):
                 continue
+            first_page.setdefault(record.day, page)
             values = day_values(record.values, state.offset_percent)
             for slug, value in values.items():
                 read.setdefault(record.day, {}).setdefault(slug, {})[hour] = value
         if after is None or after in seen_pages:
+            state.hourly_resume = None
             break
         seen_pages.add(after)
     changed_from: date | None = None

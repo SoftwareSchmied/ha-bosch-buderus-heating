@@ -14,7 +14,14 @@ quick one does not end a reading a few seconds before the next answer.
 | Live values | 3 minutes | 6 minutes |
 | Control settings, energy counters, notifications | 15 minutes | 30 minutes (notifications 15) |
 | Slow values | 45 minutes | 90 minutes |
+| Hourly values | 3 hours | 3 hours |
 | Static values such as firmware or brand | no limit | no limit |
+
+Hourly values are the tariff state of an iCom gateway (`/application/tbso/enable`,
+`/application/tbso/electricity/tariffID`), lists such as the solar and
+ventilation containers without an entity of their own, and readings whose
+answer has an unexpected type or unit: they are read once an hour, so a
+corrected answer of a later firmware shows without a new discovery.
 
 The group is the one the reading is actually polled in. Local readings follow
 their own polling classes in the same way; see [local polling](local-polling.md).
@@ -40,12 +47,25 @@ beyond those 15 minutes plus the limit.
   batch answer), and the last good value stays displayed within its limit; the air conditioners and wallboxes hold it as
   well. An HTTP 409 for a value of the variable tariff
   (`/system/variableTariff/...`) also keeps the last value, without a repeat. An HTTP 200 whose text, float or integer value is null
+  (since 0.9.3-beta.8 also a boolean value, or a value of an answer without a type)
   counts as a reading missing from the response while a good value is stored:
   it does not replace that value, so the hot water water heater, for example,
   does not turn unavailable at once. Since 0.9.3-beta.7 the same holds for an
   answer without any value for a reading that had one (an empty object, or
   one with only references): the reading stays in its polling and shows the
   next normal answer.
+- Since 0.9.3-beta.8 one malformed part of an answer no longer voids more
+  than itself. An entry of a batch answer that is no object answers for no
+  reading: the readings it would have answered count as missing from the
+  response, the others are read as usual. Within a reading, a type that is
+  no text, values of another shape than a list or an object, and a
+  reference whose path is no valid resource path count as not reported; the
+  value and the other references stay.
+- Since 0.9.3-beta.8 a number no reading can have (`NaN`, an infinite
+  number, or a whole number beyond the range of a decimal number) voids only
+  itself: a value with it counts like a null value (the last good value
+  stays), a limit with it counts as not reported. Before, it made the whole
+  answer unusable, in a batch answer every reading of the batch.
 - An explicit answer for the reading ends it immediately: forbidden (403), not
   found (404), not acceptable (406), other client errors (also 409 outside the
   variable tariff), invalid or unreadable
@@ -105,7 +125,7 @@ control:
 - **System fault**, **Active faults** and **Active notifications:** the last
   fault state that a complete read confirmed, while later reads only got no
   answer, for three intervals of the fault list (15 minutes, 3 minutes while
-  a notification is active), extended like a reading by the longest cycle
+  a fault is active, 6 with the cloud-friendly profile), extended like a reading by the longest cycle
   since. An explicit answer for a fault source (for example 403), invalid
   entries, a rejected sign-in or a stopped cloud connection end it at once.
   Nothing is resolved or announced meanwhile.
@@ -141,7 +161,11 @@ They keep showing their last values while at most **three refreshes in a row
 failed** (about three minutes with the one-minute refresh) and the outage began
 less than **five minutes** ago. A fourth failed refresh, or the five minutes, ends
 this; the entities are then `unavailable` as before and return with the first
-refresh that answers. A reading that failed alone while the refresh as a whole
+refresh that answers. Since 0.9.3-beta.8 the calculated values among them (the
+current COP, the primary-circuit and brine spreads, the performance factors and
+the boiler efficiency) stay available after that as long as their own inputs
+are current, for example read over the local access or still within their
+validity limit, like the defrost and activity values. A reading that failed alone while the refresh as a whole
 worked is shown with its last good value as long as it failed at most three
 times in a row and is within its validity limit above.
 

@@ -28,10 +28,11 @@ from .const import DOMAIN, PollingProfile
 from .coordinator import POLL_DUE_TOLERANCE_SECONDS
 from .family_hold import CloudHoldCoordinator, explicit_refusal
 from .name_match import same_as_any
+from .numbers import finite_number_or_text
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
 from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
-from .wallbox_connection import ConnectionStates
+from .wallbox_connection import REFUSED_FOR_GOOD, ConnectionStates
 from .wallbox_history import (
     MAX_UNKNOWN_NAMES as MAX_UNKNOWN_NAMES,
 )
@@ -137,16 +138,8 @@ def is_wallbox(gateway: Gateway) -> bool:
 
 def _number(value: object) -> float | None:
     """A number the wallbox sends as text or as a JSON number."""
-    if type(value) in (int, float):
-        number = float(value)  # type: ignore[arg-type]
-    elif isinstance(value, str) and 0 < len(value) <= 64:
-        try:
-            number = float(value)
-        except ValueError:
-            return None
-    else:
-        return None
-    return number if isfinite(number) and number >= 0 else None
+    number = finite_number_or_text(value, max_length=64)
+    return number if number is not None and number >= 0 else None
 
 
 # No wallbox counts a billion kWh; anything larger is a faulty answer.
@@ -200,13 +193,32 @@ def _token(value: object) -> str | None:
 
 
 def _timestamp(value: object) -> datetime | None:
-    if not isinstance(value, str) or len(value) > 64:
-        return None
+    """A time with an offset as given; X102: one without is local time of
+    Home Assistant, as the times of the charge log."""
+    if not isinstance(value, str) or len(value) > 64 or "T" not in value.upper():
+        return None  # a date alone is no time
     try:
         parsed = datetime.fromisoformat(value)
     except ValueError:
         return None
-    return parsed if parsed.tzinfo is not None else None
+    if parsed.tzinfo is not None:
+        return parsed
+    return parsed.replace(tzinfo=dt_util.get_default_time_zone())
+
+
+# The largest charging time kept, in minutes.
+_MAX_MINUTES: Final = 2**63 - 1
+
+
+def _minutes(value: object) -> int | None:
+    """X102: whole minutes as a JSON integer, as text or as a whole decimal
+    ("45", 45.0); never negative."""
+    if type(value) is int:
+        return value if 0 <= value <= _MAX_MINUTES else None
+    number = _number(value)
+    if number is None or not number.is_integer() or number > _MAX_MINUTES:
+        return None
+    return int(number)
 
 
 @dataclass(frozen=True, slots=True)
@@ -252,9 +264,7 @@ def parse_section(section: Section, payload: object) -> SectionSnapshot:
             # (Power Charge 7000i S, software 5.3.0).
             "energy_total": _amount(raw.get("energyTotal")),
             "power": power / 1000 if power is not None else None,
-            "duration": duration
-            if type(duration) is int and 0 <= duration <= 2**63 - 1
-            else None,
+            "duration": _minutes(duration),
             "current_limit": _number(raw.get("limit")),
             "charging_start": _timestamp(raw.get("chargingStart")),
             # The raw tokens below decide whether a command is allowed.
@@ -340,9 +350,13 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         # Single values: read once the control platforms ask (``want_leaves``).
         self.leaves_wanted = False
         self.leaves: dict[str, Leaf] = {}
-        # 403/404/406 or an unusable answer: not read again until the
-        # firmware changes or the integration starts again.
+        # 403/404/406: not read again until the firmware changes or the
+        # integration starts again.
         self.leaf_errors: dict[str, str] = {}
+        # X83: any other refusal (such as 428 or 423, which concern the whole
+        # gateway) or an unusable answer: read again in the next
+        # configuration interval.
+        self.leaf_retry: dict[str, str] = {}
         self._leaf_next: dict[str, float] = {}
         self._leaf_demand: dict[str, int] = {}
         self._firmware_text: str | None = None
@@ -545,6 +559,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
             and path not in self.leaves
             and path not in self.leaf_errors
             and path not in polled
+            # X83: a value refused for a while waits for its next interval.
+            and (path not in self.leaf_retry or self._leaf_next.get(path, 0) <= now)
             and firmware is not None
             and firmware_reaches(firmware, spec.firmware)
         ]
@@ -559,10 +575,14 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                 payload = await getter(self.gateway.gateway_id, path)
                 self.leaves[path] = parse_leaf(LEAVES[path], payload, monotonic())
                 self.leaf_errors.pop(path, None)
+                self.leaf_retry.pop(path, None)
             except ResourceError as err:
-                self.leaf_errors[path] = f"http_{err.status}"
+                if err.status in REFUSED_FOR_GOOD:
+                    self.leaf_errors[path] = f"http_{err.status}"
+                else:
+                    self.leaf_retry[path] = f"http_{err.status}"
             except ProtocolError:
-                self.leaf_errors[path] = "invalid_payload"
+                self.leaf_retry[path] = "invalid_payload"
             except PointTError:
                 # A transport or account problem ends the single reads of
                 # this cycle; the objects already read stay valid.
@@ -591,6 +611,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
         """A fresh reading of a write transaction."""
         self.leaves[path] = leaf
         self.leaf_errors.pop(path, None)
+        self.leaf_retry.pop(path, None)
         self._leaf_next[path] = monotonic() + self.intervals["conf"]
 
     def store_section(self, section: Section, snapshot: SectionSnapshot) -> None:
@@ -631,6 +652,8 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
                     path for path, leaf in self.leaves.items() if leaf.writeable
                 ),
                 "refused": dict(sorted(self.leaf_errors.items())),
+                # X83: refused for a while, read again in the next interval.
+                "retrying": dict(sorted(self.leaf_retry.items())),
                 "polled": sorted(self._leaf_demand),
             },
             "cloud_hold": self.hold_diagnostics(),

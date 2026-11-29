@@ -230,7 +230,7 @@ def test_the_contract_reads_it_with_the_controls_and_never_as_a_scalar() -> None
 
 
 # ------------------------------------------------- entities and discovery
-async def test_a_hybrid_controller_gets_a_sensor_and_two_disabled_controls(
+async def test_a_hybrid_controller_gets_a_sensor_and_two_controls(
     hass: HomeAssistant,
 ) -> None:
     cloud = RrcCloud(plant())
@@ -241,7 +241,8 @@ async def test_a_hybrid_controller_gets_a_sensor_and_two_disabled_controls(
         assert found[SENSOR].disabled_by is None
         assert found[SENSOR].translation_key == "hybrid_low_noise"
         for unique_id in (SELECT, NUMBER):
-            assert found[unique_id].disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            # X67: both controls are enabled by default.
+            assert found[unique_id].disabled_by is None
             assert found[unique_id].entity_category is EntityCategory.CONFIG
         sensor = state(hass, entry, SENSOR)
         assert sensor.state == "inactive"
@@ -534,6 +535,6 @@ async def test_a_changed_shape_refuses_without_a_put(hass: HomeAssistant) -> Non
             await select(hass, entry, "active_low")
         assert refused.value.translation_key == low_noise.UNSUPPORTED_SHAPE
         assert cloud.written() == []
-        assert state(hass, entry, SELECT).state != STATE_UNAVAILABLE or True
+        assert state(hass, entry, SELECT).state != STATE_UNAVAILABLE
     finally:
         await teardown(hass, entry, stack)

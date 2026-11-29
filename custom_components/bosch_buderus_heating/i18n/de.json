@@ -23,7 +23,10 @@
       "date": "Datum",
       "time": "Uhrzeit",
       "deleteFailed": "Die Löschbestätigung konnte nicht geöffnet werden. Bitte lade die Seite neu und versuche es erneut.",
-      "reopen": "Bitte schließe den Dialog und öffne ihn erneut."
+      "reopen": "Bitte schließe den Dialog und öffne ihn erneut.",
+      "durationOne": "Urlaubsdauer: 1 Tag",
+      "durationMany": "Urlaubsdauer: {days} Tage",
+      "normalFrom": "Normalbetrieb ab: {date}"
     },
     "schedule": {
       "title": "Wochenansicht",

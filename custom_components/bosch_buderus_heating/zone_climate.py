@@ -82,6 +82,7 @@ from .heating_climate import (
 )
 from .humidity_reading import plausible_humidity
 from .i18n import localize
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource, WriteValidationError
 from .unit_contracts import TEMPERATURE_UNITS
@@ -202,6 +203,10 @@ def track_zone_climates(
 ) -> None:
     """One climate per zone with a valid heating mode, also when found later."""
     seen: set[str] = set()
+    # X105: the zone of each path, worked out once, and one zone climate per
+    # zone that is not shown yet, asked again on every pass.
+    roots: dict[str, str | None] = {}
+    waiting: dict[str, ZoneClimate] = {}
 
     @callback
     def discover() -> None:
@@ -209,10 +214,19 @@ def track_zone_climates(
             return
         additions = []
         for path in coordinator.data or {}:
-            match = _ROOT.fullmatch(path)
-            if match is None or match.group(1) in seen:
+            if path not in roots:
+                match = _ROOT.fullmatch(path)
+                roots[path] = match.group(1) if match is not None else None
+            root = roots[path]
+            if root is None or root in seen:
                 continue
-            entity = ZoneClimate(coordinator, match.group(1))
+            if (probe := waiting.get(root)) is None:
+                entity = waiting[root] = ZoneClimate(coordinator, root)
+            elif probe.available or path in coordinator.stored_resources():
+                # Shown now: added as built now, as on its first pass.
+                entity = ZoneClimate(coordinator, root)
+            else:
+                continue
             if not entity.available:
                 if path not in coordinator.stored_resources():
                     continue
@@ -221,7 +235,8 @@ def track_zone_climates(
                 with coordinator.stored_as_fresh():
                     if not entity.available:
                         continue
-            seen.add(match.group(1))
+            seen.add(root)
+            waiting.pop(root, None)
             additions.append(entity)
         if additions:
             add_entities(additions)
@@ -841,7 +856,14 @@ class ZoneClimate(
             step = assess_control(manual, context_of(self.coordinator)).ui_step
             base = manual.metadata.minimum or 0.0
             if step is not None and step > 0:
-                raw = round(base + round((raw - base) / step) * step, 4)
+                # X59: a maximum off the grid keeps a value within the limits.
+                raw = snap_to_grid(
+                    raw,
+                    base,
+                    step,
+                    minimum=manual.metadata.minimum,
+                    maximum=manual.metadata.maximum,
+                )
         try:
             # The rules of the write itself, before a mode is sent for it.
             validate_control_value(manual, raw, context_of(self.coordinator))

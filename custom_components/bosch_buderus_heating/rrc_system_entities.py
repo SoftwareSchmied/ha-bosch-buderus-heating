@@ -50,8 +50,10 @@ from . import rrc_contracts, rrc_energy_statistics, rrc_service_values
 from .control import track_rrc_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .number import BoschBuderusNumber, BoschBuderusNumberEntityDescription
 from .number_temperature import temperature_device_class
+from .numbers import finite_number as _number
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_system import (
@@ -71,7 +73,6 @@ from .rrc_contract_system import (
     UPDATE_STATE,
 )
 from .rrc_platforms import Tracker
-from .sensor import _semantic_key
 from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
 from .write_policies import ControlContext
 from .writes import assess_control
@@ -328,13 +329,6 @@ def flag(value: object) -> bool | None:
         if text in _FALSE:
             return False
     return None
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    number = float(value)
-    return number if number == number and abs(number) != float("inf") else None
 
 
 def _unit_fits(description: SystemSensorDescription, resource: Resource) -> bool:

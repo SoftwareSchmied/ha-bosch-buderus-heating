@@ -8,6 +8,11 @@ difference is a measuring artifact (the parts are read at different times),
 so it is never shown and never taken for a counter reset. Cooling has no
 environmental energy: its collection has no auxiliary heater and its
 produced heat is not taken from the environment.
+
+On a hybrid system the gateway's collections count the boiler and report
+no electricity parts; there the value is the heat pump's own heat minus its
+compressor, from the counters under its heat source, and the entity exists
+where the plant offers those counters (X112, ``performance``).
 """
 
 from __future__ import annotations

@@ -487,22 +487,22 @@ def _clock(value):
 
 
 @pytest.mark.parametrize(
-    "clock,today",
+    "clock,today,ahead",
     [
-        (None, date(2030, 10, 28)),
+        (None, date(2030, 10, 28), 0),
         # One hour ahead: past midnight on the gateway.
-        ("2030-10-29T00:30:00", date(2030, 10, 29)),
+        ("2030-10-29T00:30:00", date(2030, 10, 29), 3600),
         # One hour ahead, reported with a zone of its own.
-        ("zoned", date(2030, 10, 29)),
+        ("zoned", date(2030, 10, 29), 3600),
         # One hour behind.
-        ("2030-10-28T22:30:00", date(2030, 10, 28)),
+        ("2030-10-28T22:30:00", date(2030, 10, 28), -3600),
         # More than a year off or not a time: the date of Home Assistant.
-        ("2032-10-29T00:30:00", date(2030, 10, 28)),
-        ("not a time", date(2030, 10, 28)),
+        ("2032-10-29T00:30:00", date(2030, 10, 28), 0),
+        ("not a time", date(2030, 10, 28), 0),
     ],
 )
 async def test_the_gateway_date_follows_the_gateway_clock(
-    environment, freezer, clock, today
+    environment, freezer, clock, today, ahead
 ):
     zone = dt_util.get_default_time_zone()
     freezer.move_to(datetime(2030, 10, 28, 23, 30, tzinfo=zone))
@@ -516,6 +516,8 @@ async def test_the_gateway_date_follows_the_gateway_clock(
         readings.append(_clock(clock))
     coordinator.data = snapshots(*readings)
     assert coordinator.holiday_today() == today
+    # X95: the time on the gateway, for the holidays of CAN bus circuits.
+    assert coordinator.holiday_now() - dt_util.utcnow() == timedelta(seconds=ahead)
     configuration = parse_holiday_write_configuration(
         holiday_resources_from_snapshots(coordinator.data),
         today=coordinator.holiday_today(),
@@ -772,8 +774,11 @@ async def test_legacy_native_dialog_has_dates_no_clock_or_name_and_saves(
         for marker, selector in result["data_schema"].schema.items()
     }
     assert "holiday_name" not in fields
-    assert fields["holiday_start"].selector_type == "date"
-    assert fields["holiday_end"].selector_type == "date"
+    # X57.1: whole days, the last day with the length of the holiday.
+    assert fields["holiday_start"].selector_type == "bosch-buderus-holiday-date"
+    assert fields["holiday_end"].serialize()["selector"]["bosch-buderus-holiday-date"][
+        "last"
+    ]
     assert ("holiday_delete" in fields) is (not creating)
     draft = _holiday_form_input(result)
     draft.update(holiday_start="2030-11-03", holiday_end="2030-11-01")
@@ -1087,7 +1092,7 @@ async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
     calendar = BoschBuderusHolidayCalendar(coordinator)
     event = calendar.event
     assert (
-        event.uid == "icom-hm2"
+        event.uid.startswith("icom-hm2-")
         and event.start == date(2030, 10, 26)
         and event.end == date(2030, 10, 29)
     )
@@ -1097,7 +1102,7 @@ async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
         | CalendarEntityFeature.DELETE_EVENT
     )
     await calendar.async_update_event(
-        "icom-hm2",
+        event.uid,
         {
             "dtstart": date(2030, 11, 1),
             "dtend": date(2030, 11, 4),
@@ -1105,8 +1110,60 @@ async def test_legacy_calendar_uid_capacity_and_exclusive_dates(environment):
         },
     )
     assert coordinator.data[START].resource.value == "2030-11-01/2030-11-03"
-    await calendar.async_delete_event("icom-hm2")
+    moved = calendar.event.uid
+    assert moved.startswith("icom-hm2-") and moved != event.uid
+    await calendar.async_delete_event(moved)
     assert calendar.event is None
+
+
+async def test_reused_slot_ignores_the_outdated_calendar_uid(environment):
+    # X69: an open calendar still shows the old holiday of hm2; meanwhile
+    # the app (or a second tab) put a new holiday into the same slot.
+    state = wire(environment)
+    coordinator, client, _ = environment
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    outdated = calendar.event.uid
+    state[START] = replace(state[START], value="2030-12-20/2030-12-27")
+    coordinator.resources = dict(state)
+    coordinator.data = snapshots(*state.values())
+    assert calendar.event.uid != outdated
+    event = {
+        "dtstart": date(2030, 11, 1),
+        "dtend": date(2030, 11, 4),
+        "summary": calendar._summary_for_period(calendar._state.periods[0]),
+    }
+    with pytest.raises(HomeAssistantError) as update:
+        await calendar.async_update_event(outdated, event)
+    assert update.value.translation_key == "holiday_change_unsafe"
+    with pytest.raises(HomeAssistantError) as delete:
+        await calendar.async_delete_event(outdated)
+    assert delete.value.translation_key == "holiday_not_deletable"
+    client.put_resource_value.assert_not_awaited()
+    assert state[START].value == "2030-12-20/2030-12-27"
+
+
+async def test_the_calendar_names_refusals_before_anything_is_sent(environment):
+    """X95: whole days only, and no name stored: own messages, nothing sent."""
+    wire(environment)
+    coordinator, client, _ = environment
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    zone = dt_util.get_default_time_zone()
+    with pytest.raises(HomeAssistantError) as timed:
+        await calendar.async_create_event(
+            dtstart=datetime(2030, 11, 1, 10, 0, tzinfo=zone),
+            dtend=datetime(2030, 11, 1, 12, 0, tzinfo=zone),
+            summary="Holiday",
+        )
+    assert timed.value.translation_key == "holiday_all_day_only"
+    event = calendar.event
+    with pytest.raises(HomeAssistantError) as named:
+        await calendar.async_update_event(
+            event.uid,
+            {"dtstart": event.start, "dtend": event.end, "summary": "Ski trip"},
+        )
+    assert named.value.translation_key == "holiday_name_not_stored"
+    client.put_resource_value.assert_not_awaited()
+    client.put_icom_holiday_assignments.assert_not_awaited()
 
 
 async def test_applied_timeout_recovers_on_regular_poll_without_another_put(
@@ -1687,7 +1744,8 @@ async def test_the_dialog_reports_a_lasting_404_like_a_lasting_timeout(
     result = await hass.config_entries.options.async_configure(result["flow_id"], draft)
     if creating:
         assert result["type"] == "abort"
-        assert result["reason"] == "holiday_create_unconfirmed"
+        # X65: no ten-minute guard on an iCom slot.
+        assert result["reason"] == "holiday_slot_create_unconfirmed"
     else:
         assert result["errors"] == {"base": "write_not_confirmed"}
     assert len(sent) == 1

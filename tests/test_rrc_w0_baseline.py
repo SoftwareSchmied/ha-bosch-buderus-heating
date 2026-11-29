@@ -77,6 +77,31 @@ they show and change on purpose ("Raum 1 - Heating mode", "... - Manual
 heating setpoint", "... - Selected heating schedule" instead of "Set ..." and
 "Select ..."); only these 38 names changed in the file, the entity ID of a new
 entity stays (see test_control_value_names.py).
+X96 (0.9.3-beta.8): the CT200 tree keeps the settings of its room thermostat
+and its underfloor heating actuator below ``wth`` and ``bwth``, the
+subfolders the code reads for these device types (before: ``etrv``). Their
+child lock and offset (switch, number and their two readings each) and the
+four cycle reads of these leaves were added to the CT200 part of the file on
+purpose; nothing else changed, the TC100.2 tree and the K40 heat pump stay
+the same.
+X99 names the heat pump types of the K40 heat pump like the attribute
+heat_pump_type of the heat generator sensor on purpose (``exhaust_air_water``
+instead of ``exhaust_air``, and ``water_water``); only these options changed
+in the file (see test_heat_source_kind_types.py). X99 also gives the heat
+source types and the system type of the K40 heat pump their own states
+(``hybrid_gas``, ``hybrid_oil``, ``ehybrid``), and X44.1 removes the empty
+option of its heat demand; only these options changed in the file.
+X67 (0.9.3-beta.8) enables the everyday controls by default on purpose: the
+child locks and the automatic absence of the CT200 tree and the boost switch
+and boost duration of the K40 heat pump are registered enabled; only their
+``disabled_by`` changed in the file. X94.3 (P04-F1) offers the boost of the
+K40 heat pump's circuit as a preset of its climate: only the capability
+``preset_modes`` was added to that climate. Requests stay the same.
+P19 (0.9.3-beta.8) reads two readings whose directory the cloud does not
+list (the auxiliary heater power and the fallback operation of a hybrid) once
+at setup on purpose, after every other path: the CT200 tree and the K40 heat
+pump read both once more at setup (the K40 heat pump in one bulk request
+more); neither tree answers them, so entities and the cycle stay the same.
 """
 
 from __future__ import annotations

@@ -687,6 +687,41 @@ def test_write_configuration_rejects_unsafe_variants(changed_values: dict) -> No
 
 
 @pytest.mark.parametrize(
+    ("fix", "expected"),
+    [
+        # X95: a K40 reports 18 °C for a new holiday within 5 to 30 °C.
+        ({"value": 18.0, "minValue": 5.0, "maxValue": 30.0}, 18.0),
+        ({"value": 40.0, "minValue": 5.0, "maxValue": 30.0}, 17.0),
+        ({"value": float("nan"), "minValue": 5.0, "maxValue": 30.0}, 17.0),
+        ({"value": "18", "minValue": 5.0, "maxValue": 30.0}, 17.0),
+        ({"minValue": 5.0, "maxValue": 30.0}, 17.0),
+        ({"value": 18.0}, 17.0),
+    ],
+)
+def test_a_new_holiday_takes_the_reported_temperature(
+    fix: dict, expected: float
+) -> None:
+    values = {
+        "date": {"allowedValues": ["dateTime"]},
+        "heatingMode": {"allowedValues": ["FIX_TEMPERATURE", "OFF"]},
+        "dhwMode": {"allowedValues": ["OFF"]},
+        "assignedTo": {"allowedValues": ["hc1"]},
+        "fixTemperature": fix,
+    }
+    resources = {
+        HOLIDAY_LIST_PATH: Resource(
+            path=HOLIDAY_LIST_PATH, metadata=ResourceMetadata(writable=True)
+        ),
+        HOLIDAY_CONFIGURATION_PATH: Resource(
+            path=HOLIDAY_CONFIGURATION_PATH, value={"values": values}, has_value=True
+        ),
+    }
+    configuration = parse_holiday_write_configuration(resources)
+    assert configuration is not None
+    assert configuration.fix_temperature == expected
+
+
+@pytest.mark.parametrize(
     ("changed_field", "changed_value"),
     [
         ("heatingMode", "bad\nmode"),
@@ -1033,3 +1068,14 @@ def test_the_synonym_priority_does_not_depend_on_the_hash_seed() -> None:
                 process.kill()
                 process.communicate()
     assert seen == {"0 12"}
+
+
+def test_a_new_k40_holiday_takes_the_captured_temperature() -> None:
+    """X95: the real K40 capture reports 18 °C within 5 to 30 °C."""
+    from tests.helpers.rrc_cloud import load_tree
+
+    configuration = parse_holiday_write_configuration(
+        load_tree("captures/k40-cloud-2026-11-05.json")
+    )
+    assert configuration is not None
+    assert configuration.fix_temperature == 18.0

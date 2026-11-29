@@ -15,8 +15,8 @@ import pytest
 
 from custom_components.bosch_buderus_heating.charge_duration import (
     FULL_HOURS,
+    duration_grid_check,
     full_hours,
-    full_hours_check,
     hour_bounds,
     scale_is_unclear,
 )
@@ -161,23 +161,57 @@ def test_full_hours_only_for_a_duration_in_minutes(unit: str) -> None:
 
 def test_the_write_check_refuses_a_value_off_the_full_hours() -> None:
     k40 = _duration(60, 2880)
-    assert CHARGE_DURATION_POLICY.value_check is full_hours_check
-    assert full_hours_check(k40, 120, {}) is None
-    assert full_hours_check(k40, 75, {}) == FULL_HOURS
-    assert full_hours_check(k40, 90.0, {}) == FULL_HOURS
+    assert CHARGE_DURATION_POLICY.value_check is duration_grid_check
+    assert duration_grid_check(k40, 120, {}) is None
+    assert duration_grid_check(k40, 75, {}) == FULL_HOURS
+    assert duration_grid_check(k40, 90.0, {}) == FULL_HOURS
     icom = _duration(15, 2880)
-    assert full_hours_check(icom, 75, {}) is None
+    assert duration_grid_check(icom, 75, {}) is None
     # The component list of the write names a HMI800 HP Light.
-    assert full_hours_check(icom, 90, {"/system/info": _info("189", "240")}) == (
+    assert duration_grid_check(icom, 90, {"/system/info": _info("189", "240")}) == (
         FULL_HOURS
     )
-    assert full_hours_check(icom, 60, {"/system/info": _info("189", "240")}) is None
+    assert duration_grid_check(icom, 60, {"/system/info": _info("189", "240")}) is None
     # Another controller, or no component list: only the limits decide.
-    assert full_hours_check(icom, 90, {"/system/info": _info("189")}) is None
-    assert full_hours_check(icom, 90, {}) is None
+    assert duration_grid_check(icom, 90, {"/system/info": _info("189")}) is None
+    assert duration_grid_check(icom, 90, {}) is None
     # Not a number: left to the other checks.
-    assert full_hours_check(k40, "75", {}) is None
-    assert full_hours_check(k40, True, {}) is None
+    assert duration_grid_check(k40, "75", {}) is None
+    assert duration_grid_check(k40, True, {}) is None
+
+
+def test_the_write_check_refuses_a_value_off_the_quarter_hours() -> None:
+    """X93: where full hours do not apply, the duration is set in steps of
+    15 minutes (counted from 0 or from the shortest duration); a scale that
+    is not clear and another unit are left to the limits."""
+    plain = _duration(15, 240)
+    assert duration_grid_check(plain, 45, {}) is None
+    assert duration_grid_check(plain, 30.0, {}) is None
+    assert duration_grid_check(plain, 20, {}) == "write_validation_failed"
+    assert duration_grid_check(plain, 52.5, {}) == "write_validation_failed"
+    # Counted from a shortest duration off the quarter hours as well.
+    odd = _duration(10, 240)
+    assert duration_grid_check(odd, 25, {}) is None
+    assert duration_grid_check(odd, 30, {}) is None
+    assert duration_grid_check(odd, 20, {}) == "write_validation_failed"
+    # An unclear scale without a full hour within the limits, other units.
+    assert duration_grid_check(_duration(125, 170), 130, {}) is None
+    assert duration_grid_check(_duration(1, 48, "h"), 2, {}) is None
+
+
+async def test_a_duration_off_the_quarter_hours_is_never_sent() -> None:
+    from unittest.mock import AsyncMock
+
+    from custom_components.bosch_buderus_heating.pointt import WriteValidationError
+    from custom_components.bosch_buderus_heating.writes import WriteService
+
+    current = _duration(15, 240)
+    client = AsyncMock()
+    with pytest.raises(WriteValidationError):
+        await WriteService(client, sleep=AsyncMock()).async_write_number(
+            "gw", current, 20, CHARGE_DURATION_POLICY
+        )
+    client.put_resource_value.assert_not_awaited()
 
 
 def test_only_the_charge_duration_has_full_hours() -> None:

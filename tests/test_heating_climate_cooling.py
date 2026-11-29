@@ -218,7 +218,7 @@ async def test_cooling_without_room_temperature_control_has_no_target(hass):
     gateway, _, entity = climate(hass, *readings(cooling="manual", control="constant"))
     assert entity.hvac_mode == HVACMode.COOL
     assert entity.native_target_temperature is None
-    assert entity.supported_features == FEATURE.TURN_OFF
+    assert entity.supported_features == FEATURE.TURN_OFF | FEATURE.TURN_ON
     with pytest.raises(ServiceValidationError) as raised:
         await entity.async_set_temperature(temperature=22)
     assert raised.value.translation_key == "hc_climate_cooling_command"

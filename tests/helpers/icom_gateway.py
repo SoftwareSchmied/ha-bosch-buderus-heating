@@ -83,6 +83,10 @@ class SimulatedIcomGateway:
         self.ignore_writes = False
         # Apply a write, but never answer it (a timeout on the client).
         self.hang_writes = False
+        # After a write: every read hangs, or answers with this status
+        # (a read-back that fails after an accepted write).
+        self.hang_after_write = False
+        self.status_after_write: int | None = None
         # The order in which reads and writes were handled (method, path).
         self.handled: list[tuple[str, str]] = []
         self._runner: web.AppRunner | None = None
@@ -115,6 +119,10 @@ class SimulatedIcomGateway:
                 self.writes.append((request.method, path, None))
                 return web.Response(status=400)
             self.writes.append((request.method, path, value))
+            if self.hang_after_write:
+                self.hang = True
+            if self.status_after_write is not None:
+                self.status = self.status_after_write
             if self.write_status is not None:
                 return web.Response(status=self.write_status)
             document = self.documents.get(path)

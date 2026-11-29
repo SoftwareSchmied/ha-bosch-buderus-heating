@@ -215,8 +215,11 @@ async def test_the_readings_of_a_change_go_first(gateway):
         def write_ready(self):
             return Client()
 
+        def count_write_request(self, error, *, reading):
+            asked.append(("counted", error, reading))
+
     resource = await IcomWriteClient(Source()).get_resource("000123", LEVEL)
-    assert resource.path == LEVEL and asked == [True]
+    assert resource.path == LEVEL and asked == [True, ("counted", None, True)]
 
 
 def test_a_local_change_counts_the_gateway_s_own_time_limit():

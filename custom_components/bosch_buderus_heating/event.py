@@ -18,6 +18,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator
 from .derived_defrost import events as defrost_events
 from .derived_defrost import track_defrost_entities
 from .device import device_info_for_resource
+from .dhw_charge import track_dhw_charge_event
 from .faults import (
     FaultEventType,
     FaultLifecycleEvent,
@@ -57,6 +58,7 @@ def _setup_entities(
     )
     for coordinator in entry.coordinators:
         track_defrost_entities(entry, coordinator, async_add_entities, defrost_events)
+        track_dhw_charge_event(entry, coordinator, async_add_entities)  # X20.2
     track_aircon_notification_event(entry, async_add_entities)  # P01.7
 
 

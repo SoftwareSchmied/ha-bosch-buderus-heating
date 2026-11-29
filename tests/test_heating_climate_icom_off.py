@@ -84,8 +84,11 @@ async def test_an_icom_circuit_without_off_offers_off(hass):
     _, _, entity = climate(hass, *circuit())
     assert entity.hvac_mode == HVACMode.AUTO
     assert entity.hvac_modes == [HVACMode.OFF, HVACMode.HEAT, HVACMode.AUTO]
-    assert entity.supported_features == FEATURE.TARGET_TEMPERATURE | FEATURE.TURN_OFF
-    assert int(entity.supported_features) == 129
+    # X94: on again as well.
+    assert entity.supported_features == (
+        FEATURE.TARGET_TEMPERATURE | FEATURE.TURN_OFF | FEATURE.TURN_ON
+    )
+    assert int(entity.supported_features) == 385
 
 
 async def test_off_writes_zero_to_the_temporary_setpoint_once(hass):

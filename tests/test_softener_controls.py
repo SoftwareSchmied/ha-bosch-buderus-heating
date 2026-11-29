@@ -104,6 +104,39 @@ async def test_start_once_and_confirm_after_lost_response(response_error):
     )
 
 
+@pytest.mark.parametrize("live", [False, True])
+async def test_start_is_sent_while_the_reading_already_shows_on(live):
+    """X109: the start always sends its one command, also while the
+    softener still reports a regeneration, and reads it back; nothing is
+    sent twice."""
+    current = writable(value="on")
+    client = AsyncMock()
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = current
+    result = await writer(client).async_write_enum(
+        "softener-a",
+        current,
+        "on",
+        SOFTENER_REGENERATION_POLICY,
+        **({"current": current} if live else {}),
+    )
+    assert result.resource.value == "on"
+    client.put_resource_value.assert_awaited_once_with("softener-a", current.path, "on")
+    # Only the read-back, no extra read for a value already shown.
+    assert client.get_resource.await_count == 1
+
+
+async def test_other_softener_switches_still_send_nothing_for_a_shown_value():
+    current = writable("holidayMode/enabled", value="on")
+    client = AsyncMock()
+    client.get_resource.return_value = current
+    result = await writer(client).async_write_enum(
+        "softener-a", current, "on", SOFTENER_HOLIDAY_POLICY, current=current
+    )
+    assert result.resource.value == "on"
+    client.put_resource_value.assert_not_awaited()
+
+
 async def test_unconfirmed_start_never_retries_command():
     current = writable()
     client = AsyncMock()
@@ -157,8 +190,8 @@ def test_action_does_not_become_select_or_switch():
     assert assess_control(resource).platform == "button"
 
 
-@pytest.mark.parametrize("value", [5, 5.1, 42.5, 90])
-async def test_percent_threshold_uses_live_bounds_without_invented_step(value):
+@pytest.mark.parametrize("value", [5, 42, 42.0, 90])
+async def test_percent_threshold_uses_live_bounds_in_whole_numbers(value):
     resource = writable("sensor/saltLevelAlarm", 25, unit="%")
     client = AsyncMock()
     client.put_resource_value.return_value = None
@@ -168,6 +201,29 @@ async def test_percent_threshold_uses_live_bounds_without_invented_step(value):
     )
     assert result.resource.value == value
     client.put_resource_value.assert_awaited_once_with("s", resource.path, value)
+
+
+@pytest.mark.parametrize(
+    ("suffix", "unit", "value"),
+    [
+        ("sensor/saltLevelAlarm", "%", 5.1),
+        ("sensor/saltLevelAlarm", "%", 42.5),
+        ("regeneration/singleRegAppoint", "d", 2.5),
+    ],
+)
+async def test_a_softener_value_with_a_fraction_is_never_sent(suffix, unit, value):
+    """X93: the salt alert threshold and the days until a planned
+    regeneration are whole numbers; a fraction is refused before sending."""
+    resource = writable(
+        suffix, 25 if unit == "%" else 3, unit=unit, minimum=1, maximum=90
+    )
+    client = AsyncMock()
+    with pytest.raises(WriteValidationError):
+        await writer(client).async_write_number(
+            "s", resource, value, number_policy_for_resource(resource)
+        )
+    client.put_resource_value.assert_not_awaited()
+    client.get_resource.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
@@ -217,7 +273,8 @@ def test_number_units_defaults_and_runtime_metadata_change(hass):
     coordinator = coordinator_for(hass, resources)
     entity = BoschBuderusNumber(coordinator, build_number_descriptions(resources)[0])
     assert entity.native_unit_of_measurement == "%"
-    assert not entity.entity_description.entity_registry_enabled_default
+    # X67: the salt alarm is enabled by default, the planned regeneration not.
+    assert entity.entity_description.entity_registry_enabled_default
     changed = replace(
         resource, metadata=replace(resource.metadata, minimum=10, maximum=80)
     )

@@ -42,7 +42,9 @@ from custom_components.bosch_buderus_heating.resource_catalog import (
 )
 
 
-async def test_malformed_reference_uses_fallback_without_losing_other_roots():
+async def test_malformed_reference_is_dropped_without_losing_other_roots():
+    """X91: an invalid reference names nothing to read; the root stays
+    readable without a fallback read, and the other roots stay."""
     from custom_components.bosch_buderus_heating.pointt.parsers import (
         parse_batch_response,
     )
@@ -83,11 +85,10 @@ async def test_malformed_reference_uses_fallback_without_losing_other_roots():
         roots=("/heatingCircuits", "/notifications"),
         diagnostics=report,
     )
-    assert set(result) == {"/heatingCircuits", "/notifications"}
+    assert "/notifications" in result
+    assert result.get("/heatingCircuits", Resource("/heatingCircuits")).references == ()
     assert report.completed
-    client.get_resource.assert_awaited_once_with(
-        "gateway", "/heatingCircuits", fallback_reason="malformed"
-    )
+    client.get_resource.assert_not_awaited()
 
 
 async def test_discovery_stops_on_item_rate_limit_before_fallback() -> None:

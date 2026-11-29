@@ -33,12 +33,19 @@ plant, also when such an entry appears while the notice is open.
 
 Adding the integration offers three choices: cloud access, cloud and local
 access, and local access only. With cloud and local access, the new entry's
-options open directly at the local setup (Home Assistant 2026.5 or newer). With
+options open directly at the local setup (Home Assistant 2026.5 or newer); when
+every selected gateway is an iCom gateway, they open at its iCom local access
+instead. The connections menu offers **Set up local access (iCom gateway)** only
+while a system fits it, and the local setup of a K40/K40RF or MX400 gateway
+lists no system that is known to have an iCom gateway. With
 local access only, an entry without any access is created and its options open
 at the local setup of a new system. The installation step also offers **New
 system (gateway not in your account)** in entries that already have systems. A new system needs
 no cloud comparison: its gateway must not belong to any configured system, in
-this or another entry, under any identity. It is stored as a local installation
+this or another entry, under any identity. If it does, the dialog ends with a
+note naming the entry that has the system; the local access is set up there for
+that system. A token the attempt created on the gateway is revoked again first
+(the gateway's token list is limited); the note says when that did not work. It is stored as a local installation
 with the gateway's local identity, the reported brand and controller model
 (never serial numbers) and shown read-only from its local readings; an iCom
 gateway set up this way is controlled through its local access instead (beta,

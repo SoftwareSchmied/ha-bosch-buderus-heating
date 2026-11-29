@@ -61,9 +61,12 @@ def test_chunk_size_never_exceeds_requested_bound(size: int, parts: list[str]) -
 
 
 @pytest.mark.parametrize("reference", ["../broken", {"id": "../broken"}])
-def test_invalid_cloud_reference_is_a_protocol_error(reference):
-    with pytest.raises(InvalidPayload, match="resource path"):
-        parse_resource({"references": [reference]}, path="/heatingCircuits")
+def test_invalid_cloud_reference_names_nothing_to_read(reference):
+    """X91: the broken reference is dropped (noted); an invalid ID of the
+    reading itself stays a protocol error."""
+    resource = parse_resource({"references": [reference]}, path="/heatingCircuits")
+    assert resource.references == ()
+    assert resource.metadata.metadata_issues == ("references",)
     with pytest.raises(InvalidPayload, match="resource path"):
         parse_resource({"id": "../broken"})
 
@@ -95,8 +98,9 @@ def test_invalid_bulk_paths_and_references_do_not_discard_healthy_items():
         gateway_id="gateway",
         requested_paths=("/heatingCircuits", "/system/healthStatus", "/notifications"),
     )
-    assert results[0].fallback_reason == "malformed"
-    assert isinstance(results[0].error, InvalidPayload)
+    # X91: the broken reference is dropped; the container itself is read.
+    assert results[0].resource is not None
+    assert results[0].resource.references == ()
     assert results[1].resource.value == "ok"
     assert results[2].fallback_reason == "malformed"
 
@@ -169,9 +173,7 @@ def test_resource_parser_normalizes_structured_values_object() -> None:
     "payload",
     [
         [],
-        {"id": "/x", "values": 3},
         {"id": "/x", "value": object()},
-        {"id": "/x", "references": 3},
     ],
 )
 def test_resource_parser_rejects_malformed_known_fields(payload: object) -> None:

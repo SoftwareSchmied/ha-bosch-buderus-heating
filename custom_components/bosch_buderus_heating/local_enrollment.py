@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import hmac
 import json
 import logging
 import math
@@ -18,6 +19,7 @@ from homeassistant.core import CoreState
 from homeassistant.util.file import write_utf8_file_atomic
 
 from .configuration import (
+    LOCAL_KIND,
     ConfigurationError,
     ConfigurationSnapshot,
     load_configuration,
@@ -129,6 +131,25 @@ class PendingEnrollment:
             "completion": self.completion.to_data() if self.completion else None,
             "pause_migrated": self.pause_migrated,
         }
+
+
+def _handed_over(record: PendingEnrollment, snapshot: ConfigurationSnapshot) -> bool:
+    """The configuration loaded at start holds this attempt's token (X84).
+
+    Then the copy in this journal is no longer needed, also when the address
+    or the options of that access changed after the setup. Another token
+    there means nothing: the setup may not have completed.
+    """
+    if record.completion is None or record.credentials is None:
+        return False
+    connection = snapshot.connections.get(record.completion.connection_id)
+    if connection is None or connection.kind != LOCAL_KIND:
+        return False
+    stored = connection.to_data().get("credentials")
+    token = stored.get("token") if isinstance(stored, dict) else None
+    return isinstance(token, str) and hmac.compare_digest(
+        token.encode(), record.credentials.token.encode()
+    )
 
 
 def _stored_endpoint(host: object) -> LocalEndpoint:
@@ -358,7 +379,10 @@ class LocalEnrollmentJournal:
                     and record.completion is not None
                     and record.completion.process_id != PROCESS_ID
                     and snapshot is not None
-                    and record.completion.matches(snapshot, record.target_id)
+                    and (
+                        record.completion.matches(snapshot, record.target_id)
+                        or _handed_over(record, snapshot)
+                    )
                 ):
                     record = replace(record, resolved=True, credentials=None)
                 retained.append(record)

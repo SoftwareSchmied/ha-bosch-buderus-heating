@@ -46,6 +46,10 @@ A maintenance message, warning or information without a text of its own is
 named by its kind, for example "Maintenance message (code 1234)" or
 "Warning (code 5000)", never "Unknown fault". Only a fault or a room
 controller's notification of an unknown class reads "Unknown fault (code …)".
+Since 0.9.3-beta.8 a row of a device's error list that names an error type
+instead of a numeric code reads "Device error (…)" with that type, for
+example "Device error (defectiveTempSensor)", and has no link to the code
+search.
 
 ### Notification classes
 
@@ -470,7 +474,11 @@ under `local_error_list` (`not_attached`, `success`, `partial`, `no_answer`,
 ## Timing and reliability
 
 PointT is checked every five minutes during normal operation and every minute
-while any notification is active. A new notification is emitted once. An
+while a fault is active (with the cloud-friendly profile every two minutes).
+Since 0.9.3-beta.8 only a real fault counts for this (a fault, a critical or
+an unknown notification); a maintenance, warning or information message
+alone keeps the five minutes, so a lasting maintenance notice no longer
+reads the fault sources every minute for weeks. A new notification is emitted once. An
 existing notification must be absent from two consecutive complete successful
 reads before `resolved` is emitted.
 
@@ -493,7 +501,8 @@ unavailable instead of reporting that the system is healthy.
 During a short cloud outage the fault entities keep the last state that a
 complete read confirmed, as long as the requests only get no answer (also
 HTTP 408 or 499, no answer in time, like a gateway timeout): for
-15 minutes after that read (3 minutes while a notification is active), see
+15 minutes after that read (3 minutes while a fault is active, 6 with the
+cloud-friendly profile), see
 [validity of readings](reading-validity.md#display-values-of-several-readings).
 Nothing is resolved or announced meanwhile. The first cycle that answers
 again reads the fault sources at once, after its other readings. An explicit
@@ -508,6 +517,24 @@ answer in time (HTTP 408 or 499) while those answered, they are paused for 15
 minutes as well, also when several fault sources fail together. A fault
 source whose single read still answered keeps its normal interval, and the
 cycle reads its other readings as usual.
+
+The discovery also reads the fault sources of the components it found (for
+example `/heatSources/hs1/activefailure`). Until 0.9.3-beta.7 such a source
+whose read got no answer (a server error, a timeout or left out of the
+answer) was only read again at the next discovery; only a rate limit read it
+again after its pause. Since 0.9.3-beta.8 it is read again 15 minutes later,
+then after one more hour and after six more hours, and from then on every six
+hours until it answers or the next discovery (a restart, a firmware change or
+a rescan) reads it itself. Up to the third of these later reads, the local
+error list of an iCom gateway does not end a fault alone, since that source
+may still report it. From the third later read without an answer on, the
+local list decides alone again; the six-hourly reads go on but never hold
+back the end of a fault. A source that answers at one of them takes part
+again like any other. A rate limit still reads it right after its pause, and
+an explicit answer such as 403 or 404 keeps the 24-hour pause. The gateway's
+`runtime` in the diagnostics shows `fault_sources_waiting`,
+`fault_sources_retry_in_seconds`, `fault_source_reads_without_answer` and
+`fault_sources_counted_as_waiting`.
 
 Baselines saved by older versions have no source evidence. Their existing
 faults remain conservatively retained until reobserved, after which normal
@@ -530,8 +557,14 @@ keep every fault from ending. It is no longer required when:
   client error such as 404) no longer finds it, neither as a resource nor as
   a fault source of the discovered components.
 
-A 5xx answer, a timeout, a lost permission (403) or a discovery that ended
-early or with such an answer never counts. Any successful read of the source
+Since 0.9.3-beta.8 a lasting refusal (HTTP 403) of a component's fault
+source, a heat source's `activefailure` or a device's error list, counts like
+404: a run of 403 or 404 answers for at least 24 hours (and at least two
+reads) retires it. Before, such a source stayed required for good, and
+System fault, Active faults and Active notifications stayed unavailable even
+after restarts. A 403 of the system's own list (`/notifications`), a 5xx
+answer, a timeout or a discovery that ended early or with such an answer
+never counts. Any successful read of the source
 ends a run of 404 answers. When a source is no longer required, Home
 Assistant shows a repair notice and the log has a warning. Faults that only
 this source reported then end after the next two complete reads with a

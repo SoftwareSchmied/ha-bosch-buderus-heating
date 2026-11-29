@@ -48,6 +48,34 @@ class _TemperatureSpellings(Mapping[str, str]):
         return len(self._exact)
 
 
+class _FoldedSpellings[V](Mapping[str, V]):
+    """X91: units whose spellings differ only in letter case or surrounding
+    spaces ("kwh", "KWH", "kWh ", "Bar"), read like the listed spelling.
+
+    Only the listed spellings are folded; a scale prefix that changes its
+    meaning with the letter case (milli "m" against mega "M") is never
+    listed, so "mW" and "MW" stay unknown. Iterating gives the listed
+    spellings only.
+    """
+
+    def __init__(self, spellings: dict[str, V]) -> None:
+        self._exact = spellings
+        self._any_case = {_folded(unit): value for unit, value in spellings.items()}
+
+    def __getitem__(self, unit: str) -> V:
+        if unit in self._exact:
+            return self._exact[unit]
+        if isinstance(unit, str) and _folded(unit) in self._any_case:
+            return self._any_case[_folded(unit)]
+        raise KeyError(unit)
+
+    def __iter__(self) -> Iterator[str]:
+        return iter(self._exact)
+
+    def __len__(self) -> int:
+        return len(self._exact)
+
+
 TEMPERATURE_UNITS: Mapping[str, str] = _TemperatureSpellings(
     {
         **dict.fromkeys(("C", "degC", "°C", "ºC", "Celsius"), "°C"),
@@ -55,11 +83,18 @@ TEMPERATURE_UNITS: Mapping[str, str] = _TemperatureSpellings(
         "K": "K",
     }
 )
-# Power in watts, in the spellings a gateway may report ("w", "Watt").
-POWER_UNITS = {
-    **dict.fromkeys(("W", "w", "Watt"), "W"),
-    "kW": "kW",
-}
+# Power in watts, in the spellings a gateway may report ("w", "Watt"), and
+# in kilowatts, in any letter case ("kw", "KW").
+POWER_UNITS: Mapping[str, str] = _FoldedSpellings(
+    {
+        **dict.fromkeys(("W", "w", "Watt"), "W"),
+        "kW": "kW",
+    }
+)
+# X91: the pressure units, in any letter case ("Bar", "MBAR", "kpa").
+PRESSURE_UNITS: Mapping[str, str] = _FoldedSpellings(
+    {unit: unit for unit in ("bar", "mbar", "hPa", "kPa", "Pa")}
+)
 DURATION_UNITS = {
     **dict.fromkeys(("s", "sec", "secs", "seconds"), "s"),
     **dict.fromkeys(("m", "min", "mins", "minutes"), "min"),
@@ -67,13 +102,19 @@ DURATION_UNITS = {
     **dict.fromkeys(("d", "days"), "d"),
 }
 # The display contract uses this factor; kBtu is not a native HA energy unit.
-ENERGY_UNITS = {
-    "Wh": ("Wh", 1.0),
-    "wh": ("Wh", 1.0),
-    "kWh": ("kWh", 1.0),
-    "KWh": ("kWh", 1.0),
-    "kBtu": ("kWh", 0.29307107),
-}
+# X91: in any letter case and without surrounding spaces ("kwh", "KWH").
+ENERGY_UNITS: Mapping[str, tuple[str, float]] = _FoldedSpellings(
+    {
+        "Wh": ("Wh", 1.0),
+        "wh": ("Wh", 1.0),
+        "kWh": ("kWh", 1.0),
+        "KWh": ("kWh", 1.0),
+        "kBtu": ("kWh", 0.29307107),
+    }
+)
+_ENERGY_SPELLINGS: Mapping[str, str] = _FoldedSpellings(
+    {"Wh": "Wh", "kWh": "kWh", "kBtu": "kBtu"}
+)
 
 
 _SPELLINGS = {
@@ -90,10 +131,18 @@ def canonical_unit(unit: str | None) -> str | None:
 
     Temperatures use the reviewed aliases: "C", "degC", "°C" and "ºC" are one
     unit, so a schema that names "C" also accepts a reading reported in "°C";
-    Celsius and Fahrenheit also in any letter case ("celsius").
+    Celsius and Fahrenheit also in any letter case ("celsius"); power,
+    pressure and energy units as well ("kw", "Bar", "KWH"; X91).
     """
-    if unit and unit not in _SPELLINGS and unit in TEMPERATURE_UNITS:
-        return TEMPERATURE_UNITS[unit]
+    if unit and unit not in _SPELLINGS:
+        for spellings in (
+            TEMPERATURE_UNITS,
+            POWER_UNITS,
+            PRESSURE_UNITS,
+            _ENERGY_SPELLINGS,
+        ):
+            if unit in spellings:
+                return spellings[unit]
     return _SPELLINGS.get(unit or "", unit)
 
 

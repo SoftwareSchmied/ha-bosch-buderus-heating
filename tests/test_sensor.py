@@ -620,14 +620,19 @@ def test_temperature_levels_switch_program_mode_is_a_known_value(
         ("/heatSources/emStatus", "activeDhw", "active_dhw"),
         ("/heatSources/emStatus", "activeEm", "active_em"),
         ("/heatSources/hs1/heatPumpType", "liquid_water", "brine_water"),
-        ("/heatSources/hs1/heatPumpType", "exhaustAir_water", "exhaust_air"),
+        ("/heatSources/hs1/heatPumpType", "exhaustAir_water", "exhaust_air_water"),
+        ("/heatSources/hs1/heatPumpType", "water_water", "water_water"),
         ("/heatSources/hs1/type", "No_Appliance", "no_appliance"),
         ("/heatSources/hs1/type", "OilBoiler", "boiler_oil"),
         ("/heatSources/hs1/type", "GasBoiler", "boiler_gas"),
         ("/heatSources/hs1/type", "unknownBoiler", "boiler_unknown"),
         ("/heatSources/type", "GasBoiler", "boiler_gas"),
+        ("/heatSources/type", "Hybrid_Gas", "hybrid_gas"),
+        ("/heatSources/type", "Hybrid_Oil", "hybrid_oil"),
+        ("/heatSources/type", "No_Applicance", "no_appliance"),
+        ("/heatSources/type", "Hybrid", "hybrid"),
         ("/system/type", "heatpump_cascade", "heatpump_cascade"),
-        ("/system/type", "eHybrid", "hybrid"),
+        ("/system/type", "eHybrid", "ehybrid"),
         ("/system/type", "hybman", "hybrid"),
         ("/system/type", "hybridBoiler", "hybrid"),
         ("/system/type", "boiler", "boiler_single"),
@@ -747,6 +752,8 @@ def test_gas_boiler_heat_source_type_uses_canonical_boiler_state(
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ]
 
 
@@ -845,6 +852,29 @@ def test_heat_demand_reported_as_a_number_is_a_measurement(
     assert description.options is None
     assert description.translation_key is None
     assert sensor.native_value == 30.0
+
+
+@pytest.mark.parametrize("empty", ["", " "])
+def test_an_empty_text_is_no_heat_demand_option(
+    hass: HomeAssistant, empty: str
+) -> None:
+    """X44: a device that lists an empty text among the allowed values and
+    the current demands offers no empty option; the demand stays none."""
+    metadata = ResourceMetadata(
+        resource_type="arrayData", allowed_values=(*_DEMAND_ALLOWED, empty)
+    )
+    resource = Resource(
+        path="/heatSources/actualHeatDemand",
+        values=(empty,),
+        has_values=True,
+        metadata=metadata,
+    )
+    sensor = _sensor(hass, resource, value_key="values")
+    options = sensor.entity_description.options or ()
+
+    assert empty not in options
+    assert all(option.strip() for option in options)
+    assert sensor.native_value == "none"
 
 
 def test_heat_demand_list_stays_a_state_without_a_unit(hass: HomeAssistant) -> None:
@@ -1285,6 +1315,8 @@ def test_pointt_enum_spelling_is_normalized_only_at_ha_boundary(
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ]
 
 

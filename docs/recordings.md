@@ -248,6 +248,7 @@ monitoring instead of the paths of a K30 or K40 heat pump:
 | `/recordings/heatSources/total/energyMonitoring/compressor` | *Total – Compressor electricity* |
 | `/recordings/heatSources/total/energyMonitoring/eheater` | *Total – Electric heater electricity* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | *Total – Energy consumed* |
+| heat minus compressor and heater (calculated) | *Total – Environmental energy* |
 
 They are read from the cloud for an iCom gateway whose plant kind is
 `heat_pump` (the heat source type `hs1/type` reports a heat pump, see
@@ -292,13 +293,40 @@ once a day. A solar yield an earlier version read for the diagnostics only is
 read again. Values above the plausibility bound are discarded, which also
 catches W and kW mixed up. Expected, untested on a real installation.
 
-Tested with synthetic answers in the shape of the other cloud recordings;
-not yet confirmed on a real iCom heat pump: whether the heat, compressor and
-heater paths answer there, and in which unit and count form. The consumed
-energy has answered on a real iCom heat pump, in a unit earlier versions did
-not take; the diagnostics show that unit from this version on, also when it
-is taken. Please report on GitHub with the diagnostics
-(`recordings.series`, `icom_heat_pump`).
+The compressor and the electric heater have period entities of their own,
+*Total – Compressor electricity* and *Total – Electric heater electricity*,
+enabled by default since 0.9.3-beta.8. Since 0.9.3-beta.8 the environmental energy follows from
+these recordings as well: *Total – Environmental energy yesterday
+(calculated)* and the other four periods, the heat produced minus the
+electricity (compressor plus heater, a heater without any data in the period
+counted as 0 as in the electricity, with `parts_missing`). It has no value
+when the difference is negative or when the heat or the compressor has no
+data in the period, and it is enabled by default. An existing installation
+gets these entities enabled once with the update, unless you disabled them
+yourself.
+
+Confirmed on a real iCom heat pump (Compress 6000 AWM, 0.9.3-beta.7, #467):
+the heat produced and the electricity of yesterday, this month and this year
+matched the values of the manufacturer's app to its rounding
+(for example 40.17 kWh against 40.2 kWh heat yesterday, 15.07 kWh against
+15.1 kWh electricity yesterday). The consumed energy has answered on a real
+iCom heat pump, in a unit earlier versions did not take; the diagnostics show
+that unit, also when it is taken. The environmental energy is calculated from
+the confirmed recordings and was not compared with the app.
+
+*Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
+und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
+Verdichter*, *Gesamt – Strom Heizstab*, seit 0.9.3-beta.8 standardmäßig
+aktiviert). Seit
+0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
+(berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
+plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
+oder Verdichter im Zeitraum, standardmäßig aktiviert. Eine vorhandene
+Installation bekommt diese Entitäten mit dem Update einmalig aktiviert,
+außer Sie haben sie selbst deaktiviert. Die Aufzeichnungen der
+Wärme und des Stroms stimmten an einer echten iCom-Wärmepumpe (Compress 6000
+AWM, #467) auf die Rundung der Hersteller-App mit deren Werten überein; die
+Umweltenergie ist daraus berechnet und wurde nicht mit der App verglichen.
 
 ## Samples of the mean power
 
@@ -386,6 +414,21 @@ gateway's heat (total, heating, hot water) carry the attribute
 at least one recording under its heat source has answered. A hybrid system
 without such counters whose `hs2` recordings have not answered (for
 example all with 404) gets no such attribute.
+
+Since 0.9.3-beta.8 the period entities of the gateway's heat (total,
+heating, hot water, also the *(calculated)* ones) and their statistics are
+named after the boiler on every detected hybrid system (a hybrid manager or
+hybrid system is detected, or the plant kind is `hybrid`), for example
+*Boiler – Total – Heat produced yesterday (system recording)* (in German
+*Kessel – Gesamt – Erzeugte Wärme gestern (Anlagenaufzeichnung)*), as the live
+entities are. Unique IDs stay; the entity IDs follow the names, on an existing
+installation once with the update (see
+[Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
+*Deutsch:* Bei einer Hybridanlage zählen die Aufzeichnungen des
+Gateways die Wärme des Kessels; ihre Zeitraum-Entitäten und Statistiken heißen
+deshalb seit 0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme
+gestern (Anlagenaufzeichnung)*; Unique IDs bleiben, die Entity-IDs folgen den
+Namen.
 
 Expected, untested on a real installation: the paths follow the local data
 port's list of recordings for the heat sources hs2 to hs6; an answer of a

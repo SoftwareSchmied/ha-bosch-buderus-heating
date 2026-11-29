@@ -13,6 +13,7 @@ from functools import lru_cache
 
 from .can_holiday import circuit_holiday as can_circuit_holiday
 from .legacy_holidays import (
+    CAN_PERIOD_PATTERN,
     SYSTEM_INFO_PATH,
     icom_assignments,
     icom_components,
@@ -215,8 +216,13 @@ def parse_holiday_state(
     fallback_timezone: tzinfo | None = UTC,
     timezones: Mapping[str, tzinfo | None] | None = None,
     now: datetime | None = None,
+    gateway_now: datetime | None = None,
 ) -> HolidayState:
-    """Parse all supported PointT holiday shapes without trusting their schema."""
+    """Parse all supported PointT holiday shapes without trusting their schema.
+
+    ``gateway_now`` (X95): the time on the gateway, for the holidays of the
+    circuits on a CAN bus; without it ``now`` applies.
+    """
     timezone, timezone_source = _select_timezone(
         resources, fallback_timezone, timezones
     )
@@ -308,8 +314,23 @@ def parse_holiday_state(
             if path == "/system/holidayMode"
         }
     )
+    # X74: the holiday of a heating circuit on a CAN bus (on, within its
+    # period) applies to the gateway too, also without any holiday slot.
+    can_states = [
+        can[0]
+        for path in resources
+        if CAN_PERIOD_PATTERN.fullmatch(path)
+        and (
+            can := can_circuit_holiday(
+                resources, path.split("/")[2], timezone, gateway_now or current
+            )
+        )
+        is not None
+    ]
     states = [
-        value for value in (active, icom_active, wddw_active) if value is not None
+        value
+        for value in (active, icom_active, wddw_active, *can_states)
+        if value is not None
     ]
     active = any(states) if states else None
 
@@ -511,6 +532,16 @@ def parse_holiday_write_configuration(
             and fix_temperature_min > fix_temperature_max
         ):
             return None
+        # X95: a new holiday starts with the temperature the configuration
+        # reports (a K40: 18 °C), when it lies within the reported limits.
+        reported = _finite_number(normalized_fix.get("value"))
+        if (
+            reported is not None
+            and fix_temperature_min is not None
+            and fix_temperature_max is not None
+            and fix_temperature_min <= reported <= fix_temperature_max
+        ):
+            fix_temperature = reported
 
     return HolidayWriteConfiguration(
         date_time_mode=date_time_mode,
@@ -608,6 +639,7 @@ def circuit_holiday_state(
     fallback_timezone: tzinfo | None = UTC,
     timezones: Mapping[str, tzinfo | None] | None = None,
     now: datetime | None = None,
+    gateway_now: datetime | None = None,
 ) -> CircuitHoliday:
     """P08.6: whether a holiday applies to ``circuit`` now.
 
@@ -616,6 +648,8 @@ def circuit_holiday_state(
     of ``activeModes`` (``hmN`` is holiday N) assigned to the circuit; a
     holiday running now and assigned to the circuit. With an HMI800 HP Light
     only the last applies, to every heating circuit (expected, untested).
+    A circuit on a CAN bus compares its period with ``gateway_now``, the time
+    on the gateway (X95), without it with ``now``.
     """
     state = parse_holiday_state(
         resources, fallback_timezone=fallback_timezone, timezones=timezones, now=now
@@ -651,7 +685,7 @@ def circuit_holiday_state(
                 resources,
                 circuit,
                 _select_timezone(resources, fallback_timezone, timezones)[0],
-                now or datetime.now(UTC),
+                gateway_now or now or datetime.now(UTC),
             )
             if can is not None:
                 # P17b (P17.2 k): the holiday of a heating circuit on a CAN

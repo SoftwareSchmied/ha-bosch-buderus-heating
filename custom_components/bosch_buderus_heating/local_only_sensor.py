@@ -27,7 +27,6 @@ from .const import DOMAIN
 from .control import HeldCapabilities
 from .device import device_info_for_resource, grouped_entity_name
 from .i18n import localize
-from .kept_object_id import KeptObjectId
 from .local_only import (
     CONCENTRATION,
     ENUM_KINDS,
@@ -62,7 +61,6 @@ if TYPE_CHECKING:
     from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
     from .coordinator import BoschBuderusDataUpdateCoordinator
-    from .local_api.models import LocalObservation
     from .local_selection import LocalSelection
     from .observations import Observation
     from .platform_scope import DiscoveryLifecycle
@@ -109,7 +107,6 @@ def local_only_unique_id(gateway_id: str, path: str) -> str:
 
 class BoschBuderusLocalOnlySensor(
     StateTwinName,
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity["BoschBuderusDataUpdateCoordinator"],
     SensorEntity,
@@ -143,11 +140,6 @@ class BoschBuderusLocalOnlySensor(
             definition.group_path or path,
             entity_name(definition, path, language),
         )
-        if definition.earlier_names is not None:
-            # P16e: a new entity keeps the entity ID of the name before.
-            self._kept_object_id = grouped_entity_name(
-                coordinator, path, localize(language, *definition.earlier_names)
-            )
         self._attr_unique_id = local_only_unique_id(
             coordinator.gateway.gateway_id, path
         )
@@ -707,16 +699,6 @@ def _registered_extended(
         for path in paths
         if definition_for(path) is None and not private_path(path)
     )
-
-
-def _registered_definition(
-    observation: LocalObservation,
-) -> LocalOnlyDefinition | None:
-    """The definition the local plant view gave a registered reading."""
-    from .local_plant_view import local_sensor
-
-    sensor, _ = local_sensor(observation)
-    return sensor.definition if sensor is not None else None
 
 
 def registered_form(hass: HomeAssistant, gateway_id: str, path: str) -> str | None:

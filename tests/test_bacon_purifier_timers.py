@@ -88,7 +88,8 @@ async def test_a_timer_sends_one_value_on_the_declared_grid():
     writes = responding(account, data)
     timer = BaconPurifierTimer(account, "serial-A", "timer_on")
     assert timer.translation_key == "bacon_purifier_timer_on"
-    assert not timer.entity_registry_enabled_default
+    # X67: the timers are enabled by default.
+    assert timer.entity_registry_enabled_default
     assert timer.available and timer.native_value == 120
     assert (timer.native_min_value, timer.native_max_value, timer.native_step) == (
         0,
@@ -114,7 +115,8 @@ async def test_an_unconfirmed_timer_is_not_sent_again():
     with pytest.raises(HomeAssistantError) as raised:
         await timer.async_set_native_value(60)
     assert raised.value.translation_key == "bacon_command_failed"
-    assert writes == [{"offTimer": 60}]
+    # X70: the open field is taken back once; the command is never repeated.
+    assert writes == [{"offTimer": 60}, {"offTimer": None}]
 
 
 @pytest.mark.parametrize(
@@ -142,9 +144,36 @@ async def test_the_filter_reset_sends_the_flag_once():
     assert button.available
     await button.async_press()
     assert writes == [{"filterReset": True}]
-    # While the unit still reports the flag, a press sends nothing.
+    # X109: also while the unit still reports the flag, a press sends it
+    # again and waits until the unit reports it once more.
+    assert purifier.reported(button.device, "filterReset") is True
     await button.async_press()
-    assert writes == [{"filterReset": True}]
+    assert writes == [{"filterReset": True}, {"filterReset": True}]
+
+
+@pytest.mark.parametrize("outcome", ["retained", "timeout"])
+async def test_a_reset_press_needs_a_new_report_of_the_unit(outcome):
+    """X109: the flag is already reported as set; a stored answer or no
+    answer is no confirmation. The open flag is taken back once and the press
+    is not sent again. (The acknowledgement of the cloud alone is covered in
+    test_bacon_session.)"""
+    account, _, data = with_timers(filterReset=True)
+    writes = responding(account, data, outcome=outcome)
+    button = BaconPurifierFilterReset(account, "serial-A", "filter_reset")
+    with pytest.raises(HomeAssistantError) as raised:
+        await button.async_press()
+    assert raised.value.translation_key == "bacon_command_failed"
+    assert writes == [{"filterReset": True}, {"filterReset": None}]
+
+
+async def test_other_controls_still_send_nothing_for_a_reported_value():
+    """X109: only the command button always sends; a switch, timer or mode
+    that is already reported needs no command."""
+    account, _, data = with_timers(filterReset=True)
+    writes = responding(account, data)
+    timer = BaconPurifierTimer(account, "serial-A", "timer_on")
+    await timer.async_set_native_value(120)
+    assert writes == []
 
 
 @pytest.mark.parametrize("outcome", ["desired", "reject", "disconnect"])
@@ -154,7 +183,10 @@ async def test_an_unconfirmed_filter_reset_is_not_sent_again(outcome):
     button = BaconPurifierFilterReset(account, "serial-A", "filter_reset")
     with pytest.raises(HomeAssistantError):
         await button.async_press()
-    assert writes == [{"filterReset": True}]
+    # X70: an open flag is taken back once, never after a rejection or
+    # without the connection; the flag itself is never sent again.
+    withdrawn = outcome == "desired"
+    assert writes == [{"filterReset": True}] + [{"filterReset": None}] * withdrawn
 
 
 @pytest.mark.parametrize("reset,value", [({"ro": True}, False), ({}, False)])
@@ -210,10 +242,8 @@ async def test_timers_and_filter_reset_in_home_assistant(hass):
         assert state.state == "120"
         assert state.attributes["unit_of_measurement"] == "min"
         assert state.attributes["step"] == 60 and state.attributes["max"] == 720
-        assert (
-            registry.async_get(entity_id("number", "timer_off")).disabled_by
-            == er.RegistryEntryDisabler.INTEGRATION
-        )
+        # X67: the timers are enabled by default.
+        assert registry.async_get(entity_id("number", "timer_off")).disabled_by is None
         await hass.services.async_call(
             "number", "set_value", {"entity_id": timer, "value": 240}, blocking=True
         )

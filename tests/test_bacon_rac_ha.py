@@ -4,6 +4,7 @@ import asyncio
 from unittest.mock import patch
 
 import pytest
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.util.unit_system import US_CUSTOMARY_SYSTEM
@@ -182,5 +183,58 @@ async def test_eco_preset_service_and_translations(hass, declared):
             preset = prefix + ".state_attributes.preset_mode.state."
             assert texts[preset + "eco"] == "Eco"
             assert texts[preset + "none"] == ("Keine" if locale == "de" else "None")
+        assert await hass.config_entries.async_unload(config.entry_id)
+        await hass.async_block_till_done()
+
+
+@pytest.mark.usefixtures("enable_custom_integrations")
+@pytest.mark.usefixtures("legacy_platform_runtime")
+@pytest.mark.parametrize(
+    ("fahrenheit", "requested", "written"),
+    [
+        # 22 °C is the current target: accepted, nothing to send.
+        (True, 72, ()),
+        (True, 73, ({"tempSetpoint": 23},)),
+        (True, 75, ({"tempSetpoint": 24},)),
+        (True, 63, ({"tempSetpoint": 17},)),
+        (False, 24, ({"tempSetpoint": 24},)),
+        (False, 22.5, None),
+    ],
+)
+async def test_fahrenheit_target_snaps_to_the_grid(
+    hass, fahrenheit, requested, written
+):
+    """X70: 72 °F is 22.22 °C; it is written as the nearest step (22 °C)."""
+    if fahrenheit:
+        hass.config.units = US_CUSTOMARY_SYSTEM
+    config = entry(hass)
+    account, climate, data = configured()
+    writes = responding(account, data)
+
+    async def wait():
+        await asyncio.Event().wait()
+
+    with (
+        patch(ROOT + ".BaconAccount", return_value=account),
+        patch.object(account, "run", side_effect=wait),
+    ):
+        assert await hass.config_entries.async_setup(config.entry_id)
+        await hass.async_block_till_done()
+        entity_id = er.async_get(hass).async_get_entity_id(
+            "climate", DOMAIN, climate.unique_id
+        )
+        call = hass.services.async_call(
+            "climate",
+            "set_temperature",
+            {"entity_id": entity_id, "temperature": requested},
+            blocking=True,
+        )
+        if written is None:
+            with pytest.raises(ServiceValidationError):
+                await call
+            assert writes == []
+        else:
+            await call
+            assert writes == list(written)
         assert await hass.config_entries.async_unload(config.entry_id)
         await hass.async_block_till_done()

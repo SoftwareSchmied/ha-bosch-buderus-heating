@@ -157,6 +157,40 @@ async def test_the_controls_stay_usable_and_change_locally_in_a_long_outage(
     assert report["control_reads"]["passes"] >= CYCLES
 
 
+async def test_a_guarded_circuit_setting_changes_locally_in_a_long_outage(
+    hass, gateway, outage
+):
+    """X72: a heating circuit setting that is checked against the control
+    type of its circuit stays available and is written through the local
+    access, its guard read live there; the cloud gets nothing."""
+    from custom_components.bosch_buderus_heating import circuit_controls
+
+    _p, coordinator, cloud, cycle = outage
+    for _ in range(CYCLES):
+        await cycle()
+    assert coordinator.controls_local() is True
+    guarded = [
+        item
+        for item in build_number_descriptions(coordinator.resources)
+        if HC + "/controlType"
+        in circuit_controls.guard_paths(item.resource_path, item.write_policy)
+    ]
+    assert guarded
+    number = BoschBuderusNumber(coordinator, guarded[0])
+    number.hass = hass
+    assert number.available
+    current = number.native_value
+    assert current is not None
+    step = number.native_step or 1.0
+    target = (
+        current + step if current + step <= number.native_max_value else current - step
+    )
+    start = len(gateway.writes)
+    await number.async_set_native_value(target)
+    assert posts(gateway, start) == [("POST", guarded[0].resource_path, target)]
+    assert cloud.write_count() == 0
+
+
 async def test_without_either_way_the_controls_are_unavailable(hass, gateway, outage):
     p, coordinator, _cloud, cycle = outage
     for _ in range(CYCLES):

@@ -123,10 +123,14 @@ is meant to change:
     entity is checked here, not its state: the state of a new entity is
     checked by the tests of its work item);
   - ``new_device``: one device identifier joined with ``:``;
+  - ``changed_device``: one device identifier joined with ``:``, the
+    registry field (such as ``model``), the old and the new value;
   - ``new_attribute``: entity pattern and attribute, optionally its value;
   - ``changed_attribute``, ``changed_entity`` (a registry field such as
     ``translation_key``) and ``changed_state``: entity pattern, the old and
     the new value, each a value or a check (a callable);
+  - ``changed_writes``: entity pattern, the phase (``setup`` or ``cycle``)
+    and the old and the new number of state writes in it (X41);
   - ``removed_entity``: only on ``icom_gateway_hmi800_hp_light`` and only
     for ``REMOVABLE_ENTITIES`` (P08.9): the entity, its state and its writes;
   - ``requests``: request path pattern: new or changed reads of these paths
@@ -245,7 +249,14 @@ HEAT_GENERATOR_CONTRACT_KEYS: frozenset[str] = frozenset(
 NEW_ATTRIBUTES: dict[str, frozenset[str]] = {
     r".*:heat_generator": HEAT_GENERATOR_CONTRACT_KEYS,
 }
-WRITE_DELTAS: dict[str, dict[str, int]] = {}
+WRITE_DELTAS: dict[str, dict[str, int]] = {
+    # X117: the maintenance readings of the appliance are enabled by default,
+    # so each writes its state once in setup and once in the cycle.
+    "rrc_system": {
+        r"gateway-one:system:appliance:(?:firstMaintenanceRequest|lockingError"
+        r"|maintenanceRequest)": 1,
+    },
+}
 # Targeted reads (module_probes): a fixture tree whose /system does not list
 # /system/info reads it once in the first batch, and a heating plant whose hot
 # water list names no circuit asks for the operation mode of dhw1 and dhw2 (R5).
@@ -368,12 +379,21 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_attribute": frozenset({"attribute_changed"}),
     "changed_entity": frozenset({"entity_changed"}),
     "changed_state": frozenset({"state_changed"}),
+    # RV1-R9: an attribute an entity no longer shows (while it has no value).
+    "removed_attribute": frozenset({"attribute_gone"}),
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
+    # X41: the state writes of one entity in one phase (name), old and new
+    # count; for an entity that now follows another reading as well.
+    "changed_writes": frozenset({"state_writes"}),
     "requests": frozenset({"request_count", "request_new"}),
+    "changed_device": frozenset({"device_changed"}),
 }
-# A work item (P09.2, P16e) or an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2, Z4-H1).
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+"
+# A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9) or a backlog entry (X97, X112.B).
+WORK_ITEM = (
+    r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
+    r"|X\d+(?:\.[A-Za-z0-9]+)?"
+)
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -391,10 +411,11 @@ class Allow:
     """One change a named exception allows.
 
     ``pattern`` (``re.fullmatch``): the unique ID of the entity, for
-    ``new_device`` one identifier joined with ``:``, for ``requests`` the
-    request path. ``platform``: only entities of this platform. ``name``: the
-    attribute (``new_attribute``, ``changed_attribute``) or registry field
-    (``changed_entity``). ``before`` and ``after``: the old and the new value,
+    ``new_device`` and ``changed_device`` one identifier joined with ``:``,
+    for ``requests`` the request path. ``platform``: only entities of this
+    platform. ``name``: the attribute (``new_attribute``,
+    ``changed_attribute``) or registry field (``changed_entity``,
+    ``changed_device``). ``before`` and ``after``: the old and the new value,
     each the value itself or a check (a callable returning true); required
     for the ``changed_*`` kinds, ``after`` optional for ``new_attribute``."""
 
@@ -443,6 +464,61 @@ P16E_SIGNALS = (
     r"|ReqFlowTemp))"
 )
 _DASH = " \N{EN DASH} "
+# RV1-R9: the cooling counters of the K40 (never used, all parts 0).
+_COOLING_COUNTERS = (
+    r"gateway-one:heatSources:emon:coolingConsumption:(?:compressor|outputProduced)"
+)
+# X96: the type labels a new radio device was named with before, and the
+# names of the list entries of the two fixtures (Base64 decoded) it is
+# named with now, by list ID.
+_X96_TYPE_LABELS = (
+    "Radiator thermostat",
+    "Room thermostat",
+    "Radio repeater",
+    "Heat generator link",
+    "Underfloor heating actuator",
+)
+_X96_LIST_NAMES: dict[int, frozenset[str]] = {
+    number: frozenset(
+        {f"Geraet {number}", f"Ventil {number}"}
+        | ({"Thermostat"} if number == 10 else set())
+        | ({"Repeater"} if number == 11 else set())
+    )
+    for number in range(2, 13)
+}
+
+
+def _x96_slug(text: str) -> str:
+    return text.lower().replace(" ", "_")
+
+
+def _x96_renamed(before: Any, after: Any, *, slug: bool) -> bool:
+    """X96: the new text is the old one with the type label and list ID of
+    the radio device replaced by the name of its list entry, nothing else."""
+    if not isinstance(before, str) or not isinstance(after, str):
+        return False
+    for label in _X96_TYPE_LABELS:
+        form = _x96_slug(label) if slug else label
+        separator = "_" if slug else " "
+        match = re.search(rf"(?<![a-z]){re.escape(form)}{separator}(\d+)(?!\d)", before)
+        if match is None:
+            continue
+        old = match.group(0)
+        for name in _X96_LIST_NAMES.get(int(match.group(1)), ()):
+            new = _x96_slug(name) if slug else name
+            if after == before.replace(old, new, 1):
+                return True
+    return False
+
+
+def _x96_type_name(value: Any) -> bool:
+    return isinstance(value, str) and any(
+        re.fullmatch(rf"{re.escape(label)} \d+", value) for label in _X96_TYPE_LABELS
+    )
+
+
+def _x96_list_name(value: Any) -> bool:
+    return any(value in names for names in _X96_LIST_NAMES.values())
 
 
 def _colon_name(name: Any) -> bool:
@@ -717,6 +793,45 @@ Z4_H1_FIELDS: tuple[tuple[str, str, str, str, str], ...] = (
 )
 
 
+# X75: the counters of the local plant view that start from their first local
+# reading on a K40 set up with the local access only, and the values
+# calculated from them.
+X75_SUMS = r"000123:gateway:(?:heating|hot_water|total)_electricity"
+X75_COUNTERS = (
+    r"000123:(?:gateway:(?:environmental_energy|(?:heating|hot_water|total)"
+    r"_(?:electricity|heat_produced))"
+    r"|heatSources:emon:(?:ch|dhw|cooling|total)Consumption:"
+    r"(?:compressor|eheater|outputProduced)"
+    r"|heatSources:hs1:(?:numberOfStarts|workingTime):(?:ch|cooling|dhw|total)"
+    r"|heatSources:hs1:calculated_run_time_per_start_heating)"
+)
+X75_FACTOR = (
+    r"000123:heatSources:emon:totalConsumption:"
+    r"calculated_performance_factor_since_commissioning"
+)
+X75_RUN_TIME = r"000123:heatSources:hs1:calculated_run_time_per_start_heating"
+
+
+def _x75_number(value: Any) -> bool:
+    """A count or a calculated value: a finite number, never below zero."""
+    try:
+        number = float(value)
+    except TypeError, ValueError:
+        return False
+    return number == number and 0 <= number < float("inf")
+
+
+def _x67_enabled(pattern: str, *, cycle: int = 1) -> tuple[Allow, ...]:
+    """X67: a control enabled by default: registered without ``disabled_by``
+    and, as it is added now, written once at setup and ``cycle`` times in the
+    cycle (before: never)."""
+    return (
+        Allow("changed_entity", pattern, "disabled_by", "integration", None),
+        Allow("changed_writes", pattern, name="setup", before=0, after=1),
+        Allow("changed_writes", pattern, name="cycle", before=0, after=cycle),
+    )
+
+
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
@@ -731,6 +846,152 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             Allow("requests", r"/heatingCircuits/hc1/manualRoomSetpoint"),
         ),
         "Live values in the fast batch.",
+    ),
+    # X79: a circuit name the gateway reports writable is read every five
+    # minutes like the program names (before: at startup only), so the two
+    # names of the K40 join the control reads of the cycle. They fill the
+    # first batch, so the condenser temperature and the working time of the
+    # heat source move to the next batch of the same cycle.
+    GoldenException(
+        "X79",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local"}),
+        (
+            Allow("requests", r"/heatingCircuits/hc1/name"),
+            Allow("requests", r"/dhwCircuits/dhw1/name"),
+            Allow("requests", r"/heatSources/hs1/supplyFlowCondenserTemp"),
+            Allow("requests", r"/heatSources/hs1/workingTime"),
+        ),
+        "A writable circuit name is read again like the program names.",
+    ),
+    # X44.1: the empty text the K40 lists among the heat demand values is no
+    # option of the heat demand sensor; every other option stays in its place.
+    GoldenException(
+        "X44.1",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local", "k40_local_view"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"(?:gateway-one|000123):heatSources:actualHeatDemand:values",
+                name="options",
+                before=lambda value: "" in value,
+                after=lambda value: "" not in value,
+                pair=lambda before, after: after == [o for o in before if o != ""],
+            ),
+        ),
+        "An empty text is no option of the heat demand.",
+    ),
+    # X117: the maintenance request, the first maintenance request and the
+    # locking fault of the appliance have curated names and are enabled by
+    # default (this fixture is not recognised as a room controller here, so
+    # they are the readings of a heating system). The locking fault gets the
+    # entity ID of its new name on a new installation.
+    GoldenException(
+        "X117",
+        frozenset({"rrc_system"}),
+        (
+            Allow(
+                "changed_entity",
+                r"gateway-one:system:appliance:(?:firstMaintenanceRequest"
+                r"|lockingError|maintenanceRequest)",
+                "disabled_by",
+                "integration",
+                None,
+                platform="sensor",
+            ),
+            *(
+                Allow(
+                    "changed_entity",
+                    re.escape(f"gateway-one:system:appliance:{leaf}"),
+                    "original_name",
+                    f"System{_DASH}{before}",
+                    f"System{_DASH}{after}",
+                    platform="sensor",
+                )
+                for leaf, before, after in (
+                    (
+                        "firstMaintenanceRequest",
+                        "First Maintenance Request",
+                        "First maintenance request",
+                    ),
+                    ("lockingError", "Locking Error", "Locking fault"),
+                    (
+                        "maintenanceRequest",
+                        "Maintenance Request",
+                        "Maintenance request",
+                    ),
+                )
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:system:appliance:lockingError",
+                "entity_id",
+                "sensor.heating_system_locking_error",
+                "sensor.heating_system_locking_fault",
+                platform="sensor",
+            ),
+        ),
+        "The maintenance readings of the appliance are named and enabled.",
+    ),
+    # RV1-R9: a first count whose parts are all 0 sets no baseline; the
+    # cooling counters of the K40, which never cooled, show no value after
+    # the setup and one cycle (the cloud and local view also no source).
+    *(
+        GoldenException(
+            "RV1-R9",
+            plants,
+            (
+                Allow(
+                    "changed_state",
+                    _COOLING_COUNTERS,
+                    before="0.0",
+                    after="unavailable",
+                    platform="sensor",
+                ),
+                *extra,
+            ),
+            "A first count of only zeros is no baseline of a counter.",
+        )
+        for plants, extra in (
+            (frozenset({"k40_own_cloud", "k40_cloud"}), ()),
+            (
+                frozenset({"k40_cloud_local"}),
+                (
+                    Allow(
+                        "removed_attribute",
+                        _COOLING_COUNTERS,
+                        name="source",
+                        platform="sensor",
+                    ),
+                ),
+            ),
+        )
+    ),
+    # X91: the supply, return and flue gas temperatures of an iCom system are
+    # live values read every minute (before: every 15 minutes). In the cycle
+    # they join the minute batch; the hot water charge settings it held move
+    # to the control batch, and the update status, the starts and the total
+    # working time to the last batch of the same cycle.
+    GoldenException(
+        "X91",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "requests", r"/system/sensors/temperatures/(?:supply_t1|return|chimney)"
+            ),
+            Allow(
+                "requests",
+                r"/dhwCircuits/dhw1/(?:charge|chargeDuration|operationMode)"
+                r"|/gateway/update/status"
+                r"|/heatSources/(?:numberOfStarts|workingTime/totalSystem)",
+            ),
+        ),
+        "Live measurements of an iCom system are read every minute.",
     ),
     # P01.2: the active notifications sensor counts its history entries.
     GoldenException(
@@ -859,13 +1120,8 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
                 before=["heat", "auto"],
                 after=["off", "heat", "auto"],
             ),
-            Allow(
-                "changed_attribute",
-                r"gateway-one:heatingCircuits:hc1:climate",
-                name="supported_features",
-                before=1,
-                after=129,
-            ),
+            # Its supported features (TURN_OFF) are in the X94.1 row below,
+            # together with TURN_ON.
         ),
         "The climate of an iCom circuit without the mode off can switch it off.",
     ),
@@ -958,6 +1214,91 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The water heater changes the active comfort level.",
+    ),
+    # X94.1: a climate that can be switched off can be switched on again
+    # (TURN_ON, 256): 129 -> 385 on circuit 2 of the zone fixture. On the
+    # iCom circuit without the mode off the features go from 1 to 385:
+    # TURN_OFF (128) from P10.3 and TURN_ON from X94.1. The K40 circuit is in
+    # the X94.3 row: TURN_ON and the boost preset (PRESET_MODE, 16) together,
+    # 129 -> 401 (one difference, one row).
+    GoldenException(
+        "X94.1",
+        frozenset({"connectkey_zone_climate"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc2:climate",
+                name="supported_features",
+                before=129,
+                after=385,
+            ),
+        ),
+        "The climate can be switched on again as well as off.",
+    ),
+    GoldenException(
+        "X94.1",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="supported_features",
+                before=1,
+                after=385,
+            ),
+        ),
+        "The iCom climate can be switched off with 0 (P10.3) and on again.",
+    ),
+    # X94.2: a water heater that offers off and another operation can be
+    # switched off and on (ON_OFF, 8): 2 -> 10.
+    GoldenException(
+        "X94.2",
+        frozenset(
+            {
+                "k40_cloud",
+                "k40_own_cloud",
+                "k40_cloud_local",
+                "connectkey_programs_ab",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "rrc_ct200",
+                "rrc_dhw",
+            }
+        ),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw\d+:water_heater",
+                name="supported_features",
+                before=2,
+                after=10,
+            ),
+        ),
+        "The water heater can be switched off and on again.",
+    ),
+    # X71: the water heater shows the number its control writes: circuit 1
+    # (the temperature control of P09.1 on the comfort level, no reported
+    # current setpoint) shows its comfort level 44 °C instead of no target.
+    GoldenException(
+        "X71",
+        frozenset({"rrc_dhw"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:dhwCircuits:dhw1:water_heater",
+                name="temperature",
+                before=None,
+                after=44,
+            ),
+        ),
+        "The water heater shows the level its temperature control writes.",
     ),
     # P08.5: only an entry hmN of activeModes names an active holiday; the
     # synthetic text of this fixture is unknown, and its holiday list (no
@@ -1204,7 +1545,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # Boost duration" instead of "HC 1: Boost duration", "Heating circuit 1 -
     # Supply setpoint (signal)" instead of "System - Supply setpoint HC1
     # (signal)". Only the name and the friendly name change; the entity ID
-    # stays (KeptObjectId).
+    # follows the name since X114 (its own exceptions below).
     *(
         GoldenException("P16e", plants, allows, "Names like every other entity.")
         for plants, allows in (
@@ -1534,6 +1875,449 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "An outdoor temperature threshold is named like its value.",
     ),
+    # X97: the total water use of a softener of the additional cloud has the
+    # state class total, so it can be chosen as water in the Energy dashboard.
+    GoldenException(
+        "X97",
+        frozenset({"bacon_softener_aq_4000i", "bacon_softener_we_800i"}),
+        (
+            Allow(
+                "new_attribute",
+                r"bacon:[0-9a-f]{64}:softener_total_water_consumption",
+                name="state_class",
+                after="total",
+                platform="sensor",
+            ),
+        ),
+        "The total water use of a softener has the state class total.",
+    ),
+    # X97.d: a device of the additional cloud names the appliance type it
+    # reports as its model (it had none), never the user's title.
+    GoldenException(
+        "X97.d",
+        frozenset(
+            {
+                "bacon_dhw_midea",
+                "bacon_dhw_rwh",
+                "bacon_dry_dry_4000i",
+                "bacon_dry_dry_8000i",
+                "bacon_purifier_air_1001i",
+                "bacon_purifier_air_6001i",
+                "bacon_rac_ac_186i3",
+                "bacon_rac_cl_7000i",
+                "bacon_softener_aq_4000i",
+                "bacon_softener_we_800i",
+            }
+        ),
+        (
+            Allow(
+                "changed_device",
+                r"bosch_buderus_heating:bacon:[0-9a-f]{64}",
+                name="model",
+                before=None,
+                after=lambda model: isinstance(model, str) and 0 < len(model) <= 80,
+            ),
+        ),
+        "A device of the additional cloud names its appliance type as model.",
+    ),
+    # X20.2: one event per finished hot water charge of the heat pump, with
+    # its heat, electricity and COP from the hot water counters (calculated).
+    GoldenException(
+        "X20.2",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local", "k40_local_view"}),
+        (
+            Allow(
+                "new_entity",
+                r"(?:gateway-one|000123):dhwCircuits:calculated_dhw_charge",
+                platform="event",
+            ),
+        ),
+        "A heat pump with hot water counters reports each hot water charge.",
+    ),
+    # X75 (decision A): the local plant view of a K40 set up with the local
+    # access only has no cloud count; its counters start from the first local
+    # reading instead of staying unavailable, and the values calculated from
+    # them follow.
+    GoldenException(
+        "X75",
+        frozenset({"k40_local_view"}),
+        (
+            Allow(
+                "changed_state",
+                X75_COUNTERS,
+                before="unavailable",
+                after=_x75_number,
+                platform="sensor",
+            ),
+            Allow(
+                "changed_state",
+                X75_FACTOR,
+                before="unknown",
+                after=_x75_number,
+                platform="sensor",
+            ),
+            Allow(
+                "new_attribute",
+                X75_COUNTERS,
+                name="source",
+                after="local",
+                platform="sensor",
+            ),
+            *(
+                Allow("new_attribute", X75_SUMS, name=name, platform="sensor")
+                for name in ("calculation", "value_source")
+            ),
+            *(
+                Allow("new_attribute", X75_FACTOR, name=name, platform="sensor")
+                for name in (
+                    "derived_from",
+                    "electricity_kwh",
+                    "electricity_source",
+                    "heat_kwh",
+                    "heat_source",
+                )
+            ),
+            *(
+                Allow("new_attribute", X75_RUN_TIME, name=name, platform="sensor")
+                for name in ("derived_from", "operating_hours", "starts")
+            ),
+        ),
+        "Counters of a system set up with the local access only start locally.",
+    ),
+    # X41: the compressor status of the cloud-and-local K40 follows the local
+    # refrigerant circuit status like a paired reading: its optional "(cloud)"
+    # and "(local)" entities, the source attribute, and one more state write in
+    # the cycle, where the local reading changes (like the refrigerant circuit
+    # status entity itself).
+    GoldenException(
+        "X41",
+        frozenset({"k40_cloud_local"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:heatSources:compressor:status:source_(?:cloud|local)",
+                platform="sensor",
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatSources:compressor:status",
+                name="source",
+                after=lambda source: source in ("cloud", "local"),
+                platform="sensor",
+            ),
+            Allow(
+                "changed_writes",
+                r"gateway-one:heatSources:compressor:status",
+                name="cycle",
+                before=1,
+                after=2,
+                platform="sensor",
+            ),
+        ),
+        "The compressor status falls back to the local refrigerant circuit status.",
+    ),
+    # X96: a new radio device of a room controller is named after the name of
+    # its entry in the device list instead of its type and list ID; its
+    # generated entity IDs and the names shown follow. An existing device
+    # keeps its name, so nothing changes for an existing installation.
+    GoldenException(
+        "X96.f",
+        frozenset({"rrc_ct200", "rrc_device_settings"}),
+        (
+            Allow(
+                "changed_device",
+                r"bosch_buderus_heating:gateway-one:devices:device\d+",
+                name="name",
+                before=_x96_type_name,
+                after=_x96_list_name,
+                pair=lambda before, after: _x96_renamed(before, after, slug=False),
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:devices:device\d+:.+",
+                name="entity_id",
+                before=lambda value: isinstance(value, str),
+                after=lambda value: isinstance(value, str),
+                pair=lambda before, after: _x96_renamed(before, after, slug=True),
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:devices:device\d+:.+",
+                name="friendly_name",
+                before=lambda value: isinstance(value, str),
+                after=lambda value: isinstance(value, str),
+                pair=lambda before, after: _x96_renamed(before, after, slug=False),
+            ),
+        ),
+        "A new radio device is named after its entry in the device list.",
+    ),
+    # X96: the CT200 fixture keeps the settings of its room thermostat and its
+    # underfloor heating actuator below wth and bwth, the subfolders these
+    # device types use (before: etrv, which the code never reads for them).
+    # Their child lock and offset are now found and read in the cycle.
+    GoldenException(
+        "X96.g",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device(?:9:bwth|10:wth)"
+                r":(?:offset|childLock:enabled)(?::control)?",
+            ),
+            # The four new reads join the slow batch of the device leaves, so
+            # the valve leaves of the other devices move to the next batch.
+            Allow(
+                "requests",
+                r"/devices/device(?:9/bwth|10/wth)/(?:offset|childLock/enabled)"
+                r"|/devices/device[2-8]/etrv/[A-Za-z]+(?:/[A-Za-z]+)?",
+            ),
+        ),
+        "The fixture's room thermostat and actuator use their own subfolders.",
+    ),
+    # X96: a zone with a low battery or a communication warning goes on
+    # heating; its action comes from the setpoint against the room
+    # temperature (zone 4: 21.0 above 20.5, zone 5: 20.0 below 20.5).
+    GoldenException(
+        "X96.i",
+        frozenset({"rrc_zone_climate"}),
+        (
+            Allow(
+                "new_attribute",
+                r"gateway-one:zones:zn4:climate",
+                name="hvac_action",
+                after="heating",
+                platform="climate",
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:zones:zn5:climate",
+                name="hvac_action",
+                after="idle",
+                platform="climate",
+            ),
+        ),
+        "A zone with a warning shows whether it heats.",
+    ),
+    # X94.3 (P04-F1, decision A): the boost of the K40 circuit as the preset
+    # "boost" of its climate, written like the boost switch. The supported
+    # features go from 129 to 401: TURN_ON (256, X94.1) and PRESET_MODE (16).
+    GoldenException(
+        "X94.3",
+        frozenset({"k40_cloud", "k40_own_cloud", "k40_cloud_local"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="supported_features",
+                before=129,
+                after=401,
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="preset_modes",
+                after=["none", "boost"],
+                platform="climate",
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="preset_mode",
+                after="none",
+                platform="climate",
+            ),
+        ),
+        "The climate switches the boost of the circuit as a preset.",
+    ),
+    # X67: the everyday controls are enabled by default. On the K40 these are
+    # the boost switch and the boost duration of its heating circuit (the
+    # boost temperature is offered only without a heat pump).
+    GoldenException(
+        "X67",
+        frozenset({"k40_cloud", "k40_own_cloud"}),
+        _x67_enabled(r"gateway-one:heatingCircuits:hc1:boost(?:Mode|Duration):control"),
+        "The boost of the heating circuit is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"k40_cloud_local"}),
+        _x67_enabled(
+            r"gateway-one:heatingCircuits:hc1:boost(?:Mode|Duration):control", cycle=2
+        ),
+        "The boost of the heating circuit is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"connectkey_cooling_programs"}),
+        _x67_enabled(
+            r"gateway-one:heatingCircuits:hc1:cooling:temperatureLevels:on:control"
+        ),
+        "The cooling level of the circuit is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_absence"}),
+        _x67_enabled(
+            r"gateway-one:heatingCircuits:hc1:boost(?:Duration|Temperature):control"
+        ),
+        "The boost settings of the heating circuit are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"pointt_air_conditioner"}),
+        _x67_enabled(
+            r"gateway-one:airConditioning:(?:airPurificationMode|fullPowerMode"
+            r"|setbackMode|sleepMode|quickAirFlows|timers:(?:on|off)"
+            r"|switchPrograms:(?:enabled|activeProgram|temporarySetting:enabled))"
+        ),
+        "The functions, timers and schedule of the air conditioner are enabled.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_ct200"}),
+        _x67_enabled(
+            r"gateway-one:(?:devices:device[1-8]:(?:thermostat|etrv):childLock"
+            r":enabled|system:autoAway:enabled):control"
+        ),
+        "The child locks and the automatic absence are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_device_settings"}),
+        _x67_enabled(
+            r"gateway-one:devices:device(?:[1-9]|10):(?:thermostat|etrv|wth)"
+            r":childLock:enabled:control"
+        ),
+        "The child locks of the radio devices are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_zone_climate"}),
+        _x67_enabled(
+            r"gateway-one:system:openWindowDetection:(?:enabled|duration):control"
+        ),
+        "The open window detection of the system is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"wallbox_cp0"}),
+        _x67_enabled(
+            r"gateway-one:wallbox:cp0:(?:start_charging|pause_charging"
+            r"|charging_current_limit)"
+        ),
+        "Starting, pausing and the charging current are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"wallbox_cp0_control"}),
+        _x67_enabled(
+            r"gateway-one:wallbox:cp0:(?:start_charging|pause_charging"
+            r"|charging_current_limit|boost)"
+        ),
+        "The charging controls of the wallbox are enabled by default.",
+    ),
+    # P19.1: the electric power of the auxiliary heater and the fallback
+    # operation of a hybrid system, whose directories the cloud does not
+    # list, are read once per discovery after every other path, in a batch
+    # of their own (these fixtures answer 404, so nothing else changes).
+    GoldenException(
+        "P19.1",
+        frozenset(
+            {
+                "connectkey_readings",
+                "connectkey_zone_climate",
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+                "k40_cloud",
+                "k40_cloud_local",
+                "k40_own_cloud",
+                "rrc_ct200",
+                "rrc_system",
+                "wddw2_readings",
+            }
+        ),
+        (
+            Allow(
+                "requests",
+                r"/heatSources/(?:eHeater/powerElecActual|fallbackOperation/status)",
+            ),
+        ),
+        "Two readings in directories the cloud does not list are read directly.",
+    ),
+    # P19b.3 (P19-F3): the humidity sync of the cooling is a known child of a
+    # heating circuit; the iCom fixtures refuse the cooling directory of
+    # circuit 1, so it is read directly once in the discovery (404 there,
+    # nothing else changes).
+    GoldenException(
+        "P19b.3",
+        frozenset(
+            {
+                "icom_gateway",
+                "icom_gateway_circuit_token_16",
+                "icom_gateway_hmi800_hp_light",
+            }
+        ),
+        (Allow("requests", r"/heatingCircuits/hc1/cooling/humiditySync"),),
+        "The humidity sync below a refused cooling directory is read directly.",
+    ),
+)
+
+# X114: since 0.9.3-beta.8 each entity ID is the one of the current name of
+# its entity. Up to 0.9.3-beta.7 a renamed control or reading kept the
+# entity ID of its earlier name, also on a new installation (KeptObjectId);
+# an existing installation gets the new entity IDs once at its next start
+# (``entity_id_names``). Only the entity IDs of the entities listed per plant
+# in ``fixtures/x114-entity-ids.json`` change, from the recorded one to the
+# listed one; the reason of each plant follows from what its entities are.
+X114_ENTITY_IDS: dict[str, list[list[str]]] = json.loads(
+    (Path(__file__).parent / "fixtures" / "x114-entity-ids.json").read_text(
+        encoding="utf-8"
+    )
+)["plants"]
+_X114_KINDS: tuple[tuple[str, str], ...] = (
+    (r"[^:]+:zones:zone\d+:.+", "zone controls named like their value"),
+    (r"[^:]+:zones:zn\d+:.+", "room controller zone controls named like their value"),
+    (
+        r"[^:]+:.*(?:suWiThreshold|outdoorThreshold).*",
+        "outdoor temperature thresholds named like their value",
+    ),
+    (r"[^:]+:system:variableTariff:.+", "tariff readings that say heating"),
+    (r"[^:]+:local_only:signals:.+", "signals of heating circuit 1 in its group"),
+    (
+        r"[^:]+:(?:heatingCircuits|dhwCircuits):.+",
+        "circuit controls named like the other entities of their circuit",
+    ),
+)
+
+
+def _x114_why(rows: list[list[str]]) -> str:
+    """The reason of one plant: the kinds of its entities (each must be one)."""
+    kinds = dict.fromkeys(
+        next(text for pattern, text in _X114_KINDS if re.fullmatch(pattern, row[1]))
+        for row in rows
+    )
+    return "Entity IDs of the current names: " + ", ".join(kinds) + "."
+
+
+NAMED_EXCEPTIONS += tuple(
+    GoldenException(
+        "X114",
+        frozenset({plant}),
+        tuple(
+            Allow(
+                "changed_entity",
+                re.escape(unique_id),
+                "entity_id",
+                before,
+                after,
+                platform=platform,
+            )
+            for platform, unique_id, before, after in rows
+        ),
+        _x114_why(rows),
+    )
+    for plant, rows in sorted(X114_ENTITY_IDS.items())
 )
 
 # ------------------------------------------------- Home Assistant versions
@@ -2761,6 +3545,17 @@ def _allows(rule: Allow, diff: Difference) -> bool:
         return diff.kind == "new_device" and any(
             re.fullmatch(rule.pattern, ":".join(item)) for item in diff.after
         )
+    if rule.kind == "changed_device":
+        return (
+            diff.kind == "device_changed"
+            and diff.name == rule.name
+            and any(
+                re.fullmatch(rule.pattern, ":".join(item))
+                for item in json.loads(diff.key)
+            )
+            and _fits(rule.before, diff.before)
+            and _fits(rule.after, diff.after)
+        )
     if diff.kind not in ALLOW_KINDS[rule.kind]:
         return False
     platform, _, unique_id = diff.key.partition(" ")
@@ -2961,6 +3756,32 @@ def test_the_k40_plants_differ_only_through_named_exceptions() -> None:
     assert not VOLATILE
 
 
+def test_the_x67_and_x94_3_rows_touch_only_the_boost_on_the_k40() -> None:
+    """X67, X94.3: on the K40 plants only the boost switch and the boost
+    duration of circuit 1 and its climate change; the local view keeps its
+    state, and circuit 1 of the K40 has no other row of X94.1 any more."""
+    rows = [
+        row
+        for row in NAMED_EXCEPTIONS
+        if row.entry in ("X67", "X94.3")
+        and any(p.startswith("k40") for p in row.plants)
+    ]
+    assert {plant for row in rows for plant in row.plants} == {
+        "k40_cloud",
+        "k40_own_cloud",
+        "k40_cloud_local",
+    }
+    assert {rule.pattern for row in rows for rule in row.allows} == {
+        r"gateway-one:heatingCircuits:hc1:boost(?:Mode|Duration):control",
+        r"gateway-one:heatingCircuits:hc1:climate",
+    }
+    assert not [
+        row
+        for row in NAMED_EXCEPTIONS
+        if row.entry == "X94.1" and any(p.startswith("k40") for p in row.plants)
+    ]
+
+
 def test_the_named_exceptions_are_narrow_and_named() -> None:
     """Each row: a work item ID, existing plants, rules of a known kind with
     the fields the kind needs; ``removed_entity`` only for the HMI800 plant and
@@ -2987,7 +3808,14 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
     where = (item.entry, rule)
     assert rule.kind in ALLOW_KINDS, where
     re.compile(rule.pattern)
-    named = rule.kind in ("new_attribute", "changed_attribute", "changed_entity")
+    named = rule.kind in (
+        "new_attribute",
+        "changed_attribute",
+        "changed_entity",
+        "changed_device",
+        "changed_writes",
+        "removed_attribute",
+    )
     assert (rule.name is not None) is named, where
     if rule.kind.startswith("changed_"):
         assert rule.before is not UNSET, where
@@ -2997,7 +3825,7 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
         assert rule.after is UNSET, where
     else:
         assert rule.before is UNSET, where
-    if rule.kind in ("new_device", "requests"):
+    if rule.kind in ("new_device", "requests", "changed_device"):
         assert rule.platform is None, where
     if rule.kind == "removed_entity":
         assert frozenset({REMOVABLE_PLANT}) == item.plants, where

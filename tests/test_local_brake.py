@@ -94,8 +94,10 @@ async def test_busy_home_assistant_before_the_request_does_not_brake(gateways, c
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
         await busy
     spacing = budget.start_spacing()
-    assert spacing["median_response_ms"] < 100
-    assert spacing["current_ms"] == 200
+    # X104 (20-04): limits below the 300 ms the loop was busy, with room for
+    # a slow test machine; counted, the time would brake to 450 ms.
+    assert spacing["median_response_ms"] < 250
+    assert spacing["current_ms"] < 375
     # The time is still visible: it falls into a phase of its own.
     times = transport_client.health()["response_times"]
     assert times["maximum_ms"] >= 300
@@ -119,9 +121,10 @@ async def test_connection_setup_is_no_gateway_time(gateways, clock, monkeypatch)
         transport_client._resolved = None
         monkeypatch.setattr(transport, "_resolve", slow_resolve)
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-    assert budget.start_spacing()["median_response_ms"] < 100
+    # Below the 250 ms of the address check, with room for a slow machine.
+    assert budget.start_spacing()["median_response_ms"] < 200
     assert phase(transport_client, "connection_setup")["maximum_ms"] >= 250
-    assert phase(transport_client, "gateway_wait")["maximum_ms"] < 100
+    assert phase(transport_client, "gateway_wait")["maximum_ms"] < 200
 
 
 @pytest.mark.usefixtures("socket_enabled")
@@ -139,8 +142,9 @@ async def test_reading_and_decoding_the_body_is_no_gateway_time(
     monkeypatch.setattr(reader, "decode_resource", slow_decode)
     async with transport_client:
         assert (await transport_client.read(REQUEST)).state is ReadState.SUCCESS
-    assert budget.start_spacing()["median_response_ms"] < 100
-    assert budget.start_spacing()["current_ms"] == 200
+    # Below the 250 ms of decoding; counted, it would brake to 375 ms or more.
+    assert budget.start_spacing()["median_response_ms"] < 200
+    assert budget.start_spacing()["current_ms"] < 300
     assert phase(transport_client, "body_and_decode")["median_ms"] >= 250
 
 

@@ -151,6 +151,10 @@ class EnumWritePolicy:
     read_back_delays: tuple[float, ...] | None = None
     value_check: ValueCheck | None = None
     read_back_check: ReadBackCheck | None = None
+    # X109: a command that is sent on every request, also while the reading
+    # already shows its value (a regeneration start of a water softener);
+    # every other control sends nothing for a value it already shows.
+    always_send: bool = False
     # The flags of a contract setting (``writes._contract_availability_issue``):
     # ``available`` false gives no control (an existing entity goes
     # unavailable); ``available`` true with ``used`` false keeps the control
@@ -246,10 +250,14 @@ class NumberWritePolicy:
     # Readings that confirm a write besides the equal one.
     confirm_if: ConfirmCheck | None = None
     # After writing ``sentinel_value``: the read-back that confirms it,
-    # judged on the whole reading (for example a value within its limits).
+    # judged on the whole reading (for example a value within its limits),
+    # the reading the write started from (None for the answer of the request
+    # itself) and the current readings of the write's request (X71).
     # With it the sentinel is always sent once (a current reading never
     # stands for it), and only this rule confirms it, not an equal reading.
-    sentinel_confirms: Callable[[Resource], bool] | None = None
+    sentinel_confirms: (
+        Callable[[Resource, Resource | None, Mapping[str, Resource]], bool] | None
+    ) = None
     # The resource types the control accepts. A whole number the gateway
     # reports as ``integerValue`` needs it named (``system_controls_extra``).
     resource_types: frozenset[str] = frozenset({"floatValue"})

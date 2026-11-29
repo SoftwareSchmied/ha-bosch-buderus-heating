@@ -137,11 +137,8 @@ class LocalOnlyDefinition:
     reported_states: bool = False
     # P16e: the resource path whose group names the entity, for the signals
     # of heating circuit 1 the circuit ("Heating circuit 1 \N{EN DASH} Supply
-    # setpoint (signal)", like the circuit's other entities); and the name
-    # before 0.9.3-beta.7 (German, English), which keeps the entity ID of a
-    # new entity.
+    # setpoint (signal)", like the circuit's other entities).
     group_path: str | None = None
-    earlier_names: tuple[str, str] | None = None
 
 
 def _define(
@@ -256,7 +253,6 @@ def _signal(
     on_states: frozenset[str] = frozenset(),
     flag_only: bool = False,
     group_path: str | None = None,
-    earlier_names: tuple[str, str] | None = None,
 ) -> LocalOnlyDefinition:
     """C7: one controller signal with a reviewed meaning."""
     if kind == FLAG:
@@ -277,7 +273,6 @@ def _signal(
         on_states=on_states,
         flag_only=flag_only,
         group_path=group_path,
-        earlier_names=earlier_names,
     )
 
 
@@ -367,7 +362,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         FLAG,
         ("Heizkreispumpe (PC1)", "Heating circuit pump (PC1)"),
         group_path=_CIRCUIT_1,
-        earlier_names=("Heizkreispumpe HK1 (PC1)", "Heating circuit pump HC1 (PC1)"),
     ),
     _signal(
         "SRC.CUHP.Cooling.Active",
@@ -511,7 +505,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         ("Volumenstrom (PC1)", "Flow rate (PC1)"),
         enabled=True,
         group_path=_CIRCUIT_1,
-        earlier_names=("Volumenstrom HK1 (PC1)", "Flow rate HC1 (PC1)"),
     ),
     # Second sources of readings other entities already show: named after the
     # controller, but generic and disabled like any other signal (C3).
@@ -603,7 +596,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         GENERIC,
         ("Vorlauf-Sollwert (Signal)", "Supply setpoint (signal)"),
         group_path=_CIRCUIT_1,
-        earlier_names=("Vorlauf-Sollwert HK1 (Signal)", "Supply setpoint HC1 (signal)"),
     ),
     _signal(
         "SRC.HC1.FlowCtrl.ReqFlowTemp",
@@ -614,10 +606,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             "Requested supply temperature (signal)",
         ),
         group_path=_CIRCUIT_1,
-        earlier_names=(
-            "Angeforderte Vorlauftemperatur HK1 (Signal)",
-            "Requested supply temperature HC1 (signal)",
-        ),
     ),
     # Controller signals whose meaning follows from their path and the
     # recorded values (0.9.1): named instead of showing the signal path.
@@ -719,19 +707,14 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             GENERIC,
             names,
             group_path=_CIRCUIT_1,
-            earlier_names=earlier,
         )
-        for signal, key, names, earlier in (
+        for signal, key, names in (
             (
                 "SC.HC1.MaxFlowTempSetp",
                 "circuit_1_max_supply_signal",
                 (
                     "Maximale Vorlauftemperatur (Signal)",
                     "Maximum supply temperature (signal)",
-                ),
-                (
-                    "Maximale Vorlauftemperatur HK1 (Signal)",
-                    "Maximum supply temperature HC1 (signal)",
                 ),
             ),
             (
@@ -741,25 +724,16 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                     "Aktueller Raum-Sollwert (Signal)",
                     "Current room setpoint (signal)",
                 ),
-                (
-                    "Aktueller Raum-Sollwert HK1 (Signal)",
-                    "Current room setpoint HC1 (signal)",
-                ),
             ),
             (
                 "SC.HC1.HolidayMode",
                 "circuit_1_holiday_mode_signal",
                 ("Urlaubsmodus", "Holiday mode"),
-                ("Urlaubsmodus HK1", "Holiday mode HC1"),
             ),
             (
                 "SRC.HC1.FlowCtrl.PumpRequest",
                 "circuit_1_pump_request_signal",
                 ("Pumpenanforderung (PC1)", "Pump request (PC1)"),
-                (
-                    "Heizkreis 1 \N{EN DASH} Pumpenanforderung (PC1)",
-                    "Heating circuit 1 pump request (PC1)",
-                ),
             ),
             (
                 "SRC.CUHP.CH.HC1PumpSpeed",
@@ -767,10 +741,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                 (
                     "Drehzahl Heizkreispumpe (PC1)",
                     "Heating circuit pump speed (PC1)",
-                ),
-                (
-                    "Drehzahl Heizkreispumpe HK1 (PC1)",
-                    "Heating circuit pump speed HC1 (PC1)",
                 ),
             ),
         )
@@ -1356,9 +1326,9 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
         translation_key="pv_contact_state",
         options=("active", "inactive"),
     ),
-    # Which parts a power limitation affects: four of the eight domains the
-    # controller reports. Only the three limitation states are translated;
-    # any other state is shown as reported. Disabled by default.
+    # Which parts a power limitation affects: every domain the controller
+    # reports. Only the three limitation states are translated; any other
+    # state is shown as reported. Disabled by default.
     *(
         _define(
             f"/system/powerConstraints/affectedDomain/{domain}",
@@ -1400,6 +1370,139 @@ CATALOG: tuple[LocalOnlyDefinition, ...] = (
                 (
                     "Leistungsbegrenzung: Kältekreis",
                     "Power limitation: refrigerant circuit",
+                ),
+            ),
+            # X117: the heating, cooling, hot water and pool domains.
+            ("ch", "ch", ("Leistungsbegrenzung: Heizung", "Power limitation: heating")),
+            (
+                "cooling",
+                "cooling",
+                ("Leistungsbegrenzung: Kühlung", "Power limitation: cooling"),
+            ),
+            (
+                "dhw",
+                "dhw",
+                ("Leistungsbegrenzung: Warmwasser", "Power limitation: hot water"),
+            ),
+            ("pool", "pool", ("Leistungsbegrenzung: Pool", "Power limitation: pool")),
+        )
+    ),
+    # X117: the other states of power constraints the controller reports,
+    # each active or inactive like the silent mode and the utility block;
+    # disabled by default like the affected domains. The meaning of the
+    # states is expected, untested on a real installation.
+    *(
+        _define(
+            f"/system/powerConstraints/{path}",
+            key,
+            STATE,
+            names,
+            translation_key="pv_contact_state",
+            options=("active", "inactive"),
+        )
+        for path, key, names in (
+            (
+                "dhwReduceTempOnAlarm/status",
+                "power_constraint_dhw_reduce_on_alarm",
+                ("Warmwasser-Absenkung bei Störung", "Hot water reduction on alarm"),
+            ),
+            (
+                "externalInputs/additionalHeaterBlock/status",
+                "external_input_auxiliary_heater_block",
+                (
+                    "Externer Eingang: Zuheizer-Sperre",
+                    "External input: auxiliary heater block",
+                ),
+            ),
+            (
+                "externalInputs/appliancePowerLimit/status",
+                "external_input_power_limit",
+                (
+                    "Externer Eingang: Leistungsbegrenzung",
+                    "External input: power limit",
+                ),
+            ),
+            (
+                "externalInputs/coolingBlock/status",
+                "external_input_cooling_block",
+                ("Externer Eingang: Kühlsperre", "External input: cooling block"),
+            ),
+            (
+                "externalInputs/dhwBlock/status",
+                "external_input_dhw_block",
+                (
+                    "Externer Eingang: Warmwassersperre",
+                    "External input: hot water block",
+                ),
+            ),
+            (
+                "externalInputs/heatingBlock/status",
+                "external_input_heating_block",
+                ("Externer Eingang: Heizsperre", "External input: heating block"),
+            ),
+            (
+                "externalInputs/pv/status",
+                "external_input_pv",
+                ("Externer Eingang: Photovoltaik", "External input: photovoltaics"),
+            ),
+            (
+                "highSourceTempStopCooling/status",
+                "high_source_temperature_stop_cooling",
+                (
+                    "Kühlstopp: Quellentemperatur zu hoch",
+                    "Cooling stop: source temperature too high",
+                ),
+            ),
+            (
+                "highSourceTempStopHeating/status",
+                "high_source_temperature_stop_heating",
+                (
+                    "Heizstopp: Quellentemperatur zu hoch",
+                    "Heating stop: source temperature too high",
+                ),
+            ),
+            (
+                "lowSourceTempStopCooling/status",
+                "low_source_temperature_stop_cooling",
+                (
+                    "Kühlstopp: Quellentemperatur zu niedrig",
+                    "Cooling stop: source temperature too low",
+                ),
+            ),
+            (
+                "lowSourceTempStopHeating/status",
+                "low_source_temperature_stop_heating",
+                (
+                    "Heizstopp: Quellentemperatur zu niedrig",
+                    "Heating stop: source temperature too low",
+                ),
+            ),
+            (
+                "maintenanceMode/status",
+                "maintenance_mode",
+                ("Wartungsmodus", "Maintenance mode"),
+            ),
+            (
+                "powerElecDesired/status",
+                "power_elec_desired",
+                ("Elektrische Leistungsvorgabe", "Electrical power target"),
+            ),
+            (
+                "powerElecLimitation/status",
+                "power_elec_limitation_status",
+                ("Elektrische Leistungsbegrenzung", "Electrical power limitation"),
+            ),
+            (
+                "powerGuard/status",
+                "power_guard_status",
+                ("Leistungswächter (Status)", "Power guard (status)"),
+            ),
+            (
+                "userAdditionalHeaterBlock/status",
+                "user_auxiliary_heater_block",
+                (
+                    "Zuheizer vom Benutzer gesperrt",
+                    "Auxiliary heater blocked by the user",
                 ),
             ),
         )

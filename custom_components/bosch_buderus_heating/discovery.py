@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections import Counter
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Collection, Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from time import monotonic, time
@@ -13,10 +13,13 @@ from time import monotonic, time
 from . import hybrid_low_noise, rrc_contracts
 from .device_family import BUS_PATH, bus_of
 from .discovery_containers import (
+    MAX_SECTION_PROBES,
+    REFUSED_STATUSES,
     ContainerProbe,
     ContainerProbes,
     DirectProbeDiagnostic,
     known_child_suffixes,
+    section_children,
 )
 from .discovery_zones import (
     IDENTICAL_DEVICE_REFUSED,
@@ -59,7 +62,11 @@ from .pointt import (
 )
 from .pointt.const import MAX_BULK_PATHS
 from .pointt.redaction import diagnostic_resource_path, resource_path_template
-from .resource_catalog import MODULE_VERSION_PATHS, is_never_read
+from .resource_catalog import (
+    MODULE_VERSION_PATHS,
+    is_never_read,
+    is_private_resource,
+)
 from .rrc import (
     DEVICE_LIST,
     PRODUCT_TYPE_PATH,
@@ -138,6 +145,9 @@ MAX_RRC_DEVICE_SETTING_PROBES = 192
 # at most this many per discovery. A discovery that stays within the
 # shared budget never uses it. Only the start-up discovery passes it.
 MAX_EXTRA_PROBES = 400
+# P19: the read policy of a refused direct read of a section or an unlisted
+# directory: answered, so it does not make the tree look incomplete.
+SECTION_REFUSED_POLICY = "optional_refused"
 
 
 class DiscoveryPathSource(StrEnum):
@@ -335,7 +345,9 @@ class DiscoveryDiagnostics:
             item for item in items if item.source is DiscoveryPathSource.OPTIONAL
         )
         forbidden = sum(
-            "http_403" in (item.bulk_result, item.fallback_result) for item in items
+            "http_403" in (item.bulk_result, item.fallback_result)
+            and item.read_policy != SECTION_REFUSED_POLICY
+            for item in items
         )
         return {
             "device_profile": self.device_profile,
@@ -581,6 +593,22 @@ OPAQUE_CONTAINER_CHILDREN: dict[str, tuple[str, ...]] = {
         "/pv/surplusAvailable",
     ),
 }
+
+# P19: readings whose directory the cloud often does not list: the electric
+# power of the auxiliary heater and the fallback operation of a hybrid system.
+# They are read once every other path of the discovery is read, so they never
+# take the place of another read, by the rules of the sections' direct reads
+# (``section_children``); a 403 or 404 answer leaves nothing.
+LATE_CONTAINER_CHILDREN: dict[str, tuple[str, ...]] = {
+    "/heatSources": (
+        "/heatSources/eHeater/powerElecActual",
+        "/heatSources/fallbackOperation/status",
+    ),
+}
+
+_LATE_PATHS = frozenset(
+    path for children in LATE_CONTAINER_CHILDREN.values() for path in children
+)
 
 _HEATING_CIRCUIT_PATH = re.compile(r"^/heatingCircuits/hc[^/]+$", re.IGNORECASE)
 _DHW_CIRCUIT_PATH = re.compile(r"^/dhwCircuits/dhw[^/]+$", re.IGNORECASE)
@@ -957,6 +985,11 @@ async def _async_discover(
     zone_sides: set[str] = set()
     # #131: the direct reads below refused or incomplete containers.
     direct_paths: set[str] = set()
+    # P19: the direct reads below refused sections (``section_children``).
+    section_paths: set[str] = set()
+    # P19-F3: refused containers, for the contract leaves of a room
+    # controller recognised after them.
+    refused_containers: set[str] = set()
 
     # Directories the extra allowance read: what they list is read from it too.
     extra_parents: set[str] = set()
@@ -1083,6 +1116,10 @@ async def _async_discover(
         late_reads.clear()
         for path, depth in pending.items():
             schedule(path, depth, DiscoveryPathSource.OPTIONAL)
+        if any(path in section_paths or path in _LATE_PATHS for path in pending):
+            # P19: like the targeted reads, a failed request now stops only
+            # the reads that are left; what was found stays.
+            probe_phase = True
         try:
             new = probes.plan(report.paths.__contains__)
             over_limit = probes.over_limit
@@ -1115,6 +1152,30 @@ async def _async_discover(
                 else DiscoveryPathSource.OPTIONAL,
             )
         report.direct_probes_over_limit = len(containers.over_limit)
+
+    def schedule_section(container: str, status: int | None) -> None:
+        """P19: the known readings below a refused section directory, read
+        directly as optional reads; a 403 or 404 answer leaves nothing."""
+        if status not in REFUSED_STATUSES:
+            return
+        planned: list[str] = []
+        for child in section_children(container):
+            if child in report.paths or is_private_resource(child):
+                continue
+            if len(section_paths) >= MAX_SECTION_PROBES:
+                report.scheduled(child, DiscoveryPathSource.OPTIONAL)
+                report.paths[child].read_policy = LIMIT_POLICY
+                continue
+            section_paths.add(child)
+            direct_paths.add(child)
+            # Read once every other path is read, like the targeted reads.
+            late_reads.setdefault(child, child.count("/") - 1)
+            planned.append(child)
+        if planned:
+            record = report.direct_probes.setdefault(
+                container, DirectProbeDiagnostic(reason=f"http_{status}")
+            )
+            record.paths.extend(planned)
 
     def enable_rrc_lists(depth: int) -> None:
         nonlocal rrc_enabled, allowed_roots
@@ -1198,8 +1259,8 @@ async def _async_discover(
             # root itself does not answer or does not name them.
             for child in rrc_contracts.optional_children(extra):
                 schedule(child, 1, DiscoveryPathSource.OPTIONAL)
-        # Containers read before the controller was recognised.
-        for container in tuple(discovered):
+        # Containers read or refused before the controller was recognised.
+        for container in (*discovered, *sorted(refused_containers)):
             for child in rrc_contracts.optional_children(container):
                 schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
 
@@ -1245,6 +1306,11 @@ async def _async_discover(
             # so it never takes the place of another read.
             for suffix in _ICOM_DHW_CIRCUIT_SUFFIXES:
                 icom_dhw_reads.setdefault(f"{path}{suffix}", depth + 1)
+        for late in LATE_CONTAINER_CHILDREN.get(path, ()):
+            if late not in report.paths:
+                # Its failures count as missing like those of a section.
+                section_paths.add(late)
+                late_reads.setdefault(late, depth + 1)
         for fallback in _optional_children(path):
             if (
                 softener_profile
@@ -1434,6 +1500,7 @@ async def _async_discover(
                 consecutive_5xx=consecutive_5xx,
                 rrc_profile=rrc_profile,
                 answering=answering,
+                sections=section_paths,
             )
         except PointTError as err:
             if not probe_phase or isinstance(err, AuthenticationError):
@@ -1450,10 +1517,27 @@ async def _async_discover(
             except Exception:  # the targeted reads never stop a discovery
                 _probes_failed(probes)
             if resource is None:
+                if (
+                    result.status == 403
+                    and result.path in section_paths
+                    and report.paths[result.path].source is DiscoveryPathSource.OPTIONAL
+                ):
+                    # P19: a refused direct read below a refused section, or
+                    # of an unlisted directory, is an answer like 404: the
+                    # tree is not taken as incomplete for it (FAULT-2).
+                    report.paths[result.path].read_policy = SECTION_REFUSED_POLICY
                 schedule_direct(containers.refused(result.path, result.status, depth))
                 schedule_direct(
                     containers.program_list_missing(result.path, result.status, depth)
                 )
+                schedule_section(result.path, result.status)
+                if result.status in REFUSED_STATUSES:
+                    # P19-F3: a refused container keeps the fixed leaves a
+                    # contract reads below it (the night tariff below
+                    # /system/energyTariff) also when the room controller is
+                    # recognised only afterwards; once recognised, they are
+                    # scheduled with the reference already.
+                    refused_containers.add(result.path)
                 _LOGGER.debug(
                     "Ignoring PointT discovery item %s: status=%s, error=%s (%s)%s",
                     resource_path_template(result.path),
@@ -1550,6 +1634,7 @@ async def _recover_invalid_bulk_results(
     consecutive_5xx: int = 0,
     rrc_profile: bool = False,
     answering: bool | None = None,
+    sections: Collection[str] = (),
 ) -> tuple[tuple[BatchItemResult, ...], int]:
     """Retry every recoverable discovery item once with an individual read.
 
@@ -1590,6 +1675,18 @@ async def _recover_invalid_bulk_results(
             )
         ):
             diagnostics.paths[result.path].read_policy = "rrc_5xx_assumed_missing"
+            recovered.append(result)
+            continue
+
+        if (
+            answering is not False
+            and result.path in sections
+            and diagnostics.paths[result.path].source is DiscoveryPathSource.OPTIONAL
+        ):
+            # P19: a reading below a refused section that fails (a timeout or
+            # a server error) while the cloud answers counts as missing,
+            # without an individual read; the next discovery reads it again.
+            diagnostics.paths[result.path].read_policy = "optional_5xx_assumed_missing"
             recovered.append(result)
             continue
 

@@ -182,7 +182,9 @@ im Marketplace auf der Seite der Integration über das Drei-Punkte-Menü →
      programs, holidays and system information.
    - **Cloud and local access** (recommended when both are possible) first
      sets up the cloud access and then continues directly with the local
-     access to the gateway in your home network.
+     access to the gateway in your home network. With an iCom gateway it
+     continues with the [iCom local access](icom-local-access.md); with a
+     K40/K40RF or MX400 gateway with the local setup of that gateway.
    - **Local access only** sets up the system from its gateway in the home
      network, without an account. The local access of a K40/K40RF gateway
      only reads: no controls and no settings. It updates many readings more
@@ -314,7 +316,7 @@ After successful sign-in, Home Assistant requests the gateways associated with
 the account.
 
 1. Select every gateway that Home Assistant should use.
-2. If there is only one entry, select that entry.
+2. If there is only one gateway and no other device, it is already selected.
 3. For similarly named gateways, use the displayed last four characters to
    distinguish them.
 4. Select **Submit**.
@@ -428,8 +430,9 @@ Assistant and reload the browser.
 
 The German route is **Einstellungen > Geräte & Dienste > Bosch/Buderus Home Comfort >
 Konfigurieren > Anlage bedienen**. The dialog follows the profile language.
-This is separate from **Reconfigure**, which changes gateway selection and
-polling and starts resource discovery again.
+This is separate from **Connections**, where the gateway selection and polling
+of an access are changed, and from **Search the system again**, which searches
+the system once more (see [reconfiguration](reconfiguration.md)).
 
 ### Moving around in Configure
 
@@ -521,7 +524,9 @@ What removal does and does not do:
   Statistics**.
 - The sign-in tokens saved in the entry are deleted with it. The integration
   sends nothing to the cloud for that; it does not sign you out of SingleKey ID.
-- Tokens on the gateway are never revoked automatically. To revoke the token
+- Tokens on the gateway are never revoked automatically (only the token of a
+  sign-in that cannot complete, see
+  [local enrollment](local-enrollment.md)). To revoke the token
   of a local access, turn on that choice in **Remove access** before you remove
   it (see [local enrollment](local-enrollment.md#tokens-on-the-gateway)).
 
@@ -550,13 +555,15 @@ Was das Entfernen bewirkt und was nicht:
 - Die im Eintrag gespeicherten Anmelde-Token werden mit ihm gelöscht. Die
   Integration sendet dafür nichts an die Cloud; sie meldet dich nicht bei
   SingleKey ID ab.
-- Token auf dem Gateway werden nie automatisch widerrufen. Um das Token eines
-  lokalen Zugangs zu widerrufen, hake diese Auswahl bei **Zugang entfernen**
-  an, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
+- Token auf dem Gateway werden nie automatisch widerrufen (nur das Token einer
+  Anmeldung, die nicht abgeschlossen werden kann, siehe
+  [lokale Einrichtung](local-enrollment.md)). Um das Token eines
+  lokalen Zugangs zu widerrufen, schalte diese Auswahl bei **Zugang entfernen**
+  ein, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
 
 ## Known limitations
 
-- **Controls need the cloud.** The local access of a K40 gateway only reads:
+- **Controls of a K40 need the cloud.** The local access of a K40 gateway only reads:
   it offers no controls and no settings. A change is sent only while the cloud
   answers, and it is read back; if that fails Home Assistant reports the change
   as failed and nothing is sent again by itself. An iCom gateway takes changes
@@ -575,12 +582,24 @@ Was das Entfernen bewirkt und was nicht:
   on a real installation.
 - **Heat counters dip while defrosting.** The produced heat of a heat pump falls
   briefly during a defrost; see [energy dashboard](entities.md#energy-dashboard).
+- **One cloud access per Home Assistant.** A second cloud access, for example
+  for a second account or a second house, cannot be set up yet, also not in
+  another entry: its setup stops after the brand is chosen. Select more
+  gateways and devices of the account under **Configure → Connections →** the
+  cloud access **→ Search and select devices**.
+- **Shown as cloud polling.** Home Assistant allows one connection class per
+  integration, and this one is listed as *cloud polling*. A K40/MX400 or an
+  iCom gateway also works with a local access only, without the cloud.
 - **Requirements.** Home Assistant 2026.5.0 or newer, and a gateway that is
   connected to the account of the manufacturer's app for the cloud access.
+  Pairing a gateway, setting its passwords and accepting the terms of use stay
+  in the Bosch or Buderus app: they are one-time steps on the account, and a
+  mistake there can lock the access. Once the app is connected, the
+  integration takes over.
 
 ### Deutsch: Bekannte Einschränkungen
 
-- **Bedienen braucht die Cloud.** Der lokale Zugang eines K40-Gateways liest
+- **Bedienen eines K40 braucht die Cloud.** Der lokale Zugang eines K40-Gateways liest
   nur: Er bietet keine Bedienung und keine Einstellungen. Eine Änderung wird
   nur gesendet, solange die Cloud antwortet, und anschließend zurückgelesen;
   schlägt das fehl, meldet Home Assistant die Änderung als fehlgeschlagen und
@@ -602,6 +621,16 @@ Was das Entfernen bewirkt und was nicht:
 - **Wärmezähler fallen beim Abtauen kurz.** Die erzeugte Wärme einer
   Wärmepumpe sinkt beim Abtauen kurz; siehe
   [Energie-Dashboard](entities.md#energy-dashboard).
+- **Ein Cloud-Zugang je Home Assistant.** Einen zweiten Cloud-Zugang, etwa für
+  ein zweites Konto oder ein zweites Haus, kannst du noch nicht einrichten,
+  auch nicht in einem weiteren Eintrag: Seine Einrichtung endet nach der
+  Markenwahl. Weitere Gateways und Geräte des Kontos wählst du unter
+  **Konfigurieren → Verbindungen →** Cloud-Zugang **→ Geräte suchen und
+  auswählen** aus.
+- **Als Cloud-Abfrage angezeigt.** Home Assistant erlaubt je Integration nur
+  eine Verbindungsart; diese ist als *Cloud-Abfrage* (cloud polling)
+  eingetragen. Ein K40/MX400- oder iCom-Gateway funktioniert auch nur mit dem
+  lokalen Zugang, ohne Cloud.
 - **Voraussetzungen.** Home Assistant 2026.5.0 oder neuer und für den
   Cloud-Zugang ein Gateway, das mit dem Konto der Hersteller-App verbunden
   ist. Ein Gateway koppeln, seine Passwörter festlegen und die
@@ -932,6 +961,32 @@ attach the diagnostics: `cloud_data_access` shows the refusals and, if the
 cloud sent one, a short error code, without passwords or identifiers (see
 [Cloud data access](diagnostics.md#cloud-data-access)).
 
+Since 0.9.3-beta.8, for an iCom gateway whose entry in the gateway list of
+the cloud reports no personal password for the pairing in this account (an
+empty field, or no field), **Repairs** shows "The cloud withholds the data of
+this iCom gateway" instead. The pairing of an iCom gateway needs the device
+password and the personal password, so the pairing is probably incomplete, or
+the personal password was reset or changed on the gateway afterwards: remove
+the gateway in the app and add it again; the app asks for the personal
+password. If you do not know it, it can be reset on the system controller;
+every other app or account that uses the gateway with the old password then
+has to be paired again. The integration never sends a password, terms of use
+or a pairing request itself.
+
+Also since 0.9.3-beta.8, when the cloud refuses every main path of an iCom
+gateway with 428, the integration reads 15 single readings of the system
+(outdoor, supply and return temperature, pressure, the first heating and hot
+water circuit) once in one bulk request, with each new attempt after the
+pause. Readings that answer with data are used: their entities appear and the
+notice goes. While the integration runs on these single readings, it reads
+the main paths again once an hour in one request; once they answer (for
+example after the pairing was fixed in the app), it discovers the whole
+system by itself, without a reload. If that discovery is refused with 428
+again and the single readings get no answer (a timeout, a rate limit or only
+empty values), the single readings in use stay, no notice appears and the
+main paths are checked again an hour later. `cloud_data_access` shows what
+the single readings answered and the hourly check (`leaf_probe`).
+
 The cloud can also answer with HTTP 423 (locked): the password of the device
 was changed. Then **Repairs** shows "The device password of this gateway was
 changed", naming the app in the same way. Connect the device again in that
@@ -978,6 +1033,35 @@ der Integration beendet die Wartezeit. Hilft das nicht, öffne ein
 hänge die Diagnose an: `cloud_data_access` zeigt die Ablehnungen und, falls die
 Cloud einen geschickt hat, einen kurzen Fehlercode, ohne Passwörter oder
 Kennungen (siehe [Cloud-Datenzugriff](diagnostics.md#cloud-data-access)).
+
+Seit 0.9.3-beta.8 steht bei einem iCom-Gateway, für dessen Kopplung in diesem
+Konto die Gateway-Liste der Cloud kein persönliches Passwort meldet (ein leeres
+Feld oder kein Feld), unter **Reparaturen** stattdessen „Die Cloud gibt die
+Daten dieses iCom-Gateways nicht frei“. Die Kopplung eines iCom-Gateways
+braucht das Gerätepasswort und das persönliche Passwort; die Kopplung ist
+deshalb wahrscheinlich unvollständig, oder das persönliche Passwort wurde
+danach am Gateway zurückgesetzt oder geändert: Entferne das Gateway in der App
+und füge es erneut hinzu; die App fragt dabei nach dem persönlichen Passwort.
+Ist es unbekannt, lässt es sich am Systemregler zurücksetzen; jede andere App
+und jedes andere Konto, das das Gateway mit dem alten Passwort nutzt, muss
+danach neu gekoppelt werden. Die Integration sendet selbst nie ein Passwort,
+Nutzungsbedingungen oder eine Kopplungsanfrage.
+
+Ebenfalls seit 0.9.3-beta.8 liest die Integration, wenn die Cloud alle
+Hauptpfade eines iCom-Gateways mit 428 ablehnt, 15 einzelne Werte der Anlage
+(Außen-, Vorlauf- und Rücklauftemperatur, Druck, erster Heiz- und
+Warmwasserkreis) einmal in einer Sammelanfrage, bei jedem neuen Versuch nach
+der Pause. Werte, die mit Daten antworten, werden verwendet: Ihre Entitäten
+erscheinen, und der Hinweis verschwindet. Solange die Integration mit diesen
+einzelnen Werten arbeitet, liest sie die Hauptpfade einmal pro Stunde in
+einer Anfrage erneut; sobald sie antworten (etwa nachdem die Kopplung in der
+App repariert wurde), erkennt sie die ganze Anlage von selbst, ohne Neuladen.
+Lehnt die Cloud diese Erkennung erneut mit 428 ab und bekommen die einzelnen
+Werte keine Antwort (Zeitüberschreitung, Ratenlimit oder nur leere Werte),
+bleiben die verwendeten einzelnen Werte erhalten, es erscheint kein Hinweis,
+und die Hauptpfade werden eine Stunde später erneut geprüft.
+`cloud_data_access` zeigt, was die einzelnen Werte geantwortet haben, und die
+stündliche Prüfung (`leaf_probe`).
 
 Die Cloud kann auch mit HTTP 423 (Locked) antworten: Das Passwort des Geräts
 wurde geändert. Dann steht unter **Reparaturen** „Das Gerätepasswort dieses

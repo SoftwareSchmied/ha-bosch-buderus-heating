@@ -104,12 +104,34 @@ def test_an_unusable_answer_is_invalid(answer):
         answer_page(answer, "dailyExtendedConsumptions")
 
 
-def test_an_error_answer_is_a_refused_query():
-    refused = {"data": None, "errors": [{"message": "Validation error"}]}
-    with pytest.raises(BaconError, match="query_rejected"):
+@pytest.mark.parametrize(
+    ("errors", "category"),
+    [
+        ([{"message": "Validation error"}], "query_rejected"),
+        (
+            [
+                {
+                    "message": "Validation error of type FieldUndefined: Field "
+                    "'dhwConsumptions' in type 'Query' is undefined"
+                }
+            ],
+            "query_rejected",
+        ),
+        ([{"errorType": "ValidationError"}], "query_rejected"),
+        ([{"extensions": {"classification": "InvalidSyntax"}}], "query_rejected"),
+        # X80: anything else is temporary and retried later.
+        ([{"message": "x"}], "history_error"),
+        ([{"errorType": "ExecutionTimeout", "message": "timed out"}], "history_error"),
+        ([{"errorType": "Lambda:Unhandled"}], "history_error"),
+        (["text"], "history_error"),
+    ],
+)
+def test_only_a_schema_error_answer_is_a_refused_query(errors, category):
+    refused = {"data": None, "errors": errors}
+    with pytest.raises(BaconError, match=f"^{category}$"):
         answer_page(refused, "dhwConsumptions")
-    partial = {"data": {"dhwConsumptions": None}, "errors": [{"message": "x"}]}
-    with pytest.raises(BaconError, match="query_rejected"):
+    partial = {"data": {"dhwConsumptions": None}, "errors": errors}
+    with pytest.raises(BaconError, match=f"^{category}$"):
         answer_page(partial, "dhwConsumptions")
 
 
@@ -396,6 +418,130 @@ async def test_more_pages_than_the_budget_go_on_in_the_next_cycle():
     assert flatten(written)[-1][0] == date(2026, 11, 25)
 
 
+def ten_years_of_months(value=10.0):
+    """120 months before the daily window of 2026-11-26 (2025-10-01)."""
+    return {
+        history.add_months(date(2015, 10, 1), i): {"totalEnergyConsumption": value}
+        for i in range(120)
+    }
+
+
+async def test_more_month_pages_than_the_budget_go_on_from_the_stored_token():
+    """X46: twelve month pages and eight requests a cycle: the next cycle
+    goes on with the stored token (also after a restart), never from 0."""
+    today = date(2026, 11, 26)
+    service = Service(
+        daily=hpwh_days(date(2025, 10, 1), date(2026, 11, 25)),
+        monthly=ten_years_of_months(),
+        page=10,
+    )
+    state = HistoryState()
+    written, results = await cycles(state, service, today)
+    assert results[0].reason == "request_budget_reached"
+    assert not state.months_done and state.months_token == 80
+    assert len(state.months_read) == 80 and flatten(written) == []
+    # A restart in between keeps where the months stand.
+    stored = json.loads(json.dumps(state.to_dict()))
+    state = HistoryState.from_dict(stored)
+    assert state.months_token == 80 and len(state.months_read) == 80
+    written, _ = await cycles(state, service, today)
+    monthly = [call[4] for call in service.calls if call[1] == "MONTHLY"]
+    assert monthly == list(range(0, 120, 10))
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 and state.imported_months == 120
+    assert months[-1][2] == 1200.0
+    assert state.months_done and state.months_read == {}
+    assert state.months_token is None
+    # The days follow and go on from the sum of the months.
+    service.page = 40
+    more, _ = await cycles(state, service, today, rounds=3)
+    rows = flatten(written) + flatten(more)
+    sums = [row[2] for row in sorted(rows)]
+    assert sums == sorted(sums) and rows[-1][0] == date(2026, 11, 25)
+    assert not any(call[1] == "MONTHLY" for call in service.calls[12:])
+
+
+@pytest.mark.parametrize("category", ["query_rejected", "invalid_history"])
+async def test_a_failing_stored_token_starts_once_after_the_months_read(category):
+    """X46: a stored token the service no longer takes: the month query
+    starts once from its first page again, from the month after the last one
+    read, and no month is counted twice."""
+    today = date(2026, 11, 26)
+    service = Service(monthly=ten_years_of_months(), page=10)
+    state = HistoryState()
+    await cycles(state, service, today)
+    assert state.months_token == 80
+    last_read = max(state.months_read)
+    taken = service.fetch
+
+    async def stale(query, interval, first, last, token):
+        if interval == "MONTHLY" and token == 80:
+            service.calls.append((query.operation, interval, first, last, token))
+            raise BaconError(category)
+        return await taken(query, interval, first, last, token)
+
+    service.fetch = stale
+    service.calls.clear()
+    written, _ = await cycles(state, service, today)
+    monthly = [(call[2], call[4]) for call in service.calls if call[1] == "MONTHLY"]
+    assert monthly[0] == (date(2015, 10, 1), 80)
+    assert monthly[1] == (history.add_months(last_read, 1), 0)
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 == len({row[0] for row in months})
+    assert state.months_done and not state.months_refused
+
+
+async def test_tokens_that_keep_failing_never_stall_the_months():
+    """X46: every stored token fails; each new start reads a page, which
+    allows the next new start, so the months still finish and the days
+    follow (no endless retry with the same token)."""
+    today = date(2026, 11, 26)
+    service = Service(
+        daily=hpwh_days(date(2026, 10, 1), date(2026, 11, 25)),
+        monthly=ten_years_of_months(),
+        page=10,
+    )
+    state = HistoryState()
+    await cycles(state, service, today)
+    taken = service.fetch
+
+    async def stale(query, interval, first, last, token):
+        if interval == "MONTHLY" and token:
+            raise BaconError("history_error", 0)
+        return await taken(query, interval, first, last, token)
+
+    service.fetch = stale
+    written, _ = await cycles(state, service, today, rounds=6)
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 == len({row[0] for row in months})
+    assert state.months_done and flatten(written)[-1][0] == date(2026, 11, 25)
+
+
+async def test_a_stored_token_is_sent_with_the_start_of_its_query():
+    """X46: a query that began after the months read issues its own tokens;
+    after a restart such a token goes out with that query's first month."""
+    today = date(2026, 11, 26)
+    service = Service(monthly=ten_years_of_months(), page=10)
+    state = HistoryState(
+        window_start=date(2025, 10, 1),
+        cursor=date(2025, 10, 1),
+        months_read={
+            history.add_months(date(2015, 10, 1), i): {"hpwh_electricity": 10.0}
+            for i in range(30)
+        },
+    )
+    await cycles(state, service, today)
+    started = history.add_months(date(2015, 10, 1), 30)
+    assert state.months_token == 80 and state.months_start == started
+    state = HistoryState.from_dict(json.loads(json.dumps(state.to_dict())))
+    assert state.months_start == started
+    service.calls.clear()
+    written, _ = await cycles(state, service, today)
+    assert service.calls[0][2:] == (started, date(2025, 9, 30), 80)
+    months = [row for row in flatten(written) if row[0] < date(2025, 10, 1)]
+    assert len(months) == 120 == len({row[0] for row in months})
+
+
 async def test_a_repeated_next_token_ends_the_cycle():
     service = Service(daily=hpwh_days(date(2025, 10, 1), date(2026, 11, 25)), page=5)
     service.loop_token = True
@@ -613,7 +759,8 @@ class GraphQL:
                 status=self.statuses.pop(0), headers={"Retry-After": "600"}
             )
         if self.errors:
-            return web.json_response({"data": None, "errors": [{"message": "x"}]})
+            message = self.errors if isinstance(self.errors, str) else "x"
+            return web.json_response({"data": None, "errors": [{"message": message}]})
         alias = (
             "dhwConsumptions"
             if payload["operationName"] in ("getHpwhConsumptions", "getDhwConsumptions")
@@ -712,7 +859,7 @@ async def test_an_error_answer_of_hot_water_series_stops_only_that_device(
     freezer.move_to(datetime(2026, 11, 26, 7, 0, tzinfo=UTC))
     await hass.config.async_update(time_zone="Europe/Berlin")
     refused, working = (
-        GraphQL(errors=True),
+        GraphQL(errors="Validation error of type FieldUndefined"),
         GraphQL(items=[rac_item(date(2026, 11, 24), heat=1.0, cool=0, dry=0, fan=0)]),
     )
     account = device_account("Hot Water Series")
@@ -737,6 +884,40 @@ async def test_an_error_answer_of_hot_water_series_stops_only_that_device(
     assert {r["operationName"] for r in working.requests} >= {
         "getRacDailyExtendedConsumptions"
     }
+    assert [meta["statistic_id"].rsplit("_", 3)[-3:] for meta, _ in statistics] == [
+        ["rac", "electricity", "heating"]
+    ]
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_a_temporary_error_answer_retries_in_an_hour(hass, statistics, freezer):
+    """X80: an error answer that is no schema error (here a failed data
+    source) never stops the import; the next cycle an hour later imports."""
+    freezer.move_to(datetime(2026, 11, 26, 7, 0, tzinfo=UTC))
+    await hass.config.async_update(time_zone="Europe/Berlin")
+    service = GraphQL(
+        items=[rac_item(date(2026, 11, 24), heat=1.0, cool=0, dry=0, fan=0)],
+        errors="Data source failed",
+    )
+    account = device_account("cl_7000i")
+    async with (
+        serve([("POST", "/graphql", service)]) as url,
+        aiohttp.ClientSession() as http,
+    ):
+        imported = await importer(hass, http, url, account, recent=True)
+        await run(imported)
+        assert imported.stopped is None
+        assert imported.state.reason == "history_error"
+        assert imported.state.next_due == datetime(2026, 11, 26, 8, 0, tzinfo=UTC)
+        assert statistics == []
+        assert history.diagnostics(account.client)["rac"]["reasons"] == [
+            "history_error"
+        ]
+        service.errors = False
+        freezer.move_to(datetime(2026, 11, 26, 8, 0, tzinfo=UTC))
+        await run(imported)
+        imported.stop()
+    assert imported.stopped is None and imported.state.reason is None
     assert [meta["statistic_id"].rsplit("_", 3)[-3:] for meta, _ in statistics] == [
         ["rac", "electricity", "heating"]
     ]

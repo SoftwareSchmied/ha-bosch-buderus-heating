@@ -7,6 +7,7 @@ import hashlib
 import json
 import math
 import re
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -117,7 +118,9 @@ def _region_of(value: object) -> str | None:
     return next((region for region in REGIONS if text.startswith(region)), None)
 
 
-def claim_records(payload: object) -> tuple[tuple[str, ...], str]:
+def claim_records(
+    payload: object, selected: Collection[str] = ()
+) -> tuple[tuple[str, ...], str]:
     """The serial numbers and the region of a device list in record form.
 
     Each record is an object; only its serial number and its region are
@@ -126,12 +129,13 @@ def claim_records(payload: object) -> tuple[tuple[str, ...], str]:
     does not hide the other devices. A list that is no list, too long, has
     a serial number twice or no valid record at all is invalid. The region
     is the one most records name (``eu...`` or ``us...``); a tie or no
-    usable region is the EU.
+    usable region is the EU. X97: only the records of the ``selected``
+    devices vote; when none of them names a usable region, all records do.
     """
     if not isinstance(payload, list) or len(payload) > MAX_DEVICES:
         raise BaconError("invalid_device_list")
     serials: list[str] = []
-    votes = dict.fromkeys(REGIONS, 0)
+    named: list[tuple[str, str]] = []
     for item in payload:
         if not isinstance(item, dict):
             continue
@@ -141,9 +145,13 @@ def claim_records(payload: object) -> tuple[tuple[str, ...], str]:
             continue
         serials.append(serial)
         if (region := _region_of(item.get("region"))) is not None:
-            votes[region] += 1
+            named.append((serial, region))
     if (payload and not serials) or len(serials) != len(set(serials)):
         raise BaconError("invalid_device_list")
+    chosen = [region for serial, region in named if serial in selected]
+    votes = dict.fromkeys(REGIONS, 0)
+    for region in chosen or [region for _serial, region in named]:
+        votes[region] += 1
     best = max(votes.values())
     region = next(
         (name for name, count in votes.items() if best and count == best),
@@ -232,6 +240,9 @@ class Device:
     state_received_at: float = 0
     state_fields_received_at: dict[str, float] = field(default_factory=dict, repr=False)
     state_fields_version: dict[str, int] = field(default_factory=dict, repr=False)
+    # X109: the version of each field's last report pushed by the unit (an
+    # update, never the answer to a state read, which refreshes every field).
+    state_fields_pushed: dict[str, int] = field(default_factory=dict, repr=False)
     state_snapshot_version: int = -1
     # Counts accepted reported-field observations to separate device reports.
     state_reports: int = 0

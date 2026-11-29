@@ -70,7 +70,12 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from custom_components.bosch_buderus_heating.resource_catalog import PollGroup
 from tests.ha_test_helpers import MockConfigEntry, flush_store
+from tests.test_cloud_polling_plan import Clock
+from tests.test_cloud_polling_plan import _patched as _polling_patched
+from tests.test_cloud_polling_plan import _plant as _polling_plant
+from tests.test_cloud_polling_plan import _run as _polling_run
 from tests.test_coordinator_outages import clock
+from tests.test_fault_sources import DiscoveryCloud
 from tests.test_inventory import _diagnostics as inventory_diagnostics
 from tests.test_local_api import read
 from tests.test_local_selection import TARGET, FakeRuntime
@@ -1169,3 +1174,97 @@ async def test_without_ventilation_values_the_row_stays_as_before(
 def test_stored_ventilation_values(stored: dict[str, Any], kept: Any) -> None:
     """An earlier row has no such field: no ventilation values."""
     assert plant_inputs._stored_inputs(stored).get("ventilation_values") == kept
+
+
+# ------------------------------------------------- X100: stored type values
+
+
+@pytest.mark.parametrize("complete", [True, False], ids=["complete", "503"])
+async def test_a_removed_heat_source_leaves_the_stored_types_after_a_complete_discovery(
+    hass: HomeAssistant, complete: bool
+) -> None:
+    """X100: a heat source that is gone after a discovery that answered every
+    path no longer counts, so a removed boiler does not keep the plant a
+    hybrid system. Until then (a start from the inventory, a discovery with
+    a failed read) the stored type stays, as in an outage."""
+    clock = Clock()
+    before, _ = _polling_plant(hass, clock)
+    hs1 = before.resources["/heatSources/hs1/type"].value
+    hs2 = "/heatSources/hs2/type"
+    boiler = Resource(
+        hs2, value="GasBoiler", has_value=True, metadata=ResourceMetadata()
+    )
+    before.resources[hs2] = boiler
+    before.data[hs2] = ResourceSnapshot(boiler, True, clock.utc())
+    await _start(hass, before)
+    result = current_plant(before)
+    assert result is not None and result.plant_kind == "hybrid"
+    await before.async_shutdown()
+    await _restart(hass)
+
+    # The boiler is removed: the plant no longer reports hs2.
+    coordinator, plant = _polling_plant(hass, clock)
+    tracker = await _start(hass, coordinator)
+    result = current_plant(coordinator)
+    assert result is not None and result.plant_kind == "hybrid"
+    assert "heat_source_types" in tracker.inputs_restored
+    cloud = DiscoveryCloud(dict(plant.resources))
+    if not complete:
+        cloud.failing["/devices/list"] = BatchItemResult(
+            "gateway-1", "/devices/list", 503
+        )
+    coordinator.client.get_resources_bulk.side_effect = cloud.bulk
+    coordinator.client.get_resource.side_effect = cloud.single
+    coordinator.resources = {}
+    patches = _polling_patched(clock)
+    with patches[0], patches[1], patches[2]:
+        coordinator.data = await coordinator._async_discover_data()
+        assert hs2 not in coordinator.resources and hs2 not in coordinator.data
+        coordinator.client.get_resources_bulk.side_effect = plant.bulk
+        await _polling_run(coordinator, clock, 2)
+    result = current_plant(coordinator)
+    inputs = tracker._inputs
+    assert result is not None and inputs is not None
+    if complete:
+        assert inputs.heat_source_types == (("hs1", hs1),)
+        assert result.plant_kind == "heat_pump"
+        assert "heat_source_types" not in tracker.inputs_restored
+    else:
+        assert inputs.heat_source_types == (("hs1", hs1), ("hs2", "GasBoiler"))
+        assert result.plant_kind == "hybrid"
+        assert "heat_source_types" in tracker.inputs_restored
+    await coordinator.async_shutdown()
+
+
+async def test_a_can_system_takes_no_stored_heat_source_type(
+    hass: HomeAssistant,
+) -> None:
+    """X100: a CAN system names its kind in /system/appliance/type alone; the
+    boiler type stored while the bus was another one does not come back."""
+    case = copy.deepcopy(load_case("k40_own"))
+    case["values"] = {"/heatSources/hs1/type": "GasBoiler", "/system/bus": "EMS2_0"}
+    first = _coordinator(hass, case)
+    await _start(hass, first)
+    result = current_plant(first)
+    assert result is not None and result.plant_kind == "boiler"
+    await first.async_shutdown()
+    await _restart(hass)
+
+    case["values"] = {"/system/bus": "EMS2_0", "/system/appliance/type": "heatPump"}
+    client = AsyncMock()
+    coordinator = _coordinator(hass, case, client=client)
+    with clock() as now:
+        tracker = await _start(hass, coordinator)
+        client.get_resources_bulk.return_value = _answers(
+            coordinator, {"/system/bus": "CAN"}
+        )
+        await _cycle(coordinator, now)
+    inputs = tracker._inputs
+    assert inputs is not None
+    assert inputs.bus == "CAN"
+    assert inputs.heat_source_types == ()
+    assert inputs.heat_sources_type == "heatPump"
+    assert "heat_source_types" not in tracker.inputs_restored
+    result = current_plant(coordinator)
+    assert result is not None and result.plant_kind == "heat_pump"
+    await coordinator.async_shutdown()

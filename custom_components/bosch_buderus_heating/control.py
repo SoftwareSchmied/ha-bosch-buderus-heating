@@ -40,6 +40,7 @@ from .writes import (
     NumberWritePolicy,
     RrcWriteNotConfirmed,
     WriteBusy,
+    WriteNotSent,
     context_of,
 )
 
@@ -407,6 +408,12 @@ async def async_set_control(
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
+        ) from err
+    except WriteNotSent as err:
+        # X72: the request never left (no connection, the sign-in failed
+        # first); nothing changed, and the value shown stays current.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_not_sent"
         ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(
