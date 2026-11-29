@@ -838,6 +838,47 @@ async def test_an_unanswered_first_gas_unit_holds_the_cycle() -> None:
     }
 
 
+@pytest.mark.parametrize(
+    ("heat_source_type", "held"),
+    [
+        ("Heatpump", False),
+        ("heat pump", False),
+        ("hybridGas", True),
+        ("Boiler", True),
+        (None, True),
+    ],
+)
+async def test_a_heat_pump_alone_does_not_wait_for_the_gas_unit(
+    heat_source_type: str | None, held: bool
+) -> None:
+    """X54: a controller of a heat pump alone that reports a gas price: an
+    unanswered first gas unit holds the import no longer (no gas is burnt);
+    a hybrid plant, a boiler or an unknown type still waits."""
+    day = TODAY - timedelta(days=2)
+    source = Source([day_record(day, gCh=0.0)], gas_unit="m3")
+    source.unit_error = ServiceUnavailable(500)
+
+    def prices(unit: str | None) -> dict[str, float]:
+        factor = rrc_energy.fuel_per_kwh(unit, "natural", "gas")
+        return {"electricity": 0.30} | (
+            {} if factor is None else {"fuel": 1.20 * factor}
+        )
+
+    state, sink = HistoryState(), Sink()
+    result = await cycle(
+        state, source, sink, prices=prices, heat_source_type=heat_source_type
+    )
+    if held:
+        assert result.reason == "gas_unit_open"
+        assert sink.rows == {}
+        return
+    assert result.reason is None
+    assert state.last_day == day
+    assert "heat_pump_electricity_heating" in sink.rows or "gas_heating" in sink.rows
+    assert state.prices[day] == {"electricity": 0.30}  # no fuel price guessed
+    assert state.gas_checked_at is None  # the unit is asked again
+
+
 async def test_a_gas_unit_unanswered_for_a_day_no_longer_holds_the_import() -> None:
     """A unit that answers HTTP 500 for a whole day holds the import no
     longer: the days come in without a gas price (never a price per m³
