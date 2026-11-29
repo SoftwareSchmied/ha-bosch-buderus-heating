@@ -115,6 +115,16 @@ async def test_a_failed_cycle_keeps_the_unpaired_collections_own_state(
         COUNTER_HELD_CATEGORY
     )
     assert entity.native_value == 6000.0
+    # An explicit answer for the reading (404) makes it unavailable with its
+    # own reason, never a counter hold.
+    coordinator._next_update = {PollGroup.ENERGY: 0.0}
+    client.get_resources_bulk.side_effect = None
+    client.get_resources_bulk.return_value = (BatchItemResult("gateway-one", HS2, 404),)
+    await coordinator.async_refresh()
+    shown = coordinator.display_snapshot(HS2)
+    assert shown is not None and not shown.available
+    assert shown.last_error_category != COUNTER_HELD_CATEGORY
+    assert not entity.available
     await coordinator.async_shutdown()
 
 
