@@ -63,7 +63,9 @@ MAX_ROWS = 2048
 SOURCES = frozenset({"local", "cloud"})
 _ID = re.compile(r"[^|\x00-\x1f\x7f]{1,256}")
 # Without stored history only the cloud may set the first count: it is what the
-# counter showed before local values existed.
+# counter showed before local values existed. The local access sets it only
+# where it is the sole source and the counter never had a cloud count or entity
+# (X75, ``decide(local_baseline=True)``).
 BASELINE_SOURCE = "cloud"
 # A part no source reports any more stops binding after this time.
 STALE_PART_SECONDS = 7 * 24 * 3600.0
@@ -342,10 +344,14 @@ class CounterGuard:
         *,
         partial: bool = False,
         gone: frozenset[str] = frozenset(),
+        local_baseline: bool = False,
     ) -> ResourceSnapshot | None:
         """Return the first valid candidate the rule allows, in preference order.
 
-        Without history only the cloud sets the first count. After a restart the
+        Without history only the cloud sets the first count. With
+        ``local_baseline`` (X75: the local plant view, for a counter that never
+        had a cloud count or a cloud entity) the local access sets it too:
+        nothing was shown before, so it cannot count backwards. After a restart the
         source shown last goes first. Parts missing in a new reading keep their
         last shown number, so they still bind a later source change, but they
         become unconfirmed and stop binding after ``STALE_PART_SECONDS``.
@@ -380,14 +386,18 @@ class CounterGuard:
             ordered.sort(key=lambda item: item[0] != first)
         blocked = False
         without_numbers: ResourceSnapshot | None = None
+        without_source = BASELINE_SOURCE
         for source, snapshot, vector in ordered:
+            sets_baseline = source == BASELINE_SOURCE or (
+                local_baseline and source == "local"
+            )
             if vector is None:
                 # No count yet (e.g. a registered counter awaiting its first
                 # value): nothing can go backwards, show it as before.
-                if source == BASELINE_SOURCE:
-                    without_numbers = snapshot
+                if sets_baseline and without_numbers is None:
+                    without_numbers, without_source = snapshot, source
                 continue
-            if last is None and source != BASELINE_SOURCE:
+            if last is None and not sets_baseline:
                 blocked = True
                 continue
             switch = last is not None and last.source != source
@@ -445,7 +455,11 @@ class CounterGuard:
                 newly = frozenset(values) - confirmed - last.unconfirmed()
                 since = _now() if switch or newly else last.since
             self._store.set(
-                key, ShownCounter(source, values, confirmed, since), immediate=switch
+                key,
+                ShownCounter(source, values, confirmed, since),
+                # A first count of the local access is written at once: after
+                # a restart it is the only history the counter has.
+                immediate=switch or (last is None and source != BASELINE_SOURCE),
             )
             self._decided.add(path)
             self._drops.pop(path, None)  # a held drop must last without a break
@@ -454,7 +468,7 @@ class CounterGuard:
             return snapshot
         self._note_blocked(path, blocked)
         if without_numbers is not None and (last is None or not blocked):
-            self.shown[path] = BASELINE_SOURCE
+            self.shown[path] = without_source
             return without_numbers
         self.shown[path] = "unavailable"
         return None
