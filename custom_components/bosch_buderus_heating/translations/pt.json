@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Frequência de consulta",
-        "description": "**Padrão** lê os valores de funcionamento atuais a cada minuto e as definições e os valores de energia a cada 5 minutos. **Poupar a nuvem** duplica estes intervalos. As avarias ativas são verificadas a cada minuto em ambos os perfis.",
+        "description": "**Padrão** lê os valores de funcionamento atuais a cada minuto e as definições e os valores de energia a cada 5 minutos. **Poupar a nuvem** duplica estes intervalos. As avarias ativas são verificadas a cada minuto com **Padrão** e a cada dois minutos com **Poupar a nuvem**; as mensagens de manutenção e de informação, por si só, mantêm os 5 minutos.",
         "data": {
           "polling_profile": "Perfil de consulta"
         }

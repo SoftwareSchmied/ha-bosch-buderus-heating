@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Kyselytiheys",
-        "description": "**Vakio** lukee nykyiset käyttöarvot minuutin välein sekä asetukset ja energia-arvot 5 minuutin välein. **Pilveä säästävä** kaksinkertaistaa nämä välit. Aktiiviset viat tarkistetaan molemmissa profiileissa minuutin välein.",
+        "description": "**Vakio** lukee nykyiset käyttöarvot minuutin välein sekä asetukset ja energia-arvot 5 minuutin välein. **Pilveä säästävä** kaksinkertaistaa nämä välit. Aktiiviset viat tarkistetaan minuutin välein profiililla **Vakio** ja kahden minuutin välein profiililla **Pilveä säästävä**; pelkät huolto- ja tiedotusviestit pitävät 5 minuutin välin.",
         "data": {
           "polling_profile": "Kyselyprofiili"
         }

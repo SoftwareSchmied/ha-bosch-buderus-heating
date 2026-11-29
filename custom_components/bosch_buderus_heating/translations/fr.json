@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Fréquence d'interrogation",
-        "description": "**Standard** lit les valeurs de fonctionnement actuelles chaque minute et les réglages et valeurs d'énergie toutes les 5 minutes. **Économe pour le cloud** double ces intervalles. Les défauts actifs sont vérifiés chaque minute dans les deux profils.",
+        "description": "**Standard** lit les valeurs de fonctionnement actuelles chaque minute et les réglages et valeurs d'énergie toutes les 5 minutes. **Économe pour le cloud** double ces intervalles. Les défauts actifs sont vérifiés chaque minute avec **Standard** et toutes les deux minutes avec **Économe pour le cloud** ; les seuls messages de maintenance et d'information conservent les 5 minutes.",
         "data": {
           "polling_profile": "Profil d'interrogation"
         }

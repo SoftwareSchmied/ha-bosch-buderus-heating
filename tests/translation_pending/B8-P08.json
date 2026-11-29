@@ -1,9 +1,0 @@
-{
-  "package": "B8-P08",
-  "keys": [
-    "options.step.connection_polling.description"
-  ],
-  "texts": [
-    "Device error ({error})"
-  ]
-}

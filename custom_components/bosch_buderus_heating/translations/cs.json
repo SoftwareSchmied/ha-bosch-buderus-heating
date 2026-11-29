@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Frekvence dotazování",
-        "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se v obou profilech kontrolují každou minutu.",
+        "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se kontrolují každou minutu u profilu **Standardní** a každé dvě minuty u profilu **Šetrný ke cloudu**; samotná hlášení údržby a informační hlášení ponechávají 5 minut.",
         "data": {
           "polling_profile": "Profil dotazování"
         }

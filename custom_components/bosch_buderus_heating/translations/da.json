@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Forespørgselsfrekvens",
-        "description": "**Standard** læser aktuelle driftsværdier hvert minut og indstillinger og energiværdier hvert 5. minut. **Skånsom mod skyen** fordobler disse intervaller. Aktive fejl kontrolleres hvert minut i begge profiler.",
+        "description": "**Standard** læser aktuelle driftsværdier hvert minut og indstillinger og energiværdier hvert 5. minut. **Skånsom mod skyen** fordobler disse intervaller. Aktive fejl kontrolleres hvert minut med **Standard** og hvert andet minut med **Skånsom mod skyen**; vedligeholdelses- og informationsmeddelelser alene beholder de 5 minutter.",
         "data": {
           "polling_profile": "Forespørgselsprofil"
         }

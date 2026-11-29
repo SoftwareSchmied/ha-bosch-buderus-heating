@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Minicíocht fiosraithe",
-        "description": "Léann **Caighdeánach** luachanna oibriúcháin reatha gach nóiméad agus socruithe agus luachanna fuinnimh gach 5 nóiméad. Déanann **Cneasta don néal** na heatraimh seo a dhúbailt. Seiceáiltear lochtanna gníomhacha gach nóiméad sa dá phróifíl.",
+        "description": "Léann **Caighdeánach** luachanna oibriúcháin reatha gach nóiméad agus socruithe agus luachanna fuinnimh gach 5 nóiméad. Déanann **Cneasta don néal** na heatraimh seo a dhúbailt. Seiceáiltear lochtanna gníomhacha gach nóiméad le **Caighdeánach** agus gach dhá nóiméad le **Cneasta don néal**; coinníonn teachtaireachtaí cothabhála agus faisnéise leo féin na 5 nóiméad.",
         "data": {
           "polling_profile": "Próifíl fiosraithe"
         }

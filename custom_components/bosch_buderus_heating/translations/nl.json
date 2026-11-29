@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Opvraagfrequentie",
-        "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden in beide profielen elke minuut gecontroleerd.",
+        "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden met **Standaard** elke minuut en met **Cloudvriendelijk** elke twee minuten gecontroleerd; alleen onderhouds- en informatiemeldingen houden de 5 minuten aan.",
         "data": {
           "polling_profile": "Opvraagprofiel"
         }

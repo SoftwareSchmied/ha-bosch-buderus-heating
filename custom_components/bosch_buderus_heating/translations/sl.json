@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Pogostost poizvedovanja",
-        "description": "**Standardno** bere trenutne obratovalne vrednosti vsako minuto, nastavitve in energijske vrednosti pa vsakih 5 minut. **Varčno do oblaka** te razmike podvoji. Aktivne napake se v obeh profilih preverjajo vsako minuto.",
+        "description": "**Standardno** bere trenutne obratovalne vrednosti vsako minuto, nastavitve in energijske vrednosti pa vsakih 5 minut. **Varčno do oblaka** te razmike podvoji. Aktivne napake se preverjajo vsako minuto s profilom **Standardno** in vsaki dve minuti s profilom **Varčno do oblaka**; sama sporočila o vzdrževanju in informativna sporočila ohranijo 5 minut.",
         "data": {
           "polling_profile": "Profil poizvedovanja"
         }

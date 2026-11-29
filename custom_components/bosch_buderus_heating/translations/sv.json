@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Förfrågningsfrekvens",
-        "description": "**Standard** läser aktuella driftvärden varje minut och inställningar och energivärden var 5:e minut. **Molnskonsam** fördubblar dessa intervall. Aktiva fel kontrolleras varje minut i båda profilerna.",
+        "description": "**Standard** läser aktuella driftvärden varje minut och inställningar och energivärden var 5:e minut. **Molnskonsam** fördubblar dessa intervall. Aktiva fel kontrolleras varje minut med **Standard** och varannan minut med **Molnskonsam**; underhålls- och informationsmeddelanden ensamma behåller de 5 minuterna.",
         "data": {
           "polling_profile": "Förfrågningsprofil"
         }

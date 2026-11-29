@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Frequenza di interrogazione",
-        "description": "**Standard** legge i valori di esercizio attuali ogni minuto e le impostazioni e i valori energetici ogni 5 minuti. **Leggero per il cloud** raddoppia questi intervalli. I guasti attivi vengono controllati ogni minuto in entrambi i profili.",
+        "description": "**Standard** legge i valori di esercizio attuali ogni minuto e le impostazioni e i valori energetici ogni 5 minuti. **Leggero per il cloud** raddoppia questi intervalli. I guasti attivi vengono controllati ogni minuto con **Standard** e ogni due minuti con **Leggero per il cloud**; i soli messaggi di manutenzione e informativi mantengono i 5 minuti.",
         "data": {
           "polling_profile": "Profilo di interrogazione"
         }
