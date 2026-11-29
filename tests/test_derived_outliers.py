@@ -133,6 +133,8 @@ async def test_a_return_after_a_confirmed_drop_counts_no_net_heat(
     assert sensor.native_value == pytest.approx(1234.36)  # confirmed reset
     row = sensor._store.get(sensor._row_key())
     assert row is not None and row["before_drop"] == pytest.approx(1234.16)
+    # A restart in between keeps the reading before the drop.
+    sensor = await _net(hass, plant)
     plant.later(5).energy(CH, 1234.5)
     sensor._refresh()
     assert sensor.native_value == pytest.approx(1234.36)  # nothing counted
