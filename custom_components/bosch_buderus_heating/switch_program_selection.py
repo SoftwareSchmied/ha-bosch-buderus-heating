@@ -52,7 +52,7 @@ def name_path(path: str, program: str) -> str | None:
 
 
 def is_dhw_selection(path: str) -> bool:
-    """P06.7: the selection of a hot water circuit (disabled by default)."""
+    """P06.7: the selection of a hot water circuit."""
     return path.startswith("/dhwCircuits/")
 
 

@@ -11,12 +11,13 @@ controller yet ("expected, untested").
   temperature (``rrc_curve_order``); the entities read these limits freshly
   first.
 - Summer/winter and night switching with their thresholds: selections and
-  numbers, disabled by default. The season mode: a selection, only with at
-  least two offered modes, the empty one left out, and only while its
-  current mode is one of them. Setpoint optimization: a switch. Both are
-  end-user settings, enabled by default, and follow the general rule of the
-  ``used`` and ``available`` flags: not available gives no control, not
-  used keeps the control and refuses every write unsent.
+  numbers; the summer/winter mode and its heating limit are enabled by
+  default (X67), the night switching stays disabled. The season mode: a
+  selection, only with at least two offered modes, the empty one left out,
+  and only while its current mode is one of them. Setpoint optimization: a
+  switch. Both are end-user settings, enabled by default, and follow the
+  general rule of the ``used`` and ``available`` flags: not available gives
+  no control, not used keeps the control and refuses every write unsent.
 - The heating curve, the supply limits, the room influence and the
   summer/winter and night settings act only in weather-compensated control
   (``control`` "weather"); in any other control a write is refused unsent
@@ -30,8 +31,8 @@ controller yet ("expected, untested").
   control accept writes again (their check reads ``control`` fresh).
 - The humidity synchronisation of the cooling (``cooling/humiditySync``,
   P12.8): a switch over exactly the strings "true"/"false", a configuration
-  entity disabled by default, only where the controller lists the leaf as
-  writable; nothing is read for a controller that does not list it.
+  entity enabled by default (X67), only where the controller lists the leaf
+  as writable; nothing is read for a controller that does not list it.
 - ``type`` and ``typeRoomControl`` are installer settings: shown at most,
   never written. The heat-up
   speed (``buildingHeatup``) is not offered for changing by the manufacturer
@@ -234,13 +235,14 @@ def _limit(name: str) -> NumberWritePolicy:
     )
 
 
-def _threshold(name: str) -> NumberWritePolicy:
-    """An outdoor temperature threshold: 0.5 K steps, disabled by default."""
+def _threshold(name: str, *, enabled: bool = False) -> NumberWritePolicy:
+    """An outdoor temperature threshold: 0.5 K steps, disabled by default
+    unless ``enabled``."""
     return NumberWritePolicy(
         leaf(name),
         "C",
         0.5,
-        enabled_by_default=False,
+        enabled_by_default=enabled,
         strict_grid=True,
         create_entity=False,
         value_check=check_weather_control,
@@ -248,8 +250,11 @@ def _threshold(name: str) -> NumberWritePolicy:
     )
 
 
-def _mode(name: str, values: tuple[str, ...]) -> EnumWritePolicy:
-    """A switching mode of weather-compensated control, disabled by default.
+def _mode(
+    name: str, values: tuple[str, ...], *, enabled: bool = False
+) -> EnumWritePolicy:
+    """A switching mode of weather-compensated control, disabled by default
+    unless ``enabled``.
 
     The expected shapes and #122 advertise no modes, so the known modes are
     offered for a current known value.
@@ -259,7 +264,7 @@ def _mode(name: str, values: tuple[str, ...]) -> EnumWritePolicy:
         _STRING,
         frozenset(values),
         known_only=True,
-        enabled_by_default=False,
+        enabled_by_default=enabled,
         fallback_options=values,
         value_check=check_weather_control,
         unused_writable=_UNUSED_WRITABLE,
@@ -284,7 +289,8 @@ ROOM_INFLUENCE_POLICY: Final = NumberWritePolicy(
     value_check=check_weather_control,
     unused_writable=_UNUSED_WRITABLE,
 )
-SUMMER_WINTER_THRESHOLD_POLICY: Final = _threshold("suWiThreshold")
+# X67: the summer/winter switching is an everyday setting, enabled.
+SUMMER_WINTER_THRESHOLD_POLICY: Final = _threshold("suWiThreshold", enabled=True)
 NIGHT_THRESHOLD_POLICY: Final = _threshold("nightThreshold")
 NUMBER_POLICIES: Final = (
     HEAT_CURVE_MIN_POLICY,
@@ -296,7 +302,7 @@ NUMBER_POLICIES: Final = (
     NIGHT_THRESHOLD_POLICY,
 )
 
-SUMMER_WINTER_MODE_POLICY: Final = _mode("suWiSwitchMode", SWITCH_MODES)
+SUMMER_WINTER_MODE_POLICY: Final = _mode("suWiSwitchMode", SWITCH_MODES, enabled=True)
 NIGHT_MODE_POLICY: Final = _mode("nightSwitchMode", SWITCH_MODES)
 # Firmware 4.2.0 and later advertise the modes, sometimes with an empty one;
 # a single offered mode (#122) leaves the reading only, and so does a
@@ -329,14 +335,13 @@ CONTROL_POLICY: Final = EnumWritePolicy(
     fallback_options=CONTROL_STRATEGIES,
     current_required=True,
 )
-# P12.8: a switch over exactly the strings "true"/"false", disabled by
-# default; another shape keeps the reading only.
+# P12.8: a switch over exactly the strings "true"/"false", enabled by
+# default (X67); another shape keeps the reading only.
 HUMIDITY_SYNC_POLICY: Final = EnumWritePolicy(
     leaf(HUMIDITY_SYNC_LEAF),
     _STRING,
     frozenset({"true", "false"}),
     known_only=True,
-    enabled_by_default=False,
     options_rule="exact",
     fallback_options=("true", "false"),
     on_value="true",

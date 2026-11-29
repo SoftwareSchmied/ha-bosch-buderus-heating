@@ -97,7 +97,8 @@ async def test_cooling_level_writes_once(hass):
     entity = number_entity(hass, coordinator, COOLING_LEVEL)
     assert entity.entity_description.write_policy is COOLING_LEVEL_POLICY
     assert entity.entity_description.translation_key == "cooling_temperature"
-    assert not entity.entity_description.entity_registry_enabled_default
+    # X67: enabled by default.
+    assert entity.entity_description.entity_registry_enabled_default
     await entity.async_set_native_value(23.5)
     assert cloud.puts == [(COOLING_LEVEL, 23.5)]
     assert set(cloud.bulk_calls[0]) == {COOLING_LEVEL, CONTROL_TYPE}

@@ -4880,7 +4880,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4892,7 +4892,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4904,7 +4904,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4916,7 +4916,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4928,7 +4928,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4940,7 +4940,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4952,7 +4952,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4964,7 +4964,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4976,7 +4976,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4988,7 +4988,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -5000,7 +5000,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:map-marker-radius-outline",
@@ -6075,7 +6075,7 @@
       "step": 1.0
      },
      "device_class": "duration",
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
@@ -8540,7 +8540,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": null,

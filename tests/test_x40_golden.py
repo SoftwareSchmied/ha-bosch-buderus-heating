@@ -812,6 +812,17 @@ def _x75_number(value: Any) -> bool:
     return number == number and 0 <= number < float("inf")
 
 
+def _x67_enabled(pattern: str, *, cycle: int = 1) -> tuple[Allow, ...]:
+    """X67: a control enabled by default: registered without ``disabled_by``
+    and, as it is added now, written once at setup and ``cycle`` times in the
+    cycle (before: never)."""
+    return (
+        Allow("changed_entity", pattern, "disabled_by", "integration", None),
+        Allow("changed_writes", pattern, name="setup", before=0, after=1),
+        Allow("changed_writes", pattern, name="cycle", before=0, after=cycle),
+    )
+
+
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
@@ -2055,6 +2066,93 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "A zone with a warning shows whether it heats.",
+    ),
+    # X67: the everyday controls are enabled by default. On the K40 these are
+    # the boost switch and the boost duration of its heating circuit (the
+    # boost temperature is offered only without a heat pump).
+    GoldenException(
+        "X67",
+        frozenset({"k40_cloud", "k40_own_cloud"}),
+        _x67_enabled(r"gateway-one:heatingCircuits:hc1:boost(?:Mode|Duration):control"),
+        "The boost of the heating circuit is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"k40_cloud_local"}),
+        _x67_enabled(
+            r"gateway-one:heatingCircuits:hc1:boost(?:Mode|Duration):control", cycle=2
+        ),
+        "The boost of the heating circuit is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"connectkey_cooling_programs"}),
+        _x67_enabled(
+            r"gateway-one:heatingCircuits:hc1:cooling:temperatureLevels:on:control"
+        ),
+        "The cooling level of the circuit is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_absence"}),
+        _x67_enabled(
+            r"gateway-one:heatingCircuits:hc1:boost(?:Duration|Temperature):control"
+        ),
+        "The boost settings of the heating circuit are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"pointt_air_conditioner"}),
+        _x67_enabled(
+            r"gateway-one:airConditioning:(?:airPurificationMode|fullPowerMode"
+            r"|setbackMode|sleepMode|quickAirFlows|timers:(?:on|off)"
+            r"|switchPrograms:(?:enabled|activeProgram|temporarySetting:enabled))"
+        ),
+        "The functions, timers and schedule of the air conditioner are enabled.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_ct200"}),
+        _x67_enabled(
+            r"gateway-one:(?:devices:device[1-8]:(?:thermostat|etrv):childLock"
+            r":enabled|system:autoAway:enabled):control"
+        ),
+        "The child locks and the automatic absence are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_device_settings"}),
+        _x67_enabled(
+            r"gateway-one:devices:device(?:[1-9]|10):(?:thermostat|etrv|wth)"
+            r":childLock:enabled:control"
+        ),
+        "The child locks of the radio devices are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"rrc_zone_climate"}),
+        _x67_enabled(
+            r"gateway-one:system:openWindowDetection:(?:enabled|duration):control"
+        ),
+        "The open window detection of the system is enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"wallbox_cp0"}),
+        _x67_enabled(
+            r"gateway-one:wallbox:cp0:(?:start_charging|pause_charging"
+            r"|charging_current_limit)"
+        ),
+        "Starting, pausing and the charging current are enabled by default.",
+    ),
+    GoldenException(
+        "X67",
+        frozenset({"wallbox_cp0_control"}),
+        _x67_enabled(
+            r"gateway-one:wallbox:cp0:(?:start_charging|pause_charging"
+            r"|charging_current_limit|boost)"
+        ),
+        "The charging controls of the wallbox are enabled by default.",
     ),
 )
 

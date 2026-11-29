@@ -144,7 +144,8 @@ async def test_timer_entity_shows_minutes_and_writes_one_absolute_time():
     on, off = timer(account, "on"), timer(account, "off")
     assert on.available and on.native_value == 0
     assert off.native_value == 10
-    assert on.entity_registry_enabled_default is False
+    # X67: the timers are enabled by default.
+    assert on.entity_registry_enabled_default is True
     assert (on.native_min_value, on.native_max_value, on.native_step) == (0, 1440, 1)
     writes = responding(account, data)
     await on.async_set_native_value(45)
@@ -769,7 +770,7 @@ async def _setup(hass, monkeypatch, *, enabled, fetch=None):
 
 
 @pytest.mark.usefixtures("enable_custom_integrations", "legacy_platform_runtime")
-async def test_new_entities_are_registered_disabled_by_default(hass, monkeypatch):
+async def test_new_timers_are_enabled_and_energy_totals_disabled(hass, monkeypatch):
     from unittest.mock import patch
 
     from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -806,9 +807,10 @@ async def test_new_entities_are_registered_disabled_by_default(hass, monkeypatch
             "rac_timer_on",
         ]
         assert len(sensors) == 6
+        # X67: the timers are enabled by default, the energy totals not.
+        assert all(e.disabled_by is None for e in numbers)
         assert all(
-            e.disabled_by == er.RegistryEntryDisabler.INTEGRATION
-            for e in (*numbers, *sensors)
+            e.disabled_by == er.RegistryEntryDisabler.INTEGRATION for e in sensors
         )
         # Disabled entities are never added to Home Assistant: no query at all.
         await asyncio.sleep(0.05)

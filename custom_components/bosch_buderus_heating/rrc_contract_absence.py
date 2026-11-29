@@ -98,7 +98,8 @@ def _flag(pattern: str, *, enabled_by_default: bool = True) -> EnumWritePolicy:
 
 
 AWAY_POLICY: Final = _flag(AWAY)
-FIREPLACE_POLICY: Final = _flag(FIREPLACE, enabled_by_default=False)
+# X67: enabled by default like the away mode.
+FIREPLACE_POLICY: Final = _flag(FIREPLACE)
 AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     AWAY_TEMPERATURE, "C", 0.5, strict_grid=True
 )

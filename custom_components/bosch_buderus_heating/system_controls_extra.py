@@ -16,8 +16,8 @@ without that path nothing is created.
   heater for the pool (``/pool/additionalHeater/poolMode``), as a selection
   over the advertised values.
 
-All of them are created disabled. No installation we know of reports the
-low-noise and the pool paths. Pure data without Home Assistant imports.
+All of them are created enabled (X67). No installation we know of reports
+the low-noise and the pool paths. Pure data without Home Assistant imports.
 Expected, untested on a real installation.
 """
 
@@ -53,7 +53,6 @@ POWER_REDUCTION_POLICY: Final = NumberWritePolicy(
     POWER_REDUCTION_PATTERN,
     "%",
     POWER_REDUCTION_STEP,
-    enabled_by_default=False,
     strict_grid=True,
     wire_integer=True,
     accepted_units=frozenset({"%"}),
@@ -68,7 +67,6 @@ def _time(pattern: str) -> NumberWritePolicy:
         pattern,
         "mins",
         TIME_STEP_MINUTES,
-        enabled_by_default=False,
         strict_grid=True,
         wire_integer=True,
         accepted_units=_MINUTES,
@@ -85,7 +83,6 @@ LOW_NOISE_DURATION_POLICY: Final = NumberWritePolicy(
     LOW_NOISE_DURATION_PATTERN,
     "mins",
     1.0,
-    enabled_by_default=False,
     strict_grid=True,
     wire_integer=True,
     resource_types=_NUMBER_TYPES,
@@ -93,7 +90,7 @@ LOW_NOISE_DURATION_POLICY: Final = NumberWritePolicy(
 
 # The pool target follows the advertised limits and step of the gateway.
 POOL_SETPOINT_POLICY: Final = NumberWritePolicy(
-    POOL_SETPOINT_PATTERN, "C", 1.0, enabled_by_default=False, live_step=True
+    POOL_SETPOINT_PATTERN, "C", 1.0, live_step=True
 )
 
 
@@ -106,7 +103,6 @@ def _selection(pattern: str) -> EnumWritePolicy:
         frozenset(),
         min_options=2,
         current_required=True,
-        enabled_by_default=False,
     )
 
 

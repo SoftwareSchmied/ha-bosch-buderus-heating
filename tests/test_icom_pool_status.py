@@ -62,11 +62,12 @@ def switches(resource: Resource, context: ControlContext | None):
     ]
 
 
-def test_an_icom_gateway_gets_a_disabled_switch():
+def test_an_icom_gateway_gets_an_enabled_switch():
     (switch,) = switches(pool(), ICOM)
     assert switch.write_policy is ICOM_POOL_STATUS_POLICY
     assert switch.translation_key == "icom_pool_status"
-    assert switch.entity_registry_enabled_default is False
+    # X67: enabled by default.
+    assert switch.entity_registry_enabled_default is True
     assert switch.entity_category is None
     assert switch.icon == "mdi:pool"
     assert (switch.on_value, switch.off_value) == ("on", "off")

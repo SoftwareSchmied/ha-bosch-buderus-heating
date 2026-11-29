@@ -362,12 +362,13 @@ async def test_zone_details_switches_and_numbers(hass: HomeAssistant) -> None:
         assert state(zone_switch.entity_id).state == "on"
         system = switches["gateway-one:system:openWindowDetection:enabled:control"]
         assert system.translation_key == "rrc_system_window_detection"
-        assert system.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        # X67: the open window detection of the system is enabled by default.
+        assert system.disabled_by is None
 
         numbers = registered(hass, entry, "number")
         duration = numbers["gateway-one:system:openWindowDetection:duration:control"]
         assert duration.translation_key == "rrc_window_duration"
-        assert duration.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        assert duration.disabled_by is None
         assert duration.capabilities["step"] == 5.0
         # S1: writeable 0 gives no number.
         assert (
