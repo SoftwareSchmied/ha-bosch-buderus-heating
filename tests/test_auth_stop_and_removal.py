@@ -190,6 +190,28 @@ async def test_the_wait_at_stop_is_bounded(hass, monkeypatch, caplog) -> None:
     assert entry.data["refresh_token"] == "refresh-new"
 
 
+async def test_a_renewal_started_during_the_wait_is_waited_for(hass) -> None:
+    first = _entry(hass)
+    second = _entry(hass)
+    first_client = GatedClient(_new_tokens())
+    second_client = GatedClient(_new_tokens())
+    first_manager, _ = entry_auth(hass, first, first_client)
+    second_manager, _ = entry_auth(hass, second, second_client)
+    assert await first_manager.get_access_token() == "access-old"
+    await _settle()
+    waiting = asyncio.create_task(async_wait_for_refreshes_at_stop(hass, 5))
+    await _settle()
+    # A request starts the second renewal while the first one is waited for.
+    assert await second_manager.get_access_token() == "access-old"
+    first_client.gate.set()
+    await _settle()
+    assert not waiting.done()
+    second_client.gate.set()
+    assert await asyncio.wait_for(waiting, 5) == 0
+    await hass.async_block_till_done()
+    assert second.data["refresh_token"] == "refresh-new"
+
+
 async def test_nothing_to_wait_for_at_stop(hass) -> None:
     entry = _entry(hass, remaining=3600.0)
     manager, _ = entry_auth(hass, entry, GatedClient())
