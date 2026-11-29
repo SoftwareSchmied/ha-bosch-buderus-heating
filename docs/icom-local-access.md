@@ -422,6 +422,15 @@ still reads that list every six hours, and once it answers, it counts again.
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
 
+## Going back to 0.9.2
+
+The stable version 0.9.2 does not know the local iCom access. It takes it for
+the access of a K40 gateway without a token and does not load the whole
+entry, including its cloud access. Before you go back, remove the iCom access
+under **Configure → Connections** (open the access, **Remove access**), or
+restore the backup made before the update after switching. An entry with
+only the iCom access cannot be used with 0.9.2.
+
 ## Reporting
 
 The protocol is implemented from public descriptions and checked against a

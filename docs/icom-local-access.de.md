@@ -461,6 +461,15 @@ antwortet, zählt sie wieder.
 | Kein Gateway hat mit diesen Passwörtern geantwortet | Die Suche hat kein Gerät gefunden, dessen Antwort sich mit beiden Passwörtern entschlüsseln lässt. Prüfe sie oder gib die Adresse ein. |
 | Mehr als ein Gateway hat geantwortet | Die Suche hat mehrere Gateways gefunden, die mit diesen Passwörtern antworten; gib die Adresse des richtigen ein. |
 
+## Zurück auf 0.9.2
+
+Die stabile Version 0.9.2 kennt den lokalen iCom-Zugang nicht. Sie hält ihn
+für den Zugang eines K40-Gateways ohne Token und lädt den ganzen Eintrag nicht,
+auch nicht seinen Cloud-Zugang. Entferne den iCom-Zugang deshalb vorher unter
+**Konfigurieren → Verbindungen** (Zugang öffnen, **Zugang entfernen**) oder
+spiele nach dem Wechsel die Sicherung von vor dem Update zurück. Ein Eintrag,
+der nur den iCom-Zugang hat, lässt sich mit 0.9.2 nicht verwenden.
+
 ## Rückmeldung
 
 Das Protokoll ist nach öffentlichen Beschreibungen umgesetzt und nur gegen ein

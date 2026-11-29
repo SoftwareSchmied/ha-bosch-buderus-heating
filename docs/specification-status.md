@@ -5,17 +5,20 @@ project specification. The source specification itself is intentionally not
 part of this repository. The status reflects implemented and verified code,
 not merely planned architecture.
 
-Status updated on **2026-11-02**. The current stable release, its
+Status updated on **2026-11-29**. The current stable release, its
 locally tested controls and remaining work are listed below.
 
-Since 2026-11-14, **0.9.1 is the current stable release.** It fixes the
-cloud sign-in of 0.9.0
+Since 2026-11-19, **0.9.2 is the current stable release.** The next version,
+0.9.3, is in its pre-release phase since 2026-11-20. What each release and
+pre-release contains, and what was tested on real devices, is in the
+[CHANGELOG](../CHANGELOG.md); the installations reported so far are in
+[confirmed installations](confirmed-installations.md).
+
+0.9.1 (2026-11-14) fixed the cloud sign-in of 0.9.0
 ([#127](https://github.com/SoftwareSchmied/ha-bosch-buderus-heating/issues/127))
-and improves the local access. 0.9.0 completes the 0.9.0 pre-releases from
-2026-11-08 on and adds the local access and the room controller support;
-what it contains and what was tested on real devices is in the
-[CHANGELOG](../CHANGELOG.md). The sections that follow describe the 0.8 line
-unless they say otherwise.
+and improved the local access. 0.9.0 completed the 0.9.0 pre-releases from
+2026-11-08 on and added the local access and the room controller support.
+The sections that follow describe the 0.8 line unless they say otherwise.
 
 ## Previous stable release: 0.8.3
 

@@ -13,13 +13,30 @@ or trigger rediscovery. **Reload values** in that dialog uses the latest cached
 polling results; it is not an integration reload or a new cloud request.
 See [Heating controls](heating-controls.md).
 
-The **Reconfigure** menu described below manages the integration's gateway
-selection and polling profile and reloads its resources. It is already available
-in the published releases. Ordinary token renewal does not reload the integration;
-the [development recovery changes](connection-recovery.md) retain the shared
+An entry in the current format (every new entry, and every entry converted
+since 0.9.0) manages its gateways, polling and searches under the gear icon
+(**Configure**):
+
+- **Connections →** the cloud access **→ Search and select devices** selects
+  the gateways and other cloud devices used through it. Deselecting stops
+  their queries and keeps their entities.
+- **Connections →** the cloud access **→ Polling frequency** chooses the
+  polling profile; a local access has **Local polling frequency and status**.
+- **Search the system again** in the main menu searches every system once more
+  for parts and readings, without a reload (see below).
+
+For such an entry **Reconfigure** in the three-dot menu only says where these
+settings are (**Configure → Connections**) and changes nothing. Ordinary token
+renewal does not reload the integration; the
+[development recovery changes](connection-recovery.md) retain the shared
 token manager across setup retries and reloads when credentials still match.
 
-## Open reconfiguration
+## Older entries: Reconfigure
+
+An entry that has not been set up since an update from a version before 0.9.0
+(for example because it is disabled) is still in the older format. Only for
+such an entry the **Reconfigure** menu manages the gateway selection and
+polling profile and reloads its resources:
 
 1. In Home Assistant, open **Settings → Devices & services**.
 2. Find **Bosch/Buderus Home Comfort**.
@@ -28,17 +45,15 @@ token manager across setup retries and reloads when credentials still match.
 
 Home Assistant first loads the current gateway list from the PointT cloud. The
 next dialog lets you review the app brand, selected gateways, and polling
-profile.
+profile. Select **Submit**, even if no setting needs to change: the integration
+reloads and reads the complete resource tree for every selected gateway. Newly
+added supported values become entities. Registry entries belonging to
+deliberately deselected gateways are removed. Changing between Bosch and
+Buderus requires a new SingleKey ID sign-in because the two brands use
+different OAuth configurations.
 
-## Run a complete discovery
-
-Select **Submit**, even if no setting needs to change. The integration reloads
-and reads the complete resource tree for every selected gateway. Newly added
-supported values become entities. Registry entries belonging to deliberately
-deselected gateways are removed.
-
-Changing between Bosch and Buderus requires a new SingleKey ID sign-in because
-the two brands use different OAuth configurations.
+Once the entry is set up, it is converted to the current format, and the
+settings above are under **Configure → Connections**.
 
 ## Search the system again
 
@@ -84,8 +99,9 @@ use, the notification is not created, because the repair would change
 nothing; the pauses themselves still apply.
 
 Invalid credentials are not treated as a rate limit. Home Assistant then
-shows the entry under **Attention required** with **Reconfigure**, which
-starts the separate sign-in again.
+shows the entry under **Attention required** with a button that starts the
+sign-in again (not the **Reconfigure** menu described above). The same sign-in
+is under **Configure → Connections →** the cloud access **→ Sign in again**.
 
 When the gateway of a local access answers at a new address (for example after
 a router restart), a note **Local gateway found at a new address** offers to use
