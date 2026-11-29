@@ -1,6 +1,8 @@
 """Both sides of every Home Assistant compatibility bridge stay tested."""
 
+import importlib
 import inspect
+import pkgutil
 from types import SimpleNamespace
 from unittest.mock import patch
 
@@ -260,3 +262,14 @@ def test_the_device_info_fields_are_read_without_the_typeddict_view(hass) -> Non
         {"via_device_id": parent.id} if current else {"via_device": IDENTIFIER}
     )
 
+
+def test_no_module_imports_the_undefined_alias_at_runtime() -> None:
+    """HA 2026.12 warns on every import of ``UndefinedType`` (its new name is
+    ``Undefined``); the integration needs it only for type annotations."""
+    package = importlib.import_module("custom_components.bosch_buderus_heating")
+    offenders = [
+        info.name
+        for info in pkgutil.walk_packages(package.__path__, package.__name__ + ".")
+        if "UndefinedType" in vars(importlib.import_module(info.name))
+    ]
+    assert offenders == []
