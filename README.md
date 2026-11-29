@@ -28,6 +28,31 @@ because the integration uses the local interface for reading only. If the
 cloud is unavailable, readings and current faults continue from the local
 access; when it is back, the same entities carry on with their history.
 
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/hydraulic.png"><img src="docs/images/hydraulic.png" width="380" alt="Live heat pump schematic with outdoor unit, indoor unit, hot water cylinder, measured values at each sensor and live COP"></a><br>
+      <sub>Live hydraulic view with values at each measuring point</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" width="380" alt="24-hour timeline of compressor, pumps and valves with defrost and hot water phases, above a flow and return temperature chart"></a><br>
+      <sub>Operating states over time: compressor, pumps, valves, defrost</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="50%">
+      <a href="docs/images/controls.png"><img src="docs/images/controls.png" width="380" alt="Thermostat card for heating circuit 1 next to tiles for operating mode, season mode, maximum flow temperature, hot water mode and holiday status"></a><br>
+      <sub>Control heating, hot water and holiday mode from Home Assistant</sub>
+    </td>
+    <td align="center" width="50%">
+      <a href="docs/images/energy.png"><img src="docs/images/energy.png" width="380" alt="Bar chart of daily heat produced and electricity used, with tiles for live COP and performance factors"></a><br>
+      <sub>Energy per day, live COP and performance factors</sub>
+    </td>
+  </tr>
+</table>
+
+<sub>Examples from my own dashboard, built on the entities of this integration. The schematic and the timeline are cards of my own and not part of the integration; the other two are standard Home Assistant cards.</sub>
+
 ### Built around what your system reports
 
 - **Discovers your system:** entities come from what each gateway, room controller or device actually reports – including its writable values, options and limits – so you see the readings and controls your system has, and nothing it hasn't.
