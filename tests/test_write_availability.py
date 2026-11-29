@@ -339,7 +339,8 @@ async def test_the_boost_switch_refuses_without_a_current_control_type(
         cloud.failing[CONTROL_TYPE] = 403
         await _cycle(coordinator, clock, all_due=True)
         del cloud.failing[CONTROL_TYPE]
-        assert entity.available
+        # The switch shows that it cannot be changed now, as its write.
+        assert not entity.available
         with pytest.raises(ServiceValidationError):
             await (entity.async_turn_off() if entity.is_on else entity.async_turn_on())
         assert gateway.puts == []
@@ -376,6 +377,7 @@ async def test_the_boost_switch_writes_with_a_held_control_type(
         await _cycle(coordinator, clock)
         entity = _switch(hass, coordinator, BOOST)
         await _hold(coordinator, cloud, clock, CONTROL_TYPE)
+        assert entity.available
         value = (
             entity.entity_description.off_value
             if entity.is_on
