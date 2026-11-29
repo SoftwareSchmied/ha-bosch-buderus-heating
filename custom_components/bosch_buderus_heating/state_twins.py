@@ -48,6 +48,8 @@ _STATE_OF: Final = MappingProxyType(
         "local_only:system:powerConstraints:silentMode:status": (
             "system:silentMode:enabled"
         ),
+        # P19-F1: the same reading from the cloud.
+        "system:powerConstraints:silentMode:status": "system:silentMode:enabled",
     }
 )
 

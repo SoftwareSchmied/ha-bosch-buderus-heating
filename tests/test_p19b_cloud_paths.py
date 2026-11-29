@@ -39,8 +39,12 @@ from custom_components.bosch_buderus_heating.discovery import (
 )
 from custom_components.bosch_buderus_heating.i18n import LANGUAGES, localize
 from custom_components.bosch_buderus_heating.local_api.catalog import CATALOG
-from custom_components.bosch_buderus_heating.local_only import definition_for
+from custom_components.bosch_buderus_heating.local_only import (
+    definition_for,
+    native_value,
+)
 from custom_components.bosch_buderus_heating.local_only_pair import (
+    _cloud,
     reviewed_definition,
 )
 from custom_components.bosch_buderus_heating.pointt import (
@@ -72,6 +76,7 @@ from custom_components.bosch_buderus_heating.sensor import (
     BoschBuderusSensor,
     build_sensor_descriptions,
 )
+from custom_components.bosch_buderus_heating.state_twins import control_unique_id
 from custom_components.bosch_buderus_heating.system_update import (
     MAX_MODULES,
     REPORT_PATH,
@@ -261,6 +266,16 @@ def test_a_cloud_state_is_named_and_enabled_like_its_local_reading(path) -> None
     assert description.unique_key == path.strip("/").replace("/", ":")
 
 
+def test_the_silent_mode_state_says_state_next_to_its_switch() -> None:
+    """The cloud reading of the silent mode is the state of the setting the
+    silent mode switch writes, like the local reading (K-E3)."""
+    for unique_id in (
+        f"gw:{SILENT.strip('/').replace('/', ':')}",
+        f"gw:local_only:{SILENT.strip('/').replace('/', ':')}",
+    ):
+        assert control_unique_id(unique_id) == "gw:system:silentMode:enabled:control"
+
+
 def test_the_translated_names_are_those_of_the_local_readings() -> None:
     # Translated, not the English fallback.
     assert resource_name(REFRIGERANT, language="cs") != resource_name(
@@ -322,6 +337,12 @@ async def test_the_states_follow_the_cloud_answers_through_real_cycles(
         # A declared state of the answer is a state, as for the local reading.
         assert block.native_value == "off"
         assert block.options == ["active", "inactive", "on", "off"]
+        # With a local access the local entity shows the cloud reading as its
+        # second source by the same rules: the same state.
+        local = definition_for(UTILITY_BLOCK)
+        assert local is not None
+        paired = _cloud(coordinator, coordinator.data[UTILITY_BLOCK])
+        assert native_value(local, paired) == "off"
         assert domain.name is not None
         # The answers change; the sensors follow with the next reads.
         cloud.answers[REFRIGERANT] = _text(REFRIGERANT, "powerGuard")
