@@ -89,7 +89,8 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   and `reasons`, never values, dates or names (see
   [air conditioners](bacon-air-conditioners.md)).
   0.9.3-beta.8 adds `connections[].bacon_pause` (the pause of the additional
-  cloud, apart from `cloud_pause` of the heating cloud; see
+  cloud, apart from `cloud_pause` of the heating cloud) and
+  `connections[].auth_pause` (the pause of the sign-in service; see
   [cloud pauses](cloud-pauses.md)), `withdrawn_commands` (unconfirmed commands whose open
   fields were taken back) and, in `bacon_history`, `months_in_progress`
   (devices whose month query goes on in a later cycle); `reasons` may name
