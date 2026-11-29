@@ -316,7 +316,7 @@ After successful sign-in, Home Assistant requests the gateways associated with
 the account.
 
 1. Select every gateway that Home Assistant should use.
-2. If there is only one entry, select that entry.
+2. If there is only one gateway and no other device, it is already selected.
 3. For similarly named gateways, use the displayed last four characters to
    distinguish them.
 4. Select **Submit**.
@@ -523,7 +523,9 @@ What removal does and does not do:
   Statistics**.
 - The sign-in tokens saved in the entry are deleted with it. The integration
   sends nothing to the cloud for that; it does not sign you out of SingleKey ID.
-- Tokens on the gateway are never revoked automatically. To revoke the token
+- Tokens on the gateway are never revoked automatically (only the token of a
+  sign-in that cannot complete, see
+  [local enrollment](local-enrollment.md)). To revoke the token
   of a local access, turn on that choice in **Remove access** before you remove
   it (see [local enrollment](local-enrollment.md#tokens-on-the-gateway)).
 
@@ -552,7 +554,9 @@ Was das Entfernen bewirkt und was nicht:
 - Die im Eintrag gespeicherten Anmelde-Token werden mit ihm gelöscht. Die
   Integration sendet dafür nichts an die Cloud; sie meldet dich nicht bei
   SingleKey ID ab.
-- Token auf dem Gateway werden nie automatisch widerrufen. Um das Token eines
+- Token auf dem Gateway werden nie automatisch widerrufen (nur das Token einer
+  Anmeldung, die nicht abgeschlossen werden kann, siehe
+  [lokale Einrichtung](local-enrollment.md)). Um das Token eines
   lokalen Zugangs zu widerrufen, hake diese Auswahl bei **Zugang entfernen**
   an, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
 
