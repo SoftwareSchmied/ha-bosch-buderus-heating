@@ -11,11 +11,11 @@ are taken as named above; that is expected, not confirmed on a real unit.
 
 from __future__ import annotations
 
-import math
 from time import time
 from typing import TYPE_CHECKING, Any, Final
 from weakref import WeakKeyDictionary, ref
 
+from ..numbers import finite_number as _finite
 from .client import BaconClient
 from .models import BaconError
 from .rac_energy import RacEnergy, fetch, schema_refusal
@@ -54,12 +54,6 @@ def _body(serial: str) -> dict[str, Any]:
             "limit": LIMIT,
         },
     }
-
-
-def _finite(value: object) -> float | None:
-    if (type(value) is int or type(value) is float) and math.isfinite(value):
-        return float(value)
-    return None
 
 
 def newest(body: object) -> dict[str, float]:

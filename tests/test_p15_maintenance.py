@@ -279,3 +279,87 @@ def test_a_circuit_not_shown_yet_is_not_built_again_on_every_pass(
     count = len(built)
     coordinator.pass_()
     assert len(built) == count and len(added) == 1
+
+
+# ------------------------------------------------------------------ X106
+_HUGE = 10**400
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [
+        (21, 21.0),
+        (-3.5, -3.5),
+        (True, None),
+        (float("nan"), None),
+        (float("inf"), None),
+        (_HUGE, None),
+        ("21", None),
+        (None, None),
+    ],
+)
+def test_one_number_check_for_every_reading(value, expected):
+    from custom_components.bosch_buderus_heating.numbers import (
+        finite,
+        finite_number,
+    )
+
+    assert finite_number(value) == expected
+    assert finite(value) is (expected is not None)
+
+
+@pytest.mark.parametrize(
+    ("value", "limit", "expected"),
+    [
+        ("21.5", None, 21.5),
+        (" 7 ", None, 7.0),
+        ("nan", None, None),
+        ("1e400", None, None),
+        ("", None, None),
+        ("x" * 33, 32, None),
+        ("1" * 32, 32, float("1" * 32)),
+        (_HUGE, None, None),
+        (False, None, None),
+        (3, 32, 3.0),
+    ],
+)
+def test_a_number_as_text_follows_the_same_check(value, limit, expected):
+    from custom_components.bosch_buderus_heating.numbers import (
+        finite_number_or_text,
+    )
+
+    assert finite_number_or_text(value, max_length=limit) == expected
+
+
+def test_a_whole_number_beyond_a_float_is_no_value_in_any_helper():
+    """Each former copy of the check now gives None instead of an error."""
+    from custom_components.bosch_buderus_heating import (
+        aircon_program_rules,
+        rrc_system_entities,
+        tbso_hours,
+        wallbox,
+        wallbox_history,
+        wallbox_leaves,
+    )
+    from custom_components.bosch_buderus_heating.bacon import dhw, rac_energy, rac_live
+    from custom_components.bosch_buderus_heating.recordings import parse
+
+    for helper in (
+        aircon_program_rules._number,
+        rrc_system_entities._number,
+        tbso_hours._finite,
+        wallbox._number,
+        wallbox_history._number,
+        wallbox_leaves._finite,
+        dhw._number,
+        rac_live._finite,
+        parse._number,
+    ):
+        assert helper(_HUGE) is None, helper
+    assert rac_energy._number(_HUGE, 1.5) == 1.5
+    # The rules of each place stay: text and the sign as before.
+    assert wallbox._number("12.5") == 12.5
+    assert wallbox._number("-1") is None
+    assert wallbox_history._number(-1) is None
+    assert wallbox_leaves._finite("-1") == -1.0
+    assert dhw._number(45) == 45 and type(dhw._number(45)) is int

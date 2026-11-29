@@ -53,6 +53,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable, held_snapshot
 from .kept_object_id import KeptObjectId
+from .numbers import finite_number as _number
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_energy import (
@@ -100,13 +101,6 @@ def _usable(resource: Resource) -> bool:
         and metadata.available is not False
         and metadata.used is not False
     )
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    number = float(value)
-    return number if math.isfinite(number) else None
 
 
 def energy_unit(resource: Resource) -> str | None:

@@ -30,7 +30,6 @@ Expected, untested on a real installation.
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -38,6 +37,7 @@ from enum import StrEnum
 from typing import Final
 
 from .i18n import localize
+from .numbers import finite_number
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
@@ -176,10 +176,7 @@ UNIQUE_SUFFIXES: Final[Mapping[Setpoint, str]] = {
 def _number(resource: Resource | None) -> float | None:
     if resource is None or not resource.has_value:
         return None
-    value = resource.value
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
+    return finite_number(resource.value)
 
 
 @dataclass(frozen=True, slots=True)

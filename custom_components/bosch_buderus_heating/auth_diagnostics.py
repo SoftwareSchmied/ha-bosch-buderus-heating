@@ -29,6 +29,7 @@ from .configuration import CLOUD_KIND
 from .configuration_migration import legacy_cloud_connection_id
 from .const import DOMAIN
 from .log_helpers import log_failure
+from .numbers import finite as _finite
 from .pointt import (
     ANSWER_LOST,
     AuthTokens,
@@ -557,7 +558,7 @@ class AuthDiagnostics:
             and isinstance(item.get("source"), str)
         ]
         self._key = key
-        self._created_at = float(created_at)  # type: ignore[arg-type]
+        self._created_at = float(created_at)
         self._events = valid_events[-MAX_EVENTS:]
         self._issued = valid_issued[-MAX_ISSUED:]
         self._counters = {
@@ -566,14 +567,6 @@ class AuthDiagnostics:
             if isinstance(value, int) and not isinstance(value, bool)
         }
         return True
-
-
-def _finite(value: object) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
 
 
 def _clean_failed(value: object) -> list[dict[str, Any]]:

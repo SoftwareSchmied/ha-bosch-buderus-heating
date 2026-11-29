@@ -35,6 +35,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from typing import Final, Literal, Protocol
 
+from .numbers import finite_number
 from .pointt import (
     PointTError,
     RateLimited,
@@ -257,9 +258,7 @@ def _number(value: object) -> float | None:
         return None
     if isinstance(value, str) and _NUMBER.fullmatch(value.strip()):
         value = float(value)
-    if not isinstance(value, int | float) or not math.isfinite(value):
-        return None
-    return float(value)
+    return finite_number(value)
 
 
 def _wire_names(wire: str, legacy: Legacy | None) -> tuple[str, ...]:

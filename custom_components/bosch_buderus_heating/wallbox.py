@@ -28,6 +28,7 @@ from .const import DOMAIN, PollingProfile
 from .coordinator import POLL_DUE_TOLERANCE_SECONDS
 from .family_hold import CloudHoldCoordinator, explicit_refusal
 from .name_match import same_as_any
+from .numbers import finite_number_or_text
 from .pointt import AuthenticationError, Gateway, PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
 from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
@@ -137,16 +138,8 @@ def is_wallbox(gateway: Gateway) -> bool:
 
 def _number(value: object) -> float | None:
     """A number the wallbox sends as text or as a JSON number."""
-    if type(value) in (int, float):
-        number = float(value)  # type: ignore[arg-type]
-    elif isinstance(value, str) and 0 < len(value) <= 64:
-        try:
-            number = float(value)
-        except ValueError:
-            return None
-    else:
-        return None
-    return number if isfinite(number) and number >= 0 else None
+    number = finite_number_or_text(value, max_length=64)
+    return number if number is not None and number >= 0 else None
 
 
 # No wallbox counts a billion kWh; anything larger is a faulty answer.

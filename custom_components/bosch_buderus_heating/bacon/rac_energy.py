@@ -9,7 +9,6 @@ token, the semaphore and the shared pause of the other cloud requests.
 from __future__ import annotations
 
 import asyncio
-import math
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from time import monotonic, time
@@ -20,6 +19,7 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..json_answer import load_answer
+from ..numbers import finite_number
 from .client import BaconClient
 from .models import DEFAULT_REGION, MAX_BYTES, USER_AGENT, BaconError, identifier
 from .models import history_url as region_history_url
@@ -127,9 +127,8 @@ def _offset_minutes() -> int:
 
 def _number(value: object, default: float) -> float:
     """A finite number (never a bool), else the default."""
-    if (type(value) is int or type(value) is float) and math.isfinite(value):
-        return float(value)
-    return default
+    number = finite_number(value)
+    return default if number is None else number
 
 
 def totals(body: object) -> dict[str, float]:

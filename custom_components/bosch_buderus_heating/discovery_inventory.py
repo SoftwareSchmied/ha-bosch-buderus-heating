@@ -24,6 +24,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .log_helpers import log_failure
+from .numbers import finite
 from .pointt import Gateway, Resource, ResourceMetadata, ResourceReference
 from .pointt.redaction import resource_path_template
 from .resource_catalog import is_identifier_path, is_never_read, is_private_resource
@@ -159,7 +160,7 @@ def _number(value: object) -> float | None:
     number = _optional(value, (int, float))
     if number is None:
         return None
-    if not math.isfinite(number):
+    if not finite(number):
         raise _Invalid
     return float(number)
 
