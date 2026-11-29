@@ -565,6 +565,62 @@ async def test_without_history_the_cloud_sets_the_first_count(hass) -> None:
     assert shown(coordinator) is None  # no cloud baseline: no local count either
 
 
+async def test_a_first_count_of_only_zeros_sets_no_baseline(hass, freezer) -> None:
+    """RV1-R9: a first cloud count whose parts are all 0 (a gateway restart)
+    is neither shown nor stored; the next real reading sets the baseline."""
+    coordinator, _, store = _setup(hass, cloud_energy(0.0, 0.0, 0.0), baseline=False)
+    key = f"owner|{TARGET}|{TOTAL}"
+    assert shown(coordinator) is None
+    assert coordinator.display_snapshot(TOTAL).last_error_category == (
+        COUNTER_HELD_CATEGORY
+    )
+    assert store.get(key) is None
+    cloud_reading(
+        coordinator,
+        cloud_energy(0.0, 0.0, 0.0),
+        freezer=freezer,
+        after=timedelta(minutes=1),
+    )
+    assert shown(coordinator) is None
+    assert store.get(key) is None
+    cloud_reading(
+        coordinator,
+        cloud_energy(6000.0, 2.0, 18000.0),
+        freezer=freezer,
+        after=timedelta(minutes=1),
+    )
+    assert parts(shown(coordinator))["compressor"] == 6000.0
+    assert store.get(key).values["compressor"] == 6000.0
+    assert coordinator.counter_guard.blocked == {}
+
+
+async def test_a_counter_that_stays_at_zero_is_shown_once_confirmed(
+    hass, freezer
+) -> None:
+    """RV1-R9: a counter that really stands at 0 (cooling that never ran)
+    is shown once the zero lasted 15 min over 3 readings, like a reset."""
+    coordinator, _, store = _setup(hass, cloud_energy(0.0, 0.0, 0.0), baseline=False)
+    key = f"owner|{TARGET}|{TOTAL}"
+    assert shown(coordinator) is None
+    for after in (timedelta(minutes=10), timedelta(minutes=4)):
+        cloud_reading(
+            coordinator, cloud_energy(0.0, 0.0, 0.0), freezer=freezer, after=after
+        )
+        assert shown(coordinator) is None  # not long enough yet
+    cloud_reading(
+        coordinator,
+        cloud_energy(0.0, 0.0, 0.0),
+        freezer=freezer,
+        after=timedelta(minutes=2),
+    )
+    assert parts(shown(coordinator)) == {
+        "compressor": 0.0,
+        "eheater": 0.0,
+        "outputProduced": 0.0,
+    }
+    assert store.get(key).values["outputProduced"] == 0.0
+
+
 async def test_a_temporarily_missing_part_keeps_binding_the_switch(hass) -> None:
     coordinator, runtime, store = _setup(hass, cloud_energy(10.0, 2.0, 40.0))
     partial = Resource(

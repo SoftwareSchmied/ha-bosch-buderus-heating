@@ -336,6 +336,9 @@ class CounterGuard:
         self._decided: set[str] = set()
         # SEL-4: per counter, the source and the readings of a held drop.
         self._drops: dict[str, tuple[str, PendingDrop]] = {}
+        # RV1-R9: per counter, the source and the readings of a first count
+        # whose parts are all 0, waiting to be confirmed.
+        self._zero_starts: dict[str, tuple[str, PendingDrop]] = {}
 
     def decide(
         self,
@@ -400,6 +403,15 @@ class CounterGuard:
             if last is None and not sets_baseline:
                 blocked = True
                 continue
+            if (
+                last is None
+                and not any(vector.values())
+                and not self._zero_confirmed(path, source, snapshot)
+            ):
+                # RV1-R9: a first count whose parts are all 0 (for example
+                # read while the gateway restarts) is no baseline yet, from
+                # either source: it waits for a real reading.
+                continue
             switch = last is not None and last.source != source
             if (
                 switch
@@ -463,6 +475,7 @@ class CounterGuard:
             )
             self._decided.add(path)
             self._drops.pop(path, None)  # a held drop must last without a break
+            self._zero_starts.pop(path, None)
             self.shown[path] = source
             self._note_blocked(path, blocked)
             return snapshot
@@ -579,12 +592,33 @@ class CounterGuard:
         _LOGGER.debug("Counter reading stayed low long enough; shown as a reset")
         return False
 
+    def _zero_confirmed(
+        self, path: str, source: str, snapshot: ResourceSnapshot
+    ) -> bool:
+        """RV1-R9: whether a first count whose parts are all 0 is a real one.
+
+        Like a drop (X81): only once it has lasted ``RESET_CONFIRM_SECONDS``
+        over ``RESET_CONFIRM_READINGS`` readings of the same source. A
+        gateway that reports 0 while it restarts never sets the baseline; a
+        counter that really stands at 0 (cooling that never ran) is shown
+        once the zero is confirmed.
+        """
+        held = self._zero_starts.get(path)
+        if held is None or held[0] != source:
+            at = snapshot.last_success
+            self._zero_starts[path] = (source, PendingDrop(at, at))
+            return False
+        pending = held[1]
+        pending.note(snapshot.last_success)
+        return pending.confirmed
+
     def forget_shown(self) -> None:
         """A stopped source shows nothing; keep the stored history."""
         self.shown.clear()
         self._blocked_now.clear()
         self._decided.clear()
         self._drops.clear()
+        self._zero_starts.clear()
 
     def summary(self) -> dict[str, dict[str, Any]]:
         """Per catalog measurement: shown source, switches and blocked switches."""
