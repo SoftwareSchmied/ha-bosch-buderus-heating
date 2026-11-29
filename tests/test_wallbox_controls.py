@@ -1019,6 +1019,24 @@ async def test_overload_protection_needs_meter_brand_and_all_values(
     assert all(_spec(key).creatable(view) is created for key in keys)
 
 
+async def test_overload_protection_writes_need_a_connected_meter(hass):
+    """X102: all four overload protection settings follow one rule: with the
+    external meter in error none is sent, like the two limiter switches."""
+    data = fixture()
+    data["leaves"]["telemetry/extmeterState"]["value"] = "ERROR"
+    coordinator, fake = await wallbox(hass, data)
+    settle(fake)
+    for call in (
+        async_set_setting(coordinator, "power_limit", 5000, sleep=sleeper()),
+        async_set_phase_limit(coordinator, 0, 20, sleep=sleeper()),
+        async_set_setting(coordinator, "current_limiter", True, sleep=sleeper()),
+    ):
+        with pytest.raises(WallboxRejected) as caught:
+            await call
+        assert caught.value.translation_key == "wallbox_meter_missing"
+    assert fake.writes() == []
+
+
 async def test_overload_needs_all_four_values_writeable(hass):
     data = fixture()
     data["leaves"]["conf/overloadProtection/powerLimiter"]["writeable"] = 0

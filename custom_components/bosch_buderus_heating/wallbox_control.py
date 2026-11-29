@@ -221,6 +221,7 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         meter="connected",
         brand_check=True,
     ),
+    # X102: like the two limiter switches, only with a connected meter.
     "power_limit": SettingRule(
         "conf/overloadProtection/powerLimit",
         "number",
@@ -228,7 +229,7 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         None,
         100,
         firmware=FW_OVERLOAD,
-        meter="present",
+        meter="connected",
         brand_check=True,
     ),
     "locked": SettingRule("conf/locked", "on_off", energy_manager_blocks=False),
@@ -254,7 +255,7 @@ PHASE_RULE: Final = SettingRule(
     63,
     1,
     firmware=FW_OVERLOAD,
-    meter="present",
+    meter="connected",
     brand_check=True,
 )
 STRATEGY_PATH: Final = "conf/chargingStrategy"
