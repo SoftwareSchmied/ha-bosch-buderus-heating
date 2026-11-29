@@ -26,15 +26,20 @@ cause or prove that the corrections below explain either incident.
 - A rejected refresh token is not repeatedly submitted by other callers of
   that manager. A new interactive sign-in creates a new manager. A temporary
   connection or service failure remains eligible for a later refresh attempt.
-- An OAuth request limit activates the existing shared PointT account pause.
-  The pause also applies during setup retries, with or without retained runtime
-  data. The reported delay is honored in full, from seconds or an HTTP date,
+- An OAuth request limit activates the pause of the sign-in service of that
+  access (before 0.9.3-beta.8: the shared PointT account pause). The pause also
+  applies during setup retries, with or without retained runtime data. The reported delay is honored in full, from seconds or an HTTP date,
   with a minimum of 60 seconds and a safety bound of 24 hours. Without a usable
   value, 300 seconds apply. The pause survives Home Assistant restarts for the
   same saved cloud access; see [cloud pauses](cloud-pauses.md). Since
   0.9.3-beta.8 the additional cloud devices (Bacon) have their own pause: a
   rate limit of that cloud never pauses the heating polling, and a rate limit
-  of the heating cloud never pauses those devices.
+  of the heating cloud never pauses those devices. The sign-in service has its
+  own pause too: a rate limit of either cloud never holds back the token
+  renewal, and a rate limit of the sign-in service holds back only the renewal.
+  Both clouds go on with the current access token while it is valid; after
+  that their requests wait for the pause without starting their own, and the
+  heating polling counts no rate limit and raises no repair for it.
 - A delayed refresh from a previous sign-in cannot overwrite replacement
   credentials or update a removed config entry.
 - The config entry's update listener schedules reloads for replacement
@@ -189,15 +194,22 @@ Korrekturen diese konkreten Vorfälle erklären.
   gesendet. Eine neue Anmeldung erzeugt eine neue Verwaltung. Nach einem
   vorübergehenden Verbindungs- oder Dienstfehler bleibt ein späterer Versuch
   möglich.
-- Ein Anfragelimit bei der Anmeldung aktiviert die bestehende gemeinsame
-  PointT-Pause. Sie gilt auch bei Einrichtungswiederholungen und bleibt ohne
+- Ein Anfragelimit bei der Anmeldung aktiviert die Pause des Anmeldedienstes
+  dieses Zugangs (vor 0.9.3-beta.8: die gemeinsame PointT-Pause). Sie gilt
+  auch bei Einrichtungswiederholungen und bleibt ohne
   zwischengespeicherte Laufzeitdaten erhalten. Die gemeldete Wartezeit wird als
   Sekundenzahl oder HTTP-Datum vollständig eingehalten, mindestens 60 Sekunden
   und höchstens 24 Stunden. Ohne verwertbare Angabe gelten 300 Sekunden. Die
   Pause bleibt für denselben gespeicherten Cloud-Zugang über Neustarts erhalten.
   Seit 0.9.3-beta.8 haben die weiteren Cloud-Geräte (Bacon) eine eigene Pause:
   Ein Anfragelimit dieser Cloud pausiert nie die Abfrage der Heizung, und ein
-  Anfragelimit der Heizungs-Cloud nie diese Geräte.
+  Anfragelimit der Heizungs-Cloud nie diese Geräte. Auch der Anmeldedienst hat
+  eine eigene Pause: Ein Anfragelimit einer der beiden Clouds hält die
+  Token-Erneuerung nie an, und ein Anfragelimit des Anmeldedienstes hält nur
+  die Erneuerung an. Beide Clouds arbeiten mit dem aktuellen Zugriffstoken
+  weiter, solange es gilt; danach warten ihre Anfragen auf die Pause, ohne eine
+  eigene zu starten, und die Heizungsabfrage zählt dafür kein Anfragelimit und
+  erzeugt keine Reparaturmeldung.
 - Eine verspätete Antwort einer früheren Anmeldung überschreibt keine neuen
   Anmeldedaten und aktualisiert keinen bereits entfernten Integrationseintrag.
 - Neue Anmeldedaten, geänderte Geräteauswahl, Marke oder Abfrageprofil lösen

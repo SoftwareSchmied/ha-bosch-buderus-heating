@@ -75,8 +75,11 @@ seconds; a longer Retry-After in seconds or as an HTTP date is honored up to
 24 hours and pauses every request of this cloud of the access. Since
 0.9.3-beta.8 this pause is its own: a rate limit here never pauses the heating
 cloud (PointT) of the same access, and a rate limit of the heating cloud never
-pauses this one. Only a limit
-of the shared sign-in service holds both, because both need its token. A
+pauses this one. The shared sign-in service has a pause of its own as well: a
+limit of either cloud never holds back the token renewal, and a limit of the
+sign-in service holds back only the renewal, so this cloud goes on with the
+current token while it is valid and then waits (`paused`) without starting its
+own pause (see [cloud pauses](cloud-pauses.md)). A
 request blocked locally by the pause reports `paused` and waits for the end
 of the pause without extending it. Configuration retry dialogs enforce their wait too.
 
@@ -336,8 +339,11 @@ von vorn: Ein kurzer Abbruch nach einem längeren Ausfall wartet nicht mehr die
 früher abgebrochene Verbindung behält die wachsende Wartezeit. Ein Anfragelimit pausiert alle Anfragen dieser Cloud des Zugangs;
 seit 0.9.3-beta.8 ist das eine eigene Pause: Ein Limit hier pausiert nie die
 Heizungs-Cloud (PointT) desselben Zugangs und ein Limit der Heizungs-Cloud nie
-diese. Nur ein Limit des
-gemeinsamen Anmeldedienstes hält beide an, weil beide dessen Token brauchen.
+diese. Auch der gemeinsame Anmeldedienst hat eine eigene Pause: Ein Limit
+einer der beiden Clouds hält die Token-Erneuerung nie an, und ein Limit des
+Anmeldedienstes hält nur die Erneuerung an; diese Cloud arbeitet mit dem
+aktuellen Token weiter, solange es gilt, und wartet danach (`paused`), ohne
+eine eigene Pause zu starten.
 Eine lokale Sperre während dieser Pause verlängert sie nicht. Die stündliche Token-Erneuerung verbindet
 sofort neu, ohne Pause und mit der Geräteliste der letzten fünf Minuten.
 Die Grenzen von 128 Geräten, 128 KiB pro Nachricht, 16 JSON-Ebenen und

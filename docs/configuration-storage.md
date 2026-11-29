@@ -360,7 +360,9 @@ charging commands or writable controls.
 
 The same `CloudDriverFactory` owns a single additional-cloud MQTT session for
 the enabled device bindings of each cloud connection. PointT and the claiming
-HTTP client share token refresh, the account pause and HTTP concurrency. Device
+HTTP client share token refresh and HTTP concurrency; since 0.9.3-beta.8 each
+has its own rate-limit pause and the token refresh a third one (see
+[cloud pauses](cloud-pauses.md)). Device
 selection is independent of PointT gateway discovery; an account containing only
 additional-cloud devices does not start heating discovery.
 
