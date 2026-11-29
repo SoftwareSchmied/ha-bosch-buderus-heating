@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Poslednú zmenu sa nepodarilo potvrdiť. Na zariadení sa mohla už prejaviť. Predtým potvrdené zmeny zostávajú použité. Pred ďalším pokusom hodnoty znova načítajte.",
       "controls_failed": "Komunikácia so zariadením zlyhala. Posledná zmena sa mohla už prejaviť. Predtým potvrdené zmeny zostávajú použité. Pred ďalším pokusom hodnoty znova načítajte.",
       "controls_busy": "Zariadenie sa práve číta alebo ešte prebieha iná zmena. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to o chvíľu znova.",
+      "controls_not_sent": "Zmena sa neodoslala, pretože sa nepodarilo nadviazať spojenie alebo predtým zlyhalo prihlásenie. Predtým potvrdené zmeny zostávajú použité. Skúste to o chvíľu znova.",
+      "controls_auth_required": "Cloudový prístup vyžaduje nové prihlásenie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_cloud_stopped": "Cloudový prístup je zastavený alebo sa reštartuje. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_rate_limited": "Ovládacie prvky sú pozastavené po obmedzení rýchlosti požiadaviek cloudu približne do {until}. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_protection_pause": "Ovládacie prvky sú pozastavené po opakovaných chybách cloudu približne do {until}. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
+      "controls_cloud_unreachable": "Cloud momentálne nie je dosiahnuteľný. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to o chvíľu znova.",
+      "controls_not_current": "Cloud nedodal aktuálne hodnoty. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to o chvíľu znova.",
       "controls_locked": "Zariadenie momentálne zamyká toto nastavenie. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité. Skúste to neskôr.",
       "controls_unused": "Zariadenie toto nastavenie momentálne nepoužíva. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
       "controls_curve_order": "Vykurovacia krivka a limity výstupnej teploty musia zostať v správnom poradí: počiatočný bod a minimálna výstupná teplota nie nad koncovým bodom ani nad maximálnou výstupnou teplotou. Táto zmena sa neodoslala. Predtým potvrdené zmeny zostávajú použité.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Vykurovací systém sa práve číta alebo ešte prebieha iná zmena. Nič sa neodoslalo. Skúste to o chvíľu znova."
+    },
+    "write_not_sent": {
+      "message": "Zmena sa neodoslala, pretože sa nepodarilo nadviazať spojenie alebo predtým zlyhalo prihlásenie. Nič sa nezmenilo; aktuálna hodnota zostáva zobrazená. Skúste to o chvíľu znova."
     },
     "write_refused": {
       "message": "Vykurovací systém zmenu odmietol. Nič sa nezmenilo; naďalej sa zobrazuje aktuálna hodnota."

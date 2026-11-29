@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Níorbh fhéidir an t-athrú deireanach a dheimhniú. B'fhéidir go bhfuil sé i bhfeidhm cheana ar an trealamh. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Athlódáil na luachanna sula ndéanann tú iarracht arís.",
       "controls_failed": "Theip ar an gcumarsáid leis an trealamh. B'fhéidir go bhfuil an t-athrú deireanach i bhfeidhm cheana. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Athlódáil na luachanna sula ndéanann tú iarracht arís.",
       "controls_busy": "Tá an trealamh á léamh nó tá athrú eile fós ar siúl. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís i gceann tamaill.",
+      "controls_not_sent": "Níor seoladh an t-athrú mar níorbh fhéidir ceangal a dhéanamh nó theip ar an síniú isteach roimhe sin. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís i gceann tamaill.",
+      "controls_auth_required": "Teastaíonn síniú isteach nua don rochtain néil. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_cloud_stopped": "Tá an rochtain néil stoptha nó á hatosú. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_rate_limited": "Tá rialuithe curtha ar sos tar éis teorainn rátaí an néil go dtí thart ar {until}. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_protection_pause": "Tá rialuithe curtha ar sos tar éis earráidí arís agus arís eile ón néal go dtí thart ar {until}. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
+      "controls_cloud_unreachable": "Níl an néal inrochtana faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís i gceann tamaill.",
+      "controls_not_current": "Níor sheachaid an néal luachanna reatha. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís i gceann tamaill.",
       "controls_locked": "Cuireann an trealamh glas faoi láthair ar an socrú seo. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm. Déan iarracht arís níos déanaí.",
       "controls_unused": "Ní úsáideann an trealamh an socrú seo faoi láthair. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
       "controls_curve_order": "Ní mór don chuar téimh agus do theorainneacha an tsreafa fanacht in ord: an bunphointe agus an íosteocht sreafa nach mó ná an críochphointe ná an uasteocht sreafa. Níor seoladh an t-athrú seo. Fanann athruithe a deimhníodh roimhe seo i bhfeidhm.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Tá an córas téimh á léamh nó tá athrú eile fós ar siúl. Níor seoladh aon rud. Déan iarracht arís i gceann tamaill."
+    },
+    "write_not_sent": {
+      "message": "Níor seoladh an t-athrú mar níorbh fhéidir ceangal a dhéanamh nó theip ar an síniú isteach roimhe sin. Níor athraíodh aon rud; taispeántar an luach reatha fós. Déan iarracht arís i gceann tamaill."
     },
     "write_refused": {
       "message": "Dhiúltaigh an córas téimh don athrú. Níor athraíodh aon rud; fanann an luach reatha á thaispeáint."

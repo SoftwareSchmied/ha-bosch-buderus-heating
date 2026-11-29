@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Den sidste ændring kunne ikke bekræftes. Den kan allerede have trådt i kraft på apparatet. Tidligere bekræftede ændringer er stadig anvendt. Indlæs værdierne igen, før du prøver igen.",
       "controls_failed": "Kommunikationen med apparatet mislykkedes. Den sidste ændring kan allerede have trådt i kraft. Tidligere bekræftede ændringer er stadig anvendt. Indlæs værdierne igen, før du prøver igen.",
       "controls_busy": "Apparatet bliver aflæst, eller en anden ændring kører stadig. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
+      "controls_not_sent": "Ændringen blev ikke sendt, fordi der ikke kunne oprettes forbindelse, eller fordi login mislykkedes forinden. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
+      "controls_auth_required": "Cloudadgangen kræver et nyt login. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_cloud_stopped": "Cloudadgangen er stoppet eller bliver genstartet. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_rate_limited": "Styring er sat på pause efter en hastighedsgrænse fra cloud'en indtil ca. {until}. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_protection_pause": "Styring er sat på pause efter gentagne cloudfejl indtil ca. {until}. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_cloud_unreachable": "Cloud'en kan ikke nås lige nu. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
+      "controls_not_current": "Cloud'en har ikke leveret aktuelle værdier. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
       "controls_locked": "Apparatet låser i øjeblikket denne indstilling. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen senere.",
       "controls_unused": "Apparatet bruger ikke denne indstilling i øjeblikket. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_curve_order": "Varmekurven og fremløbsgrænserne skal forblive i rigtig rækkefølge: startpunktet og den minimale fremløbstemperatur ikke over slutpunktet og den maksimale fremløbstemperatur. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Varmeanlægget bliver aflæst, eller en anden ændring kører stadig. Der blev ikke sendt noget. Prøv igen om et øjeblik."
+    },
+    "write_not_sent": {
+      "message": "Ændringen blev ikke sendt, fordi der ikke kunne oprettes forbindelse, eller fordi login mislykkedes forinden. Intet blev ændret; den aktuelle værdi vises stadig. Prøv igen om et øjeblik."
     },
     "write_refused": {
       "message": "Varmeanlægget afviste ændringen. Der blev ikke ændret noget; den aktuelle værdi vises fortsat."

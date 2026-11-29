@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "La dernière modification n'a pas pu être confirmée. Elle a peut-être déjà pris effet sur l'appareil. Les modifications précédemment confirmées restent appliquées. Rechargez les valeurs avant de réessayer.",
       "controls_failed": "La communication avec l'appareil a échoué. La dernière modification a peut-être déjà pris effet. Les modifications précédemment confirmées restent appliquées. Rechargez les valeurs avant de réessayer.",
       "controls_busy": "L'appareil est en cours de lecture ou une autre modification est encore en cours. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Réessayez dans un instant.",
+      "controls_not_sent": "La modification n'a pas été envoyée, car aucune connexion n'a pu être établie ou l'authentification a échoué auparavant. Les modifications précédemment confirmées restent appliquées. Réessayez dans un instant.",
+      "controls_auth_required": "L'accès cloud nécessite une nouvelle connexion. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_cloud_stopped": "L'accès cloud est arrêté ou en cours de redémarrage. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_rate_limited": "Les commandes sont en pause après une limitation de débit du cloud jusqu'à environ {until}. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_protection_pause": "Les commandes sont en pause après des erreurs répétées du cloud jusqu'à environ {until}. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
+      "controls_cloud_unreachable": "Le cloud est inaccessible pour le moment. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Réessayez dans un instant.",
+      "controls_not_current": "Le cloud n'a pas fourni de valeurs actuelles. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Réessayez dans un instant.",
       "controls_locked": "L'appareil verrouille actuellement ce réglage. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées. Réessayez plus tard.",
       "controls_unused": "L'appareil n'utilise actuellement pas ce réglage. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
       "controls_curve_order": "La courbe de chauffe et les limites de départ doivent rester dans l'ordre : le point de base et la température de départ minimale pas au-dessus du point final ni de la température de départ maximale. Cette modification n'a pas été envoyée. Les modifications précédemment confirmées restent appliquées.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "L'installation de chauffage est en cours de lecture ou une autre modification est encore en cours. Rien n'a été envoyé. Réessayez dans un instant."
+    },
+    "write_not_sent": {
+      "message": "La modification n'a pas été envoyée, car aucune connexion n'a pu être établie ou l'authentification a échoué auparavant. Rien n'a été modifié ; la valeur actuelle reste affichée. Réessayez dans un instant."
     },
     "write_refused": {
       "message": "L'installation de chauffage a refusé la modification. Rien n'a été modifié ; la valeur actuelle reste affichée."

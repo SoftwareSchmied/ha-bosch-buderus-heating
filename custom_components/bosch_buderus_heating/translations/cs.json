@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Poslední změnu se nepodařilo potvrdit. Na spotřebiči se již mohla projevit. Dříve potvrzené změny zůstávají použity. Před dalším pokusem hodnoty znovu načtěte.",
       "controls_failed": "Komunikace se spotřebičem selhala. Poslední změna se již mohla projevit. Dříve potvrzené změny zůstávají použity. Před dalším pokusem hodnoty znovu načtěte.",
       "controls_busy": "Spotřebič se právě čte nebo stále probíhá jiná změna. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
+      "controls_not_sent": "Změna nebyla odeslána, protože se nepodařilo navázat spojení nebo předtím selhalo přihlášení. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
+      "controls_auth_required": "Cloudový přístup vyžaduje nové přihlášení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_cloud_stopped": "Cloudový přístup je zastaven nebo se restartuje. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_rate_limited": "Ovládání je pozastaveno po omezení počtu požadavků cloudem, přibližně do {until}. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_protection_pause": "Ovládání je pozastaveno po opakovaných chybách cloudu, přibližně do {until}. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_cloud_unreachable": "Cloud je momentálně nedosažitelný. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
+      "controls_not_current": "Cloud nedodal aktuální hodnoty. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
       "controls_locked": "Spotřebič momentálně zamyká toto nastavení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to později znovu.",
       "controls_unused": "Spotřebič toto nastavení momentálně nepoužívá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_curve_order": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu."
+    },
+    "write_not_sent": {
+      "message": "Změna nebyla odeslána, protože se nepodařilo navázat spojení nebo předtím selhalo přihlášení. Nic nebylo změněno; aktuální hodnota zůstává zobrazena. Zkuste to za chvíli znovu."
     },
     "write_refused": {
       "message": "Topná soustava změnu odmítla. Nic nebylo změněno; nadále se zobrazuje aktuální hodnota."

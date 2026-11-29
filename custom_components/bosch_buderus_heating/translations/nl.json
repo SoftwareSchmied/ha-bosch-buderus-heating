@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "De laatste wijziging kon niet worden bevestigd. Ze is mogelijk al van kracht op het apparaat. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
       "controls_failed": "De communicatie met het apparaat is mislukt. De laatste wijziging is mogelijk al van kracht. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
       "controls_busy": "Het apparaat wordt gelezen of een andere wijziging loopt nog. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_not_sent": "De wijziging is niet verzonden, omdat er geen verbinding kon worden gemaakt of het aanmelden eerst mislukte. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_auth_required": "De cloudtoegang vereist een nieuwe aanmelding. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_cloud_stopped": "De cloudtoegang is gestopt of wordt opnieuw gestart. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_rate_limited": "Bediening is gepauzeerd na een limiet van de cloud tot ongeveer {until}. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_protection_pause": "Bediening is gepauzeerd na herhaalde cloudfouten tot ongeveer {until}. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_cloud_unreachable": "De cloud is nu niet bereikbaar. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_not_current": "De cloud heeft geen actuele waarden geleverd. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
       "controls_locked": "Het apparaat vergrendelt momenteel deze instelling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het later opnieuw.",
       "controls_unused": "Het apparaat gebruikt deze instelling op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_curve_order": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw."
+    },
+    "write_not_sent": {
+      "message": "De wijziging is niet verzonden, omdat er geen verbinding kon worden gemaakt of het aanmelden eerst mislukte. Er is niets gewijzigd; de huidige waarde blijft zichtbaar. Probeer het over een moment opnieuw."
     },
     "write_refused": {
       "message": "De verwarmingsinstallatie heeft de wijziging geweigerd. Er is niets gewijzigd; de huidige waarde blijft weergegeven."

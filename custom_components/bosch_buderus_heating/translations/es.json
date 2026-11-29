@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "No se pudo confirmar el último cambio. Puede que ya haya surtido efecto en el equipo. Los cambios confirmados anteriormente siguen aplicados. Vuelve a cargar los valores antes de volver a intentarlo.",
       "controls_failed": "Falló la comunicación con el equipo. Puede que el último cambio ya haya surtido efecto. Los cambios confirmados anteriormente siguen aplicados. Vuelve a cargar los valores antes de volver a intentarlo.",
       "controls_busy": "Se está leyendo el equipo o todavía hay otro cambio en curso. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo dentro de un momento.",
+      "controls_not_sent": "El cambio no se envió porque no se pudo establecer la conexión o antes falló el inicio de sesión. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo dentro de un momento.",
+      "controls_auth_required": "El acceso a la nube necesita un nuevo inicio de sesión. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_cloud_stopped": "El acceso a la nube está detenido o se está reiniciando. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_rate_limited": "Los controles están en pausa tras un límite de solicitudes de la nube hasta aproximadamente las {until}. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_protection_pause": "Los controles están en pausa tras errores repetidos de la nube hasta aproximadamente las {until}. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
+      "controls_cloud_unreachable": "La nube no es accesible en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo dentro de un momento.",
+      "controls_not_current": "La nube no ha entregado valores actuales. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo dentro de un momento.",
       "controls_locked": "El equipo bloquea actualmente este ajuste. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados. Inténtalo de nuevo más tarde.",
       "controls_unused": "El equipo no utiliza este ajuste en este momento. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
       "controls_curve_order": "La curva de calefacción y los límites de impulsión deben mantener su orden: el punto base y la temperatura de impulsión mínima no por encima del punto final ni de la temperatura de impulsión máxima. Este cambio no se envió. Los cambios confirmados anteriormente siguen aplicados.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Se está leyendo la instalación de calefacción o todavía hay otro cambio en curso. No se envió nada. Inténtalo de nuevo dentro de un momento."
+    },
+    "write_not_sent": {
+      "message": "El cambio no se envió porque no se pudo establecer la conexión o antes falló el inicio de sesión. No se cambió nada; se sigue mostrando el valor actual. Inténtalo de nuevo dentro de un momento."
     },
     "write_refused": {
       "message": "La instalación de calefacción rechazó el cambio. No se cambió nada; se sigue mostrando el valor actual."

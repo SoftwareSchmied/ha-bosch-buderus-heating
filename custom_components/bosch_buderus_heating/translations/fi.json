@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Viimeisintä muutosta ei voitu vahvistaa. Se on voinut jo tulla voimaan laitteessa. Aiemmin vahvistetut muutokset pysyvät voimassa. Lataa arvot uudelleen ennen uutta yritystä.",
       "controls_failed": "Yhteys laitteeseen epäonnistui. Viimeisin muutos on voinut jo tulla voimaan. Aiemmin vahvistetut muutokset pysyvät voimassa. Lataa arvot uudelleen ennen uutta yritystä.",
       "controls_busy": "Laitetta luetaan tai toinen muutos on vielä käynnissä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
+      "controls_not_sent": "Muutosta ei lähetetty, koska yhteyttä ei saatu muodostettua tai kirjautuminen epäonnistui sitä ennen. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
+      "controls_auth_required": "Pilviyhteys tarvitsee uuden kirjautumisen. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_cloud_stopped": "Pilviyhteys on pysäytetty tai käynnistyy uudelleen. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_rate_limited": "Ohjaukset ovat tauolla pilven pyyntörajoituksen vuoksi noin kello {until} asti. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_protection_pause": "Ohjaukset ovat tauolla toistuvien pilvivirheiden vuoksi noin kello {until} asti. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
+      "controls_cloud_unreachable": "Pilveä ei tavoiteta juuri nyt. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
+      "controls_not_current": "Pilvi ei ole toimittanut ajantasaisia arvoja. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä hetken kuluttua uudelleen.",
       "controls_locked": "Laite lukitsee tämän asetuksen tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa. Yritä myöhemmin uudelleen.",
       "controls_unused": "Laite ei käytä tätä asetusta tällä hetkellä. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
       "controls_curve_order": "Lämmityskäyrän ja menolämpötilarajojen on pysyttävä oikeassa järjestyksessä: alkupiste ja pienin menolämpötila eivät saa olla loppupistettä eivätkä suurinta menolämpötilaa korkeammalla. Tätä muutosta ei lähetetty. Aiemmin vahvistetut muutokset pysyvät voimassa.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Lämmitysjärjestelmää luetaan tai toinen muutos on vielä käynnissä. Mitään ei lähetetty. Yritä hetken kuluttua uudelleen."
+    },
+    "write_not_sent": {
+      "message": "Muutosta ei lähetetty, koska yhteyttä ei saatu muodostettua tai kirjautuminen epäonnistui sitä ennen. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä. Yritä hetken kuluttua uudelleen."
     },
     "write_refused": {
       "message": "Lämmitysjärjestelmä hylkäsi muutoksen. Mitään ei muutettu; nykyinen arvo pysyy näkyvissä."

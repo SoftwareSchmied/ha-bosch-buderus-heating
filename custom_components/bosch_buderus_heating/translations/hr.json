@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Posljednja promjena nije se mogla potvrditi. Možda je već stupila na snagu na uređaju. Prethodno potvrđene promjene ostaju primijenjene. Ponovno učitajte vrijednosti prije ponovnog pokušaja.",
       "controls_failed": "Komunikacija s uređajem nije uspjela. Posljednja promjena možda je već stupila na snagu. Prethodno potvrđene promjene ostaju primijenjene. Ponovno učitajte vrijednosti prije ponovnog pokušaja.",
       "controls_busy": "Uređaj se čita ili je u tijeku druga promjena. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
+      "controls_not_sent": "Promjena nije poslana jer se veza nije mogla uspostaviti ili prijava prije toga nije uspjela. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
+      "controls_auth_required": "Pristup putem oblaka treba novu prijavu. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_cloud_stopped": "Pristup putem oblaka je zaustavljen ili se ponovno pokreće. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_rate_limited": "Upravljanje je pauzirano nakon ograničenja broja zahtjeva u oblaku, otprilike do {until}. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_protection_pause": "Upravljanje je pauzirano nakon ponovljenih grešaka oblaka, otprilike do {until}. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_cloud_unreachable": "Oblak trenutno nije dostupan. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
+      "controls_not_current": "Oblak nije isporučio trenutne vrijednosti. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
       "controls_locked": "Uređaj trenutno zaključava ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno kasnije.",
       "controls_unused": "Uređaj trenutačno ne koristi ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_curve_order": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak."
+    },
+    "write_not_sent": {
+      "message": "Promjena nije poslana jer se veza nije mogla uspostaviti ili prijava prije toga nije uspjela. Ništa nije promijenjeno; trenutna vrijednost ostaje prikazana. Pokušajte ponovno za trenutak."
     },
     "write_refused": {
       "message": "Sustav grijanja odbio je promjenu. Ništa nije promijenjeno; i dalje se prikazuje trenutačna vrijednost."
