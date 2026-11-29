@@ -183,6 +183,11 @@ _ENABLED: Final = frozenset(
         # A hybrid system's heat pump: its own heat and electricity.
         "hs2_total_heat",
         "hs2_total_compressor",
+        # X113 (decision B): an iCom heat pump's compressor and heater
+        # electricity and its environmental energy (calculated).
+        "monitoring_total_compressor",
+        "monitoring_total_eheater",
+        "monitoring_total_environmental",
     }
 )
 # The electricity of a heat pump behind an iCom gateway: compressor and heater.

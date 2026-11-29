@@ -65,7 +65,8 @@ def test_the_entities_of_the_environmental_energy() -> None:
     assert {spec.key for spec in specs} == {
         KEY.format(period=period.value) for period in Period
     }
-    assert not any(spec.enabled_default for spec in specs)
+    # X113 (decision B): the primary entities are enabled by default.
+    assert all(spec.enabled_default for spec in specs)
     by_period = {spec.period: spec for spec in specs}
     assert entity_name("en", by_period[Period.YESTERDAY]) == (
         "Total \N{EN DASH} Environmental energy yesterday (calculated)"
@@ -73,14 +74,15 @@ def test_the_entities_of_the_environmental_energy() -> None:
     assert entity_name("de", by_period[Period.CURRENT_YEAR]) == (
         "Gesamt \N{EN DASH} Umweltenergie aktuelles Jahr (berechnet)"
     )
-    # The compressor and the heater keep their own period entities, disabled.
+    # The compressor and the heater keep their own period entities, enabled
+    # by default (X113, decision B).
     parts = [
         spec
         for spec in entity_specs(found.values())
         if spec.measure.key
         in ("monitoring_total_compressor", "monitoring_total_eheater")
     ]
-    assert len(parts) == 2 * 5 and not any(spec.enabled_default for spec in parts)
+    assert len(parts) == 2 * 5 and all(spec.enabled_default for spec in parts)
     names = {entity_name("en", spec) for spec in parts}
     assert (
         "Total \N{EN DASH} Compressor electricity yesterday (system recording)" in names
