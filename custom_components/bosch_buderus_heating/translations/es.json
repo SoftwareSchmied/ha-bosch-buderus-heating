@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Programa horario de calefacción seleccionado"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Definir temperatura ambiente"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Definir consigna de calefacción activa"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Definir consigna de calefacción manual"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Definir consigna de calefacción temporal"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Definir modo de calefacción"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Definir programa horario de calefacción seleccionado"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Electricidad bomba de calor, calefacción (kWh, sin confirmar)"
       },

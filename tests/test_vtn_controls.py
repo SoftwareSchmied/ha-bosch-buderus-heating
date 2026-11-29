@@ -633,18 +633,25 @@ async def test_the_readings_of_heating_and_hot_water_have_their_own_names(
     )
     assert [name for name, count in Counter(names.values()).items() if count > 1] == []
     # The entity IDs of before stay, but for the hot water readings, which had
-    # them with "_2" (see test_the_update_gives_the_hot_water_readings_...).
+    # them with "_2" (see test_the_update_gives_the_hot_water_readings_...),
+    # and the heating readings, which follow their names (X114).
     recorded = {
         row["unique_id"].split(":", 1)[1]: row["entity_id"]
         for row in json.loads(
             golden._path("connectkey_variable_tariff").read_text("utf-8")
         )["entities"]
     }
+    x114 = {
+        unique_id.split(":", 1)[1]: after
+        for _platform, unique_id, _before, after in golden.X114_ENTITY_IDS[
+            "connectkey_variable_tariff"
+        ]
+    }
     for key, row in readings.items():
         if key in HOT_WATER_IDS:
             assert (recorded[key], row["entity_id"]) == HOT_WATER_IDS[key]
         elif key in recorded:
-            assert row["entity_id"] == recorded[key]
+            assert row["entity_id"] == x114.get(key, recorded[key])
 
 
 # --- the entity IDs of the hot water readings ---------------------------------
@@ -662,11 +669,13 @@ HOT_WATER_IDS = {
         "sensor.heating_system_tariff_status_hot_water",
     ),
 }
+# Since 0.9.3-beta.8 the heating readings get the entity IDs of their own
+# names as well (X114).
 HEATING_IDS = {
     "system:variableTariff:ch:optimization": (
-        "sensor.heating_system_tariff_optimization"
+        "sensor.heating_system_tariff_optimization_heating"
     ),
-    "system:variableTariff:ch:status": "sensor.heating_system_status",
+    "system:variableTariff:ch:status": "sensor.heating_system_tariff_status_heating",
 }
 OPTIMIZATION = "system:variableTariff:dhw:optimization"
 STATUS = "system:variableTariff:dhw:status"
@@ -753,8 +762,8 @@ def _as_before_the_update(hass, ids: dict[str, str]) -> dict[str, str]:
 async def test_a_new_installation_gives_the_hot_water_readings_ids_of_their_own(
     hass, freezer, language, hot_water
 ):
-    """A new installation: the hot water readings get the entity IDs of their
-    own names, the heating ones keep theirs, and no reading gets "_2"."""
+    """A new installation: the hot water and the heating readings get the
+    entity IDs of their own names, and no reading gets "_2"."""
     hass.config.language = language
     ids, changed = await _start_tariff_plant(hass, _tariff_entry(hass, freezer))
     assert {key: ids[key] for key in hot_water} == hot_water
@@ -771,8 +780,8 @@ async def test_the_update_gives_the_hot_water_readings_ids_of_their_own_once(
     """An installation of 0.9.3-beta.6: at the next start the hot water
     readings with "_2" take the entity IDs of their own names, before their
     entities are added. Each keeps its registry entry, so its settings and
-    its history stay; the heating readings keep theirs. A second start
-    changes nothing."""
+    its history stay; the heating readings keep theirs (the ones of their
+    names since the first start). A second start changes nothing."""
     entry = _tariff_entry(hass, freezer)
     ids, _ = await _start_tariff_plant(hass, entry)
     kept = _as_before_the_update(hass, ids)

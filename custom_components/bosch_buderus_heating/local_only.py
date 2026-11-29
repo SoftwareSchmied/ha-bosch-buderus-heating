@@ -137,11 +137,8 @@ class LocalOnlyDefinition:
     reported_states: bool = False
     # P16e: the resource path whose group names the entity, for the signals
     # of heating circuit 1 the circuit ("Heating circuit 1 \N{EN DASH} Supply
-    # setpoint (signal)", like the circuit's other entities); and the name
-    # before 0.9.3-beta.7 (German, English), which keeps the entity ID of a
-    # new entity.
+    # setpoint (signal)", like the circuit's other entities).
     group_path: str | None = None
-    earlier_names: tuple[str, str] | None = None
 
 
 def _define(
@@ -256,7 +253,6 @@ def _signal(
     on_states: frozenset[str] = frozenset(),
     flag_only: bool = False,
     group_path: str | None = None,
-    earlier_names: tuple[str, str] | None = None,
 ) -> LocalOnlyDefinition:
     """C7: one controller signal with a reviewed meaning."""
     if kind == FLAG:
@@ -277,7 +273,6 @@ def _signal(
         on_states=on_states,
         flag_only=flag_only,
         group_path=group_path,
-        earlier_names=earlier_names,
     )
 
 
@@ -367,7 +362,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         FLAG,
         ("Heizkreispumpe (PC1)", "Heating circuit pump (PC1)"),
         group_path=_CIRCUIT_1,
-        earlier_names=("Heizkreispumpe HK1 (PC1)", "Heating circuit pump HC1 (PC1)"),
     ),
     _signal(
         "SRC.CUHP.Cooling.Active",
@@ -511,7 +505,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         ("Volumenstrom (PC1)", "Flow rate (PC1)"),
         enabled=True,
         group_path=_CIRCUIT_1,
-        earlier_names=("Volumenstrom HK1 (PC1)", "Flow rate HC1 (PC1)"),
     ),
     # Second sources of readings other entities already show: named after the
     # controller, but generic and disabled like any other signal (C3).
@@ -603,7 +596,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
         GENERIC,
         ("Vorlauf-Sollwert (Signal)", "Supply setpoint (signal)"),
         group_path=_CIRCUIT_1,
-        earlier_names=("Vorlauf-Sollwert HK1 (Signal)", "Supply setpoint HC1 (signal)"),
     ),
     _signal(
         "SRC.HC1.FlowCtrl.ReqFlowTemp",
@@ -614,10 +606,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             "Requested supply temperature (signal)",
         ),
         group_path=_CIRCUIT_1,
-        earlier_names=(
-            "Angeforderte Vorlauftemperatur HK1 (Signal)",
-            "Requested supply temperature HC1 (signal)",
-        ),
     ),
     # Controller signals whose meaning follows from their path and the
     # recorded values (0.9.1): named instead of showing the signal path.
@@ -719,19 +707,14 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
             GENERIC,
             names,
             group_path=_CIRCUIT_1,
-            earlier_names=earlier,
         )
-        for signal, key, names, earlier in (
+        for signal, key, names in (
             (
                 "SC.HC1.MaxFlowTempSetp",
                 "circuit_1_max_supply_signal",
                 (
                     "Maximale Vorlauftemperatur (Signal)",
                     "Maximum supply temperature (signal)",
-                ),
-                (
-                    "Maximale Vorlauftemperatur HK1 (Signal)",
-                    "Maximum supply temperature HC1 (signal)",
                 ),
             ),
             (
@@ -741,25 +724,16 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                     "Aktueller Raum-Sollwert (Signal)",
                     "Current room setpoint (signal)",
                 ),
-                (
-                    "Aktueller Raum-Sollwert HK1 (Signal)",
-                    "Current room setpoint HC1 (signal)",
-                ),
             ),
             (
                 "SC.HC1.HolidayMode",
                 "circuit_1_holiday_mode_signal",
                 ("Urlaubsmodus", "Holiday mode"),
-                ("Urlaubsmodus HK1", "Holiday mode HC1"),
             ),
             (
                 "SRC.HC1.FlowCtrl.PumpRequest",
                 "circuit_1_pump_request_signal",
                 ("Pumpenanforderung (PC1)", "Pump request (PC1)"),
-                (
-                    "Heizkreis 1 \N{EN DASH} Pumpenanforderung (PC1)",
-                    "Heating circuit 1 pump request (PC1)",
-                ),
             ),
             (
                 "SRC.CUHP.CH.HC1PumpSpeed",
@@ -767,10 +741,6 @@ CONTROLLER_SIGNALS: tuple[LocalOnlyDefinition, ...] = (
                 (
                     "Drehzahl Heizkreispumpe (PC1)",
                     "Heating circuit pump speed (PC1)",
-                ),
-                (
-                    "Drehzahl Heizkreispumpe HK1 (PC1)",
-                    "Heating circuit pump speed HC1 (PC1)",
                 ),
             ),
         )

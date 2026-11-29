@@ -2,25 +2,19 @@
 
 from __future__ import annotations
 
-import re
-
 from homeassistant.const import EntityCategory
 
 from . import (
     circuit_controls,
     hc_controls_extra,
     hybrid_controls,
-    rrc,
-    rrc_contract_dhw,
     rrc_contracts,
     system_controls_extra,
     variable_tariff_controls,
-    zone_controls,
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import grouped_entity_name
 from .i18n import localize
-from .resource_catalog import earlier_threshold_name
 
 # Keep the meaning of each setting, especially DHW start temperatures.
 _LABELS = {
@@ -108,92 +102,6 @@ def control_name(
     language = coordinator.hass.config.language
     name = control_label(path, fallback, language, contract=contract)
     return grouped_entity_name(coordinator, path, name)
-
-
-def control_names(
-    coordinator: BoschBuderusDataUpdateCoordinator,
-    path: str,
-    fallback: str,
-    *,
-    contract: bool = False,
-    earlier_fallback: str | None = None,
-) -> tuple[str, str | None]:
-    """The name of a control and the name its entity ID is made from.
-
-    The second is the name the control had before 0.9.3-beta.7 (P16e), or
-    ``None`` where it did not change: a new entity keeps the entity ID it
-    got before (see ``KeptObjectId``). ``earlier_fallback``: the name in
-    place of ``fallback`` before the control was named like its value
-    (``earlier_value_name``).
-    """
-    name = control_name(coordinator, path, fallback, contract=contract)
-    earlier = _earlier_control_name(
-        coordinator, path, earlier_fallback or fallback, contract=contract
-    )
-    return name, (earlier if earlier != name else None)
-
-
-def earlier_value_name(path: str, language: str) -> str | None:
-    """The name of a zone or room controller control before 0.9.3-beta.7.
-
-    These controls were "Set heating mode" or "Heating: Set operating mode";
-    a control that shows and changes a value is named like the value now
-    ("Heating mode"), and only a real command says what it does. The earlier
-    name keeps the entity ID of a new entity.
-    """
-    return rrc.earlier_control_name(path, language) or (
-        zone_controls.zone_control_earlier_name(path, language)
-    )
-
-
-def _earlier_control_name(
-    coordinator: BoschBuderusDataUpdateCoordinator,
-    path: str,
-    fallback: str,
-    *,
-    contract: bool = False,
-) -> str:
-    """The name before 0.9.3-beta.7: a short group and a colon ("HC 1: Boost").
-
-    Only for the entity ID of a new entity; never shown. An outdoor
-    temperature threshold had the name of a command up to then ("Stop heating
-    at outdoor temperature").
-    """
-    language = coordinator.hass.config.language
-    threshold = earlier_threshold_name(path, language)
-    if not _heating_presentation(path):
-        return grouped_entity_name(coordinator, path, threshold or fallback)
-    name = (
-        _earlier_contract_label(path, language, contract=contract)
-        or threshold
-        or control_label(path, fallback, language, contract=contract)
-    )
-    grouped = grouped_entity_name(coordinator, path, name)
-    group = grouped.removesuffix(" \N{EN DASH} " + name)
-    for generic, short in (
-        (
-            ("Heizkreis", "Heating circuit"),
-            localize(language, "HK", "HC"),
-        ),
-        (("Warmwasser", "Hot water"), localize(language, "WW", "DHW")),
-    ):
-        names = {*generic, localize(language, *generic)}
-        pattern = "|".join(re.escape(item) for item in sorted(names))
-        match = re.fullmatch(rf"(?:{pattern}) (\d+)", group)
-        if match is not None:
-            group = f"{short} {match.group(1)}"
-    return f"{group}: {name}"
-
-
-def _earlier_contract_label(path: str, language: str, *, contract: bool) -> str | None:
-    """The name of a contract control before it was renamed (the hot water
-    setpoint of a room controller was its "Hot water temperature")."""
-    if not contract:
-        return None
-    for pattern, names in rrc_contract_dhw.EARLIER_NAMES.items():
-        if re.fullmatch(pattern, path):
-            return localize(language, *names)
-    return None
 
 
 def control_icon(

@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Επιλεγμένο χρονοπρόγραμμα θέρμανσης"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Ρύθμιση θερμοκρασίας χώρου"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Ρύθμιση ενεργής τιμής θέρμανσης"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Ρύθμιση χειροκίνητης τιμής θέρμανσης"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Ρύθμιση προσωρινής τιμής θέρμανσης"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Ρύθμιση τρόπου θέρμανσης"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Ρύθμιση επιλεγμένου χρονοπρογράμματος θέρμανσης"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Ρεύμα αντλίας θερμότητας – θέρμανση (kWh, μη επιβεβαιωμένο)"
       },

@@ -713,10 +713,6 @@ def test_a_new_translation_file_is_found(tmp_path) -> None:
 
 def test_the_room_controller_and_statistic_names_come_from_the_keys() -> None:
     assert rrc.name("/zones/zn1/userMode", "de") == "Heizungsbetriebsart"
-    # The earlier name of the control, for its entity ID only.
-    assert rrc.earlier_control_name("/zones/zn1/userMode", "de") == (
-        "Heizungsbetriebsart einstellen"
-    )
     assert rrc.name("/zones/zn1/userMode", "en") == "Heating mode"
     sv = _translations("sv")["entity"]["sensor"]
     assert (

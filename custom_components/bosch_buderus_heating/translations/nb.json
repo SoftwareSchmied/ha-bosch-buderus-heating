@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Valgt tidsprogram for oppvarming"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Angi romtemperatur"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Angi aktivt settpunkt for oppvarming"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Angi manuelt settpunkt for oppvarming"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Angi midlertidig settpunkt for oppvarming"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Angi driftsmodus for oppvarming"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Angi valgt tidsprogram for oppvarming"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Varmepumpe: strøm til oppvarming (kWh, ikke bekreftet)"
       },

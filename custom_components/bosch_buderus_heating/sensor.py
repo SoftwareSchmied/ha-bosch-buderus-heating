@@ -131,7 +131,6 @@ from .holidays import (
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
 from .icom_profile import is_icom_gateway
-from .kept_object_id import KeptObjectId
 from .local_only import (
     MAX_STATES,
     below_range_attributes,
@@ -176,7 +175,6 @@ from .resource_catalog import (
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
-    kept_entity_id_name,
     plant_duplicate_paths,
     poll_group,
     resource_name,
@@ -1833,7 +1831,6 @@ def source_suffix(hass: object, source: str) -> str:
 
 class BoschBuderusSensor(
     StateTwinName,
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SensorEntity,
@@ -1918,18 +1915,6 @@ class BoschBuderusSensor(
                 coordinator, description.resource_path, display_name
             )
         )
-        if display_subkey is None and (
-            earlier := kept_entity_id_name(description.resource_path, language)
-        ):
-            # A renamed reading: a new entity keeps the entity ID of before.
-            self._kept_object_id = grouped_entity_name(
-                coordinator, description.resource_path, earlier
-            )
-        if boiler_heat:
-            # A new entity keeps the entity ID of the name before (X112).
-            self._kept_object_id = reading_name(
-                coordinator, description.resource_path, PRODUCED_PART
-            )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{sensor_unique_suffix(description)}"
         )

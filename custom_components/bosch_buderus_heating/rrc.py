@@ -624,16 +624,3 @@ def name(path: str, language: str) -> str | None:
         # The zone details are named by their own entities (W1).
         return None
     return name_part(language, "name_part_rrc_" + _LABELS[field])
-
-
-def earlier_control_name(path: str, language: str) -> str | None:
-    """The name of a zone control before 0.9.3-beta.7 ("Set heating mode").
-
-    Only for the entity ID of a new entity (``KeptObjectId``); never shown.
-    The keys ``name_part_rrc_set_*`` keep these earlier names in every
-    language for this alone.
-    """
-    field = scalar_field(path)
-    if field is None or field not in _LABELS:
-        return None
-    return name_part(language, "name_part_rrc_set_" + _LABELS[field])

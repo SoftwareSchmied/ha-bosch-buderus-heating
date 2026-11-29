@@ -103,7 +103,7 @@ def test_switch_state_identity_and_device(hass: HomeAssistant) -> None:
     assert not entity.is_on
     assert entity.entity_description.entity_registry_enabled_default
     assert entity.name == "Hot water 1 \N{EN DASH} Extra hot water"
-    assert entity.suggested_object_id == "DHW 1: Extra hot water"
+    assert entity.suggested_object_id == entity.name
     assert entity.unique_id == "gateway-one:dhwCircuits:dhw1:charge:control"
     assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
 

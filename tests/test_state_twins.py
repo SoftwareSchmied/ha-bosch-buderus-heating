@@ -3,7 +3,8 @@
 The pair is found by the resource: the control's unique ID is the reading's
 with ":control" (both on the same device). The real setups follow the
 procedure of tests/test_x40_golden.py (setup and one refresh cycle) on its
-plants; only the shown name changes, never an entity ID.
+plants; only the shown name changes, and an entity ID only where it
+follows the name since X114 (``golden.X114_ENTITY_IDS``).
 """
 
 from __future__ import annotations
@@ -117,12 +118,18 @@ async def test_a_reading_next_to_its_control_says_state(
         (row["platform"], row["unique_id"]): row["entity_id"]
         for row in recorded["entities"]
     }
+    x114 = {
+        (platform, unique_id): after
+        for platform, unique_id, _before, after in golden.X114_ENTITY_IDS.get(name, [])
+    }
     for row in rows:
         key = (row["platform"], row["unique_id"])
         if name in X96F_PLANTS and X96F_DEVICE.search(row["unique_id"]):
             continue
         if key in before and row["unique_id"] in pairs:
-            assert row["entity_id"] == OWN_ENTITY_IDS.get(row["unique_id"], before[key])
+            assert row["entity_id"] == OWN_ENTITY_IDS.get(
+                row["unique_id"], x114.get(key, before[key])
+            )
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
@@ -469,11 +476,9 @@ async def test_the_boost_readings_of_a_room_controller_say_state(
                 assert reading_state.attributes["friendly_name"] == (
                     f"{control_name} (state)"
                 )
-            # Only the name: the entity ID comes from the name without it.
-            assert reading_id == control_id.replace(
-                f"{domain}.room_controller_hc_1_",
-                "sensor.room_controller_heating_circuit_1_",
-            )
+            # Only the name: the entity ID comes from the name without it,
+            # the name of the control.
+            assert reading_id == "sensor." + control_id.split(".", 1)[1]
         assert _same_names_on_a_device(hass, entry) == []
     finally:
         await teardown(hass, entry, stack)

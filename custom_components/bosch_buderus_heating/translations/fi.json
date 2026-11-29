@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Valittu lämmitysaikaohjelma"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Aseta huonelämpötila"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Aseta aktiivinen lämmityksen asetusarvo"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Aseta manuaalinen lämmityksen asetusarvo"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Aseta väliaikainen lämmityksen asetusarvo"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Aseta lämmityksen käyttötila"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Aseta valittu lämmitysaikaohjelma"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Lämpöpumppu: sähkö lämmitykseen (kWh, ei vahvistettu)"
       },

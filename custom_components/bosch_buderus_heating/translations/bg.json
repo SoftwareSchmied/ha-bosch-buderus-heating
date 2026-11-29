@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Избрана времева програма за отопление"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Задаване на стайна температура"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Задаване на активна зададена стойност за отопление"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Задаване на ръчна зададена стойност за отопление"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Задаване на временна зададена стойност за отопление"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Задаване на режим на отопление"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Задаване на избрана времева програма за отопление"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Електроенергия на термопомпата – отопление (kWh, непотвърдено)"
       },
