@@ -20,6 +20,7 @@ from homeassistant.exceptions import HomeAssistantError
 
 from custom_components.bosch_buderus_heating import icom_source
 from custom_components.bosch_buderus_heating.control import async_set_control
+from custom_components.bosch_buderus_heating.coordinator import Freshness
 from custom_components.bosch_buderus_heating.icom_client import (
     IcomClient,
     IcomError,
@@ -53,6 +54,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
 from custom_components.bosch_buderus_heating.pointt.transport import (
     _single_http_attempt,
 )
+from custom_components.bosch_buderus_heating.writes import WriteNotSent
 from tests.helpers.write_contract import (
     CONFIRMED,
     MISSING,
@@ -665,16 +667,21 @@ async def test_the_cloud_transport_tells_a_connection_that_was_never_made():
     assert raised.value.request_sent is None
 
 
-async def test_without_a_second_way_a_request_that_never_left_is_read_back(hass):
-    # Every plant without an iCom access: unchanged, the read-back decides.
+async def test_without_a_second_way_a_request_that_never_left_is_not_sent(hass):
+    # X72: every plant without an iCom access as well: a request that never
+    # left is reported as not sent; nothing is read back, and the reading
+    # stays current.
     from tests.helpers.write_contract import ContractGateway, contract_coordinator
 
     cloud = ContractGateway(resource_of_level())
     coordinator = contract_coordinator(hass, cloud, device_type="K40")
     cloud.client.put_resource_value.side_effect = ServiceUnavailable(request_sent=False)
-    with pytest.raises(WriteNotConfirmed):
+    reads = cloud.client.get_resource.call_count
+    with pytest.raises(WriteNotSent):
         await coordinator.async_write_control(LEVEL, 62, policy(resource_of_level()))
-    assert cloud.client.get_resource.call_count >= 1
+    assert cloud.client.get_resource.call_count == reads
+    assert coordinator.data[LEVEL].available
+    assert coordinator.data[LEVEL].freshness is Freshness.FRESH
 
 
 def resource_of_level():

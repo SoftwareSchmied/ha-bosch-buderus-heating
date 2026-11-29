@@ -32,6 +32,7 @@ from .writes import (
     EnumWritePolicy,
     NumberWritePolicy,
     WriteBusy,
+    WriteNotSent,
     assess_control,
 )
 
@@ -135,6 +136,11 @@ async def async_write(
     except WriteBusy as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
+        ) from err
+    except WriteNotSent as err:
+        # X72: the request never left; nothing changed.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_not_sent"
         ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(

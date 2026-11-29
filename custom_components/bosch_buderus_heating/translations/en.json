@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "The last change could not be confirmed. It may already have taken effect on the appliance. Previously confirmed changes remain applied. Reload the values before trying again.",
       "controls_failed": "Communication with the appliance failed. The last change may already have taken effect. Previously confirmed changes remain applied. Reload the values before trying again.",
       "controls_busy": "The appliance is being read or another change is still running. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
+      "controls_not_sent": "The change was not sent because no connection could be made or the sign-in failed first. Previously confirmed changes remain applied. Try again in a moment.",
+      "controls_auth_required": "The cloud access needs a new sign-in. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_cloud_stopped": "The cloud access is stopped or being restarted. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_rate_limited": "Controls are paused after a rate limit of the cloud until about {until}. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_protection_pause": "Controls are paused after repeated cloud errors until about {until}. This change was not sent. Previously confirmed changes remain applied.",
+      "controls_cloud_unreachable": "The cloud is not reachable right now. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
+      "controls_not_current": "The cloud has not delivered current values. This change was not sent. Previously confirmed changes remain applied. Try again in a moment.",
       "controls_locked": "The appliance currently locks this setting. This change was not sent. Previously confirmed changes remain applied. Try again later.",
       "controls_unused": "The appliance does not use this setting at the moment. This change was not sent. Previously confirmed changes remain applied.",
       "controls_curve_order": "The heating curve and the supply limits must stay in order: the base point and the minimum supply temperature at or below the end point and the maximum supply temperature. This change was not sent. Previously confirmed changes remain applied.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "The heating system is being read or another change is still running. Nothing was sent. Try again in a moment."
+    },
+    "write_not_sent": {
+      "message": "The change was not sent because no connection could be made or the sign-in failed first. Nothing was changed; the current value stays shown. Try again in a moment."
     },
     "write_refused": {
       "message": "The heating system refused the change. Nothing was changed; the current value stays shown."
