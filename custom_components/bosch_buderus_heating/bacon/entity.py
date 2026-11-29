@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from time import monotonic
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.components.binary_sensor import BinarySensorEntity
 from homeassistant.const import EntityCategory
@@ -68,18 +68,20 @@ class BaconEntity(Entity):
 
     @property
     def device_info(self) -> DeviceInfo:
-        info = DeviceInfo(
-            identifiers={(DOMAIN, self._identity)},
-            manufacturer=DEFAULT_MANUFACTURER,
-        )
+        # The fields are collected first and the device info is built once
+        # (Home Assistant 2026.12 deprecates setting it like a dictionary).
+        fields: dict[str, Any] = {
+            "identifiers": {(DOMAIN, self._identity)},
+            "manufacturer": DEFAULT_MANUFACTURER,
+        }
         if self.device.model is not None:
             # X97: the appliance type the unit reports (never the user's
             # title), so that several units can be told apart.
-            info["model"] = self.device.model
+            fields["model"] = self.device.model
         if self.hass is None or not registered_device(self.hass, self._identity):
             # C8: a new device is named without the brand.
-            info["name"] = f"Appliance (…{self.serial[-6:]})"
-        return info
+            fields["name"] = f"Appliance (…{self.serial[-6:]})"
+        return DeviceInfo(**fields)
 
 
 class BaconConnectivity(BaconEntity, BinarySensorEntity):

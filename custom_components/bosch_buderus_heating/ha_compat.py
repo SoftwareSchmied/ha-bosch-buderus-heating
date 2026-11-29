@@ -104,6 +104,16 @@ def local_header_limits() -> dict[str, Any]:
     return {}
 
 
+def device_info_fields() -> frozenset[str]:
+    """The fields a device info of this Home Assistant release takes.
+
+    Read from the annotations, which the TypedDict of the older releases and
+    the dataclass of 2026.11 and later both have; 2026.12 deprecates the
+    TypedDict view (``__optional_keys__``).
+    """
+    return frozenset(dr.DeviceInfo.__annotations__)
+
+
 def via_device(
     registry: dr.DeviceRegistry, identifier: tuple[str, str], config_entry_id: str
 ) -> dict[str, Any]:
@@ -118,7 +128,7 @@ def via_device(
     parent = device_by_identifier(registry, identifier, config_entry_id)
     if parent is None:
         return {}
-    if "via_device_id" not in dr.DeviceInfo.__optional_keys__:
+    if "via_device_id" not in device_info_fields():
         return {"via_device": identifier}
     return {"via_device_id": parent.id}
 
