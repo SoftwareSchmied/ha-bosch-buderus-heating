@@ -393,6 +393,13 @@ still reads that list every six hours, and once it answers, it counts again.
   content is encrypted with the vendor's own method (AES with a key derived from
   the two passwords); it is not a TLS connection, and the method is the
   vendor's, not mine.
+- The vendor's method encrypts the same message the same way every time and
+  adds no counter or signature. Someone who can record the traffic in your
+  home network can therefore send a recorded command again later, for
+  example switching hot water on, without knowing the passwords. This lies in
+  the method, not in the integration. If that matters to you, keep the
+  gateway in a separate network (VLAN), or turn **Use local values for
+  existing entities** off, so that changes go through the cloud first.
 - The diagnostics of the integration name counts, ages and fixed codes. They
   never contain a password, a key, an address or a gateway ID or serial number.
 - The access writes only settings of the system, when a change takes the local
