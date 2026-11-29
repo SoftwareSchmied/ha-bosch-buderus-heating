@@ -147,7 +147,10 @@ before anything is saved, so no new token is created on the gateway. While the
 gateway refuses a resource (403), the access shows **access denied** instead of
 **not reachable**. Tokens are never revoked automatically: not when an access
 or the whole entry is removed, not when an attempt is discarded and not when a
-new token replaces an old one.
+new token replaces an old one. The one exception: a sign-in for a new system
+whose gateway turns out to belong to a configured system cannot complete, so
+the token it just created is revoked again with that same token before the
+dialog ends (the gateway revokes only the token a request signs in with).
 
 ## Tokens on the gateway
 
