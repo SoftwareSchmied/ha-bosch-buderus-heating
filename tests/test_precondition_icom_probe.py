@@ -619,11 +619,40 @@ async def test_the_check_waits_for_a_rate_limit_pause(hass: HomeAssistant) -> No
     await coordinator.async_shutdown()
 
 
+def _null_answers(gateway: str, paths: tuple[str, ...]):
+    """Every single reading answers with the value null (no data)."""
+    return parse_batch_response(
+        [
+            {
+                "gatewayId": gateway,
+                "resourcePaths": [
+                    {
+                        "resourcePath": path,
+                        "serverStatus": 200,
+                        "gatewayResponse": {
+                            "status": 200,
+                            "payload": {
+                                "id": path,
+                                "type": "floatValue",
+                                "value": None,
+                            },
+                        },
+                    }
+                    for path in paths
+                ],
+            }
+        ],
+        gateway_id=gateway,
+        requested_paths=paths,
+    )
+
+
 @pytest.mark.parametrize(
     ("error", "result"),
     [
         (RequestTimeout(), "failed"),
         (RateLimited(retry_after=60), "postponed"),
+        (None, "failed"),  # the probe answers, but only null
     ],
 )
 async def test_a_failed_probe_after_an_answering_check_keeps_the_single_readings(
@@ -648,6 +677,8 @@ async def test_a_failed_probe_after_an_answering_check_keeps_the_single_readings
         if paths == ICOM_LEAF_PROBE_PATHS:
             probes["count"] += 1
             if probes["count"] == 2:
+                if error is None:
+                    return _null_answers(gateway, paths)
                 raise error
         return answer(gateway, paths)
 
@@ -677,6 +708,56 @@ async def test_a_failed_probe_after_an_answering_check_keeps_the_single_readings
         checks = _root_checks(client)
         await _run(coordinator, now, HOUR)
         assert _root_checks(client) == checks + 1
+    await coordinator.async_shutdown()
+
+
+async def test_a_changed_password_on_single_readings_is_noted(
+    hass: HomeAssistant,
+) -> None:
+    """RV1-R5: only a 428 refusal on single readings keeps quiet; when the
+    discovery after an answering check is refused with 423 (the device
+    password was changed), the notice is raised as before."""
+    client = _recovering_cloud()
+    answer = client.get_resources_bulk.side_effect
+    changed = {"active": False}
+
+    def refusing(gateway, paths):
+        paths = tuple(paths)
+        if paths == ROOT_CHECK_PATHS:
+            client.roots_answer = True
+            try:
+                return answer(gateway, paths)
+            finally:
+                client.roots_answer = False
+                changed["active"] = True
+        if changed["active"] and not set(paths) <= ANSWERING:
+            return parse_batch_response(
+                [
+                    {
+                        "gatewayId": gateway,
+                        "resourcePaths": [
+                            {"resourcePath": path, "serverStatus": 423}
+                            for path in paths
+                        ],
+                    }
+                ],
+                gateway_id=gateway,
+                requested_paths=paths,
+            )
+        return answer(gateway, paths)
+
+    client.get_resources_bulk.side_effect = refusing
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        await _run(coordinator, now, HOUR)
+        assert _root_checks(client) == 1
+        assert _probes(client) == 1  # no probe for a changed password
+        assert coordinator.rescan_result == "failed"
+        issue = _issue(hass, coordinator)
+        assert issue is not None
+        assert issue.translation_key == "gateway_password_changed"
+        assert coordinator.gateway_access.precondition.active
     await coordinator.async_shutdown()
 
 
