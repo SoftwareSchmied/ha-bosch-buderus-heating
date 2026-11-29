@@ -260,9 +260,7 @@ def _safe_text(value: str) -> str:
     value = " ".join(value.split())[:240]
     # X82: quotes stay as they are; an apostrophe as an HTML entity would
     # get its "#" escaped below and show as "&#x27;" in the notification.
-    return re.sub(
-        r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value, quote=False)
-    )
+    return re.sub(r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value, quote=False))
 
 
 class FaultSource(Protocol):

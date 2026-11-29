@@ -33,9 +33,7 @@ def _unreadable(path: str = RETURN) -> BatchItemResult:
 
 
 def _answered(path: str = MODULATION) -> BatchItemResult:
-    return BatchItemResult(
-        "gateway-one", path, 200, resource=_temperature(path, 12.0)
-    )
+    return BatchItemResult("gateway-one", path, 200, resource=_temperature(path, 12.0))
 
 
 def test_categories_of_unreadable_data() -> None:
@@ -57,9 +55,7 @@ async def test_an_unreadable_item_is_reported_as_malformed_and_ends_the_value(
 ) -> None:
     """X92 (decision A): the value ends at once like before; the diagnostics
     no longer count the answer as a success."""
-    coordinator, client = _polling(
-        hass, _temperature(RETURN), _temperature(MODULATION)
-    )
+    coordinator, client = _polling(hass, _temperature(RETURN), _temperature(MODULATION))
     sensor = _sensor_for(coordinator, RETURN)
     client.get_resources_bulk.return_value = (_unreadable(), _answered())
     client.get_resource.side_effect = InvalidPayload("still unreadable")
@@ -87,7 +83,9 @@ def _bulk(unreadable: set[str]):
 
 
 def _requested(client, path: str) -> int:
-    return sum(path in call.args[1] for call in client.get_resources_bulk.await_args_list)
+    return sum(
+        path in call.args[1] for call in client.get_resources_bulk.await_args_list
+    )
 
 
 async def _cycles(coordinator, clock: list[float], count: int, step: float = 61.0):
@@ -103,9 +101,7 @@ async def _cycles(coordinator, clock: list[float], count: int, step: float = 61.
 async def test_a_reading_that_stays_unreadable_waits_after_three_cycles(hass) -> None:
     """X78: no single read in every cycle for a reading whose answers keep
     giving no readable value; paused like a gateway timeout, then read again."""
-    coordinator, client = _polling(
-        hass, _temperature(RETURN), _temperature(MODULATION)
-    )
+    coordinator, client = _polling(hass, _temperature(RETURN), _temperature(MODULATION))
     client.get_resources_bulk.side_effect = _bulk({RETURN})
     client.get_resource.side_effect = InvalidPayload("still unreadable")
     clock = [1000.0]
@@ -137,9 +133,7 @@ async def test_a_reading_that_stays_unreadable_waits_after_three_cycles(hass) ->
 async def test_a_readable_answer_in_between_starts_the_count_again(hass) -> None:
     """X78: only cycles in a row count, and a single read that gives the
     value counts as an answer."""
-    coordinator, client = _polling(
-        hass, _temperature(RETURN), _temperature(MODULATION)
-    )
+    coordinator, client = _polling(hass, _temperature(RETURN), _temperature(MODULATION))
     client.get_resources_bulk.side_effect = _bulk({RETURN})
     client.get_resource.side_effect = InvalidPayload("still unreadable")
     clock = [1000.0]
@@ -160,9 +154,7 @@ async def test_a_readable_answer_in_between_starts_the_count_again(hass) -> None
 async def test_a_reading_left_out_of_every_answer_waits_as_well(hass) -> None:
     """X78: a reading the bulk answer keeps leaving out (no single value
     either) is paused the same way."""
-    coordinator, client = _polling(
-        hass, _temperature(RETURN), _temperature(MODULATION)
-    )
+    coordinator, client = _polling(hass, _temperature(RETURN), _temperature(MODULATION))
 
     def read(gateway_id, paths, *args, **kwargs):
         return tuple(
@@ -185,9 +177,7 @@ async def test_a_reading_left_out_of_every_answer_waits_as_well(hass) -> None:
 async def test_a_server_error_item_does_not_count_as_unreadable(hass) -> None:
     """X78: only data that cannot be read counts; HTTP 500 keeps its own
     series (P21.6)."""
-    coordinator, client = _polling(
-        hass, _temperature(RETURN), _temperature(MODULATION)
-    )
+    coordinator, client = _polling(hass, _temperature(RETURN), _temperature(MODULATION))
 
     def read(gateway_id, paths, *args, **kwargs):
         return tuple(

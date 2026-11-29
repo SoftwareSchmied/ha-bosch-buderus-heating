@@ -13,7 +13,9 @@ from custom_components.bosch_buderus_heating.pointt import (
 )
 from tests.test_coordinator import _coordinator
 
-DISCOVER = "custom_components.bosch_buderus_heating.coordinator.async_discover_resources"
+DISCOVER = (
+    "custom_components.bosch_buderus_heating.coordinator.async_discover_resources"
+)
 MONOTONIC = "custom_components.bosch_buderus_heating.coordinator.monotonic"
 NOTIFICATIONS = Resource("/notifications", has_values=True)
 HEAT_SOURCE = Resource("/heatSources/hs1")
@@ -43,9 +45,7 @@ class Cloud:
                 gateway_id, path, 404, error=ResourceNotFound(path, 404)
             )
         if self.answer == "server_error":
-            return BatchItemResult(
-                gateway_id, path, 503, error=ServiceUnavailable(503)
-            )
+            return BatchItemResult(gateway_id, path, 503, error=ServiceUnavailable(503))
         return BatchItemResult(gateway_id, path, 200, ACTIVE_LIST)
 
 

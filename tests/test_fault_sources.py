@@ -331,7 +331,9 @@ async def test_a_component_source_that_stays_forbidden_ages_like_404(
     and the fault state is known again."""
     tracker = FaultTracker(hass, "entry", "gateway")
     active = _notifications(FAULT)
-    tracker.process_resources({active.path: active, path: _device(path)}, observed_at=NOW)
+    tracker.process_resources(
+        {active.path: active, path: _device(path)}, observed_at=NOW
+    )
     forbidden = BatchItemResult("gateway", path, 403)
     tracker.record_results((forbidden,), observed_at=NOW)
     tracker.record_results((forbidden,), observed_at=NOW + timedelta(hours=12))
