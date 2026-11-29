@@ -77,6 +77,13 @@ they show and change on purpose ("Raum 1 - Heating mode", "... - Manual
 heating setpoint", "... - Selected heating schedule" instead of "Set ..." and
 "Select ..."); only these 38 names changed in the file, the entity ID of a new
 entity stays (see test_control_value_names.py).
+X96 (0.9.3-beta.8): the CT200 tree keeps the settings of its room thermostat
+and its underfloor heating actuator below ``wth`` and ``bwth``, the
+subfolders the code reads for these device types (before: ``etrv``). Their
+child lock and offset (switch, number and their two readings each) and the
+four cycle reads of these leaves were added to the CT200 part of the file on
+purpose; nothing else changed, the TC100.2 tree and the K40 heat pump stay
+the same.
 """
 
 from __future__ import annotations

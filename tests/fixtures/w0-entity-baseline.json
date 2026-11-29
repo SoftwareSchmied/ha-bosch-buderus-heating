@@ -3,6 +3,8 @@
   "ct200": {
    "cycle_requests": [
     "/devices/device1/thermostat/childLock/enabled",
+    "/devices/device10/wth/childLock/enabled",
+    "/devices/device10/wth/offset",
     "/devices/device2/etrv/childLock/enabled",
     "/devices/device2/etrv/maxValvePosition",
     "/devices/device2/etrv/offset",
@@ -66,6 +68,8 @@
     "/devices/device8/etrv/valvePosition",
     "/devices/device8/etrv/valveState",
     "/devices/device8/etrv/whisperMode/enabled",
+    "/devices/device9/bwth/childLock/enabled",
+    "/devices/device9/bwth/offset",
     "/devices/list",
     "/dhwCircuits/dhw1/operationMode",
     "/gateway/hmip/versionApplication",
@@ -986,6 +990,23 @@
      "original_icon": "mdi:thermometer-plus",
      "original_name": "Temperature offset",
      "translation_key": "rrc_temperature_offset",
+     "unique_id": "gateway-one:devices:device10:wth:offset:control",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "max": 2.0,
+      "min": -2.0,
+      "mode": "box",
+      "step": 0.5
+     },
+     "device_class": "temperature_delta",
+     "disabled_by": "integration",
+     "domain": "number",
+     "entity_category": "config",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset",
+     "translation_key": "rrc_temperature_offset",
      "unique_id": "gateway-one:devices:device2:etrv:offset:control",
      "unit": "\u00b0C"
     },
@@ -1089,6 +1110,23 @@
      "original_name": "Temperature offset",
      "translation_key": "rrc_temperature_offset",
      "unique_id": "gateway-one:devices:device8:etrv:offset:control",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "max": 2.0,
+      "min": -2.0,
+      "mode": "box",
+      "step": 0.5
+     },
+     "device_class": "temperature_delta",
+     "disabled_by": "integration",
+     "domain": "number",
+     "entity_category": "config",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset",
+     "translation_key": "rrc_temperature_offset",
+     "unique_id": "gateway-one:devices:device9:bwth:offset:control",
      "unit": "\u00b0C"
     },
     {
@@ -2159,6 +2197,37 @@
     },
     {
      "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
+     "unique_id": "gateway-one:devices:device10:wth:childLock:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device10:wth:offset",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
       "state_class": "measurement"
      },
      "device_class": null,
@@ -3217,6 +3286,37 @@
      "translation_key": null,
      "unique_id": "gateway-one:devices:device8:versionFirmware",
      "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
+     "unique_id": "gateway-one:devices:device9:bwth:childLock:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device9:bwth:offset",
+     "unit": "\u00b0C"
     },
     {
      "capabilities": {
@@ -4784,6 +4884,18 @@
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
+     "original_name": "Child lock",
+     "translation_key": "rrc_child_lock",
+     "unique_id": "gateway-one:devices:device10:wth:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:lock",
      "original_name": "Room controller \u2013 Child lock",
      "translation_key": "rrc_child_lock",
      "unique_id": "gateway-one:devices:device1:thermostat:childLock:enabled:control",
@@ -4871,6 +4983,18 @@
      "original_name": "Child lock",
      "translation_key": "rrc_child_lock",
      "unique_id": "gateway-one:devices:device8:etrv:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": "integration",
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock",
+     "translation_key": "rrc_child_lock",
+     "unique_id": "gateway-one:devices:device9:bwth:childLock:enabled:control",
      "unit": null
     },
     {
