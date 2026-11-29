@@ -98,6 +98,9 @@ class ReadProblem(StrEnum):
     HTTP_ERROR = "http_error"
     # A kept connection was closed before any answer (G4): read again later.
     REUSED_CONNECTION_CLOSED = "reused_connection_closed"
+    # X75: a kept connection broke off within the answer: read again at once
+    # over a new connection, the value read before stays.
+    REUSED_CONNECTION_CUT = "reused_connection_cut"
 
 
 @dataclass(frozen=True, slots=True)
@@ -451,6 +454,18 @@ class LocalReadClient:
             return await self._access_error(
                 request, attempt, ReadProblem.SERVICE_UNAVAILABLE, delay
             )
+        if status == 408:
+            # X75: "request timeout" (a server closing an idle kept connection)
+            # is no answer in time, like a timeout: the value read before stays
+            # and it counts against the kept connection.
+            self._reuse_failed(attempt, ReuseFailure.TIMEOUT)
+            return ReadResult(
+                request,
+                ReadState.PATH_ERROR,
+                status,
+                TransportFailure.TIMEOUT,
+                http_requests=attempt.headers,
+            )
         problem = {
             403: ReadProblem.FORBIDDEN,
             404: ReadProblem.NOT_FOUND,
@@ -747,7 +762,19 @@ class LocalReadClient:
             return await self._access_error(request, attempt, TransportFailure.TIMEOUT)
         except aiohttp.ClientPayloadError:
             self._current()
-            self._reuse_failed(attempt, ReuseFailure.INVALID_RESPONSE)
+            if self._reuse_failed(attempt, ReuseFailure.INVALID_RESPONSE):
+                # X75: a kept connection that broke off within the answer is
+                # a failure of that connection, not of the data: like one
+                # closed before the answer, the read is due again at once
+                # over a new connection and the value read before stays.
+                self._count(deferred=1)
+                return ReadResult(
+                    request,
+                    ReadState.DEFERRED,
+                    problem=ReadProblem.REUSED_CONNECTION_CUT,
+                    http_requests=attempt.headers,
+                    retry_after_seconds=MINIMUM_START_GAP,
+                )
             return ReadResult(
                 request,
                 ReadState.PATH_ERROR,

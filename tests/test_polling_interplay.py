@@ -50,11 +50,13 @@ from tests.test_cloud_polling_plan import (
 )
 from tests.test_coordinator import _coordinator as cloud_coordinator
 from tests.test_coordinator import _resource, _snapshot
-from tests.test_local_keepalive import answer, reuse_client
+from custom_components.bosch_buderus_heating.local_probe import TransportFailure
+from tests.test_local_keepalive import KEEP, answer, reuse_client
 from tests.test_local_keepalive import keepalive_gateway as keepalive_gateway
 from tests.test_local_polling import no_discovery
 from tests.test_local_probe import CONTEXT
-from tests.test_local_read import REQUEST
+from tests.test_local_read import REQUEST, payload
+from tests.test_local_transport import wire_reply
 from tests.test_local_read import clock as clock
 from tests.test_local_transport import certificates as certificates
 
@@ -262,15 +264,26 @@ async def test_the_local_cap_ignores_the_slower_cloud_rate(
 
 
 @pytest.mark.usefixtures("socket_enabled")
+@pytest.mark.parametrize(
+    ("failure", "reuse_failure"),
+    [("closed", "closed"), ("cut", "invalid_response")],
+)
 async def test_a_kept_connection_closed_before_an_answer_is_read_again_at_once(
-    hass, keepalive_gateway, clock, tmp_path, monkeypatch
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch, failure, reuse_failure
 ) -> None:
     """The kept-connection deferral of the read client, handled by the local
     polling service: no pause, no new certificate check, read again after
-    0.25 seconds on a new connection, and nothing republished meanwhile."""
+    0.25 seconds on a new connection, and nothing republished meanwhile.
+
+    X75: an answer broken off within its body on a kept connection ("cut")
+    is handled the same way: the value read before stays.
+    """
 
     async def close_second(raw, writer, number):
         if number == 2:
+            if failure == "cut":
+                writer.write(wire_reply(payload(), headers=KEEP)[:-5])
+                await writer.drain()
             return False
         answer(writer)
 
@@ -318,9 +331,11 @@ async def test_a_kept_connection_closed_before_an_answer_is_read_again_at_once(
         # Deferred: the record keeps its due time and nothing is published.
         assert state.connections == opened
         assert transport_client.health()["deferred_reasons"] == {
-            "reused_connection_closed": 1
+            f"reused_connection_{failure}": 1
         }
         assert record.observation is first
+        assert not record.invalid
+        assert service.snapshot().resources[0].available
         assert record.due <= clock()
         shown = len(published)
         assert budget.pause_seconds == 0
@@ -335,7 +350,69 @@ async def test_a_kept_connection_closed_before_an_answer_is_read_again_at_once(
         assert record.due > clock()
         assert len(published) > shown
         assert transport_client.metrics.tls_inspections == 1
-        assert transport_client.connection_reuse()["reuse_failures"] == {"closed": 1}
+        assert transport_client.connection_reuse()["reuse_failures"] == {
+            reuse_failure: 1
+        }
+        assert service.condition is LocalCondition.READY
+    finally:
+        await service.close()
+
+
+@pytest.mark.usefixtures("socket_enabled")
+async def test_a_408_on_a_kept_connection_keeps_the_value_like_a_timeout(
+    hass, keepalive_gateway, clock, tmp_path, monkeypatch
+) -> None:
+    """X75: HTTP 408 is no answer in time. A confirmed value stays available,
+    the read is repeated at once (T7) and the kept connection counts a
+    timeout; nothing pauses the access."""
+
+    async def timeout_second(raw, writer, number):
+        answer(writer, 408 if number == 2 else 200)
+
+    monkeypatch.setattr(module, "start_offset", lambda scope: 0)
+    monkeypatch.setattr(local_read, "monotonic", clock)
+    _, state, binding = await keepalive_gateway(timeout_second)
+    transport_client, budget = reuse_client(binding, clock)
+    store = LocalScheduleStore(hass, "synthetic-scope")
+    store._path = tmp_path / "schedule.json"
+    service = LocalPollingService(
+        CONTEXT,
+        transport_client,
+        budget,
+        store,
+        is_current=lambda: True,
+        publish=lambda _snapshot: None,
+        clock=clock,
+    )
+    no_discovery(service.planner)
+    service.planner.hints((REQUEST,), clock())
+
+    async def requests(count: int) -> None:
+        for _ in range(1000):
+            if len(state.requests) >= count and not service._workers:
+                break
+            await asyncio.sleep(0.01)
+        async with asyncio.timeout(5), service.store._lock:
+            pass
+
+    try:
+        await service.start()
+        service.confirm_identity(CONTEXT.identity)
+        await requests(1)
+        record = service.inventory.records[REQUEST.target]
+        first = record.observation
+        clock.advance(service.inventory.period(REQUEST))
+        service.wake()
+        await requests(2)
+        assert record.observation is first and not record.invalid
+        assert record.problem == TransportFailure.TIMEOUT
+        assert service.snapshot().resources[0].available
+        assert record.due <= clock()  # T7: read again at once
+        assert budget.pause_seconds == 0
+        assert transport_client.health()["failures_by_class"] == {"timeout": 1}
+        assert transport_client.connection_reuse()["reuse_failures"] == {
+            "timeout": 1
+        }
         assert service.condition is LocalCondition.READY
     finally:
         await service.close()

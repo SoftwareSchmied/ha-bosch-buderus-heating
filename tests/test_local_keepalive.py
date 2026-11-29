@@ -325,16 +325,45 @@ async def test_broken_answer_on_kept_connection_counts_as_reuse_failure(
             return False
         answer(writer)
 
-    _, _, binding = await keepalive_gateway(truncate_second)
-    transport_client, _ = reuse_client(binding, clock)
+    _, state, binding = await keepalive_gateway(truncate_second)
+    transport_client, budget = reuse_client(binding, clock)
     async with transport_client:
         await read_ok(transport_client, clock)
+        opened = state.connections
+        clock.advance()
+        result = await transport_client.read(REQUEST)
+        # X75: a failure of the kept connection, not of the data: deferred
+        # like a connection closed before the answer, no pause.
+        assert result.state is ReadState.DEFERRED
+        assert result.problem == ReadProblem.REUSED_CONNECTION_CUT
+        assert result.status is None and result.observation is None
+        assert budget.pause_seconds == 0
+        reuse = transport_client.connection_reuse()
+        assert reuse["reuse_failures"] == {"invalid_response": 1}
+        assert transport_client.health()["deferred_reasons"] == {
+            "reused_connection_cut": 1
+        }
+        await read_ok(transport_client, clock)  # over a new connection
+        assert state.connections == opened + 1
+        assert transport_client.metrics.tls_inspections == 1
+
+
+async def test_broken_answer_on_a_new_connection_stays_a_path_error(
+    keepalive_gateway, clock
+):
+    async def truncate(raw, writer, number):
+        writer.write(wire_reply(payload(), headers=KEEP)[:-5])
+        await writer.drain()
+        return False
+
+    _, _, binding = await keepalive_gateway(truncate)
+    transport_client, _ = reuse_client(binding, clock)
+    async with transport_client:
         clock.advance()
         result = await transport_client.read(REQUEST)
         assert result.state is ReadState.PATH_ERROR
         assert result.problem == TransportFailure.INVALID_RESPONSE
-        reuse = transport_client.connection_reuse()
-        assert reuse["reuse_failures"] == {"invalid_response": 1}
+        assert transport_client.connection_reuse()["reuse_failures"] == {}
 
 
 async def test_repeated_failures_switch_to_a_new_connection_per_read(

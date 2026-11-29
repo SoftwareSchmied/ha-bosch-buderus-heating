@@ -233,6 +233,8 @@ async def test_three_clients_share_two_inflight_requests_without_queuing(
         (403, ReadState.PATH_ERROR, ReadProblem.FORBIDDEN),
         (404, ReadState.PATH_ERROR, ReadProblem.NOT_FOUND),
         (406, ReadState.PATH_ERROR, ReadProblem.NOT_ACCEPTABLE),
+        # X75: no answer in time, like a timeout (the value stays).
+        (408, ReadState.PATH_ERROR, TransportFailure.TIMEOUT),
         (409, ReadState.PATH_ERROR, ReadProblem.CONFLICT),
         (429, ReadState.ACCESS_ERROR, ReadProblem.RATE_LIMITED),
         (500, ReadState.ACCESS_ERROR, ReadProblem.SERVICE_UNAVAILABLE),
