@@ -9,6 +9,7 @@ plants; only the shown name changes, never an entity ID.
 from __future__ import annotations
 
 import json
+import re
 from types import SimpleNamespace
 from typing import Any
 from unittest.mock import patch
@@ -40,6 +41,11 @@ PLANTS = (
 
 # Z2-F8: the hot water optimisation reading had the entity ID of the heating
 # one with "_2"; it has an entity ID of its own now (test_vtn_controls).
+# X96.f: a new radio device of a room controller is named after its entry in
+# the device list, and its generated entity IDs follow (see the named
+# exception X96.f in test_x40_golden.py); only these plants and devices.
+X96F_PLANTS = frozenset({"rrc_ct200", "rrc_device_settings"})
+X96F_DEVICE = re.compile(r":devices:device\d+(?::|$)")
 OWN_ENTITY_IDS = {
     "gateway-one:system:variableTariff:dhw:optimization": (
         "sensor.heating_system_tariff_optimization_hot_water"
@@ -113,6 +119,8 @@ async def test_a_reading_next_to_its_control_says_state(
     }
     for row in rows:
         key = (row["platform"], row["unique_id"])
+        if name in X96F_PLANTS and X96F_DEVICE.search(row["unique_id"]):
+            continue
         if key in before and row["unique_id"] in pairs:
             assert row["entity_id"] == OWN_ENTITY_IDS.get(row["unique_id"], before[key])
 
