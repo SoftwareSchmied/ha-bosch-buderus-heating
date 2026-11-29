@@ -295,13 +295,16 @@ catches W and kW mixed up. Expected, untested on a real installation.
 
 The compressor and the electric heater have period entities of their own,
 *Total – Compressor electricity* and *Total – Electric heater electricity*,
-disabled by default. Since 0.9.3-beta.8 the environmental energy follows from
+enabled by default since 0.9.3-beta.8 (as the manufacturer's app shows them
+next to the heat). Since 0.9.3-beta.8 the environmental energy follows from
 these recordings as well: *Total – Environmental energy yesterday
 (calculated)* and the other four periods, the heat produced minus the
 electricity (compressor plus heater, a heater without any data in the period
 counted as 0 as in the electricity, with `parts_missing`). It has no value
 when the difference is negative or when the heat or the compressor has no
-data in the period, and it is disabled by default.
+data in the period, and it is enabled by default. An existing installation
+gets these entities enabled once with the update, unless you disabled them
+yourself.
 
 Confirmed on a real iCom heat pump (Compress 6000 AWM, 0.9.3-beta.7, #467):
 the heat produced and the electricity of yesterday, this month and this year
@@ -314,11 +317,14 @@ the confirmed recordings and was not compared with the app.
 
 *Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
 und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
-Verdichter*, *Gesamt – Strom Heizstab*, standardmäßig deaktiviert). Seit
+Verdichter*, *Gesamt – Strom Heizstab*, seit 0.9.3-beta.8 standardmäßig
+aktiviert, wie die Hersteller-App sie neben der Wärme zeigt). Seit
 0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
 (berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
 plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
-oder Verdichter im Zeitraum, standardmäßig deaktiviert. Die Aufzeichnungen der
+oder Verdichter im Zeitraum, standardmäßig aktiviert. Eine vorhandene
+Installation bekommt diese Entitäten mit dem Update einmalig aktiviert,
+außer Sie haben sie selbst deaktiviert. Die Aufzeichnungen der
 Wärme und des Stroms stimmten an einer echten iCom-Wärmepumpe (Compress 6000
 AWM, #467) auf die Rundung der Hersteller-App mit deren Werten überein; die
 Umweltenergie ist daraus berechnet und wurde nicht mit der App verglichen.

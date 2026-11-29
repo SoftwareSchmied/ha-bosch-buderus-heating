@@ -161,7 +161,15 @@ def test_the_series_and_measures_of_an_icom_heat_pump() -> None:
     specs = entity_specs(found.values())
     assert len(specs) == 5 * 5
     enabled = {spec.measure.key for spec in specs if spec.enabled_default}
-    assert enabled == {"monitoring_total_heat", "monitoring_total_electricity"}
+    # X113 (decision B): also the compressor, the heater and the environmental
+    # energy.
+    assert enabled == {
+        "monitoring_total_heat",
+        "monitoring_total_electricity",
+        "monitoring_total_compressor",
+        "monitoring_total_eheater",
+        "monitoring_total_environmental",
+    }
     names = {entity_name("en", spec) for spec in specs}
     assert "Total \N{EN DASH} Heat produced yesterday (system recording)" in names
     assert "Total \N{EN DASH} Electricity this year (system recording)" in names
