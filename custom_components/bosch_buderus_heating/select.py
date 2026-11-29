@@ -44,6 +44,7 @@ from .coordinator import (
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .enum_translation import writable_enum_options
 from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
 from .held_readings import controls_usable, held_snapshot
@@ -62,7 +63,6 @@ from .pointt import Resource
 from .resource_catalog import resource_name
 from .rrc_select import RrcProgramSelect
 from .rrc_select import descriptions as rrc_descriptions
-from .sensor import _semantic_key
 from .switch_program_select import SwitchProgramSelect
 from .switch_program_select import descriptions as switch_program_descriptions
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY

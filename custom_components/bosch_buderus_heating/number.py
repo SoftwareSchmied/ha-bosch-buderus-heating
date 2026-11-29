@@ -52,6 +52,7 @@ from .coordinator import (
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
 from .hc_controls_extra import icon as extra_icon
 from .held_readings import controls_usable, held_snapshot
@@ -61,7 +62,6 @@ from .number_temperature import TemperatureNumber, temperature_device_class
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
-from .sensor import _semantic_key
 from .system_controls_extra import DURATION_POLICIES as SYSTEM_DURATION_POLICIES
 from .system_controls_extra import icon as system_icon
 from .system_controls_extra import number_identity as system_number_identity

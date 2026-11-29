@@ -42,13 +42,13 @@ from .coordinator import (
 )
 from .device import device_info_for_resource
 from .dhw_combi import COMBI_DURATION, combi_duration
+from .entity_keys import semantic_key as _semantic_key
 from .hc_controls_extra import switch_key
 from .held_readings import controls_usable, held_snapshot
 from .kept_object_id import KeptObjectId
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
-from .sensor import _semantic_key
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     CHARGE_DURATION_POLICY,

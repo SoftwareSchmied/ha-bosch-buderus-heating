@@ -35,6 +35,7 @@ from .derived_defrost import binary_sensors as defrost_binary_sensors
 from .derived_defrost import track_defrost_entities
 from .device import device_info_for_resource, grouped_entity_name
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
+from .entity_keys import semantic_key as _semantic_key
 from .faults import (
     MAX_FAULT_ATTRIBUTES,
     fault_code_search_url,
@@ -70,7 +71,6 @@ from .sensor import (
     _is_boolean_resource,
     _nested_scalar_keys,
     _nested_value,
-    _semantic_key,
     _values_scalar_keys,
 )
 from .start_counters import is_start_counter_path

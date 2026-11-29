@@ -50,6 +50,7 @@ from . import rrc_contracts, rrc_energy_statistics, rrc_service_values
 from .control import track_rrc_entities
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .number import BoschBuderusNumber, BoschBuderusNumberEntityDescription
 from .number_temperature import temperature_device_class
 from .numbers import finite_number as _number
@@ -72,7 +73,6 @@ from .rrc_contract_system import (
     UPDATE_STATE,
 )
 from .rrc_platforms import Tracker
-from .sensor import _semantic_key
 from .unit_contracts import TEMPERATURE_UNITS, canonical_unit
 from .write_policies import ControlContext
 from .writes import assess_control

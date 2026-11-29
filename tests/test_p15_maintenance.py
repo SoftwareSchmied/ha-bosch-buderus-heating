@@ -535,3 +535,33 @@ def test_every_member_read_by_name_is_a_listed_coordinator_member():
     }
     missing = VIEW_MEMBERS - _coordinator_members()
     assert not missing, missing
+
+
+@pytest.mark.parametrize(
+    ("path", "subkey", "key"),
+    [
+        (
+            "/heatingCircuits/hc1/operationMode",
+            None,
+            "heatingCircuits:hc1:operationMode",
+        ),
+        (
+            "/system/sensors/temperatures/outdoor_t1",
+            None,
+            "system:sensors:temperatures:outdoor_t1",
+        ),
+        ("/heatSources/emon/total", "compressor", "heatSources:emon:total:compressor"),
+        ("dhwCircuits/dhw1/", "", "dhwCircuits:dhw1"),
+    ],
+)
+def test_the_key_of_a_unique_id_keeps_its_form(path, subkey, key):
+    """17-08: the key every platform builds its unique IDs from."""
+    from custom_components.bosch_buderus_heating import number, select, sensor, switch
+    from custom_components.bosch_buderus_heating.entity_keys import semantic_key
+
+    assert semantic_key(path, subkey) == key
+    # Until the sensor platform takes it from entity_keys as well, its own
+    # copy must give the very same keys.
+    assert sensor._semantic_key(path, subkey) == key
+    for platform in (number, select, switch):
+        assert platform._semantic_key is semantic_key
