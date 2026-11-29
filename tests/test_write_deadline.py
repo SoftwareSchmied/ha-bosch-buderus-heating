@@ -9,8 +9,10 @@ is ever sent a second time.
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Iterator
 from dataclasses import replace
 from datetime import datetime
+from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 import pytest
@@ -39,9 +41,10 @@ from tests.test_write_guards import Cloud
 SHORT = coordinator_module.timedelta(seconds=0.05)
 # The real send budget, before a fixture replaces it.
 REAL_BUDGET = write_window.send_budget
+REAL_TIMEOUT = asyncio.timeout
 
 
-async def _hang(*_args, **_kwargs):
+async def _hang(*_args: object, **_kwargs: object) -> None:
     await asyncio.Event().wait()
 
 
@@ -266,7 +269,13 @@ async def test_other_errors_and_outside_cancellation_pass_unchanged(environment)
     assert not coordinator._update_lock.locked()
 
 
-async def test_holiday_list_at_its_deadline_is_read_with_the_next_cycle(hass):
+async def test_holiday_list_at_its_deadline_is_read_with_the_next_cycle(
+    hass, window_clock, deadlines
+):
+    """The deadline ends the change while its request hangs: the list is
+    read with the next cycle. X131: the window clock stands still and the
+    deadline ends only once the request is on its way, so a slow test
+    machine cannot end the change before its request."""
     from custom_components.bosch_buderus_heating.calendar import (
         BoschBuderusHolidayCalendar,
     )
@@ -280,13 +289,17 @@ async def test_holiday_list_at_its_deadline_is_read_with_the_next_cycle(hass):
     client = coordinator.client
     coordinator._holiday_write_service = HolidayWriteService(client, sleep=AsyncMock())
     client.get_resource.return_value = coordinator.data[HOLIDAY_LIST_PATH].resource
-    client.delete_holiday_period.side_effect = _hang
+
+    async def hang_past_the_deadline(*_args: object, **_kwargs: object) -> None:
+        window_clock.now += coordinator_module.HOLIDAY_WRITE_DEADLINE.total_seconds()
+        deadlines.expire()
+        await _hang()
+
+    client.delete_holiday_period.side_effect = hang_past_the_deadline
     entity = BoschBuderusHolidayCalendar(coordinator)
-    with (
-        patch.object(coordinator_module, "HOLIDAY_WRITE_DEADLINE", SHORT),
-        pytest.raises(HomeAssistantError),
-    ):
+    with pytest.raises(HomeAssistantError) as error:
         await entity.async_delete_event(_uid(entity))
+    assert isinstance(error.value.__cause__, WriteDeadlineExceeded)
     client.delete_holiday_period.assert_awaited_once()
     assert HOLIDAY_LIST_PATH in coordinator._urgent_reads
     assert not coordinator._update_lock.locked()
@@ -313,6 +326,35 @@ def window_clock():
         patch.object(write_window, "send_budget", REAL_BUDGET),
     ):
         yield clock
+
+
+class _Deadlines:
+    """The deadline of the coordinator's write transaction; a test ends it
+    at the step it chooses instead of after some real time."""
+
+    def __init__(self) -> None:
+        self.scopes: list[asyncio.Timeout] = []
+
+    def __call__(self, delay: float | None) -> asyncio.Timeout:
+        scope = REAL_TIMEOUT(delay)
+        self.scopes.append(scope)
+        return scope
+
+    def expire(self) -> None:
+        (scope,) = self.scopes
+        scope.reschedule(asyncio.get_running_loop().time())
+
+
+@pytest.fixture
+def deadlines() -> Iterator[_Deadlines]:
+    """X131: only the coordinator gets the recording deadline."""
+    recorded = _Deadlines()
+    with patch.object(
+        coordinator_module,
+        "asyncio",
+        SimpleNamespace(**{**vars(asyncio), "timeout": recorded}),
+    ):
+        yield recorded
 
 
 def test_the_send_window_refuses_before_and_stops_after_a_request(window_clock):
