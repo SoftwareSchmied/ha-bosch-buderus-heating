@@ -255,7 +255,8 @@ def safe_error_details(item: object) -> dict[str, object] | None:
 
     ``code`` and ``errorId`` are kept only as plain tokens that cannot
     identify anything (else ``other``); ``message``, ``description`` and
-    ``details`` as redacted text. The fields come from the item itself or from one error object in it.
+    ``details`` as redacted text. The fields come from the item itself or
+    from one error object in it.
     """
     if not isinstance(item, Mapping):
         return None
