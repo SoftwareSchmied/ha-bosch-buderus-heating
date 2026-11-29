@@ -228,7 +228,7 @@ an integration update.
 | Group | Frequency | Content on the confirmed installation |
 |---|---:|---:|
 | Live values | 60 seconds | Dynamic operating states and measurements |
-| Notifications | 5 minutes normally; 60 seconds while active | 4 aggregate entities when supported |
+| Notifications | 5 minutes normally; 60 seconds while a fault is active (cloud-friendly: 120 seconds) | 4 aggregate entities when supported |
 | Settings | 5 minutes | 19 entities |
 | Energy | 5 minutes | up to 15 entities |
 | Long-term values | 15 minutes | Starts, operating times, and slow measurements |
@@ -324,9 +324,9 @@ active list and do not create an entity for every possible manufacturer code.
 
 | Entity | HA type | Source | Default | Polling |
 |---|---|---|:---:|---:|
-| System fault | Problem binary sensor | `/notifications` and supported component fault resources | Enabled | 5 min; 60 s while active |
-| Active faults | Sensor | Normalized active fault list | Enabled | 5 min; 60 s while active |
-| Active notifications | Sensor | All normalized current notifications | Enabled | 5 min; 60 s while active |
+| System fault | Problem binary sensor | `/notifications` and supported component fault resources | Enabled | 5 min; 60 s while a fault is active |
+| Active faults | Sensor | Normalized active fault list | Enabled | 5 min; 60 s while a fault is active |
+| Active notifications | Sensor | All normalized current notifications | Enabled | 5 min; 60 s while a fault is active |
 | System notifications | Event entity | `appeared` and `resolved` lifecycle transitions | Enabled | event driven from each poll |
 
 Warnings and maintenance messages contribute to **Active notifications** but

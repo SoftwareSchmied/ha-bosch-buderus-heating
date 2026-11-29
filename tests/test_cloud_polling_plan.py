@@ -480,9 +480,10 @@ async def test_an_active_notification_is_read_every_minute(hass) -> None:
     coordinator._poll_slots = {"/notifications": (PollGroup.NOTIFICATIONS, 3)}
     coordinator._poll_slots_key = tuple(coordinator._paths_by_group.items())
     with (
+        # X78: a real fault (not a maintenance or information notice).
         patch.object(
             type(coordinator.faults),
-            "active",
+            "active_faults",
             new_callable=PropertyMock,
             return_value=(object(),),
         ),

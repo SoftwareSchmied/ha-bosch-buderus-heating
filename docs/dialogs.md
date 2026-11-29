@@ -108,7 +108,8 @@ least as often as in the cloud. See [local polling](local-polling.md).
 **Standard** reads current heating operating values every minute, settings
 and energy values every 5 minutes and slower information every 15 minutes.
 **Cloud-friendly** doubles these intervals. Active faults are checked every
-minute in both profiles. The profile applies to the heating and wallbox
+minute with **Standard** and every two minutes with **Cloud-friendly**; a
+maintenance or information message alone keeps the 5 minutes. The profile applies to the heating and wallbox
 polling of the selected cloud access; additional cloud devices report changes
 as messages. Sign-in, device checks and the confirmation after a change can
 add requests outside this schedule. If a polling cycle takes longer than its
