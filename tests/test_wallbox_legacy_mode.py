@@ -137,12 +137,13 @@ async def test_the_shown_mode_puts_boost_first(hass, leaves, conf, expected):
     assert legacy_mode(cached_view(coordinator)) == expected
 
 
-async def test_the_selection_exists_below_4_only_and_is_disabled(hass):
+async def test_the_selection_exists_below_4_only_and_is_enabled(hass):
     coordinator, _ = await legacy(hass)
     view = cached_view(coordinator)
     spec = _spec("charging_mode")
     assert spec.creatable(view)
-    assert spec.enabled is False
+    # X67: the charging mode is an everyday control and enabled by default.
+    assert spec.enabled is True
     # Below 4.0.0 the boost switch and the mode selection from 4.0.0 stay away,
     # while both values are read now.
     assert not _spec("boost").creatable(view)
