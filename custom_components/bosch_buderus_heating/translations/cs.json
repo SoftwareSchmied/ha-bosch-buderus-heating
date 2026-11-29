@@ -1803,7 +1803,7 @@
     },
     "entity_ids_renamed": {
       "title": "ID entit upravena podle aktuálních názvů",
-      "description": "{count} ID entit ještě neslo staré názvy svých entit a nyní odpovídá aktuálním názvům, jako u nové instalace (staré → nové): {entities}. Nastavení, historie a statistiky se přesunuly s nimi. Automatizace, skripty, dashboardy a šablony, které používají staré ID entity, potřebují nové. ID entit, která jste změnili sami, zůstávají beze změny. Toto upozornění můžete ignorovat."
+      "description": "{count} ID entit ještě neslo staré názvy svých entit a nyní odpovídá aktuálním názvům, jako u nové instalace (staré → nové): {entities}. Nastavení, historie a statistiky se přesunuly s nimi. Automatizace, skripty, dashboardy a šablony, které používají staré ID entity, potřebují nové. Home Assistant neupraví energetický panel: energetické zdroje a zařízení se změněným ID entity tam vyberte znovu; historie a statistiky zůstanou zachovány. ID entit, která jste změnili sami, zůstávají beze změny. Toto upozornění můžete ignorovat."
     },
     "entity_ids_kept": {
       "title": "ID entit ponechána, protože nové je obsazené",

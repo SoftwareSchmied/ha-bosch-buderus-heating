@@ -131,6 +131,9 @@ set yourself stays, and so does an entity ID whose new one another entity
 already has. A repair notice lists every change (old → new) and, separately,
 every entity ID that stayed because its new one is taken. Automations,
 scripts, dashboards and templates that use an old entity ID need the new one.
+Home Assistant does not update the Energy dashboard when an entity ID
+changes: choose the energy sources and devices with a changed entity ID there
+again; their history and statistics stay.
 
 The change runs once per config entry. Entities that come back within 30 days
 of that start (for example after a cloud outage) follow as well; after that
@@ -153,7 +156,10 @@ Bereich, Verlauf und Langzeitstatistik ziehen mit. Selbst gesetzte Entity-IDs
 bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität hat. Eine
 Reparaturmeldung listet jede Änderung (alt → neu) und getrennt jede wegen
 Belegung behaltene Entity-ID. Automationen, Skripte, Dashboards und Vorlagen mit
-einer alten Entity-ID brauchen die neue. Das läuft einmal je
+einer alten Entity-ID brauchen die neue. Das Energie-Dashboard passt Home
+Assistant bei einer geänderten Entity-ID nicht an: Wähle dort die
+Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und
+Statistik bleiben erhalten. Das läuft einmal je
 Konfigurationseintrag; Entitäten, die innerhalb von 30 Tagen zurückkommen,
 folgen ebenfalls, danach ändert sich nichts mehr.
 

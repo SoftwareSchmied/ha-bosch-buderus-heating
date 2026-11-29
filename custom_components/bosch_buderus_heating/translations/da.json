@@ -1803,7 +1803,7 @@
     },
     "entity_ids_renamed": {
       "title": "Enheds-id'er tilpasset de aktuelle navne",
-      "description": "{count} enheds-id'er bar stadig de gamle navne på deres enheder og passer nu til de aktuelle navne, som ved en ny installation (gammel → ny): {entities}. Indstillinger, historik og statistik fulgte med. Automatiseringer, scripts, dashboards og skabeloner, der bruger et gammelt enheds-id, skal bruge det nye. Enheds-id'er, du selv har ændret, forbliver som de er. Du kan ignorere denne meddelelse."
+      "description": "{count} enheds-id'er bar stadig de gamle navne på deres enheder og passer nu til de aktuelle navne, som ved en ny installation (gammel → ny): {entities}. Indstillinger, historik og statistik fulgte med. Automatiseringer, scripts, dashboards og skabeloner, der bruger et gammelt enheds-id, skal bruge det nye. Home Assistant opdaterer ikke energi-dashboardet: Vælg energikilder og enheder med et ændret enheds-id igen dér; historik og statistik bevares. Enheds-id'er, du selv har ændret, forbliver som de er. Du kan ignorere denne meddelelse."
     },
     "entity_ids_kept": {
       "title": "Enheds-id'er bevaret, fordi det nye er optaget",

@@ -1803,7 +1803,7 @@
     },
     "entity_ids_renamed": {
       "title": "ID-ji entitet prilagojeni trenutnim imenom",
-      "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
+      "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. Home Assistant ne posodobi nadzorne plošče za energijo: tam znova izberite vire energije in naprave s spremenjenim ID-jem entitete; zgodovina in statistika ostaneta ohranjeni. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
     },
     "entity_ids_kept": {
       "title": "ID-ji entitet ohranjeni, ker je novi zaseden",
