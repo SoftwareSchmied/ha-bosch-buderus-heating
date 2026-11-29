@@ -721,6 +721,34 @@ Z4_H1_FIELDS: tuple[tuple[str, str, str, str, str], ...] = (
 )
 
 
+# X75: the counters of the local plant view that start from their first local
+# reading on a K40 set up with the local access only, and the values
+# calculated from them.
+X75_SUMS = r"000123:gateway:(?:heating|hot_water|total)_electricity"
+X75_COUNTERS = (
+    r"000123:(?:gateway:(?:environmental_energy|(?:heating|hot_water|total)"
+    r"_(?:electricity|heat_produced))"
+    r"|heatSources:emon:(?:ch|dhw|cooling|total)Consumption:"
+    r"(?:compressor|eheater|outputProduced)"
+    r"|heatSources:hs1:(?:numberOfStarts|workingTime):(?:ch|cooling|dhw|total)"
+    r"|heatSources:hs1:calculated_run_time_per_start_heating)"
+)
+X75_FACTOR = (
+    r"000123:heatSources:emon:totalConsumption:"
+    r"calculated_performance_factor_since_commissioning"
+)
+X75_RUN_TIME = r"000123:heatSources:hs1:calculated_run_time_per_start_heating"
+
+
+def _x75_number(value: Any) -> bool:
+    """A count or a calculated value: a finite number, never below zero."""
+    try:
+        number = float(value)
+    except TypeError, ValueError:
+        return False
+    return number == number and 0 <= number < float("inf")
+
+
 NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # P03.5 (F-06): an active power limitation is read every minute; on the
     # K40 it moves from a spread slow batch into the fast batch. The full fast
@@ -1731,6 +1759,56 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "A heat pump with hot water counters reports each hot water charge.",
+    ),
+    # X75 (decision A): the local plant view of a K40 set up with the local
+    # access only has no cloud count; its counters start from the first local
+    # reading instead of staying unavailable, and the values calculated from
+    # them follow.
+    GoldenException(
+        "X75",
+        frozenset({"k40_local_view"}),
+        (
+            Allow(
+                "changed_state",
+                X75_COUNTERS,
+                before="unavailable",
+                after=_x75_number,
+                platform="sensor",
+            ),
+            Allow(
+                "changed_state",
+                X75_FACTOR,
+                before="unknown",
+                after=_x75_number,
+                platform="sensor",
+            ),
+            Allow(
+                "new_attribute",
+                X75_COUNTERS,
+                name="source",
+                after="local",
+                platform="sensor",
+            ),
+            *(
+                Allow("new_attribute", X75_SUMS, name=name, platform="sensor")
+                for name in ("calculation", "value_source")
+            ),
+            *(
+                Allow("new_attribute", X75_FACTOR, name=name, platform="sensor")
+                for name in (
+                    "derived_from",
+                    "electricity_kwh",
+                    "electricity_source",
+                    "heat_kwh",
+                    "heat_source",
+                )
+            ),
+            *(
+                Allow("new_attribute", X75_RUN_TIME, name=name, platform="sensor")
+                for name in ("derived_from", "operating_hours", "starts")
+            ),
+        ),
+        "Counters of a system set up with the local access only start locally.",
     ),
 )
 
