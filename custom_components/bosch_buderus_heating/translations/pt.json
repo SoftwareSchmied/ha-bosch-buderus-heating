@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Não foi possível confirmar a última alteração. Pode já ter produzido efeito no equipamento. As alterações confirmadas anteriormente mantêm-se aplicadas. Recarregue os valores antes de tentar novamente.",
       "controls_failed": "A comunicação com o equipamento falhou. A última alteração pode já ter produzido efeito. As alterações confirmadas anteriormente mantêm-se aplicadas. Recarregue os valores antes de tentar novamente.",
       "controls_busy": "O equipamento está a ser lido ou outra alteração ainda está em curso. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
+      "controls_not_sent": "A alteração não foi enviada porque não foi possível estabelecer ligação ou o início de sessão falhou antes. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
+      "controls_auth_required": "O acesso à cloud necessita de um novo início de sessão. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_cloud_stopped": "O acesso à cloud está parado ou a ser reiniciado. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_rate_limited": "Os controlos estão em pausa após um limite de pedidos da cloud até cerca das {until}. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_protection_pause": "Os controlos estão em pausa após erros repetidos da cloud até cerca das {until}. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
+      "controls_cloud_unreachable": "A cloud está inacessível neste momento. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
+      "controls_not_current": "A cloud não entregou valores atuais. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente dentro de instantes.",
       "controls_locked": "O equipamento bloqueia atualmente esta definição. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas. Tente novamente mais tarde.",
       "controls_unused": "O equipamento não utiliza esta definição de momento. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
       "controls_curve_order": "A curva de aquecimento e os limites de ida têm de manter a ordem: o ponto base e a temperatura de ida mínima não acima do ponto final nem da temperatura de ida máxima. Esta alteração não foi enviada. As alterações confirmadas anteriormente mantêm-se aplicadas.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "O sistema de aquecimento está a ser lido ou outra alteração ainda está em curso. Nada foi enviado. Tente novamente dentro de instantes."
+    },
+    "write_not_sent": {
+      "message": "A alteração não foi enviada porque não foi possível estabelecer ligação ou o início de sessão falhou antes. Nada foi alterado; o valor atual continua a ser apresentado. Tente novamente dentro de instantes."
     },
     "write_refused": {
       "message": "O sistema de aquecimento recusou a alteração. Nada foi alterado; o valor atual continua a ser apresentado."

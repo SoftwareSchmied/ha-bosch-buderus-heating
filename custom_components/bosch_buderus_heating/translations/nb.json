@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Den siste endringen kunne ikke bekreftes. Den kan allerede ha trådt i kraft på apparatet. Tidligere bekreftede endringer forblir brukt. Last verdiene på nytt før du prøver igjen.",
       "controls_failed": "Kommunikasjonen med apparatet mislyktes. Den siste endringen kan allerede ha trådt i kraft. Tidligere bekreftede endringer forblir brukt. Last verdiene på nytt før du prøver igjen.",
       "controls_busy": "Apparatet leses av, eller en annen endring pågår fortsatt. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt. Prøv igjen om et øyeblikk.",
+      "controls_not_sent": "Endringen ble ikke sendt fordi det ikke kunne opprettes forbindelse, eller fordi påloggingen mislyktes først. Tidligere bekreftede endringer forblir brukt. Prøv igjen om et øyeblikk.",
+      "controls_auth_required": "Skytilgangen trenger en ny pålogging. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
+      "controls_cloud_stopped": "Skytilgangen er stoppet eller startes på nytt. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
+      "controls_rate_limited": "Styring er satt på pause etter en forespørselsgrense i skyen til omtrent {until}. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
+      "controls_protection_pause": "Styring er satt på pause etter gjentatte skyfeil til omtrent {until}. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
+      "controls_cloud_unreachable": "Skyen kan ikke nås akkurat nå. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt. Prøv igjen om et øyeblikk.",
+      "controls_not_current": "Skyen har ikke levert gjeldende verdier. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt. Prøv igjen om et øyeblikk.",
       "controls_locked": "Apparatet låser for øyeblikket denne innstillingen. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt. Prøv igjen senere.",
       "controls_unused": "Apparatet bruker ikke denne innstillingen for øyeblikket. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
       "controls_curve_order": "Varmekurven og turgrensene må forbli i riktig rekkefølge: startpunktet og minimal turtemperatur ikke over sluttpunktet og maksimal turtemperatur. Denne endringen ble ikke sendt. Tidligere bekreftede endringer forblir brukt.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Varmeanlegget leses av, eller en annen endring pågår fortsatt. Ingenting ble sendt. Prøv igjen om et øyeblikk."
+    },
+    "write_not_sent": {
+      "message": "Endringen ble ikke sendt fordi det ikke kunne opprettes forbindelse, eller fordi påloggingen mislyktes først. Ingenting ble endret; den gjeldende verdien vises fortsatt. Prøv igjen om et øyeblikk."
     },
     "write_refused": {
       "message": "Varmeanlegget avviste endringen. Ingenting ble endret; den gjeldende verdien vises fortsatt."

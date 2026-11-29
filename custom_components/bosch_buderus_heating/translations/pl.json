@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Nie udało się potwierdzić ostatniej zmiany. Mogła już zacząć obowiązywać na urządzeniu. Wcześniej potwierdzone zmiany pozostają zastosowane. Przed ponowną próbą wczytaj wartości ponownie.",
       "controls_failed": "Komunikacja z urządzeniem nie powiodła się. Ostatnia zmiana mogła już zacząć obowiązywać. Wcześniej potwierdzone zmiany pozostają zastosowane. Przed ponowną próbą wczytaj wartości ponownie.",
       "controls_busy": "Urządzenie jest odczytywane albo trwa jeszcze inna zmiana. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie za chwilę.",
+      "controls_not_sent": "Zmiana nie została wysłana, ponieważ nie udało się nawiązać połączenia lub wcześniej nie powiodło się logowanie. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie za chwilę.",
+      "controls_auth_required": "Dostęp przez chmurę wymaga nowego logowania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_cloud_stopped": "Dostęp przez chmurę jest zatrzymany lub uruchamiany ponownie. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_rate_limited": "Sterowanie jest wstrzymane po przekroczeniu limitu żądań chmury do około {until}. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_protection_pause": "Sterowanie jest wstrzymane po powtarzających się błędach chmury do około {until}. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
+      "controls_cloud_unreachable": "Chmura jest teraz nieosiągalna. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie za chwilę.",
+      "controls_not_current": "Chmura nie dostarczyła bieżących wartości. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie za chwilę.",
       "controls_locked": "Urządzenie obecnie blokuje to ustawienie. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane. Spróbuj ponownie później.",
       "controls_unused": "Urządzenie w tej chwili nie korzysta z tego ustawienia. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
       "controls_curve_order": "Krzywa grzewcza i limity zasilania muszą zachować właściwą kolejność: punkt początkowy i minimalna temperatura zasilania nie wyżej niż punkt końcowy i maksymalna temperatura zasilania. Ta zmiana nie została wysłana. Wcześniej potwierdzone zmiany pozostają zastosowane.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Instalacja grzewcza jest odczytywana albo trwa jeszcze inna zmiana. Nic nie wysłano. Spróbuj ponownie za chwilę."
+    },
+    "write_not_sent": {
+      "message": "Zmiana nie została wysłana, ponieważ nie udało się nawiązać połączenia lub wcześniej nie powiodło się logowanie. Nic nie zostało zmienione; bieżąca wartość pozostaje wyświetlana. Spróbuj ponownie za chwilę."
     },
     "write_refused": {
       "message": "Instalacja grzewcza odrzuciła zmianę. Nic nie zostało zmienione; nadal wyświetlana jest bieżąca wartość."

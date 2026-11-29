@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Zadnje spremembe ni bilo mogoče potrditi. Morda je na napravi že začela veljati. Predhodno potrjene spremembe ostanejo uveljavljene. Pred ponovnim poskusom znova naložite vrednosti.",
       "controls_failed": "Komunikacija z napravo ni uspela. Zadnja sprememba je morda že začela veljati. Predhodno potrjene spremembe ostanejo uveljavljene. Pred ponovnim poskusom znova naložite vrednosti.",
       "controls_busy": "Naprava se bere ali pa še poteka druga sprememba. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
+      "controls_not_sent": "Sprememba ni bila poslana, ker povezave ni bilo mogoče vzpostaviti ali pa prijava pred tem ni uspela. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
+      "controls_auth_required": "Dostop prek oblaka potrebuje novo prijavo. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_cloud_stopped": "Dostop prek oblaka je ustavljen ali se znova zaganja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_rate_limited": "Upravljanje je v premoru zaradi omejitve zahtev oblaka do približno {until}. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_protection_pause": "Upravljanje je v premoru zaradi ponavljajočih se napak oblaka do približno {until}. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_cloud_unreachable": "Oblak trenutno ni dosegljiv. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
+      "controls_not_current": "Oblak ni dostavil trenutnih vrednosti. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
       "controls_locked": "Naprava trenutno zaklepa to nastavitev. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova pozneje.",
       "controls_unused": "Naprava te nastavitve trenutno ne uporablja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_curve_order": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek."
+    },
+    "write_not_sent": {
+      "message": "Sprememba ni bila poslana, ker povezave ni bilo mogoče vzpostaviti ali pa prijava pred tem ni uspela. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana. Poskusite znova čez trenutek."
     },
     "write_refused": {
       "message": "Ogrevalni sistem je spremembo zavrnil. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana."

@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Non è stato possibile confermare l'ultima modifica. Potrebbe essere già diventata effettiva sull'apparecchio. Le modifiche già confermate restano applicate. Ricarica i valori prima di riprovare.",
       "controls_failed": "La comunicazione con l'apparecchio non è riuscita. L'ultima modifica potrebbe essere già diventata effettiva. Le modifiche già confermate restano applicate. Ricarica i valori prima di riprovare.",
       "controls_busy": "L'apparecchio è in lettura oppure è ancora in corso un'altra modifica. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova tra un momento.",
+      "controls_not_sent": "La modifica non è stata inviata perché non è stato possibile stabilire una connessione o prima il login non è riuscito. Le modifiche già confermate restano applicate. Riprova tra un momento.",
+      "controls_auth_required": "L'accesso cloud richiede un nuovo login. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_cloud_stopped": "L'accesso cloud è fermo o in fase di riavvio. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_rate_limited": "I comandi sono in pausa dopo un limite di richieste del cloud fino a circa {until}. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_protection_pause": "I comandi sono in pausa dopo ripetuti errori del cloud fino a circa {until}. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_cloud_unreachable": "Il cloud al momento non è raggiungibile. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova tra un momento.",
+      "controls_not_current": "Il cloud non ha fornito valori aggiornati. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova tra un momento.",
       "controls_locked": "L'apparecchio al momento blocca questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova più tardi.",
       "controls_unused": "L'apparecchio al momento non utilizza questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_curve_order": "La curva di riscaldamento e i limiti di mandata devono restare in ordine: il punto base e la temperatura di mandata minima non sopra il punto finale né sopra la temperatura di mandata massima. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "L'impianto di riscaldamento è in lettura oppure è ancora in corso un'altra modifica. Non è stato inviato nulla. Riprova tra un momento."
+    },
+    "write_not_sent": {
+      "message": "La modifica non è stata inviata perché non è stato possibile stabilire una connessione o prima il login non è riuscito. Non è stato modificato nulla; resta mostrato il valore attuale. Riprova tra un momento."
     },
     "write_refused": {
       "message": "L'impianto di riscaldamento ha rifiutato la modifica. Non è stato modificato nulla; resta mostrato il valore attuale."

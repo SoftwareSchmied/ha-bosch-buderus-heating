@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Den senaste ändringen kunde inte bekräftas. Den kan redan ha trätt i kraft på apparaten. Tidigare bekräftade ändringar förblir tillämpade. Läs in värdena igen innan du försöker på nytt.",
       "controls_failed": "Kommunikationen med apparaten misslyckades. Den senaste ändringen kan redan ha trätt i kraft. Tidigare bekräftade ändringar förblir tillämpade. Läs in värdena igen innan du försöker på nytt.",
       "controls_busy": "Apparaten läses av eller en annan ändring pågår fortfarande. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
+      "controls_not_sent": "Ändringen skickades inte eftersom ingen anslutning kunde upprättas eller inloggningen misslyckades först. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
+      "controls_auth_required": "Molnåtkomsten behöver en ny inloggning. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_cloud_stopped": "Molnåtkomsten är stoppad eller håller på att startas om. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_rate_limited": "Styrning är pausad efter en begränsning från molnet till ungefär {until}. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_protection_pause": "Styrning är pausad efter upprepade molnfel till ungefär {until}. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_cloud_unreachable": "Molnet går inte att nå just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
+      "controls_not_current": "Molnet har inte levererat aktuella värden. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
       "controls_locked": "Apparaten låser just nu den här inställningen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen senare.",
       "controls_unused": "Apparaten använder inte den här inställningen just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_curve_order": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Värmesystemet läses av eller en annan ändring pågår fortfarande. Inget skickades. Försök igen om en stund."
+    },
+    "write_not_sent": {
+      "message": "Ändringen skickades inte eftersom ingen anslutning kunde upprättas eller inloggningen misslyckades först. Inget ändrades; det aktuella värdet visas fortfarande. Försök igen om en stund."
     },
     "write_refused": {
       "message": "Värmesystemet avvisade ändringen. Inget ändrades; det aktuella värdet visas fortfarande."
