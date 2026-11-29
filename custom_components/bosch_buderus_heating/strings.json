@@ -1803,7 +1803,7 @@
     },
     "entity_ids_renamed": {
       "title": "Entity IDs changed to the current names",
-      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Entity IDs you changed yourself stay as they are. You can ignore this notice."
+      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Home Assistant does not update the Energy dashboard: choose the energy sources and devices with a changed entity ID there again; their history and statistics stay. Entity IDs you changed yourself stay as they are. You can ignore this notice."
     },
     "entity_ids_kept": {
       "title": "Entity IDs kept because the new one is taken",

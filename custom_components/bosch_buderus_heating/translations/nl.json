@@ -1803,7 +1803,7 @@
     },
     "entity_ids_renamed": {
       "title": "Entiteits-ID's aangepast aan de huidige namen",
-      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
+      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
     },
     "entity_ids_kept": {
       "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is",

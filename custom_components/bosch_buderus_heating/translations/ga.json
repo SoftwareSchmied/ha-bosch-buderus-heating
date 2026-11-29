@@ -1803,7 +1803,7 @@
     },
     "entity_ids_renamed": {
       "title": "Aitheantais eintitis curtha in oiriúint do na hainmneacha reatha",
-      "description": "Bhí seanainmneacha a n-eintiteas fós ar {count} aitheantas eintitis agus tagann siad leis na hainmneacha reatha anois, mar a bheadh ar shuiteáil nua (sean → nua): {entities}. Bhog na socruithe, an stair agus na staitisticí leo. Teastaíonn an t-aitheantas nua ó uathoibrithe, scripteanna, deaiseanna agus teimpléid a úsáideann sean-aitheantas eintitis. Fanann aitheantais eintitis a d'athraigh tú féin mar atá siad. Is féidir leat neamhaird a dhéanamh den fhógra seo."
+      "description": "Bhí seanainmneacha a n-eintiteas fós ar {count} aitheantas eintitis agus tagann siad leis na hainmneacha reatha anois, mar a bheadh ar shuiteáil nua (sean → nua): {entities}. Bhog na socruithe, an stair agus na staitisticí leo. Teastaíonn an t-aitheantas nua ó uathoibrithe, scripteanna, deaiseanna agus teimpléid a úsáideann sean-aitheantas eintitis. Ní nuashonraíonn Home Assistant an deais fuinnimh: roghnaigh arís ansin na foinsí fuinnimh agus na gléasanna a bhfuil aitheantas eintitis athraithe acu; fanann an stair agus na staitisticí. Fanann aitheantais eintitis a d'athraigh tú féin mar atá siad. Is féidir leat neamhaird a dhéanamh den fhógra seo."
     },
     "entity_ids_kept": {
       "title": "Aitheantais eintitis coinnithe mar go bhfuil an ceann nua tógtha",
