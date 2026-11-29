@@ -117,11 +117,13 @@ async def test_dns_alias_merge_rechecks_admission_before_tls(manager):
 async def test_http_pacing_and_exclusive_setup_use_same_gate():
     budget = LocalReadBudget(CONTEXT)
     first = budget.claim()
-    await budget.start_http(first, lambda: True)
-    times = [asyncio.get_running_loop().time()]
+    # Both admitted before either starts: only the gate of the request
+    # headers keeps the two starts apart, not the wait before the claim.
     await asyncio.sleep(0.26)
     second = budget.claim()
-    assert second is not None
+    assert first is not None and second is not None
+    await budget.start_http(first, lambda: True)
+    times = [asyncio.get_running_loop().time()]
     await budget.start_http(second, lambda: True)
     times.append(asyncio.get_running_loop().time())
     entered = asyncio.Event()
@@ -138,7 +140,7 @@ async def test_http_pacing_and_exclusive_setup_use_same_gate():
     budget.release(first)
     budget.release(second)
     await task
-    assert times[1] - times[0] >= 0.25
+    assert times[1] - times[0] >= MINIMUM_START_GAP - 0.01
     assert not budget.busy
 
 

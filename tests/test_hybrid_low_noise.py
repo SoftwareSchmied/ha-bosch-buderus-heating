@@ -535,6 +535,6 @@ async def test_a_changed_shape_refuses_without_a_put(hass: HomeAssistant) -> Non
             await select(hass, entry, "active_low")
         assert refused.value.translation_key == low_noise.UNSUPPORTED_SHAPE
         assert cloud.written() == []
-        assert state(hass, entry, SELECT).state != STATE_UNAVAILABLE or True
+        assert state(hass, entry, SELECT).state != STATE_UNAVAILABLE
     finally:
         await teardown(hass, entry, stack)

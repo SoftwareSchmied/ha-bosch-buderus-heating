@@ -270,7 +270,6 @@ async def test_probes_per_hour_stay_within_the_budget(zone):
     assert series == coordinator.zone_recovery.episodes
     # At most three series per hour for the one target, three reads each.
     assert series <= 2 * EPISODES_PER_TARGET + 1
-    assert coordinator.zone_recovery.limited >= 0
 
 
 async def test_the_other_modes_search_ends_with_a_mode_change(zone):

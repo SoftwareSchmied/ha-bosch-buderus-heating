@@ -855,10 +855,11 @@ async def test_enabled_entities_show_values_and_write_through_the_service(
         )
         assert writes == [{"onTimestamp": (int(NOW) // 60 + 25) * 60}]
         assert hass.states.get(on).state == "25"
-        with pytest.raises(Exception):  # noqa: B017
+        with pytest.raises(ServiceValidationError) as refused:
             await hass.services.async_call(
                 "number", "set_value", {"entity_id": on, "value": 2000}, blocking=True
             )
+        assert refused.value.translation_key == "out_of_range"
         assert len(writes) == 1
         heating = registry.async_get_entity_id(
             "sensor", DOMAIN, identity + ":rac_energy_heating"
