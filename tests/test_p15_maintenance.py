@@ -21,7 +21,10 @@ from custom_components.bosch_buderus_heating.local_state import (
 )
 from custom_components.bosch_buderus_heating.pointt import Resource, ResourceMetadata
 from custom_components.bosch_buderus_heating.update_gate import PassMemo, per_pass
+from tests.test_local_auth import auth_gateway as auth_gateway
+from tests.test_local_budget_transport import budget as budget
 from tests.test_local_probe import CONTEXT
+from tests.test_local_transport import certificates as certificates
 from tests.test_managed_local import prepared as prepared
 from tests.test_managed_local import ready
 
@@ -397,3 +400,57 @@ def test_an_answer_with_distinct_keys_reads_as_before():
         "b": {"a": 2},
         "c": [{"a": 3}, {}],
     }
+
+
+@pytest.mark.usefixtures("socket_enabled")
+@pytest.mark.parametrize("way", ["token", "list"])
+async def test_a_budget_closed_while_stopping_sends_nothing_on_both_ways(
+    budget, auth_gateway, certificates, monkeypatch, way
+):
+    """17-06: Home Assistant stops while a sign-in request starts."""
+    from unittest.mock import AsyncMock
+
+    from custom_components.bosch_buderus_heating import local_auth
+    from custom_components.bosch_buderus_heating.local_auth import (
+        AuthProblem,
+        AuthState,
+        request_local_token,
+    )
+    from custom_components.bosch_buderus_heating.local_budget import (
+        LocalBudgetError,
+    )
+    from tests.test_local_auth import LABEL
+
+    calls, _, binding = await auth_gateway()
+
+    async def closed(*args, **kwargs):
+        raise LocalBudgetError("local_budget_closed")
+
+    monkeypatch.setattr(budget, "start_http", closed)
+    if way == "token":
+        persist = AsyncMock()
+        outcome = await request_local_token(
+            CONTEXT,
+            LABEL,
+            binding,
+            is_current=lambda: True,
+            on_response=persist,
+            budget=budget,
+        )
+        assert outcome.state == AuthState.NOT_SENT
+        assert outcome.problem == AuthProblem.BUDGET_BUSY
+        persist.assert_awaited_once_with(outcome)
+    else:
+        async with budget.slot(is_current=lambda: True, active_reserve=5) as lease:
+            reply = await local_auth._bearer_exchange(
+                CONTEXT,
+                "token",
+                binding,
+                path="/auth/token",
+                form=None,
+                is_current=lambda: True,
+                budget=budget,
+                lease=lease,
+            )
+        assert not reply.sent and reply.problem == AuthProblem.BUDGET_BUSY
+    assert not calls
