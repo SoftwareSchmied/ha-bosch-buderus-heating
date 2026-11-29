@@ -343,7 +343,7 @@ def test_a_listed_defrost_flag_without_a_value_is_no_air_evidence(
     flag_path = "/heatSources/hs1/defrostActive"
     plant = brine(hass, freezer)
     coordinator = plant.coordinator
-    coordinator.resources[flag_path] = Resource(path=flag_path)
+    plant.cloud(flag_path)  # listed and read, without a value
     assert classify(coordinator).kind == "brine"
     assert classify(coordinator).evidence == (BRINE_IN,)
     assert not defrost_capable(coordinator)
@@ -352,12 +352,15 @@ def test_a_listed_defrost_flag_without_a_value_is_no_air_evidence(
     assert flag_path in classify(coordinator).evidence
 
     empty = Plant(hass, freezer)
-    empty.coordinator.resources[flag_path] = Resource(path=flag_path)
+    empty.cloud(flag_path)
     assert classify(empty.coordinator).kind is None
     assert classify(empty.coordinator).evidence == ()
     empty.cloud(flag_path, "on")
     assert classify(empty.coordinator).kind == "air"
     assert classify(empty.coordinator).evidence == (flag_path,)
+    # A reading that is no longer current proves nothing either.
+    empty.stale_cloud(flag_path)
+    assert classify(empty.coordinator).kind is None
 
 
 @pytest.mark.parametrize(
