@@ -1329,12 +1329,18 @@ async def run_cycle(
                 state.gas_checked_at = now
                 state.gas_unit_open_since = None
             state.gas_unit_confirmed = state.gas_unit == "kwh"
-        if unit_open and _priced_by_gas_unit(prices):
+        if (
+            unit_open
+            and _priced_by_gas_unit(prices)
+            and not is_heat_pump_only(heat_source_type)
+        ):
             # The cycle reads no page: a day read now would keep its missing
             # gas price for good. Only after ``GAS_UNIT_WAIT`` are the days
             # taken without one, while the unit is still asked every cycle.
             # Where no price follows the unit (no gas price, or a hybrid
             # tariff per kWh), nothing waits: the unit would change no cost.
+            # X54: nor on a heat pump alone, which burns no gas even when its
+            # controller reports a gas price.
             since = state.gas_unit_open_since
             if since is None:
                 since = state.gas_unit_open_since = now

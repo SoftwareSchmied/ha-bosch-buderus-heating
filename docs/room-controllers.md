@@ -651,7 +651,9 @@ and hot water and the daily mean outdoor temperature.
   with a server error and the gas price of the energy view depends on it,
   the import waits for it (at most a day) so that no day is stored without
   its gas cost; without such a price (no gas price, or the per-kWh gas
-  tariff of a hybrid system) nothing waits. After the update to
+  tariff of a hybrid system) nothing waits. Since 0.9.3-beta.8 nothing waits
+  either on a controller whose heat source type is a heat pump alone: it
+  burns no gas even if the controller reports a gas price. After the update to
   0.9.3-beta.7 the first run reads the gas unit again before it prices
   anything, unless the previous version had already read kWh. The gas price of the
   energy view is per unit of the selected gas unit, so the kWh are
@@ -1117,7 +1119,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Serverfehler und hängt der Gaspreis der Energieansicht von ihr ab, wartet
   der Import auf sie (höchstens einen Tag), damit kein Tag ohne seine
   Gaskosten gespeichert wird; ohne einen solchen Preis (kein Gaspreis oder
-  der Gastarif je kWh eines Hybridsystems) wartet nichts; nach dem Update
+  der Gastarif je kWh eines Hybridsystems) wartet nichts, seit
+  0.9.3-beta.8 auch nicht bei einem Regler, dessen Wärmequellentyp eine
+  reine Wärmepumpe ist (sie verbrennt kein Gas, auch wenn der Regler einen
+  Gaspreis meldet); nach dem Update
   auf 0.9.3-beta.7 liest der erste Lauf die Gaseinheit neu, bevor er etwas
   bepreist, außer die Vorversion hatte schon kWh gelesen; der Gastarif eines Hybridsystems gilt je kWh, der Gaspreis
   der Energieansicht je gewählter Gaseinheit; bei der Einheit Liter rechne ich die kWh erst in Liter um
