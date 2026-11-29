@@ -182,6 +182,11 @@ its source, default state and polling interval.
   of the heat pump built on this integration's energy counters, compressor
   status and temperatures, with performance factors per mode, cycling and
   defrosts. Its template finds the system during setup.
+- [Heat pump metrics](https://bosch-buderus-wp.github.io/metrics): a community
+  site with real performance figures of Compress 5800i/6800i AW and
+  Logatherm WLW176i/186i heat pumps (performance factors, energy use, heating
+  curve, building comparison), by year, month and day. Owners can add their
+  own system; the site's participation guide (German) explains how.
 
 <a id="unreleased-development-work"></a>
 <a id="new-pointt-controls-in-beta7"></a>
