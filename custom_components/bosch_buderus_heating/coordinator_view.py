@@ -10,6 +10,7 @@ so a renamed member cannot switch a feature off without notice.
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Callable, Mapping
 from datetime import datetime, tzinfo
 from typing import TYPE_CHECKING, Any, Protocol
@@ -60,10 +61,13 @@ class CoordinatorView(Protocol):
     @property
     def rrc_program_admin_issue(self) -> str | None: ...
 
-    # Only the local view of a K40 (ManagedPointTCoordinator).
+    # Only the local view of a K40 (ManagedPointTCoordinator); the last two
+    # are ended for every coordinator by the view's cancel helpers.
     local_refreshing: bool
     local_changed_paths: frozenset[str] | None
     inventory_view: bool
+    _hold_task: asyncio.Task[None] | None
+    _inventory_expiry: Callable[[], None] | None
 
     # Only a plant without a cloud account (iCom).
     without_cloud: bool
