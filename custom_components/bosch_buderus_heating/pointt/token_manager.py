@@ -159,6 +159,7 @@ class TokenManager:
         observer: RefreshObserver | None = None,
         retry_clock: Callable[[], float] = monotonic,
         sleep: Sleep = asyncio.sleep,
+        stopping: Callable[[], bool] = lambda: False,
     ) -> None:
         self._oauth_client = oauth_client
         self._tokens = tokens
@@ -182,10 +183,32 @@ class TokenManager:
         # without an answer, and whether its rejection followed such a loss.
         self._answer_lost_token: str | None = None
         self._rejected_after_lost_answer = False
+        # X85: whether Home Assistant is stopping, and whether the access of
+        # this manager was removed (then results are ignored).
+        self._stopping = stopping
+        self._closed = False
 
     def set_observer(self, observer: RefreshObserver | None) -> None:
         """Attach the diagnostics observer for subsequent refresh attempts."""
-        self._observer = observer
+        if not self._closed:
+            self._observer = observer
+
+    def close(self) -> None:
+        """X85: the access was removed; a running renewal changes nothing more.
+
+        Its result is neither reported nor saved, so it cannot write the
+        history or a repair note of the removed access again. The renewal
+        itself is not cancelled: a cancelled request could still consume the
+        refresh token, and nothing needs it any more.
+        """
+        self._closed = True
+        self._observer = None
+
+    @property
+    def pending_refresh(self) -> asyncio.Task[str] | None:
+        """The running shared renewal, for a bounded wait when HA stops (X85)."""
+        task = self._refresh_task
+        return task if task is not None and not task.done() else None
 
     @property
     def refresh_rejected(self) -> bool:
@@ -241,6 +264,11 @@ class TokenManager:
         ):
             return self._tokens.access_token
         early = self._current_token_usable(force_refresh)
+        if early and self._stopping():
+            # X85: Home Assistant is stopping. The current access token lasts
+            # until the end; a renewal now could rotate the refresh token
+            # without the answer being saved any more.
+            return self._tokens.access_token
         try:
             self._raise_if_paused()
             self._raise_if_retry_pending()
@@ -428,6 +456,9 @@ class TokenManager:
                 # An expired token ends no retry wait (D15).
                 self._failures = 0
                 self._last_failure = None
+            if self._closed:
+                # X85: the access was removed meanwhile.
+                return new_tokens
             self._report(
                 trigger,
                 "success",
@@ -567,7 +598,7 @@ class TokenManager:
         details: _AttemptDetails,
     ) -> None:
         observer = self._observer
-        if observer is None:
+        if observer is None or self._closed:
             return
         attempt = RefreshAttempt(
             trigger=trigger,

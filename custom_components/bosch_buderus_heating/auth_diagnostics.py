@@ -145,6 +145,8 @@ def forget_auth_history(
     for key in tuple(recorders):
         if key[0] == owner_id and connection_id in (None, key[1]):
             recorder = recorders.pop(key)
+            # X85: a renewal still running cannot write the file again.
+            recorder.close()
             hass.async_create_task(
                 recorder.store.async_remove(), "remove token refresh history"
             )
@@ -168,6 +170,7 @@ class AuthDiagnostics:
         self._issued: list[dict[str, Any]] = []
         self._counters: dict[str, int] = {}
         self._history_reset = False
+        self._closed = False
         if not self._restore(stored):
             self._key = secrets.token_hex(32)
             self._created_at = clock()
@@ -179,6 +182,8 @@ class AuthDiagnostics:
     @callback
     def credentials_loaded(self, tokens: AuthTokens, *, reason: str) -> None:
         """Record that a token manager started from stored credentials."""
+        if self._closed:
+            return
         now = self._clock()
         relation = self._relation(tokens.refresh_token, now)
         if relation["state"] == "first_seen" and tokens.refresh_token:
@@ -204,6 +209,8 @@ class AuthDiagnostics:
     @callback
     def refresh_finished(self, attempt: RefreshAttempt) -> None:
         """Record one refresh attempt reported by the token manager."""
+        if self._closed:
+            return
         now = self._clock()
         presented = self._relation(attempt.presented_refresh_token, now)
         previous_success = self._last_event_age(now, "refresh", "success")
@@ -329,6 +336,8 @@ class AuthDiagnostics:
     @callback
     def persist_result(self, outcome: str) -> None:
         """Record whether rotated credentials were written to the entry."""
+        if self._closed:
+            return
         now = self._clock()
         self._count(f"persist_{_safe(outcome)}")
         if outcome != "saved":
@@ -493,7 +502,14 @@ class AuthDiagnostics:
                 return _seconds(now - item["at"])
         return None
 
+    @callback
+    def close(self) -> None:
+        """X85: the access was removed; later events are neither kept nor saved."""
+        self._closed = True
+
     def _append(self, now: float, event: dict[str, Any]) -> None:
+        if self._closed:
+            return
         self._events.append({"at": now, **event})
         del self._events[:-MAX_EVENTS]
         # Save promptly: the history should reach the disk no later than the
