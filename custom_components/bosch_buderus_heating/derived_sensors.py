@@ -445,6 +445,9 @@ class NetHeatCounterSensor(_CalculatedSensor):
                 self._before_drop = None
             else:
                 total += value - reference
+                if before is not None and value >= before * RETURN_FRACTION:
+                    # Grown back by itself: a later jump is new heat again.
+                    self._before_drop = None
             reference = value
         if value >= reference - RESET_DROP_KWH:
             self._held = None
