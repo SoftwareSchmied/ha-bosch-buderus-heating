@@ -868,6 +868,8 @@
     "Open air conditioner": "Otvori klimatizacijski uređaj",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Odbacivanje ove obavijesti ne potvrđuje niti poništava smetnju na klimatizacijskom uređaju.",
     "Air conditioner {number}": "Klimatizacijski uređaj {number}",
-    "Device error ({error})": "Greška uređaja ({error})"
+    "Device error ({error})": "Greška uređaja ({error})",
+    "Charge (calculated)": "Punjenje (izračunato)",
+    "Boiler": "Kotao"
   }
 }

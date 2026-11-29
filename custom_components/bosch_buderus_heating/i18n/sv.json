@@ -868,6 +868,8 @@
     "Open air conditioner": "Öppna luftkonditioneringen",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Att stänga den här aviseringen kvitterar eller återställer inte ett fel på luftkonditioneringen.",
     "Air conditioner {number}": "Luftkonditionering {number}",
-    "Device error ({error})": "Enhetsfel ({error})"
+    "Device error ({error})": "Enhetsfel ({error})",
+    "Charge (calculated)": "Laddning (beräknad)",
+    "Boiler": "Panna"
   }
 }

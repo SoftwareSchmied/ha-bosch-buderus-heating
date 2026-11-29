@@ -868,6 +868,8 @@
     "Open air conditioner": "Avaa ilmastointilaite",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Tämän ilmoituksen sulkeminen ei kuittaa eikä nollaa ilmastointilaitteen vikaa.",
     "Air conditioner {number}": "Ilmastointilaite {number}",
-    "Device error ({error})": "Laitevirhe ({error})"
+    "Device error ({error})": "Laitevirhe ({error})",
+    "Charge (calculated)": "Lataus (laskettu)",
+    "Boiler": "Kattila"
   }
 }

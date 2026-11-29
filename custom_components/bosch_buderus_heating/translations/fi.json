@@ -4971,6 +4971,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Lataus (laskettu)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Lataus päättyi"
+            }
+          }
+        }
       }
     },
     "button": {

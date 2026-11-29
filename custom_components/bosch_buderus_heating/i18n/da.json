@@ -868,6 +868,8 @@
     "Open air conditioner": "Åbn klimaanlæg",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Hvis du afviser denne notifikation, kvitteres der ikke for en fejl på klimaanlægget, og den nulstilles ikke.",
     "Air conditioner {number}": "Klimaanlæg {number}",
-    "Device error ({error})": "Enhedsfejl ({error})"
+    "Device error ({error})": "Enhedsfejl ({error})",
+    "Charge (calculated)": "Opladning (beregnet)",
+    "Boiler": "Kedel"
   }
 }

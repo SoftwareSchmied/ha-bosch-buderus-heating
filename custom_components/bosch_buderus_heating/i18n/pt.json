@@ -868,6 +868,8 @@
     "Open air conditioner": "Abrir o ar condicionado",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Dispensar esta notificação não confirma nem repõe uma avaria no ar condicionado.",
     "Air conditioner {number}": "Ar condicionado {number}",
-    "Device error ({error})": "Erro do aparelho ({error})"
+    "Device error ({error})": "Erro do aparelho ({error})",
+    "Charge (calculated)": "Carga (calculada)",
+    "Boiler": "Caldeira"
   }
 }
