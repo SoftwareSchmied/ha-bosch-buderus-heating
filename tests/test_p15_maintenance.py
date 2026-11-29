@@ -45,7 +45,7 @@ class _Coordinator:
 _PATTERN = re.compile(r"/heatSources/hs1/.*")
 
 
-def test_known_paths_are_kept_per_coordinator_and_follow_new_snapshots():
+def test_known_paths_are_kept_per_coordinator_and_follow_changed_paths():
     derived_inputs._KNOWN.clear()
     first = _Coordinator(dict.fromkeys(["/heatSources/hs1/a", "/dhwCircuits/x"]))
     second = _Coordinator(dict.fromkeys(["/heatSources/hs1/b"]), ["/heatSources/hs1/c"])
@@ -56,19 +56,42 @@ def test_known_paths_are_kept_per_coordinator_and_follow_new_snapshots():
             "/heatSources/hs1/c",
         )
     # Each coordinator keeps its own answer: the other one never replaces it.
-    assert derived_inputs._KNOWN[first].found[_PATTERN] == ("/heatSources/hs1/a",)
+    assert derived_inputs._KNOWN[first][_PATTERN][1] == ("/heatSources/hs1/a",)
     assert len(derived_inputs._KNOWN) == 2
-    # New snapshots (a new mapping) and new local paths are asked again.
+    # New snapshots, snapshots changed in place and new local paths are asked
+    # again.
     first.data = dict.fromkeys(["/heatSources/hs1/a", "/heatSources/hs1/z"])
     assert derived_inputs.known_paths(first, _PATTERN) == (
         "/heatSources/hs1/a",
         "/heatSources/hs1/z",
     )
+    first.data["/heatSources/hs1/y"] = None
+    assert derived_inputs.known_paths(first, _PATTERN)[1] == "/heatSources/hs1/y"
     second.local_selection = SimpleNamespace(local_only_observations=dict)
     assert derived_inputs.known_paths(second, _PATTERN) == ("/heatSources/hs1/b",)
     # Gone with its coordinator.
     del first
     assert len(derived_inputs._KNOWN) == 1
+
+
+def test_the_set_of_known_paths_is_built_once_per_update_pass(monkeypatch):
+    derived_inputs._KNOWN.clear()
+    coordinator = _Coordinator(dict.fromkeys(["/heatSources/hs1/a"]))
+    built = []
+    original = derived_inputs._all_paths
+
+    def counting(c):
+        built.append(1)
+        return original(c)
+
+    monkeypatch.setattr(derived_inputs, "_all_paths", counting)
+    coordinator.pass_memo = PassMemo(coordinator.data)
+    for pattern in (_PATTERN, re.compile(r"/dhw.*"), _PATTERN):
+        derived_inputs.known_paths(coordinator, pattern)
+    assert len(built) == 1
+    coordinator.pass_memo = None
+    derived_inputs.known_paths(coordinator, _PATTERN)
+    assert len(built) == 2
 
 
 def _energy(path, value):

@@ -25,6 +25,7 @@ from .energy_contracts import assess_energy, is_energy_collection
 from .local_only import definition_for, flag_state, native_value, state_key
 from .read_contracts import assess_runtime, is_runtime_path
 from .start_counters import assess_start_counter, is_start_counter_path
+from .update_gate import per_pass
 
 if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -105,49 +106,38 @@ def local_only_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozense
     return frozenset(selection.local_only_observations())
 
 
-@dataclass(slots=True)
-class _KnownPaths:
-    """The answers of one coordinator for one set of paths.
-
-    ``data`` is the very mapping of cloud snapshots they were worked out
-    for: a coordinator replaces it with every update and never changes it,
-    so the same object has the same paths."""
-
-    data: Mapping[str, object]
-    local: frozenset[str]
-    found: dict[re.Pattern[str], tuple[str, ...]] = field(default_factory=dict)
-
-
-# X105: the answers per coordinator and pattern while its paths stay the
-# same: the calculated sensors ask on every update, and the paths hardly
-# ever change. Two gateways keep their own answers.
-_KNOWN: WeakKeyDictionary[object, _KnownPaths] = WeakKeyDictionary()
+# The last answer per coordinator and pattern, for the same set of paths: the
+# calculated sensors ask on every update, and the paths hardly ever change.
+# X105: kept per coordinator, so two gateways no longer replace each other's
+# answers, and the set of paths is built once per update pass.
+_KNOWN: WeakKeyDictionary[
+    object, dict[re.Pattern[str], tuple[frozenset[str], tuple[str, ...]]]
+] = WeakKeyDictionary()
 _MAX_KNOWN = 64
 
 
-def _found(
-    data: Mapping[str, object], local: frozenset[str], pattern: re.Pattern[str]
-) -> tuple[str, ...]:
-    return tuple(sorted(path for path in {*data, *local} if pattern.fullmatch(path)))
+def _all_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozenset[str]:
+    return frozenset((*_data(coordinator), *local_only_paths(coordinator)))
 
 
 def known_paths(
     coordinator: BoschBuderusDataUpdateCoordinator, pattern: re.Pattern[str]
 ) -> tuple[str, ...]:
     """Every known path of a pattern, cloud and local-only, sorted."""
-    data = _data(coordinator)
-    local = local_only_paths(coordinator)
+    paths = per_pass(coordinator, "known_paths", lambda: _all_paths(coordinator))
     try:
-        kept = _KNOWN.get(coordinator)
-    except TypeError:  # an object without weak references: nothing is kept
-        return _found(data, local, pattern)
-    if kept is None or kept.data is not data or kept.local != local:
-        kept = _KnownPaths(data, local)
-        _KNOWN[coordinator] = kept
-    if (found := kept.found.get(pattern)) is None:
-        if len(kept.found) >= _MAX_KNOWN:
-            kept.found.clear()
-        found = kept.found[pattern] = _found(data, local, pattern)
+        answers = _KNOWN.get(coordinator)
+        if answers is None:
+            answers = _KNOWN[coordinator] = {}
+    except TypeError:  # an object without weak references: one for the call
+        answers = {}
+    kept = answers.get(pattern)
+    if kept is not None and kept[0] == paths:
+        return kept[1]
+    found = tuple(sorted(path for path in paths if pattern.fullmatch(path)))
+    if pattern not in answers and len(answers) >= _MAX_KNOWN:
+        answers.clear()
+    answers[pattern] = (paths, found)
     return found
 
 
