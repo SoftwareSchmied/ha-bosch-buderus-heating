@@ -7,10 +7,12 @@ at least the last number shown. Otherwise the previous source stays while its
 reading is valid, and the counter becomes unavailable after that: a gap, never
 an artificial consumption. Within one source a small decrease (a net heat
 counter during a defrost) is shown as reported. A drop of more than
-``DROP_FRACTION`` is held until the next reading of that source confirms it,
-so a single outlier never counts as a meter reset, while a real device reset
-stays visible one reading later. The last shown numbers and source are stored,
-so the rule also holds after a restart.
+``DROP_FRACTION`` is held until it has lasted ``RESET_CONFIRM_SECONDS`` over
+at least ``RESET_CONFIRM_READINGS`` readings of that source (X81), so short
+outliers (a collection read as 0 twice in a row) never count as a meter
+reset, while a real device reset becomes visible once it is confirmed. The
+last shown numbers and source are stored, so the rule also holds after a
+restart.
 
 When the source shown last is gone for good (its access removed or switched
 off), the other source may take over once it is not lower for the parts both
@@ -28,7 +30,6 @@ import re
 import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -36,6 +37,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
+from .counter_drop import PendingDrop
 from .energy_contracts import (
     assess_energy,
     compressor_is_electricity,
@@ -66,7 +68,8 @@ BASELINE_SOURCE = "cloud"
 # A part no source reports any more stops binding after this time.
 STALE_PART_SECONDS = 7 * 24 * 3600.0
 # SEL-4: a decrease of more than this share within one source is what Home
-# Assistant takes as a meter reset; it is held until a second reading shows it.
+# Assistant takes as a meter reset; it is held until it is confirmed
+# (``counter_drop.PendingDrop``: enough time and readings, X81).
 DROP_FRACTION = 0.1
 
 
@@ -329,8 +332,8 @@ class CounterGuard:
         self.blocked: dict[str, int] = {}
         self.shown: dict[str, str] = {}
         self._decided: set[str] = set()
-        # SEL-4: per counter, the source and reading time of a held drop.
-        self._drops: dict[str, tuple[str, datetime]] = {}
+        # SEL-4: per counter, the source and the readings of a held drop.
+        self._drops: dict[str, tuple[str, PendingDrop]] = {}
 
     def decide(
         self,
@@ -348,8 +351,9 @@ class CounterGuard:
         become unconfirmed and stop binding after ``STALE_PART_SECONDS``.
 
         Within one source, a part more than ``DROP_FRACTION`` below its shown
-        number is held until a later reading of that source shows the drop
-        again; a reading in between that does not drop ends the hold.
+        number is held until the drop is confirmed by time and readings of
+        that source (``PendingDrop``); a reading in between that does not
+        drop ends the hold.
 
         With ``partial`` (only the local plant view, its local access being
         the sole source), a reading lacking some parts may take over. The
@@ -444,7 +448,7 @@ class CounterGuard:
                 key, ShownCounter(source, values, confirmed, since), immediate=switch
             )
             self._decided.add(path)
-            self._drops.pop(path, None)  # a held drop must be seen twice in a row
+            self._drops.pop(path, None)  # a held drop must last without a break
             self.shown[path] = source
             self._note_blocked(path, blocked)
             return snapshot
@@ -529,9 +533,11 @@ class CounterGuard:
     ) -> bool:
         """SEL-4: whether a large drop within the shown source is held.
 
-        The first reading with a drop is held; a later reading of the same
-        source that still drops shows it (a real reset). Small decreases and
-        readings that do not drop pass and end a hold.
+        Readings with a drop are held until the drop has lasted
+        ``RESET_CONFIRM_SECONDS`` over ``RESET_CONFIRM_READINGS`` readings of
+        the same source (X81); the confirming reading shows it (a real
+        reset). Small decreases and readings that do not drop pass and end a
+        hold.
         """
         # Reported parts only: a derived difference (the environmental energy)
         # moves by a larger share in a defrost, and an outlier always shows in
@@ -547,13 +553,17 @@ class CounterGuard:
             self._drops.pop(path, None)
             return False
         held = self._drops.get(path)
-        if held is not None and held[0] == source and snapshot.last_success > held[1]:
-            del self._drops[path]
-            _LOGGER.debug("Counter reading dropped twice in a row; shown as a reset")
-            return False
         if held is None or held[0] != source:
-            self._drops[path] = (source, snapshot.last_success)
-        return True
+            at = snapshot.last_success
+            self._drops[path] = (source, PendingDrop(at, at))
+            return True
+        pending = held[1]
+        pending.note(snapshot.last_success)
+        if not pending.confirmed:
+            return True
+        del self._drops[path]
+        _LOGGER.debug("Counter reading stayed low long enough; shown as a reset")
+        return False
 
     def forget_shown(self) -> None:
         """A stopped source shows nothing; keep the stored history."""

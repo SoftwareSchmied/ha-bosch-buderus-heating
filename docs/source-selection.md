@@ -99,9 +99,10 @@ that adds the whole count again to the statistics.
   the local reading expires, follows the same rule.
 - Within one source a small decrease is shown as reported, for example the
   produced heat during a defrost. A drop of more than 10 % of a part is held
-  until the next reading of the same source shows it again: a single low or
-  zero reading never counts the whole meter again, and a real reset of the
-  device counter stays visible one reading later. While a drop is held the
+  until it has lasted 15 minutes over at least three readings of the same
+  source: short low or zero readings (a gateway reporting 0 twice in a row
+  after a restart) never count the whole meter again, and a real reset of
+  the device counter becomes visible once it is confirmed. While a drop is held the
   counter shows the other source if it is not lower, else nothing.
 - Parts must match exactly. Units must be the same spelling, or the established
   unitless kWh of cloud energy counters against local kWh. Since
