@@ -44,9 +44,19 @@ def _remember_validated(
     observations: tuple[LocalObservation, ...],
     fault_views: tuple[ResourceView, ...],
 ) -> None:
-    if context not in _VALIDATED and len(_VALIDATED) >= _MAX_VALIDATED:
-        _VALIDATED.clear()
+    # X105: the context checked last stays; with more local accesses than
+    # places, the one unused longest makes room instead of all of them.
+    _VALIDATED.pop(context, None)
+    while len(_VALIDATED) >= _MAX_VALIDATED:
+        del _VALIDATED[next(iter(_VALIDATED))]
     _VALIDATED[context] = (resources, observations, fault_views)
+
+
+def forget_validated(connection_id: str) -> None:
+    """X105: a stopped local access keeps no views in this module, of any
+    generation of its connection."""
+    for context in [c for c in _VALIDATED if c.connection_id == connection_id]:
+        del _VALIDATED[context]
 
 
 def fault_path(path: str) -> bool:

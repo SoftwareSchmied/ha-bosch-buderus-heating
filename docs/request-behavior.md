@@ -105,6 +105,43 @@ the discovery (`resource_limit_scope`: `shared_budget` or
 `extra_allowance`). The search for missing parts after the start does not
 get this allowance.
 
+Since 0.9.3-beta.8 a refused directory below `/heatSources` or `/system`
+that is no circuit (for example `/heatSources/compressor`,
+`/heatSources/additionalHeater` or `/system/powerConstraints`, answered with
+HTTP 403 or 406) no longer hides its readings: the cloud answers them one by
+one. I read the readings the local API names below such a directory, and a
+few more the cloud offers there (the modulation of the auxiliary heater and
+the control type, low-loss header temperature and outdoor unit pressure of a
+hybrid system), once per discovery, at most 128 per discovery, after every
+other path, as optional reads. This includes the status and the report of the
+system's software update below `/system/update` (refused on many plants);
+the report is shown only as a summary without the gateway ID and without the
+update logs (see [entities](entities.md)). Two readings whose directory the cloud often does not
+list (the electric power of the auxiliary heater and the fallback operation
+of a hybrid system) are read the same way on every plant with
+`/heatSources`. A 403 or 404 answer leaves nothing and raises no notice; it
+counts as an answer, so the tree is not taken as incomplete for it. A timeout
+or server error for one of these readings while the cloud answers counts as
+missing without a single read of its own, and a request for them that fails
+as a whole ends only these last reads; what the discovery found stays. None
+of them is read again while running; the next discovery (a restart, a
+firmware change or a requested search) reads them once more. A directory
+that answers 404 gets no such reads. A reading that answered once and is
+missing at a later start is searched again like every previously known part
+(with the usual log warning). On my plant this means up to 32 more reads per
+discovery, in one or two batches of their own, and none while running unless
+a reading answers. Whether the cloud answers these readings on a real
+installation is not yet confirmed.
+
+Also since 0.9.3-beta.8 a refused heating circuit (or its `cooling`
+directory) has four more readings among its known children: the target supply
+temperature, the heating flow setpoint, the short name of the supply
+temperature and the humidity sync of the cooling. They cost reads only when a
+circuit is refused and no readable sibling circuit lists its children. On a
+room controller the night tariff below `/system/energyTariff` (on/off, start,
+end, price) is read also when the cloud refuses that directory, once per
+discovery, like when the directory answers.
+
 On a room controller, the setting leaves of the listed radio devices are read
 last and have a limit of their own of 192 paths, outside the 512. The first
 leaf of every device comes first, then the second, so a limit drops the least
@@ -275,10 +312,11 @@ poll healthy. Stored values and unavailable states are not fabricated.
 | Group | Standard profile | Cloud-friendly profile |
 | --- | --- | --- |
 | Operating values | 60 seconds | 120 seconds |
-| Notifications without an active notification | 300 seconds | 300 seconds |
-| Notifications while active | 60 seconds | 60 seconds |
+| Notifications without an active fault | 300 seconds | 300 seconds |
+| Notifications while a fault is active | 60 seconds | 120 seconds |
 | Controls and energy counters | 300 seconds | 600 seconds |
 | Slow values, such as operating hours | 900 seconds | 1800 seconds |
+| Hourly values (iCom tariff state, lists without an entity, readings with an unexpected type or unit) | 3600 seconds | 3600 seconds |
 | Successfully read supplementary metadata | No periodic requests | No periodic requests |
 
 A control whose entities are all disabled in Home Assistant is polled with the
@@ -298,6 +336,22 @@ minutes in the cloud-friendly profile) instead of every 15 or 30 minutes,
 usually in the batch that is sent anyway. The power limitation reminder stays
 a slow value, the room controller contracts keep their own groups, and a value
 shown from the local access keeps the slower rate of that access.
+
+Since 0.9.3-beta.8 further read-only live measurements whose names give no
+hint of a live value are operating values as well: the outlet temperature,
+flow and available showers of a fresh water station (`outTemp`,
+`volumeFlow`, `numberOfShowersAvailable`), the water and gas flow and the
+fan speed of a hot water appliance (`/dhwCircuits/{dhw}/sensor/waterFlow`,
+`gasFlow`, `fanSpeed`), the supply, return and flue gas temperatures of an
+iCom system (`/system/sensors/temperatures/supply_t1`, `return`,
+`chimney`), the flow temperature of the auxiliary heater
+(`/heatSources/additionalHeater/flowTemp`) and the air temperatures of a
+ventilation zone (`sensors/supplyTemp`, `exhaustTemp`, `extractTemp`,
+`outdoorTemp`). Before, they were slow values. The outdoor temperature
+(`/system/sensors/temperatures/outdoor_t1`) stays a slow value. On an iCom
+gateway a temperature reported without a unit is grouped like the same
+temperature in °C, so its room and supply temperatures keep the minute
+group instead of the hourly one.
 
 The firmware update list of a cloud gateway is one extra request about ten
 minutes after the start and then every six hours, at most four a day per
@@ -353,6 +407,16 @@ for the hybrid control strategy. A rate limit (429) and a sign-in to renew
 (401) keep their own messages; a timeout, 408, 499 or a server error is read
 back as before.
 
+Since 0.9.3-beta.8 a success answer to a write that cannot be read, holds no
+value or another value (an empty object, or a controller that applies the
+change late and echoes the old value) is read back like a timeout instead of
+being reported as failed; only the read-back decides, and nothing is sent
+again. A request that certainly never left (no connection could be made, or
+the sign-in failed before it was sent) is reported as not sent: nothing is
+read back, and the value shown stays current. A change that was sent but not
+confirmed is read again with the next cycle, at most a minute later, on every
+gateway.
+
 A polling cycle lets a waiting write go first: before each of its requests (a
 batch, a single read, or a repeated attempt after a timeout or a server error)
 it hands the gateway to the writes waiting for it, which then read fresh, send
@@ -369,7 +433,14 @@ that has started also has an overall deadline of 60 seconds (180 seconds for a
 holiday change, which may send up to five values) for its fresh reads, its
 requests and the read-backs. A gateway that is read back more slowly gets
 correspondingly longer, at least its read-back waits plus 30 seconds per step,
-so a healthy change is never cut short. With a
+so a healthy change is never cut short. Overlapping changes are not
+refused but run one after the other: a scene that sets three controls sends
+them in turn, unless a change has waited the full 75 seconds, which reports it
+as busy. One change can therefore hold its service call for at most the
+75 seconds of waiting plus its own deadline, about 135 seconds with the
+cloud's read-back; longer for a holiday change, a gateway that is read back
+more slowly, or a call that makes two changes (extra hot water of a
+combination boiler sets its duration first). With a
 slow cloud it then no longer holds the polling of its gateway and the calling
 automation for minutes. Right before each request the integration checks the
 time left: if it no longer covers the write timeout (30 seconds) and the
@@ -451,6 +522,18 @@ answered earlier in the cycle. A new discovery (on request or after a firmware u
 count. I checked this with simulated cloud answers; with a real gateway it is
 expected, untested.
 
+Since 0.9.3-beta.8 the same pause applies to a reading whose answers keep
+giving no readable value: its bulk item holds data that cannot be read (or
+the bulk answer leaves it out) and the single read in the same cycle gives no
+value either. From the third such cycle in a row it waits 15 minutes instead
+of a single read in every cycle, about 1,440 extra requests a day for one such
+reading before. A further such answer right after the pause pauses it again;
+a value ends the count. Data that cannot be read still ends the reading at
+once; a left-out reading keeps its value within its validity limit. The
+gateway's `runtime` in the diagnostics counts these pauses as
+`malformed_reading_pauses`. Checked with simulated cloud answers; with a real
+gateway it is expected, untested.
+
 Some gateways answer HTTP 406 for every reading of a batch for a while, mostly
 right after a gateway timeout, for example for the firmware version, while the
 appliance keeps working. Since 0.9.3-beta.7 a batch of at least three readings
@@ -498,6 +581,12 @@ only; every other gateway keeps the behaviour described above:
   (10 s in all) instead of 0.5, 1 and 2 seconds. A write is still sent only
   once. The overall deadline of a write stays 60 seconds; a holiday change
   gets 200 seconds instead of 180 (five steps of 10 s waits plus 30 s).
+- **HTTP 428 on every main path** (since 0.9.3-beta.8): the discovery runs
+  again only after the growing pause (5, 15, 30, then 60 minutes), each time
+  with one bulk request of 15 single readings. While single readings that
+  answered are in use, one bulk request of five main paths per hour checks
+  whether the cloud answers them again; only then the full discovery runs.
+  See [the cloud returns no data for a gateway](setup.md#the-cloud-returns-no-data-for-a-gateway-http-428).
 
 I tested this with simulated outages of this shape (timeouts, a rate limit
 after four failed cycles, recovery). It is expected, untested on a real iCom
@@ -658,7 +747,19 @@ der Vorgang als belegt gemeldet, er kann also einfach wiederholt werden. Ein
 Abbruch vor der Anfrage ändert keinen Wert. Läuft die Frist nach einer Anfrage
 ab, gilt der Vorgang als nicht bestätigt; der betroffene Wert gilt bis zum
 nächsten Lesen nicht mehr als aktuell, und nichts wird ein zweites Mal
-gesendet.
+gesendet. Seit 0.9.3-beta.8 wird ein solcher Wert an jedem Gateway mit dem
+nächsten Zyklus neu gelesen, höchstens eine Minute später. Überlappende
+Änderungen werden nicht abgewiesen, sondern nacheinander ausgeführt (außer
+eine Änderung hat die vollen 75 Sekunden gewartet; dann wird sie als belegt
+gemeldet); eine
+Änderung kann ihren Dienstaufruf also höchstens die 75 Sekunden Wartezeit plus
+ihre eigene Frist blockieren, mit dem Zurücklesen der Cloud etwa 135
+Sekunden; länger bei einer Urlaubsänderung, einem langsamer zurückgelesenen
+Gateway oder einem Aufruf mit zwei Änderungen (Extra-Warmwasser eines
+Kombikessels setzt zuerst die Dauer). Eine Erfolgsantwort ohne lesbaren oder mit
+abweichendem Wert wird wie ein Timeout zurückgelesen. Eine Anfrage, die sicher
+nicht abging (keine Verbindung, oder die Anmeldung scheiterte vorher), wird
+als nicht gesendet gemeldet; der angezeigte Wert bleibt aktuell.
 
 Seit 0.9.3-beta.7 pausiert ein Wert, der in drei Zyklen nacheinander mit
 HTTP 500 antwortet, während andere Werte antworten, 15 Minuten lang, wie
@@ -679,6 +780,14 @@ allein in einem Paket, der keine Antwort bekommt (408, 499 oder ein
 Serverfehler), auch nicht beim Einzelabruf, während andere Werte des Zyklus
 antworten: Er wird nicht jede Minute erneut abgefragt. Ein dauerhaftes HTTP 500
 behält seine eigene Zählung, und die Störungsquellen haben ihre eigenen Regeln.
+Seit 0.9.3-beta.8 wartet auch ein Wert 15 Minuten, dessen Antworten drei
+Zyklen in Folge keinen lesbaren Wert liefern (unlesbare Daten im Paket oder
+im Paket ausgelassen, und der Einzelabruf liefert ebenfalls keinen Wert),
+statt in jedem Zyklus einzeln abgefragt zu werden; ein gültiger Wert beendet
+die Zählung (Diagnose: `malformed_reading_pauses`). Die Störungsquellen
+werden nur bei einer echten Störung (Störung, kritisch, unbekannt) jede Minute
+gelesen, mit dem cloud-schonenden Profil alle zwei Minuten; Wartungs-,
+Warn- und Infomeldungen allein ändern die 5 Minuten nicht.
 
 Antworten in einem Paket mit mindestens drei Werten alle Werte mit HTTP 406,
 einem Serverfehler oder ohne Antwort in der Zeit (408, 499) (mindestens einer
@@ -721,7 +830,12 @@ eines Ausfalls 5, 10, 20 und höchstens 30 Minuten und beginnt nach dem ersten
 brauchbaren Zyklus wieder bei 5 Minuten. Schreibvorgänge werden nach 1, 2, 3
 und 4 Sekunden zurückgelesen; die Gesamtfrist einer Urlaubsänderung beträgt
 dort 200 statt 180 Sekunden. Ich habe das mit simulierten Ausfällen geprüft;
-an einem echten iCom-Gateway ist es erwartet, aber ungetestet.
+an einem echten iCom-Gateway ist es erwartet, aber ungetestet. Lehnt die
+Cloud alle Hauptpfade mit 428 ab (seit 0.9.3-beta.8), läuft die Erkennung erst
+nach der wachsenden Pause (5, 15, 30, dann 60 Minuten) erneut, jeweils mit
+einer Sammelanfrage für 15 einzelne Werte. Solange antwortende Einzelwerte in
+Gebrauch sind, prüft eine Sammelanfrage mit fünf Hauptpfaden pro Stunde, ob
+die Cloud sie wieder beantwortet; erst dann läuft die volle Erkennung.
 
 Für einen fehlenden manuellen Heizkreis-Sollwert gibt es zusätzlich höchstens
 drei gezielte Abrufe pro zusammenhängendem Ausfall. Die Wartezeiten von 3, 10

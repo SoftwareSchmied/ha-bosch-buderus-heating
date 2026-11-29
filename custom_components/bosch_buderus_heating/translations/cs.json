@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Soustavu bez cloudu nastavte při přidání integrace pomocí „Pouze místní přístup“. Nalezenou bránu lze přidat k existující konfiguraci.",
       "local_target_required": "Tato konfigurace nemá žádnou vhodnou uchovanou instalaci pro místní připojení.",
       "local_setup_complete": "Místní přístup byl nastaven. Jeho stav a frekvenci dotazování najdete v Konfigurovat → Připojení.",
+      "local_plant_known": "Tato brána již patří k soustavě v záznamu „{entry}“. Nastavte její místní přístup tam, pro tuto soustavu (Konfigurovat → Připojení → Nastavit místní přístup).",
+      "local_plant_known_revoked": "Tato brána již patří k soustavě v záznamu „{entry}“. Nastavte její místní přístup tam, pro tuto soustavu (Konfigurovat → Připojení → Nastavit místní přístup). Token vytvořený pro tento pokus byl opět odvolán.",
+      "local_plant_known_token_kept": "Tato brána již patří k soustavě v záznamu „{entry}“. Nastavte její místní přístup tam, pro tuto soustavu (Konfigurovat → Připojení → Nastavit místní přístup). Token vytvořený pro tento pokus se nepodařilo odvolat; může zůstat nevyužitý v seznamu tokenů brány.",
       "local_pending_saved": "Čekající pokus je uchován. Můžete jej obnovit v místním nastavení.",
       "local_storage_failed": "Soukromý záznam nastavení se nepodařilo přečíst nebo uložit. Před pokračováním zkontrolujte úložiště Home Assistantu.",
       "already_in_progress": "Nastavení této místní brány již probíhá.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Frekvence dotazování",
-        "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se v obou profilech kontrolují každou minutu.",
+        "description": "**Standardní** čte aktuální provozní hodnoty každou minutu a nastavení a energetické hodnoty každých 5 minut. **Šetrný ke cloudu** tyto intervaly zdvojnásobí. Aktivní poruchy se kontrolují každou minutu u profilu **Standardní** a každé dvě minuty u profilu **Šetrný ke cloudu**; samotná hlášení údržby a informační hlášení ponechávají 5 minut.",
         "data": {
           "polling_profile": "Profil dotazování"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Dovolenou se nepodařilo odstranit. Zkontrolujte připojení a před dalším pokusem o odstranění dovolenou znovu otevřete.",
       "delete_not_confirmed": "Odstranění se nepodařilo potvrdit. Před dalším pokusem zkontrolujte, zda dovolená ještě existuje.",
       "delete_needs_free_slot": "Topná soustava nepřijala příkaz k odstranění a všechna místa pro dovolené jsou obsazená, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Odstraňte dovolenou na ovládací jednotce topné soustavy; jakmile bude některé místo pro dovolenou volné, odstranění bude fungovat i zde.",
+      "delete_free_slot_unread": "Topná soustava nepřijala příkaz k odstranění a místo pro dovolenou, které může být volné, se právě nepodařilo přečíst, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Zkuste to znovu za několik minut nebo odstraňte dovolenou na ovládací jednotce topné soustavy.",
       "holiday_time_step": "Zvolte čas po čtvrthodinách: minuty 00, 15, 30 nebo 45.",
       "holiday_time_nonexistent": "Vybraný čas začátku nebo konce neexistuje, protože se v časovém pásmu topné soustavy posouvají hodiny dopředu. Zvolte jiný čas.",
       "holiday_time_ambiguous": "Vybraný čas začátku nebo konce nastává dvakrát, protože se v časovém pásmu topné soustavy posouvají hodiny zpět. Zvolte jednoznačný čas.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Poslední změnu se nepodařilo potvrdit. Na spotřebiči se již mohla projevit. Dříve potvrzené změny zůstávají použity. Před dalším pokusem hodnoty znovu načtěte.",
       "controls_failed": "Komunikace se spotřebičem selhala. Poslední změna se již mohla projevit. Dříve potvrzené změny zůstávají použity. Před dalším pokusem hodnoty znovu načtěte.",
       "controls_busy": "Spotřebič se právě čte nebo stále probíhá jiná změna. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
+      "controls_not_sent": "Změna nebyla odeslána, protože se nepodařilo navázat spojení nebo předtím selhalo přihlášení. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
+      "controls_auth_required": "Cloudový přístup vyžaduje nové přihlášení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_cloud_stopped": "Cloudový přístup je zastaven nebo se restartuje. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_rate_limited": "Ovládání je pozastaveno po omezení počtu požadavků cloudem, přibližně do {until}. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_protection_pause": "Ovládání je pozastaveno po opakovaných chybách cloudu, přibližně do {until}. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
+      "controls_cloud_unreachable": "Cloud je momentálně nedosažitelný. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
+      "controls_not_current": "Cloud nedodal aktuální hodnoty. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to za chvíli znovu.",
       "controls_locked": "Spotřebič momentálně zamyká toto nastavení. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity. Zkuste to později znovu.",
       "controls_unused": "Spotřebič toto nastavení momentálně nepoužívá. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
       "controls_curve_order": "Topná křivka a meze výstupní teploty musí zůstat ve správném pořadí: počáteční bod a minimální výstupní teplota ne nad koncovým bodem ani nad maximální výstupní teplotou. Tato změna nebyla odeslána. Dříve potvrzené změny zůstávají použity.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Vybrané zařízení není v potvrzeném seznamu. Vyhledejte znovu.",
       "cloud_connection_disabled": "Před vyhledáním zařízení zapněte toto cloudové připojení.",
       "cloud_rate_limited": "Cloud požádal o pauzu. Před dalším pokusem počkejte.",
+      "bacon_selection_unavailable": "Další cloudová zařízení se nyní nepodařilo dotázat. Můžete vybrat dosažitelné brány topení. Stávající výběr cloudových zařízení zůstane zachován.",
       "invalid_auth": "SingleKey ID oprávnění odmítlo nebo mu vypršela platnost. Použijte nový odkaz SingleKey ID zobrazený výše a přihlášení zopakujte.",
       "reauth_targets_missing": "Při tomto přihlášení nebyla nalezena žádná ze zapnutých soustav a zařízení. Předchozí přihlašovací údaje zůstávají zachovány. Zkontrolujte, zda jste se přihlásili ke stejnému účtu jako dříve. Pokud byly soustavy z účtu odebrány, otevřete Konfigurovat → Připojení → cloudový přístup: u položky **Použít pro soustavy a zařízení** zapněte soustavu, která v účtu stále je, nebo odebrané soustavy vypněte a odstraňte je pomocí **Zapomenout nevybrané soustavy**. Pokud žádná nezůstane, odstraňte cloudový přístup a připojte jej znovu.",
       "invalid_redirect": "Home Assistant nemohl tuto adresu použít. Zkopírujte celou adresu aplikace z červené zprávy **Failed to launch** nebo **Connecting to** v konzoli Chrome. Musí začínat schématem zobrazeným výše a patřit k aktuálnímu pokusu o přihlášení.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Dřívější nevyřešený požadavek je nyní potvrzen. Vaše nové vstupy nebyly odeslány. Nejprve zkontrolujte existující dovolenou v části Správa období dovolené.",
       "holiday_already_exists": "Dovolená se stejným začátkem a výběrem okruhů již existuje. Nebyla vytvořena žádná další dovolená. Otevřete Správa období dovolené a upravte existující položku.",
       "holiday_create_unconfirmed": "Požadavek na vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Zkontrolujte Správa období dovolené nebo aplikaci výrobce. Následujících 10 minut další pokus ověří výsledek tohoto požadavku, aniž by vytvořil druhou dovolenou.",
+      "holiday_slot_create_unconfirmed": "Požadavek na vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Než to zkusíte znovu, zkontrolujte Správa období dovolené nebo aplikaci výrobce: další pokus obsadí další volné místo pro dovolenou.",
       "holiday_circuits_unconfirmed": "Dovolená je uložena se svými daty, okruhy, pro které platí, se ale nepodařilo potvrdit. Nic nebylo vráceno ani odesláno znovu. Otevřete Správa období dovolené a zkontrolujte dovolenou, zejména Použít pro.",
       "holiday_create_adjusted": "Topná soustava vrátila novou dovolenou, ale její nastavení se liší od vašeho požadavku. Požadované období: {requested}. Vrácené období: {actual}. Otevřete Správa období dovolené, zkontrolujte tuto položku a upravte ji.",
       "holiday_update_adjusted": "Topná soustava vrátila nastavení, která se liší od vámi požadované změny. Požadované období: {requested}. Vrácené období: {actual}. Otevřete Správa období dovolené, zkontrolujte aktuální položku a upravte ji.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Soustavu bez cloudu nastavte při přidání integrace pomocí „Pouze místní přístup“. Nalezenou bránu lze přidat k existující konfiguraci.",
       "local_target_required": "Tato konfigurace nemá žádnou vhodnou uchovanou instalaci pro místní připojení.",
       "local_setup_complete": "Místní přístup byl nastaven. Jeho stav a frekvenci dotazování najdete v Konfigurovat → Připojení.",
+      "local_plant_known": "Tato brána již patří k soustavě v záznamu „{entry}“. Nastavte její místní přístup tam, pro tuto soustavu (Konfigurovat → Připojení → Nastavit místní přístup).",
+      "local_plant_known_revoked": "Tato brána již patří k soustavě v záznamu „{entry}“. Nastavte její místní přístup tam, pro tuto soustavu (Konfigurovat → Připojení → Nastavit místní přístup). Token vytvořený pro tento pokus byl opět odvolán.",
+      "local_plant_known_token_kept": "Tato brána již patří k soustavě v záznamu „{entry}“. Nastavte její místní přístup tam, pro tuto soustavu (Konfigurovat → Připojení → Nastavit místní přístup). Token vytvořený pro tento pokus se nepodařilo odvolat; může zůstat nevyužitý v seznamu tokenů brány.",
       "local_pending_saved": "Čekající pokus je uchován. Můžete jej obnovit v místním nastavení.",
       "local_storage_failed": "Soukromý záznam nastavení se nepodařilo přečíst nebo uložit. Před pokračováním zkontrolujte úložiště Home Assistantu.",
       "cloud_local_first_other_entry": "Tato soustava je již nastavena prostřednictvím místního přístupu v jiné položce této integrace. Cloudový přístup přidejte raději v této položce.",
@@ -1745,6 +1761,10 @@
       "title": "Cloud nevydává data této brány",
       "description": "Cloud odpovídá na požadavky na data této brány hlášením „precondition required“ (HTTP 428), takže nepřicházejí žádné hodnoty. Možné příčiny: cloudové párování brány není dokončené nebo už neodpovídá, například po resetování nebo změně jejího osobního hesla, podmínky použití v aplikaci ještě nebyly potvrzeny, nebo byl prostorový regulátor obnoven do továrního nastavení či bylo změněno jeho heslo. V aplikaci {app}, přihlášené stejným účtem jako tato integrace, zkontrolujte, zda zobrazuje aktuální hodnoty brány, a potvrďte všechny čekající podmínky. Pokud bylo osobní heslo brány resetováno nebo změněno nebo bylo zařízení obnoveno do továrního nastavení, bránu v aplikaci odeberte a znovu přidejte; aplikace se přitom na osobní heslo zeptá. Integrace se znovu dotazuje po prodlužujících se pauzách (5, 15 a 30 minut, poté každou hodinu) a toto upozornění sama odstraní, jakmile data dorazí. Chcete-li se dotázat hned, integraci znovu načtěte."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Cloud nevydává data této brány iCom",
+      "description": "Cloud odpovídá na požadavky na data této brány hlášením „precondition required“ (HTTP 428), takže nepřicházejí žádné hodnoty. U této brány iCom cloud v tomto účtu nehlásí ke spárování žádné osobní heslo. Cloudové párování brány iCom vyžaduje heslo zařízení i osobní heslo, takže párování pravděpodobně není dokončené, nebo bylo osobní heslo po spárování na bráně resetováno či změněno. V aplikaci {app}, přihlášené stejným účtem jako tato integrace, zkontrolujte, zda zobrazuje aktuální hodnoty brány. Pokud ne, bránu v aplikaci odeberte a znovu přidejte; aplikace se přitom na osobní heslo zeptá. Pokud osobní heslo neznáte, lze ho resetovat na systémovém regulátoru; každou další aplikaci nebo účet, který bránu používá se starým heslem, je pak nutné spárovat znovu. Integrace sama nikdy neodesílá heslo ani podmínky použití. Znovu se dotazuje po prodlužujících se pauzách (5, 15 a 30 minut, poté každou hodinu) a toto upozornění sama odstraní, jakmile data dorazí. Chcete-li se dotázat hned, integraci znovu načtěte."
+    },
     "gateway_password_changed": {
       "title": "Heslo zařízení této brány bylo změněno",
       "description": "Cloud odpovídá na požadavky na data této brány hlášením „locked“ (HTTP 423), takže nepřicházejí žádné hodnoty: heslo zařízení bylo změněno. Připojte zařízení znovu v aplikaci {app}. Integrace sama nikdy heslo zařízení neodesílá. Znovu se dotazuje po prodlužujících se pauzách (5, 15 a 30 minut, poté každou hodinu) a toto upozornění sama odstraní, jakmile data dorazí. Chcete-li se dotázat hned, integraci znovu načtěte."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Pro hybridní nastavení je nutná aktualizace brány",
       "description": "Hybridní manažer (XCU) této soustavy vyžaduje firmware brány {minimum} nebo novější; brána hlásí {firmware}. Dokud brána nebude aktualizována, nelze strategii hybridní regulace ani ceny energií měnit z Home Assistantu, stejně jako v aplikaci HomeCom Easy. Hodnoty zůstávají k dispozici. Aktualizujte prosím bránu, například v aplikaci HomeCom Easy nebo MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID entit upravena podle aktuálních názvů",
+      "description": "{count} ID entit ještě neslo staré názvy svých entit a nyní odpovídá aktuálním názvům, jako u nové instalace (staré → nové): {entities}. Nastavení, historie a statistiky se přesunuly s nimi. Automatizace, skripty, dashboardy a šablony, které používají staré ID entity, potřebují nové. Home Assistant neupraví energetický panel: energetické zdroje a zařízení se změněným ID entity tam vyberte znovu; historie a statistiky zůstanou zachovány. ID entit, která jste změnili sami, zůstávají beze změny. Toto upozornění můžete ignorovat."
+    },
+    "entity_ids_kept": {
+      "title": "ID entit ponechána, protože nové je obsazené",
+      "description": "{count} ID entit nebylo možné upravit podle aktuálních názvů, protože nové ID entity už má jiná entita (staré → požadované): {entities}. Ponechávají si svá ID entit a dál fungují. Chcete-li nové ID entity, uvolněte ho a změňte ID entity v nastavení entity. Toto upozornění můžete ignorovat."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Zkontrolujte Správa období dovolené nebo aplikaci výrobce. Následujících 10 minut další pokus ověří nevyřešený požadavek, aniž by vytvořil druhou dovolenou."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Než to zkusíte znovu, zkontrolujte Správa období dovolené nebo aplikaci výrobce: další pokus obsadí další volné místo pro dovolenou."
     },
     "holiday_circuits_unconfirmed": {
       "message": "Dovolená je uložena se svými daty, okruhy, pro které platí, se ale nepodařilo potvrdit. Nic nebylo vráceno ani odesláno znovu. Zkontrolujte dovolenou v části Konfigurovat → Správa období dovolené, zejména Použít pro."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Topná soustava nepřijala příkaz k odstranění a všechna místa pro dovolené jsou obsazená, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Odstraňte dovolenou na ovládací jednotce topné soustavy; jakmile bude některé místo pro dovolenou volné, odstranění bude fungovat i zde."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Topná soustava nepřijala příkaz k odstranění a místo pro dovolenou, které může být volné, se právě nepodařilo přečíst, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Zkuste to znovu za několik minut nebo odstraňte dovolenou na ovládací jednotce topné soustavy."
+    },
     "holiday_recurring_unsupported": {
       "message": "Opakující se dovolené nejsou podporovány."
     },
     "holiday_fields_unsupported": {
       "message": "Dovolená nemá popis ani místo. Odstraňte je a zkuste to znovu."
+    },
+    "holiday_all_day_only": {
+      "message": "Tato topná soustava ukládá dovolené jen jako celé dny. Zvolte celodenní událost; nic nebylo odesláno."
+    },
+    "holiday_name_not_stored": {
+      "message": "Tato topná soustava neukládá název dovolené, proto název nelze změnit. Ponechte zobrazený název; nic nebylo odesláno."
     },
     "select_option_unavailable": {
       "message": "Topná soustava tuto možnost již nenabízí. Znovu načtěte hodnoty a vyberte znovu."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "Topná soustava se právě čte nebo stále probíhá jiná změna. Nic nebylo odesláno. Zkuste to za chvíli znovu."
+    },
+    "write_not_sent": {
+      "message": "Změna nebyla odeslána, protože se nepodařilo navázat spojení nebo předtím selhalo přihlášení. Nic nebylo změněno; aktuální hodnota zůstává zobrazena. Zkuste to za chvíli znovu."
     },
     "write_refused": {
       "message": "Topná soustava změnu odmítla. Nic nebylo změněno; nadále se zobrazuje aktuální hodnota."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Vzduch/voda",
           "brine_water": "Nemrznoucí směs/voda",
-          "exhaust_air": "Odpadní vzduch/voda"
+          "exhaust_air_water": "Odpadní vzduch/voda",
+          "water_water": "Voda/voda"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Olejový kotel",
           "boiler_gas": "Plynový kotel",
           "boiler_unknown": "Neznámý kotel",
-          "hybrid": "Hybridní soustava"
+          "hybrid": "Hybridní soustava",
+          "hybrid_gas": "Hybridní soustava (plyn)",
+          "hybrid_oil": "Hybridní soustava (olej)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Jedno tepelné čerpadlo",
           "heatpump_cascade": "Kaskáda tepelných čerpadel",
           "boiler_single": "Jeden kotel",
-          "hybrid": "Hybridní soustava"
+          "hybrid": "Hybridní soustava",
+          "ehybrid": "Tepelné čerpadlo s přídavným topením"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Nečinný",
           "running": "Běží",
           "success": "Úspěšné",
-          "failed": "Selhalo"
+          "failed": "Selhalo",
+          "cancelled": "Zrušeno"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Vybraný časový program topení"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Nastavit pokojovou teplotu"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Nastavit aktivní požadovanou hodnotu topení"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Nastavit ruční požadovanou hodnotu topení"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Nastavit dočasnou požadovanou hodnotu topení"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Nastavit režim topení"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Nastavit vybraný časový program topení"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Elektřina tepelného čerpadla pro topení (kWh, nepotvrzeno)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Aktualizace softwaru"
+      },
+      "name_part_software_update_report": {
+        "name": "Zpráva o aktualizaci softwaru"
       },
       "name_part_heat_source_type": {
         "name": "Typ zdroje tepla"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Nabíjení (vypočteno)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Nabíjení dokončeno"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "První den dovolené (nutný pro nastavení dovolené)."
         },
         "end_date": {
-          "name": "Poslední den",
-          "description": "Poslední den dovolené (nutný pro nastavení dovolené)."
+          "name": "Den návratu",
+          "description": "Den, jehož začátkem (00:00) dovolená končí; nutný pro nastavení dovolené. Pro jednodenní dovolenou zvolte znovu první den."
         },
         "active": {
           "name": "Dovolená zapnuta",

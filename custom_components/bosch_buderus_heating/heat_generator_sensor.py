@@ -23,10 +23,13 @@ for example the control unit of an iCom heat pump); otherwise it stays
 unknown. The entity is created once a named module, evidence of the heat
 source kind, a component at the heat generator's place or a known plant
 kind (heat pump, hybrid, boiler) is there; an existing one keeps its last
-state. A room controller reports no heat generator of its own and never
-gets the entity. The state is written only when what it shows changes; a
-restart keeps it as it was, because the plant model's stored row is read
-before the first state is written.
+state. Created for a known plant kind alone, it stays unknown; its plant keys
+(plant kind, evidence, fuel, cascade, heat source and heat pump type,
+components) are valid then as well (contract 1, X100). A room controller
+reports no heat generator of its own and never gets the entity. The state is
+written only when what it shows changes; a restart keeps it as it was,
+because the plant model's stored row is read before the first state is
+written.
 """
 
 from __future__ import annotations

@@ -74,9 +74,15 @@ integration's **Configure → Manage holiday periods** dialog and select
 same form, then choose the form’s submit button. If several gateways
 can create holidays, select the installation first. The **New holiday** option
 follows your profile language, independently of the server language. A date-only gateway
-uses date selectors. There the end is the last day of the holiday, and a
+uses date fields. There the end is the last day of the holiday, and a
 holiday of one day has the same start and end; the calendar keeps its
-exclusive end.
+exclusive end. The field of the last day offers the days from the first day
+on and shows below it the length of the holiday and the day normal
+operation returns, for example "Holiday duration: 3 days" and "Normal
+operation from: Monday, November 4, 2030". With clock times the end field
+shows when normal operation returns: at the end itself. These lines follow
+your profile language and change while you pick the dates; the dates you
+save stay as entered.
 
 Both dates are initially empty. Select them explicitly; this avoids invalid
 automatic date values in affected Home Assistant frontends. On installations
@@ -86,11 +92,14 @@ Editing an existing holiday shows its saved hours and minutes. Date and clock
 inputs sit directly beside each other, including on narrow screens. A small
 frontend module renders these native browser inputs and the delete button
 inside the existing integration dialog. Both forms omit seconds, which are sent as 00 for entered times.
-Times use 15-minute steps: minutes must be 00, 15, 30, or 45.
-For example, 22:38 is rejected with a message at the affected field; choose an
-appropriate quarter-hour time yourself. No automatic rounding takes place.
+Times use 15-minute steps: minutes must be 00, 15, 30, or 45. The browser's
+time picker offers quarter hours; a time typed in by hand, for example 22:38,
+is rejected with a message at the affected field; choose an appropriate
+quarter-hour time yourself. No automatic rounding takes place.
 If an input needs correction, the dialog retains the name and dates you entered.
-An end before or equal to the start shows a specific error at the end field.
+With clock times, an end before or equal to the start shows a specific error
+at the end field. On a date-only gateway only an end before the start does:
+an end on the start day is a holiday of one day.
 Existing timestamps with nonstandard seconds remain unchanged when only
 heating settings are edited.
 The calendar also reports the quarter-hour requirement before sending a write.
@@ -120,10 +129,14 @@ fit your installation.
 The integration sends the new period once and reads it back from PointT. Home
 Assistant reports success only after the heating system has confirmed it.
 
-A new period initially uses conservative defaults:
-all advertised circuits, constant-temperature heating at 17 °C when
-supported, hot water off, ventilation off when supported, and thermal
-disinfection on when supported. Review these settings as described below.
+A new period of the modern format initially uses conservative defaults (an
+ICOM slot has its own, see
+[ICOM dates, slots and settings](legacy-holidays.md#icom-dates-slots-and-settings)):
+all advertised circuits, constant-temperature heating when supported, hot
+water off, ventilation off when supported, and thermal disinfection on when
+supported. The constant temperature is the one the gateway's holiday
+configuration reports when it lies within the reported limits (a K40
+reports 18 °C), otherwise 17 °C. Review these settings as described below.
 
 ## Configure heating, hot water, and ventilation
 
@@ -235,6 +248,9 @@ Deletion is also confirmed by reading the holiday list back from PointT.
   one. An entry without an ID of its own, or an ID listed twice, still blocks
   all changes.
 - Location and description are not stored by PointT.
+- A calendar event with clock times on a gateway that stores whole days
+  only, and a changed title on a gateway that keeps no holiday name, are
+  refused with their own message before anything is sent.
 - If **Holiday periods** is read-only or **Manage holiday periods** is unavailable, the
   gateway has not supplied a current, complete write configuration. When
   the configuration offers exactly one of the date modes `date` and

@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Sæt et anlæg op uden cloud med \"Kun lokal adgang\", når du tilføjer integrationen. En fundet gateway kan føjes til et eksisterende setup.",
       "local_target_required": "Dette setup har intet egnet bevaret anlæg til en lokal forbindelse.",
       "local_setup_complete": "Den lokale adgang er sat op. Status og forespørgselshyppighed findes under Konfigurer → Forbindelser.",
+      "local_plant_known": "Denne gateway hører allerede til et anlæg i posten \"{entry}\". Opsæt dens lokale adgang der, for det anlæg (Konfigurer → Forbindelser → Opsæt lokal adgang).",
+      "local_plant_known_revoked": "Denne gateway hører allerede til et anlæg i posten \"{entry}\". Opsæt dens lokale adgang der, for det anlæg (Konfigurer → Forbindelser → Opsæt lokal adgang). Det token, der blev oprettet til dette forsøg, er tilbagekaldt igen.",
+      "local_plant_known_token_kept": "Denne gateway hører allerede til et anlæg i posten \"{entry}\". Opsæt dens lokale adgang der, for det anlæg (Konfigurer → Forbindelser → Opsæt lokal adgang). Det token, der blev oprettet til dette forsøg, kunne ikke tilbagekaldes; det bliver muligvis liggende ubrugt på gatewayens tokenliste.",
       "local_pending_saved": "Det ventende forsøg er bevaret. Du kan genoptage det fra den lokale opsætning.",
       "local_storage_failed": "Den private opsætningspost kunne ikke læses eller gemmes. Kontrollér Home Assistants lagring, før du fortsætter.",
       "already_in_progress": "Opsætningen af denne lokale gateway er allerede i gang.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Forespørgselsfrekvens",
-        "description": "**Standard** læser aktuelle driftsværdier hvert minut og indstillinger og energiværdier hvert 5. minut. **Skånsom mod skyen** fordobler disse intervaller. Aktive fejl kontrolleres hvert minut i begge profiler.",
+        "description": "**Standard** læser aktuelle driftsværdier hvert minut og indstillinger og energiværdier hvert 5. minut. **Skånsom mod skyen** fordobler disse intervaller. Aktive fejl kontrolleres hvert minut med **Standard** og hvert andet minut med **Skånsom mod skyen**; vedligeholdelses- og informationsmeddelelser alene beholder de 5 minutter.",
         "data": {
           "polling_profile": "Forespørgselsprofil"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Ferien kunne ikke slettes. Kontrollér forbindelsen, og åbn ferien igen, før du prøver at slette den.",
       "delete_not_confirmed": "Sletningen kunne ikke bekræftes. Kontrollér, om ferien stadig findes, før du prøver igen.",
       "delete_needs_free_slot": "Varmeanlægget accepterede ikke slettekommandoen, og alle feriepladser er optaget, så der kendes ingen tom værdi fra en ledig plads at slette denne ferie med. Der blev ikke sendt mere. Slet ferien på varmeanlæggets betjeningsenhed; så snart en ferieplads er ledig, virker sletning også her.",
+      "delete_free_slot_unread": "Varmeanlægget accepterede ikke slettekommandoen, og en ferieplads, der muligvis er ledig, kunne ikke læses lige nu, så der kendes ingen tom værdi fra en ledig plads at slette denne ferie med. Der blev ikke sendt mere. Prøv igen om nogle minutter, eller slet ferien på varmeanlæggets betjeningsenhed.",
       "holiday_time_step": "Vælg et tidspunkt i kvarterer: minutterne 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunkt findes ikke, fordi uret stilles frem i varmeanlæggets tidszone. Vælg et andet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunkt forekommer to gange, fordi uret stilles tilbage i varmeanlæggets tidszone. Vælg et entydigt tidspunkt.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Den sidste ændring kunne ikke bekræftes. Den kan allerede have trådt i kraft på apparatet. Tidligere bekræftede ændringer er stadig anvendt. Indlæs værdierne igen, før du prøver igen.",
       "controls_failed": "Kommunikationen med apparatet mislykkedes. Den sidste ændring kan allerede have trådt i kraft. Tidligere bekræftede ændringer er stadig anvendt. Indlæs værdierne igen, før du prøver igen.",
       "controls_busy": "Apparatet bliver aflæst, eller en anden ændring kører stadig. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
+      "controls_not_sent": "Ændringen blev ikke sendt, fordi der ikke kunne oprettes forbindelse, eller fordi login mislykkedes forinden. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
+      "controls_auth_required": "Cloudadgangen kræver et nyt login. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_cloud_stopped": "Cloudadgangen er stoppet eller bliver genstartet. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_rate_limited": "Styring er sat på pause efter en hastighedsgrænse fra cloud'en indtil ca. {until}. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_protection_pause": "Styring er sat på pause efter gentagne cloudfejl indtil ca. {until}. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
+      "controls_cloud_unreachable": "Cloud'en kan ikke nås lige nu. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
+      "controls_not_current": "Cloud'en har ikke leveret aktuelle værdier. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen om et øjeblik.",
       "controls_locked": "Apparatet låser i øjeblikket denne indstilling. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt. Prøv igen senere.",
       "controls_unused": "Apparatet bruger ikke denne indstilling i øjeblikket. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
       "controls_curve_order": "Varmekurven og fremløbsgrænserne skal forblive i rigtig rækkefølge: startpunktet og den minimale fremløbstemperatur ikke over slutpunktet og den maksimale fremløbstemperatur. Denne ændring blev ikke sendt. Tidligere bekræftede ændringer er stadig anvendt.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Den valgte enhed findes ikke på den bekræftede liste. Søg igen.",
       "cloud_connection_disabled": "Aktivér denne cloudforbindelse, før du søger efter enheder.",
       "cloud_rate_limited": "Cloud'en har bedt om en pause. Vent, før du prøver igen.",
+      "bacon_selection_unavailable": "Yderligere cloudenheder kunne ikke forespørges på nuværende tidspunkt. Du kan vælge tilgængelige varmegateways. Eksisterende valg af cloudenheder bevares.",
       "invalid_auth": "SingleKey ID afviste godkendelsen eller lod den udløbe. Brug det nye SingleKey ID-link ovenfor, og gentag login.",
       "reauth_targets_missing": "Dette login fandt ingen af de aktiverede anlæg og enheder. De tidligere loginoplysninger bevares. Kontrollér, at du loggede ind med den samme konto som før. Hvis anlæggene er fjernet fra kontoen, skal du åbne Konfigurer → Forbindelser → cloudadgangen: aktivér et anlæg, der stadig findes på kontoen, under **Brug til anlæg og enheder**, eller deaktivér de fjernede, og fjern dem med **Glem fravalgte anlæg**. Hvis der ikke er flere tilbage, skal du fjerne cloudadgangen og forbinde den igen.",
       "invalid_redirect": "Home Assistant kunne ikke bruge denne adresse. Kopiér den komplette appadresse fra den røde meddelelse **Failed to launch** eller **Connecting to** i Chrome-konsollen. Den skal begynde med skemaet vist ovenfor og høre til det aktuelle loginforsøg.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Den tidligere uafklarede forespørgsel er nu bekræftet. Dine nye indtastninger blev ikke sendt. Kontrollér først den eksisterende ferie under Administrer ferieperioder.",
       "holiday_already_exists": "Der findes allerede en ferie med denne start og dette kredsvalg. Der blev ikke oprettet endnu en ferie. Åbn Administrer ferieperioder, og redigér den eksisterende post.",
       "holiday_create_unconfirmed": "Oprettelsesforespørgslen kunne ikke bekræftes. Ferien findes muligvis allerede. Kontrollér Administrer ferieperioder eller producentens app. I de næste 10 minutter kontrollerer et nyt forsøg resultatet af denne forespørgsel uden at oprette endnu en ferie.",
+      "holiday_slot_create_unconfirmed": "Oprettelsesforespørgslen kunne ikke bekræftes. Ferien findes muligvis allerede. Kontrollér Administrer ferieperioder eller producentens app, før du prøver igen: et nyt forsøg optager den næste ledige ferieplads.",
       "holiday_circuits_unconfirmed": "Ferien er gemt med sine datoer, men de kredse, den gælder for, kunne ikke bekræftes. Intet blev fortrudt eller sendt igen. Åbn Administrer ferieperioder, og kontrollér ferien, især Gælder for.",
       "holiday_create_adjusted": "Varmeanlægget returnerede en ny ferie, men dens indstillinger afviger fra din forespørgsel. Ønsket periode: {requested}. Returneret periode: {actual}. Åbn Administrer ferieperioder for at kontrollere og redigere denne post.",
       "holiday_update_adjusted": "Varmeanlægget returnerede indstillinger, der afviger fra din ønskede ændring. Ønsket periode: {requested}. Returneret periode: {actual}. Åbn Administrer ferieperioder for at kontrollere og redigere den aktuelle post.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Sæt et anlæg op uden cloud med \"Kun lokal adgang\", når du tilføjer integrationen. En fundet gateway kan føjes til et eksisterende setup.",
       "local_target_required": "Dette setup har intet egnet bevaret anlæg til en lokal forbindelse.",
       "local_setup_complete": "Den lokale adgang er sat op. Status og forespørgselshyppighed findes under Konfigurer → Forbindelser.",
+      "local_plant_known": "Denne gateway hører allerede til et anlæg i posten \"{entry}\". Opsæt dens lokale adgang der, for det anlæg (Konfigurer → Forbindelser → Opsæt lokal adgang).",
+      "local_plant_known_revoked": "Denne gateway hører allerede til et anlæg i posten \"{entry}\". Opsæt dens lokale adgang der, for det anlæg (Konfigurer → Forbindelser → Opsæt lokal adgang). Det token, der blev oprettet til dette forsøg, er tilbagekaldt igen.",
+      "local_plant_known_token_kept": "Denne gateway hører allerede til et anlæg i posten \"{entry}\". Opsæt dens lokale adgang der, for det anlæg (Konfigurer → Forbindelser → Opsæt lokal adgang). Det token, der blev oprettet til dette forsøg, kunne ikke tilbagekaldes; det bliver muligvis liggende ubrugt på gatewayens tokenliste.",
       "local_pending_saved": "Det ventende forsøg er bevaret. Du kan genoptage det fra den lokale opsætning.",
       "local_storage_failed": "Den private opsætningspost kunne ikke læses eller gemmes. Kontrollér Home Assistants lagring, før du fortsætter.",
       "cloud_local_first_other_entry": "Dette anlæg er allerede sat op via sin lokale adgang i en anden post i denne integration. Tilføj cloudadgangen i den post i stedet.",
@@ -1745,6 +1761,10 @@
       "title": "Skyen tilbageholder dataene fra denne gateway",
       "description": "Cloud'en besvarer denne gateways dataforespørgsler med \"precondition required\" (HTTP 428), så der kommer ingen måleværdier. Mulige årsager: gatewayens cloudparring er ufuldstændig eller passer ikke længere, for eksempel efter at dens personlige adgangskode er nulstillet eller ændret, brugsvilkår i appen er endnu ikke bekræftet, eller en rumregulator er nulstillet til fabriksindstillingerne, eller dens adgangskode er ændret. Kontrollér i {app}, logget ind med samme konto som denne integration, om appen viser aktuelle værdier for gatewayen, og bekræft eventuelle udestående vilkår. Hvis gatewayens personlige adgangskode er nulstillet eller ændret, eller enheden er nulstillet til fabriksindstillingerne, så fjern gatewayen i appen og tilføj den igen; appen spørger da efter den personlige adgangskode. Integrationen spørger igen efter stadig længere pauser (5, 15 og 30 minutter, derefter hver time) og fjerner selv denne meddelelse, så snart der kommer data. Genindlæs integrationen for at spørge igen med det samme."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Skyen tilbageholder dataene fra denne iCom-gateway",
+      "description": "Cloud'en besvarer denne gateways dataforespørgsler med \"precondition required\" (HTTP 428), så der kommer ingen måleværdier. For denne iCom-gateway melder cloud'en ingen personlig adgangskode til parringen i denne konto. Cloudparringen af en iCom-gateway kræver enhedsadgangskoden og den personlige adgangskode, så parringen er sandsynligvis ufuldstændig, eller den personlige adgangskode er nulstillet eller ændret på gatewayen efter parringen. Kontrollér i {app}, logget ind med samme konto som denne integration, om appen viser aktuelle værdier for gatewayen. Hvis ikke, så fjern gatewayen i appen og tilføj den igen; appen spørger da efter den personlige adgangskode. Kender du ikke den personlige adgangskode, kan den nulstilles på systemregulatoren; alle andre apps eller konti, der bruger gatewayen med den gamle adgangskode, skal derefter parres igen. Integrationen sender aldrig selv en adgangskode eller brugsvilkår. Den spørger igen efter stadig længere pauser (5, 15 og 30 minutter, derefter hver time) og fjerner selv denne meddelelse, så snart der kommer data. Genindlæs integrationen for at spørge igen med det samme."
+    },
     "gateway_password_changed": {
       "title": "Enhedsadgangskoden for denne gateway er ændret",
       "description": "Cloud'en besvarer denne gateways dataforespørgsler med \"locked\" (HTTP 423), så der kommer ingen måleværdier: enhedens adgangskode er ændret. Forbind enheden igen i {app}. Integrationen sender aldrig selv en enhedsadgangskode. Den spørger igen efter stadig længere pauser (5, 15 og 30 minutter, derefter hver time) og fjerner selv denne meddelelse, så snart der kommer data. Genindlæs integrationen for at spørge igen med det samme."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gatewayopdatering nødvendig for hybridindstillingerne",
       "description": "Dette anlægs hybridmanager (XCU) kræver gatewayfirmware {minimum} eller nyere; gatewayen melder {firmware}. Indtil gatewayen er opdateret, kan den hybride reguleringsstrategi og energipriserne ikke ændres fra Home Assistant, ligesom i HomeCom Easy-appen. Måleværdierne er fortsat tilgængelige. Opdatér gatewayen, for eksempel i HomeCom Easy- eller MyBuderus-appen."
+    },
+    "entity_ids_renamed": {
+      "title": "Enheds-id'er tilpasset de aktuelle navne",
+      "description": "{count} enheds-id'er bar stadig de gamle navne på deres enheder og passer nu til de aktuelle navne, som ved en ny installation (gammel → ny): {entities}. Indstillinger, historik og statistik fulgte med. Automatiseringer, scripts, dashboards og skabeloner, der bruger et gammelt enheds-id, skal bruge det nye. Home Assistant opdaterer ikke energi-dashboardet: Vælg energikilder og enheder med et ændret enheds-id igen dér; historik og statistik bevares. Enheds-id'er, du selv har ændret, forbliver som de er. Du kan ignorere denne meddelelse."
+    },
+    "entity_ids_kept": {
+      "title": "Enheds-id'er bevaret, fordi det nye er optaget",
+      "description": "{count} enheds-id'er kunne ikke tilpasses de aktuelle navne, fordi en anden enhed allerede har det nye enheds-id (gammel → ønsket): {entities}. De beholder deres enheds-id'er og virker fortsat. Vil du bruge det nye enheds-id, så frigør det og ændr enheds-id'et i enhedens indstillinger. Du kan ignorere denne meddelelse."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Oprettelsen kunne ikke bekræftes. Ferien findes muligvis allerede. Kontrollér Administrer ferieperioder eller producentens app. I de næste 10 minutter kontrollerer et nyt forsøg den uafklarede forespørgsel uden at oprette endnu en ferie."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Oprettelsen kunne ikke bekræftes. Ferien findes muligvis allerede. Kontrollér Administrer ferieperioder eller producentens app, før du prøver igen: et nyt forsøg optager den næste ledige ferieplads."
     },
     "holiday_circuits_unconfirmed": {
       "message": "Ferien er gemt med sine datoer, men de kredse, den gælder for, kunne ikke bekræftes. Intet blev fortrudt eller sendt igen. Kontrollér ferien under Konfigurer → Administrer ferieperioder, især Gælder for."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Varmeanlægget accepterede ikke slettekommandoen, og alle feriepladser er optaget, så der kendes ingen tom værdi fra en ledig plads at slette denne ferie med. Der blev ikke sendt mere. Slet ferien på varmeanlæggets betjeningsenhed; så snart en ferieplads er ledig, virker sletning også her."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Varmeanlægget accepterede ikke slettekommandoen, og en ferieplads, der muligvis er ledig, kunne ikke læses lige nu, så der kendes ingen tom værdi fra en ledig plads at slette denne ferie med. Der blev ikke sendt mere. Prøv igen om nogle minutter, eller slet ferien på varmeanlæggets betjeningsenhed."
+    },
     "holiday_recurring_unsupported": {
       "message": "Gentagne ferier understøttes ikke."
     },
     "holiday_fields_unsupported": {
       "message": "Ferier har ingen beskrivelse eller placering. Fjern dem, og prøv igen."
+    },
+    "holiday_all_day_only": {
+      "message": "Dette varmeanlæg gemmer kun ferier som hele dage. Vælg en heldagsbegivenhed; der blev ikke sendt noget."
+    },
+    "holiday_name_not_stored": {
+      "message": "Dette varmeanlæg gemmer ikke et ferienavn, så navnet kan ikke ændres. Behold det viste navn; der blev ikke sendt noget."
     },
     "select_option_unavailable": {
       "message": "Varmeanlægget tilbyder ikke længere denne mulighed. Indlæs værdierne igen, og vælg igen."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "Varmeanlægget bliver aflæst, eller en anden ændring kører stadig. Der blev ikke sendt noget. Prøv igen om et øjeblik."
+    },
+    "write_not_sent": {
+      "message": "Ændringen blev ikke sendt, fordi der ikke kunne oprettes forbindelse, eller fordi login mislykkedes forinden. Intet blev ændret; den aktuelle værdi vises stadig. Prøv igen om et øjeblik."
     },
     "write_refused": {
       "message": "Varmeanlægget afviste ændringen. Der blev ikke ændret noget; den aktuelle værdi vises fortsat."
@@ -2768,7 +2811,7 @@
         "name": "Lydsvag drift: stoptidspunkt"
       },
       "low_noise_duration": {
-        "name": "Lydsvag drift: varighed"
+        "name": "Støjreduceret drift: varighed"
       },
       "pool_heat_source_setpoint": {
         "name": "Ønsket pooltemperatur"
@@ -3040,7 +3083,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Lydsvag driftsform",
+        "name": "Støjreduceret driftsform",
         "state": {
           "inactive": "Inaktiv",
           "active_off": "Aktiv (fra)",
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Luft/vand",
           "brine_water": "Brine/vand",
-          "exhaust_air": "Udsugningsluft/vand"
+          "exhaust_air_water": "Udsugningsluft/vand",
+          "water_water": "Vand/vand"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Oliekedel",
           "boiler_gas": "Gaskedel",
           "boiler_unknown": "Ukendt kedel",
-          "hybrid": "Hybridanlæg"
+          "hybrid": "Hybridanlæg",
+          "hybrid_gas": "Hybridanlæg (gas)",
+          "hybrid_oil": "Hybridanlæg (olie)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Enkelt varmepumpe",
           "heatpump_cascade": "Varmepumpekaskade",
           "boiler_single": "Enkelt kedel",
-          "hybrid": "Hybridanlæg"
+          "hybrid": "Hybridanlæg",
+          "ehybrid": "Varmepumpe med tilskudsvarme"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Inaktiv",
           "running": "Kører",
           "success": "Gennemført",
-          "failed": "Mislykket"
+          "failed": "Mislykket",
+          "cancelled": "Annulleret"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Valgt varmeprogram"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Angiv rumtemperatur"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Angiv aktivt sætpunkt for opvarmning"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Angiv manuelt sætpunkt for opvarmning"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Angiv midlertidigt sætpunkt for opvarmning"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Angiv driftsform for opvarmning"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Angiv valgt varmeprogram"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Varmepumpe: el til opvarmning (kWh, ikke bekræftet)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Softwareopdatering"
+      },
+      "name_part_software_update_report": {
+        "name": "Rapport over softwareopdatering"
       },
       "name_part_heat_source_type": {
         "name": "Varmekildetype"
@@ -4632,7 +4665,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Lydsvag driftsform",
+        "name": "Støjreduceret driftsform",
         "state": {
           "inactive": "Inaktiv",
           "active_off": "Aktiv (fra)",
@@ -4933,6 +4966,16 @@
           "event_type": {
             "state": {
               "defrost_finished": "Afrimning afsluttet"
+            }
+          }
+        }
+      },
+      "calculated_dhw_charge": {
+        "name": "Opladning (beregnet)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Opladning afsluttet"
             }
           }
         }
@@ -5334,8 +5377,8 @@
           "description": "Feriens første dag (nødvendig for at indstille en ferie)."
         },
         "end_date": {
-          "name": "Sidste dag",
-          "description": "Feriens sidste dag (nødvendig for at indstille en ferie)."
+          "name": "Hjemkomstdag",
+          "description": "Den dag, hvor ferien slutter ved dagens begyndelse (00:00); nødvendig for at indstille en ferie. For en ferie på én dag skal du vælge den første dag igen."
         },
         "active": {
           "name": "Ferie slået til",

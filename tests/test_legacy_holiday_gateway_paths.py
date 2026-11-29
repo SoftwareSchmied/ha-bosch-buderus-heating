@@ -45,6 +45,7 @@ from custom_components.bosch_buderus_heating.pointt import (
     Gateway,
     RateLimited,
     RequestTimeout,
+    Resource,
     ResourceError,
     ResourceForbidden,
     ResourceNotFound,
@@ -879,9 +880,7 @@ async def test_the_calendar_deletes_and_explains_a_missing_empty_value(
     calendar = BoschBuderusHolidayCalendar(coordinator)
     calendar.hass = hass
     assert calendar.supported_features & CalendarEntityFeature.DELETE_EVENT
-    uid = calendar._event_from_period(
-        parse_holiday_state(_resources(coordinator)).periods[0]
-    ).uid
+    uid = calendar.event.uid
     with pytest.raises(HomeAssistantError) as caught:
         await calendar.async_delete_event(uid)
     assert caught.value.translation_key == "holiday_delete_needs_free_slot"
@@ -1029,6 +1028,7 @@ async def test_the_diagnostics_name_the_ways_without_values(
     )
     await _delete(coordinator, 1)
     report = _gateway_diagnostics(1, coordinator)["icom"]["holiday_writes"]
+    trace = report.pop("last_write")
     assert report == {
         "slots_without_delete": 5,
         "circuits_after_dates": True,
@@ -1036,7 +1036,74 @@ async def test_the_diagnostics_name_the_ways_without_values(
         "empty_value_known": True,
         "circuits_not_confirmed": 0,
     }
-    assert "2009" not in repr(report) and "2030" not in repr(report)
+    # X57.2: the last change, a deletion: the delete command was refused,
+    # then the empty value of a free slot cleared the holiday.
+    assert trace == {
+        "operation": "delete",
+        "stage": "read_back",
+        "planned_fields": ["delete"],
+        "sent_fields": ["delete", "startStop"],
+        "confirmed_fields": ["startStop"],
+        "last_request": "answered",
+        "read_back_attempts": 1,
+        "last_read_back": "confirmed",
+        "delete_method": "empty_value",
+        "circuits_after_dates": False,
+        "result": "confirmed",
+    }
+    for text in ("2009", "2030", "hc1", "dhw1", "gateway", "hm1"):
+        assert text not in repr(report) + repr(trace)
+
+
+async def test_the_trace_of_a_new_holiday_names_its_steps(
+    hass, enable_custom_integrations
+):
+    # X57.2: field names in the order sent, the read-backs and the result.
+    gateway = Km200(holidays={1: (DATES, ["hc1"])})
+    coordinator = await _discovered(hass, gateway)
+    await coordinator.async_create_holiday(
+        _new_values(coordinator, dates="2030-12-01/2030-12-03")
+    )
+    trace = coordinator.icom_holiday_write_diagnostics()["last_write"]
+    assert trace["operation"] == "create" and trace["result"] == "confirmed"
+    assert trace["sent_fields"] == gateway.sent_fields()
+    assert set(trace["confirmed_fields"]) <= set(trace["planned_fields"]) | {
+        "assignedTo"
+    }
+    assert trace["read_back_attempts"] >= len(trace["sent_fields"])
+    assert trace["stage"] == "final_check"
+    assert "2030" not in repr(trace) and "hc1" not in repr(trace)
+
+
+@pytest.mark.parametrize(
+    ("failure", "result", "last_request"),
+    [
+        (ResourceForbidden(f"{ROOT}/hm2/hcMode", 403), "refused", "refused_403"),
+        (RequestTimeout("PointT request timed out"), "not_confirmed", "no_answer"),
+        (RateLimited(retry_after=600), "rate_limited", "rate_limited"),
+    ],
+)
+async def test_the_trace_of_a_failed_holiday_change_names_how_it_ended(
+    hass, enable_custom_integrations, failure, result, last_request
+):
+    gateway = Km200(holidays={1: (DATES, ["hc1"])})
+    coordinator = await _discovered(hass, gateway)
+    gateway.refuse[f"{ROOT}/hm2/hcMode"] = failure
+    if isinstance(failure, RequestTimeout):
+        gateway.ignored.add(f"{ROOT}/hm2/hcMode")
+    with pytest.raises(
+        (WriteRefused, WriteNotConfirmed, RateLimited, HomeAssistantError)
+    ):
+        await coordinator.async_create_holiday(
+            _new_values(coordinator, dates="2030-12-01/2030-12-03")
+        )
+    trace = coordinator.icom_holiday_write_diagnostics()["last_write"]
+    assert trace["result"] == result
+    assert trace["last_request"] == last_request
+    assert trace["sent_fields"][-1] == "hcMode"
+    if result == "not_confirmed":
+        assert trace["last_read_back"] == "not_yet"
+        assert trace["read_back_attempts"] >= 1
 
 
 # -- what keeps each way narrow ---------------------------------------------------
@@ -1451,3 +1518,144 @@ async def _open(hass, entry, *, creating):
     return await hass.config_entries.options.async_configure(
         result["flow_id"], {"holiday_period": selected}
     )
+
+
+# -- X65: the hints and the time of a new holiday --------------------------------
+
+
+def _unread_free_slot(gateway: Km200, number: int = 5) -> None:
+    """The dates of a free slot cannot be read (HTTP 500)."""
+    original = gateway.resource
+    path = f"{_slot(number)}/startStop"
+    gateway.resource = lambda item: 500 if item == path else original(item)
+
+
+async def test_an_unread_free_slot_is_named_instead_of_every_slot_taken(
+    hass, enable_custom_integrations, hass_storage
+):
+    """X65 (C-4): hm5 is free, but its dates could not be read; not every
+    slot is taken, and the hint says so. Nothing more is sent."""
+    gateway = Km200(
+        holidays={n: (f"2031-0{n}-01/2031-0{n}-02", ["hc1"]) for n in range(1, 5)}
+    )
+    _unread_free_slot(gateway)
+    coordinator = await _discovered(hass, gateway)
+    assert f"{_slot(5)}/startStop" not in _resources(coordinator)
+    with pytest.raises(holiday_writes.HolidayDeleteFreeSlotUnread):
+        await _delete(coordinator, 1)
+    assert gateway.sent_fields() == ["delete"]
+    assert gateway.dates[1] == "2031-01-01/2031-01-02"
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    calendar.hass = hass
+    uid = calendar.event.uid
+    with pytest.raises(HomeAssistantError) as caught:
+        await calendar.async_delete_event(uid)
+    assert caught.value.translation_key == "holiday_delete_free_slot_unread"
+
+
+async def test_the_dialog_names_an_unread_free_slot(
+    hass, enable_custom_integrations, hass_storage
+):
+    gateway = Km200(
+        holidays={n: (f"2031-0{n}-01/2031-0{n}-02", ["hc1"]) for n in range(1, 5)}
+    )
+    _unread_free_slot(gateway)
+    coordinator = await _discovered(hass, gateway)
+    entry = _dialog_entry(hass, coordinator)
+    result = await _open(hass, entry, creating=False)
+    draft = _holiday_form_input(result)
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {**draft, "holiday_delete": True}
+    )
+    result = await hass.config_entries.options.async_configure(
+        result["flow_id"], {"confirm_delete": True}
+    )
+    assert result["errors"] == {"base": "delete_free_slot_unread"}
+    assert gateway.sent_fields() == ["delete"]
+
+
+async def test_every_slot_taken_keeps_its_own_hint(
+    hass, enable_custom_integrations, hass_storage
+):
+    gateway = Km200(
+        holidays={n: (f"2031-0{n}-01/2031-0{n}-02", ["hc1"]) for n in range(1, 6)}
+    )
+    coordinator = await _discovered(hass, gateway)
+    with pytest.raises(holiday_writes.HolidayDeleteNeedsFreeSlot) as caught:
+        await _delete(coordinator, 1)
+    assert type(caught.value) is holiday_writes.HolidayDeleteNeedsFreeSlot
+
+
+async def test_a_slow_cloud_leaves_time_for_every_step_of_a_new_holiday(
+    hass, enable_custom_integrations
+):
+    """X65 (C-3): the first new holiday after a restart sends the mode, the
+    circuits (not kept), the dates and the circuits again, each read back. A
+    slow cloud (six seconds a reading) still leaves time for all of them."""
+    from custom_components.bosch_buderus_heating import write_window
+
+    gateway = Km200()
+    coordinator = await _discovered(hass, gateway)
+    clock = {"now": 1000.0}
+    read = gateway.get
+
+    async def slow_get(gateway_id, path, **kwargs):
+        clock["now"] += 6.0
+        return await read(gateway_id, path, **kwargs)
+
+    async def wait(seconds):
+        clock["now"] += seconds
+
+    coordinator.client.get_resource.side_effect = slow_get
+    coordinator._icom_holiday_write_service._sleep = wait
+    values = _new_values(coordinator)
+    with patch.object(write_window, "_now", lambda: clock["now"]):
+        await coordinator.async_create_holiday(values)
+    assert gateway.sent_fields() == ["hcMode", "assignedTo", "startStop", "assignedTo"]
+    assert gateway.dates[1] == DATES and gateway.circuits[1] == ["hc1", "hc2"]
+    assert clock["now"] - 1000.0 > 200  # longer than five steps would allow
+
+
+async def test_a_new_icom_holiday_not_confirmed_promises_no_guard(
+    hass, enable_custom_integrations
+):
+    """X65 (C-1): only the holiday list remembers an unconfirmed creation; on
+    an iCom slot another attempt takes the next free slot."""
+    gateway = Km200()
+    gateway.ignored.add(f"{_slot(1)}/startStop")
+    coordinator = await _discovered(hass, gateway)
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    calendar.hass = hass
+    with pytest.raises(HomeAssistantError) as caught:
+        await calendar.async_create_event(
+            dtstart=date(2030, 11, 1), dtend=date(2030, 11, 4), summary="Holiday"
+        )
+    assert caught.value.translation_key == "holiday_slot_create_unconfirmed"
+
+
+async def test_the_diagnostics_offer_a_new_holiday_in_an_ended_slot(
+    hass, enable_custom_integrations, hass_storage
+):
+    """X95: like the calendar, the diagnostics read the current slots, where
+    a slot whose holiday has ended is free again. At discovery every slot was
+    free; meanwhile each holds a holiday that has ended."""
+    from datetime import UTC, datetime
+
+    from custom_components.bosch_buderus_heating.coordinator import ResourceSnapshot
+
+    gateway = Km200()
+    coordinator = await _discovered(hass, gateway)
+    for number in gateway.dates:
+        gateway.dates[number] = f"2020-0{number}-01/2020-0{number}-02"
+        gateway.circuits[number] = ["hc1"]
+    now = datetime.now(UTC)
+    for path in list(coordinator.data):
+        if path.startswith(ROOT + "/hm") and isinstance(
+            item := gateway.resource(path), Resource
+        ):
+            coordinator.data[path] = ResourceSnapshot(item, True, now)
+    calendar = BoschBuderusHolidayCalendar(coordinator)
+    calendar.hass = hass
+    assert calendar.supported_features & CalendarEntityFeature.CREATE_EVENT
+    report = _gateway_diagnostics(1, coordinator)["holidays"]
+    assert report["calendar_writes_available"] is True

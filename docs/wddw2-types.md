@@ -68,8 +68,10 @@ Abfrageintervalle und vorhandene Schreibregeln bleiben erhalten.
 ### Bedienung (0.9.3-beta.7, erwartet, an keinem echten Gerät getestet)
 
 Meldet die Cloud für das Gateway den Gerätetyp `wddw2`, gibt es zusätzlich
-diese Steuerungen, alle standardmäßig deaktiviert und jeweils nur, wenn das
-Gerät den Pfad als beschreibbar mit passenden Werten oder Grenzen meldet. Jede
+diese Steuerungen, jeweils nur, wenn das Gerät den Pfad als beschreibbar mit
+passenden Werten oder Grenzen meldet. Seit 0.9.3-beta.8 sind Betriebsart,
+Hand-Sollwert, Boost und Zirkulation standardmäßig aktiviert; Gerät ein/aus,
+Verbrühschutz und Einheitensystem bleiben standardmäßig deaktiviert. Jede
 Änderung liest die Einstellung frisch, sendet genau eine Anfrage und liest sie
 zurück; nichts wird wiederholt.
 
@@ -162,9 +164,11 @@ readings on a WDDW2 installation remains outstanding. Discovery limits,
 regular polling intervals and existing write policies are preserved.
 
 Controls (0.9.3-beta.7, expected, untested on a real device): where the cloud
-reports the device type `wddw2`, these controls are added, all disabled by
-default and each only where the device reports its path as writable with
-matching values or limits. Every change reads the setting fresh, sends exactly
+reports the device type `wddw2`, these controls are added, each only where
+the device reports its path as writable with matching values or limits.
+Since 0.9.3-beta.8 the mode, the manual setpoint, boost and recirculation
+are enabled by default; the power of the device, the safety temperature and
+the system of units stay disabled by default. Every change reads the setting fresh, sends exactly
 one request and reads it back; nothing is sent again.
 
 - **Water heater mode** (`operationMode`): only `eco`, `manual`, `smart` and

@@ -91,6 +91,9 @@ KNOWN_LIMITERS: Final = frozenset(
 )
 PAUSE_STATES: Final = frozenset({"Charging", "Limited"})
 STARTED_STATES: Final = frozenset({"Charging", "Limited", "Authenticated"})
+# X83: after an authenticate only charging confirms a start; the
+# authenticate command itself may lead to "Authenticated".
+CHARGING_STATES: Final = frozenset({"Charging", "Limited"})
 PAUSED_STATES: Final = frozenset({"SuspendedEVSE"})
 LIMIT_STATES: Final = frozenset({"Preparing", "Charging", "Limited", "SuspendedEVSE"})
 GROUP_COMMANDS: Final = frozenset({"start", "pause", "limit"})
@@ -218,6 +221,7 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         meter="connected",
         brand_check=True,
     ),
+    # X102: like the two limiter switches, only with a connected meter.
     "power_limit": SettingRule(
         "conf/overloadProtection/powerLimit",
         "number",
@@ -225,7 +229,7 @@ SETTINGS: Final[dict[str, SettingRule]] = {
         None,
         100,
         firmware=FW_OVERLOAD,
-        meter="present",
+        meter="connected",
         brand_check=True,
     ),
     "locked": SettingRule("conf/locked", "on_off", energy_manager_blocks=False),
@@ -251,7 +255,7 @@ PHASE_RULE: Final = SettingRule(
     63,
     1,
     firmware=FW_OVERLOAD,
-    meter="present",
+    meter="connected",
     brand_check=True,
 )
 STRATEGY_PATH: Final = "conf/chargingStrategy"
@@ -659,9 +663,10 @@ async def async_start(
     """Start charging; with an allowed authentication first.
 
     With the authentication switched on, the option must allow it. From
-    firmware 5.1.0 ``authenticate`` goes first, then ``start``; below it
-    ``start`` goes alone. Without a known firmware
-    nothing is sent.
+    firmware 5.1.0 ``authenticate`` goes first, then ``start`` five seconds
+    later (X83); below it ``start`` goes alone. Without a known firmware
+    nothing is sent. After an authenticate only "Charging" or "Limited"
+    confirms the start, never "Authenticated".
     """
 
     async def run(session: _Session) -> bool:
@@ -670,19 +675,24 @@ async def async_start(
             raise WallboxRejected(issue)
         name = authentication_name(coordinator)
         client = coordinator.client
+        confirming = STARTED_STATES
         if view.conf.get("authentication") == "on":
             if not (
                 _option(coordinator, OPTION_AUTHENTICATE) is True
                 and view.firmware is not None
             ):
                 raise WallboxRejected("wallbox_authentication_required")
-            if firmware_reaches(view.firmware, FW_AUTHENTICATE) and await session.send(
-                lambda: client.post_wallbox_command(
-                    session.gateway_id, "authenticate", {"name": name}
-                )
-            ):
-                # Its outcome is unknown: no start without it.
-                raise WriteNotConfirmed("Authentication was not confirmed")
+            if firmware_reaches(view.firmware, FW_AUTHENTICATE):
+                if await session.send(
+                    lambda: client.post_wallbox_command(
+                        session.gateway_id, "authenticate", {"name": name}
+                    )
+                ):
+                    # Its outcome is unknown: no start without it.
+                    raise WriteNotConfirmed("Authentication was not confirmed")
+                # X83: the wallbox expects five seconds between two commands.
+                await session.sleep(COMMAND_SPACING)
+                confirming = CHARGING_STATES
         await session.send(
             lambda: client.post_wallbox_command(
                 session.gateway_id, "start", {"name": name}
@@ -690,7 +700,7 @@ async def async_start(
         )
         await session.confirm(
             lambda: session.section("telemetry"),
-            lambda values: _get(values, "wb_state") in STARTED_STATES,
+            lambda values: _get(values, "wb_state") in confirming,
         )
         return True
 

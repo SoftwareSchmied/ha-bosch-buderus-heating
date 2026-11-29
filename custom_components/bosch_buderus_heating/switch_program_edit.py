@@ -145,6 +145,9 @@ def program_mode_issue(
     if program_mode is None or program_mode.path != program_mode_path(path):
         return "program_mode_unknown"
     value = program_mode.value if program_mode.has_value else None
+    if not isinstance(value, str):
+        # A value of another shape (a list, an object) names no type.
+        value = None
     if value_type == "mixed":
         # P06.5: any known type; that it stays the same is checked on write.
         return None if value in LEVEL_MODES | ABSOLUTE_MODES else "program_mode_unknown"

@@ -350,6 +350,10 @@ def test_contract_policies_apply_only_on_a_controller() -> None:
         ({"stepSize": -1}, "invalid_step"),
         ({"stepSize": 10}, "invalid_step"),
         ({"unitOfMeasure": "%"}, "unsupported_unit"),
+        # X96: a difference in °F would be shown as °C.
+        ({"unitOfMeasure": "F"}, "unsupported_unit"),
+        # X96: an offset is a few kelvin, never twenty.
+        ({"minValue": -20.0}, "implausible_bounds"),
         ({"type": "stringValue"}, "unsupported_resource_type"),
     ],
 )
@@ -369,6 +373,33 @@ def test_offset_needs_complete_metadata(fields: dict[str, object], reason: str) 
             }
         )
     assert assess_control(resource, RRC_CONTEXT).rejection_reason == reason
+
+
+@pytest.mark.parametrize("unit", ["C", "°C", "c", "K", None])
+def test_offset_and_sensitivity_are_temperature_differences(unit: str | None) -> None:
+    """X96: °C, K and a missing unit count alike for both settings, with a
+    plausible range of a difference instead of the absolute one of °C."""
+    offset = _offset(unitOfMeasure=unit, minValue=-3.0, maxValue=3.0)
+    assessment = assess_control(offset, RRC_CONTEXT)
+    assert assessment.policy is rrc_contract_devices.OFFSET_POLICY
+    assert assessment.eligible, assessment.rejection_reason
+    fields: dict[str, object] = {
+        "type": "floatValue",
+        "minValue": 0.0,
+        "maxValue": 3.0,
+        "stepSize": 0.5,
+        "value": 1.5,
+    }
+    if unit is not None:
+        fields["unitOfMeasure"] = unit
+    sensitivity = wire(SENSITIVITY, **fields)
+    assessment = assess_control(sensitivity, RRC_CONTEXT)
+    assert assessment.policy is rrc_contract_devices.SENSITIVITY_POLICY
+    assert assessment.eligible, assessment.rejection_reason
+    too_wide = wire(SENSITIVITY, **{**fields, "maxValue": 20.0})
+    assert assess_control(too_wide, RRC_CONTEXT).rejection_reason == (
+        "implausible_bounds"
+    )
 
 
 @pytest.mark.parametrize(
@@ -595,7 +626,8 @@ async def test_settings_and_valve_details_reach_their_devices(
         assert set(rrc.device_setting_paths(cloud.tree[rrc.DEVICE_LIST])) <= requested
         entries = _entries(hass, entry)
 
-        # Child lock: a switch per device with a subfolder, disabled, config.
+        # Child lock: a switch per device with a subfolder, enabled (X67),
+        # config.
         locks = {
             key: item
             for key, item in entries.items()
@@ -603,7 +635,7 @@ async def test_settings_and_valve_details_reach_their_devices(
         }
         assert len(locks) == 10  # controller, eight valves, room thermostat
         assert all(
-            item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            item.disabled_by is None
             and item.entity_category is EntityCategory.CONFIG
             and item.translation_key == "rrc_child_lock"
             for item in locks.values()
@@ -654,7 +686,7 @@ async def test_settings_and_valve_details_reach_their_devices(
         assert tight.attributes["valve_problems"] == ["valve_too_tight"]
         assert tight.attributes["device_class"] == "problem"
         assert (
-            tight.attributes["friendly_name"] == "Radiator thermostat 3 Valve problem"
+            tight.attributes["friendly_name"] == "Ventil 3 Valve problem"  # X96
         )
 
         # The readings: generic sensors, disabled, named by the contract.
@@ -874,6 +906,45 @@ async def test_a_level_outside_the_limits_is_refused_unsent(
         assert cloud.written() == [
             ("PUT", "/devices/device9/etrv/openWindowDetection/sensitivity", 1.5)
         ]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
+async def test_a_read_level_outside_the_offered_ones_stays_shown(
+    hass: HomeAssistant,
+) -> None:
+    """X96: limits 1.0 to 3.0 offer medium and low; a reading of 1.0 (high)
+    is listed and shown instead of unknown, and choosing it sends nothing."""
+    resources = tree()
+    resources[SENSITIVITY] = _sensitivity(
+        SENSITIVITY, minValue=1.0, maxValue=3.0, value=1.0
+    )
+    cloud, clock = RrcCloud(resources), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        await _enable(hass, entry, SENSITIVITY_ID)
+        state = _state(hass, entry, *SENSITIVITY_ID)
+        assert state.state == "high"
+        assert state.attributes["options"] == ["high", "medium", "low"]
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                "select",
+                "select_option",
+                {"entity_id": state.entity_id, "option": "high"},
+                blocking=True,
+            )
+        assert cloud.written() == []
+        # A reading on an offered level lists only the offered ones.
+        coordinator = entry.runtime_data.coordinators[0]
+        cloud.tree[SENSITIVITY] = _sensitivity(
+            SENSITIVITY, minValue=1.0, maxValue=3.0, value=1.5
+        )
+        clock.now += 15 * 60
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        state = _state(hass, entry, *SENSITIVITY_ID)
+        assert state.state == "medium"
+        assert state.attributes["options"] == ["medium", "low"]
     finally:
         await _teardown(hass, entry, stack)
 
@@ -1203,14 +1274,13 @@ def test_sensitivity_options_of_a_reading_use_the_contract_step() -> None:
 
 
 def _sensitivity(path: str, **limits: float) -> Resource:
-    return wire(
-        path,
-        type="floatValue",
-        unitOfMeasure="C",
-        stepSize=0.5,
-        value=0.5,
-        **limits,
-    )
+    fields: dict[str, object] = {
+        "type": "floatValue",
+        "unitOfMeasure": "C",
+        "stepSize": 0.5,
+        "value": 0.5,
+    }
+    return wire(path, **{**fields, **limits})
 
 
 async def test_too_few_levels_give_no_selection(hass: HomeAssistant) -> None:
@@ -1389,7 +1459,7 @@ async def test_a_repeater_without_a_switch_shows_its_function_on_or_off(
         assert item.disabled_by is None
         assert item.entity_category is EntityCategory.DIAGNOSTIC
         assert item.translation_key == "on_off_state"
-        assert item.entity_id == "sensor.radio_repeater_11_repeater_function"
+        assert item.entity_id == "sensor.repeater_repeater_function"  # X96
         state = _state(hass, entry, *REPEATER_SENSOR)
         assert state.state == shown
         assert state.attributes["options"] == ["on", "off"]
@@ -1512,7 +1582,8 @@ async def test_a_child_lock_without_a_switch_shows_on_or_off(
         assert item.translation_key == "on_off_state"
         # The area in front only where Home Assistant puts it (2026.11).
         assert re.fullmatch(
-            r"sensor\.(?:raum_1_)?radiator_thermostat_2_child_lock", item.entity_id
+            r"sensor\.(?:raum_1_)?ventil_2_child_lock",
+            item.entity_id,  # X96
         )
         state = _state(hass, entry, *LOCK_SENSOR)
         assert state.state == shown

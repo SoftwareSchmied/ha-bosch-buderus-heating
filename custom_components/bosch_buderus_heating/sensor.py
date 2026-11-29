@@ -47,6 +47,7 @@ from . import (
     counter_monotonic,
     exchange_counters,
     hybrid_controls,
+    power_constraint_states,
     reading_placeholders,
     rrc,
     rrc_climate,
@@ -56,6 +57,7 @@ from . import (
     rrc_platforms,
     setpoint_off,
     switch_program_sensor,
+    system_update,
 )
 from . import legacy_bus_controls as legacy_bus
 from .aircon_program_sensor import track_aircon_program_sensors
@@ -77,6 +79,7 @@ from .burner_share import (
     boiler_electricity,
     burner_reported,
     hybrid_detected,
+    hybrid_plant,
 )
 from .circuit_supply import canonical_supply_path, is_supply_alias
 from .component_devices import track_component_devices
@@ -130,10 +133,11 @@ from .holidays import (
 from .humidity_reading import is_humidity_path, is_placeholder, plausible_humidity
 from .i18n import localize
 from .icom_profile import is_icom_gateway
-from .kept_object_id import KeptObjectId
 from .local_only import (
     MAX_STATES,
+    LocalOnlyDefinition,
     below_range_attributes,
+    diagnostic,
     flag_state,
     state_key,
 )
@@ -145,9 +149,14 @@ from .local_only_sensor import (
     keeps_local_entity,
     track_local_only_sensors,
 )
+from .observations import Observation
 from .outdoor_unit_software import track_outdoor_unit_software_sensor
 from .performance import COLLECTIONS as _GATEWAY_COLLECTIONS
-from .performance import HEAT_PUMP_COUNTERS, heat_pump_environmental
+from .performance import (
+    HEAT_PUMP_COUNTERS,
+    heat_pump_counters_offered,
+    heat_pump_environmental,
+)
 from .performance_sensors import track_performance_sensors
 from .plant_inputs import track_plant
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
@@ -159,6 +168,7 @@ from .program_names import coded_display_name, is_circuit_name_path, value_confi
 from .read_contracts import assess_runtime, is_monitor_collection, is_runtime_path
 from .recordings.sensor import track_recording_sensors
 from .resource_catalog import (
+    APPLIANCE_FLAG_PATTERN,
     UNKNOWN_ENUM,
     UNKNOWN_NUMBER,
     CapabilityMaturity,
@@ -170,7 +180,6 @@ from .resource_catalog import (
     is_additional_app_scalar,
     is_opt_in_diagnostic_resource,
     is_read_only_control_mirror,
-    kept_entity_id_name,
     plant_duplicate_paths,
     poll_group,
     resource_name,
@@ -197,6 +206,7 @@ from .unit_contracts import (
     DURATION_UNITS,
     ENERGY_UNITS,
     POWER_UNITS,
+    PRESSURE_UNITS,
     TEMPERATURE_UNITS,
     canonical_unit,
     implied_unit,
@@ -232,6 +242,8 @@ type ValueKind = Literal[
     "pressure_status",
     "dew_point",
     "switch_program",
+    "local_state",
+    "update_report",
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -476,7 +488,7 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "td",
     ),
     "on_off_state": ("off", "on", "stop", "start"),
-    "heat_pump_type": ("air_water", "brine_water", "exhaust_air"),
+    "heat_pump_type": ("air_water", "brine_water", "exhaust_air_water", "water_water"),
     "heat_source_type": (
         "no_appliance",
         "heatpump",
@@ -485,12 +497,15 @@ _ENUM_OPTIONS: dict[str, tuple[str, ...]] = {
         "boiler_gas",
         "boiler_unknown",
         "hybrid",
+        "hybrid_gas",
+        "hybrid_oil",
     ),
     "system_type": (
         "heatpump_single",
         "heatpump_cascade",
         "boiler_single",
         "hybrid",
+        "ehybrid",
     ),
     "energy_management_status": (
         "not_connected",
@@ -576,6 +591,9 @@ _LEGACY_KEYS: dict[tuple[str, str | None], str] = {
         "environmental_energy"
     ),
 }
+
+# The produced heat of an energy collection.
+PRODUCED_PART = "outputProduced"
 
 _UNSAFE_SUBKEY_TOKENS = (
     "inclusiontime",
@@ -1289,6 +1307,9 @@ def build_sensor_descriptions(
         if is_switch_program_path(resource.path):
             descriptions.append(_switch_program_description(resource))
             continue
+        if resource.path == system_update.REPORT_PATH:
+            descriptions.append(_update_report_description(resource))
+            continue
         if is_runtime_path(resource.path):
             descriptions.extend(
                 _description(resource, key, "value" if key is None else "nested")
@@ -1318,7 +1339,7 @@ def build_sensor_descriptions(
         ):
             continue
         if resource.metadata.resource_type == "emonValue" and "/emon/" in resource.path:
-            descriptions.extend(_energy_descriptions(resource))
+            descriptions.extend(_energy_descriptions(resource, resources))
             continue
 
         known_keys = _known_value_keys(resource.path)
@@ -1378,9 +1399,10 @@ def build_sensor_descriptions(
         descriptions.append(item)
     if rrc_plant:
         return tuple(
-            _rrc_presentation(item, resources.get(item.resource_path))
+            _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
         )
+    descriptions = [_local_state(_appliance_flag(item)) for item in descriptions]
     return tuple(descriptions)
 
 
@@ -1408,6 +1430,73 @@ def _with_icom_units(resources: Mapping[str, Resource]) -> dict[str, Resource]:
             else replace(resource, metadata=replace(resource.metadata, unit=unit))
         )
     return found
+
+
+def _appliance_flag(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """X117: the maintenance request and the locking fault of the appliance
+    read "true" or "false": shown as on or off (a room controller has
+    entities of its own for them)."""
+    if description.value_kind != "value" or not re.fullmatch(
+        APPLIANCE_FLAG_PATTERN, description.resource_path
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="unknown_flag",
+        device_class=SensorDeviceClass.ENUM,
+        options=["on", "off"],
+        native_unit_of_measurement=None,
+        state_class=None,
+        translation_key="on_off_state",
+    )
+
+
+def _update_report_description(
+    resource: Resource,
+) -> BoschBuderusSensorEntityDescription:
+    """P19-F4: the result of the system's last software update, disabled;
+    never a value of the report as its state (``system_update``)."""
+    return replace(
+        _description(resource, None, "value"),
+        value_kind="update_report",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(system_update.REPORT_STATES),
+        translation_key="update_status",
+        native_unit_of_measurement=None,
+        state_class=None,
+        value_scale=1.0,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
+        suggested_display_precision=None,
+    )
+
+
+def _local_state(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """P19-F1: a power constraint state from the cloud takes the reviewed
+    definition of the same local reading (X117): states, texts, default
+    enablement and category (``power_constraint_states``)."""
+    if (
+        description.value_kind != "value"
+        or (found := power_constraint_states.definition(description.resource_path))
+        is None
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="local_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(found.options),
+        translation_key=found.translation_key,
+        native_unit_of_measurement=None,
+        state_class=None,
+        value_scale=1.0,
+        entity_category=EntityCategory.DIAGNOSTIC if diagnostic(found) else None,
+        entity_registry_enabled_default=found.enabled,
+    )
 
 
 def _rrc_presentation(
@@ -1492,7 +1581,7 @@ def _dew_point_descriptions(
 
 
 def _energy_descriptions(
-    resource: Resource,
+    resource: Resource, resources: Mapping[str, Resource] | None = None
 ) -> list[BoschBuderusSensorEntityDescription]:
     keys = set(_energy_values(resource))
     if not keys and (
@@ -1516,11 +1605,10 @@ def _energy_descriptions(
         descriptions.append(
             _description(resource, "total_electricity", "total_electricity")
         )
-    if has_environmental_energy(resource.path) and {
-        "compressor",
-        "eheater",
-        "outputProduced",
-    }.issubset(keys):
+    if has_environmental_energy(resource.path) and (
+        {"compressor", "eheater", "outputProduced"}.issubset(keys)
+        or _heat_pump_counters_offered(resource.path, resources or {})
+    ):
         description = _description(
             resource,
             "environmental_energy",
@@ -1530,6 +1618,16 @@ def _energy_descriptions(
             description = replace(description, entity_registry_enabled_default=False)
         descriptions.append(description)
     return descriptions
+
+
+def _heat_pump_counters_offered(path: str, resources: Mapping[str, Resource]) -> bool:
+    """X112: a gateway collection without its own electricity parts (a hybrid
+    system's, which counts the boiler) gets its environmental energy from the
+    heat pump's own counters of the same mode, where the plant offers them."""
+    for mode, collection in _GATEWAY_COLLECTIONS.items():
+        if collection == path:
+            return heat_pump_counters_offered(resources, mode)
+    return False
 
 
 def _switch_program_description(
@@ -1725,6 +1823,8 @@ _LOCAL_GATED_KINDS = frozenset(
         "unknown_enum",
         "unknown_flag",
         "heat_demand",
+        "local_state",
+        "update_report",
     }
 )
 
@@ -1762,6 +1862,7 @@ def shown_source(
 ) -> str | None:
     """``local`` or ``cloud`` for a paired reading with a local access (P18)."""
     from .coordinator import SnapshotSource
+    from .local_selection import LOCAL_STAND_INS
     from .observations import pair_for_path
 
     selection = coordinator.local_selection
@@ -1772,7 +1873,7 @@ def shown_source(
         or not snapshot.available
         or not isinstance(path, str)
         or getattr(description, "value_kind", "value") in _COMBINED_VALUE_KINDS
-        or pair_for_path(path) is None
+        or (pair_for_path(path) is None and path not in LOCAL_STAND_INS)
         or not selection.has_local_access
     ):
         return None
@@ -1788,7 +1889,6 @@ def source_suffix(hass: object, source: str) -> str:
 
 class BoschBuderusSensor(
     StateTwinName,
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SensorEntity,
@@ -1830,6 +1930,7 @@ class BoschBuderusSensor(
         display_subkey = (
             None if description.value_key in {None, "values"} else description.value_key
         )
+        boiler_heat = self._boiler_heat()
         if description.value_kind == "total_electricity":
             # P15.2: the boiler's own electricity is its auxiliary electricity.
             display_name = resource_name(
@@ -1844,6 +1945,14 @@ class BoschBuderusSensor(
                 description.resource_path,
                 "environmental_energy",
                 language=language,
+            )
+        elif boiler_heat:
+            # X112: on a hybrid system the gateway's heat is the boiler's.
+            heat = resource_name(
+                description.resource_path, PRODUCED_PART, language=language
+            )
+            display_name = (
+                f"{localize(language, 'Kessel', 'Boiler')} \N{EN DASH} {heat}"
             )
         elif description.value_kind == "dew_point":
             display_name = localize(
@@ -1864,13 +1973,6 @@ class BoschBuderusSensor(
                 coordinator, description.resource_path, display_name
             )
         )
-        if display_subkey is None and (
-            earlier := kept_entity_id_name(description.resource_path, language)
-        ):
-            # A renamed reading: a new entity keeps the entity ID of before.
-            self._kept_object_id = grouped_entity_name(
-                coordinator, description.resource_path, earlier
-            )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{sensor_unique_suffix(description)}"
         )
@@ -1883,6 +1985,8 @@ class BoschBuderusSensor(
     @property
     def options(self) -> list[str] | None:
         """Keep program enum options in sync with validated polling data."""
+        if (local := self._local_state_reading()) is not None:
+            return power_constraint_states.options(*local)
         if self.entity_description.value_kind != "switch_program":
             options = super().options
             if (
@@ -1986,6 +2090,10 @@ class BoschBuderusSensor(
                 return None
         if description.value_kind == "switch_program":
             return self._switch_program_level()
+        if (local := self._local_state_reading()) is not None:
+            return power_constraint_states.value(*local)
+        if description.value_kind == "update_report":
+            return system_update.report_state(resource)
         if rrc.scalar_field(resource.path):
             if rrc.scalar_field(resource.path) == rrc_climate.ACTUAL and (
                 rrc_climate.zone_unreachable_now(
@@ -2053,10 +2161,17 @@ class BoschBuderusSensor(
                 return None
             return fsum((compressor, auxiliary))
         if description.value_kind == "environmental_energy":
-            if self._burner_share(resource):
+            values = _energy_values(resource)
+            burner_share = self._burner_share(resource)
+            if burner_share or not _electricity_parts(resource):
+                # X112: a collection without its own electricity parts takes
+                # the heat pump's own counters as well, where they exist.
                 found = self._heat_pump_environmental(resource)
-                return found[0] if found is not None else None
-            return environmental_energy(_energy_values(resource))
+                if found is not None:
+                    return found[0]
+                if burner_share:
+                    return None
+            return environmental_energy(values)
         if description.value_kind == "unknown_number":
             value = resource.value
             if (
@@ -2158,6 +2273,22 @@ class BoschBuderusSensor(
             return scalar * scale if scale != 1.0 else scalar
         return scalar
 
+    def _local_state_reading(
+        self,
+    ) -> tuple[LocalOnlyDefinition, Observation | None] | None:
+        """P19-F1: the local definition and the cloud reading of a power
+        constraint state; None for every other sensor."""
+        if self.entity_description.value_kind != "local_state":
+            return None
+        found = power_constraint_states.definition(
+            self.entity_description.resource_path
+        )
+        if found is None:
+            return None
+        return found, power_constraint_states.observation(
+            self._snapshot, self.coordinator.gateway.gateway_id
+        )
+
     def _contract_changed(self, kind: str) -> None:
         """Count and log once that a known reading changed its shape (P22)."""
         if self._contract_changes is None:
@@ -2230,6 +2361,19 @@ class BoschBuderusSensor(
             self.coordinator, resource.path, _energy_values(resource)
         )
 
+    def _boiler_heat(self) -> bool:
+        """X112: the heat of the gateway's collection of total, heating or
+        hot water on a hybrid system: the boiler's heat (the heat pump counts
+        its own under its heat source). The name follows it when the entity
+        is set up (after a reload)."""
+        description = self.entity_description
+        return (
+            description.value_kind == "nested"
+            and description.value_key == PRODUCED_PART
+            and description.resource_path in _GATEWAY_COLLECTIONS.values()
+            and hybrid_plant(self.coordinator)
+        )
+
     def _burner_share(self, resource: Resource) -> bool:
         """The environmental energy of a plant with a burner share is unknown."""
         return burner_reported(_energy_values(resource)) or hybrid_detected(
@@ -2250,11 +2394,15 @@ class BoschBuderusSensor(
         description = self.entity_description
         if description.value_kind == "environmental_energy":
             snapshot = self._snapshot
-            if snapshot is not None and self._burner_share(snapshot.resource):
+            if snapshot is None:
+                return None
+            burner_share = self._burner_share(snapshot.resource)
+            if burner_share or not _electricity_parts(snapshot.resource):
                 found = self._heat_pump_environmental(snapshot.resource)
                 if found is not None:
                     return {"basis": HEAT_PUMP_COUNTERS}
-                return {"reason": BURNER_SHARE}
+                if burner_share:
+                    return {"reason": BURNER_SHARE}
             return None
         if description.value_kind == "switch_program":
             return self._switch_program_attributes()
@@ -2337,6 +2485,16 @@ class BoschBuderusSensor(
             and self._reported_off(snapshot.resource)
         ):
             attributes = {**(attributes or {}), **setpoint_off.off_attributes()}
+        if (
+            self.entity_description.value_kind == "update_report"
+            and snapshot is not None
+            and snapshot.available
+        ):
+            # P19-F4: a bounded summary, never an ID or a log text.
+            attributes = {
+                **(attributes or {}),
+                **system_update.report_attributes(snapshot.resource),
+            }
         source = shown_source(self.coordinator, self.entity_description, self._snapshot)
         if source is None:
             return attributes
@@ -2799,6 +2957,13 @@ def _energy_values(resource: Resource) -> dict[str, float]:
     }
 
 
+def _electricity_parts(resource: Resource) -> bool:
+    """The collection reports the compressor and the heater part, valid or
+    not: its environmental energy is its own (X112)."""
+    keys = {key for key, _ in assess_energy(resource).readings}
+    return {"compressor", "eheater"} <= keys
+
+
 def _quantity(device_class: SensorDeviceClass | None) -> SensorDeviceClass | None:
     """The quantity a later reading must keep; both temperature classes are one.
 
@@ -2859,20 +3024,15 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
-    if unit == "bar":
-        return (
-            UnitOfPressure.BAR,
-            SensorDeviceClass.PRESSURE,
-            SensorStateClass.MEASUREMENT,
-            1.0,
-        )
-    if unit in {"mbar", "hPa", "kPa", "Pa"}:
+    # X91: a pressure unit in any letter case ("Bar").
+    if (pressure := PRESSURE_UNITS.get(unit or "")) is not None:
         pressure_unit = {
+            "bar": UnitOfPressure.BAR,
             "mbar": UnitOfPressure.MBAR,
             "hPa": UnitOfPressure.HPA,
             "kPa": UnitOfPressure.KPA,
             "Pa": UnitOfPressure.PA,
-        }[unit]
+        }[pressure]
         return (
             pressure_unit,
             SensorDeviceClass.PRESSURE,
@@ -2886,7 +3046,7 @@ def _measurement_attributes(
             SensorStateClass.MEASUREMENT,
             1.0,
         )
-    if unit == "kW":
+    if POWER_UNITS.get(unit or "") == "kW":
         return (
             UnitOfPower.KILO_WATT,
             SensorDeviceClass.POWER,
@@ -2975,7 +3135,10 @@ def _enum_translation_key(resource: Resource, value_key: str | None) -> str | No
         softener := softener_capability(resource.path)
     ) is not None and softener.kind == "phase":
         return "softener_regeneration_phase"
-    if resource.path == "/gateway/update/status" and value_key == "status.value":
+    if (
+        resource.path in ("/gateway/update/status", system_update.STATUS_PATH)
+        and value_key == "status.value"
+    ):
         return "update_status"
     if (
         resource.path == "/system/variableTariff/supportStatus"
@@ -3114,7 +3277,11 @@ def _heat_demand_state(resource: Resource) -> str:
 
 
 def _enum_options(resource: Resource, translation_key: str) -> list[str]:
-    """Combine known, advertised, and current values into valid enum options."""
+    """Combine known, advertised, and current values into valid enum options.
+
+    An empty text is no option: a device that lists ``""`` among its values
+    (as the heat demand may) offers nothing with it (X44).
+    """
     if translation_key == "softener_regeneration_phase":
         return list(PHASES)
     options = list(_ENUM_OPTIONS[translation_key])
@@ -3123,7 +3290,7 @@ def _enum_options(resource: Resource, translation_key: str) -> list[str]:
         *resource.values,
         resource.value,
     ):
-        if isinstance(candidate, str):
+        if isinstance(candidate, str) and candidate.strip():
             normalized = _enum_state(translation_key, candidate)
             if normalized not in options:
                 options.append(normalized)

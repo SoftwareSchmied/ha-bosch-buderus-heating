@@ -38,7 +38,8 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
 - The private password is used exactly as typed. If the gateway's answer cannot
   be decrypted with it, the setup also tries the same answer without spaces at
   the start and end of the password (no further request); if that fits, that
-  form is saved. The diagnostics show which form fitted
+  form is saved. The same holds when the address is left empty and the
+  gateway is searched. The diagnostics show which form fitted
   (`private_password.variant`: `exact` or `trimmed`).
 - The address of the gateway in your home network (an IP address or host
   name), or none: then the gateway is searched (see
@@ -47,8 +48,11 @@ controlled through it. German version: [icom-local-access.de.md](icom-local-acce
 
 ## Set up
 
-1. Open the integration, **Configure**, then **Connections**.
-2. Choose **Set up local access (iCom gateway)**.
+1. Open the integration, **Configure**, then **Connections**. After adding
+   the integration with **Cloud and local access** and an iCom gateway, the
+   dialog continues here by itself.
+2. Choose **Set up local access (iCom gateway)**. It is offered while a system
+   fits: a system of the cloud whose gateway is not known as another kind.
 3. Choose the system, unless only one fits.
 4. Enter the address, the gateway password and the private password.
 
@@ -69,7 +73,11 @@ stored version value instead of the ID. If that value changes later (for
 example after a firmware update), the values decide again as at setup; when they
 confirm the gateway, the stored value is renewed (the access starts once more
 with it). Only a clear contradiction (another version, type or brand, or a live
-value far off) stops the setup as another gateway. If too little agrees (for
+value far off) stops the setup as another gateway. The cloud reads the
+versions, type and brand only when it looks for the devices (at the start, a
+reload or a rescan): a different one counts as a contradiction only when the
+cloud read it after the gateway was last recognised locally (at setup: within
+the last 15 minutes); an older reading is left out. If too little agrees (for
 example because the cloud has no current values yet), the access is set up
 **unverified**: it reads the gateway without an identity check, so a missing or
 odd ID never stops it. Even then, at least one answer of the check must decrypt
@@ -215,7 +223,12 @@ data**: the new data are checked by the same rule, and only the address and the
 passwords are replaced; the system, its gateway ID and its entities stay.
 
 The system then gets the same devices and entities as with a cloud access,
-with the same names and IDs, so a cloud access added later continues them. The
+with the same names and IDs, so a cloud access added later continues them.
+Adding the cloud access later (**Connect cloud access** in the entry's options)
+joins the system after a comparison of its readings through the running iCom
+access with the cloud's; only a clear contradiction refuses (see
+[adding the cloud later](source-selection.md#adding-the-cloud-later); expected,
+untested on a real installation). The
 integration runs its normal discovery and polling against the gateway's own
 tree, through the local access: one request at a time, with the gap, the pauses
 and the stop described in [Gentle access](#gentle-access); the access itself
@@ -311,7 +324,11 @@ shows the new value. Its readings go before the access's own reads that wait,
 like the change itself, and the time it reserves for its request follows the
 gateway's own limits (a read under way, the gap and ten seconds for the
 request), not the cloud's. A refusal of the gateway is shown as a refusal; an answer
-that does not arrive is decided by reading, never by sending again. Holiday
+that does not arrive is decided by reading, never by sending again. The
+requests of a change count for the pauses of the access like its own reads:
+if the gateway stops answering during a change, the access pauses and the
+remaining read-backs are not sent (the change then stays not confirmed), and
+from the moment a pause is due no change is sent through the local access. Holiday
 periods (also the holiday of a heating circuit on a CAN bus), time programs and
 the action **Set gateway clock** always go through the cloud, also while the
 cloud does not answer (they are then refused); without a cloud access they are
@@ -327,17 +344,25 @@ reasons of the last ten changes; never a value, path, address or ID.
 
 Beta: expected to work, not yet tested on a real gateway. If you leave the
 address empty in the setup, the integration looks for the gateway in the home
-network: every device that announces a web interface (mDNS) gets one request
-without any data for the gateway's own ID. A device that answers that this
+network: every device that announces a web interface (mDNS) at a private or
+link-local IPv4 address gets one request without any data for the gateway's
+own ID (a public, loopback or other special address is never contacted). A device that answers that this
 path is missing or refused gets up to three more, for paths every iCom gateway
 answers, so a gateway without its own ID path is found as well. Only a device
-whose answer decrypts with both passwords counts; where it reports its own ID,
-that ID must be the gateway's. One match is used; several are listed so you can enter the right one.
+whose answer decrypts with both passwords counts (also an answer that decrypts
+to readable text that is no JSON object); where it reports its own ID, that ID
+must be the gateway's. An answer that does not decrypt is tried once more
+offline with the private password without spaces at its start and end, and
+with an empty one: a gateway that answers only to the empty one has no private
+password stored, and the setup says so instead of "no gateway answered". One match is used; several are listed so you can enter the right one.
 While a running access is paused because its gateway does not answer, the same
 search runs (at most eight checks in ten minutes, each address at most once in
-five minutes). A search checks devices for at most a minute; if Home
-Assistant's mDNS fails, it ends, and the setup then says that no gateway
-answered. If the gateway answers at another address, a repair note offers
+five minutes). The search of the setup ends after about half a minute in
+total, so the dialog answers before a proxy in front of Home Assistant ends
+the request; the search of a paused access checks devices for at most a
+minute. If Home Assistant's mDNS fails, the search ends, and the setup then
+says that no gateway answered. After a failed check the setup forms offer the
+passwords you typed again (only in that answer, nothing is saved). If the gateway answers at another address, a repair note offers
 it; the address is saved only after you confirm it and the gateway is checked
 there once more. The note disappears when the gateway answers at its address
 again. A fixed address (a reservation in the router) is still recommended.
@@ -354,7 +379,9 @@ fault the cloud still reports as current. If the cloud has never delivered an
 error list of its own because it refuses it or does not offer it, or that list
 no longer exists, the local list decides alone. A cloud list that has only got
 no answer so far (for example a server error) still counts while the cloud
-keeps reading it.
+reads it again after 15 minutes, one hour and six hours. From the third of
+these reads without an answer on, the local list decides alone; the cloud
+still reads that list every six hours, and once it answers, it counts again.
 
 ## Privacy and security
 
@@ -366,6 +393,13 @@ keeps reading it.
   content is encrypted with the vendor's own method (AES with a key derived from
   the two passwords); it is not a TLS connection, and the method is the
   vendor's, not mine.
+- The vendor's method encrypts the same message the same way every time and
+  adds no counter or signature. Someone who can record the traffic in your
+  home network can therefore send a recorded command again later, for
+  example switching hot water on, without knowing the passwords. This lies in
+  the method, not in the integration. If that matters to you, keep the
+  gateway in a separate network (VLAN), or turn **Use local values for
+  existing entities** off, so that changes go through the cloud first.
 - The diagnostics of the integration name counts, ages and fixed codes. They
   never contain a password, a key, an address or a gateway ID or serial number.
 - The access writes only settings of the system, when a change takes the local
@@ -387,6 +421,15 @@ keeps reading it.
 | iCom gateway does not answer as expected at its address (repair note) | A running access was refused at its address in three checks in a row (for example HTTP 400 or 410). Check the address or the passwords via **Change iCom access data**; the note disappears once the gateway is recognised again. |
 | No gateway answered with these passwords | The search found no device whose answer decrypts with both passwords. Check them, or enter the address. |
 | More than one gateway answered | The search found several gateways that answer with these passwords; enter the address of the right one. |
+
+## Going back to 0.9.2
+
+The stable version 0.9.2 does not know the local iCom access. It takes it for
+the access of a K40 gateway without a token and does not load the whole
+entry, including its cloud access. Before you go back, remove the iCom access
+under **Configure → Connections** (open the access, **Remove access**), or
+restore the backup made before the update after switching. An entry with
+only the iCom access cannot be used with 0.9.2.
 
 ## Reporting
 

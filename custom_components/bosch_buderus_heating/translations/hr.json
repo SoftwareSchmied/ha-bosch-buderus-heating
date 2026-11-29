@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Sustav bez oblaka postavite pomoću „Samo lokalni pristup” pri dodavanju integracije. Otkriveni pristupnik može se dodati u postojeću konfiguraciju.",
       "local_target_required": "Ova konfiguracija nema prikladnu zadržanu instalaciju za lokalnu vezu.",
       "local_setup_complete": "Lokalni pristup je postavljen. Njegov status i učestalost upita nalaze se u Konfiguriraj → Veze.",
+      "local_plant_known": "Ovaj pristupnik već pripada sustavu u unosu „{entry}”. Ondje postavite njegov lokalni pristup, za taj sustav (Konfiguriraj → Veze → Postavljanje lokalnog pristupa).",
+      "local_plant_known_revoked": "Ovaj pristupnik već pripada sustavu u unosu „{entry}”. Ondje postavite njegov lokalni pristup, za taj sustav (Konfiguriraj → Veze → Postavljanje lokalnog pristupa). Token stvoren za ovaj pokušaj ponovno je opozvan.",
+      "local_plant_known_token_kept": "Ovaj pristupnik već pripada sustavu u unosu „{entry}”. Ondje postavite njegov lokalni pristup, za taj sustav (Konfiguriraj → Veze → Postavljanje lokalnog pristupa). Token stvoren za ovaj pokušaj nije se mogao opozvati; možda ostane neiskorišten na popisu tokena pristupnika.",
       "local_pending_saved": "Pokušaj na čekanju je zadržan. Možete ga nastaviti iz lokalne konfiguracije.",
       "local_storage_failed": "Privatni zapis konfiguracije nije se mogao pročitati ili spremiti. Provjerite pohranu Home Assistanta prije nastavka.",
       "already_in_progress": "Konfiguracija ovog lokalnog pristupnika već je u tijeku.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Učestalost dohvaćanja",
-        "description": "**Standardno** čita trenutne radne vrijednosti svake minute, a postavke i energetske vrijednosti svakih 5 minuta. **Štedljivo prema oblaku** udvostručuje te razmake. Aktivni kvarovi provjeravaju se svake minute u oba profila.",
+        "description": "**Standardno** čita trenutne radne vrijednosti svake minute, a postavke i energetske vrijednosti svakih 5 minuta. **Štedljivo prema oblaku** udvostručuje te razmake. Aktivni kvarovi provjeravaju se svake minute uz **Standardno** i svake dvije minute uz **Štedljivo prema oblaku**; same poruke o održavanju i informativne poruke zadržavaju 5 minuta.",
         "data": {
           "polling_profile": "Profil dohvaćanja"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Odmor se nije mogao obrisati. Provjerite vezu i ponovno otvorite odmor prije nego što ga pokušate obrisati.",
       "delete_not_confirmed": "Brisanje se nije moglo potvrditi. Provjerite postoji li odmor još uvijek prije ponovnog pokušaja.",
       "delete_needs_free_slot": "Sustav grijanja nije prihvatio naredbu za brisanje, a sva mjesta za odmor su zauzeta, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Izbrišite odmor na upravljačkoj jedinici sustava grijanja; čim neko mjesto za odmor bude slobodno, brisanje radi i ovdje.",
+      "delete_free_slot_unread": "Sustav grijanja nije prihvatio naredbu za brisanje, a mjesto za odmor koje je možda slobodno trenutno se nije moglo pročitati, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Pokušajte ponovno za nekoliko minuta ili izbrišite odmor na upravljačkoj jedinici sustava grijanja.",
       "holiday_time_step": "Odaberite vrijeme u razmacima od četvrt sata: minute 00, 15, 30 ili 45.",
       "holiday_time_nonexistent": "Odabrano vrijeme početka ili završetka ne postoji jer se sat u vremenskoj zoni sustava grijanja pomiče unaprijed. Odaberite drugo vrijeme.",
       "holiday_time_ambiguous": "Odabrano vrijeme početka ili završetka pojavljuje se dvaput jer se sat u vremenskoj zoni sustava grijanja pomiče unatrag. Odaberite jednoznačno vrijeme.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Posljednja promjena nije se mogla potvrditi. Možda je već stupila na snagu na uređaju. Prethodno potvrđene promjene ostaju primijenjene. Ponovno učitajte vrijednosti prije ponovnog pokušaja.",
       "controls_failed": "Komunikacija s uređajem nije uspjela. Posljednja promjena možda je već stupila na snagu. Prethodno potvrđene promjene ostaju primijenjene. Ponovno učitajte vrijednosti prije ponovnog pokušaja.",
       "controls_busy": "Uređaj se čita ili je u tijeku druga promjena. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
+      "controls_not_sent": "Promjena nije poslana jer se veza nije mogla uspostaviti ili prijava prije toga nije uspjela. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
+      "controls_auth_required": "Pristup putem oblaka treba novu prijavu. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_cloud_stopped": "Pristup putem oblaka je zaustavljen ili se ponovno pokreće. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_rate_limited": "Upravljanje je pauzirano nakon ograničenja broja zahtjeva u oblaku, otprilike do {until}. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_protection_pause": "Upravljanje je pauzirano nakon ponovljenih grešaka oblaka, otprilike do {until}. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
+      "controls_cloud_unreachable": "Oblak trenutno nije dostupan. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
+      "controls_not_current": "Oblak nije isporučio trenutne vrijednosti. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno za trenutak.",
       "controls_locked": "Uređaj trenutno zaključava ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene. Pokušajte ponovno kasnije.",
       "controls_unused": "Uređaj trenutačno ne koristi ovu postavku. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
       "controls_curve_order": "Krivulja grijanja i granice temperature polaznog voda moraju ostati u ispravnom redoslijedu: početna točka i minimalna temperatura polaznog voda ne iznad krajnje točke i maksimalne temperature polaznog voda. Ova promjena nije poslana. Prethodno potvrđene promjene ostaju primijenjene.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Odabrani uređaj nije na potvrđenom popisu. Pretražite ponovno.",
       "cloud_connection_disabled": "Omogućite ovu vezu s oblakom prije traženja uređaja.",
       "cloud_rate_limited": "Oblak je zatražio stanku. Pričekajte prije ponovnog pokušaja.",
+      "bacon_selection_unavailable": "Dodatni uređaji u oblaku trenutno se nisu mogli dohvatiti. Možete odabrati dostupne pristupnike grijanja. Postojeći odabiri uređaja u oblaku bit će zadržani.",
       "invalid_auth": "SingleKey ID je odbio ili poništio ovlaštenje. Upotrijebite novu poveznicu SingleKey ID prikazanu iznad i ponovite prijavu.",
       "reauth_targets_missing": "Ova prijava nije pronašla nijedan od uključenih sustava i uređaja. Prethodni podaci za prijavu su zadržani. Provjerite jeste li se prijavili istim računom kao prije. Ako su sustavi uklonjeni s računa, otvorite Konfiguriraj → Veze → pristup putem oblaka: uključite sustav koji je još na računu pod **Koristi za sustave i uređaje** ili isključite uklonjene i uklonite ih pomoću **Zaboravi isključene sustave**. Ako nijedan nije ostao, uklonite pristup putem oblaka i ponovno ga povežite.",
       "invalid_redirect": "Home Assistant nije mogao upotrijebiti ovu adresu. Kopirajte cijelu adresu aplikacije iz crvene poruke **Failed to launch** ili **Connecting to** u konzoli preglednika Chrome. Mora počinjati gore prikazanom shemom i pripadati trenutačnom pokušaju prijave.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Raniji neriješeni zahtjev sada je potvrđen. Vaši novi unosi nisu poslani. Prvo provjerite postojeći odmor pod Upravljanje razdobljima odmora.",
       "holiday_already_exists": "Odmor s ovim početkom i odabirom krugova već postoji. Nije stvoren dodatni odmor. Otvorite Upravljanje razdobljima odmora i uredite postojeći unos.",
       "holiday_create_unconfirmed": "Zahtjev za stvaranje nije se mogao potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava ishod ovog zahtjeva bez stvaranja drugog odmora.",
+      "holiday_slot_create_unconfirmed": "Zahtjev za stvaranje nije se mogao potvrditi. Odmor možda već postoji. Prije ponovnog pokušaja provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača: novi pokušaj zauzima sljedeće slobodno mjesto za odmor.",
       "holiday_circuits_unconfirmed": "Odmor je spremljen sa svojim datumima, ali krugovi na koje se odnosi nisu se mogli potvrditi. Ništa nije poništeno ni ponovno poslano. Otvorite Upravljanje razdobljima odmora i provjerite odmor, osobito Primijeni na.",
       "holiday_create_adjusted": "Sustav grijanja vratio je novi odmor, ali se njegove postavke razlikuju od vašeg zahtjeva. Traženo razdoblje: {requested}. Vraćeno razdoblje: {actual}. Otvorite Upravljanje razdobljima odmora kako biste provjerili i uredili ovaj unos.",
       "holiday_update_adjusted": "Sustav grijanja vratio je postavke koje se razlikuju od vaše tražene promjene. Traženo razdoblje: {requested}. Vraćeno razdoblje: {actual}. Otvorite Upravljanje razdobljima odmora kako biste provjerili i uredili trenutni unos.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Sustav bez oblaka postavite pomoću „Samo lokalni pristup” pri dodavanju integracije. Otkriveni pristupnik može se dodati u postojeću konfiguraciju.",
       "local_target_required": "Ova konfiguracija nema prikladnu zadržanu instalaciju za lokalnu vezu.",
       "local_setup_complete": "Lokalni pristup je postavljen. Njegov status i učestalost upita nalaze se u Konfiguriraj → Veze.",
+      "local_plant_known": "Ovaj pristupnik već pripada sustavu u unosu „{entry}”. Ondje postavite njegov lokalni pristup, za taj sustav (Konfiguriraj → Veze → Postavljanje lokalnog pristupa).",
+      "local_plant_known_revoked": "Ovaj pristupnik već pripada sustavu u unosu „{entry}”. Ondje postavite njegov lokalni pristup, za taj sustav (Konfiguriraj → Veze → Postavljanje lokalnog pristupa). Token stvoren za ovaj pokušaj ponovno je opozvan.",
+      "local_plant_known_token_kept": "Ovaj pristupnik već pripada sustavu u unosu „{entry}”. Ondje postavite njegov lokalni pristup, za taj sustav (Konfiguriraj → Veze → Postavljanje lokalnog pristupa). Token stvoren za ovaj pokušaj nije se mogao opozvati; možda ostane neiskorišten na popisu tokena pristupnika.",
       "local_pending_saved": "Pokušaj na čekanju je zadržan. Možete ga nastaviti iz lokalne konfiguracije.",
       "local_storage_failed": "Privatni zapis konfiguracije nije se mogao pročitati ili spremiti. Provjerite pohranu Home Assistanta prije nastavka.",
       "cloud_local_first_other_entry": "Ovaj sustav već je postavljen putem svog lokalnog pristupa u drugom unosu ove integracije. Dodajte pristup putem oblaka u tom unosu.",
@@ -1745,6 +1761,10 @@
       "title": "Oblak ne daje podatke ovog pristupnika",
       "description": "Oblak na zahtjeve za podacima ovog pristupnika odgovara s \"precondition required\" (HTTP 428), pa ne stižu nikakve vrijednosti. Mogući uzroci: uparivanje pristupnika s oblakom nije dovršeno ili više ne odgovara, primjerice nakon što je njegova osobna lozinka resetirana ili promijenjena, uvjeti korištenja u aplikaciji još nisu potvrđeni ili je sobni regulator vraćen na tvorničke postavke ili mu je promijenjena lozinka. U aplikaciji {app}, prijavljenoj istim računom kao ova integracija, provjerite prikazuje li aktualne vrijednosti pristupnika i potvrdite sve uvjete na čekanju. Ako je osobna lozinka pristupnika resetirana ili promijenjena ili je uređaj vraćen na tvorničke postavke, uklonite pristupnik u aplikaciji i ponovno ga dodajte; aplikacija će pritom zatražiti osobnu lozinku. Integracija ponovno pita nakon sve duljih stanki (5, 15 i 30 minuta, zatim svaki sat) i sama uklanja ovu obavijest čim stignu podaci. Da biste odmah ponovno upitali, ponovno učitajte integraciju."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Oblak ne daje podatke ovog pristupnika iCom",
+      "description": "Oblak na zahtjeve za podacima ovog pristupnika odgovara s \"precondition required\" (HTTP 428), pa ne stižu nikakve vrijednosti. Za ovaj pristupnik iCom oblak u ovom računu ne navodi osobnu lozinku uz njegovo uparivanje. Uparivanje pristupnika iCom s oblakom zahtijeva lozinku uređaja i osobnu lozinku, pa uparivanje vjerojatno nije dovršeno ili je osobna lozinka nakon uparivanja resetirana ili promijenjena na pristupniku. U aplikaciji {app}, prijavljenoj istim računom kao ova integracija, provjerite prikazuje li aktualne vrijednosti pristupnika. Ako ne, uklonite pristupnik u aplikaciji i ponovno ga dodajte; aplikacija će pritom zatražiti osobnu lozinku. Ako ne znate osobnu lozinku, može se resetirati na regulatoru sustava; svaku drugu aplikaciju ili račun koji koristi pristupnik sa starom lozinkom tada treba ponovno upariti. Integracija nikada sama ne šalje lozinku ni uvjete korištenja. Ponovno pita nakon sve duljih stanki (5, 15 i 30 minuta, zatim svaki sat) i sama uklanja ovu obavijest čim stignu podaci. Da biste odmah ponovno upitali, ponovno učitajte integraciju."
+    },
     "gateway_password_changed": {
       "title": "Lozinka uređaja ovog pristupnika je promijenjena",
       "description": "Oblak na zahtjeve za podacima ovog pristupnika odgovara s \"locked\" (HTTP 423), pa ne stižu nikakve vrijednosti: lozinka uređaja je promijenjena. Ponovno povežite uređaj u aplikaciji {app}. Integracija nikada sama ne šalje lozinku uređaja. Ponovno pita nakon sve duljih stanki (5, 15 i 30 minuta, zatim svaki sat) i sama uklanja ovu obavijest čim stignu podaci. Da biste odmah ponovno upitali, ponovno učitajte integraciju."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Za hibridne postavke potrebno je ažuriranje pristupnika",
       "description": "Hibridni upravitelj (XCU) ovog sustava zahtijeva firmver pristupnika {minimum} ili noviji; pristupnik javlja {firmware}. Dok se pristupnik ne ažurira, hibridna strategija regulacije i cijene energije ne mogu se mijenjati iz Home Assistanta, kao ni u aplikaciji HomeCom Easy. Vrijednosti ostaju dostupne. Ažurirajte pristupnik, na primjer u aplikaciji HomeCom Easy ili MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID-ovi entiteta prilagođeni trenutačnim nazivima",
+      "description": "{count} ID-ova entiteta još je nosilo stare nazive svojih entiteta i sada odgovara trenutačnim nazivima, kao kod nove instalacije (stari → novi): {entities}. Postavke, povijest i statistika premješteni su s njima. Automatizacije, skripte, nadzorne ploče i predlošci koji koriste stari ID entiteta trebaju novi. Home Assistant ne ažurira nadzornu ploču za energiju: ondje ponovno odaberite izvore energije i uređaje s promijenjenim ID-om entiteta; povijest i statistika ostaju sačuvani. ID-ovi entiteta koje ste sami promijenili ostaju kakvi jesu. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_kept": {
+      "title": "ID-ovi entiteta zadržani jer je novi zauzet",
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta i nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta. Ovu obavijest možete zanemariti."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Stvaranje se nije moglo potvrditi. Odmor možda već postoji. Provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača. Sljedećih 10 minuta novi pokušaj provjerava neriješeni zahtjev bez stvaranja drugog odmora."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Stvaranje se nije moglo potvrditi. Odmor možda već postoji. Prije ponovnog pokušaja provjerite Upravljanje razdobljima odmora ili aplikaciju proizvođača: novi pokušaj zauzima sljedeće slobodno mjesto za odmor."
     },
     "holiday_circuits_unconfirmed": {
       "message": "Odmor je spremljen sa svojim datumima, ali krugovi na koje se odnosi nisu se mogli potvrditi. Ništa nije poništeno ni ponovno poslano. Provjerite odmor pod Konfiguriraj → Upravljanje razdobljima odmora, osobito Primijeni na."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Sustav grijanja nije prihvatio naredbu za brisanje, a sva mjesta za odmor su zauzeta, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Izbrišite odmor na upravljačkoj jedinici sustava grijanja; čim neko mjesto za odmor bude slobodno, brisanje radi i ovdje."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Sustav grijanja nije prihvatio naredbu za brisanje, a mjesto za odmor koje je možda slobodno trenutno se nije moglo pročitati, pa nije poznata prazna vrijednost slobodnog mjesta kojom bi se ovaj odmor izbrisao. Ništa više nije poslano. Pokušajte ponovno za nekoliko minuta ili izbrišite odmor na upravljačkoj jedinici sustava grijanja."
+    },
     "holiday_recurring_unsupported": {
       "message": "Ponavljajući odmori nisu podržani."
     },
     "holiday_fields_unsupported": {
       "message": "Odmori nemaju opis ni lokaciju. Uklonite ih i pokušajte ponovno."
+    },
+    "holiday_all_day_only": {
+      "message": "Ovaj sustav grijanja sprema odmore samo kao cijele dane. Odaberite cjelodnevni događaj; ništa nije poslano."
+    },
+    "holiday_name_not_stored": {
+      "message": "Ovaj sustav grijanja ne sprema naziv odmora, pa se naziv ne može promijeniti. Zadržite prikazani naziv; ništa nije poslano."
     },
     "select_option_unavailable": {
       "message": "Sustav grijanja više ne nudi ovu opciju. Ponovno učitajte vrijednosti i odaberite ponovno."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "Sustav grijanja se čita ili je u tijeku druga promjena. Ništa nije poslano. Pokušajte ponovno za trenutak."
+    },
+    "write_not_sent": {
+      "message": "Promjena nije poslana jer se veza nije mogla uspostaviti ili prijava prije toga nije uspjela. Ništa nije promijenjeno; trenutna vrijednost ostaje prikazana. Pokušajte ponovno za trenutak."
     },
     "write_refused": {
       "message": "Sustav grijanja odbio je promjenu. Ništa nije promijenjeno; i dalje se prikazuje trenutačna vrijednost."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Zrak/voda",
           "brine_water": "Rasolina/voda",
-          "exhaust_air": "Otpadni zrak/voda"
+          "exhaust_air_water": "Otpadni zrak/voda",
+          "water_water": "Voda/voda"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Kotao na loživo ulje",
           "boiler_gas": "Plinski kotao",
           "boiler_unknown": "Nepoznati kotao",
-          "hybrid": "Hibridni sustav"
+          "hybrid": "Hibridni sustav",
+          "hybrid_gas": "Hibridni sustav (plin)",
+          "hybrid_oil": "Hibridni sustav (loživo ulje)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Jedna dizalica topline",
           "heatpump_cascade": "Kaskada dizalica topline",
           "boiler_single": "Jedan kotao",
-          "hybrid": "Hibridni sustav"
+          "hybrid": "Hibridni sustav",
+          "ehybrid": "Dizalica topline s dodatnim grijačem"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Mirovanje",
           "running": "Radi",
           "success": "Uspješno",
-          "failed": "Neuspjelo"
+          "failed": "Neuspjelo",
+          "cancelled": "Otkazano"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Odabrani vremenski program grijanja"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Postavi sobnu temperaturu"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Postavi aktivnu zadanu vrijednost grijanja"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Postavi ručnu zadanu vrijednost grijanja"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Postavi privremenu zadanu vrijednost grijanja"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Postavi način grijanja"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Postavi odabrani vremenski program grijanja"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Struja dizalice topline za grijanje (kWh, nepotvrđeno)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Ažuriranje softvera"
+      },
+      "name_part_software_update_report": {
+        "name": "Izvješće o ažuriranju softvera"
       },
       "name_part_heat_source_type": {
         "name": "Vrsta izvora topline"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Punjenje (izračunato)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Punjenje završeno"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "Prvi dan odmora (potreban za postavljanje odmora)."
         },
         "end_date": {
-          "name": "Zadnji dan",
-          "description": "Zadnji dan odmora (potreban za postavljanje odmora)."
+          "name": "Dan povratka",
+          "description": "Dan na čijem početku (00:00) odmor završava; potreban za postavljanje odmora. Za odmor od jednog dana ponovno odaberite prvi dan."
         },
         "active": {
           "name": "Odmor uključen",

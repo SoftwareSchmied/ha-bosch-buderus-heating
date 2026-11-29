@@ -31,6 +31,7 @@ from dataclasses import dataclass
 from types import MappingProxyType
 from typing import Final
 
+from .numbers import finite_number
 from .pointt import Resource
 from .rrc_contract_base import RRC_ID
 
@@ -253,12 +254,9 @@ def _number(resource: Resource | None) -> float | None:
         resource is None
         or resource.metadata.resource_type != "floatValue"
         or not resource.has_value
-        or isinstance(resource.value, bool)
-        or not isinstance(resource.value, int | float)
-        or not math.isfinite(resource.value)
     ):
         return None
-    return float(resource.value)
+    return finite_number(resource.value)
 
 
 # Valve states that the controller reports as a problem with the valve,

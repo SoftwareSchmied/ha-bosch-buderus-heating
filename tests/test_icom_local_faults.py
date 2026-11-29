@@ -961,28 +961,36 @@ class ProbeCloud(DiscoveryCloud):
         return await super().bulk(gateway, paths)
 
 
+# X55: an explicit answer of the fault list (404) gives it up.
+_GONE = BatchItemResult("gateway-1", HEAT_SOURCE, 404)
+
+
 @pytest.mark.parametrize(
     ("answer", "given_up"),
     [
-        (BatchItemResult("gateway-1", HEAT_SOURCE, 503), None),
-        (BatchItemResult("gateway-1", HEAT_SOURCE, None, error=RequestTimeout()), None),
-        (RequestTimeout(), None),
-        (BatchItemResult("gateway-1", HEAT_SOURCE, 429), RequestTimeout()),
+        # X55: no answer (a server error, a timeout) is read again later.
+        (BatchItemResult("gateway-1", HEAT_SOURCE, 503), _GONE),
         (
-            RateLimited(retry_after=None),
-            BatchItemResult("gateway-1", HEAT_SOURCE, 503),
+            BatchItemResult("gateway-1", HEAT_SOURCE, None, error=RequestTimeout()),
+            _GONE,
         ),
+        (RequestTimeout(), _GONE),
+        (BatchItemResult("gateway-1", HEAT_SOURCE, 429), _GONE),
+        (RateLimited(retry_after=None), _GONE),
+        # An explicit answer at the discovery: the local list decides at once.
+        (_GONE, None),
     ],
-    ids=["503", "item-timeout", "timeout", "429", "rate-limited"],
+    ids=["503", "item-timeout", "timeout", "429", "rate-limited", "404"],
 )
 async def test_a_fault_source_the_discovery_missed_counts_while_it_is_read_again(
     hass, answer, given_up
 ):
     """The cloud refuses its system error list, and the discovery gets no
-    answer for the heat source's fault list. After a limit the cloud reads
-    that list again, so it may still report the fault and the local history
-    flag alone does not end it, until the cloud gives the list up. Otherwise
-    the local list is the only source and ends the fault at once."""
+    answer for the heat source's fault list. After a limit or no answer
+    (X55) the cloud reads that list again, so it may still report the fault
+    and the local history flag alone does not end it, until the cloud gives
+    the list up. After an explicit answer the local list is the only source
+    and ends the fault at once."""
     clock = Clock()
     coordinator, plant = _plant(hass, clock)
     cloud = ProbeCloud(dict(plant.resources), answer)
@@ -1029,6 +1037,75 @@ async def test_a_fault_source_the_discovery_missed_counts_while_it_is_read_again
             break
     assert cloud.probes == 2
     assert local(ENDED) == ["appeared", "resolved"]
+
+
+async def test_a_fault_source_that_keeps_failing_lets_the_local_list_decide(hass):
+    """P08-F2 B: the heat source's fault list keeps answering 503. The cloud
+    reads it again after 15 minutes, one hour and six hours, and then every
+    six hours. Up to the third later read the local list alone does not end
+    a fault; from then on it does, and the six-hourly reads that follow never
+    hold it back again."""
+    clock = Clock()
+    coordinator, plant = _plant(hass, clock)
+    cloud = ProbeCloud(
+        dict(plant.resources), BatchItemResult("gateway-1", HEAT_SOURCE, 503)
+    )
+    coordinator.client.get_resources_bulk.side_effect = cloud.bulk
+    coordinator.client.get_resource.side_effect = cloud.single
+    faults = coordinator.faults
+    faults.family = FaultFamily.ICOM
+    faults._clock = clock
+    events = []
+    faults.async_add_listener(events.append)
+    coordinator.resources = {}
+    with _patched(clock)[0], _patched(clock)[1], _patched(clock)[2]:
+        await coordinator._async_discover_data()
+    assert cloud.probes == 1
+
+    def local(*entries):
+        clock.now += TICK
+        faults.process_local(
+            local_fault_resource(observation(*entries)),
+            reading=clock.now,
+            ready=True,
+            interval=60,
+            observed_at=clock.utc(),
+        )
+        return [event.event_type.value for event in events]
+
+    async def until_probe(number):
+        start = clock.now
+        while cloud.probes < number:
+            assert clock.now - start < 7 * 3600, "no further read of the source"
+            clock.now += 10 * TICK
+            with (
+                _patched(clock)[0],
+                _patched(clock)[1],
+                _patched(clock)[2],
+                suppress(UpdateFailed),
+            ):
+                coordinator.data = await coordinator._async_update_data()
+        return clock.now - start
+
+    assert local(ACTIVE) == ["appeared"]
+    assert local(ENDED) == ["appeared"]
+    for number in (2, 3):
+        await until_probe(number)
+        assert local(ENDED) == ["appeared"]
+    # The third later read without an answer: the local list decides alone.
+    waited = await until_probe(4)
+    assert 6 * 3600 - 10 * TICK <= waited <= 6 * 3600 + 10 * TICK
+    assert local(ENDED) == ["appeared", "resolved"]
+    # Still read every six hours, without holding back a new fault's end.
+    again = {**ACTIVE, "ccd": "1020", "t": "2026-11-25T02:30:00"}
+    for number in (5, 6):
+        waited = await until_probe(number)
+        assert 6 * 3600 - 10 * TICK <= waited <= 6 * 3600 + 10 * TICK
+        assert coordinator._fault_candidates_pending
+        assert not faults._unanswered_source_keys
+    kinds = local(again)
+    assert kinds[-1] == "appeared"
+    assert local({**again, "act": "H"})[-1] == "resolved"
 
 
 # --------------------------------------------- the time of a recurring fault

@@ -11,14 +11,14 @@ are taken as named above; that is expected, not confirmed on a real unit.
 
 from __future__ import annotations
 
-import math
 from time import time
 from typing import TYPE_CHECKING, Any, Final
 from weakref import WeakKeyDictionary, ref
 
+from ..numbers import finite_number as _finite
 from .client import BaconClient
 from .models import BaconError
-from .rac_energy import RacEnergy, fetch
+from .rac_energy import RacEnergy, fetch, schema_refusal
 
 if TYPE_CHECKING:
     from .access import BaconAccess
@@ -56,24 +56,22 @@ def _body(serial: str) -> dict[str, Any]:
     }
 
 
-def _finite(value: object) -> float | None:
-    if (type(value) is int or type(value) is float) and math.isfinite(value):
-        return float(value)
-    return None
-
-
 def newest(body: object) -> dict[str, float]:
     """The valid values of the newest record and its time (``measured_at``).
 
     No record in the window is an empty result. A query the service does not
-    know (an error and no records) stops the live values for the session.
+    know (a schema error and no records) stops the live values for the
+    session; X80: any other error answer is retried with the usual wait.
     """
     data = body.get("data") if isinstance(body, dict) else None
     extended = data.get("extended") if isinstance(data, dict) else None
     items = extended.get("items") if isinstance(extended, dict) else None
     if not isinstance(items, list):
         if isinstance(body, dict) and body.get("errors"):
-            raise BaconError("history_unsupported")
+            if schema_refusal(body):
+                raise BaconError("history_unsupported")
+            # The usual wait after a failed query, no named pause.
+            raise BaconError("history_error", 0)
         raise BaconError("invalid_history")
     records = [
         (stamp, item)

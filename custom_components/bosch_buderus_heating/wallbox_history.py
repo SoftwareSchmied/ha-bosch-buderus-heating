@@ -25,10 +25,10 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, tzinfo
-from math import isfinite
 from time import monotonic
 from typing import TYPE_CHECKING, Final, Literal
 
+from .numbers import finite_number
 from .pointt import PointTClient, PointTError
 from .pointt.exceptions import ProtocolError, RateLimited, ResourceError
 
@@ -120,10 +120,8 @@ def history_enabled(options: Mapping[str, object] | None) -> bool:
 
 
 def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    number = float(value)
-    return number if isfinite(number) and number >= 0 else None
+    number = finite_number(value)
+    return number if number is not None and number >= 0 else None
 
 
 def _timestamp(value: object, local: tzinfo | None = None) -> datetime | None:

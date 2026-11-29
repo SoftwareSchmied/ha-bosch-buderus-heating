@@ -16,6 +16,11 @@ from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
+from homeassistant.helpers.restore_state import (
+    ExtraStoredData,
+    RestoredExtraData,
+    RestoreEntity,
+)
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util.unit_conversion import TemperatureDeltaConverter
 
@@ -26,6 +31,7 @@ from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness, SnapshotS
 from .device import device_info_for_resource, grouped_entity_name
 from .device_family import FAMILY_WDDW2
 from .dhw_instant import is_instant_zero
+from .dhw_levels import LEVELS, PROGRAM_MODES, active_level
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members, temperature_unit
 from .held_readings import cloud_usable, held_snapshot
@@ -41,7 +47,7 @@ from .legacy_bus_controls import (
     EMS1_DHW_MODE_POLICY,
     LEGACY_BUSES,
 )
-from .number_temperature import snap_to_grid
+from .numbers import snap_to_grid
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import OPERATION_MODE_POLICY as RRC_OPERATION_MODE_POLICY
@@ -107,13 +113,13 @@ _POLICIES = (
     CAN_DHW_MODE_POLICY,
 )
 _SETPOINT_PATH = re.compile(r"^(/dhwCircuits/dhw\d+)/currentSetpoint$")
-# P09.1: the levels a temperature control may change, by their wire code.
-_LEVELS = ("high", "low", "eco")
-# Modes that follow a schedule: the level of the current switch point.
-_PROGRAM_MODES = ("ownprogram", "HCprogram")
 # The step of the temperature control where the device reports none (whole
 # degrees).
 TARGET_STEP = 1.0
+# X94: the operation ``water_heater.turn_on`` takes without a known last one
+# (the own schedule first), else the first offered one.
+_TURN_ON_ORDER = ("ownprogram", "legacy_bus_auto", "wddw2_scheduling")
+_LAST_ON = "last_on_operation"
 
 
 @dataclass(frozen=True, slots=True)
@@ -139,15 +145,28 @@ def track_pointt_water_heaters(
 ) -> None:
     """Add each discovered circuit once, including later metadata recovery."""
     seen: set[str] = set()
+    # X105: the circuit of each path, worked out once, and one water heater
+    # per circuit that is not shown yet, asked again on every pass.
+    roots: dict[str, str | None] = {}
+    waiting: dict[str, PointTWaterHeater] = {}
 
     @callback
     def discover() -> None:
         additions = []
         for path in coordinator.data or {}:
-            match = _MODE_PATH.fullmatch(path)
-            if match is None or match[1] in seen:
+            if path not in roots:
+                match = _MODE_PATH.fullmatch(path)
+                roots[path] = match[1] if match is not None else None
+            root = roots[path]
+            if root is None or root in seen:
                 continue
-            entity = PointTWaterHeater(coordinator, match[1])
+            if (probe := waiting.get(root)) is None:
+                entity = waiting[root] = PointTWaterHeater(coordinator, root)
+            elif probe.available or path in coordinator.stored_resources():
+                # Shown now: added as built now, as on its first pass.
+                entity = PointTWaterHeater(coordinator, root)
+            else:
+                continue
             if not entity.available:
                 if path not in coordinator.stored_resources():
                     continue
@@ -156,7 +175,8 @@ def track_pointt_water_heaters(
                 with coordinator.stored_as_fresh():
                     if not entity.available:
                         continue
-            seen.add(match[1])
+            seen.add(root)
+            waiting.pop(root, None)
             additions.append(entity)
         if additions:
             add_entities(additions)
@@ -170,6 +190,7 @@ class PointTWaterHeater(
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     WaterHeaterEntity,
+    RestoreEntity,
 ):
     """The circuit's own readings, its mode and, where the gateway allows,
     a temperature control (P09.1).
@@ -177,13 +198,16 @@ class PointTWaterHeater(
     The control changes the current setpoint where the gateway reports it as
     writable, else the level that is active now: comfort, eco or eco+, the
     level of the current schedule point, or comfort on a combination boiler.
-    It offers none while hot water is off. The temperature shown stays the
+    It offers none while hot water is off. The temperature shown is the one
+    the control writes (X71): the level while the control writes it, else the
     reported setpoint."""
 
     _attr_has_entity_name = True
     _attr_translation_key = "pointt_dhw"
     _attr_native_temperature_unit = UnitOfTemperature.CELSIUS
     _attr_precision = 0.1
+    # X94: the last operation other than off, for turn_on.
+    _last_on: str | None = None
 
     def __init__(
         self, coordinator: BoschBuderusDataUpdateCoordinator, root: str
@@ -210,7 +234,28 @@ class PointTWaterHeater(
         # a later level write (P09.1) keeps its own.
         if (written_at := self._mode_write_time()) is not None:
             self._target_not_before = _latest(self._target_not_before, written_at)
+        self._remember_on()
         super()._handle_coordinator_update()
+
+    def _remember_on(self) -> None:
+        """X94: keep the operation other than off."""
+        operation = self.current_operation
+        if operation is not None and operation != "off":
+            self._last_on = operation
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        if (extra := await self.async_get_last_extra_data()) is not None:
+            restored = extra.as_dict().get(_LAST_ON)
+            if self._last_on is None and isinstance(restored, str) and restored:
+                self._last_on = restored
+        self._remember_on()
+
+    @property
+    def extra_restore_state_data(self) -> ExtraStoredData | None:
+        if self._last_on is None:
+            return None
+        return RestoredExtraData({_LAST_ON: self._last_on})
 
     def _resource(self, suffix: str) -> Resource | None:
         # H-B3-2: over a short cloud blip the last good reading stays shown.
@@ -348,18 +393,25 @@ class PointTWaterHeater(
 
     @property
     def native_target_temperature(self) -> float | None:
-        if self._wddw2 and (control := self._target_control()) is not None:
-            # P17.3: the manual setpoint of a WDDW2 in its manual mode.
-            return temperature(control.resource)
-        if self._hot_water_type == COMBINATION_BOILER:
+        control = self._target_control()
+        if control is not None and control.policy is not DHW_CURRENT_SETPOINT_POLICY:
+            # X71: the number shown is the one the control writes: the level
+            # that is active now (a WDDW2: its manual setpoint, P17.3), also
+            # while the reported setpoint differs (extra hot water, thermal
+            # disinfection), so a step from it changes that level as shown.
+            return temperature(control.resource, icom=context_of(self.coordinator).icom)
+        if (
+            self._hot_water_type == COMBINATION_BOILER
+            and self.current_operation != "off"
+        ):
             # A combination boiler heats to its comfort level; without one
-            # the reported setpoint.
+            # the reported setpoint. With hot water off it heats to none
+            # (X94): the reported setpoint, as on every other circuit.
             comfort = temperature(self._resource("temperatureLevels/high"))
             if comfort is not None:
                 return comfort
-        # This is the reported active setpoint. The temperature control
-        # changes the active level (P09.1); the setpoint follows with the
-        # next reading.
+        # The reported active setpoint, without a control or where the control
+        # writes it itself.
         snapshots = self.coordinator.data or {}
         target = snapshots.get(self.root + "/currentSetpoint")
         written_at = _latest(self._mode_write_time(), self._target_not_before)
@@ -372,7 +424,9 @@ class PointTWaterHeater(
             # setpoint. Wait for the next regular reading instead of showing
             # the old one.
             return None
-        return temperature(self._resource("currentSetpoint"))
+        return temperature(
+            self._resource("currentSetpoint"), icom=context_of(self.coordinator).icom
+        )
 
     def _active_level(self, read: Any) -> tuple[str, tuple[Resource, ...]] | None:
         """The level that is active now and the readings that say so: the
@@ -383,21 +437,24 @@ class PointTWaterHeater(
         if mode is None or not isinstance(mode.value, str):
             return None
         code = mode.value
-        if self._operations.get(code) == "off":
+        off = self._operations.get(code) == "off"
+        combi = self._hot_water_type == COMBINATION_BOILER
+        current = (
+            read("currentTemperatureLevel")
+            if not off and not combi and code in PROGRAM_MODES
+            else None
+        )
+        if current is not None and current.metadata.resource_type != "stringValue":
+            current = None
+        level = active_level(
+            code,
+            off=off,
+            combi=combi,
+            current_level=current.value if current is not None else None,
+        )
+        if level is None:
             return None
-        if self._hot_water_type == COMBINATION_BOILER:
-            return "high", (mode,)
-        if code in _LEVELS:
-            return code, (mode,)
-        if code in _PROGRAM_MODES:
-            current = read("currentTemperatureLevel")
-            if (
-                current is not None
-                and current.metadata.resource_type == "stringValue"
-                and current.value in _LEVELS
-            ):
-                return str(current.value), (mode, current)
-        return None
+        return level, (mode,) if current is None else (mode, current)
 
     def _target_control(self, *, strict: bool = False) -> TargetControl | None:
         """P09.1: the setting the temperature control writes, if any.
@@ -482,11 +539,38 @@ class PointTWaterHeater(
     @property
     def supported_features(self) -> WaterHeaterEntityFeature:
         features = WaterHeaterEntityFeature(0)
-        if self.operation_list:
+        operations = self.operation_list
+        if operations:
             features |= WaterHeaterEntityFeature.OPERATION_MODE
+        if "off" in operations and any(item != "off" for item in operations):
+            # X94: off, and on again in the operation it had.
+            features |= WaterHeaterEntityFeature.ON_OFF
         if self._target_control() is not None:
             features |= WaterHeaterEntityFeature.TARGET_TEMPERATURE
         return features
+
+    async def async_turn_off(self, **kwargs: Any) -> None:
+        """X94: the operation off, written like any other operation."""
+        await self.async_set_operation_mode("off")
+
+    async def async_turn_on(self, **kwargs: Any) -> None:
+        """X94: hot water that is off on again: in the operation it had
+        before (kept over a restart), else in the own schedule, else in the
+        first offered operation. Hot water that is not off stays as it is."""
+        if self.current_operation != "off":
+            return
+        operations = [item for item in self.operation_list if item != "off"]
+        wanted = self._last_on if self._last_on in operations else None
+        if wanted is None:
+            wanted = next(
+                (item for item in _TURN_ON_ORDER if item in operations),
+                operations[0] if operations else None,
+            )
+        if wanted is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="write_validation_failed"
+            )
+        await self.async_set_operation_mode(wanted)
 
     @property
     def min_temp(self) -> float:
@@ -599,7 +683,10 @@ class PointTWaterHeater(
         assessment = assess_control(control.resource, context_of(self.coordinator))
         step = assessment.ui_step or policy.step
         base = control.minimum if policy.live_step or policy.strict_grid else 0.0
-        return snap_to_grid(value, base, step)
+        # X59: a maximum off the grid keeps a value within the limits.
+        return snap_to_grid(
+            value, base, step, minimum=control.minimum, maximum=control.maximum
+        )
 
 
 def _latest(*times: datetime | None) -> datetime | None:
@@ -683,8 +770,9 @@ class HotWaterSetpointResetButton(
 ):
     """Reset the current hot water setpoint to the one of the active level
     (write -1 once). Confirmed by a valid reading other than -1 within the
-    limits; otherwise the change counts as not confirmed and nothing is
-    sent again (U-24). Expected, untested on a real device."""
+    limits that differs from the value before or equals the setpoint of the
+    active level (X71); otherwise the change counts as not confirmed and
+    nothing is sent again (U-24). Expected, untested on a real device."""
 
     _attr_has_entity_name = True
 
@@ -741,7 +829,25 @@ class HotWaterSetpointResetButton(
             self.resource_path,
             DHW_SETPOINT_RESET_VALUE,
             DHW_CURRENT_SETPOINT_POLICY,
-            fresh=(resource,),
+            # X71: the readings of the active level, read in the same request:
+            # its setpoint confirms a reset that changed nothing.
+            fresh=(resource, *self._level_readings()),
+        )
+
+    def _level_readings(self) -> tuple[Resource, ...]:
+        """The circuit's mode, current level, type and levels, as last read."""
+        snapshots = self.coordinator.data or {}
+        paths = (
+            f"{self.root}/operationMode",
+            f"{self.root}/currentTemperatureLevel",
+            f"{self.root}/dhwType",
+            *(f"{self.root}/temperatureLevels/{level}" for level in LEVELS),
+        )
+        return tuple(
+            snapshot.resource
+            for path in paths
+            if (snapshot := snapshots.get(path)) is not None
+            and snapshot.resource.path == path
         )
 
     @property

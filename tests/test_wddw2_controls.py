@@ -133,7 +133,16 @@ def test_the_policies_belong_to_the_family():
         WDDW2_SYSTEM_OF_UNITS_POLICY,
     ):
         assert owns(policy)
-        assert policy.enabled_by_default is False
+        # X67: mode, setpoint, boost and recirculation are enabled.
+        assert policy.enabled_by_default is (
+            policy
+            in (
+                WDDW2_OPERATION_MODE_POLICY,
+                WDDW2_MANUAL_SETPOINT_POLICY,
+                WDDW2_BOOST_POLICY,
+                WDDW2_RECIRCULATION_POLICY,
+            )
+        )
 
 
 def test_the_selections():
@@ -142,11 +151,12 @@ def test_the_selections():
     assert operation.write_policy is WDDW2_OPERATION_MODE_POLICY
     assert operation.translation_key == "wddw2_operation_mode"
     assert operation.options == ["eco", "manual", "smart", "scheduling"]
-    assert operation.entity_registry_enabled_default is False
+    assert operation.entity_registry_enabled_default is True
     boost = selects[CHARGE]
     assert boost.write_policy is WDDW2_BOOST_POLICY
     assert boost.translation_key == "wddw2_boost"
     assert set(boost.options) == {"stop", "boost1", "boost2"}
+    assert boost.entity_registry_enabled_default is True
     units = selects[UNITS]
     assert units.translation_key == "wddw2_system_of_units"
     assert units.entity_category is EntityCategory.CONFIG
@@ -194,7 +204,7 @@ def test_the_number():
     assert setpoint.translation_key == "wddw2_manual_setpoint"
     assert (setpoint.native_min_value, setpoint.native_max_value) == (30.0, 75.0)
     assert setpoint.native_step == 0.5
-    assert setpoint.entity_registry_enabled_default is False
+    assert setpoint.entity_registry_enabled_default is True
     other = "/dhwCircuits/dhw1/manualSetpoint"
     numbers = by_path(build_number_descriptions({other: number(other, 45.0)}, WDDW2))
     assert numbers[other].native_step == 1.0
@@ -209,7 +219,7 @@ def test_the_switches():
     assert switches[SAFETY].translation_key == "wddw2_safety_temperature"
     assert switches[SAFETY].entity_category is EntityCategory.CONFIG
     for path in (POWER, RECIRCULATION, SAFETY):
-        assert switches[path].entity_registry_enabled_default is False
+        assert switches[path].entity_registry_enabled_default is (path == RECIRCULATION)
         assert switch_spec(switches[path].write_policy) is not None
 
 

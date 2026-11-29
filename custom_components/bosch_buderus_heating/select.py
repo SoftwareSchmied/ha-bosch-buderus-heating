@@ -28,15 +28,14 @@ from .bacon.purifier_entities import (
 from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
-from .circuit_control_writes import async_set_guarded
+from .circuit_control_writes import async_set_guarded, guards_current
 from .circuit_controls import SUMMER_WINTER_MODE_POLICY, SUMMER_WINTER_VALUES
 from .const import DOMAIN
 from .control import HeldCapabilities, track_control_entities
 from .control_presentation import (
     control_category,
     control_icon,
-    control_names,
-    earlier_value_name,
+    control_name,
 )
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -44,12 +43,12 @@ from .coordinator import (
     ResourceSnapshot,
 )
 from .device import device_info_for_resource
+from .entity_keys import semantic_key as _semantic_key
 from .enum_translation import writable_enum_options
 from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
-from .kept_object_id import KeptObjectId
 from .legacy_bus_controls import (
     CAN_DHW_ACTIVATED_LEVELS,
     CAN_DHW_MODES,
@@ -62,7 +61,6 @@ from .pointt import Resource
 from .resource_catalog import resource_name
 from .rrc_select import RrcProgramSelect
 from .rrc_select import descriptions as rrc_descriptions
-from .sensor import _semantic_key
 from .switch_program_select import SwitchProgramSelect
 from .switch_program_select import descriptions as switch_program_descriptions
 from .switch_program_selection import ACTIVE_SWITCH_PROGRAM_POLICY
@@ -97,10 +95,11 @@ class BoschBuderusSelectEntityDescription(SelectEntityDescription):
     write_policy: EnumWritePolicy
 
 
-# Writes already run one at a time per gateway under the write lock, and an
-# overlapping change is refused as busy instead of queued. Home Assistant's
-# per-platform limit would queue it behind the first change instead, so no
-# limit is set here.
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
 PARALLEL_UPDATES = 0
 
 
@@ -291,7 +290,6 @@ def _option_map(
 
 
 class BoschBuderusSelect(
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SelectEntity,
@@ -308,7 +306,6 @@ class BoschBuderusSelect(
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        earlier: str | None = None
         if description.write_policy is SILENT_MODE_POLICY:
             display_name = localize(
                 coordinator.hass.config.language, "Flüstermodus", "Silent mode"
@@ -331,15 +328,11 @@ class BoschBuderusSelect(
             display_name = resource_name(
                 description.resource_path, language=coordinator.hass.config.language
             )
-            earlier = earlier_value_name(
-                description.resource_path, coordinator.hass.config.language
-            )
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             description.resource_path,
             display_name,
             contract=rrc_contracts.owns(description.write_policy),
-            earlier_fallback=earlier,
         )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
@@ -357,6 +350,12 @@ class BoschBuderusSelect(
                 snapshot.resource, context_of(self.coordinator)
             )
             is self.entity_description.write_policy
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property

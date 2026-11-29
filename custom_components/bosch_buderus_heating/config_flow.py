@@ -28,7 +28,6 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     BooleanSelector,
-    DateSelector,
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
@@ -93,6 +92,7 @@ from .enum_translation import writable_enum_options
 from .ha_schema import validation as vol
 from .holiday_ui import (
     DELETE_FIELD,
+    HolidayDateSelector,
     HolidayDateTimeSelector,
     HolidayDeleteSelector,
     HolidayFormSchema,
@@ -102,6 +102,7 @@ from .holiday_writes import (
     HolidayChangedError,
     HolidayCircuitsNotConfirmed,
     HolidayDateRangeError,
+    HolidayDeleteFreeSlotUnread,
     HolidayDeleteNeedsFreeSlot,
     HolidayLimitReached,
     HolidayTimeError,
@@ -110,6 +111,7 @@ from .holiday_writes import (
     HolidayWriteNotConfirmed,
     configure_holiday_values,
     create_holiday_values,
+    holiday_create_unconfirmed_key,
     holiday_resources_from_snapshots,
     update_holiday_values,
 )
@@ -129,6 +131,7 @@ from .holidays import (
 )
 from .i18n import localize
 from .icom_flow import IcomSetupFlow
+from .icom_profile import is_icom_gateway
 from .legacy_holidays import WDDW2_HOLIDAY_PATH, icom_slots, is_icom_slot
 from .local_credentials import LOCAL_STORAGE_MINOR_VERSION
 from .local_flow import LocalSetupFlow
@@ -196,6 +199,8 @@ _LOGGER = logging.getLogger(__name__)
 
 # P49b step 7: the marker that opens an options flow at the local setup.
 LOCAL_FIRST_START = "local_first_start"
+# X77: the prepared setup after "cloud and local" is the one of an iCom gateway.
+LOCAL_FIRST_ICOM = "local_first_icom"
 # P16.1: the form errors of an iCom gateway set up without a cloud.
 _P16_ICOM_ERRORS = {
     "icom_cannot_connect": "p16_icom_cannot_connect",
@@ -265,6 +270,8 @@ class BoschBuderusConfigFlow(
 
     # P49b step 7: continue with the local setup of the new entry.
     _then_local = False
+    # X77: every selected gateway is an iCom gateway: its own local setup.
+    _then_local_icom = False
 
     @override
     def async_show_form(self, **kwargs: Any) -> ConfigFlowResult:
@@ -381,18 +388,28 @@ class BoschBuderusConfigFlow(
                     data=proposed.to_data(),
                     options=proposed.to_options(),
                 )
+        schema = vol.Schema(
+            {
+                vol.Optional("host", default=values.get("host", "")): _ICOM_TEXT,
+                vol.Required(
+                    "gateway_id", default=values.get("gateway_id", "")
+                ): _ICOM_TEXT,
+                vol.Required("gateway_password"): _ICOM_PASSWORD,
+                vol.Required("private_password"): _ICOM_PASSWORD,
+            }
+        )
+        # X90: after an error the passwords typed are offered again (only in
+        # this answer, never saved), like the label sign-in (X34).
+        typed = {
+            key: values[key]
+            for key in ("gateway_password", "private_password")
+            if isinstance(values.get(key), str) and values[key]
+        }
         return self.async_show_form(
             step_id="p16_icom_local",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional("host", default=values.get("host", "")): _ICOM_TEXT,
-                    vol.Required(
-                        "gateway_id", default=values.get("gateway_id", "")
-                    ): _ICOM_TEXT,
-                    vol.Required("gateway_password"): _ICOM_PASSWORD,
-                    vol.Required("private_password"): _ICOM_PASSWORD,
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(schema, typed)
+            if errors and typed
+            else schema,
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -446,6 +463,8 @@ class BoschBuderusConfigFlow(
         from .managed_entry import SETUP_ISSUE_PREFIX
 
         start: dict[str, Any] = {LOCAL_FIRST_START: True}
+        if self._then_local_icom:
+            start[LOCAL_FIRST_ICOM] = True
         if (found := self._local_found_address()) is not None:
             # The gateway the setup started from is preselected there.
             start[LOCAL_FOUND_ADDRESS] = found
@@ -664,31 +683,18 @@ class BoschBuderusConfigFlow(
 
                 await self.async_set_unique_id(self._account_identity())
                 self._abort_if_unique_id_configured()
-                if self._reconfigure_entry is not None:
-                    ir.async_delete_issue(
-                        self.hass,
-                        DOMAIN,
-                        f"{RATE_LIMIT_ISSUE_PREFIX}{self._reconfigure_entry.entry_id}",
-                    )
-                    return self._update_and_restart(
-                        self._reconfigure_entry,
-                        unique_id=self._account_identity(),
-                        title=self._reconfigure_entry.title,
-                        data_updates={
-                            CONF_BRAND: self._brand.value,
-                            CONF_GATEWAY_IDS: selected,
-                            **bacon_flow.config_data(
-                                self._selected_bacon, self._bacon_account
-                            ),
-                            **tokens_to_data(self._tokens),
-                        },
-                        options={
-                            CONF_POLLING_PROFILE: self._pending_polling_profile.value,
-                        },
-                    )
-                return self.async_create_entry(
-                    title=f"{self._brand.value.title()} Home Comfort",
-                    data={
+                # X106: a new entry was created above; this is a
+                # reconfiguration of the entry in hand.
+                ir.async_delete_issue(
+                    self.hass,
+                    DOMAIN,
+                    f"{RATE_LIMIT_ISSUE_PREFIX}{self._reconfigure_entry.entry_id}",
+                )
+                return self._update_and_restart(
+                    self._reconfigure_entry,
+                    unique_id=self._account_identity(),
+                    title=self._reconfigure_entry.title,
+                    data_updates={
                         CONF_BRAND: self._brand.value,
                         CONF_GATEWAY_IDS: selected,
                         **bacon_flow.config_data(
@@ -696,12 +702,18 @@ class BoschBuderusConfigFlow(
                         ),
                         **tokens_to_data(self._tokens),
                     },
+                    options={
+                        CONF_POLLING_PROFILE: self._pending_polling_profile.value,
+                    },
                 )
 
         return self.async_show_form(
             step_id="gateways",
             data_schema=bacon_flow.extend_schema(
-                _gateway_schema(self._gateways),
+                _gateway_schema(
+                    self._gateways,
+                    selected=_single_gateway(self._gateways, self._bacon_ids),
+                ),
                 self._bacon_ids,
                 has_gateways=bool(self._gateways),
             ),
@@ -721,6 +733,10 @@ class BoschBuderusConfigFlow(
         ):
             return self.async_abort(reason="invalid_flow")
         await self.async_set_unique_id("installation_" + self.flow_id)
+        icom = {
+            gateway.gateway_id for gateway in self._gateways if is_icom_gateway(gateway)
+        }
+        self._then_local_icom = bool(selected) and set(selected) <= icom
         try:
             proposed = new_cloud_configuration(
                 self.hass,
@@ -1206,6 +1222,9 @@ class BoschBuderusOptionsFlow(
             and self._entry.version == 4
         ):
             # Continued from the setup of this entry (P49b step 7).
+            if user_input.get(LOCAL_FIRST_ICOM) is True:
+                # X77: an iCom gateway has its own local setup.
+                return await self.async_step_icom_setup()
             self._local_preselect(user_input.get(LOCAL_FOUND_ADDRESS))
             return await self.async_step_local_setup()
         prepared = [
@@ -1222,11 +1241,15 @@ class BoschBuderusOptionsFlow(
             # it starts a new one (a POST to the options flow endpoint rather
             # than a GET of the prepared flow). This one takes over and the
             # prepared one ends quietly: it is handed off, not abandoned.
+            icom = False
             for flow in prepared:
                 self._local_preselect(flow["context"].get(LOCAL_FOUND_ADDRESS))
+                icom = icom or flow["context"].get(LOCAL_FIRST_ICOM) is True
                 cast(dict[str, Any], flow["context"])["handed_off"] = True
                 with suppress(UnknownFlow):
                     self.hass.config_entries.options.async_abort(flow["flow_id"])
+            if icom:
+                return await self.async_step_icom_setup()
             return await self.async_step_local_setup()
         return self.async_show_menu(
             step_id="init",
@@ -1490,9 +1513,14 @@ class BoschBuderusOptionsFlow(
                 )
             except HolidayChangedError:
                 return self.async_abort(reason="holiday_changed")
-            except HolidayDeleteNeedsFreeSlot:
-                # Nothing more was sent; the dialog says how to go on.
-                errors = {"base": "delete_needs_free_slot"}
+            except HolidayDeleteNeedsFreeSlot as err:
+                # Nothing more was sent; the dialog says how to go on (X65:
+                # also when a slot that may be free could not be read).
+                errors = {
+                    "base": "delete_free_slot_unread"
+                    if isinstance(err, HolidayDeleteFreeSlotUnread)
+                    else "delete_needs_free_slot"
+                }
             except WriteNotConfirmed:
                 errors = {"base": "delete_not_confirmed"}
             except WriteRefused as err:
@@ -1911,11 +1939,19 @@ class BoschBuderusOptionsFlow(
                         },
                     )
                 if creating:
-                    return self.async_abort(reason="holiday_create_unconfirmed")
+                    return self.async_abort(
+                        reason=holiday_create_unconfirmed_key(
+                            choice.configuration.source_path
+                        )
+                    )
                 errors = {"base": "write_not_confirmed"}
             except WriteNotConfirmed:
                 if creating:
-                    return self.async_abort(reason="holiday_create_unconfirmed")
+                    return self.async_abort(
+                        reason=holiday_create_unconfirmed_key(
+                            choice.configuration.source_path
+                        )
+                    )
                 errors = {"base": "write_not_confirmed"}
             except WriteRefused as err:
                 # P03.3: refused by the heating system; nothing changed.
@@ -2137,10 +2173,13 @@ class BoschBuderusOptionsFlow(
             fields[vol.Optional("holiday_name")] = TextSelector()
             suggestions["holiday_name"] = "" if creating else choice.period.name or ""
         for field in ("holiday_start", "holiday_end"):
+            # X57.1: the end shows the length of the holiday and when normal
+            # operation returns; whole days offer the days from the start on.
+            last = field == "holiday_end"
             fields[vol.Required(field)] = (
-                DateSelector()
+                HolidayDateSelector(last=last)
                 if configuration.date_time_mode == "date"
-                else HolidayDateTimeSelector(creating=creating)
+                else HolidayDateTimeSelector(creating=creating, last=last)
             )
         if creating:
             suggestions.update(holiday_start="", holiday_end="")
@@ -2367,6 +2406,15 @@ def _holiday_circuit_label(value: str, language: str) -> str:
         "vent": localize(language, "Lüftung", "Ventilation"),
     }
     return f"{names[match.group(1)]} {match.group(2)}"
+
+
+def _single_gateway(
+    gateways: tuple[Gateway, ...], devices: tuple[str, ...]
+) -> list[str] | None:
+    """X90: the only gateway of a listing without other devices, preselected."""
+    if len(gateways) == 1 and not devices:
+        return [gateways[0].gateway_id]
+    return None
 
 
 def _gateway_schema(

@@ -99,9 +99,10 @@ that adds the whole count again to the statistics.
   the local reading expires, follows the same rule.
 - Within one source a small decrease is shown as reported, for example the
   produced heat during a defrost. A drop of more than 10 % of a part is held
-  until the next reading of the same source shows it again: a single low or
-  zero reading never counts the whole meter again, and a real reset of the
-  device counter stays visible one reading later. While a drop is held the
+  until it has lasted 15 minutes over at least three readings of the same
+  source: short low or zero readings (a gateway reporting 0 twice in a row
+  after a restart) never count the whole meter again, and a real reset of
+  the device counter becomes visible once it is confirmed. While a drop is held the
   counter shows the other source if it is not lower, else nothing.
 - Parts must match exactly. Units must be the same spelling, or the established
   unitless kWh of cloud energy counters against local kWh. Since
@@ -111,7 +112,14 @@ that adds the whole count again to the statistics.
   too. Other runtime counters whose units differ stay on the cloud.
 - Without stored history, for example after enabling the feature or with an
   unreadable store, the cloud sets the first count; a local count is only used
-  after that.
+  after that. A system set up with the local access only never had a cloud
+  count: there a counter the cloud never offered for the system starts from
+  its first local reading, and from then on the same rules apply.
+- Since 0.9.3-beta.8 a first count whose parts are all 0 (for example read
+  while the gateway restarts), from either source, sets the first count only
+  once the zero has lasted 15 minutes over at least three readings, like a
+  meter reset. Until then the counter shows no value, so a real reading after
+  a passing 0 is never counted as consumption.
 - A part missing in one reading keeps its last shown number, so it still binds a
   later source change. If the shown source stops reporting it, the part waits
   like one taken over from the other source: it binds again when it is back.
@@ -299,8 +307,13 @@ that do not include such a system are saved as before, without any request:
 - before saving, the cloud's system information and the system information
   read through the running local access are compared; the gateway IDs must be
   the same and at least one module must match exactly. The gateway ID alone
-  never joins a system;
-- the local access must be switched on, running and reachable. Otherwise the
+  never joins a system. A system with an iCom gateway set up without a cloud
+  account is compared by the readings an iCom setup compares (versions, type,
+  outdoor temperature, pressure, starts), read now through its running iCom
+  access and from the cloud: as at the setup of an iCom access, only a clear
+  contradiction refuses (expected, untested on a real installation);
+- the local access must be switched on, running and reachable (an iCom access
+  also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,
   and saves nothing. While the regular local reads keep it busy, the
   comparison waits for its turn a few times; if it stays busy, the dialog asks
@@ -377,7 +390,9 @@ Then:
 - a reading that is not current is unavailable, but its entity stays; a
   number reading that reports an error marker shows no value;
 - counters continue only from a count shown before: without one they stay
-  unavailable, and they never show a number below the last one shown;
+  unavailable, and they never show a number below the last one shown. A
+  counter the cloud never offered for the system (set up with the local
+  access only) starts from its first local reading;
 - the current faults come from the local error list;
 - the descriptions of the cloud's readings (type, unit, allowed values,
   limits, never a value) are kept until the system is deselected or its

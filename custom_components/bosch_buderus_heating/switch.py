@@ -32,8 +32,9 @@ from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
 from .bacon.rac_entities import track_features as track_rac_features
+from .circuit_control_writes import async_set_guarded, guards_current
 from .control import async_set_control, track_control_entities
-from .control_presentation import control_category, control_icon, control_names
+from .control_presentation import control_category, control_icon, control_name
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
     Freshness,
@@ -41,13 +42,12 @@ from .coordinator import (
 )
 from .device import device_info_for_resource
 from .dhw_combi import COMBI_DURATION, combi_duration
+from .entity_keys import semantic_key as _semantic_key
 from .hc_controls_extra import switch_key
 from .held_readings import controls_usable, held_snapshot
-from .kept_object_id import KeptObjectId
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
 from .resource_catalog import resource_name
-from .sensor import _semantic_key
 from .wallbox_entities import track_wallbox_entities
 from .writes import (
     CHARGE_DURATION_POLICY,
@@ -73,10 +73,11 @@ class BoschBuderusSwitchEntityDescription(SwitchEntityDescription):
     off_value: str
 
 
-# Writes already run one at a time per gateway under the write lock, and an
-# overlapping change is refused as busy instead of queued. Home Assistant's
-# per-platform limit would queue it behind the first change instead, so no
-# limit is set here.
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
 PARALLEL_UPDATES = 0
 
 
@@ -273,7 +274,6 @@ def _contract_switch(
 
 
 class BoschBuderusSwitch(
-    KeptObjectId,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SwitchEntity,
 ):
@@ -296,7 +296,7 @@ class BoschBuderusSwitch(
             or (contract and rrc_contracts.name(description.resource_path, language))
             or resource_name(description.resource_path, language=language)
         )
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator, description.resource_path, display_name, contract=contract
         )
         self._attr_unique_id = (
@@ -318,6 +318,12 @@ class BoschBuderusSwitch(
                 snapshot.resource, context_of(self.coordinator)
             )
             is self.entity_description.write_policy
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property
@@ -356,7 +362,10 @@ class BoschBuderusSwitch(
                 CHARGE_DURATION_POLICY,
                 fresh=(duration,),
             )
-        await async_set_control(
+        # X72: boost, setpoint optimization and window detection of a
+        # heating circuit read their guards again, as the number, the select
+        # and the controls dialog do; every other switch writes as before.
+        await async_set_guarded(
             self.coordinator, path, value, self.entity_description.write_policy
         )
 

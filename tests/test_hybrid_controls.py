@@ -124,7 +124,8 @@ def test_a_plant_with_every_path_gets_one_select_and_three_numbers():
     assert select.translation_key == "hybrid_control_strategy"
     assert select.options == ["cost", "max_renewable_share"]
     assert select.entity_category is EntityCategory.CONFIG
-    assert select.entity_registry_enabled_default is False
+    # X67: the strategy is enabled by default, the prices not.
+    assert select.entity_registry_enabled_default is True
 
     # P11.7: gas and oil both, as each is reported (K30/K40).
     chosen_numbers = numbers(plant())
@@ -370,7 +371,7 @@ def test_basis_options_without_allowed_values(missing, value, issue):
     resource = strategy_without_list(value, missing=missing)
     chosen = selects({STRATEGY: resource})
     assert chosen[STRATEGY].options == ["cost", "max_renewable_share"]
-    assert chosen[STRATEGY].entity_registry_enabled_default is False
+    assert chosen[STRATEGY].entity_registry_enabled_default is True
     assessment = assess_control(resource, GENERIC_CONTEXT)
     assert assessment.options == ("cost", "maxRenewableShare")
     assert assessment.current_value_issue == issue
@@ -777,7 +778,7 @@ def test_the_hybrid_blocks_use_the_current_diagnostics_schema():
         DIAGNOSTICS_SCHEMA_VERSION,
     )
 
-    assert DIAGNOSTICS_SCHEMA_VERSION == 50
+    assert DIAGNOSTICS_SCHEMA_VERSION == 51
 
 
 async def test_nothing_is_written_by_building_the_entities(

@@ -4,9 +4,10 @@ Weekly program names (A and B) only where the gateway reports the name
 writable with a known coding (``valueConfig``), and never on an iCom gateway
 (names are not written there). P06.8: on a K30/K40 gateway (not a room
 controller) also the names of the heating and hot water circuits, by the
-same rules. Disabled by default: changing a name has not been confirmed on a
-real installation. The display name of a wallbox comes from the wallbox
-entities (disabled by default as well).
+same rules. The program names are enabled by default (X67); the circuit
+names stay disabled, a name shown on the control unit itself. Changing a
+name has not been confirmed on a real installation. The display name of a
+wallbox comes from the wallbox entities (disabled by default).
 """
 
 from __future__ import annotations
@@ -26,12 +27,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import BoschBuderusConfigEntry
 from .const import DOMAIN
 from .control import HeldCapabilities, cloud_down_error, track_control_entities
-from .control_presentation import control_names
+from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable, held_snapshot
 from .icom_profile import is_icom_gateway
-from .kept_object_id import KeptObjectId
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import (
     AuthenticationError,
@@ -60,10 +60,11 @@ class ProgramNameDescription(TextEntityDescription):
     resource_path: str
 
 
-# Writes already run one at a time per gateway under the write lock, and an
-# overlapping change is refused as busy instead of queued. Home Assistant's
-# per-platform limit would queue it behind the first change instead, so no
-# limit is set here.
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
 PARALLEL_UPDATES = 0
 
 
@@ -115,7 +116,9 @@ def descriptions(
                 "switch_program_name" if is_name_path(path) else "circuit_name"
             ),
             entity_category=EntityCategory.CONFIG,
-            entity_registry_enabled_default=False,
+            # X67: the program names A and B are enabled by default, the
+            # circuit names stay disabled.
+            entity_registry_enabled_default=is_name_path(path),
             mode=TextMode.TEXT,
             native_min=0,
             native_max=max(1, config.max_length),
@@ -129,7 +132,6 @@ def descriptions(
 
 
 class ProgramNameText(
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     TextEntity,
@@ -150,7 +152,7 @@ class ProgramNameText(
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
         )
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             path,
             resource_name(path, language=coordinator.hass.config.language),

@@ -100,9 +100,14 @@ async def async_start_room_boost(
         raise _error("rrc_boost_action_target")
     if not all(isinstance(entity, RrcBoostSwitch) for entity in entities):
         raise _error("rrc_boost_action_target")
+    # X101: the rooms of every controller are checked first, so a room that
+    # belongs to another controller stops the action before any boost starts.
+    rooms = [
+        (entity, _zone_ids(entity.hass, entity, call.data["zones"]))
+        for entity in entities
+    ]
     responses: dict[str, Any] = {}
-    for entity in entities:
-        zones = _zone_ids(entity.hass, entity, call.data["zones"])
+    for entity, zones in rooms:
         responses[entity.entity_id] = await entity.async_start_rooms(
             zones,
             temperature=call.data.get("temperature"),

@@ -11,7 +11,12 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from .auth_lifecycle import CloudRequestResources, connection_resources, entry_auth
+from .auth_lifecycle import (
+    CloudRequestResources,
+    connection_bacon_backoff,
+    connection_resources,
+    entry_auth,
+)
 from .configuration import StoredBinding, StoredConnection
 from .configuration_access import EntryConfiguration
 from .configuration_changes import RequestGeneration
@@ -165,9 +170,14 @@ class CloudConnection:
             # Duck-typed: the client only asks it for an access token.
             self.tokens = cast("TokenManager", _DormantTokens())
             self.backoff = RateLimitBackoff()
+            self.bacon_backoff = RateLimitBackoff()
         else:
             self.tokens, self.backoff = entry_auth(
                 hass, entry, OAuthClient(session), connection_id=connection_id
+            )
+            # X108: the additional cloud pauses apart from the heating cloud.
+            self.bacon_backoff = connection_bacon_backoff(
+                hass, entry.entry_id, connection_id
             )
         self.client = PointTClient(
             session,

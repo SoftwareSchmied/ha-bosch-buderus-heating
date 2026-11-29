@@ -189,6 +189,106 @@ def test_failed_item_keeps_only_redacted_allowlisted_fields() -> None:
         assert private not in flat
 
 
+@pytest.mark.parametrize(
+    ("message", "private"),
+    [
+        ("Gateway 0A:1B:2C:3D:4E:5F not reachable", "0A:1B:2C:3D:4E:5F"),
+        ("Gateway 0a-1b-2c-3d-4e-5f not reachable", "0a-1b-2c-3d-4e-5f"),
+        ("Gateway 0a1b.2c3d.4e5f not reachable", "0a1b.2c3d.4e5f"),
+        ("No route to fd12:3456:789a::1 from here", "fd12:3456:789a::1"),
+        ("No route to ::1 from here", "::1"),
+        (
+            "No route to 2001:db8:85a3:0:0:8a2e:370:7334 from here",
+            "2001:db8:85a3:0:0:8a2e:370:7334",
+        ),
+    ],
+)
+def test_failed_item_text_hides_mac_and_ipv6_addresses(message, private) -> None:
+    """X84 (14-01): addresses with colons were kept in the error texts."""
+    results = parse_batch_response(
+        [
+            {
+                "gatewayId": "gw",
+                "resourcePaths": [
+                    {
+                        "resourcePath": "/system",
+                        "serverStatus": 428,
+                        "message": message,
+                        "details": [message],
+                    }
+                ],
+            }
+        ],
+        gateway_id="gw",
+        requested_paths=("/system",),
+    )
+    details = results[0].error_details
+    assert details is not None
+    flat = json.dumps(details)
+    assert private not in flat
+    assert details["message"].startswith(message.split()[0])
+    assert "[redacted]" in details["message"]
+    assert details["details"] == [details["message"]]
+
+
+@pytest.mark.parametrize(
+    ("code", "kept"),
+    [
+        (428, "428"),
+        ("428", "428"),
+        ("E_42", "E_42"),
+        ("PRECONDITION_REQUIRED", "PRECONDITION_REQUIRED"),
+        ("HTTP_404_NOT_FOUND", "HTTP_404_NOT_FOUND"),
+        ("EMS_ERROR_A11", "EMS_ERROR_A11"),
+        ("gateway.connection.timeout", "gateway.connection.timeout"),
+        (101506113, "other"),
+        ("12345678", "other"),
+        ("SN-1234567", "other"),
+        ("10.0.0.1", "other"),
+        ("0a-1b-2c-3d-4e-5f", "other"),
+        ("101506113", "other"),
+        ("0a1b2c3d4e5f", "other"),
+        ("7c9e6679-7425-40de-944b-e07fc1f90ae7", "other"),
+        ("a" * 30, "other"),
+        ("bad code", "other"),
+    ],
+)
+def test_failed_item_keeps_only_short_or_plain_codes(code, kept) -> None:
+    """X84 (14-01): a long number such as a gateway ID is no error code."""
+    results = parse_batch_response(
+        [
+            {
+                "gatewayId": "gw",
+                "resourcePaths": [
+                    {
+                        "resourcePath": "/system",
+                        "serverStatus": 428,
+                        "code": code,
+                        "errorId": code,
+                    }
+                ],
+            }
+        ],
+        gateway_id="gw",
+        requested_paths=("/system",),
+    )
+    assert results[0].error_details == {"code": kept, "errorId": kept}
+
+
+def test_error_text_keeps_clock_times_and_plain_words() -> None:
+    from custom_components.bosch_buderus_heating.pointt.redaction import (
+        safe_error_text,
+    )
+
+    assert safe_error_text("Retry at 12:30:45, please") == "Retry at 12:30:45, please"
+    assert safe_error_text("Error:: dead-beef") == "Error:: dead-beef"
+    # A marker in the input is no marker: only removed parts get one.
+    assert safe_error_text("a\x00b [redacted]") == "a b redacted"
+    # A marker cut off at the limit is left out, not shown in part.
+    words = "ab " * 38
+    assert safe_error_text(words + "101506113 tail") == words.strip()
+
+
 # ---- the gateway list: flags only ---------------------------------------
 
 
@@ -663,8 +763,14 @@ async def test_the_notice_names_the_app_of_the_device_type(
     issue = _issue(hass, coordinator)
     assert issue is not None
     assert issue.translation_placeholders == {"app": app}
+    # X111: an iCom gateway whose list entry reports no personal password
+    # gets the notice that names it (tests/test_precondition_icom_probe.py).
     assert issue.translation_key == (
-        "gateway_precondition" if status == 428 else "gateway_password_changed"
+        "gateway_password_changed"
+        if status == 423
+        else "gateway_precondition_personal_password"
+        if device_type == "icom"
+        else "gateway_precondition"
     )
 
 

@@ -249,8 +249,14 @@ async def test_a_failed_check_names_its_cause_and_saves_nothing(
     assert failed["step_id"] == "icom_access_local_only"
     assert failed["errors"] == {"base": error}
     assert stored(entry) == before
-    # The passwords are never offered again.
-    assert PRIVATE_PASSWORD not in str(failed["data_schema"].schema)
+    # X90: the passwords typed are offered again in this answer only (like
+    # the label sign-in); nothing of them is saved.
+    suggested = {
+        str(key): (key.description or {}).get("suggested_value")
+        for key in failed["data_schema"].schema
+    }
+    assert suggested["gateway_password"] == form["gateway_password"]
+    assert suggested["private_password"] == form["private_password"]
 
 
 async def test_the_dialog_names_neither_a_cloud_nor_local_values(
@@ -330,11 +336,9 @@ async def test_a_k40_system_without_a_cloud_is_not_offered(hass, supported, jour
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "connections"}
     )
-    result = await manager.async_configure(
-        result["flow_id"], {"next_step_id": "icom_setup"}
-    )
-    assert result["type"] is FlowResultType.ABORT
-    assert result["reason"] == "icom_target_required"
+    # X77: no plant fits an iCom access, so the menu does not offer it.
+    assert "icom_setup" not in result["menu_options"]
+    assert "local_setup" in result["menu_options"]
 
 
 def test_a_system_without_a_cloud_never_gets_a_new_icom_access(hass):

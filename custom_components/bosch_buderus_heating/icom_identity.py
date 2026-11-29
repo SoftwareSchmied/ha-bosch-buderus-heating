@@ -5,20 +5,25 @@ gateway ID. Some gateways report no usable ID there. Then the readings both
 sides deliver for the same paths are compared instead: the local reading just
 made against the cloud's last reading. Static values (versions, type) must be
 equal; live values must agree within a tolerance and the cloud reading must be
-recent. At least two readings must agree, at least one of them live, and none
-may clearly contradict. Which readings matched is never stored or shown, only
-how many.
+recent. The cloud reads the static values only now and then (at its
+discovery): a static value that differs counts as a contradiction only when
+the cloud read it after the gateway was last recognised (or, without such a
+check, recently); an older one is left out, so a firmware update never looks
+like another gateway. At least two readings must agree, at least one of them
+live, and none may clearly contradict. Which readings matched is never stored
+or shown, only how many.
 
 Pure logic: no Home Assistant import, no clock, no request.
 """
 
 from __future__ import annotations
 
-import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Final
+
+from .numbers import finite_number as _number
 
 FIRMWARE_PATH: Final = "/gateway/versionFirmware"
 HARDWARE_PATH: Final = "/gateway/versionHardware"
@@ -80,25 +85,42 @@ def text_of(value: object) -> str | None:
     return text or None
 
 
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
-
-
 def _recent(reading: CloudReading) -> bool:
     return reading.age is not None and -60.0 <= reading.age <= MAX_CLOUD_AGE
 
 
-def compare(local: Mapping[str, object], cloud: Mapping[str, CloudReading]) -> Outcome:
-    """Compare the local readings with the cloud's for the same paths."""
+def _after_check(reading: CloudReading, newer_than: float | None) -> bool:
+    """Whether the cloud read a static value after the last recognition of
+    the gateway, ``newer_than`` seconds ago (None: no such check, then only a
+    recent reading counts)."""
+    if newer_than is None:
+        return _recent(reading)
+    return reading.age is not None and -60.0 <= reading.age < newer_than
+
+
+def compare(
+    local: Mapping[str, object],
+    cloud: Mapping[str, CloudReading],
+    *,
+    newer_than: float | None = None,
+) -> Outcome:
+    """Compare the local readings with the cloud's for the same paths.
+
+    ``newer_than``: seconds since the gateway was last recognised locally; a
+    static value that differs from an older cloud reading is left out
+    instead of contradicting (a firmware update since that reading).
+    """
     matches = live = 0
     for path in STATIC_PATHS:
         mine, theirs = text_of(local.get(path)), cloud.get(path)
         other = text_of(theirs.value) if theirs is not None else None
-        if mine is None or other is None:
+        if mine is None or other is None or theirs is None:
             continue
         if mine != other:
+            if not _after_check(theirs, newer_than):
+                # The cloud's reading is older than the last recognition:
+                # it says nothing about the gateway now.
+                continue
             return Outcome(Verdict.CONTRADICTION)
         matches += 1
     for path, (agree, contradict) in LIVE_LIMITS.items():

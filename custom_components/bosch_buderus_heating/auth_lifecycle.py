@@ -10,7 +10,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.hass_dict import HassKey
 
@@ -19,7 +20,12 @@ from .auth_diagnostics import (
     auth_diagnostics_for,
     forget_auth_history,
 )
-from .cloud_pauses import cloud_pause_store
+from .cloud_pauses import (
+    AUTH_SERVICE,
+    BACON_SERVICE,
+    cloud_pause_store,
+    service_key,
+)
 from .configuration_access import CredentialContext, EntryConfiguration
 from .const import DOMAIN, SIGN_IN_ANSWER_LOST_ISSUE_PREFIX
 from .pointt import (
@@ -39,11 +45,29 @@ _LOGGER = logging.getLogger(__name__)
 
 type ConnectionKey = tuple[str, str]
 REFRESH_MIGRATION_TIMEOUT_SECONDS = 30
+# X85: when Home Assistant stops, a running token renewal may still finish and
+# hand its rotated token to the configuration for at most this long. The
+# stop stage of Home Assistant that stops the integrations waits for this
+# listener (its own limit is longer); the configuration is written in the
+# final write stage after it. Without
+# the wait the answer could arrive too late, and the next start would
+# present the old, already replaced refresh token.
+STOP_REFRESH_WAIT_SECONDS = 45
 # X39: the repair note after a sign-in that was lost with an answer.
 ANSWER_LOST_ISSUE_KEY = "sign_in_answer_lost"
 
 ACCOUNT_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
     f"{DOMAIN}.account_backoffs"
+)
+# X108: the pause of the additional cloud (Bacon) of each access, apart from
+# the heating cloud's pause above.
+BACON_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
+    f"{DOMAIN}.bacon_backoffs"
+)
+# P03-F2: the pause of the sign-in service (token renewal) of each access,
+# apart from both cloud pauses above.
+AUTH_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
+    f"{DOMAIN}.auth_backoffs"
 )
 _TOKEN_MANAGERS: HassKey[dict[ConnectionKey, TokenManager]] = HassKey(
     f"{DOMAIN}.token_managers"
@@ -51,6 +75,7 @@ _TOKEN_MANAGERS: HassKey[dict[ConnectionKey, TokenManager]] = HassKey(
 _AUTH_CONTEXTS: HassKey[dict[ConnectionKey, CredentialContext]] = HassKey(
     f"{DOMAIN}.auth_contexts"
 )
+_STOP_LISTENER: HassKey[Callable[[], None]] = HassKey(f"{DOMAIN}.auth_stop_listener")
 
 
 @dataclass(slots=True)
@@ -149,10 +174,15 @@ def entry_auth(
         oauth_client,
         tokens,
         persist_tokens,
-        backoff=backoff,
+        # P03-F2: the sign-in service has its own pause; a rate limit of the
+        # heating cloud no longer holds back the renewal, nor the other way.
+        backoff=connection_auth_backoff(hass, *key),
         observer=_refresh_observer(hass, entry, key, recorder),
+        # X85: no early renewal while Home Assistant stops.
+        stopping=lambda: hass.is_stopping,
     )
     managers[key] = manager
+    _ensure_stop_listener(hass)
     contexts[key] = context
     if previous is None:
         reason = "start"
@@ -275,11 +305,107 @@ async def async_wait_for_entry_refresh(hass: HomeAssistant, owner_id: str) -> No
 
 
 @callback
+def _ensure_stop_listener(hass: HomeAssistant) -> None:
+    """X85: wait for running renewals once when Home Assistant stops."""
+    if _STOP_LISTENER in hass.data:
+        return
+
+    async def stopping(_event: Event) -> None:
+        hass.data.pop(_STOP_LISTENER, None)
+        await async_wait_for_refreshes_at_stop(hass)
+
+    hass.data[_STOP_LISTENER] = hass.bus.async_listen_once(
+        EVENT_HOMEASSISTANT_STOP, stopping
+    )
+
+
+async def async_wait_for_refreshes_at_stop(
+    hass: HomeAssistant, limit: float | None = None
+) -> int:
+    """Let running renewals finish and save, bounded; the number still running.
+
+    Nothing is cancelled: a renewal that outlasts the wait goes on as long as
+    Home Assistant lets it.
+    """
+    limit = STOP_REFRESH_WAIT_SECONDS if limit is None else limit
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + limit
+    while True:
+        # A renewal that a request starts meanwhile (an expired token) is
+        # waited for as well, within the same limit.
+        tasks = {
+            task
+            for manager in tuple(hass.data.get(_TOKEN_MANAGERS, {}).values())
+            if isinstance(manager, TokenManager)
+            and (task := manager.pending_refresh) is not None
+        }
+        if not tasks:
+            return 0
+        remaining = deadline - loop.time()
+        if remaining <= 0:
+            break
+        await asyncio.wait(tasks, timeout=remaining)
+    _LOGGER.warning(
+        "A token renewal was still waiting for the sign-in service after "
+        "%.0f s while Home Assistant stopped; if its answer comes too late, "
+        "signing in again may be required after the start",
+        limit,
+    )
+    return len(tasks)
+
+
+@callback
 def connection_backoff(
     hass: HomeAssistant, owner_id: str, connection_id: str
 ) -> RateLimitBackoff:
     """Keep an existing account pause during verification of replacement credentials."""
     return _account_backoff(hass, (owner_id, connection_id), RateLimitBackoff)
+
+
+@callback
+def connection_bacon_backoff(
+    hass: HomeAssistant, owner_id: str, connection_id: str
+) -> RateLimitBackoff:
+    """X108: the pause of the additional cloud of one saved access.
+
+    A rate limit of that cloud pauses only its own requests; the heating
+    cloud of the same access goes on, and the other way round. The sign-in
+    service has a pause of its own (``connection_auth_backoff``).
+    """
+    return _service_backoff(
+        hass, BACON_BACKOFFS, (owner_id, connection_id), BACON_SERVICE
+    )
+
+
+@callback
+def connection_auth_backoff(
+    hass: HomeAssistant, owner_id: str, connection_id: str
+) -> RateLimitBackoff:
+    """P03-F2: the pause of the sign-in service of one saved access.
+
+    Only a rate limit of the sign-in service starts it, and it holds back
+    only the token renewal: the heating cloud and the additional cloud go on
+    with the current access token while it is valid. Their own rate limits
+    never hold back a renewal.
+    """
+    return _service_backoff(
+        hass, AUTH_BACKOFFS, (owner_id, connection_id), AUTH_SERVICE
+    )
+
+
+@callback
+def _service_backoff(
+    hass: HomeAssistant,
+    registry: HassKey[dict[ConnectionKey, RateLimitBackoff]],
+    key: ConnectionKey,
+    service: str,
+) -> RateLimitBackoff:
+    """One service's pause of an access, kept across restarts."""
+    backoffs = hass.data.setdefault(registry, {})
+    if (backoff := backoffs.get(key)) is None:
+        backoff = backoffs[key] = RateLimitBackoff()
+        cloud_pause_store(hass).attach(service_key(key, service), backoff)
+    return backoff
 
 
 @callback
@@ -301,16 +427,23 @@ def forget_connection_auth(
     hass: HomeAssistant, owner_id: str, connection_id: str
 ) -> None:
     """Remove one saved access without touching another connection's session."""
+    key = (owner_id, connection_id)
     clear_answer_lost_issue(hass, owner_id, connection_id)
-    cloud_pause_store(hass).discard((owner_id, connection_id))
+    for service in (None, BACON_SERVICE, AUTH_SERVICE):
+        cloud_pause_store(hass).discard(service_key((owner_id, connection_id), service))
     forget_auth_history(hass, owner_id, connection_id)
+    # X85: a renewal still running for this access ends without effect.
+    if isinstance(manager := hass.data.get(_TOKEN_MANAGERS, {}).get(key), TokenManager):
+        manager.close()
     for registry in (
         ACCOUNT_BACKOFFS,
+        BACON_BACKOFFS,
+        AUTH_BACKOFFS,
         _TOKEN_MANAGERS,
         _AUTH_CONTEXTS,
         _REQUEST_RESOURCES,
     ):
-        hass.data.get(registry, {}).pop((owner_id, connection_id), None)
+        hass.data.get(registry, {}).pop(key, None)
 
 
 @callback
@@ -319,8 +452,14 @@ def forget_entry_auth(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
     clear_answer_lost_issue(hass, entry.entry_id)
     cloud_pause_store(hass).discard_owner(entry.entry_id)
     forget_auth_history(hass, entry.entry_id)
+    # X85: renewals still running for this entry end without effect.
+    for (owner, _), manager in tuple(hass.data.get(_TOKEN_MANAGERS, {}).items()):
+        if owner == entry.entry_id and isinstance(manager, TokenManager):
+            manager.close()
     for registry in (
         ACCOUNT_BACKOFFS,
+        BACON_BACKOFFS,
+        AUTH_BACKOFFS,
         _TOKEN_MANAGERS,
         _AUTH_CONTEXTS,
         _REQUEST_RESOURCES,

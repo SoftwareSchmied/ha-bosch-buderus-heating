@@ -4,7 +4,7 @@ A sensor shows the mode of ``/heatSources/hybrid/lowNoise/shortcut`` with
 its duration (enabled: an operating state). Where the controller reports the
 structure as writable, a selection starts noise reduction or heat pump off
 or ends the mode, and a number holds the duration of the next start (1 to 24
-hours); the number sends nothing itself. Both are created disabled. Every
+hours); the number sends nothing itself. Both are enabled by default (X67). Every
 change reads the structure first, sends it once as a whole and reads it
 back (``rrc_write.RrcStructWrite``). Expected, untested on a real
 installation.
@@ -147,7 +147,6 @@ class HybridLowNoiseSensor(_LowNoiseEntity, SensorEntity):
 
 class _LowNoiseControl(_LowNoiseEntity):
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_entity_registry_enabled_default = False
 
     @property
     def available(self) -> bool:

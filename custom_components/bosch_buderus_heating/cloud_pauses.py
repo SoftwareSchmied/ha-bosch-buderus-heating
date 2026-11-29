@@ -15,7 +15,6 @@ from real downtime and therefore counts as elapsed time.
 from __future__ import annotations
 
 import logging
-import math
 import re
 from collections.abc import Callable, Mapping
 from time import monotonic, time
@@ -27,6 +26,7 @@ from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
 from .log_helpers import log_failure
+from .numbers import finite as _finite
 from .pointt.retry_after import MAX_CLOUD_PAUSE_SECONDS
 from .pointt.transport import RateLimitBackoff
 
@@ -40,6 +40,19 @@ _ID = re.compile(r"[A-Za-z0-9_.:-]{1,128}")
 type ConnectionKey = tuple[str, str]
 
 _STORES: HassKey[CloudPauseStore] = HassKey(f"{DOMAIN}.cloud_pause_store")
+# X108: the additional cloud (Bacon) pauses on its own, apart from the
+# heating cloud (PointT) of the same access. Its row carries the connection ID
+# with this suffix, so a version without separate pauses never applies it.
+BACON_SERVICE = "bacon"
+# P03-F2: the sign-in service (token renewal) pauses on its own as well, so a
+# rate limit of the heating cloud never holds back the token the additional
+# cloud needs, and the other way round. Its row carries this suffix.
+AUTH_SERVICE = "auth"
+
+
+def service_key(key: ConnectionKey, service: str | None = None) -> ConnectionKey:
+    """The key of one service's pause of an access (the heating cloud: none)."""
+    return key if service is None else (key[0], f"{key[1]}:{service}")
 
 
 class CloudPauseStore:
@@ -184,21 +197,13 @@ def _rows(stored: object, now_wall: float) -> list[tuple[ConnectionKey, float]]:
             or not _finite(saved_at)
         ):
             continue
-        saved = min(MAX_CLOUD_PAUSE_SECONDS, float(saved_remaining))  # type: ignore[arg-type]
-        elapsed = now_wall - float(saved_at)  # type: ignore[arg-type]
+        saved = min(MAX_CLOUD_PAUSE_SECONDS, float(saved_remaining))
+        elapsed = now_wall - float(saved_at)
         remaining = saved if elapsed < 0 else min(saved, saved - elapsed)
         if remaining > 0:
             key = (owner, connection)
             result[key] = max(result.get(key, 0.0), remaining)
     return list(result.items())
-
-
-def _finite(value: object) -> bool:
-    return (
-        isinstance(value, (int, float))
-        and not isinstance(value, bool)
-        and math.isfinite(value)
-    )
 
 
 @callback

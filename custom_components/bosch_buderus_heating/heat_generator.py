@@ -43,7 +43,10 @@ TABLE_SCHEMA: Final = 1
 _LOGGER = logging.getLogger(__name__)
 
 # The roles in their fixed order: the first module of the sorted list is the
-# main heat generator (a heat source before a boiler before the rest).
+# main heat generator (a heat source before a boiler before the rest). No
+# entry of the model table gives the role boiler yet, and the component table
+# has none: until a boiler module is observed or documented, a boiler module
+# gets the role its type number has at its place, or other (X107).
 ROLES: Final = ("heat_source", "boiler", "outdoor_unit", "hybrid_manager", "other")
 OTHER: Final = "other"
 SOURCES: Final = ("cloud", "local")

@@ -5,9 +5,10 @@ from which the function exists, a single value that answered
 and (for settings) reported itself writeable, and a usable hardware current
 limit for the current controls. Once created, an entity stays; while a rule
 does not allow it (state, role in a load-management
-group, energy manager, missing meter) it is unavailable. Every control is
-disabled by default. Commands have no single value to report writeability;
-they follow the state rules and stay disabled until a user enables them.
+group, energy manager, missing meter) it is unavailable. The charging
+controls are enabled by default (X67), every other control is disabled by
+default. Commands have no single value to report writeability; they follow
+the state rules.
 """
 
 from __future__ import annotations
@@ -46,6 +47,7 @@ from .pointt.exceptions import (
     PointTError,
     RateLimited,
     WriteNotConfirmed,
+    WriteRejected,
     WriteValidationError,
 )
 from .pointt.wallbox_paths import GATEWAY_STATE_PATHS
@@ -172,6 +174,11 @@ async def async_wallbox_call(
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_busy"
         ) from err
+    except WriteRejected as err:
+        # X102: the wallbox refused the request; nothing was changed.
+        raise HomeAssistantError(
+            translation_domain=DOMAIN, translation_key="write_refused"
+        ) from err
     except AuthenticationError as err:
         raise HomeAssistantError(
             translation_domain=DOMAIN, translation_key="write_authentication_failed"
@@ -272,20 +279,26 @@ def _single_or_info(path: str, key: str) -> Callable[[WallboxView], bool]:
 
 SPECS: tuple[WallboxEntitySpec, ...] = (
     # Commands.
+    # X67: charging itself (start, pause, current, boost, strategy and the
+    # mode of older firmware) is enabled by default; load management,
+    # phases, lock, name, prices and the solar supplement stay disabled.
     WallboxEntitySpec(
         key="start_charging",
         platform=Platform.BUTTON,
         creatable=lambda view: view.firmware is not None,
+        enabled=True,
     ),
     WallboxEntitySpec(
         key="pause_charging",
         platform=Platform.BUTTON,
         creatable=lambda view: view.firmware is not None,
+        enabled=True,
     ),
     WallboxEntitySpec(
         key="charging_current_limit",
         platform=Platform.NUMBER,
         creatable=lambda view: hardware_limit(view) is not None,
+        enabled=True,
     ),
     WallboxEntitySpec(
         key="boost",
@@ -295,6 +308,7 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
             and hardware_limit(view) is not None
             and view.leaves.get(FORCE_PATH) is not None
         ),
+        enabled=True,
         shows=(FORCE_PATH,),
     ),
     # Settings.
@@ -307,6 +321,7 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
             and _meter_seen(view)
             and _standalone(view)
         ),
+        enabled=True,
         shows=(STRATEGY_PATH, METER_PATH),
     ),
     # P19.2: below 4.0.0 boost is a charging mode beside manual and solar.
@@ -316,6 +331,7 @@ SPECS: tuple[WallboxEntitySpec, ...] = (
         creatable=lambda view: (
             legacy_firmware(view) and view.leaves.get(FORCE_PATH) is not None
         ),
+        enabled=True,
         shows=(FORCE_PATH, STRATEGY_PATH, METER_PATH),
     ),
     WallboxEntitySpec(
@@ -613,8 +629,9 @@ class WallboxNumber(WallboxEntity, NumberEntity):
         self._attr_mode = NumberMode.BOX
         if key == "charging_current_limit" or self._phase is not None:
             self._attr_device_class = NumberDeviceClass.CURRENT
+            # X102: a box like the other numbers: commands keep five seconds
+            # apart, and a slider sends a change while it is still moved.
             self._attr_native_unit_of_measurement = UnitOfElectricCurrent.AMPERE
-            self._attr_mode = NumberMode.SLIDER
         elif key in ("supplement_limit", "supplement_threshold", "power_limit"):
             self._attr_device_class = NumberDeviceClass.POWER
             self._attr_native_unit_of_measurement = UnitOfPower.WATT

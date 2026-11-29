@@ -32,7 +32,7 @@ def test_stable_project_identity() -> None:
 
     assert manifest["domain"] == "bosch_buderus_heating"
     assert manifest["name"] == "Bosch/Buderus Home Comfort"
-    assert manifest["version"] == "0.9.3-beta.7"
+    assert manifest["version"] == "0.9.3-beta.8"
     assert project["project"]["version"] == manifest["version"]
     assert manifest["requirements"] == ["aiomqtt>=2.5.1,<3"]
     assert set(manifest["requirements"]).issubset(project["project"]["dependencies"])
@@ -113,6 +113,11 @@ def test_all_known_sensor_enum_options_have_translations() -> None:
                 # P10.4: only an iCom gateway adds the summer state idle; the
                 # sensor appends it to its options, not to the fixed list.
                 expected |= {"idle"}
+            if translation_key == "update_status":
+                # P19-F4: the report of the system's software update shares
+                # these labels and adds cancelled; the gateway status never
+                # reports it, so it is not in the fixed list.
+                expected |= {"cancelled"}
             assert set(sensors[translation_key]["state"]) == expected
 
 
@@ -141,6 +146,8 @@ def test_heat_source_type_translations_are_complete() -> None:
         "boiler_gas": "Gas boiler",
         "boiler_unknown": "Unknown boiler",
         "hybrid": "Hybrid system",
+        "hybrid_gas": "Hybrid system (gas)",
+        "hybrid_oil": "Hybrid system (oil)",
     }
     assert english["heat_source_type"]["state"] == source["heat_source_type"]["state"]
     assert german["heat_source_type"]["state"] == {
@@ -151,6 +158,8 @@ def test_heat_source_type_translations_are_complete() -> None:
         "boiler_gas": "Gas-Heizkessel",
         "boiler_unknown": "Unbekannter Heizkessel",
         "hybrid": "Hybridsystem",
+        "hybrid_gas": "Hybridsystem (Gas)",
+        "hybrid_oil": "Hybridsystem (Öl)",
     }
 
 

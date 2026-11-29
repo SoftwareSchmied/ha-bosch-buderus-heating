@@ -64,7 +64,19 @@ change. If a value is rejected, the dialog opens its tab and marks the field
 until it is edited. If writing stops, it opens the tab of the affected change.
 The arrow keys and spinner of a number field use the step of that setting.
 An unconfirmed write or failed preflight read makes the affected resource
-unavailable until regular polling confirms it again. Reloading the dialog
+unavailable until regular polling confirms it again. Since 0.9.3-beta.8 a
+change that was sent but not confirmed is read again with the next cycle
+(about a minute later) on every gateway, not only on a room controller, so
+its control no longer waits for its group's interval. A change whose request
+certainly never left (no connection, or the sign-in failed first) says so,
+sends nothing and keeps the value shown as current. A setting whose own
+reading got no answer in an otherwise successful cycle stays operable while
+its last value is shown (at most three cycles): the change reads it live on
+the gateway before it sends anything. A setting that is checked against
+another reading (for example the control type of its circuit) is unavailable
+while that reading is not current, just as its change would be refused. Before each write the dialog checks
+again whether the controls can be used; after a failed cycle it stops with
+the reason, as every entity does. Reloading the dialog
 does not turn its previous cached value into a current reading.
 
 On the device page, I use short setting names, relevant icons and number
@@ -73,10 +85,12 @@ Since 0.9.3-beta.7 the controls are named like every other entity of their
 group, with the group written out: *Heating circuit 1 – Boost* and *Hot
 water 1 – Extra hot water* instead of *HC 1: Boost* and *DHW 1: Extra hot
 water* (German *Heizkreis 1 – …*, *Warmwasser 1 – …*); a circuit name set on
-the controller stays as the group. Existing entity IDs, unique IDs, custom
-names, disabled states, history and device assignments remain intact, and a
-new installation still gets the short entity IDs of before (for example
-`number.…_hc_1_boost_duration`). No registry migration is needed.
+the controller stays as the group. Unique IDs, custom names, disabled states,
+history and device assignments remain intact. Since 0.9.3-beta.8 the entity
+IDs follow these names (for example `number.…_heating_circuit_1_boost_duration`
+instead of `number.…_hc_1_boost_duration`): a new installation gets them
+directly, an existing one once with the update, unless you set the entity ID
+yourself (see [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
 Since 0.9.3-beta.7 a sensor that reads the same value as a control of its
 device has *(state)* after its name (German *(Status)*), for example *Heating
 circuit 1 – Boost (state)* next to the switch *Heating circuit 1 – Boost*;
@@ -110,17 +124,36 @@ known, not advertised or not writable keeps the climate shown (an unknown
 mode as no mode) with every change locked; the state attribute
 `write_lock` then reads `mode`. The original select retains additional
 advertised codes. A temperature call never changes a mode. Combined mode/temperature
-calls are rejected before any write; select the mode separately first.
+calls are rejected before any write; select the mode separately first. Since
+0.9.3-beta.8 a call that sends the current mode along with the target (some
+cards, scripts and bridges do) is accepted; only a different mode is
+rejected. Also since 0.9.3-beta.8 a thermostat that can be switched off can
+be switched on again (`climate.turn_on`, for example by a voice assistant):
+an iCom circuit switched off with 0 in its current mode, otherwise in the
+mode the circuit had before the off (kept over a restart of Home Assistant),
+otherwise in auto, heat or cool, whichever is offered first. A circuit that
+is not off stays as it is.
+Also since 0.9.3-beta.8 the thermostat offers the boost of its circuit as
+the preset **Boost** (next to **None**) while it shows the heating side and
+the circuit reports a boost the boost switch can change (see below). The
+preset writes `boostMode` exactly like the boost switch: it reads the
+setting again, sends one request and reads it back. There is no *Away*
+preset, because the away mode applies to the whole system. Expected,
+untested on a real installation.
 Bounds and units come from that circuit. I convert temperatures and steps
 between the reported unit and Home Assistant's configured unit.
 Without a writable temporary setpoint, Home Assistant's standard thermostat
 does not display a target control in automatic mode because this mode does
 not support temperature commands there. The reported target remains
 available through the climate's `temperature` attribute and the existing
-current-target sensor.
+current-target sensor. Since 0.9.3-beta.8 the same holds in every mode for a
+thermostat that is only shown (`write_lock`, a control type without control
+here, or a target that cannot be written): its known target, for example the
+cooling setpoint of an iCom circuit, is in the `temperature` attribute.
 
 Since 0.9.3-beta.7, after a confirmed change of a circuit's mode (heating or
-cooling), manual or temporary room setpoint, the values that depend on it are
+cooling), manual or temporary room setpoint (since 0.9.3-beta.8 also the
+cooling setpoint and the cooling level), the values that depend on it are
 read again about five seconds later instead of with their own interval: the
 active setpoint (`currentRoomSetpoint`), `heatCoolMode`, `currentSuWiMode`,
 `switchProgramMode`, `activeSwitchProgram`, the mode and both setpoints, and
@@ -243,8 +276,11 @@ shown as 0 °C: the sensor becomes unknown with the attribute
 `reported_state: off`, and the thermostat shows no target in automatic mode
 (attribute `temperature` empty, `target_state: off`; the mode stays
 automatic). The same applies to numbers with such a value, for example hot
-water temperature levels; writing them keeps the reported limits. There is
-no general rule that 0 or less means off. Long-term statistics show a gap
+water temperature levels; writing them keeps the reported limits. Since
+0.9.3-beta.8 the "off" value also counts when the device sends it as text
+(`"0"`), and an entry of the state list that cannot be read no longer voids
+the others; the same holds for the declared low-flow value of a volume flow.
+There is no general rule that 0 or less means off. Long-term statistics show a gap
 instead of 0 during these periods, and an automation on "setpoint below
 15 °C" no longer triggers then.
 
@@ -334,8 +370,9 @@ own entities.
   cloud is not yet confirmed on a real system.
 
 The existing individual controls of the cooling side (cooling mode, cooling
-setpoint, cooling level) stay as they were and disabled by default. Since
-0.9.3 a new installation in summer gets the thermostat as well.
+setpoint, cooling level) stay as they were; since 0.9.3-beta.8 they are
+enabled by default. Since 0.9.3 a new installation in summer gets the
+thermostat as well.
 
 Automated tests include a complete Home Assistant browser flow against a
 simulated gateway, covering repeated applies, retained invalid drafts,
@@ -414,8 +451,9 @@ Reports are welcome.
   0.9.3-beta.7 they are named like their value, *Heating limit outdoor
   temperature* and *Cooling: outdoor temperature limit* (before *Stop heating
   at outdoor temperature* and *Start cooling at outdoor temperature*), also
-  the central thresholds below and the threshold of a room controller's
-  circuit; the entity IDs stay the ones of the earlier names. The cooling
+  the central thresholds below (*Heating limit outdoor temperature* and
+  *Cooling start outdoor temperature*) and the threshold of a room
+  controller's circuit; since 0.9.3-beta.8 the entity IDs follow these names. The cooling
   threshold of the cooling settings is named like the other cooling
   settings, so that it has a name apart from the cooling threshold next to
   the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
@@ -468,10 +506,11 @@ Reports are welcome.
 
 Since 0.9.2-beta.3 a heating circuit gets these further settings as switch,
 number and select entities (category configuration) and, for the circuit
-ones, as rows in the controls dialog. Every one of them is **disabled by
-default**, exists only when the gateway reports its path as writable (and
-with the data named below), and is **expected, untested on a real
-installation**; only simulated data in automated tests. Reports are welcome.
+ones, as rows in the controls dialog. Since 0.9.3-beta.8 they are
+**enabled by default**, except the open window detection of a circuit, which
+no installation I know of reports and which stays disabled. Each exists only
+when the gateway reports its path as writable (and with the data named
+below), and is **expected, untested on a real installation**; only simulated data in automated tests. Reports are welcome.
 A path the gateway does not report gives no entity. Each change reads the
 setting again on the appliance right before its one write, sends one request
 and is confirmed by reading it back; nothing is sent again.
@@ -522,9 +561,9 @@ and is confirmed by reading it back; nothing is sent again.
 ### Silent mode, low-noise operation and pool
 
 Where the gateway reports the paths below, as writable and with the data
-named, since 0.9.2-beta.3 the integration offers these further controls. All
-of them are **disabled by default** and are only created when the gateway
-reports them; without the path nothing is created. All but the pool heating
+named, since 0.9.2-beta.3 the integration offers these further controls.
+Since 0.9.3-beta.8 they are **enabled by default**; they are only created
+when the gateway reports them; without the path nothing is created. All but the pool heating
 switch appear under the configuration entities of the device; the pool
 heating switch is an ordinary control.
 
@@ -550,7 +589,7 @@ heating switch is an ordinary control.
   select over the values the gateway lists (at least two, the current one
   among them). The pool target and switch under `/pool` are unchanged.
 - **Pool heating** on an iCom gateway (`/heatSources/poolStatus`), a switch
-  that writes `on` or `off`, disabled by default. It appears only where the
+  that writes `on` or `off`, enabled by default since 0.9.3-beta.8. It appears only where the
   gateway reports the pool status as writable with exactly these two values;
   the pool status sensor stays. On other gateways this path stays a reading.
 
@@ -593,6 +632,10 @@ real installation. It sends nothing in these cases:
   2 minutes from a full hour): the gateway then probably keeps another time
   convention, and a wrong one would shift every time program by hours;
 - **Confirm** is off.
+
+Since 0.9.3-beta.8, with several gateway devices, these checks (all but the
+fresh reading) run for every device first; one that fails stops the action
+before any clock is set.
 
 The value is the local time of Home Assistant in its time zone, in the same
 form. It is sent once and read back; the clock counts as set when it then
@@ -654,16 +697,20 @@ ends, an answer with 23 or 25 hours is counted in hours since midnight; with
 an answer of another length, an hour that cannot be placed clearly has no
 value. After a failed
 request it asks again an hour later, after a refusal on the next day; without
-an answer for the current day the sensor has no value. The diagnostics show
-the result class and the HTTP status of the last request, never prices or
+an answer for the current day the sensor has no value. A failed read of the
+tariff readings themselves keeps the hours as long as those readings stay
+shown (3 hours); only switching the optimisation off or another tariff ends
+them at once. The diagnostics show the result class and the HTTP status of the last request, never prices or
 tariff names. Expected, untested on a real installation; whether the cloud
 access answers this path is not known yet.
 
 **K30/K40.** The tariff readings of a K30/K40 (`/system/variableTariff/*`)
 are disabled diagnostic sensors since 0.9.0. Since 0.9.3-beta.7 the settings the
 gateway reports as writable can also be changed, like in the HomeCom Easy
-app. All of these controls are created disabled, in the *Configuration*
-category, and are **expected, untested on a real installation**:
+app. All of these controls are in the *Configuration* category and are
+**expected, untested on a real installation**. Since 0.9.3-beta.8 the two
+tariff optimisation switches are enabled by default; the setpoints, the
+high-price and low-price switches and the tariff stay disabled:
 
 - **Variable tariff: mid-price setpoint**, **low-price setpoint** and
   **high-price setpoint** (numbers in °C). The gateway keeps the low-price and
@@ -756,10 +803,10 @@ before anything is sent (diagnostics name the reason
 
 Older boilers and heat pumps behind an iCom gateway report the bus `EMS1_0`
 or `CAN` (`/system/bus`) and use paths and codes of their own. On such a
-system the integration offers these controls instead of the usual ones, all
-disabled by default and each only where the gateway reports the path as
-writable with matching values or limits (expected, untested on a real
-installation):
+system the integration offers these controls instead of the usual ones,
+enabled by default since 0.9.3-beta.8 and each only where the gateway
+reports the path as writable with matching values or limits (expected,
+untested on a real installation):
 
 - **Heating circuit mode** (`operationMode`): EMS1 `night`, `day`, `auto`
   and the permanent modes (`permanentlyFrost`, `permanentlyLow`,
@@ -803,11 +850,17 @@ installation); on any other bus none of them is read:
 
 The **holiday of a heating circuit** of a CAN system (`holidayMode/startStop`
 and `holidayMode/activated`) shows in the circuit's holiday state: on while
-the holiday is switched on (`ON`) and the gateway's date lies within the
-period; the last day is not extended to its end. A period of a single day
-(first and last day the same) is on for that whole day. The action
+the holiday is switched on (`ON`) and the time on the gateway lies within
+the period (the time of Home Assistant plus the last deviation of the
+gateway clock, `/gateway/DateTime`; without a valid one the time of Home
+Assistant). The holiday ends at the start (00:00) of the end date of the
+period, so the action names this field **Return day**; up to
+0.9.3-beta.7 it was called *Last day*. A period of a single day (first day
+and return day the same) is on for that whole day. Since 0.9.3-beta.8 the
+gateway's **Holiday mode active** sensor includes these holidays too: it is
+on while any circuit's holiday is on, also without any holiday slot. The action
 `bosch_buderus_heating.set_can_bus_holiday` (gateway device, circuit such as
-`hc1`, first and last day) sets it in two steps, one after the other: first
+`hc1`, first day and return day) sets it in two steps, one after the other: first
 the period, read back, and only once it is confirmed the switch `ON`, read
 back. If the first step fails, nothing else is sent. If the second fails, the
 period stays as written and the action says that the holiday is not switched
@@ -816,7 +869,10 @@ the gateway already holds is not sent again. It is refused unless the
 gateway reports the bus CAN and both values as writable (expected, untested
 on a real installation). The holiday is set only through the cloud access;
 a system without a cloud account refuses the action (see
-[iCom local access](icom-local-access.md#writing-beta)).
+[iCom local access](icom-local-access.md#writing-beta)). Since 0.9.3-beta.8,
+with several gateway devices, every device is checked first (the bus, both
+values writable, the dates); one that cannot take the holiday stops the
+action before any device is changed.
 
 ### Hybrid systems: strategy and energy prices
 
@@ -828,9 +884,9 @@ on an MX300 (reported by markoox in #138): the read-back and the
 manufacturer's app show the written price, and the strategy *Cost optimized*
 is read correctly. The feed-in tariff was not tested; the other controls
 (strategy selection, gas price or oil price) are **expected, untested on a
-real installation**. Like the other new controls, all of them are created
-**disabled**. Enable them in the
-entity settings; they are in the *Configuration* category and also in the
+real installation**. Since 0.9.3-beta.8 the strategy is enabled by default;
+the energy prices stay **disabled**, enable them in the entity settings
+when needed. They are in the *Configuration* category and also in the
 **Hybrid** tab of **Operate appliance**.
 
 - **Hybrid control strategy** (a selection on the heat source device):
@@ -917,8 +973,9 @@ only when its heat source type is a hybrid (`Hybrid`, `Hybrid_Gas` or
 `Hybrid_Oil`). Where it answers, the sensor **Hybrid low noise** shows the
 mode (*Off*, *Noise reduction* or *Heat pump off*) with its duration in hours
 as the attribute `duration`; it is enabled by default. Where the controller
-reports the structure as writable, two controls are created disabled, in the
-*Configuration* category, like the EasyControl app:
+reports the structure as writable, two controls are created in the
+*Configuration* category (enabled by default since 0.9.3-beta.8), like the
+EasyControl app:
 
 - **Hybrid low noise mode** (a selection): *Noise reduction* or *Heat pump
   off* starts the mode for the duration below; *Off* ends it and sends the
@@ -1007,8 +1064,8 @@ other than A or B is expected, untested on a real installation. The sensor
 
 Where the gateway reports the active program of a hot water circuit
 (`/dhwCircuits/{dhw}/activeSwitchProgram`), it is shown as a sensor, and a
-selection **Active schedule**, disabled by default, switches it with one
-write and a read-back, like the app. An iCom gateway reads it once per hot
+selection **Active schedule** (enabled by default since 0.9.3-beta.8)
+switches it with one write and a read-back, like the app. An iCom gateway reads it once per hot
 water circuit during the search of the system, also where the circuit does
 not list it; an answer "not found" (HTTP 404) creates nothing and is not
 asked again before the next search. Other gateways read it only where it is
@@ -1132,7 +1189,8 @@ The names of programs A and B (`switchPrograms/nameA`, `nameB`) are now
 decoded as their `valueConfig` says, so a Base64 name shows as text. Where
 the gateway reports a name as writable with a complete coding (`charset`,
 `codingType` `base64` or `ascii`, `maxLength`), a text entity **Time
-program name** changes it (disabled by default, category configuration).
+program name** changes it (category configuration; enabled by default since
+0.9.3-beta.8).
 The name is read again before the single write and compared with the one
 shown; the read-back compares the decoded name. Too long names and
 characters the coding cannot hold are refused; an empty name is not sent.
@@ -1149,6 +1207,13 @@ unit). The device name follows the decoded name unless the device was
 renamed in Home Assistant. A name is never written to the log or the
 diagnostics. Not on iCom gateways and room controllers. Expected, untested
 on a real installation.
+
+Since 0.9.3-beta.8 a circuit name the gateway reports as writable is read
+every five minutes like the program names (every 15 minutes while all its
+entities are disabled); before, it was read at startup only. A name changed
+in the app now shows without a reload, and a change made in Home Assistant
+compares with the current name instead of being refused until the next
+reload.
 
 #### Action `bosch_buderus_heating.set_switch_points`
 
@@ -1321,7 +1386,20 @@ Pfeiltasten und Drehfeld eines Zahlenfelds verwenden die Schrittweite der
 jeweiligen Einstellung.
 Nach einem unbestätigten Schreibversuch oder einer fehlgeschlagenen
 Vorabprüfung ist die betroffene Ressource bis zur nächsten erfolgreichen
-regulären Abfrage nicht verfügbar. Das Neuladen des Dialogs macht einen
+regulären Abfrage nicht verfügbar. Seit 0.9.3-beta.8 wird eine gesendete,
+aber unbestätigte Änderung an jedem Gateway mit dem nächsten Zyklus (etwa eine
+Minute später) neu gelesen, nicht nur an einem Raumregler; ihr Regler wartet
+also nicht mehr auf das Intervall seiner Gruppe. Eine Änderung, deren Anfrage
+sicher nicht abging (keine Verbindung, oder die Anmeldung scheiterte vorher),
+meldet das, sendet nichts, und der angezeigte Wert bleibt aktuell. Eine
+Einstellung, deren eigene Lesung in einem sonst erfolgreichen Zyklus keine
+Antwort bekam, bleibt bedienbar, solange ihr letzter Wert angezeigt wird
+(höchstens drei Zyklen): Die Änderung liest sie vor dem Senden live am
+Gateway. Eine Einstellung, die gegen eine andere Lesung geprüft wird (etwa den
+Regelungstyp ihres Kreises), ist nicht verfügbar, solange diese Lesung nicht
+aktuell ist, so wie ihre Änderung abgewiesen würde. Vor jedem Schreiben prüft der Dialog erneut, ob die Bedienung
+möglich ist; nach einem gescheiterten Zyklus bricht er mit dem Grund ab, wie
+jede Entität. Das Neuladen des Dialogs macht einen
 alten gespeicherten Wert nicht wieder zu einem aktuellen Messwert.
 
 Auf der Geräteseite verwende ich kurze Einstellungsnamen, passende Symbole
@@ -1362,16 +1440,38 @@ Klimaentität sichtbar (eine unbekannte ohne Betriebsart), jede Änderung ist
 dann gesperrt; das Zustandsattribut `write_lock` lautet `mode`. Die
 ursprüngliche Auswahl bietet weiterhin zusätzliche gemeldete Codes an.
 Temperaturbefehle wechseln niemals die Betriebsart. Kombinierte Befehle für
-Betriebsart und Temperatur werden vor dem Schreiben abgewiesen.
+Betriebsart und Temperatur werden vor dem Schreiben abgewiesen. Seit
+0.9.3-beta.8 wird ein Befehl angenommen, der die aktuelle Betriebsart mit dem
+Ziel mitschickt (manche Karten, Skripte und Brücken tun das); nur eine andere
+Betriebsart wird abgewiesen. Ebenfalls seit 0.9.3-beta.8 lässt sich ein
+Thermostat, das sich ausschalten lässt, auch wieder einschalten
+(`climate.turn_on`, etwa per Sprachassistent): ein mit 0 ausgeschalteter
+iCom-Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
+Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
+automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
+Kreis, der nicht aus ist, bleibt, wie er ist.
+Ebenfalls seit 0.9.3-beta.8 bietet das Thermostat den Boost seines Kreises
+als Voreinstellung **Boost** (neben **Keine**) an, solange es die Heizseite
+zeigt und der Kreis einen Boost meldet, den der Boost-Schalter ändern kann
+(siehe unten). Die Voreinstellung schreibt `boostMode` genau wie der
+Boost-Schalter: Sie liest die Einstellung frisch, sendet eine Anfrage und
+liest zurück. Eine Voreinstellung *Abwesend* gibt es nicht, weil der
+Abwesenheitsmodus für die ganze Anlage gilt. Erwartet, an keiner echten
+Anlage getestet.
 Grenzen und Einheiten stammen aus dem jeweiligen Heizkreis.
 Home Assistants Standardthermostat zeigt im Automatikbetrieb keinen
 Sollwertregler, weil dort keine Temperaturbefehle unterstützt werden.
 Der gemeldete Sollwert steht im Attribut `temperature` der Klimaentität
-und im bestehenden Sensor für den aktuellen Sollwert zur Verfügung.
+und im bestehenden Sensor für den aktuellen Sollwert zur Verfügung. Seit
+0.9.3-beta.8 gilt das in jeder Betriebsart auch für ein Thermostat, das nur
+angezeigt wird (`write_lock`, eine Regelungsart ohne Regelung hier oder ein
+nicht schreibbares Ziel): Sein bekanntes Ziel, etwa der Kühl-Sollwert eines
+iCom-Kreises, steht im Attribut `temperature`.
 
 Seit 0.9.3-beta.7 werden nach einer bestätigten Änderung der Betriebsart eines
 Kreises (Heizen oder Kühlen), des manuellen oder des vorübergehenden
-Raumsollwerts die davon abhängigen Werte etwa fünf Sekunden später erneut
+Raumsollwerts (seit 0.9.3-beta.8 auch des Kühl-Sollwerts und der Kühlstufe)
+die davon abhängigen Werte etwa fünf Sekunden später erneut
 gelesen statt erst in ihrem eigenen Takt: der aktive Sollwert
 (`currentRoomSetpoint`), `heatCoolMode`, `currentSuWiMode`,
 `switchProgramMode`, `activeSwitchProgram`, die Betriebsart und beide
@@ -1547,7 +1647,8 @@ nennt. Das Thermostat schreibt nie eine Saison (`suWiSwitchMode`,
   echten Anlage noch nicht bestätigt.
 
 Die bestehenden Einzelsteuerungen der Kühlseite (Kühl-Betriebsart,
-Kühl-Sollwert, Kühlstufe) bleiben wie bisher und standardmäßig deaktiviert.
+Kühl-Sollwert, Kühlstufe) bleiben wie bisher; seit 0.9.3-beta.8 sind sie
+standardmäßig aktiviert.
 Seit 0.9.3 bekommt auch eine Neuinstallation im Sommer das Thermostat.
 
 Die automatisierten Tests enthalten einen vollständigen Browserdurchlauf
@@ -1631,8 +1732,9 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   0.9.3-beta.7 heißen sie nach ihrem Wert, *Heizgrenze Außentemperatur* und
   *Kühlen: Außentemperaturgrenze* (vorher *Heizbetrieb bis Außentemperatur*
   und *Kühlbetrieb ab Außentemperatur*), ebenso die zentralen Schwellen unten
-  und die Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der
-  früheren Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
+  (*Heizgrenze Außentemperatur* und *Kühlbeginn Außentemperatur*) und die
+  Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der früheren
+  Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
   anderen Kühleinstellungen, damit sie sich von der Kühlschwelle neben der
   Heizgrenze unterscheidet (`suWiCoolingThreshold`, *Kühlbeginn
   Außentemperatur*, unten), falls ein Kreis beide meldet.
@@ -1687,9 +1789,10 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 
 Seit 0.9.2-beta.3 erhält ein Heizkreis diese weiteren Einstellungen als
 Schalter-, Zahlen- und Auswahlentitäten (Kategorie Konfiguration) und, soweit
-sie einen Kreis betreffen, als Zeilen im Bedienungsdialog. Jede davon ist
-**standardmäßig deaktiviert**, entsteht nur, wenn das Gateway ihren Pfad als
-schreibbar meldet (und mit den unten genannten Angaben), und ist **erwartet,
+sie einen Kreis betreffen, als Zeilen im Bedienungsdialog. Seit 0.9.3-beta.8
+sind sie **standardmäßig aktiviert**, außer der Fenster-offen-Erkennung eines
+Kreises, die keine mir bekannte Anlage meldet und die deaktiviert bleibt.
+Jede entsteht nur, wenn das Gateway ihren Pfad als schreibbar meldet (und mit den unten genannten Angaben), und ist **erwartet,
 aber an einer echten Anlage ungetestet**; geprüft nur mit simulierten Daten
 in automatisierten Tests. Rückmeldungen sind willkommen. Meldet das Gateway
 einen Pfad nicht, gibt es keine Entität. Jede Änderung liest die Einstellung
@@ -1740,8 +1843,8 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 
 Meldet das Gateway die folgenden Pfade als schreibbar und mit den genannten
 Angaben, bietet die Integration seit 0.9.2-beta.3 diese weiteren Steuerungen
-an. Alle sind **standardmäßig deaktiviert** und werden nur angelegt, wenn das
-Gateway sie meldet; ohne den Pfad entsteht nichts. Alle außer dem Schalter
+an. Seit 0.9.3-beta.8 sind sie **standardmäßig aktiviert**; sie werden nur
+angelegt, wenn das Gateway sie meldet; ohne den Pfad entsteht nichts. Alle außer dem Schalter
 für die Poolheizung erscheinen bei den Konfigurationsentitäten des Geräts; der
 Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
 
@@ -1770,7 +1873,8 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   Gateway auflistet (mindestens zwei, der aktuelle darunter). Ziel und Schalter
   unter `/pool` bleiben unverändert.
 - **Poolheizung** an einem iCom-Gateway (`/heatSources/poolStatus`), ein
-  Schalter, der `on` oder `off` schreibt, standardmäßig deaktiviert. Er
+  Schalter, der `on` oder `off` schreibt, seit 0.9.3-beta.8 standardmäßig
+  aktiviert. Er
   entsteht nur, wenn das Gateway den Poolstatus als beschreibbar mit genau
   diesen beiden Werten meldet; der Sensor für den Poolstatus bleibt. An anderen
   Gateways bleibt dieser Pfad ein Messwert.
@@ -1815,6 +1919,10 @@ getestet. Sie sendet nichts, wenn
   vermutlich eine andere Zeitkonvention, und eine falsche würde alle
   Zeitprogramme um Stunden verschieben;
 - **Bestätigen** ausgeschaltet ist.
+
+Seit 0.9.3-beta.8 laufen diese Prüfungen (außer der frischen Lesung) bei
+mehreren Gateway-Geräten zuerst für jedes Gerät; scheitert eine, endet die
+Aktion, bevor eine Uhr gestellt wird.
 
 Gesendet wird die Ortszeit von Home Assistant in seiner Zeitzone in derselben
 Form, genau einmal, danach wird zurückgelesen; die Uhr gilt als gestellt, wenn
@@ -1881,7 +1989,9 @@ Mitternacht; bei einer Antwort anderer Länge hat eine Stunde, die sich nicht
 eindeutig zuordnen lässt, keinen Wert. Nach einer
 fehlgeschlagenen Anfrage fragt er eine Stunde später erneut, nach einer
 Ablehnung am nächsten Tag; ohne Antwort für den aktuellen Tag hat der Sensor
-keinen Wert. Die Diagnose zeigt die Ergebnisklasse und den HTTP-Status der
+keinen Wert. Schlägt das Lesen der Tarifwerte selbst fehl, bleiben die Stunden,
+solange diese Werte angezeigt werden (3 Stunden); nur das Ausschalten der
+Optimierung oder ein anderer Tarif beendet sie sofort. Die Diagnose zeigt die Ergebnisklasse und den HTTP-Status der
 letzten Anfrage, nie Preise oder Tarifnamen. Erwartet, an einer echten Anlage
 ungetestet; ob der Cloud-Zugang diesen Pfad beantwortet, ist noch nicht
 bekannt.
@@ -1889,9 +1999,11 @@ bekannt.
 **K30/K40.** Die Tarifwerte einer K30/K40 (`/system/variableTariff/*`) sind
 seit 0.9.0 deaktivierte Diagnose-Sensoren. Seit 0.9.3-beta.7 lassen sich die
 Einstellungen, die das Gateway als schreibbar meldet, auch ändern, wie in der
-App HomeCom Easy. Alle diese Bedienelemente sind standardmäßig deaktiviert,
-stehen in der Kategorie *Konfiguration* und sind **erwartet, an einer echten
-Anlage ungetestet**:
+App HomeCom Easy. Alle diese Bedienelemente stehen in der Kategorie
+*Konfiguration* und sind **erwartet, an einer echten Anlage ungetestet**.
+Seit 0.9.3-beta.8 sind die beiden Schalter der Tarifoptimierung
+standardmäßig aktiviert; die Sollwerte, die Schalter für hohen und niedrigen
+Preis und der Tarif bleiben deaktiviert:
 
 - **Variabler Tarif: Sollwert mittlerer Preis**, **Sollwert niedriger Preis**
   und **Sollwert hoher Preis** (Zahlen in °C). Das Gateway speichert Niedrig- und
@@ -1993,8 +2105,8 @@ K30/K40-Gateways bleibt unverändert.
 
 Ältere Kessel und Wärmepumpen hinter einem iCom-Gateway melden den Bus
 `EMS1_0` oder `CAN` (`/system/bus`) und haben eigene Pfade und Codes. Dort
-bietet die Integration statt der üblichen diese Steuerungen an, alle
-standardmäßig deaktiviert und jeweils nur, wenn das Gateway den Pfad als
+bietet die Integration statt der üblichen diese Steuerungen an, seit
+0.9.3-beta.8 standardmäßig aktiviert und jeweils nur, wenn das Gateway den Pfad als
 beschreibbar mit passenden Werten oder Grenzen meldet (erwartet, an keiner
 echten Anlage getestet):
 
@@ -2042,11 +2154,18 @@ getestet); an jedem anderen Bus wird keiner davon gelesen:
 
 Der **Urlaub eines Heizkreises** einer CAN-Anlage (`holidayMode/startStop`
 und `holidayMode/activated`) erscheint im Urlaubszustand des Heizkreises:
-ein, solange der Urlaub eingeschaltet ist (`ON`) und das Datum des Gateways
-im Zeitraum liegt; der letzte Tag wird nicht bis zu seinem Ende verlängert.
-Ein Zeitraum von nur einem Tag (erster und letzter Tag gleich) ist diesen
-ganzen Tag ein. Die Aktion `bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät,
-Heizkreis wie `hc1`, erster und letzter Tag) setzt ihn in zwei Schritten
+ein, solange der Urlaub eingeschaltet ist (`ON`) und die Zeit des Gateways
+im Zeitraum liegt (die Zeit von Home Assistant plus die letzte Abweichung
+der Gateway-Uhr, `/gateway/DateTime`; ohne gültige Abweichung die Zeit von
+Home Assistant). Der Urlaub endet mit dem Beginn (0:00 Uhr) des Enddatums
+des Zeitraums; die Aktion nennt dieses Feld deshalb **Rückkehrtag**, bis
+0.9.3-beta.7 hieß es *Letzter Tag*. Ein Zeitraum von nur einem Tag (erster
+Tag und Rückkehrtag gleich) ist diesen ganzen Tag ein. Seit 0.9.3-beta.8
+zählt der Sensor **Urlaubsmodus aktiv** des Gateways diese Urlaube mit: Er
+ist ein, solange der Urlaub eines Heizkreises ein ist, auch ohne
+Urlaubsplätze. Die Aktion
+`bosch_buderus_heating.set_can_bus_holiday` (Gateway-Gerät, Heizkreis wie
+`hc1`, erster Tag und Rückkehrtag) setzt ihn in zwei Schritten
 nacheinander: zuerst den Zeitraum, zurückgelesen, und erst wenn er bestätigt
 ist den Schalter `ON`, zurückgelesen. Scheitert der erste Schritt, wird
 nichts weiter gesendet. Scheitert der zweite, bleibt der Zeitraum wie
@@ -2056,7 +2175,10 @@ Gateway schon hat, wird nicht erneut gesendet. Sie wird abgelehnt, solange
 das Gateway nicht den Bus CAN und beide Werte als beschreibbar meldet
 (erwartet, an keiner echten Anlage getestet). Der Urlaub wird nur über den
 Cloud-Zugang gesetzt; eine Anlage ohne Cloud-Konto lehnt die Aktion ab (siehe
-[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)).
+[lokaler Zugang für iCom](icom-local-access.de.md#schreiben-beta)). Seit
+0.9.3-beta.8 prüft die Aktion bei mehreren Gateway-Geräten zuerst jedes
+Gerät (Bus, beide Werte beschreibbar, Daten); kann eines den Urlaub nicht
+übernehmen, endet die Aktion, bevor ein Gerät geändert wird.
 
 ### Hybridanlagen: Strategie und Energiepreise
 
@@ -2068,10 +2190,11 @@ einem MX300 bestätigt (gemeldet von markoox in #138): Rücklesen und
 Hersteller-App zeigen den geschriebenen Preis, und die Strategie
 *Kostenoptimiert* wird richtig gelesen. Die Einspeisevergütung wurde nicht
 getestet; die übrigen Bedienelemente (Strategie-Auswahl, Gaspreis oder
-Ölpreis) sind **erwartet, an einer echten Anlage ungetestet**. Wie die
-anderen neuen Bedienelemente sind alle **standardmäßig deaktiviert**. Aktiviere sie in den Entitäts-Einstellungen; sie stehen in
-der Kategorie *Konfiguration* und im Reiter **Hybrid** von **Anlage
-bedienen**.
+Ölpreis) sind **erwartet, an einer echten Anlage ungetestet**. Seit
+0.9.3-beta.8 ist die Strategie standardmäßig aktiviert; die Energiepreise
+bleiben **standardmäßig deaktiviert**, aktiviere sie bei Bedarf in den
+Entitäts-Einstellungen. Sie stehen in der Kategorie *Konfiguration* und im
+Reiter **Hybrid** von **Anlage bedienen**.
 
 - **Hybrid-Regelungsstrategie** (Auswahl am Gerät des Wärmeerzeugers):
   bietet die Strategien an, die die Anlage meldet und die die Integration
@@ -2144,8 +2267,8 @@ aber nur, wenn die Art des Wärmeerzeugers eine Hybridanlage ist (`Hybrid`,
 **Hybrid-Leisemodus** den Modus (*Aus*, *Geräuschreduzierung* oder
 *Wärmepumpe aus*) mit der Dauer in Stunden im Attribut `duration`; er ist
 standardmäßig aktiviert. Meldet der Regler die Struktur als schreibbar,
-entstehen zwei standardmäßig deaktivierte Bedienelemente in der Kategorie
-*Konfiguration*, wie in der App EasyControl:
+entstehen zwei Bedienelemente in der Kategorie *Konfiguration* (seit
+0.9.3-beta.8 standardmäßig aktiviert), wie in der App EasyControl:
 
 - **Hybrid-Leisemodus: Modus** (Auswahl): *Geräuschreduzierung* oder
   *Wärmepumpe aus* startet den Modus für die Dauer unten; *Aus* beendet ihn
@@ -2239,7 +2362,7 @@ getestet. Der Sensor **Aktives Zeitprogramm** zeigt weiter den Rohwert.
 
 Wo das Gateway das aktive Programm eines Warmwasserkreises meldet
 (`/dhwCircuits/{dhw}/activeSwitchProgram`), erscheint es als Sensor, und eine
-standardmäßig deaktivierte Auswahl **Aktives Zeitprogramm** schaltet es mit
+Auswahl **Aktives Zeitprogramm** (seit 0.9.3-beta.8 standardmäßig aktiviert) schaltet es mit
 einem Schreibvorgang und Rücklesen um, wie die App. Ein iCom-Gateway liest
 es bei der Suche der Anlage einmal je Warmwasserkreis, auch wo der Kreis es
 nicht listet; die Antwort „nicht gefunden“ (HTTP 404) legt nichts an und wird
@@ -2364,7 +2487,8 @@ Uhr der Heizungsanlage.
 Die Namen der Programme A und B werden jetzt nach ihrem `valueConfig`
 dekodiert (ein Base64-Name erscheint als Text). Meldet das Gateway einen
 Namen als schreibbar mit vollständiger Kodierung, ändert ihn die
-Text-Entität **Name des Zeitprogramms** (standardmäßig deaktiviert). Der Name
+Text-Entität **Name des Zeitprogramms** (seit 0.9.3-beta.8 standardmäßig
+aktiviert). Der Name
 wird vor dem einzigen Schreiben frisch gelesen und verglichen; zurückgelesen
 wird der dekodierte Name. Zu lange Namen und Zeichen, die die Kodierung nicht
 fasst, werden abgelehnt; ein leerer Name wird nicht gesendet. Programmnamen
@@ -2381,6 +2505,13 @@ Zeichen aus einer Code-Einheit). Der Gerätename folgt dem dekodierten Namen,
 sofern das Gerät in Home Assistant nicht umbenannt wurde. Ein Name gelangt
 nie ins Log oder in die Diagnose. Nicht an iCom-Gateways und Raumreglern.
 Erwartet, an keiner echten Anlage getestet.
+
+Seit 0.9.3-beta.8 wird ein Kreisname, den das Gateway als schreibbar meldet,
+wie die Programmnamen alle fünf Minuten gelesen (alle 15 Minuten, solange
+alle seine Entitäten deaktiviert sind); vorher nur beim Start. Ein in der
+App geänderter Name erscheint damit ohne Neuladen, und eine Änderung in Home
+Assistant vergleicht mit dem aktuellen Namen, statt bis zum nächsten
+Neuladen abgelehnt zu werden.
 
 #### Aktion `bosch_buderus_heating.set_switch_points`
 

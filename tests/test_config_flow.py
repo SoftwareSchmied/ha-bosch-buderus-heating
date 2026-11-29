@@ -272,11 +272,14 @@ async def test_create_and_edit_share_the_same_native_form_fields(
     }
     if not date_only:
         for field in ("holiday_start", "holiday_end"):
+            # X57.1: the end shows when normal operation returns.
+            last = field == "holiday_end"
             assert existing_fields[field]["selector"][
                 "bosch-buderus-holiday-datetime"
-            ] == {"default_time": "", **dialog_config("holiday")}
+            ] == {"default_time": "", "last": last, **dialog_config("holiday")}
             assert new_fields[field]["selector"]["bosch-buderus-holiday-datetime"] == {
                 "default_time": "08:00",
+                "last": last,
                 **dialog_config("holiday"),
             }
             existing_fields[field] = new_fields[field]
@@ -2094,11 +2097,17 @@ async def test_new_holiday_dates_start_empty_and_remain_required(
         assert isinstance(marker, vol.Required)
         assert marker.description == {"suggested_value": ""}
         assert serialized[field]["required"] is True
+        last = field == "holiday_end"
         if date_mode == "date":
-            assert "date" in serialized[field]["selector"]
+            # X57.1: whole days; the last day shows the length of the holiday.
+            assert serialized[field]["selector"]["bosch-buderus-holiday-date"] == {
+                "last": last,
+                **dialog_config("holiday"),
+            }
         else:
             assert serialized[field]["selector"]["bosch-buderus-holiday-datetime"] == {
                 "default_time": "08:00",
+                "last": last,
                 **dialog_config("holiday"),
             }
         assert f"{field}_time" not in serialized

@@ -20,6 +20,7 @@ import pytest
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
+from homeassistant.util import slugify
 
 from custom_components.bosch_buderus_heating import (
     rrc_contract_dhw,
@@ -1692,7 +1693,7 @@ async def test_without_info_text_there_is_no_appliance_state(
 
 
 @pytest.mark.parametrize(
-    ("language", "setpoint", "kept"),
+    ("language", "setpoint", "earlier"),
     [
         ("en", "Hot water setpoint", "dhw_1_hot_water_temperature"),
         ("de", "Warmwasser-Sollwert", "ww_1_warmwassertemperatur"),
@@ -1704,11 +1705,12 @@ async def test_without_info_text_there_is_no_appliance_state(
     ],
 )
 async def test_the_hot_water_setpoint_is_named_apart_from_the_temperature(
-    hass: HomeAssistant, language: str, setpoint: str, kept: str
+    hass: HomeAssistant, language: str, setpoint: str, earlier: str
 ) -> None:
     """The comfort level of a room controller is its hot water setpoint; the
-    measured hot water temperature next to it keeps its name. The entity ID
-    of the setpoint stays the one of its earlier name."""
+    measured hot water temperature next to it keeps its name. Since X114 the
+    entity ID of the setpoint is the one of this name, not of the earlier
+    one."""
     hass.config.language = language
     cloud, clock_ = RrcCloud(tree()), Clock()
     entry, _coordinator, _sleeps, stack = await _setup(hass, cloud, clock_)
@@ -1727,7 +1729,8 @@ async def test_the_hot_water_setpoint_is_named_apart_from_the_temperature(
             number.rsplit(" \N{EN DASH} ", 1)[0]
             == (sensor.rsplit(" \N{EN DASH} ", 1)[0])
         )
-        assert number_id.endswith(kept)
+        assert number_id.endswith("_" + slugify(setpoint))
+        assert not number_id.endswith(earlier)
         # No two enabled entities of one device show the same name.
         registry = er.async_get(hass)
         shown: dict[tuple[str | None, str], list[str]] = {}

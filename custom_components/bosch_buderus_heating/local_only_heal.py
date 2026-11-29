@@ -44,6 +44,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
+from .ha_compat import deleted_entity, forget_deleted_entity
 from .local_only import state_class, static_unit, unit_and_class
 from .local_only_pair import fixed_definition, reviewed_definition
 from .local_only_sensor import (
@@ -243,8 +244,7 @@ def _heal(
     if successor is not None:
         if removed:
             # The entity ID in use wins over the removed entry's.
-            registry.deleted_entities.pop(("sensor", DOMAIN, local_id), None)
-            registry.async_schedule_save()
+            forget_deleted_entity(registry, ("sensor", DOMAIN, local_id))
         registry.async_update_entity(successor.entity_id, new_unique_id=local_id)
         if _in_use(successor):
             notices.continued.append(successor.entity_id)
@@ -372,8 +372,8 @@ def _removed_local_entry(
     registry: er.EntityRegistry, entry_id: str, gateway_id: str, path: str
 ) -> bool:
     """The local-only entry of this entry was removed and can be restored."""
-    removed = registry.deleted_entities.get(
-        ("sensor", DOMAIN, local_only_unique_id(gateway_id, path))
+    removed = deleted_entity(
+        registry, ("sensor", DOMAIN, local_only_unique_id(gateway_id, path))
     )
     return removed is not None and removed.config_entry_id == entry_id
 

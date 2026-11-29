@@ -147,7 +147,8 @@ def test_power_reduction_number_for_a_whole_percentage():
     assert description.native_min_value == 0
     assert description.native_max_value == 100
     assert description.native_unit_of_measurement == "%"
-    assert description.entity_registry_enabled_default is False
+    # X67: enabled by default.
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert description.device_class is None
     assert description.icon is None
@@ -197,7 +198,7 @@ def test_window_times_are_numbers_in_the_reported_unit_not_durations():
         assert description.native_max_value == 1439
         # A point of a window, not a duration.
         assert description.device_class is None
-        assert description.entity_registry_enabled_default is False
+        assert description.entity_registry_enabled_default is True
         assert description.entity_category is EntityCategory.CONFIG
 
 
@@ -322,7 +323,8 @@ def test_low_noise_duration_number_takes_the_unit_of_the_gateway():
         assert description.write_policy is extra.LOW_NOISE_DURATION_POLICY
         assert description.native_unit_of_measurement == shown
         assert description.device_class is NumberDeviceClass.DURATION
-        assert description.entity_registry_enabled_default is False
+        # X67: enabled by default.
+        assert description.entity_registry_enabled_default is True
 
 
 @pytest.mark.parametrize(
@@ -351,7 +353,7 @@ def test_low_noise_mode_select_over_the_advertised_values():
     assert description.write_policy is extra.LOW_NOISE_MODE_POLICY
     assert description.options == ["off", "levelOne", "levelTwo"]
     assert description.translation_key == "low_noise_mode"
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert description.icon is None
 
@@ -456,7 +458,7 @@ def test_pool_target_of_the_heat_source_only_with_limits():
     assert description.write_policy is extra.POOL_SETPOINT_POLICY
     assert description.translation_key == "pool_heat_source_setpoint"
     assert description.device_class is NumberDeviceClass.TEMPERATURE
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     for broken in (
         _pool_setpoint(writeable=0),
         {**_pool_setpoint(), "minValue": None},
@@ -471,7 +473,7 @@ def test_pool_mode_select_only_with_the_advertised_values():
     description = _selects(resources)[POOL_MODE]
     assert description.write_policy is extra.POOL_MODE_POLICY
     assert description.translation_key == "pool_additional_heater_mode"
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
 
 
 def test_the_existing_pool_controls_stay():

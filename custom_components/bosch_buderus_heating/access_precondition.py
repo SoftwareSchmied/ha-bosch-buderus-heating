@@ -10,6 +10,7 @@ Any answer with data ends it, and a reload of the integration starts anew.
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Iterable
 from datetime import timedelta
 from typing import TYPE_CHECKING
@@ -20,15 +21,19 @@ from homeassistant.helpers import issue_registry as ir
 from .const import DOMAIN
 from .hybrid_gateway_update import ISSUE_KEY as HYBRID_UPDATE_ISSUE_KEY
 from .item_errors import ItemErrorLog
+from .pointt.redaction import diagnostic_resource_path
 from .system_notice import SYSTEM_LOADING, SYSTEM_NOT_DETECTED
 
 if TYPE_CHECKING:
-    from .pointt import Gateway
+    from .pointt import BatchItemResult, Gateway
 
 _DATA_KEY = "bosch_buderus_heating_gateway_access"
 ISSUE_TRANSLATION_KEY = "gateway_precondition"
 # P01.8: the repair notice of a changed device password (HTTP 423).
 PASSWORD_CHANGED_TRANSLATION_KEY = "gateway_password_changed"
+# X111: the notice of an iCom gateway whose pairing in this account, as the
+# gateway list reports it, holds no personal password (or does not say).
+PERSONAL_PASSWORD_TRANSLATION_KEY = "gateway_precondition_personal_password"
 # The notices an unloaded entry ends (P01.9: also the room controller the
 # cloud reports as not supported; L-05: the system the gateway loads or has
 # not detected; P11.9: the hybrid manager that needs a gateway update). The
@@ -37,6 +42,7 @@ ISSUE_TRANSLATION_KEYS = frozenset(
     {
         ISSUE_TRANSLATION_KEY,
         PASSWORD_CHANGED_TRANSLATION_KEY,
+        PERSONAL_PASSWORD_TRANSLATION_KEY,
         "room_controller_not_supported",
         SYSTEM_LOADING,
         SYSTEM_NOT_DETECTED,
@@ -103,6 +109,137 @@ class AccessPrecondition:
         }
 
 
+# X111: single readings of an iCom gateway, read once in one bulk request
+# when the cloud refuses every root of the discovery with 428. Live values
+# an iCom system reports at these paths (outdoor, supply, return, pressure,
+# the first heating and hot water circuit); never a write, a password, terms
+# of use or a pairing call. One request per refused discovery, and a refused
+# discovery runs only after the growing pause (5, 15, 30, then 60 minutes).
+# P01-F1: while the gateway runs on these single readings, the main paths
+# below are read again once an hour in one bulk request; when one of them
+# answers with data, the full discovery runs.
+ICOM_LEAF_PROBE_PATHS: tuple[str, ...] = (
+    "/system/sensors/temperatures/outdoor_t1",
+    "/system/sensors/temperatures/supply_t1",
+    "/system/sensors/temperatures/return",
+    "/heatSources/actualSupplyTemperature",
+    "/heatSources/returnTemperature",
+    "/heatSources/systemPressure",
+    "/heatSources/actualModulation",
+    "/heatSources/flameStatus",
+    "/heatingCircuits/hc1/roomtemperature",
+    "/heatingCircuits/hc1/actualSupplyTemperature",
+    "/heatingCircuits/hc1/currentRoomSetpoint",
+    "/heatingCircuits/hc1/operationMode",
+    "/dhwCircuits/dhw1/actualTemp",
+    "/dhwCircuits/dhw1/currentSetpoint",
+    "/dhwCircuits/dhw1/operationMode",
+)
+ROOT_CHECK_PATHS: tuple[str, ...] = (
+    "/gateway",
+    "/system",
+    "/heatingCircuits",
+    "/dhwCircuits",
+    "/heatSources",
+)
+ROOT_CHECK_INTERVAL = timedelta(hours=1)
+
+
+class LeafProbe:
+    """X111: what the single readings answered while the roots were refused.
+
+    Only statuses, counts and path names; never a value of a reading.
+    P01-F1: while the single readings are in use, when the main paths are
+    checked again and what the last check showed.
+    """
+
+    __slots__ = (
+        "answered",
+        "attempts",
+        "failure",
+        "root_check_due",
+        "root_check_result",
+        "root_checks",
+        "status_counts",
+        "used",
+    )
+
+    def __init__(self) -> None:
+        self.attempts = 0
+        self.status_counts: Counter[str] = Counter()
+        self.answered: tuple[str, ...] = ()
+        self.failure: str | None = None
+        self.used = False
+        # P01-F1: the time of the next check of the main paths while the
+        # single readings are in use; None otherwise.
+        self.root_check_due: float | None = None
+        self.root_checks = 0
+        self.root_check_result: str | None = None
+
+    @property
+    def reading_leaves(self) -> bool:
+        """Whether the gateway runs on the single readings of the probe."""
+        return self.root_check_due is not None
+
+    def leaves_in_use(self, now: float) -> None:
+        """A discovery uses the single readings: check the roots in an hour."""
+        self.root_check_due = now + ROOT_CHECK_INTERVAL.total_seconds()
+
+    def roots_answer(self) -> None:
+        """A discovery read the main paths: no further check."""
+        self.root_check_due = None
+
+    def root_check_wanted(self, now: float) -> bool:
+        """Whether the hourly check of the main paths is due."""
+        return self.root_check_due is not None and now >= self.root_check_due
+
+    def record_root_check(self, now: float, result: str) -> None:
+        """One check of the main paths; the next one follows in an hour."""
+        self.root_checks += 1
+        self.root_check_result = result
+        self.root_check_due = now + ROOT_CHECK_INTERVAL.total_seconds()
+
+    def record(
+        self, results: Iterable[BatchItemResult], answered: Iterable[str]
+    ) -> None:
+        """One answered probe: the status of each reading and those with data."""
+        self.attempts += 1
+        self.failure = None
+        self.status_counts = Counter(
+            str(result.server_status or result.status or "none") for result in results
+        )
+        self.answered = tuple(
+            sorted(diagnostic_resource_path(path) for path in answered)
+        )
+        self.used = bool(self.answered)
+
+    def record_failure(self, category: str) -> None:
+        """One probe without an answer (a timeout, a rate limit ...)."""
+        self.attempts += 1
+        self.failure = category
+        self.status_counts = Counter()
+        self.answered = ()
+        self.used = False
+
+    def diagnostics(self, now: float) -> dict[str, object]:
+        return {
+            "attempts": self.attempts,
+            "failure": self.failure,
+            "status_counts": dict(sorted(self.status_counts.items())),
+            "answered_paths": list(self.answered),
+            "readings_used": self.used,
+            # P01-F1: the hourly check of the main paths.
+            "reading_single_readings": self.reading_leaves,
+            "root_checks": self.root_checks,
+            "root_check_result": self.root_check_result,
+            "next_root_check_in_seconds": (
+                max(0, round(self.root_check_due - now))
+                if self.root_check_due is not None
+                else None
+            ),
+        }
+
+
 class GatewayAccess:
     """What one gateway's cloud access has shown, kept over source restarts.
 
@@ -114,6 +251,7 @@ class GatewayAccess:
     __slots__ = (
         "gateway_password_set",
         "item_errors",
+        "leaf_probe",
         "precondition",
         "product_type_status",
         "user_password_set",
@@ -122,6 +260,8 @@ class GatewayAccess:
     def __init__(self) -> None:
         self.precondition = AccessPrecondition()
         self.item_errors = ItemErrorLog()
+        # X111: the single readings read while the roots are refused.
+        self.leaf_probe = LeafProbe()
         self.user_password_set: bool | None = None
         self.gateway_password_set: bool | None = None
         # P01.9: the last status of a room controller's product type that was
@@ -144,6 +284,7 @@ class GatewayAccess:
             or self.user_password_set is not None
             or self.gateway_password_set is not None
             or self.product_type_status is not None
+            or self.leaf_probe.attempts > 0
         )
 
     def diagnostics(self, now: float) -> dict[str, object]:
@@ -158,6 +299,12 @@ class GatewayAccess:
             **(
                 {"product_type_status": self.product_type_status}
                 if self.product_type_status is not None
+                else {}
+            ),
+            # X111: added only once a probe ran (no field for other gateways).
+            **(
+                {"leaf_probe": self.leaf_probe.diagnostics(now)}
+                if self.leaf_probe.attempts
                 else {}
             ),
         }
@@ -183,6 +330,24 @@ def refusal_status(statuses: Iterable[int | None]) -> int | None:
     if counts[PASSWORD_CHANGED_STATUS] > counts[PRECONDITION_STATUS]:
         return PASSWORD_CHANGED_STATUS
     return PRECONDITION_STATUS
+
+
+def refusal_translation_key(
+    status: int, *, icom: bool, user_password_set: bool | None
+) -> str:
+    """The repair notice of a refusal (#146, P01.8, X111).
+
+    423: the device password was changed. 428 on an iCom gateway whose
+    pairing the gateway list reports without a personal password (empty or
+    not reported): the notice names the personal password the pairing of an
+    iCom gateway needs. Otherwise the general notice of an incomplete or no
+    longer fitting pairing.
+    """
+    if status == PASSWORD_CHANGED_STATUS:
+        return PASSWORD_CHANGED_TRANSLATION_KEY
+    if icom and user_password_set is not True:
+        return PERSONAL_PASSWORD_TRANSLATION_KEY
+    return ISSUE_TRANSLATION_KEY
 
 
 def app_name(brand: object, room_controller: bool) -> str:

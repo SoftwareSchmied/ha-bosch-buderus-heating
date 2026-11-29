@@ -3,6 +3,8 @@
   "ct200": {
    "cycle_requests": [
     "/devices/device1/thermostat/childLock/enabled",
+    "/devices/device10/wth/childLock/enabled",
+    "/devices/device10/wth/offset",
     "/devices/device2/etrv/childLock/enabled",
     "/devices/device2/etrv/maxValvePosition",
     "/devices/device2/etrv/offset",
@@ -66,6 +68,8 @@
     "/devices/device8/etrv/valvePosition",
     "/devices/device8/etrv/valveState",
     "/devices/device8/etrv/whisperMode/enabled",
+    "/devices/device9/bwth/childLock/enabled",
+    "/devices/device9/bwth/offset",
     "/devices/list",
     "/dhwCircuits/dhw1/operationMode",
     "/gateway/hmip/versionApplication",
@@ -986,6 +990,23 @@
      "original_icon": "mdi:thermometer-plus",
      "original_name": "Temperature offset",
      "translation_key": "rrc_temperature_offset",
+     "unique_id": "gateway-one:devices:device10:wth:offset:control",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "max": 2.0,
+      "min": -2.0,
+      "mode": "box",
+      "step": 0.5
+     },
+     "device_class": "temperature_delta",
+     "disabled_by": "integration",
+     "domain": "number",
+     "entity_category": "config",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset",
+     "translation_key": "rrc_temperature_offset",
      "unique_id": "gateway-one:devices:device2:etrv:offset:control",
      "unit": "\u00b0C"
     },
@@ -1089,6 +1110,23 @@
      "original_name": "Temperature offset",
      "translation_key": "rrc_temperature_offset",
      "unique_id": "gateway-one:devices:device8:etrv:offset:control",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
+      "max": 2.0,
+      "min": -2.0,
+      "mode": "box",
+      "step": 0.5
+     },
+     "device_class": "temperature_delta",
+     "disabled_by": "integration",
+     "domain": "number",
+     "entity_category": "config",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset",
+     "translation_key": "rrc_temperature_offset",
+     "unique_id": "gateway-one:devices:device9:bwth:offset:control",
      "unit": "\u00b0C"
     },
     {
@@ -2159,6 +2197,37 @@
     },
     {
      "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
+     "unique_id": "gateway-one:devices:device10:wth:childLock:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device10:wth:offset",
+     "unit": "\u00b0C"
+    },
+    {
+     "capabilities": {
       "state_class": "measurement"
      },
      "device_class": null,
@@ -3217,6 +3286,37 @@
      "translation_key": null,
      "unique_id": "gateway-one:devices:device8:versionFirmware",
      "unit": null
+    },
+    {
+     "capabilities": {
+      "options": [
+       "on",
+       "off"
+      ]
+     },
+     "device_class": "enum",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock (state)",
+     "translation_key": "on_off_state",
+     "unique_id": "gateway-one:devices:device9:bwth:childLock:enabled",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "state_class": "measurement"
+     },
+     "device_class": "temperature",
+     "disabled_by": "integration",
+     "domain": "sensor",
+     "entity_category": "diagnostic",
+     "original_icon": "mdi:thermometer-plus",
+     "original_name": "Temperature offset (state)",
+     "translation_key": null,
+     "unique_id": "gateway-one:devices:device9:bwth:offset",
+     "unit": "\u00b0C"
     },
     {
      "capabilities": {
@@ -4780,7 +4880,19 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock",
+     "translation_key": "rrc_child_lock",
+     "unique_id": "gateway-one:devices:device10:wth:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4792,7 +4904,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4804,7 +4916,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4816,7 +4928,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4828,7 +4940,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4840,7 +4952,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4852,7 +4964,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4864,7 +4976,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:lock",
@@ -4876,7 +4988,19 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
+     "domain": "switch",
+     "entity_category": "config",
+     "original_icon": "mdi:lock",
+     "original_name": "Child lock",
+     "translation_key": "rrc_child_lock",
+     "unique_id": "gateway-one:devices:device9:bwth:childLock:enabled:control",
+     "unit": null
+    },
+    {
+     "capabilities": null,
+     "device_class": null,
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": "mdi:map-marker-radius-outline",
@@ -5212,8 +5336,10 @@
     "/heatSources/chStatus",
     "/heatSources/compressor/status",
     "/heatSources/currentEmergencyMode",
+    "/heatSources/eHeater/powerElecActual",
     "/heatSources/electricityTotalConsumption",
     "/heatSources/enabled",
+    "/heatSources/fallbackOperation/status",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hybrid/activeHeatSource",
     "/heatSources/hybrid/bivalentSetpoint",
@@ -5619,6 +5745,7 @@
     "/dhwCircuits/dhw1/chargeRemainingTime",
     "/dhwCircuits/dhw1/currentSetpoint",
     "/dhwCircuits/dhw1/currentTemperatureLevel",
+    "/dhwCircuits/dhw1/name",
     "/dhwCircuits/dhw1/operationMode",
     "/dhwCircuits/dhw1/overallStatus",
     "/dhwCircuits/dhw1/reduceTempOnAlarm",
@@ -5662,6 +5789,7 @@
     "/heatingCircuits/hc1/heatCoolMode",
     "/heatingCircuits/hc1/manualRoomSetpoint",
     "/heatingCircuits/hc1/maxFlowTemp",
+    "/heatingCircuits/hc1/name",
     "/heatingCircuits/hc1/operationMode",
     "/heatingCircuits/hc1/overallStatus",
     "/heatingCircuits/hc1/switchProgramMode",
@@ -5795,6 +5923,10 @@
       ],
       "max_temp": 30.0,
       "min_temp": 5.0,
+      "preset_modes": [
+       "none",
+       "boost"
+      ],
       "target_temp_step": 0.5
      },
      "device_class": null,
@@ -5805,6 +5937,22 @@
      "original_name": "Heating circuit 1",
      "translation_key": null,
      "unique_id": "gateway-one:heatingCircuits:hc1:climate",
+     "unit": null
+    },
+    {
+     "capabilities": {
+      "event_types": [
+       "dhw_charge_finished"
+      ]
+     },
+     "device_class": null,
+     "disabled_by": null,
+     "domain": "event",
+     "entity_category": null,
+     "original_icon": null,
+     "original_name": "Hot water 1 \u2013 Charge (calculated)",
+     "translation_key": "calculated_dhw_charge",
+     "unique_id": "gateway-one:dhwCircuits:calculated_dhw_charge",
      "unit": null
     },
     {
@@ -5933,7 +6081,7 @@
       "step": 1.0
      },
      "device_class": "duration",
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "number",
      "entity_category": "config",
      "original_icon": null,
@@ -6859,8 +7007,7 @@
        "ch_dhw",
        "ch_frost",
        "dhw_frost",
-       "ch_dhw_frost",
-       ""
+       "ch_dhw_frost"
       ]
      },
      "device_class": "enum",
@@ -7519,7 +7666,8 @@
       "options": [
        "air_water",
        "brine_water",
-       "exhaust_air"
+       "exhaust_air_water",
+       "water_water"
       ]
      },
      "device_class": "enum",
@@ -7626,6 +7774,8 @@
        "boiler_gas",
        "boiler_unknown",
        "hybrid",
+       "hybrid_gas",
+       "hybrid_oil",
        "eBoiler"
       ]
      },
@@ -8314,6 +8464,7 @@
        "heatpump_cascade",
        "boiler_single",
        "hybrid",
+       "ehybrid",
        "unknown"
       ]
      },
@@ -8395,7 +8546,7 @@
     {
      "capabilities": null,
      "device_class": null,
-     "disabled_by": "integration",
+     "disabled_by": null,
      "domain": "switch",
      "entity_category": "config",
      "original_icon": null,
@@ -8438,7 +8589,7 @@
     }
    ],
    "setup_calls": {
-    "bulk": 15,
+    "bulk": 16,
     "single": 0
    },
    "setup_requests": [
@@ -8571,6 +8722,7 @@
     "/heatSources/currentSupplySetpoint",
     "/heatSources/dhw",
     "/heatSources/eHeater",
+    "/heatSources/eHeater/powerElecActual",
     "/heatSources/electricityConsumption",
     "/heatSources/electricityTotalConsumption",
     "/heatSources/emStatus",
@@ -8580,6 +8732,7 @@
     "/heatSources/emon/dhwConsumption",
     "/heatSources/emon/poolConsumption",
     "/heatSources/emon/totalConsumption",
+    "/heatSources/fallbackOperation/status",
     "/heatSources/flameStatus",
     "/heatSources/gasTotalConsumption",
     "/heatSources/hs1",

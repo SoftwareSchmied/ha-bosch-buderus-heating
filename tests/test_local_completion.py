@@ -178,6 +178,42 @@ async def test_only_matching_cold_loaded_configuration_clears_duplicate_token(
         )
 
 
+@pytest.mark.parametrize("change", ["interval", "disabled", "address_and_interval"])
+async def test_cold_start_clears_the_token_kept_by_a_changed_local_access(
+    prepared, journal, monkeypatch, change
+):
+    """X84 (14-02): a change of the local access before the next restart no
+    longer leaves its token in the setup journal for good."""
+    entry, management, _, target = prepared
+    bundle = await pending(journal, management, target, monkeypatch)
+    record, proof, _ = bundle
+    after = await commit(journal, management, bundle)
+    connection = proof.edit.context.identity.connection_id
+    data, options = after.to_data(), after.to_options()
+    if change == "disabled":
+        options["connections"][connection]["enabled"] = False
+    else:
+        options["connections"][connection]["local_interval"] = 120
+    if change == "address_and_interval":
+        data["connections"][connection]["endpoint"]["host"] = "192.0.2.77"
+    management.hass.config_entries.async_update_entry(entry, data=data, options=options)
+    boot = reopened(journal)
+    management.hass.set_state(CoreState.starting)
+    monkeypatch.setattr(enrollment, "PROCESS_ID", "next-process")
+    with patch.object(
+        management.hass.config_entries, "async_update_entry"
+    ) as no_replay:
+        await boot.initialize()
+    no_replay.assert_not_called()
+    saved = (await boot.records())[0]
+    assert saved.resolved and saved.credentials is None
+    assert (
+        await boot.recovery_status(record.attempt_id, management.current())
+        == RecoveryStatus.RESOLVED
+    )
+    assert TOKEN.encode() not in boot._path.read_bytes()
+
+
 async def test_mutated_journal_never_treats_initialization_as_cold_confirmation(
     prepared, journal, monkeypatch
 ):

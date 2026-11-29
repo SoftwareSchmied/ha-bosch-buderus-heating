@@ -7,7 +7,8 @@ the range of a float, also one with more digits than Python converts, is read
 as an infinite number, as 1e400 is: no reading can have it, and every reader
 already knows what an infinite number in its answers means. Nesting is
 bounded so that the readers after this one may walk an answer without running
-out of stack.
+out of stack. An object that names the same key twice is no answer either: it
+has no single value, and the local reader refuses it the same way.
 
 Pure logic: no Home Assistant import, no I/O, no state.
 """
@@ -27,6 +28,18 @@ class JsonAnswerError(ValueError):
     """A fixed reason, never the text of the answer."""
 
 
+class _DuplicateKey(ValueError):
+    pass
+
+
+def _unique(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    """X106: an object with a key named twice is refused, as locally."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise _DuplicateKey
+    return result
+
+
 def _integer(text: str) -> int | float:
     """An integer of the answer; beyond the float range an infinite number."""
     try:
@@ -44,12 +57,16 @@ def load_answer(
     text: bytes | str, *, strict: bool = True, max_depth: int = MAX_DEPTH
 ) -> object:
     """The JSON value of an answer. Raises JsonAnswerError for a text that is
-    no JSON (also no UTF-8 or UTF-16/32 text) or that nests deeper than
-    ``max_depth`` arrays and objects."""
+    no JSON (also no UTF-8 or UTF-16/32 text), that names a key of an object
+    twice or that nests deeper than ``max_depth`` arrays and objects."""
     try:
-        value: object = json.loads(text, parse_int=_integer, strict=strict)
+        value: object = json.loads(
+            text, parse_int=_integer, strict=strict, object_pairs_hook=_unique
+        )
     except RecursionError:
         raise JsonAnswerError("nested_too_deeply") from None
+    except _DuplicateKey:
+        raise JsonAnswerError("duplicate_key") from None
     except ValueError:
         raise JsonAnswerError("invalid_json") from None
     pending: list[tuple[object, int]] = [(value, 0)]

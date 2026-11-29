@@ -18,12 +18,14 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from math import isfinite
 from typing import TYPE_CHECKING, Protocol, cast
+from weakref import WeakKeyDictionary
 
 from .coordinator import Freshness, SnapshotSource
 from .energy_contracts import assess_energy, is_energy_collection
 from .local_only import definition_for, flag_state, native_value, state_key
 from .read_contracts import assess_runtime, is_runtime_path
 from .start_counters import assess_start_counter, is_start_counter_path
+from .update_gate import per_pass
 
 if TYPE_CHECKING:
     from .coordinator import BoschBuderusDataUpdateCoordinator
@@ -104,24 +106,38 @@ def local_only_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozense
     return frozenset(selection.local_only_observations())
 
 
-# The last answer per pattern, for the same set of paths: the calculated
-# sensors ask on every update, and the paths hardly ever change.
-_KNOWN: dict[re.Pattern[str], tuple[frozenset[str], tuple[str, ...]]] = {}
+# The last answer per coordinator and pattern, for the same set of paths: the
+# calculated sensors ask on every update, and the paths hardly ever change.
+# X105: kept per coordinator, so two gateways no longer replace each other's
+# answers, and the set of paths is built once per update pass.
+_KNOWN: WeakKeyDictionary[
+    object, dict[re.Pattern[str], tuple[frozenset[str], tuple[str, ...]]]
+] = WeakKeyDictionary()
 _MAX_KNOWN = 64
+
+
+def _all_paths(coordinator: BoschBuderusDataUpdateCoordinator) -> frozenset[str]:
+    return frozenset((*_data(coordinator), *local_only_paths(coordinator)))
 
 
 def known_paths(
     coordinator: BoschBuderusDataUpdateCoordinator, pattern: re.Pattern[str]
 ) -> tuple[str, ...]:
     """Every known path of a pattern, cloud and local-only, sorted."""
-    paths = frozenset((*_data(coordinator), *local_only_paths(coordinator)))
-    kept = _KNOWN.get(pattern)
+    paths = per_pass(coordinator, "known_paths", lambda: _all_paths(coordinator))
+    try:
+        answers = _KNOWN.get(coordinator)
+        if answers is None:
+            answers = _KNOWN[coordinator] = {}
+    except TypeError:  # an object without weak references: one for the call
+        answers = {}
+    kept = answers.get(pattern)
     if kept is not None and kept[0] == paths:
         return kept[1]
     found = tuple(sorted(path for path in paths if pattern.fullmatch(path)))
-    if pattern not in _KNOWN and len(_KNOWN) >= _MAX_KNOWN:
-        _KNOWN.clear()
-    _KNOWN[pattern] = (paths, found)
+    if pattern not in answers and len(answers) >= _MAX_KNOWN:
+        answers.clear()
+    answers[pattern] = (paths, found)
     return found
 
 

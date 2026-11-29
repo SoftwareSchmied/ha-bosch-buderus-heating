@@ -14,8 +14,10 @@ refreshes in a row failed, and the outage began less than ``GRACE_MAX_SECONDS``
 ago, entities that need a current cloud cycle show their last values instead.
 Afterwards they are ``unavailable`` as before. The hold only concerns the
 display. Every write still reads the setting again from the gateway and is
-refused without a current reading (``coordinator.control_status`` and the write
-transaction use the strict state, never this one).
+refused after a failed refresh (``coordinator.control_status`` and the write
+transaction use the strict state, never this one). Only a single reading
+without an answer in a refresh that succeeded otherwise is written as shown,
+after reading it live (X72, ``coordinator.write_snapshot``).
 """
 
 from __future__ import annotations

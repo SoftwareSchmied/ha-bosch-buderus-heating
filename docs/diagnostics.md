@@ -4,6 +4,36 @@ Home Assistant can generate a diagnostics report for Bosch/Buderus Home Comfort.
 It is intended for troubleshooting and support and does not make additional
 cloud requests.
 
+Schema 51 (0.9.3-beta.8) adds further fields, again only counts, flags and
+fixed codes, never readings, names, addresses or identifiers:
+
+- cloud access: `leaf_probe` in `cloud_data_access[]` of an iCom gateway
+  whose discovery the cloud refuses with 428 (see
+  [cloud data access](#cloud-data-access)); in `connections[]`
+  `bacon_pause` (additional cloud) and `auth_pause` (sign-in service) next
+  to `cloud_pause` (see [cloud pauses](cloud-pauses.md));
+- requests: the result category `malformed` in the call results and in
+  `last_error_category`, the deferred reason `reused_connection_cut`, and
+  in the gateway `runtime` `malformed_reading_pauses`,
+  `fault_sources_waiting`, `fault_sources_retry_in_seconds`,
+  `fault_source_reads_without_answer` and
+  `fault_sources_counted_as_waiting` (see [faults](faults.md));
+- faults: `resource_results` counts the results of several sources behind
+  one masked path; a gateway whose report meets an answer of an unexpected
+  shape appears only as `{"label": "gateway_<n>", "error": "unavailable"}`;
+- holidays: `calendar_writes_available` matches what the calendar offers;
+- iCom: `holiday_writes.last_write` (the last holiday change, see
+  [iCom gateways](#icom-gateways)) and `address_search.reset_found`
+  (gateways found whose private password was reset);
+- performance factors: `today_start` can be `midnight_and_statistics`;
+- room controllers: `hourly_resume_pending` in `energy_history`;
+- wallboxes: `retrying` for single values and connection states;
+- additional cloud: `withdrawn_commands`, `months_in_progress` in
+  `bacon_history` and the reason `history_error`;
+- privacy: removed parts of a text show as `[redacted]`, and `code` or
+  `errorId` with a long number, a long hexadecimal run or a network address
+  show as `other`.
+
 Schema 50 (0.9.3-beta.7) adds further fields, again only counts, flags and
 fixed codes, never readings, names, addresses or identifiers:
 
@@ -88,6 +118,13 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   `days_behind`, `last_cycle_requests` and the categories `stopped`, `waiting`
   and `reasons`, never values, dates or names (see
   [air conditioners](bacon-air-conditioners.md)).
+  0.9.3-beta.8 adds `connections[].bacon_pause` (the pause of the additional
+  cloud, apart from `cloud_pause` of the heating cloud) and
+  `connections[].auth_pause` (the pause of the sign-in service; see
+  [cloud pauses](cloud-pauses.md)), `withdrawn_commands` (unconfirmed commands whose open
+  fields were taken back) and, in `bacon_history`, `months_in_progress`
+  (devices whose month query goes on in a later cycle); `reasons` may name
+  `history_error` for an error answer that is no schema error.
 - `heat_source_type`, `heat_source_type_evidence` and `unnamed_modules` in
   `gateways[].heat_generator`: the heat source type (`air`, `brine` or
   `water`), the paths or signals it comes from (`reported_defrost` for a
@@ -116,7 +153,9 @@ Schema 48 (0.9.2) adds, again without readings, names or identifiers:
   (`counter_entities`), the number of days and months per mode and quantity
   from the recordings (`days_recorded`, `months_recorded`) and from the
   counters' statistics (`days_counted`), how today's start was found
-  (`today_start`: `midnight`, `statistics` or `null`; `today_modes`;
+  (`today_start`: `midnight`, `statistics`, `midnight_and_statistics` (some
+  modes from their last readings, the others from the statistic) or `null`;
+  `today_modes`;
   `today_start_lookup` for the last search in the statistics), whether the
   history was read since the start (`history_read`) and the last refresh
   (`last_refresh`). `{"waiting": "not_started"}` before the first
@@ -400,7 +439,9 @@ and contains only counts, durations and fixed codes:
   reset before an answer), `timeout` or `invalid_response`. A read whose kept
   connection was closed before an answer is not paused or counted as a
   connection failure; it is reported under `deferred_reasons` as
-  `reused_connection_closed` and read again with a new connection;
+  `reused_connection_closed` and read again with a new connection. An answer
+  broken off on a kept connection is handled the same way and reported as
+  `reused_connection_cut`; HTTP 408 counts as a `timeout`;
 - `fallback_active`, `fallback_reason` (the kind of failure that started the
   last fallback), `fallback_remaining_seconds` and `fallbacks`: three
   failures on kept connections within 15 minutes switch to a new connection
@@ -839,6 +880,11 @@ Always review the file before publishing it. Automatic redaction is an
 additional layer of protection, not a replacement for reviewing a file before
 attaching it to a public issue.
 
+If one part of a gateway's report meets an answer of an unexpected shape, that
+gateway appears only as `{"label": "gateway_<n>", "error": "unavailable"}`
+(with a debug message in the log); the other gateways and the rest of the
+download stay complete (0.9.3-beta.8).
+
 ### Diagnostics of one device
 
 Each device page also offers **Download diagnostics** (0.9.3). The report of a
@@ -851,7 +897,7 @@ entity counts by domain and by state (`value`, `unknown`, `unavailable`,
 entity category, why it is disabled and the kind of its state. It contains no
 reading, name, entity ID, unique ID or serial number, and no firmware text
 except the software version of a component device (below). Its schema number
-is the one of the report of the integration (50 since 0.9.3-beta.7).
+is the one of the report of the integration (51 since 0.9.3-beta.8).
 
 The report of an optional component device (0.9.3-beta.6, see
 [System components](system-components.md#component-devices-optional)) adds
@@ -1083,6 +1129,21 @@ tokens and component type numbers only:
   is known for a full calendar) and `circuits_not_confirmed` (how often the
   circuits of a new holiday stayed unconfirmed after its dates; see
   [older holiday formats](legacy-holidays.md#a-km200-with-icom-circuits-after-the-dates-and-deleting-without-a-delete-resource)).
+  `last_write` traces the last holiday change since the start (`null` before
+  the first): `operation` (`create`, `update`, `delete`), `stage` where it
+  ended (`read`, `send`, `read_back`, `final_check`), the field names it
+  planned, sent and saw confirmed (`planned_fields`, `sent_fields`,
+  `confirmed_fields`; for example `hcMode`, `assignedTo`, `startStop`,
+  `delete`), how the last request ended (`last_request`: `answered`,
+  `no_answer`, `refused_<status>`, `rate_limited`, `failed`), the number of
+  read-backs and how the last one ended (`read_back_attempts`,
+  `last_read_back`: `confirmed`, `not_yet`, `other_field_changed`,
+  `not_found`, `no_answer`, `unavailable`), how a deletion went
+  (`delete_method`: `command` or `empty_value`), whether the circuits followed
+  the dates (`circuits_after_dates`) and the `result` (`confirmed`,
+  `not_confirmed`, `circuits_not_confirmed`, `changed`, `no_empty_value`,
+  `refused`, `rate_limited`, `sign_in`, `not_sent`, `cancelled`,
+  `failed`). It never names a date, a circuit, a value or an ID.
 
 ## Heat generator modules
 
@@ -1405,6 +1466,11 @@ notification resource. `not_run` means none has been parsed since startup;
 valid notifications; and `partial` means invalid entries were encountered.
 Unrelated temperature, energy, or settings reads preserve this result.
 
+`resource_results` holds the last result of each fault source by its masked
+path. Since 0.9.3-beta.8, when several sources share one masked path (the
+error lists of several radio devices, `/devices/{device}/errors`), it holds
+the number of each result instead, for example `{"403": 1, "success": 2}`.
+
 This field is not a connectivity or current-health indicator. A subsequent
 failed request remains visible in `resource_results` and the existing fault
 availability handling, even when the last parser result was `empty`. Unrelated
@@ -1414,7 +1480,10 @@ These fault-parser fields retain their existing meanings in schema 15.
 `/heatSources/{hs}/activefailure` and `failurelist` are probed only for heat
 sources found during discovery. A 404 or 403 counts as "not supported": that
 path pauses for 24 hours (counted in the gateway `runtime` as
-`negative_pauses_active`), and a 403 or 404 never clears a known fault.
+`negative_pauses_active`), and a 403 or 404 never clears a known fault by
+itself; a source that was read once and then keeps answering 403 or 404 for
+a day is no longer required (see
+[faults](faults.md#fault-sources-that-no-longer-exist)).
 
 ## Supplementary startup data
 
@@ -1654,9 +1723,16 @@ One HTTP request can contain up to 30 capability reads, so the total number of
 real cloud requests is reported separately under `request_metrics`.
 
 Possible outcomes include `success`, `not_found`, `forbidden`, `timeout`,
-`rate_limited`, `service_unavailable`, `authentication_error`, and
-`request_failed`. Intentionally paused or not-yet-due capabilities are not
-counted as failed reads.
+`rate_limited`, `service_unavailable`, `authentication_error`,
+`malformed` and `request_failed`. Intentionally paused or not-yet-due
+capabilities are not counted as failed reads.
+
+Since 0.9.3-beta.8 an answer the integration could not read (HTTP 200 with
+data that is no valid reading, or a reading the bulk answer left out) counts
+as `malformed`, never as `success`, as in the discovery. For data that
+could not be read, the capability's `last_error_category` is `malformed`
+instead of `http_200`. Such a reading still ends at once, as before. The gateway status
+shows a cycle of such answers as a failed request (`request_failed`).
 
 The counters are derived from normal polling. Opening diagnostics does not
 make another cloud request. All counters restart at zero after Home Assistant
@@ -1725,17 +1801,41 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   identifiers), `error` (the error class), `count` (how often the same
   failure came again), `last_seen` and `details`. `details` holds only the
   fields `code`, `description`, `details`, `errorId` and `message` of the
-  failed item, if it carried any. `code` and `errorId` are kept only as short
-  plain tokens; the text fields lose e-mail addresses, network addresses,
-  identifiers with digits and long opaque runs and are cut at 120
-  characters. Items with a routine refusal (403, 404, 406) appear in
+  failed item, if it carried any. `code` and `errorId` become `other` when
+  they hold a number of six or more digits (such as a gateway ID), a long
+  hexadecimal run, a network address or a long run without separators;
+  codes such as `HTTP_404_NOT_FOUND` stay. The text
+  fields lose e-mail addresses, MAC, IPv4 and IPv6 addresses, identifiers
+  with digits and long opaque runs (each shown as `[redacted]`) and are cut
+  at 120 characters. The error description of the sign-in service in the
+  sign-in history follows the same rule. Items with a routine refusal (403, 404, 406) appear in
   `recent` only if they carried such fields. The same fields are written to
   the debug log.
 - `gateway_list`: `user_password_set` and `gateway_password_set`, whether the
   gateway list of the cloud reports the fields `userPassword` and
   `gatewayPassword` as set (`true`, `false`, or `null` if the list does not
   report the field or the gateway was not read from the list). Only this
-  flag is kept, never a value.
+  flag is kept, never a value. Since 0.9.3-beta.8 an iCom gateway whose
+  flag `user_password_set` is not `true` gets the 428 notice that names the
+  personal password of the pairing.
+- `leaf_probe` (since 0.9.3-beta.8, only after it ran): when the cloud
+  refuses every root of the discovery of an iCom gateway with 428, the
+  integration reads 15 single readings of the system (outdoor, supply and
+  return temperature, pressure, the first heating and hot water circuit) once
+  in one bulk request. `attempts`, `failure` (the category of a probe
+  without an answer, otherwise `null`), `status_counts` (HTTP status of
+  each reading of the last probe), `answered_paths` (the readings that
+  answered with data) and `readings_used` (they were used as the readings
+  of the gateway). While they are in use, the integration reads the main
+  paths (`/gateway`, `/system`, `/heatingCircuits`, `/dhwCircuits`,
+  `/heatSources`) again once an hour in one bulk request; when one answers
+  with data, the full discovery runs in the same cycle and keeps the single
+  readings it does not report. `reading_single_readings` (the gateway runs
+  on the single readings now), `root_checks` (checks so far),
+  `root_check_result` (`answered`, `http_428`, `http_423`, `no_data` or
+  the category of a check without an answer such as `timeout` or
+  `rate_limited`) and `next_root_check_in_seconds` (`null` when no check is
+  planned).
 
 ## iCom local access (beta)
 

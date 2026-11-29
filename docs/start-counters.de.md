@@ -59,8 +59,13 @@ Die optionalen Metadaten `state` können Zahlen ausdrücklich als Fehlerwerte
 kennzeichnen: `short`, `open`, `overflow`, `underflow` und `invalid`. Solche
 Werte zeige ich nicht als Startzahl an. Deshalb kann `32767` je nach Metadaten
 gültig oder ungültig sein. Eine normale Null bleibt gültig; `off: 0` allein ist
-kein Fehlerkennwert. Fehlerhafte bekannte Metadaten oder mehr als 32 Einträge
-führen zu einem unbekannten Messwert. Die Metadaten werden mit jeder Antwort
+kein Fehlerkennwert. Ein `state`, der keine Liste ist, führt zu einem
+unbekannten Messwert. Seit 0.9.3-beta.8 gilt das für eine lange Liste nicht
+mehr: Von einer Liste mit mehr als 256 Einträgen zählen die ersten 256 (vorher
+machten mehr als 32 Einträge den Messwert unbekannt), und ein
+einzelner unlesbarer Eintrag (kein Objekt oder ein Kennwert ohne Zahl) außen
+vor, die Kennwerte der übrigen Einträge gelten weiter; ein als Text
+angegebener Zahlenwert (`"-3276.8"`) kennzeichnet diese Zahl. Die Metadaten werden mit jeder Antwort
 ersetzt und nicht unbegrenzt angesammelt.
 
 Ich berechne keinen Gesamtwert aus Teilzählern und ersetze eine fehlende Quelle

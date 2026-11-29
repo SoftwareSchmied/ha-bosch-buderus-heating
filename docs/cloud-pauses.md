@@ -1,9 +1,22 @@
 # Cloud pauses after rate limits
 
-When the Bosch cloud answers with HTTP 429, I stop all cloud requests of the
-affected saved cloud access until the requested time has passed. This covers
-regular polling, device checks, reconnection, additional cloud devices and
-token renewal. Local access to the gateway is independent and keeps running.
+When the Bosch cloud answers with HTTP 429, I stop the cloud requests of the
+affected service of that saved cloud access until the requested time has
+passed. For the heating cloud (PointT) this covers regular polling, device
+checks and reconnection. Since 0.9.3-beta.8 each service of an access pauses on
+its own: the heating cloud, the additional cloud devices (Bacon) and the shared
+sign-in service (token renewal). A rate limit of one of them never pauses
+another one of the same access:
+
+- A rate limit of the heating cloud or of the additional cloud never holds back
+  the token renewal; the other cloud renews its token and goes on.
+- A rate limit of the sign-in service holds back only the token renewal. Both
+  clouds go on with the current access token while it is valid. Only once it
+  has ended do their requests wait for the end of the sign-in pause; this wait
+  starts no pause of their own, counts as no rate limit of the heating cloud and
+  raises no repair. The connection state then shows "paused until …".
+
+Local access to the gateway is independent and keeps running.
 
 ## Requested duration
 
@@ -18,7 +31,9 @@ token renewal. Local access to the gateway is independent and keeps running.
 ## Restarts
 
 The pause belongs to one saved cloud access, identified by the configuration
-entry and its connection. It is stored in
+entry and its connection, and to one service (the pause of the additional cloud
+is stored with the suffix `:bacon` on the connection, the pause of the sign-in
+service with `:auth`, so an older version ignores them). It is stored in
 `.storage/bosch_buderus_heating.cloud_pauses` and loaded before the first cloud
 request after a Home Assistant restart.
 
@@ -33,6 +48,35 @@ connection ID and therefore never inherits a pause from an earlier one.
 
 ## Diagnostics
 
-Each cloud connection reports `cloud_pause` with `active`,
-`remaining_seconds`, `restored_after_restart` and `persistence_available`.
-Diagnostics make no cloud request and contain no account identifiers.
+Each cloud connection reports `cloud_pause` (the heating cloud) and, since
+0.9.3-beta.8, `bacon_pause` (the additional cloud) and `auth_pause` (the
+sign-in service), each with `active`, `remaining_seconds`,
+`restored_after_restart` and `persistence_available`. Diagnostics make no
+cloud request and contain no account identifiers.
+
+## Deutsch
+
+Antwortet die Bosch-Cloud mit HTTP 429, halte ich die Anfragen des betroffenen
+Dienstes dieses gespeicherten Cloud-Zugangs an, bis die verlangte Zeit
+vergangen ist (`Retry-After` als Sekunden oder HTTP-Datum, mindestens 60
+Sekunden, höchstens 24 Stunden, ohne verwertbare Angabe 300 Sekunden). Seit
+0.9.3-beta.8 pausiert jeder Dienst eines Zugangs für sich: die Heizungs-Cloud
+(PointT), die weiteren Cloud-Geräte (Bacon) und der gemeinsame Anmeldedienst
+(Token-Erneuerung). Ein Anfragelimit eines Dienstes pausiert nie einen anderen
+desselben Zugangs:
+
+- Ein Limit der Heizungs-Cloud oder der weiteren Cloud hält die
+  Token-Erneuerung nie an; die andere Cloud erneuert ihr Token und läuft weiter.
+- Ein Limit des Anmeldedienstes hält nur die Token-Erneuerung an. Beide Clouds
+  arbeiten mit dem aktuellen Zugriffstoken weiter, solange es gilt. Erst wenn es
+  abgelaufen ist, warten ihre Anfragen auf das Ende dieser Pause; das startet
+  keine eigene Pause, zählt nicht als Anfragelimit der Heizungs-Cloud und
+  erzeugt keine Reparaturmeldung. Der Verbindungszustand zeigt dann
+  „pausiert bis …“.
+
+Jede Pause wird in `.storage/bosch_buderus_heating.cloud_pauses` gespeichert
+(die der weiteren Cloud mit dem Zusatz `:bacon`, die des Anmeldedienstes mit
+`:auth` an der Verbindung) und gilt nach einem Neustart von Home Assistant
+weiter, abzüglich der vergangenen Zeit. Das Entfernen eines Zugangs löscht seine
+Pausen. Die Diagnose zeigt je Cloud-Verbindung `cloud_pause`, `bacon_pause`
+und `auth_pause`. Der lokale Zugang zum Gateway ist davon unabhängig.

@@ -10,10 +10,13 @@ readings the integration reads anyway (``derived_inputs``).
   heat pump defrosts (the heat taken back from the water). The net counter
   holds during such a dip and counts again only above the highest reading
   so far, so it is a ``total_increasing`` counter. A drop of more than
-  ``RESET_DROP_KWH`` is a replaced or reset counter once a later reading
-  confirms it (a single low reading counts nothing): the net counter keeps
-  its total and continues from the new reading. Saved like the estimated
-  energy, never lower after a restart. Disabled by default.
+  ``RESET_DROP_KWH`` is a replaced or reset counter once it has lasted
+  long enough over several readings (``counter_drop``; short low readings
+  count nothing): the net counter keeps its total and continues from the
+  new reading. A return to at least ``RETURN_FRACTION`` of the reading
+  before such a drop is taken as the end of an outlier and counts nothing
+  either (X81). Saved like the estimated energy, never lower after a
+  restart. Disabled by default.
 * Average run time per start in heating: the heating operating hours
   divided by the heating starts of a heat source.
 * Supply above setpoint: the supply temperature minus its setpoint, while
@@ -96,6 +99,9 @@ NET_COLLECTIONS: Final = {
 }
 PRODUCED: Final = "outputProduced"
 RESET_DROP_KWH: Final = 10.0
+# X81: a jump back to at least this share of the reading before a confirmed
+# drop is the end of an outlier, not new heat.
+RETURN_FRACTION: Final = 0.9
 SUPPLY: Final = "/heatSources/actualSupplyTemperature"
 SUPPLY_SETPOINT: Final = "/heatSources/currentSupplySetpoint"
 
@@ -349,6 +355,8 @@ class NetHeatCounterSensor(_CalculatedSensor):
         # A single reading far below the highest one waits for a second.
         self._drops = DropHold()
         self._held: float | None = None
+        # X81: the highest reading before a confirmed drop, while known.
+        self._before_drop: float | None = None
 
     @property
     def available(self) -> bool:
@@ -377,6 +385,7 @@ class NetHeatCounterSensor(_CalculatedSensor):
         row = self._store.get(self._row_key())
         total = stored_number(row, "total")
         reference = stored_number(row, "reference")
+        self._before_drop = stored_number(row, "before_drop")
         restored = await self.async_get_last_sensor_data()
         if (
             restored is not None
@@ -418,22 +427,39 @@ class NetHeatCounterSensor(_CalculatedSensor):
                 self._held = value
             return
         elif value < reference - RESET_DROP_KWH:
-            # Confirmed by a later reading: a replaced or reset counter,
+            # Confirmed by time and readings: a replaced or reset counter,
             # counted on from its first reading.
             start = self._held if self._held is not None else value
             total += max(0.0, value - start)
+            self._before_drop = reference
             reference = max(value, start)
         elif value > reference:
-            total += value - reference
+            before = self._before_drop
+            if (
+                before is not None
+                and value - reference > RESET_DROP_KWH
+                and value >= before * RETURN_FRACTION
+            ):
+                # X81: back near the reading before the drop: the drop was
+                # an outlier after all; the way back counts nothing.
+                self._before_drop = None
+            else:
+                total += value - reference
+                if before is not None and value >= before * RETURN_FRACTION:
+                    # Grown back by itself: a later jump is new heat again.
+                    self._before_drop = None
             reference = value
         if value >= reference - RESET_DROP_KWH:
             self._held = None
         if (total, reference) != (self._total, self._reference):
             self._total, self._reference = total, reference
-            self._store.set(
-                self._row_key(),
-                {"total": round(total, 4), "reference": round(reference, 4)},
-            )
+            row: dict[str, object] = {
+                "total": round(total, 4),
+                "reference": round(reference, 4),
+            }
+            if self._before_drop is not None:
+                row["before_drop"] = round(self._before_drop, 4)
+            self._store.set(self._row_key(), row)
 
     def _refresh(self) -> None:
         self._derive()

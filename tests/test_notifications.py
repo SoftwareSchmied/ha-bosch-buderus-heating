@@ -357,6 +357,31 @@ async def test_long_untrusted_details_are_bounded_and_not_rendered_as_markup(has
 
 
 @pytest.mark.parametrize(
+    "language,fault,text",
+    [
+        ("fr", A, "Communication interrompue entre l'unité intérieure"),
+        (
+            "it",
+            {"ccd": "207", "fc": "12", "occurrenceId": "p"},
+            "Pressione dell'acqua troppo bassa",
+        ),
+    ],
+)
+async def test_an_apostrophe_of_a_fault_text_stays_readable(
+    hass, rig, language, fault, text
+):
+    """X82: a translated fault text with an apostrophe shows it as it is."""
+    _, coordinator, manager, current, _ = rig
+    hass.config.language = language
+    _apply(coordinator.faults, fault)
+    await manager.async_start()
+    await hass.async_block_till_done()
+    message = next(iter(current.values()))["message"]
+    assert text in message
+    assert "#x27" not in message and "&#39;" not in message
+
+
+@pytest.mark.parametrize(
     "options",
     [{}, {CONF_FAULT_NOTIFICATIONS: None}, {CONF_FAULT_NOTIFICATIONS: {"bad": False}}],
 )

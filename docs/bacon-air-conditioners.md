@@ -58,8 +58,9 @@ below. The fan speed named `turbo` is distinct from the comfort function
 ## Comfort functions (expected, untested on a real unit)
 
 Since 0.9.3-beta.7 each comfort function the unit reports as a boolean
-`*Enabled` field of its state becomes a switch, disabled by default, once the
-unit declares it writable (`ro=false`). Power and both swing directions stay
+`*Enabled` field of its state becomes a switch once the unit declares it
+writable (`ro=false`). Since 0.9.3-beta.8 the known functions in the table
+below are enabled by default; another field stays disabled by default. Power and both swing directions stay
 part of the climate entity. Known functions carry the names of the app:
 
 | Field | Switch |
@@ -94,7 +95,7 @@ I added these in 0.9.2-beta.3 from documented and observed device behavior. I
 have not run them against a real unit.
 
 **Timers.** Two number entities, *Switch-on timer* and *Switch-off timer*
-(minutes, 0 stops the timer), both disabled by default. The unit stores each
+(minutes, 0 stops the timer), both enabled by default since 0.9.3-beta.8. The unit stores each
 timer as an absolute time (`onTimestamp`, `offTimestamp`, whole seconds since
 the epoch, 0 for none); the entity shows the minutes that remain (rounded up,
 at most 1440) and sends one minute-aligned absolute time. A timer is offered
@@ -121,8 +122,9 @@ below for a mode, never both, or the same energy counts twice. The daily
 statistics reach back further; the totals follow within 30 minutes.
 Request budget: at most one query per unit every 30 minutes, none while no
 energy entity of that unit is enabled and none while the unit is offline. The
-query uses the same sign-in token, request limit and shared pause after a rate
-limit (429) as every other request of the account. If the service answers 404,
+query uses the same sign-in token and request limit as every other request of
+the account, and the pause after a rate limit (429) of this cloud (since
+0.9.3-beta.8 apart from the heating cloud's pause). If the service answers 404,
 405, 403 or a second 401, I stop the query for the rest of the session and log
 it once; the sensors stay unavailable. After other failures the query waits 5
 minutes, then longer each time, at most 30 minutes. Values older than two hours become
@@ -137,14 +139,15 @@ power* (W), *Outdoor temperature* (°C) and *Compressor frequency* (Hz), each
 with the attribute `measured_at` (the time of the record). The units are
 taken as named; that is expected, not confirmed on a real unit. One query
 every five minutes reads the records of the last two hours, only while one of
-these sensors is enabled and the unit is online, with the same token, request
-slot and pause as the other requests of the account. A record older than two
+these sensors is enabled and the unit is online, with the same token and
+request slot as the other requests of the account and the pause of this cloud. A record older than two
 hours is not shown as current: the sensors are then unavailable. A value
 outside a plausible range (power 0 to 20,000 W, outdoor temperature -50 to
 70 °C, frequency 0 to 300 Hz) is left out, never shown as 0. If the service
-answers 404, 405, 403, a second 401 or does not know the query, the live values
-stop for the rest of the session and this is logged once; other failures
-wait 5 minutes, then longer. These values are not energy and are not meant for
+answers 404, 405, 403, a second 401 or does not know the query (a schema
+error, for example a validation error), the live values stop for the rest of
+the session and this is logged once; other failures, since 0.9.3-beta.8 also
+any other error answer, wait 5 minutes, then longer. These values are not energy and are not meant for
 the Energy dashboard.
 
 ## Daily and monthly statistics (expected, untested on a real unit)
@@ -169,11 +172,16 @@ name followed by the kind, for example *Appliance (…) Electricity heating (kWh
   diagnostics.
 - Load: the first cycle 15 minutes after the start, then every 3 hours, at most
   8 requests per device and cycle (months included); a first import is spread
-  over several cycles. Requests share the sign-in token, the request slot and
-  the pause after a rate limit with the other requests of the account.
-- If the service answers 403, 404, 405, a second 401 or an error to the query,
-  the import of that device stops until the next start and is logged once;
-  other devices go on. Other failures wait an hour.
+  over several cycles. Since 0.9.3-beta.8 a month query with more pages than
+  that goes on in the next cycle with the token of its next page (kept over a
+  restart); if the service no longer takes that token, the query starts once
+  from its first page again, after the months already read. Requests share the
+  sign-in token and the request slot with the other requests of the account,
+  and the pause after a rate limit with the other requests of this cloud.
+- If the service answers 403, 404, 405, a second 401 or a schema error to the
+  query (for example a validation error), the import of that device stops
+  until the next start and is logged once; other devices go on. Other
+  failures, since 0.9.3-beta.8 also any other error answer, wait an hour.
 - The import runs while the device is selected and assigned to the account,
   also while it is offline (the values are kept in the cloud). Where it stands
   is stored privately and removed with the entry; an empty state continues
@@ -201,7 +209,11 @@ the target step are converted separately using current HA conversion APIs.
 Targets require integer limits and step. The integer metadata default is
 step 1 when omitted. The minimum anchors the grid; the upper endpoint is
 restricted to that grid. Values outside the grid are rejected, never rounded.
-Only negligible floating-point conversion noise is tolerated. The local
+Only negligible floating-point conversion noise is tolerated. Since
+0.9.3-beta.8 a target set while Home Assistant shows Fahrenheit is the
+exception: Home Assistant converts it into Celsius (72 °F is 22.22 °C), and the
+nearest step counted from the minimum is written (22 °C), as for the water
+heaters. A target set in Celsius is written as set. The local
 target guard is 0..50 °C and the room-reading guard is -50..70 °C. These are
 implementation plausibility checks, not manufacturer specifications.
 Null, malformed, missing and incompatible values stay unknown.
@@ -280,11 +292,12 @@ Gesamtverbrauch und Tages- und Monatsstatistik stehen unten.
 ### Komfortfunktionen (erwartet, am echten Gerät ungetestet)
 
 Seit 0.9.3-beta.7 wird jede Komfortfunktion, die das Gerät als Ein/Aus-Feld
-`*Enabled` meldet, zu einem standardmäßig deaktivierten Schalter, sobald das
-Gerät sie als beschreibbar (`ro=false`) meldet: Turbo, Ionisator,
-Schlafmodus, 8° Heizen, Eco (dasselbe Feld wie die Voreinstellung der
-Klimaentität), Save +, Luftstrom weg von mir, Display und Kindersicherung;
-weitere Felder erhalten einen neutralen Namen aus dem Feldnamen. Ein/Aus und
+`*Enabled` meldet, zu einem Schalter, sobald das Gerät sie als beschreibbar
+(`ro=false`) meldet: Turbo, Ionisator, Schlafmodus, 8° Heizen, Eco
+(dasselbe Feld wie die Voreinstellung der Klimaentität), Save +, Luftstrom
+weg von mir, Display und Kindersicherung, seit 0.9.3-beta.8 standardmäßig
+aktiviert; weitere Felder erhalten einen neutralen Namen aus dem Feldnamen
+und bleiben standardmäßig deaktiviert. Ein/Aus und
 die Schwenkrichtungen bleiben in der Klimaentität. Im ausgeschalteten Zustand
 und etwa 5 bis 60 Sekunden nach dem Einschalten meldet das Gerät die Felder
 als nicht beschreibbar: Der Schalter zeigt dann weiter den Zustand mit dem
@@ -302,7 +315,8 @@ Ich habe beides in 0.9.2-beta.3 nach dokumentiertem und beobachtetem
 Geräteverhalten ergänzt. Gegen ein echtes Gerät habe ich es nicht laufen lassen.
 
 **Timer.** Zwei Zahlen-Entitäten, *Einschalt-Timer* und *Ausschalt-Timer*
-(Minuten, 0 stoppt den Timer), beide standardmäßig deaktiviert. Das Gerät
+(Minuten, 0 stoppt den Timer), beide seit 0.9.3-beta.8 standardmäßig
+aktiviert. Das Gerät
 speichert jeden Timer als absolute Zeit (`onTimestamp`, `offTimestamp`, ganze
 Sekunden seit der Epoche, 0 für keinen). Die Entität zeigt die verbleibenden
 Minuten (aufgerundet, höchstens 1440) und sendet eine auf die Minute gerundete
@@ -329,9 +343,10 @@ Je Betriebsart gehört entweder dieser Gesamtwert oder die Tagesstatistik
 unten ins Energie-Dashboard, nie beides, sonst zählt dieselbe Energie doppelt.
 Anfragebudget: höchstens eine Abfrage je Gerät alle 30 Minuten,
 keine, solange keine Energie-Entität dieses Geräts aktiviert ist, und keine,
-solange das Gerät offline ist. Die Abfrage nutzt dasselbe Anmelde-Token, die
-Anfragebegrenzung und die gemeinsame Pause nach einer Ratenbegrenzung (429)
-wie alle anderen Anfragen des Kontos. Antwortet der Dienst mit 404, 405, 403
+solange das Gerät offline ist. Die Abfrage nutzt dasselbe Anmelde-Token und die
+Anfragebegrenzung wie alle anderen Anfragen des Kontos und die Pause nach einer
+Ratenbegrenzung (429) dieser Cloud (seit 0.9.3-beta.8 getrennt von der Pause der
+Heizungs-Cloud). Antwortet der Dienst mit 404, 405, 403
 oder einem zweiten 401, beende ich die Abfrage für den Rest der Sitzung und
 schreibe das einmal ins Protokoll; die Sensoren bleiben nicht verfügbar. Werte
 älter als zwei Stunden werden nicht verfügbar. Warmwassergeräte und
@@ -348,8 +363,9 @@ letzten zwei Stunden, nur solange einer dieser Sensoren aktiviert und das
 Gerät online ist. Ein Datensatz, der älter als zwei Stunden ist, gilt nicht
 als aktuell; die Sensoren sind dann nicht verfügbar. Unplausible Werte bleiben
 weg, nie 0. Kennt der Dienst die Abfrage nicht (404, 405, 403, zweites 401
-oder Fehler zur Abfrage), enden die Livewerte für die Sitzung (einmal im
-Protokoll); andere Fehler warten 5 Minuten, dann länger.
+oder ein Schemafehler zur Abfrage, etwa ein Validierungsfehler), enden die
+Livewerte für die Sitzung (einmal im Protokoll); andere Fehler, seit
+0.9.3-beta.8 auch jede andere Fehlerantwort, warten 5 Minuten, dann länger.
 
 **Tages- und Monatsstatistik (erwartet, am echten Gerät ungetestet).** Den
 Stromverbrauch je Tag übernehme ich vom Verlaufsdienst der Region des Kontos
@@ -366,11 +382,16 @@ erneut; ein später geänderter Tag wird ersetzt, die Summen danach folgen.
 Fehlende, negative, ungültige oder über 1.000 kWh je Tag (31.000 je Monat)
 liegende Werte bleiben weg, nie 0, und werden in der Diagnose gezählt. Last:
 erster Durchlauf 15 Minuten nach dem Start, dann alle 3 Stunden, höchstens 8
-Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token,
-Anfrageplatz und derselben Pause wie die anderen Anfragen des Kontos. Bei 403,
-404, 405, einem zweiten 401 oder einer Fehlerantwort auf die Abfrage endet der
-Import dieses Geräts bis zum nächsten Start (einmal im Protokoll), andere Geräte
-laufen weiter; andere Fehler warten eine Stunde. Der Stand wird privat
+Anfragen je Gerät und Durchlauf (Monate eingeschlossen), mit demselben Token und
+Anfrageplatz wie die anderen Anfragen des Kontos und der Pause dieser Cloud. Seit
+0.9.3-beta.8 setzt eine Monatsabfrage mit mehr Seiten im nächsten Durchlauf mit
+dem Token ihrer nächsten Seite fort (auch über einen Neustart); nimmt der Dienst
+dieses Token nicht mehr an, beginnt sie einmal neu ab der ersten Seite, nach den
+schon gelesenen Monaten. Bei 403,
+404, 405, einem zweiten 401 oder einem Schemafehler zur Abfrage (etwa einem
+Validierungsfehler) endet der Import dieses Geräts bis zum nächsten Start
+(einmal im Protokoll), andere Geräte laufen weiter; andere Fehler, seit
+0.9.3-beta.8 auch jede andere Fehlerantwort, warten eine Stunde. Der Stand wird privat
 gespeichert und mit dem Eintrag gelöscht; ein leerer Stand setzt an den schon
 aufgezeichneten Zeilen fort. Der Dienst fasst Tage mit dem Zeitversatz zum
 Zeitpunkt der Anfrage zusammen; um eine Zeitumstellung kann ein Tag um eine
@@ -386,8 +407,11 @@ nach nicht eindeutig zuordnen.
 Isttemperaturen dürfen mit belegter Celsius- oder Fahrenheit-Einheit kommen.
 Für den Gerätesollwert sind derzeit ganze Celsiusgrade mit gültigen Grenzen
 und Schrittweiten erforderlich. Home Assistant übernimmt eine gewünschte
-Fahrenheit-Anzeige und Eingabe. Ungültige Werte werden nicht gerundet oder
-durch Null ersetzt. Die genannten Schutzgrenzen sind keine Herstellerangaben.
+Fahrenheit-Anzeige und Eingabe. Seit 0.9.3-beta.8 schreibe ich einen in
+Fahrenheit gesetzten Sollwert, den Home Assistant in Celsius umrechnet (72 °F
+sind 22,22 °C), als nächstgelegene Stufe ab dem Minimum (22 °C), wie bei den
+Warmwassergeräten. Ein in Celsius gesetzter Sollwert wird unverändert
+geschrieben. Ungültige Werte werden nicht gerundet oder durch Null ersetzt. Die genannten Schutzgrenzen sind keine Herstellerangaben.
 
 Beide Testprofile sind ausdrücklich synthetisch. Ich habe die HA-Bedienung,
 DE/EN-Texte, die MQTT-Nachrichten und die Wiederherstellung geprüft.

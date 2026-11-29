@@ -33,6 +33,10 @@ from custom_components.bosch_buderus_heating.discovery import (
     DiscoveryPathSource,
     async_discover_resources,
 )
+from custom_components.bosch_buderus_heating.discovery_containers import (
+    is_section,
+    section_children,
+)
 from custom_components.bosch_buderus_heating.discovery_zones import (
     IDENTICAL_DEVICE_REFUSED,
     ZONE_SIDE_LEAVES,
@@ -446,8 +450,17 @@ async def test_heat_sources_outside_the_hs_scheme_get_no_direct_reads():
     )
 
     assert report.completed
-    assert not any(c.startswith("/heatSources/") for c in report.direct_probes)
-    assert set(report.direct_probes) == {"/heatingCircuits/hc2"} | {
+    # P19: a refused section that is no circuit gets only the direct reads
+    # of its known readings (``section_children``), never those of a circuit.
+    sections = {c for c in report.direct_probes if is_section(c)}
+    for container in sections:
+        assert set(report.direct_probes[container].paths) <= set(
+            section_children(container)
+        )
+    assert not any(
+        c.startswith("/heatSources/") for c in set(report.direct_probes) - sections
+    )
+    assert set(report.direct_probes) - sections == {"/heatingCircuits/hc2"} | {
         c for c in report.direct_probes if c.startswith("/zones/")
     }
 

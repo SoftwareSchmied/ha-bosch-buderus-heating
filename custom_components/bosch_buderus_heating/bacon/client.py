@@ -10,7 +10,12 @@ from typing import Protocol
 import aiohttp
 
 from ..json_answer import load_answer
-from ..pointt.exceptions import AuthenticationError, PointTError, RateLimited
+from ..pointt.exceptions import (
+    AuthenticationError,
+    PointTError,
+    RateLimited,
+    SignInRateLimited,
+)
 from ..pointt.retry_after import (
     MAX_CLOUD_PAUSE_SECONDS,
     MIN_CLOUD_PAUSE_SECONDS,
@@ -148,6 +153,11 @@ class BaconClient:
         except RateLimited as err:
             delay = min(MAX_CLOUD_PAUSE_SECONDS, max(60, err.retry_after or 60))
             self.retry_at = self.clock() + delay
+            if isinstance(err, SignInRateLimited):
+                # P03-F2: the sign-in service's own pause holds the token
+                # back. No limit of this cloud: its pause neither starts
+                # nor grows, the requests wait for the token.
+                raise BaconError("paused", delay) from err
             raise BaconError("rate_limited", delay) from err
         except PointTError as err:
             raise BaconError("connection") from err
@@ -200,7 +210,9 @@ class BaconClient:
         token = await self.access_token()
         if self.v2_url is not None and not self.v2_unsupported:
             try:
-                token, (serials, region) = await self._list(token, self.v2_url)
+                token, (serials, region) = await self._list(
+                    token, self.v2_url, selected
+                )
             except BaconError as err:
                 # Only a list that is not offered or not understood falls back;
                 # a pause, a server error or a rejected sign-in is the answer
@@ -275,15 +287,20 @@ class BaconClient:
         return earlier
 
     async def _list(
-        self, token: str, url: str
+        self, token: str, url: str, selected: Collection[str] = ()
     ) -> tuple[str, tuple[tuple[str, ...], str]]:
-        """One list with at most one token refresh; the token it ended with."""
+        """One list with at most one token refresh; the token it ended with.
+
+        X97: the region is the one of the ``selected`` devices (see
+        ``claim_records``)."""
         for attempt in range(2):
             async with self._semaphore:
                 self.check_request()
                 if self.clock() < self.retry_at:
                     raise BaconError("paused", self.retry_at - self.clock())
-                result = await self._request_devices(token, retry=attempt == 0, url=url)
+                result = await self._request_devices(
+                    token, retry=attempt == 0, url=url, selected=selected
+                )
             if result is not None:
                 return token, result
             # Release the response and resource slot before serialized OAuth.
@@ -291,7 +308,7 @@ class BaconClient:
         raise BaconError("authentication")
 
     async def _request_devices(
-        self, token: str, *, retry: bool, url: str
+        self, token: str, *, retry: bool, url: str, selected: Collection[str] = ()
     ) -> tuple[tuple[str, ...], str] | None:
         """Perform one bounded HTTP attempt; None requests one token refresh."""
         records = url == self.v2_url
@@ -322,7 +339,7 @@ class BaconClient:
                     if len(body) > MAX_BYTES:
                         raise BaconError("invalid_device_list")
                 if records:
-                    return claim_records(load_answer(bytes(body)))
+                    return claim_records(load_answer(bytes(body)), selected)
                 return device_list(load_answer(bytes(body))), DEFAULT_REGION
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BaconError("connection") from err
@@ -344,10 +361,10 @@ class BaconClient:
     async def report_live(self) -> None:
         """Report this account as an active client (empty POST, no body kept).
 
-        Only the status code is used. A 401 or 403 is a rejected report (never a
-        failed sign-in of the integration, and no forced token refresh: the
-        optional report is no proof of access); 404 and 405 mean the service does
-        not offer the report.
+        Only the status code is used. X80: a 401 renews the token once, as for
+        every other request of this cloud; a second 401 or a 403 is a rejected
+        report (never a failed sign-in of the integration by itself); 404 and
+        405 mean the service does not offer the report.
         """
         self.check_request()
         try:
@@ -361,19 +378,31 @@ class BaconClient:
         if self.clock() < self.retry_at:
             raise BaconError("paused", self.retry_at - self.clock())
         token = await self.access_token()
-        async with self._semaphore:
-            self.check_request()
-            if self.clock() < self.retry_at:
-                raise BaconError("paused", self.retry_at - self.clock())
-            try:
-                await self._request_live(token, self.live_url)
-            except BaconError as err:
-                regional = self._regional_url()
-                if err.category != "live_unsupported" or regional is None:
-                    raise
+        for attempt in range(2):
+            async with self._semaphore:
                 self.check_request()
-                await self._request_live(token, regional)
-                self.live_url, self.live_host = regional, "regional"
+                if self.clock() < self.retry_at:
+                    raise BaconError("paused", self.retry_at - self.clock())
+                if await self._send_live(token, retry=attempt == 0):
+                    return
+            # Release the request slot before the serialized token renewal.
+            token = await self.access_token(rejected=token)
+        raise BaconError("live_rejected")
+
+    async def _send_live(self, token: str, *, retry: bool) -> bool:
+        """The report, once more to the region's address when the address
+        without a region does not offer it; False asks for a renewed token."""
+        try:
+            return await self._request_live(token, self.live_url, retry=retry)
+        except BaconError as err:
+            regional = self._regional_url()
+            if err.category != "live_unsupported" or regional is None:
+                raise
+            self.check_request()
+            if not await self._request_live(token, regional, retry=retry):
+                return False
+            self.live_url, self.live_host = regional, "regional"
+            return True
 
     def _regional_url(self) -> str | None:
         """The report address of the account's region, while not in use yet."""
@@ -381,8 +410,8 @@ class BaconClient:
             return None
         return self._regional_live(self.region)
 
-    async def _request_live(self, token: str, url: str) -> None:
-        """Perform one bounded POST."""
+    async def _request_live(self, token: str, url: str, *, retry: bool) -> bool:
+        """Perform one bounded POST; False asks for one token renewal."""
         try:
             async with self.session.post(
                 url,
@@ -400,6 +429,8 @@ class BaconClient:
             ) as response:
                 self._guard()
                 status = response.status
+                if status == 401 and retry:
+                    return False
                 if status in (401, 403):
                     raise BaconError("live_rejected")
                 if status == 429:
@@ -410,6 +441,6 @@ class BaconClient:
                     raise BaconError("live_media_type")
                 if not 200 <= status < 300:
                     raise BaconError("service_unavailable")
-                return
+                return True
         except (TimeoutError, aiohttp.ClientError) as err:
             raise BaconError("connection") from err

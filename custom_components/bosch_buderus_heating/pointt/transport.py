@@ -619,8 +619,16 @@ async def _read_limited(response: aiohttp.ClientResponse) -> bytes:
 
 
 def _validate_json(value: object) -> JsonValue:
+    """The answer as plain JSON values.
+
+    X60: a number no reading can have (NaN, an infinite number, or a whole
+    number beyond the range of a float, which the reader makes infinite)
+    voids only itself: it becomes null, so a value with it is no new reading
+    and keeps the last good one, and a limit with it is not reported. The
+    rest of the answer, also the other readings of a bulk answer, stays.
+    """
     if isinstance(value, float) and not math.isfinite(value):
-        raise InvalidPayload("PointT response contained a non-finite number")
+        return None
     if value is None or isinstance(value, str | int | float | bool):
         return value
     if isinstance(value, list):

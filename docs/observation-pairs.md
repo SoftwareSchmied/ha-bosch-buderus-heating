@@ -33,6 +33,20 @@ and lower in none; a counter that went backwards still counts as `differ`.
 Within 60 seconds every difference counts as `differ`. Values are never averaged or added, and no source
 is selected here.
 
+One reading the cloud reports has no local path of its own: the compressor
+status of the system (`/heatSources/compressor/status`). The local access
+reports the refrigerant circuit status of the heat pump
+(`/heatSources/hs1/refrigerant/status`) with the same states. Since
+0.9.3-beta.8 that reading stands in for the compressor status like a paired
+reading: the compressor status entity (the same entity and history) shows it
+with local values on, and while the cloud cannot be used, for example while a
+new sign-in is required; its `source` attribute says which source it shows,
+and the optional "(cloud)" and "(local)" entities show each source alone. A
+local state the cloud does not declare is not shown, and a plant that reports
+a second refrigerant circuit (also one whose reading has expired since) keeps
+the cloud alone, since the system's status is not the one of a single circuit
+there.
+
 ## Diagnostics
 
 Schema 32 adds `observation_pairs` per installation: catalog version, number of

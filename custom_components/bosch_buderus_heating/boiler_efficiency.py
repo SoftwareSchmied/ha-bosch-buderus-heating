@@ -49,7 +49,13 @@ from .performance_history import (
     PerformanceHistory,
     Period,
 )
-from .performance_sensors import ENABLED_FACTORS, _mode_name, _template
+from .performance_sensors import (
+    ENABLED_FACTORS,
+    _key,
+    _mode_name,
+    _template,
+    sync_once,
+)
 from .rrc_energy_metrics import (
     HEAT_SOURCE_COUNTERS,
     HISTORY_LOADING,
@@ -66,10 +72,6 @@ if TYPE_CHECKING:
 KEY: Final = "calculated_boiler_efficiency"
 HYBRID_SYSTEM: Final = "hybrid_system"
 _COMPRESSOR: Final = "compressor"
-
-
-def _key(path: str) -> str:
-    return path.strip("/").replace("/", ":")
 
 
 def _quantities(mode: str) -> tuple[str, ...]:
@@ -249,8 +251,12 @@ class BoilerEfficiencySensor(
 
     @property
     def available(self) -> bool:
-        # Over a short cloud blip the value stays shown.
-        return cloud_usable(self.coordinator)
+        # Over a short cloud blip the value stays shown; X11 (H-B3-2b): after
+        # that too while its collection is current (read locally).
+        return (
+            cloud_usable(self.coordinator)
+            or read(self.coordinator, self.resource_path) is not None
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
@@ -328,15 +334,7 @@ class BoilerEfficiencySensor(
         self._value, self._attributes = self._derive()
 
     def _sync_once(self) -> None:
-        """Take the counters' readings once per update pass (shared with the
-        performance factors of the gateway)."""
-        from .local_selection import LocalSelection
-
-        selection = getattr(self.coordinator, "local_selection", None)
-        if isinstance(selection, LocalSelection):
-            selection._cached(("performance_sync", id(self._engine)), self._engine.sync)
-        else:
-            self._engine.sync()
+        sync_once(self.coordinator, self._engine)
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()

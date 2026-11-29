@@ -2,7 +2,7 @@
 
 import asyncio
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
@@ -14,6 +14,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.translation import async_get_translations
+from homeassistant.util import dt as dt_util
 
 from custom_components.bosch_buderus_heating.cloud_hold import GRACE_CYCLES
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -206,7 +207,9 @@ def test_a_huge_energy_total_does_not_cost_the_other_telemetry_values():
     assert parsed.values["state"] == next(iter(STATES.values()))
 
 
-@pytest.mark.parametrize("value", [None, True, -1, 1.5, "35", 2**63])
+@pytest.mark.parametrize(
+    "value", [None, True, -1, 1.5, "35.5", "-1", "nan", "x", 2**63, float(2**64)]
+)
 def test_duration_requires_reported_nonnegative_long_minutes(value):
     assert (
         parse_section("telemetry", {"values": {"activeChargingTime": value}}).values[
@@ -250,9 +253,29 @@ def test_current_is_read_without_rounding_or_invented_defaults(value, expected):
     )
 
 
-@pytest.mark.parametrize(
-    "value", [None, "2026-10-24T10:00:00", "2026-10-24", "", "invalid", "x" * 65, 123]
-)
+@pytest.mark.parametrize("value", [35, "35", 35.0, "35.0", " 35 "])
+def test_duration_in_whole_minutes_also_as_text_or_decimal(value):
+    """X102: like the other telemetry numbers, as text or as x.0."""
+    parsed = parse_section("telemetry", {"values": {"activeChargingTime": value}})
+    assert parsed.values["duration"] == 35
+    assert type(parsed.values["duration"]) is int
+
+
+def test_charging_start_without_an_offset_is_local_time(hass):
+    """X102: like the times of the charge log, a start without an offset is
+    the local time of Home Assistant."""
+    parsed = parse_section(
+        "telemetry", {"values": {"chargingStart": "2026-10-24T10:00:00"}}
+    )
+    start = parsed.values["charging_start"]
+    assert start == datetime(2026, 10, 24, 10, tzinfo=dt_util.get_default_time_zone())
+    with_offset = parse_section(
+        "telemetry", {"values": {"chargingStart": "2026-10-24T10:00:00+02:00"}}
+    ).values["charging_start"]
+    assert with_offset.utcoffset() == timedelta(hours=2)
+
+
+@pytest.mark.parametrize("value", [None, "2026-10-24", "", "invalid", "x" * 65, 123])
 def test_charging_start_needs_unambiguous_timestamp(value):
     assert (
         parse_section("telemetry", {"values": {"chargingStart": value}}).values[
@@ -540,7 +563,8 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             if e.unique_id.startswith("wallbox-A:")
         ]
         # The nine readings, plus start, pause and the charging current: the
-        # controls are disabled by default; no single value answered here.
+        # charging controls are enabled by default (X67); no single value
+        # answered here.
         assert len(wallbox_entries) == 12
         assert sorted(
             e.unique_id.rsplit(":", 1)[-1]
@@ -548,9 +572,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             if e.domain != "sensor"
         ) == ["charging_current_limit", "pause_charging", "start_charging"]
         assert all(
-            e.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-            for e in wallbox_entries
-            if e.domain != "sensor"
+            e.disabled_by is None for e in wallbox_entries if e.domain != "sensor"
         )
         texts = await async_get_translations(hass, language, "entity", {DOMAIN})
         prefix = "component." + DOMAIN + ".entity.sensor.wallbox_"
@@ -562,7 +584,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
         )
         diagnostics = await async_get_config_entry_diagnostics(hass, config)
         assert (
-            diagnostics["diagnostics_schema"] == 50
+            diagnostics["diagnostics_schema"] == 51
             and len(diagnostics["wallboxes"]) == 1
         )
         serialized = json.dumps(diagnostics)

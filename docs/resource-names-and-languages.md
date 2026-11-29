@@ -144,6 +144,11 @@ Namen N ist.
 | `/heatSources/additionalHeater/primary/status` | Status des primären Zuheizers | Primary auxiliary heater status |
 | `/heatSources/additionalHeater/primary/type` | Typ des primären Zuheizers | Primary auxiliary heater type |
 | `/heatSources/compressor/status` | Status Kompressor | Compressor status |
+| `/heatSources/compressor/powerElecActual` | Elektrische Leistung Kompressor | Compressor electric power |
+| `/heatSources/eHeater/powerElecActual` | Leistung Zuheizer | Auxiliary heater power |
+| `/system/update/status` (since 0.9.3-beta.8, name of the entity translation) | Softwareupdate | Software update |
+| `/system/update/report` (since 0.9.3-beta.8, name of the entity translation) | Softwareupdate-Bericht | Software update report |
+| `/system/powerConstraints/…` (since 0.9.3-beta.8, from the cloud) | the names of the same local readings, for example EVU-Sperre, Leistungsbegrenzung: Kältekreis | the names of the same local readings, for example Utility power block, Power limitation: refrigerant circuit |
 | `/heatSources/currentEmergencyMode` | Notbetrieb | Emergency mode |
 | `/heatSources/passiveCooling/inflowTemp` | Eintrittstemperatur passive Kühlung | Passive cooling inlet temperature |
 | `/heatSources/pvContactState` | PV-Kontaktstatus | PV contact status |
@@ -152,6 +157,9 @@ Namen N ist.
 | `/heatSources/standbyMode` | Standby-Betrieb | Standby mode |
 | `/system/awayMode/enabled` | Abwesenheitsmodus | Away mode |
 | `/system/appliance/enabled` | Anlage aktiviert | System enabled |
+| `/system/appliance/maintenanceRequest` | Wartungsanforderung | Maintenance request |
+| `/system/appliance/firstMaintenanceRequest` | Erste Wartungsanforderung | First maintenance request |
+| `/system/appliance/lockingError` | Verriegelnde Störung | Locking fault |
 | `/system/powerGuard/active` | Power Guard aktiv | Power Guard active |
 | `/system/powerLimitation/active` | Leistungsbegrenzung aktiv | Power limitation active |
 | `/system/silentMode/enabled` | Flüstermodus aktiviert | Silent mode enabled |
@@ -194,7 +202,8 @@ controller; the entities of a circuit are named after it. Since
 (`cooling/outdoorThreshold`) is named like the other cooling settings,
 *Cooling: outdoor temperature limit*, apart from the cooling threshold next
 to the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
-temperature*); before, both had the same name. Their entity IDs stay.
+temperature*); before, both had the same name. Since 0.9.3-beta.8 their
+entity IDs follow these names.
 
 Keine zwei aktiven Entitäten eines Geräts haben denselben Namen, in keiner
 der 19 Sprachen: Ein Test richtet jede Testanlage in jeder Sprache neu ein

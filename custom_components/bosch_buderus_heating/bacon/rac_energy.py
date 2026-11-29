@@ -9,7 +9,6 @@ token, the semaphore and the shared pause of the other cloud requests.
 from __future__ import annotations
 
 import asyncio
-import math
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from time import monotonic, time
@@ -20,6 +19,7 @@ import aiohttp
 from homeassistant.util import dt as dt_util
 
 from ..json_answer import load_answer
+from ..numbers import finite_number
 from .client import BaconClient
 from .models import DEFAULT_REGION, MAX_BYTES, USER_AGENT, BaconError, identifier
 from .models import history_url as region_history_url
@@ -67,6 +67,53 @@ QUERY: Final = (
 )
 
 
+# X80: kinds of GraphQL errors that refuse the query itself (it is not part
+# of the service's schema); compared without case and separators.
+_SCHEMA_KINDS: Final = (
+    "validation",
+    "fieldundefined",
+    "invalidsyntax",
+    "unknowntype",
+    "unknownargument",
+)
+
+
+def _schema_kind(value: object) -> bool:
+    if not isinstance(value, str):
+        return False
+    # The kind is named at the start; a long message is not read further.
+    text = "".join(char for char in value[:200].casefold() if char.isalnum())
+    return text.startswith(_SCHEMA_KINDS) or "fieldundefined" in text
+
+
+def schema_refusal(body: object) -> bool:
+    """Whether the errors of an answer refuse the query itself (X80).
+
+    Only a validation or syntax error (the query, a field or an argument is
+    not part of the schema) means the service does not offer it. Any other
+    error, for example a timeout or a failed data source, is temporary.
+    """
+    errors = body.get("errors") if isinstance(body, dict) else None
+    if not isinstance(errors, list):
+        return False
+    for error in errors:
+        if not isinstance(error, dict):
+            continue
+        extensions = error.get("extensions")
+        extensions = extensions if isinstance(extensions, dict) else {}
+        if any(
+            _schema_kind(value)
+            for value in (
+                error.get("errorType"),
+                extensions.get("classification"),
+                extensions.get("errorType"),
+                error.get("message"),
+            )
+        ):
+            return True
+    return False
+
+
 def graphql_url(client: BaconClient) -> str:
     """The history service of the account's region (P18.1)."""
     return client.history_url
@@ -80,9 +127,8 @@ def _offset_minutes() -> int:
 
 def _number(value: object, default: float) -> float:
     """A finite number (never a bool), else the default."""
-    if (type(value) is int or type(value) is float) and math.isfinite(value):
-        return float(value)
-    return default
+    number = finite_number(value)
+    return default if number is None else number
 
 
 def totals(body: object) -> dict[str, float]:

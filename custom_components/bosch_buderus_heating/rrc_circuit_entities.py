@@ -36,6 +36,7 @@ from .control import async_set_control, track_rrc_entities
 from .control_presentation import control_category, control_icon
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
+from .entity_keys import semantic_key as _semantic_key
 from .entity_resources import fresh_resource
 from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
@@ -56,7 +57,6 @@ from .rrc_contract_circuit import (
     guard_paths,
 )
 from .rrc_platforms import Tracker
-from .sensor import _semantic_key
 from .writes import (
     ControlContext,
     assess_control,

@@ -1,12 +1,12 @@
 """Calculated values stay right with outliers and a source falling back.
 
-A single counter reading far below the last one (for example a whole
-collection read as 0) is held until a later reading confirms it, as for the
-shown counters: the net heat counter, a defrost's energy and the start of a
-day of the performance factors ignore it. A defrost source that falls back
-to an older reading (the cloud's, while the local access drops out) neither
-ends nor starts a defrost. Unchanged counters before midnight still start
-the new day at midnight.
+Counter readings far below the last one (for example a whole collection
+read as 0) are held until the drop lasted 15 minutes over three readings, as
+for the shown counters (X81): the net heat counter, a defrost's energy and
+the start of a day of the performance factors ignore them. A defrost source
+that falls back to an older reading (the cloud's, while the local access
+drops out) neither ends nor starts a defrost. Unchanged counters before
+midnight still start the new day at midnight.
 """
 
 from __future__ import annotations
@@ -50,18 +50,28 @@ async def _net(hass: HomeAssistant, plant) -> NetHeatCounterSensor:
     return sensor
 
 
-def test_a_drop_is_held_until_a_later_reading_confirms_it() -> None:
+def test_a_drop_is_held_until_time_and_readings_confirm_it() -> None:
+    """X81: at least 15 minutes and three readings (the first included)."""
     from datetime import UTC, datetime, timedelta
 
     hold = DropHold()
     at = datetime(2026, 11, 15, tzinfo=UTC)
     assert hold.held("a", True, at)
     assert hold.held("a", True, at)  # the same reading again
-    assert not hold.held("a", True, at + timedelta(minutes=5))  # confirmed
-    assert hold.held("a", True, at + timedelta(minutes=6))  # a new drop
+    assert hold.held("a", True, at + timedelta(minutes=5))  # a second reading
+    assert hold.held("a", True, at + timedelta(minutes=5))  # the same again
+    assert hold.held("a", True, at + timedelta(minutes=10))  # three, 10 min
+    assert not hold.held("a", True, at + timedelta(minutes=15))  # confirmed
+    assert hold.held("a", True, at + timedelta(minutes=16))  # a new drop
     assert not hold.held("a", False, at)  # no drop ends the hold
-    assert hold.held("a", True, at + timedelta(minutes=7))
-    assert not hold.held("a", True, None)  # without a time: the next one
+    assert hold.held("a", True, at + timedelta(minutes=17))
+    # Two readings over a long time are not enough.
+    assert hold.held("a", True, at + timedelta(hours=2))
+    assert not hold.held("a", True, at + timedelta(hours=2, minutes=1))
+    # Without a reading time each call is a new reading at the current time.
+    assert hold.held("b", True, None)
+    assert hold.held("b", True, None)
+    assert hold.held("b", True, None)  # three readings, but not 15 minutes
     assert large_drop(0.0, 1234.0)
     assert not large_drop(1200.0, 1234.0)  # within 10 %
     assert not large_drop(5.0, 10.0, at_least=10.0)
@@ -80,19 +90,84 @@ async def test_a_single_zero_reading_counts_no_net_heat(
     assert shown == [1234.16, 1234.16, pytest.approx(1234.30)]
 
 
-async def test_a_replaced_counter_counts_on_after_a_second_reading(
+async def test_a_replaced_counter_counts_on_once_the_drop_is_confirmed(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:
     plant = air(hass, freezer)
     sensor = await _net(hass, plant)
     shown = []
-    for value in (1234.0, 3.0, 3.0, 4.5):
+    for value in (1234.0, 3.0, 3.0, 3.0, 3.0, 4.5):
         plant.energy(CH, value)
         sensor._refresh()  # the same reading again: still held
         plant.later(5)
         shown.append(sensor.native_value)
-    # 3.0 is held, the next reading confirms it and counting goes on from it.
-    assert shown == [1234.16, 1234.16, 1234.16, pytest.approx(1235.66)]
+    # 3.0 is held until it lasted 15 minutes over three readings (X81); then
+    # counting goes on from it.
+    assert shown == [1234.16] * 5 + [pytest.approx(1235.66)]
+
+
+async def test_two_zero_readings_and_a_return_count_no_net_heat(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X81 (review 10-01): 1234, 0, 0, 1234 counts nothing."""
+    plant = air(hass, freezer)
+    sensor = await _net(hass, plant)
+    shown = []
+    for value in (1234.16, 0.0, 0.0, 1234.3):
+        plant.later(1).energy(CH, value)
+        sensor._refresh()
+        shown.append(sensor.native_value)
+    assert shown == [1234.16, 1234.16, 1234.16, pytest.approx(1234.3)]
+
+
+async def test_a_return_after_a_confirmed_drop_counts_no_net_heat(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X81: the gateway reports 0 for 20 minutes, then the old count again:
+    the way back is the end of an outlier, not 1234 kWh of new heat."""
+    plant = air(hass, freezer)
+    sensor = await _net(hass, plant)
+    for value in (1234.16, 0.0, 0.0, 0.0, 0.0, 0.2):
+        plant.later(5).energy(CH, value)
+        sensor._refresh()
+    assert sensor.native_value == pytest.approx(1234.36)  # confirmed reset
+    row = sensor._store.get(sensor._row_key())
+    assert row is not None and row["before_drop"] == pytest.approx(1234.16)
+    # A restart in between keeps the reading before the drop.
+    sensor = await _net(hass, plant)
+    plant.later(5).energy(CH, 1234.5)
+    sensor._refresh()
+    assert sensor.native_value == pytest.approx(1234.36)  # nothing counted
+    plant.later(5).energy(CH, 1235.0)
+    sensor._refresh()
+    assert sensor.native_value == pytest.approx(1234.86)  # counts on
+    assert "before_drop" not in sensor._store.get(sensor._row_key())
+
+
+async def test_a_counter_grown_back_by_itself_counts_a_later_jump(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X81: after a real reset the new counter grows past 90 % of the old
+    reading in small steps; a later large step (a day without readings) is
+    new heat again, not the end of an outlier."""
+    plant = air(hass, freezer)
+    sensor = await _net(hass, plant)
+    for value in (0.0, 0.0, 0.0, 0.0):
+        plant.later(5).energy(CH, value)
+        sensor._refresh()
+    total = sensor.native_value
+    assert sensor._before_drop == pytest.approx(1234.16)
+    value = 0.0
+    while value < 1120.0:  # small steps up to past 90 % of 1234.16
+        value += 8.0
+        plant.later(5).energy(CH, value)
+        sensor._refresh()
+    assert sensor._before_drop is None
+    counted = sensor.native_value
+    assert counted == pytest.approx(total + value)
+    plant.later(24 * 60).energy(CH, value + 60.0)  # a day later, 60 kWh more
+    sensor._refresh()
+    assert sensor.native_value == pytest.approx(counted + 60.0)
 
 
 async def test_a_single_low_heat_reading_is_no_defrost_dip(
@@ -235,11 +310,13 @@ async def test_a_zero_outlier_before_midnight_is_no_start_of_the_day(
     result = engine.value(Period.TODAY, "total")
     assert result is not None
     assert result.heat == pytest.approx(1.6)
-    # A replaced meter: confirmed by the next reading, then counted from.
-    plant.later(5)
-    counters(plant, 2.0, 0.5)
-    engine.sync()
-    assert engine._live["total"].heat == pytest.approx(1601.6)
+    # A replaced meter: confirmed once the drop lasted 15 minutes over three
+    # readings (X81), then counted from.
+    for _ in range(3):
+        plant.later(5)
+        counters(plant, 2.0, 0.5)
+        engine.sync()
+        assert engine._live["total"].heat == pytest.approx(1601.6)
     plant.later(5)
     counters(plant, 2.0, 0.5)
     engine.sync()

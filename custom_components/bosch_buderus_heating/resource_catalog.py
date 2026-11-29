@@ -7,10 +7,11 @@ import binascii
 import math
 import re
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import lru_cache
 from types import MappingProxyType
+from typing import TYPE_CHECKING, Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
@@ -33,6 +34,9 @@ from .switch_programs import assess_switch_program, is_switch_program_path
 from .unit_contracts import canonical_unit, implied_unit, read_types, schema_units
 from .water_softener import softener_capability, softener_schema_issue
 from .write_policies import rrc_kwargs
+
+if TYPE_CHECKING:
+    from .local_only import LocalOnlyDefinition
 
 
 class CapabilityMaturity(StrEnum):
@@ -216,6 +220,8 @@ _NO_ENTITY_PATHS = frozenset(
         "/gateway",
         "/gateway/tzInfo",
         "/gateway/update",
+        # P19-F4: the directory of the system's software update.
+        "/system/update",
         # L-24: the status icons of a room controller give states of their
         # own (``rrc_system_entities``); the list itself is no entity.
         "/gateway/ui/icons",
@@ -245,6 +251,73 @@ _NO_ENTITY_PATTERNS = tuple(
         r"^/zones/zone[^/]+$",
     )
 )
+
+
+@dataclass(frozen=True, slots=True)
+class RefusedContainerLeaf:
+    """A cloud reading below a directory the cloud refuses (HTTP 403).
+
+    The cloud answers the reading itself, but never lists it: its directory
+    is refused or not listed, so discovery reads it directly (P19,
+    ``discovery_containers.section_children`` and
+    ``discovery.LATE_CONTAINER_CHILDREN``). A gateway without it answers
+    403 or 404, and the path is read again with the next discovery, like any
+    other missing optional path.
+    """
+
+    path: str
+    # German, English; the other languages follow the English name (i18n).
+    names: tuple[str, str]
+    # The shape a reading must have to become an entity.
+    resource_types: frozenset[str]
+    units: frozenset[str] = frozenset()
+    enabled: bool = True
+
+
+# Readings behind a refused directory with a reviewed meaning. The name, unit
+# and default enablement of each are those of the same local reading
+# (``local_only``), so a plant with only the cloud shows it like a plant with
+# a local access. Other readings found there are offered like any reading the
+# integration does not know.
+REFUSED_CONTAINER_LEAVES: tuple[RefusedContainerLeaf, ...] = (
+    # P19: the electric power of the compressor (``/heatSources/compressor``
+    # answers 403).
+    RefusedContainerLeaf(
+        "/heatSources/compressor/powerElecActual",
+        ("Elektrische Leistung Kompressor", "Compressor electric power"),
+        frozenset({"floatValue"}),
+        frozenset({"W", "kW"}),
+    ),
+    # P19: the electric power of the auxiliary heater (``/heatSources/eHeater``
+    # is not listed).
+    RefusedContainerLeaf(
+        "/heatSources/eHeater/powerElecActual",
+        ("Leistung Zuheizer", "Auxiliary heater power"),
+        frozenset({"floatValue"}),
+        frozenset({"W", "kW"}),
+    ),
+)
+_REFUSED_LEAF_PATHS = frozenset(leaf.path for leaf in REFUSED_CONTAINER_LEAVES)
+
+
+def is_refused_container_leaf(path: str) -> bool:
+    """Whether ``path`` is a known reading behind a refused directory."""
+    return path in _REFUSED_LEAF_PATHS
+
+
+_POWER_CONSTRAINTS = "/system/powerConstraints/"
+
+
+def local_state_definition(path: str) -> LocalOnlyDefinition | None:
+    """P19-F1: the reviewed local definition a power constraint state from
+    the cloud takes (X117: name, states, default enablement), else None."""
+    if not path.startswith(_POWER_CONSTRAINTS):
+        return None
+    # Imported here: the local definitions read this module.
+    from .power_constraint_states import definition
+
+    return definition(path)
+
 
 _VERIFIED_PATHS = frozenset(
     {
@@ -288,6 +361,16 @@ _VERIFIED_PATTERNS = tuple(
     )
 )
 
+# X117: the maintenance and locking state of the appliance (a heating system
+# without a room controller); a room controller has entities of its own.
+APPLIANCE_MAINTENANCE_PATTERN: Final = (
+    r"^/system/appliance/(?:firstMaintenanceRequest|lockingError|maintenanceRequest)$"
+)
+# The two of them that read "true" or "false".
+APPLIANCE_FLAG_PATTERN: Final = (
+    r"^/system/appliance/(?:lockingError|maintenanceRequest)$"
+)
+
 _UNDERSTOOD_PATHS = frozenset(
     {
         "/notifications",
@@ -311,6 +394,9 @@ _UNDERSTOOD_PATHS = frozenset(
         "/gateway/update/status",
         "/gateway/uuid",
         "/gateway/versionFirmware",
+        # P19-F4: the software update of the system (``system_update``).
+        "/system/update/status",
+        "/system/update/report",
         "/gateway/versionHardware",
         "/heatSources",
         "/heatSources/additionalHeater/operationMode",
@@ -344,6 +430,8 @@ _UNDERSTOOD_PATHS = frozenset(
         "/system/type",
         "/system/variableTariff",
         "/system/variableTariff/supportStatus",
+        # P19: the readings behind a refused directory.
+        *_REFUSED_LEAF_PATHS,
     }
 )
 
@@ -371,6 +459,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|appliance/(?:enabled|model|versionFirmware)|iSRC/installationStatus|powerGuard/active|powerLimitation/active)$",
+        # X117: the maintenance and locking state of the appliance.
+        APPLIANCE_MAINTENANCE_PATTERN,
         r"^/system/(?:awayMode/temperature|energyTariff/(?:electricity|gas|oil|pv)|lowNoise/(?:duration|mode)|seasonOptimizer/(?:coolingThreshold|heatingThreshold|mode)|silentMode/(?:enabled|powerReduction|startTime|stopTime)|systemOfUnits)$",
         r"^/system/variableTariff/(?:currentPriceCatagorization|priceInfo|supportStatus|tariffId|(?:ch|dhw)/(?:currentOpmode|currentSetpoint|highPriceDelta|highPriceEnable|lowPriceDelta|lowPriceEnable|midPriceSetpoint|optimization|status))$",
         r"^/system/sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)$",
@@ -423,6 +513,8 @@ _DEFAULT_ENABLED_PATHS = frozenset(
         # compressor, extra hot water state and active hot water program.
         CAN_OUTDOOR_PATH,
         COMPRESSOR_PATH,
+        # P19: the readings behind a refused directory that are enabled.
+        *(leaf.path for leaf in REFUSED_CONTAINER_LEAVES if leaf.enabled),
     }
 )
 
@@ -444,6 +536,7 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/heatSources/hs[^/]+/(?:electricityTotalConsumption|operationHours|emon/totalConsumption)$",
         r"^/heatSources/emon/poolConsumption$",
         r"^/system/(?:healthStatus|lowNoise/mode|powerGuard/active|powerLimitation/active|silentMode/enabled)$",
+        APPLIANCE_MAINTENANCE_PATTERN,
         r"^/system/sensors/temperatures/(?:chimney|return|supply_t1|supply_t1_setpoint)$",
         r"^/solarCircuits/[^/]+/(?:collectorTemperature|dhwTankBottomTemperature|maxCylinderTemperature|maxTemperatureReached|pumpModulation|solarYield)$",
         r"^/pool/(?:currentTemp|enabled|setpointTemp)$",
@@ -559,6 +652,13 @@ _APP_RESOURCE_SCHEMA_RULES = (
             r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$"
         ),
         frozenset({"stringValue"}),
+    ),
+    # P19: the readings behind a refused directory, in their reviewed shape.
+    *(
+        _EntitySchemaRule(
+            re.compile(re.escape(leaf.path)), leaf.resource_types, leaf.units
+        )
+        for leaf in REFUSED_CONTAINER_LEAVES
     ),
 )
 
@@ -761,6 +861,10 @@ _GERMAN_PATH_NAMES = {
     "/heatSources/standbyMode": "Standby-Betrieb",
     "/system/awayMode/enabled": "Abwesenheitsmodus",
     "/system/appliance/enabled": "Anlage aktiviert",
+    # X117: the maintenance and locking state of the appliance.
+    "/system/appliance/maintenanceRequest": "Wartungsanforderung",
+    "/system/appliance/firstMaintenanceRequest": "Erste Wartungsanforderung",
+    "/system/appliance/lockingError": "Verriegelnde Störung",
     "/system/powerGuard/active": "Power Guard aktiv",
     "/system/powerLimitation/active": "Leistungsbegrenzung aktiv",
     "/system/silentMode/enabled": "Flüstermodus aktiviert",
@@ -783,6 +887,8 @@ _GERMAN_PATH_NAMES = {
     # P17b (P17.2 b, d): the names of the usual readings.
     CAN_OUTDOOR_PATH: "Außentemperatur",
     COMPRESSOR_PATH: "Status Kompressor",
+    # P19: the readings behind a refused directory.
+    **{leaf.path: leaf.names[0] for leaf in REFUSED_CONTAINER_LEAVES},
 }
 
 _ENGLISH_NAMES = {
@@ -935,6 +1041,9 @@ _ENGLISH_PATH_NAMES = {
     "/heatSources/standbyMode": "Standby mode",
     "/system/awayMode/enabled": "Away mode",
     "/system/appliance/enabled": "System enabled",
+    "/system/appliance/maintenanceRequest": "Maintenance request",
+    "/system/appliance/firstMaintenanceRequest": "First maintenance request",
+    "/system/appliance/lockingError": "Locking fault",
     "/system/powerGuard/active": "Power Guard active",
     "/system/powerLimitation/active": "Power limitation active",
     "/system/silentMode/enabled": "Silent mode enabled",
@@ -955,6 +1064,7 @@ _ENGLISH_PATH_NAMES = {
     "/system/variableTariff/dhw/status": "Tariff status hot water",
     CAN_OUTDOOR_PATH: "Outdoor temperature",
     COMPRESSOR_PATH: "Compressor status",
+    **{leaf.path: leaf.names[1] for leaf in REFUSED_CONTAINER_LEAVES},
 }
 
 # T0 is the system supply sensor of a heat pump's controller. On a boiler
@@ -1575,6 +1685,9 @@ def _matches_optional_app_schema(resource: Resource) -> bool:
         return assess_start_counter(resource).supported
     if is_switch_program_path(resource.path):
         return assess_switch_program(resource).supported
+    if local_state_definition(resource.path) is not None:
+        # P19-F1: a text, as the same local reading.
+        return resource.metadata.resource_type == "stringValue"
     for rule in _ADDITIONAL_SCALAR_RULES:
         if rule.pattern.fullmatch(resource.path):
             return (
@@ -1616,6 +1729,8 @@ def capability_maturity(path: str, *, rrc_plant: bool = False) -> CapabilityMatu
         pattern.fullmatch(path) for pattern in _UNDERSTOOD_PATTERNS
     ):
         return CapabilityMaturity.UNDERSTOOD
+    if local_state_definition(path) is not None:
+        return CapabilityMaturity.UNDERSTOOD  # P19-F1
     return CapabilityMaturity.OBSERVED
 
 
@@ -1668,6 +1783,8 @@ def entity_enabled_by_default(path: str, *, rrc_plant: bool = False) -> bool:
         return True
     if is_additional_app_scalar(path):
         return not path.endswith("/dhwType")
+    if (local := local_state_definition(path)) is not None:
+        return local.enabled  # P19-F1: as the same local reading
     if is_opt_in_diagnostic_resource(path) or is_read_only_control_mirror(
         path, **rrc_kwargs(rrc_plant)
     ):
@@ -1716,12 +1833,17 @@ _HOURLY_SETTLED_PATHS = frozenset(
     {
         "/application/tbso/enable",
         "/application/tbso/electricity/tariffID",
+        # P19-F4: the report of the system's last software update changes
+        # only with an update.
+        "/system/update/report",
     }
 )
 _SLOW_SETTLED_PATHS = frozenset(
     {
         "/system/sensors/temperatures/outdoorTemperatureSource",
         "/gateway/update/status",
+        # P19-F4: the software update of the system, like the gateway's.
+        "/system/update/status",
         # The automatic update changes rarely. The gateway clock stays in the
         # regular cycle: the hot water program level needs a fresh reading.
         "/gateway/update/enabled",
@@ -1729,6 +1851,10 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/lastUpdate",
     }
 )
+# X79: a circuit name the gateway reports writable is read again like the
+# program names, so a name changed in the app shows and a change made here
+# compares with the current one.
+_WRITABLE_CIRCUIT_NAME = re.compile(r"/(?:heatingCircuits|dhwCircuits)/[^/]+/name")
 _FAST_HEAT_SOURCE_PATTERN = re.compile(
     r"/heatSources/(?:passiveCooling/inflowTemp|hs[^/]+/(?:actualPower|defrostActive|powerPercentage|brineCircuit/(?:collectorInflowTemp|collectorOutflowTemp)))"
 )
@@ -1740,13 +1866,40 @@ _FAST_LIVE_PATTERN = re.compile(
     r"|/ventilation/[^/]+/(?:exhaustFanLevel|maxIndoorAirQuality|maxRelativeHumidity)"
     r"|/system/powerLimitation/active"
 )
+# X91: live measurements whose names carry none of the tokens of the minute
+# group: the outlet temperature, flow and showers of a fresh water station,
+# the water and gas flow and fan speed of a hot water appliance, the supply,
+# return and flue gas temperatures of an iCom system, the flow temperature
+# of the auxiliary heater and the air temperatures of a ventilation unit.
+_FAST_MEASURED_PATTERN = re.compile(
+    r"/dhwCircuits/[^/]+/(?:outTemp|volumeFlow|numberOfShowersAvailable"
+    r"|sensor/(?:waterFlow|gasFlow|fanSpeed))"
+    r"|/system/sensors/temperatures/(?:supply_t1|return|chimney)"
+    r"|/heatSources/additionalHeater/flowTemp"
+    r"|/ventilation/[^/]+/sensors/(?:supplyTemp|exhaustTemp|extractTemp|outdoorTemp)"
+)
 
 
-def poll_group(resource: Resource, *, rrc_plant: bool = False) -> PollGroup:
+def with_icom_unit(resource: Resource) -> Resource:
+    """The resource with the unit an iCom gateway implies (``implied_unit``):
+    a temperature it reports without a unit is in °C."""
+    unit = implied_unit(resource.path, resource.metadata.unit, icom=True)
+    if unit == resource.metadata.unit:
+        return resource
+    return replace(resource, metadata=replace(resource.metadata, unit=unit))
+
+
+def poll_group(
+    resource: Resource, *, rrc_plant: bool = False, icom: bool = False
+) -> PollGroup:
     """Classify a discovered resource into a cloud-friendly cadence.
 
     On an RRC controller (``rrc_plant``) its contracts' groups come first.
+    On an iCom gateway (``icom``) a temperature reported without a unit
+    is classified like the same reading in °C, as its sensor shows it.
     """
+    if icom:
+        resource = with_icom_unit(resource)
     group = _poll_group(resource, rrc_plant)
     if (
         group in (PollGroup.FAST, PollGroup.CONTROL, PollGroup.SLOW)
@@ -1886,6 +2039,12 @@ def _poll_group(resource: Resource, rrc_plant: bool = False) -> PollGroup:
         return PollGroup.FAST
     if _FAST_LIVE_PATTERN.fullmatch(resource.path):
         return PollGroup.FAST
+    if not resource.metadata.writable and _FAST_MEASURED_PATTERN.fullmatch(
+        resource.path
+    ):
+        return PollGroup.FAST
+    if resource.metadata.writable and _WRITABLE_CIRCUIT_NAME.fullmatch(resource.path):
+        return PollGroup.CONTROL
     tail = resource.path.rsplit("/", 1)[-1].lower()
     if tail in _STATIC_TOKENS:
         return PollGroup.STATIC
@@ -1979,6 +2138,8 @@ def resource_name(
         return label
     if (label := rrc.name(path, language)) is not None:
         return label
+    if subkey is None and (local := local_state_definition(path)) is not None:
+        return localize(language, *local.names)  # P19-F1: as the local reading
     if (softener := softener_capability(path)) is not None:
         if subkey == "low_salt":
             return name_part(language, "name_part_low_salt")
@@ -2029,8 +2190,10 @@ def resource_name(
     elif _PROGRAM_NAME.fullmatch(tail):
         suffix = tail.removeprefix("name")
         base = name_part(language, "name_part_schedule_name", suffix=suffix)
-    elif path == "/gateway/update/status":
+    elif path in ("/gateway/update/status", "/system/update/status"):
         base = name_part(language, "name_part_software_update")
+    elif path == "/system/update/report":
+        base = name_part(language, "name_part_software_update_report")
     elif path in _ENGLISH_PATH_NAMES:
         base = _name(language, _GERMAN_PATH_NAMES, _ENGLISH_PATH_NAMES, path)
     elif _HEAT_SOURCE_TYPE.fullmatch(path) or path == APPLIANCE_TYPE_PATH:
@@ -2061,10 +2224,11 @@ def resource_name(
 
 
 # Readings that say heating or hot water since 0.9.3-beta.7 (both report
-# them). A heating reading keeps the entity ID of the name before, also on a
-# new installation. A hot water reading had the same name as its heating
-# reading, so Home Assistant gave it that entity ID with "_2": it gets the
-# entity ID of its own name (hot water reading -> its heating reading).
+# them). A hot water reading had the same name as its heating reading, so
+# Home Assistant gave it that entity ID with "_2": it gets the entity ID of
+# its own name (hot water reading -> its heating reading). Since
+# 0.9.3-beta.8 the heating reading gets the entity ID of its own name too
+# (X114, ``entity_id_names``).
 HOT_WATER_TARIFF_READINGS: Mapping[str, str] = MappingProxyType(
     {
         "/system/variableTariff/dhw/optimization": (
@@ -2094,52 +2258,14 @@ _HOLIDAY_SLOT_NAMES: Mapping[str, str] = MappingProxyType(
 ACTIVE_HEAT_SOURCE_PATH = "/heatSources/hybrid/activeHeatSource"
 
 
-# The outdoor temperature thresholds hold a value and are named like it
-# since 0.9.3-beta.7 ("Heating limit outdoor temperature"); up to
-# 0.9.3-beta.6 they were named as a command. The earlier name only makes the
-# entity ID of a new entity (readings and controls); it is never shown.
-_EARLIER_HEATING_THRESHOLD = (
-    "Heizbetrieb bis Außentemperatur",
-    "Stop heating at outdoor temperature",
-)
-_EARLIER_COOLING_THRESHOLD = (
-    "Kühlbetrieb ab Außentemperatur",
-    "Start cooling at outdoor temperature",
-)
-EARLIER_THRESHOLD_NAMES: Mapping[str, tuple[str, str]] = MappingProxyType(
-    {
-        "/heatingCircuits/*/suWiThreshold": _EARLIER_HEATING_THRESHOLD,
-        "/system/seasonOptimizer/heatingThreshold": _EARLIER_HEATING_THRESHOLD,
-        "/heatingCircuits/*/cooling/outdoorThreshold": _EARLIER_COOLING_THRESHOLD,
-        "/heatingCircuits/*/suWiCoolingThreshold": _EARLIER_COOLING_THRESHOLD,
-        "/system/seasonOptimizer/coolingThreshold": _EARLIER_COOLING_THRESHOLD,
-    }
-)
-
-
-def earlier_threshold_name(path: str, language: str) -> str | None:
-    """The name of an outdoor temperature threshold up to 0.9.3-beta.6, else
-    None."""
-    names = EARLIER_THRESHOLD_NAMES.get(_APP_PATH_ROOT.sub(r"/\1/*/", path))
-    return None if names is None else localize(language, *names)
-
-
 def earlier_resource_name(path: str, language: str) -> str | None:
-    """The name a renamed reading had before, else None."""
+    """The name a renamed tariff reading had before, else None."""
     if path not in _RENAMED_TARIFF_READINGS:
-        return earlier_threshold_name(path, language)
+        return None
     tail = path.rsplit("/", 1)[-1]
     if tail in _ENGLISH_NAMES:
         return _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
     return _humanize(tail)
-
-
-def kept_entity_id_name(path: str, language: str) -> str | None:
-    """The name before of a renamed reading that keeps the entity ID of it
-    (also for a new entity), else None."""
-    if path in HOT_WATER_TARIFF_READINGS:
-        return None
-    return earlier_resource_name(path, language)
 
 
 @dataclass(frozen=True, slots=True)

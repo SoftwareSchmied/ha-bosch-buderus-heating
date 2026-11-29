@@ -3,11 +3,15 @@
 Status codes, headers, empty bodies, texts that are no JSON, cut-off JSON,
 deep nesting, huge numbers and oversized bodies reach the PointT client and
 its sign-in only as a result or as a PointT error: never as another
-exception, never as a write, never with the text of the answer.
+exception, never as a write, never with the text of the answer. Every write
+of the client (X64) sends its request exactly once, whatever the answer; only
+a refused access token sends it once more, with the renewed token. A cloud
+that drops the connection after a write arrived never reports it as unsent.
 """
 
 from __future__ import annotations
 
+import asyncio
 import gzip
 import tracemalloc
 from collections.abc import Awaitable, Callable
@@ -15,6 +19,7 @@ from datetime import date, datetime
 
 import aiohttp
 import pytest
+from aiohttp import web
 from hypothesis import example, given
 from hypothesis import strategies as st
 
@@ -74,6 +79,50 @@ READS: dict[str, Call] = {
         GATEWAY, "chargelog", datetime(2026, 11, 1), datetime(2026, 11, 2)
     ),
 }
+
+HOLIDAY = {"startStop": "2026-12-01/2026-12-03", "assignedTo": ["hc1"]}
+# Every write of the client; each sends one request (PUT, POST or DELETE).
+WRITES: dict[str, Call] = {
+    "value": lambda client: client.put_resource_value(GATEWAY, PATHS[0], 21.5),
+    "json": lambda client: client.put_resource_json(GATEWAY, PATHS[0], [1, 2]),
+    "raw_json": lambda client: client.put_resource_raw_json(
+        GATEWAY,
+        "/heatingCircuits/hc1/switchPrograms/A",
+        [{"dayOfWeek": "Mo", "switchPoint": 360, "setpoint": "comfort"}],
+    ),
+    "object": lambda client: client.put_resource_object(
+        GATEWAY, "/dhwCircuits/dhw1/switchPrograms/A", {"switchPoints": []}
+    ),
+    "post": lambda client: client.post_resource(
+        GATEWAY, "/heatingCircuits/hc1/switchPrograms", {"name": "x"}
+    ),
+    "delete": lambda client: client.delete_resource(GATEWAY, PATHS[0]),
+    "icom_holiday": lambda client: client.put_icom_holiday_assignments(
+        GATEWAY, 1, ("hc1", "dhw1")
+    ),
+    "holiday_create": lambda client: client.create_holiday_period(GATEWAY, HOLIDAY),
+    "holiday_update": lambda client: client.update_holiday_period(GATEWAY, 1, HOLIDAY),
+    "holiday_delete": lambda client: client.delete_holiday_period(GATEWAY, 1),
+    "wallbox": lambda client: client.post_wallbox_command(
+        GATEWAY, "force/limit", {"limit": 16}
+    ),
+}
+
+
+class Renewing:
+    """An access token the sign-in renews when the cloud refuses it."""
+
+    def __init__(self) -> None:
+        self.renewals = 0
+
+    async def get_access_token(
+        self, *, force_refresh: bool = False, rejected_token: str | None = None
+    ) -> str:
+        if force_refresh:
+            self.renewals += 1
+            return "synthetic-renewed"
+        return "synthetic-access"
+
 
 # The usual shapes of the answers, as the start of a mutation.
 RESOURCE = {
@@ -166,15 +215,18 @@ async def test_a_deeply_nested_cloud_answer_is_an_invalid_answer(body: bytes) ->
         pytest.param(b"-1" + b"0" * 400, id="beyond-the-float-range-negative"),
     ],
 )
-async def test_a_number_beyond_the_float_range_is_an_invalid_cloud_answer(
+async def test_a_number_beyond_the_float_range_voids_only_itself(
     number: bytes,
 ) -> None:
-    """Like 1e400 or NaN: no number a reading can have."""
+    """Like 1e400 or NaN: no number a reading can have. X60: the value alone
+    becomes null (no new reading); the answer itself stays readable."""
     body = b'{"id": "' + PATHS[0].encode() + b'", "type": "floatValue", "value": '
     async with answer_server() as server:
         server.answer = Answer(body=body + number + b"}")
-        _result, error = await _read(server, "resource")
-    assert isinstance(error, InvalidPayload)
+        resource, error = await _read(server, "resource")
+    assert error is None
+    assert resource.has_value
+    assert resource.value is None
 
 
 async def test_the_largest_float_number_is_still_a_reading() -> None:
@@ -205,6 +257,70 @@ async def test_a_compressed_oversized_answer_is_read_only_up_to_the_limit() -> N
     assert isinstance(error, InvalidPayload | ServiceUnavailable)
     unpacks_in_parts = tuple(map(int, aiohttp.__version__.split(".")[:2])) >= (3, 14)
     assert peak < (8 * MAX_RESPONSE_BYTES if unpacks_in_parts else 128 * 1024 * 1024)
+
+
+# --- writes ------------------------------------------------------------------
+
+
+@given(call=st.sampled_from(sorted(WRITES)), answer=answers(SHAPES | JSON))
+@example(call="value", answer=Answer(status=401))
+@example(call="value", answer=Answer(status=502))
+@example(call="holiday_create", answer=Answer(status=401))
+@example(call="delete", answer=Answer(status=503, headers={"Retry-After": "1"}))
+@example(call="wallbox", answer=Answer(status=500))
+@example(call="raw_json", answer=Answer(status=408))
+async def test_any_cloud_answer_to_a_write_sends_it_once(
+    call: str, answer: Answer
+) -> None:
+    # X64 (B-H1): never repeated, whatever the cloud answers; a refused
+    # access token sends it once more, with the renewed token.
+    tokens = Renewing()
+    with captured_logs() as records:
+        async with answer_server() as server, aiohttp.ClientSession() as session:
+            server.answer = answer
+            client = PointTClient(
+                session, tokens, base_url=server.url, retry_policy=QUICK
+            )
+            try:
+                await WRITES[call](client)
+            except PointTError as err:
+                assert SECRET not in f"{err} {err!r}"
+    writes = [request for request in server.requests if request[0] != "GET"]
+    assert writes == server.requests, server.requests
+    expected = 2 if answer.status == 401 else 1
+    assert len(writes) == expected, (answer.status, server.requests)
+    assert tokens.renewals == (1 if answer.status == 401 else 0)
+    assert not [record for record in records if SECRET in record.getMessage()]
+
+
+async def test_a_write_the_cloud_drops_after_receiving_is_never_unsent() -> None:
+    """The request arrived; the cloud closes the connection without an
+    answer. Whether it was applied is open: never reported as unsent (which
+    would let another way send it again)."""
+    seen: list[str] = []
+
+    async def drop(request: web.Request) -> web.StreamResponse:
+        await request.read()
+        seen.append(request.method)
+        assert request.transport is not None
+        request.transport.close()
+        await asyncio.sleep(1)
+        return web.Response(status=204)
+
+    from tests.test_pointt_transport_and_client import serve
+
+    async with (
+        serve([("*", "/{tail:.*}", drop)]) as url,
+        aiohttp.ClientSession() as session,
+    ):
+        client = PointTClient(
+            session, "synthetic-access", base_url=url, retry_policy=QUICK
+        )
+        for name, call in WRITES.items():
+            with pytest.raises(PointTError) as raised:
+                await call(client)
+            assert getattr(raised.value, "request_sent", None) is not False, name
+    assert len(seen) == len(WRITES)
 
 
 # --- sign-in -----------------------------------------------------------------

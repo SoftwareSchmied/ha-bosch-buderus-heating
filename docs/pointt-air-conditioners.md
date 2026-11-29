@@ -79,13 +79,13 @@ untested on a real installation.
 | Entity | Path | Default |
 | --- | --- | --- |
 | Climate (named after the device) | `acControl`, `operationMode`, `temperatureSetpoint`, `roomTemperature`, `fanSpeed`, `airFlowVertical`, `airFlowHorizontal`, `ecoMode` | enabled |
-| Switches Full power, Sleep mode, Frost-protection heating (8 °C for Midea, 10 °C for Sharp), Air purification | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | disabled |
-| Select Spot air direction | `quickAirFlows` | disabled |
-| Numbers Switch-on timer and Switch-off timer (minutes, 0 stops the timer) | `timers/on`, `timers/off` | disabled |
-| Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | disabled |
+| Switches Full power, Sleep mode, Frost-protection heating (8 °C for Midea, 10 °C for Sharp), Air purification | `fullPowerMode`, `sleepMode`, `setbackMode`, `airPurificationMode` | enabled (since 0.9.3-beta.8) |
+| Select Spot air direction | `quickAirFlows` | enabled (since 0.9.3-beta.8) |
+| Numbers Switch-on timer and Switch-off timer (minutes, 0 stops the timer) | `timers/on`, `timers/off` | enabled (since 0.9.3-beta.8) |
+| Switch Schedule enabled, select Active schedule, button End temporary override | `switchPrograms/enabled`, `switchPrograms/activeProgram`, `switchPrograms/temporarySetting/enabled` | enabled (since 0.9.3-beta.8) |
 | Sensors Schedule 1 to 9 (the mode a program sets now, switch points as attributes) | `switchPrograms/program1` ... `program9` | enabled when the program is writable, else disabled |
 | Binary sensor Solar operation (diagnostic, read only) | `/pv/enable` | disabled |
-| Switch Solar operation (only where the unit reports `/pv/enable` as writable with `on` and `off`; expected, untested) | `/pv/enable` | disabled |
+| Switch Solar operation (only where the unit reports `/pv/enable` as writable with `on` and `off`; expected, untested) | `/pv/enable` | disabled (it locks the modes auto and heat) |
 
 - **Climate:** modes `heat_cool` (auto), `cool`, `heat`, `dry` and `fan_only`
   come only from the unit's `allowedValues`; `internalCleaning` is never
@@ -215,12 +215,12 @@ ungetestet an einer echten Anlage.
 
 Die Climate-Entität (aktiv, Name des Geräts) schaltet ein und aus,
 wählt Betriebsart, Solltemperatur, Lüfterstufe, Lamellen und das Preset
-`eco`, alles nur aus den gemeldeten Werten. Zusätzlich gibt es, standardmäßig
-deaktiviert, Schalter für Volllast, Schlafmodus, Frostschutz-Heizen (8 bzw.
+`eco`, alles nur aus den gemeldeten Werten. Zusätzlich gibt es, seit
+0.9.3-beta.8 standardmäßig aktiviert, Schalter für Volllast, Schlafmodus, Frostschutz-Heizen (8 bzw.
 10 °C) und Luftreinigung, die Auswahl Spot-Luftführung, Einschalt- und
 Ausschalt-Timer (30-Minuten-Schritte, 0 stoppt), Zeitprogramm aktiv, aktives
-Zeitprogramm, die Taste "Temporäre Abweichung beenden" und den lesenden
-Sensor Solarbetrieb. Die Schaltpunkte des aktiven Programms stehen nur lesend
+Zeitprogramm und die Taste "Temporäre Abweichung beenden", sowie den
+standardmäßig deaktivierten, lesenden Sensor Solarbetrieb. Die Schaltpunkte des aktiven Programms stehen nur lesend
 im Attribut `switch_points` der Auswahl "Aktives Zeitprogramm". Je Programm
 gibt es einen Sensor "Zeitprogramm 1" bis "9" mit der Betriebsart, die das
 Programm gerade setzt; er ist aktiv, wenn das Programm schreibbar ist, sonst

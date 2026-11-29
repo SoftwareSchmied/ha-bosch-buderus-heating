@@ -84,7 +84,7 @@ def test_control_shape_and_identity(hass: HomeAssistant) -> None:
     assert entity.current_option == "manual"
     assert entity.options == ["off", "manual", "auto"]
     assert entity.name == "Heating circuit 1 \N{EN DASH} Operating mode"
-    assert entity.suggested_object_id == "HC 1: Operating mode"
+    assert entity.suggested_object_id == entity.name
     assert entity.unique_id == ("gateway-one:heatingCircuits:hc1:operationMode:control")
     assert entity.device_info["identifiers"] == {(DOMAIN, "gateway-one")}
     assert entity.entity_description.entity_registry_enabled_default
@@ -394,7 +394,7 @@ async def test_two_circuits_keep_independent_operation_mode_options(
     assert hc2.available
     assert hc2.current_option == "manual"
     assert hc2.name == "Heating circuit 2 \N{EN DASH} Operating mode"
-    assert hc2.suggested_object_id == "HC 2: Operating mode"
+    assert hc2.suggested_object_id == hc2.name
     assert hc2.unique_id == "gateway-one:heatingCircuits:hc2:operationMode:control"
     writer = AsyncMock()
     coordinator.async_write_control = writer

@@ -39,6 +39,7 @@ from typing import Final, Literal
 from weakref import WeakKeyDictionary
 
 from . import rrc
+from .numbers import finite_number as _number
 from .pointt import Resource, WriteValidationError
 from .pointt.models import JsonValue
 from .unit_contracts import DURATION_UNITS, TEMPERATURE_UNITS
@@ -132,12 +133,6 @@ class Limits:
         """``fits`` or a refusal."""
         if not self.fits(value):
             raise WriteValidationError("The boost value is outside its limits")
-
-
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
 
 
 def _zones(value: object) -> tuple[int, ...] | None:

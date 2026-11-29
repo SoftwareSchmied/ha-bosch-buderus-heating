@@ -57,7 +57,7 @@ def _setup(hass, key: str = "V2"):
 # Cooling setpoint -----------------------------------------------------------
 
 
-def test_setpoint_number_is_created_disabled():
+def test_setpoint_number_is_created_enabled():
     resources = variant(FIXTURE, "V2")
     (description,) = (
         item
@@ -67,7 +67,8 @@ def test_setpoint_number_is_created_disabled():
     assert description.write_policy is COOLING_SETPOINT_POLICY
     assert (description.native_min_value, description.native_max_value) == (18, 30)
     assert description.native_step == 0.5
-    assert not description.entity_registry_enabled_default
+    # X67: enabled by default.
+    assert description.entity_registry_enabled_default
     assert description.entity_category is EntityCategory.CONFIG
     assert description.translation_key == "cooling_room_setpoint"
     assert description.icon is None
@@ -151,7 +152,7 @@ def test_threshold_only_while_cooling_is_offered():
 async def test_threshold_writes_once(hass):
     coordinator, cloud = _setup(hass)
     entity = number_entity(hass, coordinator, COOLING_THRESHOLD)
-    assert not entity.entity_description.entity_registry_enabled_default
+    assert entity.entity_description.entity_registry_enabled_default
     assert entity.entity_description.translation_key == "cooling_outdoor_threshold"
     await entity.async_set_native_value(24.5)
     assert cloud.puts == [(COOLING_THRESHOLD, 24.5)]

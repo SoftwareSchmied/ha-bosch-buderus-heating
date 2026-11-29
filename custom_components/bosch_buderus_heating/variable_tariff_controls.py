@@ -21,14 +21,15 @@ HomeCom Easy app:
 - the tariff (``tariffId``) as a selection, only over a list the gateway
   advertises (without one it stays a reading).
 
-Every control is created disabled, as a configuration entity of the system.
+Every control is a configuration entity of the system. The two
+optimisations are enabled by default (X67); the other controls are created
+disabled.
 The readings stay as they were. Pure data without Home Assistant imports.
 Expected, untested on a real installation.
 """
 
 from __future__ import annotations
 
-import math
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -36,6 +37,7 @@ from enum import StrEnum
 from typing import Final
 
 from .i18n import localize
+from .numbers import finite_number
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
@@ -70,7 +72,9 @@ DELTA_POLICY: Final = NumberWritePolicy(
 )
 
 
-def _switch(pattern: str, on_value: str, off_value: str) -> EnumWritePolicy:
+def _switch(
+    pattern: str, on_value: str, off_value: str, *, enabled: bool = False
+) -> EnumWritePolicy:
     return EnumWritePolicy(
         pattern,
         _STRING,
@@ -79,15 +83,17 @@ def _switch(pattern: str, on_value: str, off_value: str) -> EnumWritePolicy:
         options_rule="exact",
         on_value=on_value,
         off_value=off_value,
-        enabled_by_default=False,
+        enabled_by_default=enabled,
     )
 
 
+# X67: the two optimisations are enabled by default; the price switches,
+# the tariff and the setpoints stay disabled.
 CH_OPTIMIZATION_POLICY: Final = _switch(
-    r"^/system/variableTariff/ch/optimization$", "on", "off"
+    r"^/system/variableTariff/ch/optimization$", "on", "off", enabled=True
 )
 DHW_OPTIMIZATION_POLICY: Final = _switch(
-    r"^/system/variableTariff/dhw/optimization$", "on", "off"
+    r"^/system/variableTariff/dhw/optimization$", "on", "off", enabled=True
 )
 DHW_HIGH_PRICE_POLICY: Final = _switch(
     r"^/system/variableTariff/dhw/highPriceEnable$", "yes", "no"
@@ -170,10 +176,7 @@ UNIQUE_SUFFIXES: Final[Mapping[Setpoint, str]] = {
 def _number(resource: Resource | None) -> float | None:
     if resource is None or not resource.has_value:
         return None
-    value = resource.value
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
+    return finite_number(resource.value)
 
 
 @dataclass(frozen=True, slots=True)

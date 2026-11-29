@@ -191,6 +191,20 @@ def test_power_in_watts_is_converted() -> None:
     assert power_kilowatts(0, "kW") == 0.0
 
 
+@pytest.mark.parametrize(
+    ("unit", "kilowatts"),
+    [("kw", 6.0), ("KW", 6.0), (" kW ", 6.0), ("w", 0.006), ("Watt", 0.006)],
+)
+def test_power_units_are_read_in_any_spelling(unit: str, kilowatts: float) -> None:
+    """P01-F2: kW and W in any letter case, like the other unit checks (X91);
+    milli and mega watts stay unknown."""
+    assert power_kilowatts(6.0, unit) == pytest.approx(kilowatts)
+    assert estimated_energy_paths({POWER: _power(unit=unit)}) == (POWER,)
+    for other in ("mW", "MW", "kWh"):
+        assert power_kilowatts(6.0, other) is None
+        assert estimated_energy_paths({POWER: _power(unit=other)}) == ()
+
+
 # ------------------------------------------------------------------ creation
 
 

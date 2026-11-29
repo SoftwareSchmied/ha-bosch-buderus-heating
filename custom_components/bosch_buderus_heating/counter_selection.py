@@ -7,10 +7,12 @@ at least the last number shown. Otherwise the previous source stays while its
 reading is valid, and the counter becomes unavailable after that: a gap, never
 an artificial consumption. Within one source a small decrease (a net heat
 counter during a defrost) is shown as reported. A drop of more than
-``DROP_FRACTION`` is held until the next reading of that source confirms it,
-so a single outlier never counts as a meter reset, while a real device reset
-stays visible one reading later. The last shown numbers and source are stored,
-so the rule also holds after a restart.
+``DROP_FRACTION`` is held until it has lasted ``RESET_CONFIRM_SECONDS`` over
+at least ``RESET_CONFIRM_READINGS`` readings of that source (X81), so short
+outliers (a collection read as 0 twice in a row) never count as a meter
+reset, while a real device reset becomes visible once it is confirmed. The
+last shown numbers and source are stored, so the rule also holds after a
+restart.
 
 When the source shown last is gone for good (its access removed or switched
 off), the other source may take over once it is not lower for the parts both
@@ -28,7 +30,6 @@ import re
 import time
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, replace
-from datetime import datetime
 from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import HomeAssistant
@@ -36,6 +37,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util.hass_dict import HassKey
 
 from .const import DOMAIN
+from .counter_drop import PendingDrop
 from .energy_contracts import (
     assess_energy,
     compressor_is_electricity,
@@ -61,12 +63,15 @@ MAX_ROWS = 2048
 SOURCES = frozenset({"local", "cloud"})
 _ID = re.compile(r"[^|\x00-\x1f\x7f]{1,256}")
 # Without stored history only the cloud may set the first count: it is what the
-# counter showed before local values existed.
+# counter showed before local values existed. The local access sets it only
+# where it is the sole source and the counter never had a cloud count or entity
+# (X75, ``decide(local_baseline=True)``).
 BASELINE_SOURCE = "cloud"
 # A part no source reports any more stops binding after this time.
 STALE_PART_SECONDS = 7 * 24 * 3600.0
 # SEL-4: a decrease of more than this share within one source is what Home
-# Assistant takes as a meter reset; it is held until a second reading shows it.
+# Assistant takes as a meter reset; it is held until it is confirmed
+# (``counter_drop.PendingDrop``: enough time and readings, X81).
 DROP_FRACTION = 0.1
 
 
@@ -329,8 +334,11 @@ class CounterGuard:
         self.blocked: dict[str, int] = {}
         self.shown: dict[str, str] = {}
         self._decided: set[str] = set()
-        # SEL-4: per counter, the source and reading time of a held drop.
-        self._drops: dict[str, tuple[str, datetime]] = {}
+        # SEL-4: per counter, the source and the readings of a held drop.
+        self._drops: dict[str, tuple[str, PendingDrop]] = {}
+        # RV1-R9: per counter, the source and the readings of a first count
+        # whose parts are all 0, waiting to be confirmed.
+        self._zero_starts: dict[str, tuple[str, PendingDrop]] = {}
 
     def decide(
         self,
@@ -339,17 +347,22 @@ class CounterGuard:
         *,
         partial: bool = False,
         gone: frozenset[str] = frozenset(),
+        local_baseline: bool = False,
     ) -> ResourceSnapshot | None:
         """Return the first valid candidate the rule allows, in preference order.
 
-        Without history only the cloud sets the first count. After a restart the
+        Without history only the cloud sets the first count. With
+        ``local_baseline`` (X75: the local plant view, for a counter that never
+        had a cloud count or a cloud entity) the local access sets it too:
+        nothing was shown before, so it cannot count backwards. After a restart the
         source shown last goes first. Parts missing in a new reading keep their
         last shown number, so they still bind a later source change, but they
         become unconfirmed and stop binding after ``STALE_PART_SECONDS``.
 
         Within one source, a part more than ``DROP_FRACTION`` below its shown
-        number is held until a later reading of that source shows the drop
-        again; a reading in between that does not drop ends the hold.
+        number is held until the drop is confirmed by time and readings of
+        that source (``PendingDrop``); a reading in between that does not
+        drop ends the hold.
 
         With ``partial`` (only the local plant view, its local access being
         the sole source), a reading lacking some parts may take over. The
@@ -376,15 +389,28 @@ class CounterGuard:
             ordered.sort(key=lambda item: item[0] != first)
         blocked = False
         without_numbers: ResourceSnapshot | None = None
+        without_source = BASELINE_SOURCE
         for source, snapshot, vector in ordered:
+            sets_baseline = source == BASELINE_SOURCE or (
+                local_baseline and source == "local"
+            )
             if vector is None:
                 # No count yet (e.g. a registered counter awaiting its first
                 # value): nothing can go backwards, show it as before.
-                if source == BASELINE_SOURCE:
-                    without_numbers = snapshot
+                if sets_baseline and without_numbers is None:
+                    without_numbers, without_source = snapshot, source
                 continue
-            if last is None and source != BASELINE_SOURCE:
+            if last is None and not sets_baseline:
                 blocked = True
+                continue
+            if (
+                last is None
+                and not any(vector.values())
+                and not self._zero_confirmed(path, source, snapshot)
+            ):
+                # RV1-R9: a first count whose parts are all 0 (for example
+                # read while the gateway restarts) is no baseline yet, from
+                # either source: it waits for a real reading.
                 continue
             switch = last is not None and last.source != source
             if (
@@ -441,16 +467,21 @@ class CounterGuard:
                 newly = frozenset(values) - confirmed - last.unconfirmed()
                 since = _now() if switch or newly else last.since
             self._store.set(
-                key, ShownCounter(source, values, confirmed, since), immediate=switch
+                key,
+                ShownCounter(source, values, confirmed, since),
+                # A first count of the local access is written at once: after
+                # a restart it is the only history the counter has.
+                immediate=switch or (last is None and source != BASELINE_SOURCE),
             )
             self._decided.add(path)
-            self._drops.pop(path, None)  # a held drop must be seen twice in a row
+            self._drops.pop(path, None)  # a held drop must last without a break
+            self._zero_starts.pop(path, None)
             self.shown[path] = source
             self._note_blocked(path, blocked)
             return snapshot
         self._note_blocked(path, blocked)
         if without_numbers is not None and (last is None or not blocked):
-            self.shown[path] = BASELINE_SOURCE
+            self.shown[path] = without_source
             return without_numbers
         self.shown[path] = "unavailable"
         return None
@@ -529,9 +560,11 @@ class CounterGuard:
     ) -> bool:
         """SEL-4: whether a large drop within the shown source is held.
 
-        The first reading with a drop is held; a later reading of the same
-        source that still drops shows it (a real reset). Small decreases and
-        readings that do not drop pass and end a hold.
+        Readings with a drop are held until the drop has lasted
+        ``RESET_CONFIRM_SECONDS`` over ``RESET_CONFIRM_READINGS`` readings of
+        the same source (X81); the confirming reading shows it (a real
+        reset). Small decreases and readings that do not drop pass and end a
+        hold.
         """
         # Reported parts only: a derived difference (the environmental energy)
         # moves by a larger share in a defrost, and an outlier always shows in
@@ -547,13 +580,37 @@ class CounterGuard:
             self._drops.pop(path, None)
             return False
         held = self._drops.get(path)
-        if held is not None and held[0] == source and snapshot.last_success > held[1]:
-            del self._drops[path]
-            _LOGGER.debug("Counter reading dropped twice in a row; shown as a reset")
-            return False
         if held is None or held[0] != source:
-            self._drops[path] = (source, snapshot.last_success)
-        return True
+            at = snapshot.last_success
+            self._drops[path] = (source, PendingDrop(at, at))
+            return True
+        pending = held[1]
+        pending.note(snapshot.last_success)
+        if not pending.confirmed:
+            return True
+        del self._drops[path]
+        _LOGGER.debug("Counter reading stayed low long enough; shown as a reset")
+        return False
+
+    def _zero_confirmed(
+        self, path: str, source: str, snapshot: ResourceSnapshot
+    ) -> bool:
+        """RV1-R9: whether a first count whose parts are all 0 is a real one.
+
+        Like a drop (X81): only once it has lasted ``RESET_CONFIRM_SECONDS``
+        over ``RESET_CONFIRM_READINGS`` readings of the same source. A
+        gateway that reports 0 while it restarts never sets the baseline; a
+        counter that really stands at 0 (cooling that never ran) is shown
+        once the zero is confirmed.
+        """
+        held = self._zero_starts.get(path)
+        if held is None or held[0] != source:
+            at = snapshot.last_success
+            self._zero_starts[path] = (source, PendingDrop(at, at))
+            return False
+        pending = held[1]
+        pending.note(snapshot.last_success)
+        return pending.confirmed
 
     def forget_shown(self) -> None:
         """A stopped source shows nothing; keep the stored history."""
@@ -561,6 +618,7 @@ class CounterGuard:
         self._blocked_now.clear()
         self._decided.clear()
         self._drops.clear()
+        self._zero_starts.clear()
 
     def summary(self) -> dict[str, dict[str, Any]]:
         """Per catalog measurement: shown source, switches and blocked switches."""

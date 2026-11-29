@@ -31,4 +31,6 @@ class BaconAccess(Protocol):
         serial: str,
         desired: dict[str, Any],
         validator: Callable[[Device, dict[str, Any]], bool],
+        *,
+        trigger: bool = False,
     ) -> Shadow: ...

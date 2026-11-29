@@ -23,16 +23,20 @@ to Home Assistant before its control; it is renamed when the control comes.
 from __future__ import annotations
 
 from types import MappingProxyType
-from typing import Any, Final
+from typing import TYPE_CHECKING, Any, Final
 
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import Entity
-from homeassistant.helpers.typing import UndefinedType
 
 from .const import DOMAIN
 from .i18n import localize
+
+if TYPE_CHECKING:
+    # Home Assistant 2026.12 renames it (``Undefined``) and warns on the
+    # import of the old name; the name is only needed for the type.
+    from homeassistant.helpers.typing import UndefinedType
 
 CONTROL_SUFFIX: Final = ":control"
 READ_PLATFORMS: Final = frozenset({Platform.SENSOR, Platform.BINARY_SENSOR})
@@ -44,6 +48,8 @@ _STATE_OF: Final = MappingProxyType(
         "local_only:system:powerConstraints:silentMode:status": (
             "system:silentMode:enabled"
         ),
+        # P19-F1: the same reading from the cloud.
+        "system:powerConstraints:silentMode:status": "system:silentMode:enabled",
     }
 )
 

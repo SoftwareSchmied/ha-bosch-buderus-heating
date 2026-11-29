@@ -313,3 +313,14 @@ class ResourcePasswordChanged(ResourceError):
     the device has to be connected again in the app. Like 428 it is no
     property of one path.
     """
+
+
+class SignInRateLimited(RateLimited):
+    """P03-F2: the sign-in service asked for a pause, or its pause holds a
+    token renewal back.
+
+    The sign-in service has its own pause per saved access, apart from the
+    heating cloud and the additional cloud. A request that meets it waits for
+    a token; it is no rate limit of the service that asked for the token and
+    never starts or extends that service's pause.
+    """

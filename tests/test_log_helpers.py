@@ -64,3 +64,16 @@ def test_fault_notification_failure_is_logged_once_with_its_class(caplog, repeat
         "The heating fault notification could not be updated (KeyError)"
     ]
     assert SECRET not in caplog.text
+
+
+def test_the_privacy_check_of_the_log_sees_debug_lines(assert_not_logged):
+    """X104: a secret in a debug line of any module of the integration fails
+    the check."""
+    package = logging.getLogger("custom_components.bosch_buderus_heating")
+    assert package.isEnabledFor(logging.DEBUG)
+    logging.getLogger("custom_components.bosch_buderus_heating.writes").debug(
+        "refresh failed: %s", SECRET
+    )
+    assert_not_logged("not logged anywhere")
+    with pytest.raises(AssertionError, match="account secret"):
+        assert_not_logged("unrelated", SECRET)

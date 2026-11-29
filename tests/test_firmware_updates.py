@@ -12,6 +12,7 @@ import gc
 import json
 import time
 import weakref
+from collections.abc import Callable
 from datetime import timedelta
 from types import SimpleNamespace
 from typing import Any
@@ -522,7 +523,10 @@ async def test_a_round_without_a_usable_cloud_sends_nothing(
 
 
 async def test_an_unexpected_error_is_logged_once(
-    hass: HomeAssistant, clock: Clock, caplog: pytest.LogCaptureFixture
+    hass: HomeAssistant,
+    clock: Clock,
+    caplog: pytest.LogCaptureFixture,
+    assert_not_logged: Callable[..., None],
 ) -> None:
     coordinator = fake_coordinator(hass, RuntimeError("private detail"))
     tracker = FirmwareUpdateTracker(coordinator)  # type: ignore[arg-type]
@@ -532,7 +536,7 @@ async def test_an_unexpected_error_is_logged_once(
     warnings = [item for item in caplog.records if item.levelname == "WARNING"]
     assert len(warnings) == 1
     assert "RuntimeError" in warnings[0].getMessage()
-    assert "private detail" not in caplog.text
+    assert_not_logged("private detail")
     assert tracker.outcome is Outcome.ERROR
     release()
 

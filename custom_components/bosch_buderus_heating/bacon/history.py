@@ -11,14 +11,17 @@ of an entity, and nothing is added to the energy dashboard by itself.
 Load on the cloud, per device: a cycle 15 minutes after the start and then
 every 3 hours, at most ``MAX_REQUESTS`` requests per cycle, months included;
 a first filling reaches back ``FIRST_FILL_DAYS`` days (from the first day of
-that month) and is spread over cycles. Every cycle reads the last
-``RECOMPUTE_DAYS`` days again, so a day the service changes later is
-recalculated. Requests share the slot, the token and the pause of the other
-cloud requests; a 401 renews the token once.
+that month) and is spread over cycles. X46: a month query with more pages goes
+on in the next cycle with the token of its next page, kept in the state.
+Every cycle reads the last ``RECOMPUTE_DAYS`` days again, so a day the
+service changes later is recalculated. Requests share the slot and the token
+of the other cloud requests and the pause of this cloud (X108: apart from the
+heating cloud's); a 401 renews the token once.
 
 The import of a device stops for the session when the service refuses it
-(403, a second 401, 404, 405 or an error answer to its query), logged once;
-the other devices go on. Where an import stands is stored privately per entry
+(403, a second 401, 404, 405 or a schema error answer to its query), logged
+once; the other devices go on. Any other error answer is retried an hour
+later. Where an import stands is stored privately per entry
 under a keyed digest of the device (``async_gateway_digest``), never its
 identifier. An empty state first reads the last recorded row of each
 statistic and continues from there, so no sum runs backwards and no day is
@@ -31,7 +34,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import math
 from collections.abc import Awaitable, Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta, tzinfo
@@ -54,11 +56,15 @@ from ..ha_compat import device_by_identifier
 from ..json_answer import load_answer
 from ..log_helpers import log_failure
 from ..name_translations import name_part
+from ..numbers import finite_number as _number
 from ..rrc_energy_statistics import async_gateway_digest, day_start, row_day
+from ..stored_dates import iso_day as _iso
+from ..stored_dates import stored_day as _day
+from ..stored_dates import stored_time as _when
 from . import dhw, rac
 from .client import BaconClient
 from .models import MAX_BYTES, USER_AGENT, BaconError, device_key, identifier
-from .rac_energy import graphql_url
+from .rac_energy import graphql_url, schema_refusal
 
 if TYPE_CHECKING:
     from ..platform_scope import PlatformScope
@@ -225,12 +231,6 @@ async def async_remove_history_store(hass: HomeAssistant, entry_id: str) -> None
 # ------------------------------------------------------------------ answers
 
 
-def _number(value: object) -> float | None:
-    if isinstance(value, bool) or not isinstance(value, int | float):
-        return None
-    return float(value) if math.isfinite(value) else None
-
-
 def day_of(stamp: object, offset_minutes: int) -> date | None:
     """The local day of a record time (seconds since 1970).
 
@@ -249,15 +249,16 @@ def day_of(stamp: object, offset_minutes: int) -> date | None:
 def answer_page(body: object, alias: str) -> tuple[list[object], int | None]:
     """The items and the next token of one answer.
 
-    An error answer without data is the service refusing the query. A
-    missing or invalid next token ends the pages.
+    An error answer without data refuses the query only for a schema error
+    (X80); any other error answer is temporary. A missing or invalid next
+    token ends the pages.
     """
     if not isinstance(body, dict):
         raise BaconError("invalid_history")
     data = body.get("data")
     result = data.get(alias) if isinstance(data, dict) else None
     if result is None and body.get("errors"):
-        raise BaconError("query_rejected")
+        raise BaconError("query_rejected" if schema_refusal(body) else "history_error")
     items = result.get("items") if isinstance(result, dict) else None
     if not isinstance(items, list):
         raise BaconError("invalid_history")
@@ -326,29 +327,6 @@ def parse_records(
 # -------------------------------------------------------------------- state
 
 
-def _iso(day: date | None) -> str | None:
-    return day.isoformat() if day is not None else None
-
-
-def _day(value: object) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
-def _when(value: object) -> datetime | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo is not None else None
-
-
 def _amounts(value: object) -> dict[str, float]:
     result: dict[str, float] = {}
     if isinstance(value, dict):
@@ -376,6 +354,14 @@ class HistoryState:
     cursor: date | None = None
     months_done: bool = False
     months_refused: bool = False
+    # X46: the months of an unfinished month query, the token of its next
+    # page and whether it was started from the first page again once.
+    months_read: dict[date, dict[str, float]] = field(default_factory=dict)
+    months_token: int | None = None
+    # The first month of the query that issued the token: a token belongs to
+    # its query and is sent with the same variables.
+    months_start: date | None = None
+    months_restarted: bool = False
     # Days up to this one are recorded already: never written again.
     floor: date | None = None
     last_day: date | None = None
@@ -400,6 +386,13 @@ class HistoryState:
             "cursor": _iso(self.cursor),
             "months_done": self.months_done,
             "months_refused": self.months_refused,
+            "months_read": {
+                day.isoformat(): dict(values)
+                for day, values in sorted(self.months_read.items())
+            },
+            "months_token": self.months_token,
+            "months_start": _iso(self.months_start),
+            "months_restarted": self.months_restarted,
             "floor": _iso(self.floor),
             "last_day": _iso(self.last_day),
             "zone": self.zone,
@@ -436,6 +429,14 @@ class HistoryState:
             for text, values in raw.items():
                 if (day := _day(text)) is not None:
                     recent[day] = _amounts(values)
+        months_read: dict[date, dict[str, float]] = {}
+        if isinstance(raw := data.get("months_read"), dict):
+            for text, values in raw.items():
+                if (day := _day(text)) is not None and day.day == 1:
+                    months_read[day] = _amounts(values)
+        months_token = data.get("months_token")
+        if isinstance(months_token, bool) or not isinstance(months_token, int):
+            months_token = None
         active: dict[str, date] = {}
         if isinstance(raw := data.get("active"), dict):
             for slug, text in raw.items():
@@ -453,6 +454,10 @@ class HistoryState:
             cursor=_day(data.get("cursor")),
             months_done=data.get("months_done") is True,
             months_refused=data.get("months_refused") is True,
+            months_read=months_read,
+            months_token=months_token if months_token and months_token > 0 else None,
+            months_start=_day(data.get("months_start")),
+            months_restarted=data.get("months_restarted") is True,
             floor=_day(data.get("floor")),
             last_day=last_day,
             zone=zone if isinstance(zone, str) else None,
@@ -610,6 +615,13 @@ class _BudgetSpent(Exception):
     pass
 
 
+# X46: answers to a stored next token that mean the token is no longer
+# valid; the month query then starts once from its first page again.
+_TOKEN_FAILURES: Final = frozenset(
+    {"query_rejected", "invalid_history", "history_error"}
+)
+
+
 class _TokenRepeated(Exception):
     pass
 
@@ -638,15 +650,24 @@ async def run_cycle(
     if state.cursor is None:
         state.cursor = state.window_start
 
-    async def read(interval: Interval, first: date, last: date) -> list[object]:
+    async def read(
+        interval: Interval,
+        first: date,
+        last: date,
+        token: int = 0,
+        page_read: Callable[[list[object], int | None], None] | None = None,
+    ) -> list[object]:
         query = family.monthly if interval == "MONTHLY" else family.daily
-        token, seen, items = 0, {0}, list[object]()
+        seen, items = {token}, list[object]()
         while True:
             if result.requests >= max_requests:
                 raise _BudgetSpent
             result.requests += 1
             page, following = await fetch(query, interval, first, last, token)
-            items.extend(page)
+            if page_read is not None:
+                page_read(page, following)
+            else:
+                items.extend(page)
             if following is None:
                 return items
             if following in seen:
@@ -654,29 +675,75 @@ async def run_cycle(
             seen.add(following)
             token = following
 
-    try:
-        if not state.months_done and state.last_day is None:
-            first = add_months(state.window_start, -MAX_MONTHS)
-            last = state.window_start - timedelta(days=1)
+    async def read_months() -> None:
+        """X46: the months, page by page over several cycles if need be.
+
+        The months of each page and the token of the next one stay in the
+        state, so the next cycle goes on where this one stopped. A token is
+        sent with the first month of the query that issued it. If a stored
+        token fails, the query starts once from its first page again, from the
+        month after the last one read; a page read after that allows another
+        new start, so the import never stalls on a token.
+        """
+        assert state.window_start is not None
+        first = add_months(state.window_start, -MAX_MONTHS)
+        last = state.window_start - timedelta(days=1)
+
+        def page_read(page: list[object], following: int | None) -> None:
+            parsed = parse_records(
+                page,
+                family,
+                offset_minutes=offset_minutes,
+                first=first,
+                last=last,
+                monthly=True,
+            )
+            state.invalid_records += parsed.invalid
+            state.months_read.update(parsed.values)
+            state.months_token = following
+            state.months_restarted = False
+
+        while True:
+            token = state.months_token or 0
+            if token:
+                start = state.months_start or first
+            elif state.months_read:
+                # Skip the months read before (the pages come oldest first).
+                start = max(first, add_months(max(state.months_read), 1))
+            else:
+                start = first
+            if start > last:
+                break
+            state.months_start = start
             try:
-                items = await read("MONTHLY", first, last)
+                await read("MONTHLY", start, last, token, page_read)
             except BaconError as err:
+                # The token of the request that failed (the next page's).
+                if (
+                    state.months_token
+                    and err.category in _TOKEN_FAILURES
+                    and not state.months_restarted
+                ):
+                    state.months_restarted = True
+                    state.months_token = None
+                    continue
                 if err.category != "query_rejected":
                     raise
                 # The days still come; the months stay out for good.
                 state.months_refused = True
-            else:
-                parsed = parse_records(
-                    items,
-                    family,
-                    offset_minutes=offset_minutes,
-                    first=first,
-                    last=last,
-                    monthly=True,
-                )
-                state.invalid_records += parsed.invalid
-                if rows := merge_months(state, parsed.values):
-                    write(rows)
+            except _TokenRepeated:
+                # The next cycle starts after the months read so far.
+                state.months_token = None
+                raise
+            break
+        if rows := merge_months(state, state.months_read):
+            write(rows)
+        state.months_read, state.months_token = {}, None
+        state.months_start, state.months_restarted = None, False
+
+    try:
+        if not state.months_done and state.last_day is None:
+            await read_months()
             state.months_done = True
         yesterday = today - timedelta(days=1)
         start = max(state.window_start, state.cursor - timedelta(days=RECOMPUTE_DAYS))
@@ -1190,6 +1257,11 @@ def diagnostics(client: BaconClient) -> dict[str, object]:
             "imported_days": sum(item.state.imported_days for item in items),
             "imported_months": sum(item.state.imported_months for item in items),
             "months_refused": sum(item.state.months_refused for item in items),
+            # X46: month queries that go on in a later cycle.
+            "months_in_progress": sum(
+                bool(item.state.months_token or item.state.months_read)
+                for item in items
+            ),
             "invalid_records": sum(item.state.invalid_records for item in items),
             "days_behind": max(behind) if behind else None,
             "last_cycle_requests": max(

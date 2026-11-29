@@ -40,12 +40,11 @@ from homeassistant.util import dt as dt_util
 from . import rrc_contracts, rrc_dhw
 from .const import DOMAIN
 from .control import async_set_control, track_rrc_entities
-from .control_presentation import control_names
+from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
 from .entity_resources import fresh_resource
 from .held_readings import cloud_usable, held_snapshot
-from .kept_object_id import KeptObjectId
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
 from .rrc_contract_dhw import DISINFECTION_TIME_POLICY
@@ -102,9 +101,7 @@ def _time_descriptions(
     )
 
 
-class RrcDhwTime(
-    KeptObjectId, CoordinatorEntity[BoschBuderusDataUpdateCoordinator], TimeEntity
-):
+class RrcDhwTime(CoordinatorEntity[BoschBuderusDataUpdateCoordinator], TimeEntity):
     """The start time of the thermal disinfection (minutes after midnight)."""
 
     _attr_has_entity_name = True
@@ -118,7 +115,7 @@ class RrcDhwTime(
         super().__init__(coordinator)
         self.entity_description = description
         self.resource_path = description.resource_path
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             self.resource_path,
             _label(coordinator, self.resource_path),

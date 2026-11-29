@@ -172,12 +172,38 @@ def _shows_time(zone: tzinfo) -> Callable[[Resource], bool]:
 
 
 async def async_set_gateway_clock(call: ServiceCall) -> ServiceResponse:
-    """Handle the devices one after the other; the first failure ends it."""
+    """Handle the devices one after the other; the first failure ends it.
+
+    X101: every device is found and checked first (a gateway of the action
+    with a cloud, a clock it reports as writable and current, a time zone and
+    the confirmation), so a device that cannot take the time stops the action
+    before any other gateway is changed.
+    """
+    targets = [
+        (device_id, _coordinator(call.hass, device_id))
+        for device_id in target_devices(call.data)
+    ]
+    for _device_id, coordinator in targets:
+        _check_target(call.hass, coordinator, call.data)
     responses: dict[str, Any] = {}
-    for device_id in target_devices(call.data):
-        coordinator = _coordinator(call.hass, device_id)
+    for device_id, coordinator in targets:
         responses[device_id] = await _async_set_one(call.hass, coordinator, call.data)
     return responses
+
+
+def _check_target(
+    hass: HomeAssistant,
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    data: Mapping[str, Any],
+) -> None:
+    """The checks of one gateway that need no request; refused otherwise."""
+    refuse_without_cloud(coordinator)
+    if (down := cloud_down_error(coordinator)) is not None:
+        raise down
+    _zone(hass)
+    _clock(coordinator)
+    if not data["validate_only"] and data["confirm"] is not True:
+        raise _error("gateway_clock_confirm_required")
 
 
 async def _async_set_one(

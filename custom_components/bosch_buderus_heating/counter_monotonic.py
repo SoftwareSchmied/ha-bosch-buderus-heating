@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import logging
 import math
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from typing import Any, Final
 
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
@@ -107,6 +107,20 @@ class PublishedCounterStore:
         if not self._pending:  # a pending save is not postponed again
             self._pending = True
             self._store.async_delay_save(self._data, SAVE_DELAY_SECONDS)
+
+    async def async_forget_gateways(self, gateway_ids: Collection[str]) -> None:
+        """X98: drop the rows of gateways no entry uses any more (STORE-5).
+
+        Rows are keyed by unique ID, which starts with the gateway ID.
+        """
+        await self.async_initialize()
+        prefixes = tuple(f"{gateway_id}:" for gateway_id in gateway_ids)
+        forgotten = [key for key in self._rows if prefixes and key.startswith(prefixes)]
+        if not forgotten:
+            return
+        for key in forgotten:
+            del self._rows[key]
+        await self._store.async_save(self._data())
 
     def _data(self) -> dict[str, Any]:
         self._pending = False

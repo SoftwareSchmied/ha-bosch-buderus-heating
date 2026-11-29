@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Sistem brez oblaka nastavite z možnostjo »Samo lokalni dostop« ob dodajanju integracije. Odkriti prehod je mogoče dodati obstoječi nastavitvi.",
       "local_target_required": "Ta nastavitev nima primerne ohranjene napeljave za lokalno povezavo.",
       "local_setup_complete": "Lokalni dostop je nastavljen. Njegovo stanje in pogostost poizvedb najdete v Konfiguriraj → Povezave.",
+      "local_plant_known": "Ta prehod že pripada sistemu v vnosu »{entry}«. Tam nastavite njegov lokalni dostop, za ta sistem (Konfiguriraj → Povezave → Nastavi lokalni dostop).",
+      "local_plant_known_revoked": "Ta prehod že pripada sistemu v vnosu »{entry}«. Tam nastavite njegov lokalni dostop, za ta sistem (Konfiguriraj → Povezave → Nastavi lokalni dostop). Žeton, ustvarjen za ta poskus, je bil znova preklican.",
+      "local_plant_known_token_kept": "Ta prehod že pripada sistemu v vnosu »{entry}«. Tam nastavite njegov lokalni dostop, za ta sistem (Konfiguriraj → Povezave → Nastavi lokalni dostop). Žetona, ustvarjenega za ta poskus, ni bilo mogoče preklicati; morda ostane neuporabljen na seznamu žetonov prehoda.",
       "local_pending_saved": "Čakajoči poskus je ohranjen. Nadaljujete ga lahko v lokalni nastavitvi.",
       "local_storage_failed": "Zasebnega zapisa nastavitve ni bilo mogoče prebrati ali shraniti. Pred nadaljevanjem preverite shrambo Home Assistant.",
       "already_in_progress": "Nastavitev tega lokalnega prehoda je že v teku.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Pogostost poizvedovanja",
-        "description": "**Standardno** bere trenutne obratovalne vrednosti vsako minuto, nastavitve in energijske vrednosti pa vsakih 5 minut. **Varčno do oblaka** te razmike podvoji. Aktivne napake se v obeh profilih preverjajo vsako minuto.",
+        "description": "**Standardno** bere trenutne obratovalne vrednosti vsako minuto, nastavitve in energijske vrednosti pa vsakih 5 minut. **Varčno do oblaka** te razmike podvoji. Aktivne napake se preverjajo vsako minuto s profilom **Standardno** in vsaki dve minuti s profilom **Varčno do oblaka**; sama sporočila o vzdrževanju in informativna sporočila ohranijo 5 minut.",
         "data": {
           "polling_profile": "Profil poizvedovanja"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Počitnic ni bilo mogoče izbrisati. Preverite povezavo in znova odprite počitnice, preden jih poskusite izbrisati.",
       "delete_not_confirmed": "Brisanja ni bilo mogoče potrditi. Preverite, ali počitnice še obstajajo, preden poskusite znova.",
       "delete_needs_free_slot": "Ogrevalni sistem ni sprejel ukaza za brisanje, vsa mesta za počitnice pa so zasedena, zato ni znana prazna vrednost prostega mesta, s katero bi lahko izbrisali te počitnice. Nič več ni bilo poslano. Izbrišite počitnice na upravljalni enoti ogrevalnega sistema; ko bo katero mesto za počitnice prosto, bo brisanje delovalo tudi tukaj.",
+      "delete_free_slot_unread": "Ogrevalni sistem ni sprejel ukaza za brisanje, mesta za počitnice, ki je morda prosto, pa trenutno ni bilo mogoče prebrati, zato ni znana prazna vrednost prostega mesta, s katero bi lahko izbrisali te počitnice. Nič več ni bilo poslano. Poskusite znova čez nekaj minut ali izbrišite počitnice na upravljalni enoti ogrevalnega sistema.",
       "holiday_time_step": "Izberite čas v četrt urah: minute 00, 15, 30 ali 45.",
       "holiday_time_nonexistent": "Izbrani čas začetka ali konca ne obstaja, ker se ura v časovnem pasu ogrevalnega sistema premakne naprej. Izberite drug čas.",
       "holiday_time_ambiguous": "Izbrani čas začetka ali konca se pojavi dvakrat, ker se ura v časovnem pasu ogrevalnega sistema premakne nazaj. Izberite nedvoumen čas.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Zadnje spremembe ni bilo mogoče potrditi. Morda je na napravi že začela veljati. Predhodno potrjene spremembe ostanejo uveljavljene. Pred ponovnim poskusom znova naložite vrednosti.",
       "controls_failed": "Komunikacija z napravo ni uspela. Zadnja sprememba je morda že začela veljati. Predhodno potrjene spremembe ostanejo uveljavljene. Pred ponovnim poskusom znova naložite vrednosti.",
       "controls_busy": "Naprava se bere ali pa še poteka druga sprememba. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
+      "controls_not_sent": "Sprememba ni bila poslana, ker povezave ni bilo mogoče vzpostaviti ali pa prijava pred tem ni uspela. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
+      "controls_auth_required": "Dostop prek oblaka potrebuje novo prijavo. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_cloud_stopped": "Dostop prek oblaka je ustavljen ali se znova zaganja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_rate_limited": "Upravljanje je v premoru zaradi omejitve zahtev oblaka do približno {until}. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_protection_pause": "Upravljanje je v premoru zaradi ponavljajočih se napak oblaka do približno {until}. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
+      "controls_cloud_unreachable": "Oblak trenutno ni dosegljiv. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
+      "controls_not_current": "Oblak ni dostavil trenutnih vrednosti. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova čez trenutek.",
       "controls_locked": "Naprava trenutno zaklepa to nastavitev. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene. Poskusite znova pozneje.",
       "controls_unused": "Naprava te nastavitve trenutno ne uporablja. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
       "controls_curve_order": "Ogrevalna krivulja in meje temperature dvižnega voda morajo ostati v pravilnem vrstnem redu: začetna točka in najnižja temperatura dvižnega voda ne nad končno točko in najvišjo temperaturo dvižnega voda. Ta sprememba ni bila poslana. Predhodno potrjene spremembe ostanejo uveljavljene.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Izbrana naprava ni na potrjenem seznamu. Poiščite znova.",
       "cloud_connection_disabled": "Pred iskanjem naprav omogočite to povezavo z oblakom.",
       "cloud_rate_limited": "Oblak je zahteval premor. Počakajte, preden poskusite znova.",
+      "bacon_selection_unavailable": "Dodatnih naprav v oblaku trenutno ni bilo mogoče poizvedeti. Izberete lahko dosegljive ogrevalne prehode. Obstoječa izbira naprav v oblaku bo ohranjena.",
       "invalid_auth": "SingleKey ID je zavrnil ali razveljavil pooblastilo. Uporabite novo povezavo SingleKey ID, prikazano zgoraj, in ponovite prijavo.",
       "reauth_targets_missing": "Ta prijava ni našla nobenega vklopljenega sistema ali naprave. Prejšnje poverilnice so ohranjene. Preverite, ali ste se prijavili z istim računom kot prej. Če so bili sistemi odstranjeni iz računa, odprite Konfiguriraj → Povezave → dostop prek oblaka: pod **Uporabi za sisteme in naprave** vklopite sistem, ki je še v računu, ali izklopite odstranjene in jih odstranite z **Pozabi neizbrane sisteme**. Če ni ostal noben, odstranite dostop prek oblaka in ga znova povežite.",
       "invalid_redirect": "Home Assistant tega naslova ni mogel uporabiti. Iz rdečega sporočila **Failed to launch** ali **Connecting to** v konzoli Chrome kopirajte celoten naslov aplikacije. Začeti se mora s shemo, prikazano zgoraj, in pripadati trenutnemu poskusu prijave.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Prejšnja nerešena zahteva je zdaj potrjena. Vaši novi vnosi niso bili poslani. Najprej preverite obstoječe počitnice v razdelku Upravljanje obdobij počitnic.",
       "holiday_already_exists": "Počitnice s tem začetkom in izbiro kroga že obstajajo. Dodatne počitnice niso bile ustvarjene. Odprite Upravljanje obdobij počitnic in uredite obstoječi vnos.",
       "holiday_create_unconfirmed": "Zahteve za ustvarjanje ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri rezultat te zahteve, ne da bi ustvaril druge počitnice.",
+      "holiday_slot_create_unconfirmed": "Zahteve za ustvarjanje ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preden poskusite znova, preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca: nov poskus zasede naslednje prosto mesto za počitnice.",
       "holiday_circuits_unconfirmed": "Počitnice so shranjene s svojimi datumi, vendar krogov, za katere veljajo, ni bilo mogoče potrditi. Nič ni bilo razveljavljeno ali znova poslano. Odprite Upravljanje obdobij počitnic in preverite počitnice, zlasti Uporabi za.",
       "holiday_create_adjusted": "Ogrevalni sistem je vrnil nove počitnice, vendar se njihove nastavitve razlikujejo od vaše zahteve. Zahtevano obdobje: {requested}. Vrnjeno obdobje: {actual}. Odprite Upravljanje obdobij počitnic, da ta vnos preverite in uredite.",
       "holiday_update_adjusted": "Ogrevalni sistem je vrnil nastavitve, ki se razlikujejo od vaše zahtevane spremembe. Zahtevano obdobje: {requested}. Vrnjeno obdobje: {actual}. Odprite Upravljanje obdobij počitnic, da trenutni vnos preverite in uredite.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Sistem brez oblaka nastavite z možnostjo »Samo lokalni dostop« ob dodajanju integracije. Odkriti prehod je mogoče dodati obstoječi nastavitvi.",
       "local_target_required": "Ta nastavitev nima primerne ohranjene napeljave za lokalno povezavo.",
       "local_setup_complete": "Lokalni dostop je nastavljen. Njegovo stanje in pogostost poizvedb najdete v Konfiguriraj → Povezave.",
+      "local_plant_known": "Ta prehod že pripada sistemu v vnosu »{entry}«. Tam nastavite njegov lokalni dostop, za ta sistem (Konfiguriraj → Povezave → Nastavi lokalni dostop).",
+      "local_plant_known_revoked": "Ta prehod že pripada sistemu v vnosu »{entry}«. Tam nastavite njegov lokalni dostop, za ta sistem (Konfiguriraj → Povezave → Nastavi lokalni dostop). Žeton, ustvarjen za ta poskus, je bil znova preklican.",
+      "local_plant_known_token_kept": "Ta prehod že pripada sistemu v vnosu »{entry}«. Tam nastavite njegov lokalni dostop, za ta sistem (Konfiguriraj → Povezave → Nastavi lokalni dostop). Žetona, ustvarjenega za ta poskus, ni bilo mogoče preklicati; morda ostane neuporabljen na seznamu žetonov prehoda.",
       "local_pending_saved": "Čakajoči poskus je ohranjen. Nadaljujete ga lahko v lokalni nastavitvi.",
       "local_storage_failed": "Zasebnega zapisa nastavitve ni bilo mogoče prebrati ali shraniti. Pred nadaljevanjem preverite shrambo Home Assistant.",
       "cloud_local_first_other_entry": "Ta sistem je že nastavljen prek lokalnega dostopa v drugem vnosu te integracije. Dostop prek oblaka dodajte v tistem vnosu.",
@@ -1745,6 +1761,10 @@
       "title": "Oblak ne daje podatkov tega prehoda",
       "description": "Oblak na zahteve po podatkih tega prehoda odgovarja z »precondition required« (HTTP 428), zato ne prihajajo nobene vrednosti. Možni vzroki: povezava prehoda z oblakom ni dokončana ali ne ustreza več, na primer potem ko je bilo njegovo osebno geslo ponastavljeno ali spremenjeno, pogoji uporabe v aplikaciji še niso potrjeni ali pa je bil sobni regulator ponastavljen na tovarniške nastavitve oziroma je bilo spremenjeno njegovo geslo. V aplikaciji {app}, prijavljeni z istim računom kot ta integracija, preverite, ali prikazuje trenutne vrednosti prehoda, in potrdite morebitne čakajoče pogoje. Če je bilo osebno geslo prehoda ponastavljeno ali spremenjeno ali je bila naprava ponastavljena na tovarniške nastavitve, odstranite prehod v aplikaciji in ga znova dodajte; aplikacija bo pri tem vprašala za osebno geslo. Integracija znova poizveduje po vse daljših premorih (5, 15 in 30 minut, nato vsako uro) in to obvestilo sama odstrani, takoj ko prispejo podatki. Za takojšnjo ponovno poizvedbo znova naložite integracijo."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Oblak ne daje podatkov tega prehoda iCom",
+      "description": "Oblak na zahteve po podatkih tega prehoda odgovarja z »precondition required« (HTTP 428), zato ne prihajajo nobene vrednosti. Za ta prehod iCom oblak v tem računu ne navaja osebnega gesla pri njegovi povezavi. Povezava prehoda iCom z oblakom zahteva geslo naprave in osebno geslo, zato povezava verjetno ni dokončana ali pa je bilo osebno geslo po povezavi na prehodu ponastavljeno ali spremenjeno. V aplikaciji {app}, prijavljeni z istim računom kot ta integracija, preverite, ali prikazuje trenutne vrednosti prehoda. Če jih ne, odstranite prehod v aplikaciji in ga znova dodajte; aplikacija bo pri tem vprašala za osebno geslo. Če osebnega gesla ne poznate, ga lahko ponastavite na sistemskem regulatorju; vsako drugo aplikacijo ali račun, ki uporablja prehod s starim geslom, je treba nato znova povezati. Integracija sama nikoli ne pošlje gesla ali pogojev uporabe. Znova poizveduje po vse daljših premorih (5, 15 in 30 minut, nato vsako uro) in to obvestilo sama odstrani, takoj ko prispejo podatki. Za takojšnjo ponovno poizvedbo znova naložite integracijo."
+    },
     "gateway_password_changed": {
       "title": "Geslo naprave tega prehoda je bilo spremenjeno",
       "description": "Oblak na zahteve po podatkih tega prehoda odgovarja z »locked« (HTTP 423), zato ne prihajajo nobene vrednosti: geslo naprave je bilo spremenjeno. Napravo znova povežite v aplikaciji {app}. Integracija sama nikoli ne pošlje gesla naprave. Znova poizveduje po vse daljših premorih (5, 15 in 30 minut, nato vsako uro) in to obvestilo sama odstrani, takoj ko prispejo podatki. Za takojšnjo ponovno poizvedbo znova naložite integracijo."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Za hibridne nastavitve je potrebna posodobitev prehoda",
       "description": "Hibridni upravitelj (XCU) tega sistema potrebuje vdelano programsko opremo prehoda {minimum} ali novejšo; prehod sporoča {firmware}. Dokler prehod ni posodobljen, strategije hibridne regulacije in cen energije ni mogoče spreminjati iz Home Assistant, tako kot v aplikaciji HomeCom Easy. Vrednosti ostanejo na voljo. Posodobite prehod, na primer v aplikaciji HomeCom Easy ali MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID-ji entitet prilagojeni trenutnim imenom",
+      "description": "{count} ID-jev entitet je še nosilo stara imena svojih entitet in se zdaj ujema s trenutnimi imeni, kot pri novi namestitvi (stari → novi): {entities}. Nastavitve, zgodovina in statistika so se premaknile z njimi. Avtomatizacije, skripte, nadzorne plošče in predloge, ki uporabljajo stari ID entitete, potrebujejo novega. Home Assistant ne posodobi nadzorne plošče za energijo: tam znova izberite vire energije in naprave s spremenjenim ID-jem entitete; zgodovina in statistika ostaneta ohranjeni. ID-ji entitet, ki ste jih spremenili sami, ostanejo nespremenjeni. To obvestilo lahko prezrete."
+    },
+    "entity_ids_kept": {
+      "title": "ID-ji entitet ohranjeni, ker je novi zaseden",
+      "description": "{count} ID-jev entitet ni bilo mogoče prilagoditi trenutnim imenom, ker ima nov ID entitete že druga entiteta (stari → želeni): {entities}. Ohranijo svoje ID-je entitet in še naprej delujejo. Če želite novi ID entitete, ga sprostite in spremenite ID v nastavitvah entitete. To obvestilo lahko prezrete."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Ustvarjanja ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca. Naslednjih 10 minut nov poskus preveri nerešeno zahtevo, ne da bi ustvaril druge počitnice."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Ustvarjanja ni bilo mogoče potrditi. Počitnice morda že obstajajo. Preden poskusite znova, preverite Upravljanje obdobij počitnic ali aplikacijo proizvajalca: nov poskus zasede naslednje prosto mesto za počitnice."
     },
     "holiday_circuits_unconfirmed": {
       "message": "Počitnice so shranjene s svojimi datumi, vendar krogov, za katere veljajo, ni bilo mogoče potrditi. Nič ni bilo razveljavljeno ali znova poslano. Preverite počitnice v razdelku Konfiguriraj → Upravljanje obdobij počitnic, zlasti Uporabi za."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Ogrevalni sistem ni sprejel ukaza za brisanje, vsa mesta za počitnice pa so zasedena, zato ni znana prazna vrednost prostega mesta, s katero bi lahko izbrisali te počitnice. Nič več ni bilo poslano. Izbrišite počitnice na upravljalni enoti ogrevalnega sistema; ko bo katero mesto za počitnice prosto, bo brisanje delovalo tudi tukaj."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Ogrevalni sistem ni sprejel ukaza za brisanje, mesta za počitnice, ki je morda prosto, pa trenutno ni bilo mogoče prebrati, zato ni znana prazna vrednost prostega mesta, s katero bi lahko izbrisali te počitnice. Nič več ni bilo poslano. Poskusite znova čez nekaj minut ali izbrišite počitnice na upravljalni enoti ogrevalnega sistema."
+    },
     "holiday_recurring_unsupported": {
       "message": "Ponavljajoče se počitnice niso podprte."
     },
     "holiday_fields_unsupported": {
       "message": "Počitnice nimajo opisa ali lokacije. Odstranite ju in poskusite znova."
+    },
+    "holiday_all_day_only": {
+      "message": "Ta ogrevalni sistem shranjuje počitnice samo kot cele dneve. Izberite celodnevni dogodek; nič ni bilo poslano."
+    },
+    "holiday_name_not_stored": {
+      "message": "Ta ogrevalni sistem ne shranjuje imena počitnic, zato imena ni mogoče spremeniti. Obdržite prikazano ime; nič ni bilo poslano."
     },
     "select_option_unavailable": {
       "message": "Ogrevalni sistem te možnosti ne ponuja več. Znova naložite vrednosti in izberite znova."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "Ogrevalni sistem se bere ali pa še poteka druga sprememba. Nič ni bilo poslano. Poskusite znova čez trenutek."
+    },
+    "write_not_sent": {
+      "message": "Sprememba ni bila poslana, ker povezave ni bilo mogoče vzpostaviti ali pa prijava pred tem ni uspela. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana. Poskusite znova čez trenutek."
     },
     "write_refused": {
       "message": "Ogrevalni sistem je spremembo zavrnil. Nič ni bilo spremenjeno; trenutna vrednost ostane prikazana."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Zrak/voda",
           "brine_water": "Slanica/voda",
-          "exhaust_air": "Odpadni zrak/voda"
+          "exhaust_air_water": "Odpadni zrak/voda",
+          "water_water": "Voda/voda"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Oljni kotel",
           "boiler_gas": "Plinski kotel",
           "boiler_unknown": "Neznan kotel",
-          "hybrid": "Hibridni sistem"
+          "hybrid": "Hibridni sistem",
+          "hybrid_gas": "Hibridni sistem (plin)",
+          "hybrid_oil": "Hibridni sistem (olje)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Posamezna toplotna črpalka",
           "heatpump_cascade": "Kaskada toplotnih črpalk",
           "boiler_single": "Posamezen kotel",
-          "hybrid": "Hibridni sistem"
+          "hybrid": "Hibridni sistem",
+          "ehybrid": "Toplotna črpalka z dodatnim grelnikom"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Mirovanje",
           "running": "Poteka",
           "success": "Uspešno",
-          "failed": "Neuspešno"
+          "failed": "Neuspešno",
+          "cancelled": "Preklicano"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Izbrani časovni program ogrevanja"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Nastavi sobno temperaturo"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Nastavi aktivno nastavljeno vrednost ogrevanja"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Nastavi ročno nastavljeno vrednost ogrevanja"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Nastavi začasno nastavljeno vrednost ogrevanja"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Nastavi način ogrevanja"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Nastavi izbrani časovni program ogrevanja"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Električna energija toplotne črpalke za ogrevanje (kWh, nepotrjeno)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Posodobitev programske opreme"
+      },
+      "name_part_software_update_report": {
+        "name": "Poročilo o posodobitvi programske opreme"
       },
       "name_part_heat_source_type": {
         "name": "Vrsta vira toplote"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Polnjenje (izračunano)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Polnjenje končano"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "Prvi dan počitnic (potreben za nastavitev počitnic)."
         },
         "end_date": {
-          "name": "Zadnji dan",
-          "description": "Zadnji dan počitnic (potreben za nastavitev počitnic)."
+          "name": "Dan vrnitve",
+          "description": "Dan, ob katerega začetku (00:00) se počitnice končajo; potreben za nastavitev počitnic. Za enodnevne počitnice znova izberite prvi dan."
         },
         "active": {
           "name": "Počitnice vklopljene",

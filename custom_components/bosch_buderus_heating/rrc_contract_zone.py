@@ -31,6 +31,7 @@ from contextvars import ContextVar
 from types import MappingProxyType
 from typing import Final
 
+from .numbers import finite_number
 from .pointt import Resource
 from .pointt.models import JsonScalar
 from .poll_group import PollGroup
@@ -326,13 +327,7 @@ def _number(resource: Resource | None) -> float | None:
     if resource is None or not resource.has_value:
         return None
     value = resource.value
-    if (
-        isinstance(value, bool)
-        or not isinstance(value, int | float)
-        or not math.isfinite(value)
-    ):
-        return None
-    return float(value)
+    return finite_number(value)
 
 
 def _override_value_check(
@@ -409,13 +404,13 @@ SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
-    enabled_by_default=False,
 )
+# X67: the open window detection of the system is enabled by default.
 SYSTEM_DURATION_POLICY: Final = NumberWritePolicy(
-    _SYSTEM_DURATION, "mins", 5.0, enabled_by_default=False, strict_grid=True
+    _SYSTEM_DURATION, "mins", 5.0, strict_grid=True
 )
 SYSTEM_TEMPERATURE_POLICY: Final = NumberWritePolicy(
-    _SYSTEM_TEMPERATURE, "C", 0.5, enabled_by_default=False, strict_grid=True
+    _SYSTEM_TEMPERATURE, "C", 0.5, strict_grid=True
 )
 
 # German and English names of the zone detail entities (rrc_zone_entities).

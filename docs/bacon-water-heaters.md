@@ -45,8 +45,9 @@ every changed field. An omitted `ro` is read-only.
   come from `topics/sensor`. Desired state is never displayed as confirmed.
 - Metadata comes from `shadows.state` and `topics.sensor` in `topics/meta`.
   Temperature units must be a spelling of degrees Celsius (`C`, `degC`, `°C`,
-  `ºC`, `Celsius`, also in another letter case). Values are integer
-  Celsius degrees without a scaling factor. Home Assistant handles Fahrenheit;
+  `ºC`, `Celsius`, also in another letter case). Values are Celsius
+  degrees without a scaling factor; since 0.9.3-beta.8 the current
+  temperature may also come with decimals (48.5), targets stay whole degrees. Home Assistant handles Fahrenheit;
   the displayed step is converted as an interval too.
 - Targets require integer minimum and maximum metadata. An omitted step means
   one degree, as defined by the integer metadata contract. The minimum anchors
@@ -115,11 +116,16 @@ name followed by the kind, for example *Appliance (…) Electricity hot water (k
   diagnostics.
 - Load: the first cycle 15 minutes after the start, then every 3 hours, at most
   8 requests per device and cycle (months included); a first import is spread
-  over several cycles. Requests share the sign-in token, the request slot and
-  the pause after a rate limit with the other requests of the account.
-- If the service answers 403, 404, 405, a second 401 or an error to the query,
-  the import of that device stops until the next start and is logged once;
-  other devices go on. Other failures wait an hour.
+  over several cycles. Since 0.9.3-beta.8 a month query with more pages than
+  that goes on in the next cycle with the token of its next page (kept over a
+  restart); if the service no longer takes that token, the query starts once
+  from its first page again, after the months already read. Requests share the
+  sign-in token and the request slot with the other requests of the account,
+  and the pause after a rate limit with the other requests of this cloud.
+- If the service answers 403, 404, 405, a second 401 or a schema error to the
+  query (for example a validation error), the import of that device stops
+  until the next start and is logged once; other devices go on. Other
+  failures, since 0.9.3-beta.8 also any other error answer, wait an hour.
 - The import runs while the device is selected and assigned to the account,
   also while it is offline (the values are kept in the cloud). Where it stands
   is stored privately and removed with the entry; an empty state continues
@@ -173,8 +179,9 @@ beschreibbare Felder lassen sich ändern. Temperaturen benötigen eine passende
 Celsius-Einheit und die gemeldeten Grenzen. Die Schrittweite wird geprüft;
 eine fehlende Schrittweite bedeutet laut Metadatenvertrag ein Grad.
 Ein gemeldetes `setTempMax` kann die Obergrenze zusätzlich einschränken.
-Die eigene Schutzgrenze 0..100 °C ist keine Herstellerangabe. Fehlerhafte oder
-fehlende Werte bleiben unbekannt. Auch Fahrenheit und dessen Schrittweite
+Die eigene Schutzgrenze 0..100 °C ist keine Herstellerangabe. Seit 0.9.3-beta.8
+zählt eine Isttemperatur mit Nachkommastellen (48,5) wie eine ganze. Fehlerhafte
+oder fehlende Werte bleiben unbekannt. Auch Fahrenheit und dessen Schrittweite
 sind berücksichtigt: Ein in °F gesetztes Ziel rechnet Home Assistant in °C
 um; seit 0.9.3-beta.7 schreibe ich dann den nächsten Schritt ab dem Minimum.
 Ein in °C gesetztes Ziel zwischen zwei Schritten wird weiter abgelehnt.

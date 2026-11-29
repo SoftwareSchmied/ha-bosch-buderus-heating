@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Eine Anlage ohne Cloud richtest du beim Hinzufügen der Integration mit „Nur lokaler Zugang“ ein. Ein gefundenes Gateway kann einer vorhandenen Einrichtung hinzugefügt werden.",
       "local_target_required": "Diese Einrichtung hat keine geeignete vorhandene Anlage für einen lokalen Zugang.",
       "local_setup_complete": "Der lokale Zugang wurde eingerichtet. Status und Abfragehäufigkeit findest du unter Konfigurieren → Verbindungen.",
+      "local_plant_known": "Dieses Gateway gehört bereits zu einer Anlage im Eintrag „{entry}“. Richte den lokalen Zugang dort für diese Anlage ein (Konfigurieren → Verbindungen → Lokalen Zugang einrichten).",
+      "local_plant_known_revoked": "Dieses Gateway gehört bereits zu einer Anlage im Eintrag „{entry}“. Richte den lokalen Zugang dort für diese Anlage ein (Konfigurieren → Verbindungen → Lokalen Zugang einrichten). Der für diesen Versuch erstellte Token wurde wieder widerrufen.",
+      "local_plant_known_token_kept": "Dieses Gateway gehört bereits zu einer Anlage im Eintrag „{entry}“. Richte den lokalen Zugang dort für diese Anlage ein (Konfigurieren → Verbindungen → Lokalen Zugang einrichten). Der für diesen Versuch erstellte Token ließ sich nicht widerrufen; er bleibt eventuell ungenutzt in der Token-Liste des Gateways.",
       "local_pending_saved": "Der offene Versuch bleibt gespeichert. Du kannst ihn über die lokale Einrichtung fortsetzen.",
       "local_storage_failed": "Der private Einrichtungsstand konnte nicht gelesen oder gespeichert werden. Prüfe den Home-Assistant-Speicher, bevor du fortfährst.",
       "already_in_progress": "Die Einrichtung dieses lokalen Gateways läuft bereits.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Abfragehäufigkeit",
-        "description": "**Standard** liest aktuelle Betriebswerte jede Minute sowie Einstellungen und Energiewerte alle 5 Minuten. **Cloud-schonend** verdoppelt diese Abstände. Aktive Störungen werden in beiden Profilen jede Minute geprüft.",
+        "description": "**Standard** liest aktuelle Betriebswerte jede Minute sowie Einstellungen und Energiewerte alle 5 Minuten. **Cloud-schonend** verdoppelt diese Abstände. Aktive Störungen werden mit **Standard** jede Minute und mit **Cloud-schonend** alle zwei Minuten geprüft; Wartungs- und Infomeldungen allein ändern die 5 Minuten nicht.",
         "data": {
           "polling_profile": "Abfrageprofil"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Die Urlaubszeit konnte nicht gelöscht werden. Prüfe die Verbindung und öffne den Urlaub erneut, bevor du das Löschen wiederholst.",
       "delete_not_confirmed": "Das Löschen konnte nicht bestätigt werden. Prüfe bitte zuerst, ob die Urlaubszeit noch vorhanden ist.",
       "delete_needs_free_slot": "Die Heizung hat den Löschbefehl nicht angenommen, und alle Urlaubsplätze sind belegt; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Lösche die Urlaubszeit an der Bedieneinheit der Heizung; sobald ein Urlaubsplatz frei ist, klappt das Löschen auch hier.",
+      "delete_free_slot_unread": "Die Heizung hat den Löschbefehl nicht angenommen, und ein möglicherweise freier Urlaubsplatz ließ sich gerade nicht lesen; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Versuche es in einigen Minuten erneut oder lösche die Urlaubszeit an der Bedieneinheit der Heizung.",
       "holiday_time_step": "Bitte wähle eine volle Viertelstunde: Minuten 00, 15, 30 oder 45.",
       "holiday_time_nonexistent": "Die gewählte Start- oder Endzeit existiert wegen der Zeitumstellung in der Zeitzone der Heizungsanlage nicht. Bitte wähle eine andere Uhrzeit.",
       "holiday_time_ambiguous": "Die gewählte Start- oder Endzeit kommt wegen der Zeitumstellung in der Zeitzone der Heizungsanlage zweimal vor. Bitte wähle eine eindeutige Uhrzeit.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Die letzte Änderung konnte nicht bestätigt werden. Sie kann an der Anlage bereits wirksam sein. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
       "controls_failed": "Die Verbindung zur Anlage ist fehlgeschlagen. Die letzte Änderung kann bereits wirksam sein. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
       "controls_busy": "Die Anlage wird gerade abgefragt oder eine andere Änderung läuft noch. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
+      "controls_not_sent": "Die Änderung wurde nicht gesendet, weil keine Verbindung zustande kam oder die Anmeldung vorher scheiterte. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
+      "controls_auth_required": "Der Cloud-Zugang braucht eine neue Anmeldung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_cloud_stopped": "Der Cloud-Zugang ist angehalten oder startet neu. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_rate_limited": "Bedienung pausiert bis etwa {until}, weil die Cloud eine Abfragepause verlangt hat. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_protection_pause": "Bedienung nach wiederholten Cloud-Fehlern pausiert bis etwa {until}. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_cloud_unreachable": "Die Cloud ist gerade nicht erreichbar. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
+      "controls_not_current": "Die Cloud hat keine aktuellen Werte geliefert. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
       "controls_locked": "Die Anlage sperrt diese Einstellung gerade. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es später erneut.",
       "controls_unused": "Die Anlage nutzt diese Einstellung gerade nicht. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_curve_order": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Das ausgewählte Gerät ist nicht in der bestätigten Liste. Bitte suche erneut.",
       "cloud_connection_disabled": "Aktiviere diesen Cloud-Zugang, bevor du nach Geräten suchst.",
       "cloud_rate_limited": "Die Cloud verlangt eine Abfragepause. Bitte warte vor dem nächsten Versuch.",
+      "bacon_selection_unavailable": "Die weiteren Cloud-Geräte konnten derzeit nicht abgefragt werden. Du kannst die erreichbaren Heizungs-Gateways auswählen. Bereits eingerichtete Cloud-Geräte bleiben unverändert ausgewählt.",
       "invalid_auth": "SingleKey ID hat die Autorisierung abgelehnt oder sie ist abgelaufen. Verwende den neu angezeigten SingleKey-ID-Link und wiederhole die Anmeldung.",
       "reauth_targets_missing": "Mit dieser Anmeldung wurde keine der eingeschalteten Anlagen und Geräte gefunden. Die bisherigen Zugangsdaten bleiben erhalten. Prüfe, ob du dich mit demselben Konto wie bisher angemeldet hast. Wurden die Anlagen aus dem Konto entfernt, öffne Konfigurieren → Verbindungen → den Cloud-Zugang: Schalte unter **Verwendung für Anlagen und Geräte** eine Anlage ein, die noch im Konto ist, oder schalte die entfernten aus und vergiss sie mit **Abgewählte Anlagen vergessen**. Ist keine mehr übrig, entferne den Cloud-Zugang und verbinde ihn neu.",
       "invalid_redirect": "Home Assistant konnte diese Adresse nicht verwenden. Kopiere in der Chrome-Konsole aus der roten Meldung **Failed to launch** beziehungsweise **Connecting to** die vollständige App-Adresse. Sie muss mit dem oben genannten Schema beginnen und zum aktuellen Anmeldeversuch gehören.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Der zuvor ungeklärte Auftrag ist jetzt bestätigt. Deine neuen Eingaben wurden nicht gesendet. Prüfe zuerst die vorhandene Urlaubszeit unter Urlaubszeiten verwalten.",
       "holiday_already_exists": "Eine Urlaubszeit mit diesem Beginn und dieser Kreisauswahl ist bereits vorhanden. Es wurde keine weitere angelegt. Öffne Urlaubszeiten verwalten und bearbeite den vorhandenen Eintrag.",
       "holiday_create_unconfirmed": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App. In den nächsten 10 Minuten prüft ein weiterer Versuch das Ergebnis dieses Auftrags, ohne eine zweite Urlaubszeit anzulegen.",
+      "holiday_slot_create_unconfirmed": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App, bevor du es erneut versuchst: Ein weiterer Versuch belegt den nächsten freien Urlaubsplatz.",
       "holiday_circuits_unconfirmed": "Die Urlaubszeit ist mit ihrem Zeitraum gespeichert, die Kreise, für die sie gilt, konnten aber nicht bestätigt werden. Es wurde nichts zurückgenommen oder erneut gesendet. Öffne Urlaubszeiten verwalten und prüfe die Urlaubszeit, besonders Anwenden auf.",
       "holiday_create_adjusted": "Die Heizungsanlage meldet eine neue Urlaubszeit zurück, deren Einstellungen von deiner Eingabe abweichen. Gewünschter Zeitraum: {requested}. Zurückgemeldeter Zeitraum: {actual}. Öffne Urlaubszeiten verwalten, um diesen Eintrag zu prüfen und zu bearbeiten.",
       "holiday_update_adjusted": "Die Heizungsanlage meldet Einstellungen zurück, die von deiner gewünschten Änderung abweichen. Gewünschter Zeitraum: {requested}. Zurückgemeldeter Zeitraum: {actual}. Öffne Urlaubszeiten verwalten, um den aktuellen Eintrag zu prüfen und zu bearbeiten.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Eine Anlage ohne Cloud richtest du beim Hinzufügen der Integration mit „Nur lokaler Zugang“ ein. Ein gefundenes Gateway kann einer vorhandenen Einrichtung hinzugefügt werden.",
       "local_target_required": "Diese Einrichtung hat keine geeignete vorhandene Anlage für einen lokalen Zugang.",
       "local_setup_complete": "Der lokale Zugang wurde eingerichtet. Status und Abfragehäufigkeit findest du unter Konfigurieren → Verbindungen.",
+      "local_plant_known": "Dieses Gateway gehört bereits zu einer Anlage im Eintrag „{entry}“. Richte den lokalen Zugang dort für diese Anlage ein (Konfigurieren → Verbindungen → Lokalen Zugang einrichten).",
+      "local_plant_known_revoked": "Dieses Gateway gehört bereits zu einer Anlage im Eintrag „{entry}“. Richte den lokalen Zugang dort für diese Anlage ein (Konfigurieren → Verbindungen → Lokalen Zugang einrichten). Der für diesen Versuch erstellte Token wurde wieder widerrufen.",
+      "local_plant_known_token_kept": "Dieses Gateway gehört bereits zu einer Anlage im Eintrag „{entry}“. Richte den lokalen Zugang dort für diese Anlage ein (Konfigurieren → Verbindungen → Lokalen Zugang einrichten). Der für diesen Versuch erstellte Token ließ sich nicht widerrufen; er bleibt eventuell ungenutzt in der Token-Liste des Gateways.",
       "local_pending_saved": "Der offene Versuch bleibt gespeichert. Du kannst ihn über die lokale Einrichtung fortsetzen.",
       "local_storage_failed": "Der private Einrichtungsstand konnte nicht gelesen oder gespeichert werden. Prüfe den Home-Assistant-Speicher, bevor du fortfährst.",
       "cloud_local_first_other_entry": "Diese Anlage ist bereits in einem anderen Eintrag dieser Integration über ihren lokalen Zugang eingerichtet. Füge den Cloud-Zugang stattdessen in jenem Eintrag hinzu.",
@@ -1745,6 +1761,10 @@
       "title": "Die Cloud gibt die Daten dieses Gateways nicht frei",
       "description": "Die Cloud beantwortet die Datenanfragen dieses Gateways mit „Precondition Required“ (HTTP 428), deshalb kommen keine Werte an. Mögliche Ursachen: Die Cloud-Kopplung des Gateways ist unvollständig oder passt nicht mehr, zum Beispiel weil sein persönliches Passwort zurückgesetzt oder geändert wurde, Nutzungsbedingungen in der App sind noch nicht bestätigt, oder ein Raumregler wurde auf Werkseinstellungen zurückgesetzt oder sein Passwort geändert. Prüfe in {app}, angemeldet mit demselben Konto wie diese Integration, ob dort aktuelle Werte des Gateways erscheinen, und bestätige offene Nutzungsbedingungen. Wurde das persönliche Passwort des Gateways zurückgesetzt oder geändert oder das Gerät auf Werkseinstellungen zurückgesetzt, entferne das Gateway in der App und füge es erneut hinzu; die App fragt dabei nach dem persönlichen Passwort. Die Integration fragt nach wachsenden Pausen erneut an (5, 15 und 30 Minuten, danach stündlich) und entfernt diesen Hinweis von selbst, sobald Daten ankommen. Für eine sofortige neue Anfrage lade die Integration neu."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Die Cloud gibt die Daten dieses iCom-Gateways nicht frei",
+      "description": "Die Cloud beantwortet die Datenanfragen dieses Gateways mit „Precondition Required“ (HTTP 428), deshalb kommen keine Werte an. Für dieses iCom-Gateway meldet die Cloud in diesem Konto kein persönliches Passwort zur Kopplung. Die Cloud-Kopplung eines iCom-Gateways braucht das Gerätepasswort und das persönliche Passwort; die Kopplung ist deshalb wahrscheinlich unvollständig, oder das persönliche Passwort wurde nach der Kopplung am Gateway zurückgesetzt oder geändert. Prüfe in {app}, angemeldet mit demselben Konto wie diese Integration, ob dort aktuelle Werte des Gateways erscheinen. Falls nicht, entferne das Gateway in der App und füge es erneut hinzu; die App fragt dabei nach dem persönlichen Passwort. Ist das persönliche Passwort unbekannt, lässt es sich am Systemregler zurücksetzen; jede andere App und jedes andere Konto, das das Gateway mit dem alten Passwort nutzt, muss danach neu gekoppelt werden. Die Integration sendet selbst nie ein Passwort oder Nutzungsbedingungen. Sie fragt nach wachsenden Pausen erneut an (5, 15 und 30 Minuten, danach stündlich) und entfernt diesen Hinweis von selbst, sobald Daten ankommen. Für eine sofortige neue Anfrage lade die Integration neu."
+    },
     "gateway_password_changed": {
       "title": "Das Gerätepasswort dieses Gateways wurde geändert",
       "description": "Die Cloud beantwortet die Datenanfragen dieses Gateways mit „Locked“ (HTTP 423), deshalb kommen keine Werte an: Das Passwort des Geräts wurde geändert. Verbinde das Gerät in {app} erneut. Die Integration sendet selbst nie ein Gerätepasswort. Sie fragt nach wachsenden Pausen erneut an (5, 15 und 30 Minuten, danach stündlich) und entfernt diesen Hinweis von selbst, sobald Daten ankommen. Für eine sofortige neue Anfrage lade die Integration neu."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gateway-Update für die Hybrid-Einstellungen nötig",
       "description": "Der Hybridmanager (XCU) dieser Anlage braucht die Gateway-Firmware {minimum} oder neuer; das Gateway meldet {firmware}. Bis das Gateway aktualisiert ist, lassen sich die Hybrid-Regelstrategie und die Energiepreise wie in der App HomeCom Easy nicht aus Home Assistant ändern. Die Messwerte bleiben verfügbar. Bitte das Gateway aktualisieren, zum Beispiel in der App HomeCom Easy bzw. MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Entity-IDs an die aktuellen Namen angepasst",
+      "description": "{count} Entity-IDs trugen noch die alten Namen ihrer Entitäten und passen jetzt zu den aktuellen Namen, wie bei einer Neuinstallation (alt → neu): {entities}. Einstellungen, Verlauf und Statistiken sind mitgezogen. Automationen, Skripte, Dashboards und Vorlagen, die eine alte Entity-ID nutzen, brauchen die neue. Das Energie-Dashboard passt Home Assistant nicht an: Wähle dort die Energiequellen und Geräte mit geänderter Entity-ID neu aus; Verlauf und Statistik bleiben erhalten. Selbst geänderte Entity-IDs bleiben, wie sie sind. Du kannst diesen Hinweis ignorieren."
+    },
+    "entity_ids_kept": {
+      "title": "Entity-IDs behalten, weil die neue vergeben ist",
+      "description": "{count} Entity-IDs konnten nicht an die aktuellen Namen angepasst werden, weil eine andere Entität die neue Entity-ID schon hat (alt → gewünscht): {entities}. Sie behalten ihre Entity-IDs und funktionieren weiter. Für die neue Entity-ID gib sie frei und ändere die Entity-ID in den Einstellungen der Entität. Du kannst diesen Hinweis ignorieren."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App. In den nächsten 10 Minuten prüft ein weiterer Versuch den ungeklärten Auftrag, ohne eine zweite Urlaubszeit anzulegen."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Das Anlegen konnte nicht bestätigt werden. Die Urlaubszeit kann bereits vorhanden sein. Prüfe Urlaubszeiten verwalten oder die Hersteller-App, bevor du es erneut versuchst: Ein weiterer Versuch belegt den nächsten freien Urlaubsplatz."
     },
     "holiday_circuits_unconfirmed": {
       "message": "Die Urlaubszeit ist mit ihrem Zeitraum gespeichert, die Kreise, für die sie gilt, konnten aber nicht bestätigt werden. Es wurde nichts zurückgenommen oder erneut gesendet. Prüfe die Urlaubszeit unter Konfigurieren → Urlaubszeiten verwalten, besonders Anwenden auf."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Die Heizung hat den Löschbefehl nicht angenommen, und alle Urlaubsplätze sind belegt; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Lösche die Urlaubszeit an der Bedieneinheit der Heizung; sobald ein Urlaubsplatz frei ist, klappt das Löschen auch hier."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Die Heizung hat den Löschbefehl nicht angenommen, und ein möglicherweise freier Urlaubsplatz ließ sich gerade nicht lesen; so ist kein Leerwert eines freien Platzes bekannt, mit dem sich diese Urlaubszeit löschen ließe. Es wurde nichts weiter gesendet. Versuche es in einigen Minuten erneut oder lösche die Urlaubszeit an der Bedieneinheit der Heizung."
+    },
     "holiday_recurring_unsupported": {
       "message": "Wiederkehrende Urlaubszeiten werden nicht unterstützt."
     },
     "holiday_fields_unsupported": {
       "message": "Urlaubszeiten haben keine Beschreibung und keinen Ort. Entferne sie und versuche es erneut."
+    },
+    "holiday_all_day_only": {
+      "message": "Diese Heizungsanlage speichert Urlaube nur als ganze Tage. Wähle einen ganztägigen Termin; es wurde nichts gesendet."
+    },
+    "holiday_name_not_stored": {
+      "message": "Diese Heizungsanlage speichert keinen Urlaubsnamen, deshalb lässt sich der Name nicht ändern. Behalte den angezeigten Namen; es wurde nichts gesendet."
     },
     "select_option_unavailable": {
       "message": "Die Heizungsanlage bietet diese Option nicht mehr an. Lade die Werte neu und wähle erneut."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal."
+    },
+    "write_not_sent": {
+      "message": "Die Änderung wurde nicht gesendet, weil keine Verbindung zustande kam oder die Anmeldung vorher scheiterte. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt. Versuche es gleich noch einmal."
     },
     "write_refused": {
       "message": "Die Heizungsanlage hat die Änderung abgelehnt. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Luft/Wasser",
           "brine_water": "Sole/Wasser",
-          "exhaust_air": "Abluft/Wasser"
+          "exhaust_air_water": "Abluft/Wasser",
+          "water_water": "Wasser/Wasser"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Öl-Heizkessel",
           "boiler_gas": "Gas-Heizkessel",
           "boiler_unknown": "Unbekannter Heizkessel",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "hybrid_gas": "Hybridsystem (Gas)",
+          "hybrid_oil": "Hybridsystem (Öl)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Einzelne Wärmepumpe",
           "heatpump_cascade": "Wärmepumpenkaskade",
           "boiler_single": "Einzelner Heizkessel",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "ehybrid": "Wärmepumpe mit Zusatzheizer"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Bereit",
           "running": "Läuft",
           "success": "Erfolgreich",
-          "failed": "Fehlgeschlagen"
+          "failed": "Fehlgeschlagen",
+          "cancelled": "Abgebrochen"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Gewähltes Zeitprogramm"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Raumtemperatur einstellen"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Aktiver Heizsollwert einstellen"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Manueller Heizsollwert einstellen"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Vorübergehender Heizsollwert einstellen"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Heizungsbetriebsart einstellen"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Gewähltes Zeitprogramm einstellen"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Wärmepumpe Strom Heizen (kWh erwartet)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Softwareupdate"
+      },
+      "name_part_software_update_report": {
+        "name": "Softwareupdate-Bericht"
       },
       "name_part_heat_source_type": {
         "name": "Typ des Wärmeerzeugers"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Ladung (berechnet)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Ladung beendet"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "Der erste Urlaubstag (zum Setzen eines Urlaubs nötig)."
         },
         "end_date": {
-          "name": "Letzter Tag",
-          "description": "Der letzte Urlaubstag (zum Setzen eines Urlaubs nötig)."
+          "name": "Rückkehrtag",
+          "description": "Der Tag, mit dessen Beginn (0:00 Uhr) der Urlaub endet; zum Setzen eines Urlaubs nötig. Für einen Urlaub von einem Tag wähle noch einmal den ersten Tag."
         },
         "active": {
           "name": "Urlaub ein",

@@ -365,8 +365,11 @@ def test_a_whole_number_no_float_can_hold_is_no_cloud_reading() -> None:
     assert not resource.metadata.step_size_valid
     assert resource.metadata.off_values == ()
     assert resource.metadata.below_range_values == ()
+    # X91: an error marker no number can match is left out; the other
+    # markers and the reading stay.
     errors = parse_resource(_cloud_body(state=[{"open": HUGE}]), path=OUTDOOR)
-    assert not errors.metadata.numeric_error_states_valid
+    assert errors.metadata.numeric_error_states_valid
+    assert errors.metadata.numeric_error_values == ()
     assert temperature(resource) == 4.5
 
 

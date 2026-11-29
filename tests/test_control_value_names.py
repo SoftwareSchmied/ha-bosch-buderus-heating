@@ -4,10 +4,12 @@ A number or select of a zone or a room controller shows and changes a
 setpoint or a mode; it is named like that value ("Manual heating setpoint",
 "Heating: Operation mode"), in every language. Only a real command (a
 button, an action) says what it does. The reading of the same value next to
-it says "(state)" (state_twins). Only the shown name changes: the entity ID
-of a new entity stays the one of the earlier name ("..._set_heating_mode"),
-and an existing entity keeps its entity ID anyway. The real setups follow
-the procedure of tests/test_x40_golden.py (setup and one refresh cycle).
+it says "(state)" (state_twins). Since 0.9.3-beta.8 the entity ID follows
+the name (X114): a new entity gets the one of the value name
+("..._heating_mode" instead of "..._set_heating_mode"), and an existing
+entity whose entity ID Home Assistant gave to the earlier name gets it once
+at its next start. The real setups follow the procedure of
+tests/test_x40_golden.py (setup and one refresh cycle).
 """
 
 from __future__ import annotations
@@ -22,9 +24,6 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import slugify
 
 from custom_components.bosch_buderus_heating import i18n, rrc
-from custom_components.bosch_buderus_heating.control_presentation import (
-    earlier_value_name,
-)
 from custom_components.bosch_buderus_heating.name_translations import NAMES
 from custom_components.bosch_buderus_heating.state_twins import state_suffix
 from tests import test_x40_golden as golden
@@ -100,17 +99,18 @@ async def test_a_control_is_named_like_its_value(
                 for other in rows
                 if other["device"] == row["device"] and other["original_name"] == shown
             ] == [row["unique_id"]]
-            # Only the name: the entity ID of the earlier name stays.
-            assert row["entity_id"] == earlier["entity_id"]
+            # X114: the entity ID of the name now.
+            assert row["entity_id"] != earlier["entity_id"]
+            assert row["entity_id"].endswith("_" + slugify(_value_name(shown)))
             state = snapshot["states"].get(f"{row['platform']} {row['unique_id']}")
             if state is not None:
                 assert state["attributes"]["friendly_name"].endswith(shown)
     assert renamed
 
 
-# Per language: the plant, the earlier name of a control (its entity ID
-# stays the one of this name) and the value it is named like now. The
-# earlier names are the ones of 0.9.3-beta.6.
+# Per language: the plant, the earlier name of a control and the value it is
+# named like now (also its entity ID, X114). The earlier names are the ones
+# of 0.9.3-beta.6.
 LANGUAGES = [
     (
         "de",
@@ -185,7 +185,8 @@ async def test_the_value_name_in_the_language_of_home_assistant(
             assert _value_name(shown) == value
         assert reading["original_name"] == shown + suffix
         assert slugify(earlier) not in slugify(shown)
-        assert control["entity_id"].endswith("_" + slugify(earlier))
+        assert slugify(earlier) not in control["entity_id"]
+        assert control["entity_id"].endswith("_" + slugify(_value_name(shown)))
 
 
 # The verb of the earlier names in each language: at the start, or at the end
@@ -250,17 +251,15 @@ _RRC_FIELDS = (
 
 @pytest.mark.parametrize("field", _RRC_FIELDS)
 def test_a_room_controller_control_has_the_name_of_its_reading(field: str) -> None:
-    """In every language; the earlier name only makes the entity ID."""
+    """In every language, the name of the value as its reading has it."""
     path = f"/zones/zn3/{field}"
     for language in ("en", "de", *i18n.CATALOGS):
         shown = rrc.name(path, language)
-        earlier = earlier_value_name(path, language)
         parts = NAMES[language]
-        assert shown is not None and earlier is not None, language
-        # The name of the value, as its reading has it; the earlier name
-        # ("Set ...") is another text of the same language.
-        assert shown in parts.values() and earlier in parts.values(), language
-        assert earlier != shown, language
-        assert slugify(shown) not in {slugify(earlier), ""}, language
-    assert earlier_value_name("/zones/zn3/unknown", "sv") is None
-    assert earlier_value_name("/zones/zone1/heating/childLock", "sv") is None
+        assert shown is not None, language
+        assert shown in parts.values(), language
+        assert slugify(shown), language
+        verb = re.escape(_SET_VERB[language])
+        pattern = rf"\s{verb}$" if language in ("de", "nl") else rf"^{verb}(?:\s|$)"
+        assert not re.search(pattern, shown), language
+    assert rrc.name("/zones/zn3/unknown", "sv") is None

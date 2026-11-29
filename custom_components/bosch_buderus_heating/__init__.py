@@ -54,7 +54,8 @@ from .const import (
 )
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .counter_selection import counter_source_store
-from .device import device_info_for_resource
+from .default_promotion import async_promote_defaults
+from .device import device_fields_for_resource
 from .discovery import error_category
 from .discovery_inventory import (
     DiscoveryInventory,
@@ -62,6 +63,7 @@ from .discovery_inventory import (
     discovery_inventory,
     is_transient_result,
 )
+from .entity_id_names import async_start_entity_id_names
 from .ha_compat import device_by_identifier, identifier_owned_elsewhere
 from .holiday_ui import (
     async_setup_controls_ui,
@@ -209,6 +211,10 @@ async def async_setup_entry(
         await async_resume_gateway_exchange(hass, entry)
         # Before any source starts: no entity of this entry is running yet.
         _remove_unconfigured_gateway_entries(hass, entry)
+        # X67/X113: once, the defaults of this version on existing entries.
+        await async_promote_defaults(hass, entry)
+        # X114: once, the entity IDs of the current names.
+        await async_start_entity_id_names(hass, entry)
         await async_setup_managed_entry(hass, entry)
         return True
     return await _async_setup_legacy_entry(hass, cast(LegacyConfigEntry, entry))
@@ -411,7 +417,11 @@ async def _async_setup_legacy_entry(
     sync_firmware_compatibility_issue(hass, entry, coordinators)
 
     _remove_unselected_gateway_entries(hass, entry, selected_ids)
+    # X67/X113: once, the defaults of this version on existing entries.
+    await async_promote_defaults(hass, entry)
     _enable_new_default_entities(hass, entry, coordinators)
+    # X114: once, the entity IDs of the current names.
+    await async_start_entity_id_names(hass, entry)
     # #122: the platform setups must not import in the event loop.
     await rrc_platforms.async_load_trackers(hass)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
@@ -676,8 +686,9 @@ async def async_migrate_entry(
         return False
     if BoschBuderusConfigFlow.VERSION == 4 and entry.version == 4:
         if entry.minor_version > BoschBuderusConfigFlow.MINOR_VERSION:
-            # A newer minor version only adds optional data: it is read like
-            # this version's format, and the stored data and version stay.
+            # A newer minor version is read like this version's format where
+            # it can be (docs/configuration-storage.md): unknown fields stay
+            # stored and unused, and the stored data and version stay.
             _LOGGER.warning(
                 "The configuration was saved by a newer version of this "
                 "integration; settings this version does not know are kept "
@@ -963,7 +974,7 @@ def _consolidate_logical_devices(
         gateway_id = coordinator.gateway.gateway_id
         gateway_device = device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
-            **device_info_for_resource(coordinator, "/gateway"),
+            **device_fields_for_resource(coordinator, "/gateway"),
         )
         prefixes = tuple(
             f"{gateway_id}:{kind}:"

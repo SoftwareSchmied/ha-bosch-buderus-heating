@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Configureer een installatie zonder de cloud met \"Alleen lokale toegang\" bij het toevoegen van de integratie. Een gevonden gateway kan aan een bestaande configuratie worden toegevoegd.",
       "local_target_required": "Deze configuratie heeft geen geschikte bewaarde installatie voor een lokale verbinding.",
       "local_setup_complete": "De lokale toegang is ingesteld. De status en de pollfrequentie vind je onder Configureren → Verbindingen.",
+      "local_plant_known": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen).",
+      "local_plant_known_revoked": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, is weer ingetrokken.",
+      "local_plant_known_token_kept": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, kon niet worden ingetrokken; het blijft mogelijk ongebruikt in de tokenlijst van de gateway staan.",
       "local_pending_saved": "De lopende poging blijft bewaard. Je kunt deze hervatten vanuit de lokale configuratie.",
       "local_storage_failed": "Het privéconfiguratiebestand kon niet worden gelezen of opgeslagen. Controleer de opslag van Home Assistant voordat je verdergaat.",
       "already_in_progress": "De configuratie van deze lokale gateway is al bezig.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Opvraagfrequentie",
-        "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden in beide profielen elke minuut gecontroleerd.",
+        "description": "**Standaard** leest actuele bedrijfswaarden elke minuut en instellingen en energiewaarden elke 5 minuten. **Cloudvriendelijk** verdubbelt deze intervallen. Actieve storingen worden met **Standaard** elke minuut en met **Cloudvriendelijk** elke twee minuten gecontroleerd; alleen onderhouds- en informatiemeldingen houden de 5 minuten aan.",
         "data": {
           "polling_profile": "Opvraagprofiel"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "De vakantie kon niet worden verwijderd. Controleer de verbinding en open de vakantie opnieuw voordat je opnieuw probeert te verwijderen.",
       "delete_not_confirmed": "Het verwijderen kon niet worden bevestigd. Controleer of de vakantie nog bestaat voordat je het opnieuw probeert.",
       "delete_needs_free_slot": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en alle vakantieplaatsen zijn bezet, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie; zodra er een vakantieplaats vrij is, werkt verwijderen ook hier.",
+      "delete_free_slot_unread": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en een vakantieplaats die mogelijk vrij is, kon op dit moment niet worden gelezen, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Probeer het over een paar minuten opnieuw of verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie.",
       "holiday_time_step": "Kies een tijd in kwartieren: minuten 00, 15, 30 of 45.",
       "holiday_time_nonexistent": "De geselecteerde begin- of eindtijd bestaat niet omdat de klok in de tijdzone van de verwarmingsinstallatie vooruitgaat. Kies een andere tijd.",
       "holiday_time_ambiguous": "De geselecteerde begin- of eindtijd komt twee keer voor omdat de klok in de tijdzone van de verwarmingsinstallatie teruggaat. Kies een ondubbelzinnige tijd.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "De laatste wijziging kon niet worden bevestigd. Ze is mogelijk al van kracht op het apparaat. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
       "controls_failed": "De communicatie met het apparaat is mislukt. De laatste wijziging is mogelijk al van kracht. Eerder bevestigde wijzigingen blijven toegepast. Laad de waarden opnieuw voordat je het opnieuw probeert.",
       "controls_busy": "Het apparaat wordt gelezen of een andere wijziging loopt nog. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_not_sent": "De wijziging is niet verzonden, omdat er geen verbinding kon worden gemaakt of het aanmelden eerst mislukte. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_auth_required": "De cloudtoegang vereist een nieuwe aanmelding. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_cloud_stopped": "De cloudtoegang is gestopt of wordt opnieuw gestart. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_rate_limited": "Bediening is gepauzeerd na een limiet van de cloud tot ongeveer {until}. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_protection_pause": "Bediening is gepauzeerd na herhaalde cloudfouten tot ongeveer {until}. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
+      "controls_cloud_unreachable": "De cloud is nu niet bereikbaar. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
+      "controls_not_current": "De cloud heeft geen actuele waarden geleverd. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het over een moment opnieuw.",
       "controls_locked": "Het apparaat vergrendelt momenteel deze instelling. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast. Probeer het later opnieuw.",
       "controls_unused": "Het apparaat gebruikt deze instelling op dit moment niet. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
       "controls_curve_order": "De stooklijn en de aanvoergrenzen moeten in de juiste volgorde blijven: het voetpunt en de minimale aanvoertemperatuur niet boven het eindpunt en de maximale aanvoertemperatuur. Deze wijziging is niet verzonden. Eerder bevestigde wijzigingen blijven toegepast.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Het geselecteerde apparaat staat niet in de bevestigde lijst. Zoek opnieuw.",
       "cloud_connection_disabled": "Schakel deze cloudverbinding in voordat je naar apparaten zoekt.",
       "cloud_rate_limited": "De cloud heeft om een pauze gevraagd. Wacht even voordat je het opnieuw probeert.",
+      "bacon_selection_unavailable": "Extra cloudapparaten konden nu niet worden opgevraagd. Je kunt bereikbare verwarmingsgateways selecteren. Bestaande selecties van cloudapparaten blijven behouden.",
       "invalid_auth": "SingleKey ID heeft de autorisatie geweigerd of laten verlopen. Gebruik de nieuwe SingleKey ID-link die hierboven wordt getoond en herhaal de aanmelding.",
       "reauth_targets_missing": "Bij deze aanmelding is geen van de ingeschakelde installaties en apparaten gevonden. De vorige inloggegevens blijven behouden. Controleer of je je met hetzelfde account hebt aangemeld als eerder. Als de installaties uit het account zijn verwijderd, open dan Configureren → Verbindingen → de cloudtoegang: schakel een installatie in die nog in het account staat onder **Gebruiken voor installaties en apparaten**, of schakel de verwijderde installaties uit en verwijder ze met **Niet-geselecteerde installaties vergeten**. Als er geen meer over is, verwijder dan de cloudtoegang en verbind deze opnieuw.",
       "invalid_redirect": "Home Assistant kon dit adres niet gebruiken. Kopieer het volledige app-adres uit de rode melding **Failed to launch** of **Connecting to** in de Chrome-console. Het moet beginnen met het hierboven getoonde schema en bij de huidige aanmeldpoging horen.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Het eerdere onopgeloste verzoek is nu bevestigd. Je nieuwe invoer is niet verzonden. Controleer eerst de bestaande vakantie onder Vakantieperiodes beheren.",
       "holiday_already_exists": "Er bestaat al een vakantie met dit begin en deze circuitselectie. Er is geen extra vakantie aangemaakt. Open Vakantieperiodes beheren en bewerk de bestaande invoer.",
       "holiday_create_unconfirmed": "Het aanmaakverzoek kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant. Een nieuwe poging controleert de komende 10 minuten het resultaat van dit verzoek zonder een tweede vakantie aan te maken.",
+      "holiday_slot_create_unconfirmed": "Het aanmaakverzoek kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant voordat je het opnieuw probeert: een nieuwe poging neemt de volgende vrije vakantieplaats in.",
       "holiday_circuits_unconfirmed": "De vakantie is met haar datums opgeslagen, maar de circuits waarvoor ze geldt, konden niet worden bevestigd. Er is niets teruggedraaid of opnieuw verzonden. Open Vakantieperiodes beheren en controleer de vakantie, vooral Toepassen voor.",
       "holiday_create_adjusted": "De verwarmingsinstallatie heeft een nieuwe vakantie teruggegeven, maar de instellingen wijken af van je verzoek. Gevraagde periode: {requested}. Teruggegeven periode: {actual}. Open Vakantieperiodes beheren om deze invoer te controleren en te bewerken.",
       "holiday_update_adjusted": "De verwarmingsinstallatie heeft instellingen teruggegeven die afwijken van je gevraagde wijziging. Gevraagde periode: {requested}. Teruggegeven periode: {actual}. Open Vakantieperiodes beheren om de huidige invoer te controleren en te bewerken.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Configureer een installatie zonder de cloud met \"Alleen lokale toegang\" bij het toevoegen van de integratie. Een gevonden gateway kan aan een bestaande configuratie worden toegevoegd.",
       "local_target_required": "Deze configuratie heeft geen geschikte bewaarde installatie voor een lokale verbinding.",
       "local_setup_complete": "De lokale toegang is ingesteld. De status en de pollfrequentie vind je onder Configureren → Verbindingen.",
+      "local_plant_known": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen).",
+      "local_plant_known_revoked": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, is weer ingetrokken.",
+      "local_plant_known_token_kept": "Deze gateway hoort al bij een installatie in het item \"{entry}\". Stel de lokale toegang daar in, voor die installatie (Configureren → Verbindingen → Lokale toegang instellen). Het token dat voor deze poging is aangemaakt, kon niet worden ingetrokken; het blijft mogelijk ongebruikt in de tokenlijst van de gateway staan.",
       "local_pending_saved": "De lopende poging blijft bewaard. Je kunt deze hervatten vanuit de lokale configuratie.",
       "local_storage_failed": "Het privéconfiguratiebestand kon niet worden gelezen of opgeslagen. Controleer de opslag van Home Assistant voordat je verdergaat.",
       "cloud_local_first_other_entry": "Deze installatie is al via de lokale toegang ingesteld in een andere invoer van deze integratie. Voeg de cloudtoegang in plaats daarvan toe in die invoer.",
@@ -1745,6 +1761,10 @@
       "title": "De cloud geeft de gegevens van deze gateway niet vrij",
       "description": "De cloud beantwoordt de gegevensverzoeken van deze gateway met \"precondition required\" (HTTP 428), waardoor er geen meetwaarden binnenkomen. Mogelijke oorzaken: de cloudkoppeling van de gateway is onvolledig of klopt niet meer, bijvoorbeeld nadat het persoonlijke wachtwoord ervan is gereset of gewijzigd, gebruiksvoorwaarden in de app zijn nog niet bevestigd, of een kamerregelaar is teruggezet naar de fabrieksinstellingen of het wachtwoord ervan is gewijzigd. Controleer in {app}, aangemeld met hetzelfde account als deze integratie, of de app actuele waarden van de gateway toont, en bevestig eventuele openstaande voorwaarden. Is het persoonlijke wachtwoord van de gateway gereset of gewijzigd, of is het apparaat teruggezet naar de fabrieksinstellingen, verwijder de gateway dan in de app en voeg hem opnieuw toe; de app vraagt daarbij om het persoonlijke wachtwoord. De integratie vraagt opnieuw na steeds langere pauzes (5, 15 en 30 minuten, daarna elk uur) en verwijdert deze melding zelf zodra er gegevens binnenkomen. Herlaad de integratie om meteen opnieuw te vragen."
     },
+    "gateway_precondition_personal_password": {
+      "title": "De cloud geeft de gegevens van deze iCom-gateway niet vrij",
+      "description": "De cloud beantwoordt de gegevensverzoeken van deze gateway met \"precondition required\" (HTTP 428), waardoor er geen meetwaarden binnenkomen. Voor deze iCom-gateway meldt de cloud in dit account geen persoonlijk wachtwoord bij de koppeling. De cloudkoppeling van een iCom-gateway vereist het apparaatwachtwoord en het persoonlijke wachtwoord, dus de koppeling is waarschijnlijk onvolledig, of het persoonlijke wachtwoord is na de koppeling op de gateway gereset of gewijzigd. Controleer in {app}, aangemeld met hetzelfde account als deze integratie, of de app actuele waarden van de gateway toont. Zo niet, verwijder de gateway dan in de app en voeg hem opnieuw toe; de app vraagt daarbij om het persoonlijke wachtwoord. Ken je het persoonlijke wachtwoord niet, dan kan het op de systeemregelaar worden gereset; elke andere app of elk ander account dat de gateway met het oude wachtwoord gebruikt, moet daarna opnieuw worden gekoppeld. De integratie verstuurt zelf nooit een wachtwoord of gebruiksvoorwaarden. Ze vraagt opnieuw na steeds langere pauzes (5, 15 en 30 minuten, daarna elk uur) en verwijdert deze melding zelf zodra er gegevens binnenkomen. Herlaad de integratie om meteen opnieuw te vragen."
+    },
     "gateway_password_changed": {
       "title": "Het apparaatwachtwoord van deze gateway is gewijzigd",
       "description": "De cloud beantwoordt de gegevensverzoeken van deze gateway met \"locked\" (HTTP 423), waardoor er geen meetwaarden binnenkomen: het wachtwoord van het apparaat is gewijzigd. Verbind het apparaat opnieuw in {app}. De integratie verstuurt zelf nooit een apparaatwachtwoord. Ze vraagt opnieuw na steeds langere pauzes (5, 15 en 30 minuten, daarna elk uur) en verwijdert deze melding zelf zodra er gegevens binnenkomen. Herlaad de integratie om meteen opnieuw te vragen."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gateway-update nodig voor de hybride instellingen",
       "description": "De hybride manager (XCU) van deze installatie heeft gatewayfirmware {minimum} of nieuwer nodig; de gateway meldt {firmware}. Totdat de gateway is bijgewerkt, kunnen de hybride regelstrategie en de energieprijzen niet vanuit Home Assistant worden gewijzigd, net als in de app HomeCom Easy. De meetwaarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Entiteits-ID's aangepast aan de huidige namen",
+      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Home Assistant past het energiedashboard niet aan: selecteer daar de energiebronnen en apparaten met een gewijzigd entiteits-ID opnieuw; geschiedenis en statistieken blijven behouden. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
+    },
+    "entity_ids_kept": {
+      "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is",
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit. Je kunt deze melding negeren."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Het aanmaken kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant. Een nieuwe poging controleert de komende 10 minuten het onopgeloste verzoek zonder een tweede vakantie aan te maken."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Het aanmaken kon niet worden bevestigd. De vakantie bestaat mogelijk al. Controleer Vakantieperiodes beheren of de app van de fabrikant voordat je het opnieuw probeert: een nieuwe poging neemt de volgende vrije vakantieplaats in."
     },
     "holiday_circuits_unconfirmed": {
       "message": "De vakantie is met haar datums opgeslagen, maar de circuits waarvoor ze geldt, konden niet worden bevestigd. Er is niets teruggedraaid of opnieuw verzonden. Controleer de vakantie onder Configureren → Vakantieperiodes beheren, vooral Toepassen voor."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en alle vakantieplaatsen zijn bezet, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie; zodra er een vakantieplaats vrij is, werkt verwijderen ook hier."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "De verwarmingsinstallatie heeft de verwijderopdracht niet aangenomen en een vakantieplaats die mogelijk vrij is, kon op dit moment niet worden gelezen, dus er is geen lege waarde van een vrije plaats bekend om deze vakantie mee te wissen. Er is niets meer verzonden. Probeer het over een paar minuten opnieuw of verwijder de vakantie op de bedieningseenheid van de verwarmingsinstallatie."
+    },
     "holiday_recurring_unsupported": {
       "message": "Terugkerende vakanties worden niet ondersteund."
     },
     "holiday_fields_unsupported": {
       "message": "Vakanties hebben geen beschrijving of locatie. Verwijder die en probeer het opnieuw."
+    },
+    "holiday_all_day_only": {
+      "message": "Deze verwarmingsinstallatie slaat vakanties alleen als hele dagen op. Kies een gebeurtenis die de hele dag duurt; er is niets verzonden."
+    },
+    "holiday_name_not_stored": {
+      "message": "Deze verwarmingsinstallatie slaat geen vakantienaam op, dus de naam kan niet worden gewijzigd. Houd de getoonde naam aan; er is niets verzonden."
     },
     "select_option_unavailable": {
       "message": "De verwarmingsinstallatie biedt deze optie niet meer aan. Laad de waarden opnieuw en kies opnieuw."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "De verwarmingsinstallatie wordt gelezen of een andere wijziging loopt nog. Er is niets verzonden. Probeer het over een moment opnieuw."
+    },
+    "write_not_sent": {
+      "message": "De wijziging is niet verzonden, omdat er geen verbinding kon worden gemaakt of het aanmelden eerst mislukte. Er is niets gewijzigd; de huidige waarde blijft zichtbaar. Probeer het over een moment opnieuw."
     },
     "write_refused": {
       "message": "De verwarmingsinstallatie heeft de wijziging geweigerd. Er is niets gewijzigd; de huidige waarde blijft weergegeven."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Lucht/water",
           "brine_water": "Brine/water",
-          "exhaust_air": "Afvoerlucht/water"
+          "exhaust_air_water": "Afvoerlucht/water",
+          "water_water": "Water/water"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Oliegestookte ketel",
           "boiler_gas": "Gasketel",
           "boiler_unknown": "Onbekende ketel",
-          "hybrid": "Hybride installatie"
+          "hybrid": "Hybride installatie",
+          "hybrid_gas": "Hybride installatie (gas)",
+          "hybrid_oil": "Hybride installatie (olie)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Enkele warmtepomp",
           "heatpump_cascade": "Warmtepompcascade",
           "boiler_single": "Enkele ketel",
-          "hybrid": "Hybride installatie"
+          "hybrid": "Hybride installatie",
+          "ehybrid": "Warmtepomp met bijverwarming"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Inactief",
           "running": "Wordt uitgevoerd",
           "success": "Geslaagd",
-          "failed": "Mislukt"
+          "failed": "Mislukt",
+          "cancelled": "Geannuleerd"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Geselecteerd verwarmingstijdprogramma"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Kamertemperatuur instellen"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Actieve instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Handmatige instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Tijdelijke instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Verwarmingsmodus instellen"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Geselecteerd verwarmingstijdprogramma instellen"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Warmtepomp: stroom voor verwarmen (kWh, onbevestigd)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Software-update"
+      },
+      "name_part_software_update_report": {
+        "name": "Software-updaterapport"
       },
       "name_part_heat_source_type": {
         "name": "Type warmtebron"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Lading (berekend)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Lading voltooid"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "De eerste dag van de vakantie (nodig om een vakantie in te stellen)."
         },
         "end_date": {
-          "name": "Laatste dag",
-          "description": "De laatste dag van de vakantie (nodig om een vakantie in te stellen)."
+          "name": "Dag van terugkeer",
+          "description": "De dag waarop de vakantie bij het begin (00:00) eindigt; nodig om een vakantie in te stellen. Kies voor een vakantie van één dag opnieuw de eerste dag."
         },
         "active": {
           "name": "Vakantie aan",

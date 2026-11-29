@@ -38,6 +38,10 @@ _ENTRY_FAMILIES = (
     (f"{DOMAIN}.auth_history.", r"(?:\.[^.]+)?"),
     # P18.3: the daily energy import of the additional cloud devices.
     (f"{DOMAIN}.bacon_history.", ""),
+    # X67: the marker of the one-time promotion of defaults.
+    (f"{DOMAIN}.promoted_defaults.", ""),
+    # X114: the entity IDs that follow the current names, with the marker.
+    (f"{DOMAIN}.entity_id_names.", ""),
 )
 _LOCAL_SCHEDULE = re.compile(rf"{re.escape(DOMAIN)}\.local_schedule\.[0-9a-f]{{64}}")
 
@@ -100,7 +104,10 @@ async def async_remove_entry_stores(
 
     from .auth_diagnostics import STORAGE_VERSION, _cloud_connection_ids, _storage_key
     from .bacon.history import async_remove_history_store
+    from .counter_monotonic import published_counter_store
+    from .default_promotion import async_remove_promotion_marker
     from .derived_store import derived_store
+    from .entity_id_names import async_remove_entity_id_names
     from .estimated_energy import estimated_energy_store
     from .faults import async_remove_fault_store
     from .icom_holiday_marker import async_remove_icom_holiday_marker
@@ -129,6 +136,10 @@ async def async_remove_entry_stores(
         await async_remove_local_schedules(hass, scopes)
     # P18.3: the daily energy import of the additional cloud devices.
     await async_remove_history_store(hass, entry.entry_id)
+    # X67: the marker of the one-time promotion of defaults.
+    await async_remove_promotion_marker(hass, entry.entry_id)
+    # X114: the entity IDs that follow the current names.
+    await async_remove_entity_id_names(hass, entry.entry_id)
     others = {
         gateway_id
         for other in hass.config_entries.async_entries(DOMAIN)
@@ -162,6 +173,16 @@ async def async_remove_entry_stores(
                 _LOGGER,
                 logging.WARNING,
                 "Saved calculated values could not be updated",
+                error=err,
+            )
+        try:
+            # X98: the last published counter numbers name the gateway too.
+            await published_counter_store(hass).async_forget_gateways(unused)
+        except Exception as err:  # only a guard against tiny steps back
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "Saved counter numbers could not be updated",
                 error=err,
             )
 

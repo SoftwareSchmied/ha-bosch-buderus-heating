@@ -27,7 +27,11 @@ token until completion is confirmed or it is explicitly discarded.
 
 Only the journal's first initialization during a later HA process startup may
 automatically clear the redundant token copy, and only if the configuration loaded
-at that moment matches the intent. A running-process reload, late integration
+at that moment matches the intent, or if the access named in the intent holds
+exactly the journal's token. The second case covers an address repair or a
+changed option of the new local access before the next restart; before, its
+token then stayed in the journal until the access was removed. A running-process
+reload, late integration
 setup, or initialization after journal mutations does not establish persistence.
 Malformed pending data is preserved and reported with a fixed message; it does
 not prevent cloud setup or the remaining native removal work.

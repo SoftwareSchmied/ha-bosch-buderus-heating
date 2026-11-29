@@ -323,9 +323,10 @@ async def test_reference_plant_uses_one_batch_per_minute(hass: HomeAssistant) ->
     # five minutes, so that no failing reading takes them along.
     assert cloud.batch_count(start, end) == 60 + 12
     # Exactly as many path reads as the groups promise: 21 every minute,
-    # 32 every five, 15 every fifteen minutes and 9 every hour (P03.5: the
-    # power limitation is read every minute).
-    assert _per_hour(reads) == 60 * 21 + 12 * 32 + 4 * 15 + 9
+    # 34 every five, 15 every fifteen minutes and 9 every hour (P03.5: the
+    # power limitation is read every minute; X79: the two writable circuit
+    # names are read every five minutes instead of once).
+    assert _per_hour(reads) == 60 * 21 + 12 * 34 + 4 * 15 + 9
     all_reads = cloud.reads(0, end)
     for path, times in all_reads.items():
         interval = coordinator._poll_intervals[
@@ -355,7 +356,7 @@ async def test_without_slots_the_same_plant_needs_16_more_batches(
         await _run(coordinator, clock, 120)
     start, end = clock.now - 60 * (TICK + CYCLE) + 1, clock.now + 1
     assert cloud.batch_count(start, end) == 76 + 12
-    assert _per_hour(cloud.reads(start, end)) == 60 * 21 + 12 * 32 + 4 * 15 + 9
+    assert _per_hour(cloud.reads(start, end)) == 60 * 21 + 12 * 34 + 4 * 15 + 9
 
 
 async def test_a_failed_early_read_comes_again_and_a_refresh_reads_all(
@@ -479,9 +480,10 @@ async def test_an_active_notification_is_read_every_minute(hass) -> None:
     coordinator._poll_slots = {"/notifications": (PollGroup.NOTIFICATIONS, 3)}
     coordinator._poll_slots_key = tuple(coordinator._paths_by_group.items())
     with (
+        # X78: a real fault (not a maintenance or information notice).
         patch.object(
             type(coordinator.faults),
-            "active",
+            "active_faults",
             new_callable=PropertyMock,
             return_value=(object(),),
         ),
@@ -524,7 +526,7 @@ async def test_locally_shown_readings_are_read_every_fifteen_minutes(
             gaps = [b - a for a, b in pairwise(times[-4:])]
             assert all(abs(gap - 15 * (TICK + CYCLE)) <= TICK for gap in gaps)
         # Fewer path reads, still one batch per minute and the fault sources.
-        full = 60 * 21 + 12 * 32 + 4 * 15 + 9
+        full = 60 * 21 + 12 * 34 + 4 * 15 + 9
         assert _per_hour(reads) == full - len(served) * (60 - 4)
         assert cloud.batch_count(start, end) == 60 + 12
         # The cloud copy, up to 15 minutes old, never expires for that.
@@ -657,7 +659,7 @@ async def test_with_the_option_off_nothing_is_read_less_often(
         await _run(coordinator, clock, 70)
     assert not coordinator._local_served
     start, end = clock.now - 60 * (TICK + CYCLE) + 1, clock.now + 1
-    assert _per_hour(cloud.reads(start, end)) == 60 * 21 + 12 * 32 + 4 * 15 + 9
+    assert _per_hour(cloud.reads(start, end)) == 60 * 21 + 12 * 34 + 4 * 15 + 9
 
 
 async def test_a_confirmed_write_reads_its_circuit_with_the_next_cycle(

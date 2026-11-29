@@ -309,8 +309,24 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             gateways = await PointTClient(
                 session, self._cloud_tokens.access_token, backoff=self._cloud_backoff
             ).get_gateways()
-            devices, account = await bacon_flow.discover(session, self._cloud_tokens)
-            self._cloud_discovery = CloudDiscovery(gateways, devices, account)
+            try:
+                devices, account = await bacon_flow.discover(
+                    session, self._cloud_tokens
+                )
+            except BaconError as error:
+                if not gateways or error.category in {
+                    "authentication",
+                    "account_changed",
+                }:
+                    raise
+                # X89: like the first setup, the heating gateways stay
+                # selectable while the additional cloud does not answer; its
+                # pause never pauses the heating cloud.
+                self._cloud_discovery = CloudDiscovery(
+                    gateways, (), "", bacon_unavailable=True
+                )
+            else:
+                self._cloud_discovery = CloudDiscovery(gateways, devices, account)
         except ConfigurationError as error:
             return self._claim_abort(error)
         except AuthenticationError:
@@ -320,16 +336,19 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             if error.category in {"authentication", "account_changed"}:
                 self._cloud_tokens = None
                 return self._restart_authorization(error="invalid_auth")
-            if error.category == "rate_limited":
-                self._cloud_backoff.activate(error.retry_after)
             return self.async_show_form(
-                step_id="cloud_retry", errors={"base": "cannot_connect"}
+                step_id="cloud_retry",
+                errors={
+                    "base": "cloud_rate_limited"
+                    if error.category == "rate_limited"
+                    else "cannot_connect"
+                },
             )
         except PointTError:
             return self.async_show_form(
                 step_id="cloud_retry", errors={"base": "cannot_connect"}
             )
-        if not gateways and not devices:
+        if not self._cloud_discovery.gateways and not self._cloud_discovery.devices:
             return self.async_show_form(
                 step_id="cloud_retry", errors={"base": "no_gateways"}
             )
@@ -338,7 +357,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
     async def async_step_cloud_select(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        from .config_flow import _gateway_schema
+        from .config_flow import _gateway_schema, _single_gateway
 
         if taken_over := self._cloud_taken_over():
             return taken_over
@@ -422,11 +441,21 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         return self.async_show_form(
             step_id="cloud_select",
             data_schema=bacon_flow.extend_schema(
-                _gateway_schema(self._cloud_discovery.gateways),
+                _gateway_schema(
+                    self._cloud_discovery.gateways,
+                    selected=_single_gateway(
+                        self._cloud_discovery.gateways, self._cloud_discovery.devices
+                    ),
+                ),
                 self._cloud_discovery.devices,
                 has_gateways=bool(self._cloud_discovery.gateways),
             ),
-            errors=errors,
+            errors=errors
+            or (
+                {"base": "bacon_selection_unavailable"}
+                if self._cloud_discovery.bacon_unavailable
+                else {}
+            ),
         )
 
     async def async_step_connection_discover(
@@ -454,6 +483,9 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             if user_input is not None:
                 chosen = set(user_input.get("gateway_ids", []))
                 devices = set(user_input.get("bacon_device_ids", []))
+                if discovery.bacon_unavailable:
+                    # X89: the stored selection of the additional cloud stays.
+                    devices = self._kept_bacon_devices(edit)
                 check_cloud_selection(
                     self._management(), edit, discovery, chosen, devices
                 )
@@ -524,12 +556,19 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             if error.category in {"authentication", "account_changed"}:
                 return await self._begin_reauthentication(error="invalid_auth")
             return self.async_show_form(
-                step_id="connection_discover_retry", errors={"base": "cannot_connect"}
+                step_id="connection_discover_retry",
+                errors={
+                    "base": "cloud_rate_limited"
+                    if error.category == "rate_limited"
+                    else "cannot_connect"
+                },
             )
         except PointTError:
             return self.async_show_form(
                 step_id="connection_discover_retry", errors={"base": "cannot_connect"}
             )
+        if discovery.bacon_unavailable and not errors:
+            errors = {"base": "bacon_selection_unavailable"}
         gateways = {g.gateway_id: g for g in discovery.gateways}
         for gateway in old["gateway_ids"]:
             gateways.setdefault(gateway, Gateway(gateway))
@@ -547,7 +586,13 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             step_id="connection_discover",
             data_schema=bacon_flow.extend_schema(
                 schema,
-                tuple(sorted(set(discovery.devices) | set(old["bacon_device_ids"]))),
+                # X89: without an answer of the additional cloud its devices
+                # are not offered; the stored selection is kept on saving.
+                ()
+                if discovery.bacon_unavailable
+                else tuple(
+                    sorted(set(discovery.devices) | set(old["bacon_device_ids"]))
+                ),
                 selected=[
                     v for v in old["bacon_device_ids"] if ("bacon", v) in selected
                 ],
@@ -555,6 +600,18 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
             ),
             errors=errors,
         )
+
+    def _kept_bacon_devices(self, edit: ConnectionEdit) -> set[str]:
+        """The devices of the additional cloud selected now (X89)."""
+        old = EntryConfiguration(self._entry, edit.connection_id).cloud_data()
+        enabled = {
+            str(cast(JsonObject, b.to_data()["locator"])["value"])
+            for key, b in self._management().current().bindings.items()
+            if b.connection_id == edit.connection_id
+            and b.adapter == "bacon"
+            and self._entry.options["bindings"][key]["enabled"]
+        }
+        return {v for v in old["bacon_device_ids"] if v in enabled}
 
     def _discover_paused(self, error: RateLimited) -> ConfigFlowResult:
         """A cloud pause, with its end when known; nothing was saved."""

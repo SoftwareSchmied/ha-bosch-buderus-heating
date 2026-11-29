@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Konfigurera en anläggning utan molnet med “Endast lokal åtkomst” när du lägger till integrationen. En hittad gateway kan läggas till i en befintlig konfiguration.",
       "local_target_required": "Den här konfigurationen har ingen lämplig sparad installation för en lokal anslutning.",
       "local_setup_complete": "Den lokala åtkomsten har konfigurerats. Dess status och avfrågningsfrekvens finns under Konfigurera → Anslutningar.",
+      "local_plant_known": "Den här gatewayen tillhör redan en anläggning i posten \"{entry}\". Konfigurera dess lokala åtkomst där, för den anläggningen (Konfigurera → Anslutningar → Konfigurera lokal åtkomst).",
+      "local_plant_known_revoked": "Den här gatewayen tillhör redan en anläggning i posten \"{entry}\". Konfigurera dess lokala åtkomst där, för den anläggningen (Konfigurera → Anslutningar → Konfigurera lokal åtkomst). Den token som skapades för det här försöket har återkallats igen.",
+      "local_plant_known_token_kept": "Den här gatewayen tillhör redan en anläggning i posten \"{entry}\". Konfigurera dess lokala åtkomst där, för den anläggningen (Konfigurera → Anslutningar → Konfigurera lokal åtkomst). Den token som skapades för det här försöket kunde inte återkallas; den kan bli kvar oanvänd i gatewayens tokenlista.",
       "local_pending_saved": "Det väntande försöket är sparat. Du kan återuppta det från den lokala konfigurationen.",
       "local_storage_failed": "Den privata konfigurationsposten kunde inte läsas eller sparas. Kontrollera Home Assistants lagring innan du fortsätter.",
       "already_in_progress": "Konfigurationen av den här lokala gatewayen pågår redan.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Förfrågningsfrekvens",
-        "description": "**Standard** läser aktuella driftvärden varje minut och inställningar och energivärden var 5:e minut. **Molnskonsam** fördubblar dessa intervall. Aktiva fel kontrolleras varje minut i båda profilerna.",
+        "description": "**Standard** läser aktuella driftvärden varje minut och inställningar och energivärden var 5:e minut. **Molnskonsam** fördubblar dessa intervall. Aktiva fel kontrolleras varje minut med **Standard** och varannan minut med **Molnskonsam**; underhålls- och informationsmeddelanden ensamma behåller de 5 minuterna.",
         "data": {
           "polling_profile": "Förfrågningsprofil"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Semestern kunde inte tas bort. Kontrollera anslutningen och öppna semestern igen innan du försöker ta bort den.",
       "delete_not_confirmed": "Borttagningen kunde inte bekräftas. Kontrollera om semestern fortfarande finns innan du försöker igen.",
       "delete_needs_free_slot": "Värmesystemet tog inte emot borttagningskommandot, och alla semesterplatser är upptagna, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Ta bort semestern på värmesystemets manöverenhet; så snart en semesterplats är ledig fungerar borttagning även här.",
+      "delete_free_slot_unread": "Värmesystemet tog inte emot borttagningskommandot, och en semesterplats som kanske är ledig kunde inte läsas just nu, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Försök igen om några minuter eller ta bort semestern på värmesystemets manöverenhet.",
       "holiday_time_step": "Välj en tid i kvartar: minuterna 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Den valda start- eller sluttiden finns inte eftersom klockan ställs fram i värmesystemets tidszon. Välj en annan tid.",
       "holiday_time_ambiguous": "Den valda start- eller sluttiden förekommer två gånger eftersom klockan ställs tillbaka i värmesystemets tidszon. Välj en entydig tid.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Den senaste ändringen kunde inte bekräftas. Den kan redan ha trätt i kraft på apparaten. Tidigare bekräftade ändringar förblir tillämpade. Läs in värdena igen innan du försöker på nytt.",
       "controls_failed": "Kommunikationen med apparaten misslyckades. Den senaste ändringen kan redan ha trätt i kraft. Tidigare bekräftade ändringar förblir tillämpade. Läs in värdena igen innan du försöker på nytt.",
       "controls_busy": "Apparaten läses av eller en annan ändring pågår fortfarande. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
+      "controls_not_sent": "Ändringen skickades inte eftersom ingen anslutning kunde upprättas eller inloggningen misslyckades först. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
+      "controls_auth_required": "Molnåtkomsten behöver en ny inloggning. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_cloud_stopped": "Molnåtkomsten är stoppad eller håller på att startas om. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_rate_limited": "Styrning är pausad efter en begränsning från molnet till ungefär {until}. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_protection_pause": "Styrning är pausad efter upprepade molnfel till ungefär {until}. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
+      "controls_cloud_unreachable": "Molnet går inte att nå just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
+      "controls_not_current": "Molnet har inte levererat aktuella värden. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen om en stund.",
       "controls_locked": "Apparaten låser just nu den här inställningen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade. Försök igen senare.",
       "controls_unused": "Apparaten använder inte den här inställningen just nu. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
       "controls_curve_order": "Värmekurvan och framledningsgränserna måste förbli i rätt ordning: startpunkten och den minimala framledningstemperaturen inte över slutpunkten och den maximala framledningstemperaturen. Den här ändringen skickades inte. Tidigare bekräftade ändringar förblir tillämpade.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Den valda enheten finns inte i den bekräftade listan. Sök igen.",
       "cloud_connection_disabled": "Aktivera den här molnanslutningen innan du söker efter enheter.",
       "cloud_rate_limited": "Molnet har begärt en paus. Vänta innan du försöker igen.",
+      "bacon_selection_unavailable": "Ytterligare molnenheter kunde inte frågas just nu. Du kan välja värmegateways som går att nå. Befintliga val av molnenheter behålls.",
       "invalid_auth": "SingleKey ID avvisade auktoriseringen eller lät den gå ut. Använd den nya SingleKey ID-länken som visas ovan och upprepa inloggningen.",
       "reauth_targets_missing": "Den här inloggningen hittade inga av de aktiverade anläggningarna och enheterna. De tidigare inloggningsuppgifterna behålls. Kontrollera att du loggade in med samma konto som tidigare. Om anläggningarna har tagits bort från kontot, öppna Konfigurera → Anslutningar → molnåtkomsten: aktivera en anläggning som fortfarande finns i kontot under **Använd för anläggningar och enheter**, eller inaktivera de borttagna och ta bort dem med **Glöm bortvalda anläggningar**. Om ingen finns kvar, ta bort molnåtkomsten och anslut den igen.",
       "invalid_redirect": "Home Assistant kunde inte använda den här adressen. Kopiera hela appadressen från det röda meddelandet **Failed to launch** eller **Connecting to** i Chromes konsol. Den måste börja med schemat som visas ovan och höra till det aktuella inloggningsförsöket.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "Den tidigare olösta förfrågan är nu bekräftad. Dina nya uppgifter skickades inte. Kontrollera först den befintliga semestern under Hantera semesterperioder.",
       "holiday_already_exists": "Det finns redan en semester med den här starten och kretsvalet. Ingen ytterligare semester skapades. Öppna Hantera semesterperioder och redigera den befintliga posten.",
       "holiday_create_unconfirmed": "Skapandeförfrågan kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app. Under de närmaste 10 minuterna kontrollerar ett nytt försök resultatet av den här förfrågan utan att skapa en andra semester.",
+      "holiday_slot_create_unconfirmed": "Skapandeförfrågan kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app innan du försöker igen: ett nytt försök tar nästa lediga semesterplats.",
       "holiday_circuits_unconfirmed": "Semestern sparades med sina datum, men kretsarna den gäller för kunde inte bekräftas. Inget ångrades eller skickades igen. Öppna Hantera semesterperioder och kontrollera semestern, särskilt Gäller för.",
       "holiday_create_adjusted": "Värmesystemet returnerade en ny semester, men dess inställningar skiljer sig från din förfrågan. Begärd period: {requested}. Returnerad period: {actual}. Öppna Hantera semesterperioder för att kontrollera och redigera den här posten.",
       "holiday_update_adjusted": "Värmesystemet returnerade inställningar som skiljer sig från din begärda ändring. Begärd period: {requested}. Returnerad period: {actual}. Öppna Hantera semesterperioder för att kontrollera och redigera den aktuella posten.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Konfigurera en anläggning utan molnet med “Endast lokal åtkomst” när du lägger till integrationen. En hittad gateway kan läggas till i en befintlig konfiguration.",
       "local_target_required": "Den här konfigurationen har ingen lämplig sparad installation för en lokal anslutning.",
       "local_setup_complete": "Den lokala åtkomsten har konfigurerats. Dess status och avfrågningsfrekvens finns under Konfigurera → Anslutningar.",
+      "local_plant_known": "Den här gatewayen tillhör redan en anläggning i posten \"{entry}\". Konfigurera dess lokala åtkomst där, för den anläggningen (Konfigurera → Anslutningar → Konfigurera lokal åtkomst).",
+      "local_plant_known_revoked": "Den här gatewayen tillhör redan en anläggning i posten \"{entry}\". Konfigurera dess lokala åtkomst där, för den anläggningen (Konfigurera → Anslutningar → Konfigurera lokal åtkomst). Den token som skapades för det här försöket har återkallats igen.",
+      "local_plant_known_token_kept": "Den här gatewayen tillhör redan en anläggning i posten \"{entry}\". Konfigurera dess lokala åtkomst där, för den anläggningen (Konfigurera → Anslutningar → Konfigurera lokal åtkomst). Den token som skapades för det här försöket kunde inte återkallas; den kan bli kvar oanvänd i gatewayens tokenlista.",
       "local_pending_saved": "Det väntande försöket är sparat. Du kan återuppta det från den lokala konfigurationen.",
       "local_storage_failed": "Den privata konfigurationsposten kunde inte läsas eller sparas. Kontrollera Home Assistants lagring innan du fortsätter.",
       "cloud_local_first_other_entry": "Den här anläggningen är redan konfigurerad via sin lokala åtkomst i en annan post för den här integrationen. Lägg till molnåtkomsten i den posten i stället.",
@@ -1745,6 +1761,10 @@
       "title": "Molnet lämnar inte ut data från den här gatewayen",
       "description": "Molnet besvarar den här gatewayens dataförfrågningar med \"precondition required\" (HTTP 428), så inga mätvärden kommer fram. Möjliga orsaker: gatewayens molnparkoppling är ofullständig eller stämmer inte längre, till exempel efter att dess personliga lösenord har återställts eller ändrats, användarvillkor i appen har ännu inte bekräftats, eller en rumsregulator har återställts till fabriksinställningarna eller fått sitt lösenord ändrat. Kontrollera i {app}, inloggad med samma konto som den här integrationen, om appen visar aktuella värden för gatewayen, och bekräfta eventuella väntande villkor. Om gatewayens personliga lösenord har återställts eller ändrats, eller om enheten har återställts till fabriksinställningarna, tar du bort gatewayen i appen och lägger till den igen; appen frågar då efter det personliga lösenordet. Integrationen frågar igen efter allt längre pauser (5, 15 och 30 minuter, sedan varje timme) och tar själv bort den här notisen så snart data kommer fram. Om du vill fråga igen direkt laddar du om integrationen."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Molnet lämnar inte ut data från den här iCom-gatewayen",
+      "description": "Molnet besvarar den här gatewayens dataförfrågningar med \"precondition required\" (HTTP 428), så inga mätvärden kommer fram. För den här iCom-gatewayen anger molnet inget personligt lösenord för parkopplingen i det här kontot. Molnparkopplingen av en iCom-gateway kräver enhetslösenordet och det personliga lösenordet, så parkopplingen är troligen ofullständig, eller så har det personliga lösenordet återställts eller ändrats på gatewayen efter parkopplingen. Kontrollera i {app}, inloggad med samma konto som den här integrationen, om appen visar aktuella värden för gatewayen. Om inte tar du bort gatewayen i appen och lägger till den igen; appen frågar då efter det personliga lösenordet. Om du inte känner till det personliga lösenordet kan det återställas på systemregulatorn; alla andra appar eller konton som använder gatewayen med det gamla lösenordet måste därefter parkopplas igen. Integrationen skickar aldrig själv något lösenord eller några användarvillkor. Den frågar igen efter allt längre pauser (5, 15 och 30 minuter, sedan varje timme) och tar själv bort den här notisen så snart data kommer fram. Om du vill fråga igen direkt laddar du om integrationen."
+    },
     "gateway_password_changed": {
       "title": "Enhetslösenordet för den här gatewayen har ändrats",
       "description": "Molnet besvarar den här gatewayens dataförfrågningar med \"locked\" (HTTP 423), så inga mätvärden kommer fram: enhetens lösenord har ändrats. Anslut enheten igen i {app}. Integrationen skickar aldrig själv något enhetslösenord. Den frågar igen efter allt längre pauser (5, 15 och 30 minuter, sedan varje timme) och tar själv bort den här notisen så snart data kommer fram. Om du vill fråga igen direkt laddar du om integrationen."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gatewayuppdatering krävs för hybridinställningarna",
       "description": "Hybridstyrningen (XCU) i den här anläggningen kräver gatewayfirmware {minimum} eller nyare; gatewayen rapporterar {firmware}. Tills gatewayen har uppdaterats kan hybridregleringsstrategin och energipriserna inte ändras från Home Assistant, precis som i appen HomeCom Easy. Mätvärdena förblir tillgängliga. Uppdatera gatewayen, till exempel i appen HomeCom Easy eller MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Entitets-ID:n anpassade till de aktuella namnen",
+      "description": "{count} entitets-ID:n bar fortfarande de gamla namnen på sina entiteter och stämmer nu med de aktuella namnen, som vid en ny installation (gammal → ny): {entities}. Inställningar, historik och statistik följde med. Automationer, skript, instrumentpaneler och mallar som använder ett gammalt entitets-ID behöver det nya. Home Assistant uppdaterar inte energipanelen: välj där om energikällorna och enheterna med ändrat entitets-ID; historik och statistik finns kvar. Entitets-ID:n som du själv har ändrat förblir som de är. Du kan ignorera det här meddelandet."
+    },
+    "entity_ids_kept": {
+      "title": "Entitets-ID:n behölls eftersom det nya är upptaget",
+      "description": "{count} entitets-ID:n kunde inte anpassas till de aktuella namnen eftersom en annan entitet redan har det nya entitets-ID:t (gammal → önskad): {entities}. De behåller sina entitets-ID:n och fortsätter att fungera. Vill du använda det nya entitets-ID:t, frigör det och ändra entitets-ID:t i entitetens inställningar. Du kan ignorera det här meddelandet."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Skapandet kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app. Under de närmaste 10 minuterna kontrollerar ett nytt försök den olösta förfrågan utan att skapa en andra semester."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Skapandet kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app innan du försöker igen: ett nytt försök tar nästa lediga semesterplats."
     },
     "holiday_circuits_unconfirmed": {
       "message": "Semestern sparades med sina datum, men kretsarna den gäller för kunde inte bekräftas. Inget ångrades eller skickades igen. Kontrollera semestern under Konfigurera → Hantera semesterperioder, särskilt Gäller för."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Värmesystemet tog inte emot borttagningskommandot, och alla semesterplatser är upptagna, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Ta bort semestern på värmesystemets manöverenhet; så snart en semesterplats är ledig fungerar borttagning även här."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Värmesystemet tog inte emot borttagningskommandot, och en semesterplats som kanske är ledig kunde inte läsas just nu, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Försök igen om några minuter eller ta bort semestern på värmesystemets manöverenhet."
+    },
     "holiday_recurring_unsupported": {
       "message": "Återkommande semestrar stöds inte."
     },
     "holiday_fields_unsupported": {
       "message": "Semestrar har ingen beskrivning eller plats. Ta bort dem och försök igen."
+    },
+    "holiday_all_day_only": {
+      "message": "Det här värmesystemet sparar semestrar bara som hela dagar. Välj en heldagshändelse; inget skickades."
+    },
+    "holiday_name_not_stored": {
+      "message": "Det här värmesystemet sparar inget semesternamn, så namnet kan inte ändras. Behåll namnet som visas; inget skickades."
     },
     "select_option_unavailable": {
       "message": "Värmesystemet erbjuder inte längre det här alternativet. Läs in värdena igen och välj på nytt."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "Värmesystemet läses av eller en annan ändring pågår fortfarande. Inget skickades. Försök igen om en stund."
+    },
+    "write_not_sent": {
+      "message": "Ändringen skickades inte eftersom ingen anslutning kunde upprättas eller inloggningen misslyckades först. Inget ändrades; det aktuella värdet visas fortfarande. Försök igen om en stund."
     },
     "write_refused": {
       "message": "Värmesystemet avvisade ändringen. Inget ändrades; det aktuella värdet visas fortfarande."
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Luft/vatten",
           "brine_water": "Köldbärare/vatten",
-          "exhaust_air": "Frånluft/vatten"
+          "exhaust_air_water": "Frånluft/vatten",
+          "water_water": "Vatten/vatten"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Oljepanna",
           "boiler_gas": "Gaspanna",
           "boiler_unknown": "Okänd panna",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "hybrid_gas": "Hybridsystem (gas)",
+          "hybrid_oil": "Hybridsystem (olja)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Enskild värmepump",
           "heatpump_cascade": "Värmepumpskaskad",
           "boiler_single": "Enskild panna",
-          "hybrid": "Hybridsystem"
+          "hybrid": "Hybridsystem",
+          "ehybrid": "Värmepump med tillsatsvärme"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Inaktiv",
           "running": "Pågår",
           "success": "Lyckades",
-          "failed": "Misslyckades"
+          "failed": "Misslyckades",
+          "cancelled": "Avbruten"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Valt värmeprogram"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Ställ in rumstemperatur"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Ställ in aktivt värmebörvärde"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Ställ in manuellt värmebörvärde"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Ställ in tillfälligt värmebörvärde"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Ställ in värmedriftläge"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Ställ in valt värmeprogram"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Värmepump: el till värme (kWh, ej bekräftat)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Programuppdatering"
+      },
+      "name_part_software_update_report": {
+        "name": "Rapport för programuppdatering"
       },
       "name_part_heat_source_type": {
         "name": "Typ av värmekälla"
@@ -4936,6 +4969,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Laddning (beräknad)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Laddning klar"
+            }
+          }
+        }
       }
     },
     "button": {
@@ -5334,8 +5377,8 @@
           "description": "Semesterns första dag (krävs för att ställa in en semester)."
         },
         "end_date": {
-          "name": "Sista dagen",
-          "description": "Semesterns sista dag (krävs för att ställa in en semester)."
+          "name": "Hemkomstdag",
+          "description": "Den dag då semestern slutar vid dagens början (00:00); krävs för att ställa in en semester. För en semester på en enda dag väljer du den första dagen igen."
         },
         "active": {
           "name": "Semester på",

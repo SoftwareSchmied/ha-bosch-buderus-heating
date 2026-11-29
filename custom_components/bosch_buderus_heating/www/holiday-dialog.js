@@ -21,6 +21,57 @@ const holidayText = (hass, config, key) => {
   return texts[code]?.[key] ?? texts.en?.[key] ?? "";
 };
 
+// X57.1: the native form around a selector, found from the selector only.
+const holidayForm = (element) => {
+  for (let node = element; node; node = node.parentElement || node.getRootNode()?.host) {
+    if (node.localName === "ha-form") return node;
+  }
+  return undefined;
+};
+const holidayDay = (text) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(text || ""));
+  return match ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3])) : undefined;
+};
+const holidayMoment = (text) => {
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(text || ""));
+  return match
+    ? new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]), Number(match[4]), Number(match[5]))
+    : undefined;
+};
+// The length of the holiday and when normal operation returns, below the
+// last field: whole days count both the first and the last day; with clock
+// times normal operation returns at the end.
+const holidaySummary = (hass, config, data, wholeDays) => {
+  const language = hass?.locale?.language || hass?.language || undefined;
+  const format = (date, withTime) => {
+    try {
+      return new Intl.DateTimeFormat(language, {
+        weekday: "long", year: "numeric", month: "long", day: "numeric",
+        ...(withTime ? { hour: "2-digit", minute: "2-digit" } : {}),
+      }).format(date);
+    } catch (_err) {
+      return date.toLocaleString();
+    }
+  };
+  if (wholeDays) {
+    const first = holidayDay(data?.holiday_start);
+    const last = holidayDay(data?.holiday_end);
+    if (!first || !last || last < first) return [];
+    const days = Math.round((last - first) / 86400000) + 1;
+    const back = new Date(last.getFullYear(), last.getMonth(), last.getDate() + 1);
+    return [
+      days === 1
+        ? holidayText(hass, config, "durationOne")
+        : holidayText(hass, config, "durationMany").replace("{days}", String(days)),
+      holidayText(hass, config, "normalFrom").replace("{date}", format(back, false)),
+    ];
+  }
+  const start = holidayMoment(data?.holiday_start);
+  const end = holidayMoment(data?.holiday_end);
+  if (!start || !end || end <= start) return [];
+  return [holidayText(hass, config, "normalFrom").replace("{date}", format(end, true))];
+};
+
 class BoschBuderusHolidayDateTime extends HTMLElement {
   constructor() {
     super();
@@ -39,9 +90,12 @@ class BoschBuderusHolidayDateTime extends HTMLElement {
         }
         input:focus { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
         input:disabled { opacity: .5; }
+        .summary { margin: 8px 0 0; color: var(--secondary-text-color, #666); }
+        .summary:empty { display: none; }
       </style>
       <span class="label"></span>
-      <div class="fields"><input type="date"><input type="time" step="60"></div>`;
+      <div class="fields"><input type="date"><input type="time" step="900"></div>
+      <div class="summary" aria-live="polite"></div>`;
     this._date = this.shadowRoot.querySelector('input[type="date"]');
     this._time = this.shadowRoot.querySelector('input[type="time"]');
     for (const input of [this._date, this._time]) {
@@ -51,6 +105,7 @@ class BoschBuderusHolidayDateTime extends HTMLElement {
         this.dispatchEvent(new CustomEvent("value-changed", {
           detail: { value: this._value }, bubbles: true, composed: true,
         }));
+        this._summary();
       });
     }
   }
@@ -60,15 +115,18 @@ class BoschBuderusHolidayDateTime extends HTMLElement {
     const [date = "", time = ""] = String(value || "").split("T");
     this._date.value = date;
     this._time.value = time || this._defaultTime || "";
+    this._summary();
   }
   get value() { return this._value; }
   set selector(value) {
     this._config = value?.["bosch-buderus-holiday-datetime"];
     this._defaultTime = this._config?.default_time || "";
+    this._last = Boolean(this._config?.last);
     if (!this._value && !this._time.value) this._time.value = this._defaultTime;
     this._labels();
+    this._summary();
   }
-  set hass(value) { this._hass = value; this._labels(); }
+  set hass(value) { this._hass = value; this._labels(); this._summary(); }
   set label(value) { this._label = value || ""; this._labels(); }
   set required(value) { this._date.required = this._time.required = Boolean(value); }
   set disabled(value) { this._date.disabled = this._time.disabled = Boolean(value); }
@@ -79,6 +137,119 @@ class BoschBuderusHolidayDateTime extends HTMLElement {
   }
   focus() { this._date.focus(); }
   reportValidity() { return this._date.reportValidity() && this._time.reportValidity(); }
+  get _wholeDays() { return false; }
+  connectedCallback() {
+    // The selector may be set before or after the field joins the form.
+    this._form = holidayForm(this);
+    // The form announces its whole data; a field's own announcement (a
+    // text) is left to the form.
+    this._onForm = (event) => {
+      const data = event.detail?.value;
+      if (event.target === this._form && data && typeof data === "object") this._summary(data);
+    };
+    this._form?.addEventListener("value-changed", this._onForm);
+    this._summary(this._form?.data);
+  }
+  disconnectedCallback() {
+    this._form?.removeEventListener("value-changed", this._onForm);
+    this._form = undefined;
+  }
+  _summary(data) {
+    const box = this.shadowRoot.querySelector(".summary");
+    if (!this._last) { box.textContent = ""; return; }
+    // The field's own value is the newest; the form holds the first day.
+    const current = { ...(data || this._form?.data || {}), holiday_end: this._value };
+    const first = String(current.holiday_start || "").split("T")[0];
+    this._date.min = first;
+    box.replaceChildren(...holidaySummary(this._hass, this._config, current, this._wholeDays)
+      .map((line) => Object.assign(document.createElement("div"), { textContent: line })));
+  }
+}
+
+// X57.1: one day of a holiday of whole days. The last day offers days from
+// the first day on and shows the length and the return of normal operation.
+class BoschBuderusHolidayDate extends HTMLElement {
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this.shadowRoot.innerHTML = `
+      <style>
+        :host { display: block; }
+        .label { display: block; margin: 0 0 8px; color: var(--primary-text-color); }
+        input {
+          box-sizing: border-box; width: 100%; min-width: 0; min-height: 56px;
+          font: inherit; padding: 12px; border: 0;
+          border-radius: 4px 4px 0 0; border-bottom: 1px solid var(--secondary-text-color, #666);
+          color: var(--primary-text-color, #212121); background: var(--input-fill-color, #f1f1f1);
+          color-scheme: var(--ha-color-scheme, light);
+        }
+        input:focus { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; }
+        input:disabled { opacity: .5; }
+        .summary { margin: 8px 0 0; color: var(--secondary-text-color, #666); }
+        .summary:empty { display: none; }
+      </style>
+      <span class="label"></span>
+      <input type="date">
+      <div class="summary" aria-live="polite"></div>`;
+    this._date = this.shadowRoot.querySelector("input");
+    this._date.addEventListener("input", () => {
+      this._value = this._date.value;
+      this.dispatchEvent(new CustomEvent("value-changed", {
+        detail: { value: this._value }, bubbles: true, composed: true,
+      }));
+      this._summary();
+    });
+  }
+  set value(value) {
+    if (value === this._value) return;
+    this._value = value || "";
+    this._date.value = this._value;
+    this._summary();
+  }
+  get value() { return this._value; }
+  set selector(value) {
+    this._config = value?.["bosch-buderus-holiday-date"];
+    this._last = Boolean(this._config?.last);
+    this._labels();
+    this._summary();
+  }
+  set hass(value) { this._hass = value; this._labels(); this._summary(); }
+  set label(value) { this._label = value || ""; this._labels(); }
+  set required(value) { this._date.required = Boolean(value); }
+  set disabled(value) { this._date.disabled = Boolean(value); }
+  _labels() {
+    this.shadowRoot.querySelector(".label").textContent = this._label || "";
+    this._date.setAttribute("aria-label", this._label || "");
+  }
+  focus() { this._date.focus(); }
+  reportValidity() { return this._date.reportValidity(); }
+  get _wholeDays() { return true; }
+  connectedCallback() {
+    // The selector may be set before or after the field joins the form.
+    this._form = holidayForm(this);
+    // The form announces its whole data; a field's own announcement (a
+    // text) is left to the form.
+    this._onForm = (event) => {
+      const data = event.detail?.value;
+      if (event.target === this._form && data && typeof data === "object") this._summary(data);
+    };
+    this._form?.addEventListener("value-changed", this._onForm);
+    this._summary(this._form?.data);
+  }
+  disconnectedCallback() {
+    this._form?.removeEventListener("value-changed", this._onForm);
+    this._form = undefined;
+  }
+  _summary(data) {
+    const box = this.shadowRoot.querySelector(".summary");
+    if (!this._last) { box.textContent = ""; return; }
+    // The field's own value is the newest; the form holds the first day.
+    const current = { ...(data || this._form?.data || {}), holiday_end: this._value };
+    const first = String(current.holiday_start || "").split("T")[0];
+    this._date.min = first;
+    box.replaceChildren(...holidaySummary(this._hass, this._config, current, this._wholeDays)
+      .map((line) => Object.assign(document.createElement("div"), { textContent: line })));
+  }
 }
 
 class BoschBuderusHolidayDelete extends HTMLElement {
@@ -193,4 +364,7 @@ if (!customElements.get("ha-selector-bosch-buderus-holiday-delete")) {
 }
 if (!customElements.get("ha-selector-bosch-buderus-holiday-datetime")) {
   customElements.define("ha-selector-bosch-buderus-holiday-datetime", BoschBuderusHolidayDateTime);
+}
+if (!customElements.get("ha-selector-bosch-buderus-holiday-date")) {
+  customElements.define("ha-selector-bosch-buderus-holiday-date", BoschBuderusHolidayDate);
 }

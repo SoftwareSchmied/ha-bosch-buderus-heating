@@ -28,7 +28,9 @@ circuit (`dhw1`) is a fresh water station when the component list
 `dhwType` decides: `COMBI` (in any case) is a combination boiler, any other
 type or none a cylinder. A fresh water station shows its outlet temperature
 (`outTemp`) as the current temperature; a combination boiler shows its
-comfort level (`temperatureLevels/high`) as the target. Without that reading
+comfort level (`temperatureLevels/high`) as the target (since 0.9.3-beta.8
+not while hot water is off; then it shows `currentSetpoint` like every other
+circuit). Without that reading
 (missing, invalid or a placeholder) the usual `actualTemp` or
 `currentSetpoint` is shown. A cylinder shows the same readings as before;
 the modes and their changes are the same for every kind. Expected, untested
@@ -42,25 +44,36 @@ schedule the level of the current schedule point (`currentTemperatureLevel`),
 and on a combination boiler always Comfort. It works in whole degrees within
 the limits the gateway reports for that level. With °F in Home Assistant the
 step is shown as 1.8 °F, and a target set in °F is written as the nearest
-whole degree Celsius (125 °F becomes 52 °C), as the thermostats do; a
+whole degree Celsius (125 °F becomes 52 °C), as the thermostats do. Since
+0.9.3-beta.8 a target within the limits stays within them: where the
+reported maximum is not a whole degree (60.8 °C) and the nearest whole degree
+lies beyond it, the last whole degree within the limits is written (60 °C). A
 target set in °C between two degrees is refused. While hot water is off, or the
 active level is off, not reported, not writable or not in °C, the entity
 offers no control, and a `water_heater.set_temperature` call is refused
 without sending anything. The level is written once and confirmed by reading
 it back, the same setting as its number entity under **Operate appliance**.
-The temperature shown stays the setpoint the appliance reports
-(`currentSetpoint`); after a level change it is unknown until the next
-regular reading. A set temperature call never switches the operating mode
-or starts an extra charge. On a room controller the water heater has no
+Since 0.9.3-beta.8 the temperature shown is the one the control writes: the
+active level, also while the setpoint the appliance reports differs from it
+(during extra hot water or a thermal disinfection the appliance may report
+65 °C while Comfort is 52 °C). A step from the shown value therefore changes
+that level as shown. Before, the reported setpoint was shown, so a step down
+from 65 °C could raise Comfort to its maximum. The reported setpoint stays
+available as its own sensor; without a temperature control the entity shows
+it as before. A set temperature call never switches the operating mode or
+starts an extra charge. On a room controller the water heater has no
 temperature control; its hot water setpoint is a number entity of its own.
 
 Where the gateway reports `currentSetpoint` itself as writable (a number in
 a temperature unit with both limits), the control writes it directly, and a
 **Reset hot water setpoint** button (configuration, disabled by default)
 writes -1. A valid setpoint other than -1 within its limits confirms the
-reset; anything else counts as not confirmed, and nothing is sent again. I
-know of no gateway that reports it as writable; both are expected, untested
-on a real installation.
+reset when it differs from the value before or equals the setpoint of the
+active level, which the button reads in the same request (since
+0.9.3-beta.8; a reading of the unchanged old value alone no longer counts as
+a reset). Anything else counts as not confirmed, and nothing is sent again.
+I know of no gateway that reports it as writable; both are expected,
+untested on a real installation.
 
 ### Risk of scalding
 
@@ -68,15 +81,18 @@ After a hot water temperature above 60 °C has been confirmed (a level, the
 extra hot water temperature or the current setpoint, set through an entity,
 the water heater or **Operate appliance**; on a room controller its hot
 water setpoint), Home Assistant shows a persistent notice about the risk
-of scalding at the tap. The value stays as set. A new notice of the same
-circuit replaces the last one; a reading alone, a refused or unconfirmed
+of scalding at the tap. The value stays as set. Since 0.9.3-beta.8 the notice
+names it in the temperature unit of your installation, rounded to half
+degrees Celsius or whole degrees Fahrenheit (145 °F is shown as 63 °C, no
+longer as 62.7778 °C). A new notice of the same circuit replaces the last one; a reading alone, a refused or unconfirmed
 change and changes made elsewhere show none.
 
 ### Display
 
 Home Assistant's standard more-info dialog shows the current temperature,
-the mode and, where offered, the temperature control. The reported setpoint
-is available as the entity's `temperature` attribute. A standard tile can
+the mode and, where offered, the temperature control. The target (the
+level the control writes, otherwise the reported setpoint) is available as
+the entity's `temperature` attribute. A standard tile can
 show all three values; replace the example entity ID with the one from your
 installation:
 
@@ -102,6 +118,11 @@ next regular reading. A confirmed mode does not yet confirm a new target.
 
 Only understood codes actually offered by the circuit are selectable. The
 labels follow the existing PointT selectors and the user's profile language.
+Since 0.9.3-beta.8 a circuit that offers Off and another mode can also be
+switched off and on (`water_heater.turn_off`/`turn_on`): off writes Off,
+on writes the mode the circuit had before the off (kept over a restart of
+Home Assistant), otherwise Auto, otherwise the first offered mode; hot water
+that is not off stays as it is.
 Since 0.9.3-beta.7 a mode read as `off` is Off on every gateway, so the entity
 offers the listed modes again; Off is written as the gateway lists it (`Off`
 before `off`), and a reading of either confirms it.
@@ -189,7 +210,9 @@ erste Kreis (`dhw1`) ist eine Frischwasserstation, wenn die Komponentenliste
 `dhwType` des Kreises: `COMBI` (in beliebiger Schreibweise) ist ein
 Kombigerät, jeder andere oder kein Typ ein Speicher. Eine Frischwasserstation
 zeigt ihre Auslauftemperatur (`outTemp`) als Isttemperatur, ein Kombigerät
-seine Komfortstufe (`temperatureLevels/high`) als Sollwert. Fehlt dieser Wert
+seine Komfortstufe (`temperatureLevels/high`) als Sollwert (seit 0.9.3-beta.8
+nicht bei ausgeschaltetem Warmwasser; dann zeigt es wie jeder andere Kreis
+`currentSetpoint`). Fehlt dieser Wert
 (oder ist er ungültig bzw. ein Platzhalter), erscheint wie bisher `actualTemp`
 bzw. `currentSetpoint`. Ein Speicher zeigt die bisherigen Werte; Betriebsarten
 und ihre Änderung sind für jede Art gleich. Erwartet, an keiner echten Anlage
@@ -204,17 +227,26 @@ gerade gilt: Komfort, Eco oder Eco+ nach der Betriebsart, in Auto oder
 in ganzen Grad innerhalb der Grenzen, die das Gateway für diese Stufe meldet.
 Mit °F in Home Assistant wird der Schritt als 1,8 °F angezeigt, und ein in °F
 gesetztes Ziel wird als nächstliegendes ganzes Grad Celsius geschrieben
-(125 °F werden 52 °C), wie bei den Thermostaten; ein in °C gesetztes Ziel
-zwischen zwei Grad wird abgelehnt.
+(125 °F werden 52 °C), wie bei den Thermostaten. Seit 0.9.3-beta.8 bleibt
+ein Ziel innerhalb der Grenzen auch innerhalb: Ist das gemeldete Maximum kein
+ganzes Grad (60,8 °C) und liegt das nächstliegende ganze Grad darüber, wird
+das letzte ganze Grad innerhalb der Grenzen geschrieben (60 °C). Ein in °C
+gesetztes Ziel zwischen zwei Grad wird abgelehnt.
 Ist Warmwasser aus oder ist die aktive Stufe aus, nicht gemeldet, nicht
 beschreibbar oder nicht in °C, bietet die Entität keinen Regler an, und ein
 Aufruf von `water_heater.set_temperature` wird abgelehnt, ohne etwas zu
 senden. Die Stufe wird einmal geschrieben und durch Rücklesen bestätigt; es
 ist dieselbe Einstellung wie ihre Zahlenentität unter **Anlage bedienen**.
-Angezeigt wird weiter der Sollwert, den die Anlage meldet (`currentSetpoint`);
-nach einer Stufenänderung ist er bis zum nächsten regulären Abruf unbekannt.
-Ein Temperaturbefehl schaltet nie die Betriebsart um und startet keine
-Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
+Seit 0.9.3-beta.8 zeigt die Entität die Temperatur, die der Regler schreibt:
+die aktive Stufe, auch wenn der von der Anlage gemeldete Sollwert davon
+abweicht (bei Extra-Warmwasser oder einer thermischen Desinfektion meldet die
+Anlage etwa 65 °C, während Komfort 52 °C ist). Ein Schritt vom angezeigten
+Wert ändert diese Stufe also so, wie sie angezeigt wird. Bisher wurde der
+gemeldete Sollwert angezeigt, sodass ein Schritt nach unten von 65 °C die
+Komfortstufe auf ihr Maximum anheben konnte. Der gemeldete Sollwert bleibt
+als eigener Sensor verfügbar; ohne Temperaturregler zeigt die Entität ihn
+wie bisher. Ein Temperaturbefehl schaltet nie die Betriebsart um und startet
+keine Extra-Warmwasserbereitung. Bei einem Raumregler hat der Warmwasserbereiter
 keinen Temperaturregler; dort ist der Warmwasser-Sollwert eine eigene
 Zahlenentität.
 
@@ -222,10 +254,13 @@ Meldet das Gateway `currentSetpoint` selbst als beschreibbar (eine Zahl in
 einer Temperatureinheit mit beiden Grenzen), schreibt der Regler direkt
 diesen Wert, und eine Taste **Warmwasser-Sollwert zurücksetzen**
 (Konfiguration, standardmäßig deaktiviert) schreibt -1. Eine gültige Lesung
-ungleich -1 innerhalb der Grenzen bestätigt das Zurücksetzen; alles andere
-gilt als nicht bestätigt, und es wird nichts erneut gesendet. Mir ist kein
-Gateway bekannt, das den Wert als beschreibbar meldet; beides ist erwartet,
-an keiner echten Anlage getestet.
+ungleich -1 innerhalb der Grenzen bestätigt das Zurücksetzen, wenn sie sich
+vom Wert davor unterscheidet oder dem Sollwert der aktiven Stufe entspricht,
+den die Taste in derselben Anfrage liest (seit 0.9.3-beta.8; der unveränderte
+alte Wert allein gilt nicht mehr als Zurücksetzen). Alles andere gilt als
+nicht bestätigt, und es wird nichts erneut gesendet. Mir ist kein Gateway
+bekannt, das den Wert als beschreibbar meldet; beides ist erwartet, an keiner
+echten Anlage getestet.
 
 ### Verbrühungsgefahr
 
@@ -234,15 +269,19 @@ Extra-Warmwasser-Temperatur oder der aktuelle Sollwert, gesetzt über eine
 Entität, den Warmwasserbereiter oder **Anlage bedienen**; bei einem
 Raumregler sein Warmwasser-Sollwert), zeigt Home Assistant eine dauerhafte
 Meldung zur Verbrühungsgefahr an der Zapfstelle. Der Wert bleibt wie
-eingestellt. Eine neue Meldung desselben Kreises ersetzt die letzte; eine
+eingestellt. Seit 0.9.3-beta.8 nennt die Meldung ihn in der Temperatureinheit
+deiner Installation, auf halbe Grad Celsius bzw. ganze Grad Fahrenheit
+gerundet (145 °F erscheinen als 63 °C, nicht mehr als 62,7778 °C). Eine neue
+Meldung desselben Kreises ersetzt die letzte; eine
 reine Lesung, eine abgelehnte oder unbestätigte Änderung und Änderungen an
 anderer Stelle lösen keine aus.
 
 ### Anzeige
 
 Der Standarddialog von Home Assistant zeigt Isttemperatur, Betriebsart und,
-wo angeboten, den Temperaturregler. Der gemeldete Sollwert steht im Attribut
-`temperature` zur Verfügung.
+wo angeboten, den Temperaturregler. Das Ziel (die Stufe, die der Regler
+schreibt, sonst der gemeldete Sollwert) steht im Attribut `temperature` zur
+Verfügung.
 Das oben gezeigte Beispiel für eine normale Dashboard-Kachel zeigt alle drei
 Angaben gemeinsam. Dafür muss lediglich die Beispiel-Entitäts-ID ersetzt werden.
 
@@ -257,7 +296,12 @@ bestätigt noch keinen neuen Sollwert.
 
 Die Tabelle oben zeigt die Betriebsarten und ihre deutschen Beschriftungen.
 Auswählbar sind nur bekannte Optionen, die der jeweilige Kreis tatsächlich
-anbietet und schreiben lässt. Seit 0.9.3-beta.7 ist eine als `off` gelesene
+anbietet und schreiben lässt. Seit 0.9.3-beta.8 lässt sich ein Kreis, der Aus
+und eine weitere Betriebsart anbietet, auch aus- und einschalten
+(`water_heater.turn_off`/`turn_on`): Aus schreibt Aus, Ein die Betriebsart
+vor dem Ausschalten (bleibt über einen Neustart von Home Assistant
+erhalten), sonst Auto, sonst die erste angebotene; Warmwasser, das nicht aus
+ist, bleibt, wie es ist. Seit 0.9.3-beta.7 ist eine als `off` gelesene
 Betriebsart auf jedem Gateway Aus, sodass die Entität die gemeldeten
 Betriebsarten wieder anbietet; Aus wird so geschrieben, wie das Gateway es
 auflistet (`Off` vor `off`), und eine Lesung in beiden Schreibweisen

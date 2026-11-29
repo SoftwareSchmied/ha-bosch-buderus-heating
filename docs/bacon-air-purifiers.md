@@ -36,7 +36,7 @@ prove compatibility. The unconnected Air 4000 is not inferred from Air 4000i.
 | Ambient light in silent mode | `ambientLightOnInSleep` | Independent boolean switch |
 | Ambient light color | `lightMode` | Offered colors: warm/neutral/cool white, blue, purple, orange, red |
 | Ambient light brightness | `lightIntensity` | Integer percentage, only with explicit `%` metadata |
-| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it; disabled by default (since 0.9.3-beta.7) |
+| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it (since 0.9.3-beta.7); enabled by default since 0.9.3-beta.8 |
 | Reset filter (effect unconfirmed) | `filterReset` | Button that sets the flag once; disabled by default (since 0.9.3-beta.7) |
 
 Fan stage is a discrete setting. The fan has no percentage control or invented
@@ -66,8 +66,12 @@ declared grid (for example 0 to 720 in steps of 60); 0 stops the timer, and a
 running timer may show minutes off that grid. The *Reset filter (effect
 unconfirmed)* button exists when the purifier declares `filterReset` writable
 and reports it as on or off. A press sends `filterReset: true` once and waits
-for the reported flag; an unconfirmed press is never sent again, and while the
-purifier still reports the flag as set a press sends nothing. Whether the
+until the purifier reports the flag again; an unconfirmed press is never sent
+again, and its open flag is taken back once. Since 0.9.3-beta.8 a press sends
+the flag also while the purifier still reports it as set (before, such a press
+sent nothing and still showed success); the acknowledgement of the cloud alone
+does not confirm it. Every other control still sends nothing for a value the
+purifier already reports. Whether the
 purifier then resets its remaining filter life is not confirmed, which is why
 the button is disabled by default and says so in its name. If the purifier
 is also paired with Home Assistant through Matter, the same functions appear
@@ -78,8 +82,8 @@ there a second time.
 | Reading | Sensor field | Interpretation |
 | --- | --- | --- |
 | Air quality | `airQuality` | 1 good, 2 fair, 3 poor, 4 bad; unitless category |
-| PM2.5 | `pm2_5`, alias `pm2.5` | Integer concentration; explicit µg/m³ or mg/m³, normalized to µg/m³ |
-| TVOC value | `tvoc` | Unscaled integer without a fabricated concentration unit or AQI class |
+| PM2.5 | `pm2_5`, alias `pm2.5` | Concentration, also with decimals since 0.9.3-beta.8; explicit µg/m³ or mg/m³, normalized to µg/m³ |
+| TVOC value | `tvoc` | Unscaled number (also with decimals since 0.9.3-beta.8) without a fabricated concentration unit or AQI class |
 | Room temperature | `roomTemperature` | Floating-point Celsius/Fahrenheit reading, normalized to Celsius |
 | Relative humidity | `relHumidity` | Floating-point value with explicit `%` metadata |
 | Remaining filter life | `filterCapacity` | Remaining percentage, 0..100; not accumulated operating hours |
@@ -163,16 +167,23 @@ kombinierte Lichtring-Moduswechsel bleibt offen.
 Seit 0.9.3-beta.7 gibt es, wenn das Gerät die Felder als beschreibbar meldet,
 einen Einschalt- und einen Ausschalt-Timer (`onTimer`, `offTimer`, Minuten im
 gemeldeten Raster, höchstens ein Tag, 0 stoppt den Timer) und die Taste
-*Filter zurücksetzen (Wirkung unbestätigt)* (`filterReset`), alle
-standardmäßig deaktiviert. Ein Druck sendet das Kennzeichen genau einmal und
-wartet auf die Rückmeldung; ohne Bestätigung wird nichts erneut gesendet.
+*Filter zurücksetzen (Wirkung unbestätigt)* (`filterReset`). Die Timer sind
+seit 0.9.3-beta.8 standardmäßig aktiviert, die Taste bleibt standardmäßig
+deaktiviert. Ein Druck sendet das Kennzeichen genau einmal und
+wartet, bis das Gerät es erneut meldet; ohne Bestätigung wird nichts erneut
+gesendet, und das offene Kennzeichen nehme ich einmal zurück. Seit
+0.9.3-beta.8 sendet ein Druck das Kennzeichen auch dann, wenn das Gerät es noch
+als gesetzt meldet (vorher geschah dann nichts, die Taste meldete trotzdem
+Erfolg); die Bestätigung der Cloud allein genügt nicht. Alle anderen
+Bedienelemente senden für einen bereits gemeldeten Wert weiterhin nichts.
 Ob das Gerät danach die Filterrestlebensdauer zurücksetzt, ist nicht
 bestätigt; erwartet, an keinem echten Gerät getestet. Ist der Luftreiniger
 zusätzlich per Matter mit Home Assistant verbunden, erscheinen dieselben
 Funktionen dort ein zweites Mal.
 
 Luftqualität ist eine Qualitätsstufe, PM2,5 ein Messwert mit belegter Einheit
-und TVOC ein unskalierter Zahlenwert ohne erfundene Konzentrationseinheit.
+und TVOC ein unskalierter Zahlenwert ohne erfundene Konzentrationseinheit; seit
+0.9.3-beta.8 zählen beide auch mit Nachkommastellen.
 Raumtemperatur und relative Luftfeuchtigkeit behalten ihre jeweiligen
 Einheiten. Die Filterrestlebensdauer ist ein verbleibender Prozentwert.
 Die Warnschwellen unterscheiden sich zwischen Air 1001i und den sechs

@@ -2,8 +2,10 @@ name: CI
 
 on:
   push:
-    branches: [main, "work/r93b3-*", "work/r092s-*"]
+    # Every work branch, so a break shows before a pull request or a tag.
+    branches: [main, "work/**"]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

@@ -310,12 +310,11 @@ SUMMER_WINTER_THRESHOLD_POLICY: Final = NumberWritePolicy(
     strict_grid=True,
     value_check=_circuit_check,
 )
-# The cooling setpoint and threshold; disabled by default (cooling only).
+# The cooling setpoint and threshold (cooling only).
 COOLING_SETPOINT_POLICY: Final = NumberWritePolicy(
     COOLING_SETPOINT_PATTERN,
     "C",
     0.5,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_cooling_setpoint_check,
 )
@@ -323,7 +322,6 @@ COOLING_THRESHOLD_POLICY: Final = NumberWritePolicy(
     COOLING_THRESHOLD_PATTERN,
     "C",
     1.0,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_cooling_threshold_check,
 )
@@ -343,12 +341,11 @@ AWAY_TEMPERATURE_POLICY: Final = NumberWritePolicy(
     strict_grid=True,
     value_check=_level_check,
 )
-# The cooling level; disabled by default (cooling only).
+# The cooling level (cooling only).
 COOLING_LEVEL_POLICY: Final = NumberWritePolicy(
     COOLING_LEVEL_PATTERN,
     "C",
     0.5,
-    enabled_by_default=False,
     strict_grid=True,
     value_check=_level_check,
 )

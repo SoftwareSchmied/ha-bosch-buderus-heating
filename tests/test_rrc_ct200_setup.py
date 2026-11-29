@@ -148,7 +148,8 @@ async def test_large_ct200_plant_reaches_every_platform_within_the_budget(
             f"gateway-one:devices:device{n}" for n in range(2, 13)
         )
         valve = radios["gateway-one:devices:device2"]
-        assert valve.name == "Radiator thermostat 2"
+        # X96: a new device is named after its entry in the device list.
+        assert valve.name == "Geraet 2"
         assert valve.model == "Radiator thermostat"
         assert valve.sw_version == "1.6.0"
         assert ar.async_get(hass).async_get_area(valve.area_id).name == "Raum 1"
@@ -168,7 +169,7 @@ async def test_large_ct200_plant_reaches_every_platform_within_the_budget(
         assert hass.states.get(battery[3].entity_id).state == "on"
         assert hass.states.get(battery[5].entity_id).state == "unknown"
         assert hass.states.get(battery[2].entity_id).attributes["friendly_name"] == (
-            "Radiator thermostat 2 Battery low"
+            "Geraet 2 Battery low"
         )
         # CT-E03: the signal is a diagnostic, disabled by default; device 8
         # sends none and gets none.
@@ -184,6 +185,19 @@ async def test_large_ct200_plant_reaches_every_platform_within_the_budget(
             item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
             for item in signals.values()
         )
+        # X96: the room thermostat and the underfloor heating actuator keep
+        # their settings below wth and bwth; nothing below etrv is asked.
+        switches = entities(hass, entry, "switch")
+        numbers = entities(hass, entry, "number")
+        for device, folder in ((9, "bwth"), (10, "wth")):
+            base = f"gateway-one:devices:device{device}:{folder}"
+            assert f"{base}:childLock:enabled:control" in switches
+            assert f"{base}:offset:control" in numbers
+            assert not {
+                path
+                for path in requested
+                if path.startswith(f"/devices/device{device}/etrv/")
+            }
         # CT-E06: the firmware reading sits on its device.
         firmware = sensors["gateway-one:devices:device2:versionFirmware"]
         assert firmware.device_id == valve.id
@@ -318,3 +332,43 @@ async def test_radio_devices_registered_before_their_controller_get_it(
         assert all(device.via_device_id == gateway.id for device in radios)
         await hass.config_entries.async_unload(entry.entry_id)
         await hass.async_block_till_done()
+
+
+async def test_an_existing_radio_device_keeps_its_name(hass: HomeAssistant) -> None:
+    """X96: only a new radio device takes the name of its list entry; one
+    registered before keeps its name and its entity IDs, a device without a
+    printable list name keeps the type and list ID."""
+    entry = _entry(hass)
+    tree = ct200_tree()
+    listed = tree[DEVICE_LIST]
+    items = [dict(item) for item in listed.value]
+    for item in items:
+        if item["id"] == 4:
+            item["name"] = chr(7)  # not printable: the type and list ID
+    tree[DEVICE_LIST] = replace(listed, value=items)
+    devices = dr.async_get(hass)
+    before = devices.async_get_or_create(
+        config_entry_id=entry.entry_id,
+        identifiers={(DOMAIN, "gateway-one:devices:device2")},
+        name="Radiator thermostat 2",
+    )
+    cloud = RrcCloud(tree)
+    with cloud_patches(cloud, Clock()):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        try:
+            names = {
+                next(iter(device.identifiers))[1]: device.name
+                for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
+            }
+            assert names["gateway-one:devices:device2"] == "Radiator thermostat 2"
+            assert devices.async_get(before.id).name == "Radiator thermostat 2"
+            assert names["gateway-one:devices:device3"] == "Geraet 3"
+            assert names["gateway-one:devices:device4"] == "Radiator thermostat 4"
+            battery = entities(hass, entry, "binary_sensor")[
+                "gateway-one:devices:device2:battery"
+            ]
+            assert "radiator_thermostat_2" in battery.entity_id
+        finally:
+            await hass.config_entries.async_unload(entry.entry_id)
+            await hass.async_block_till_done()

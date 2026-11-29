@@ -123,6 +123,9 @@ class LocalHolidays(RuleBasedStateMachine):
         self.gateway.writes.clear()
         self.entry = entry_for(self.hass, self.gateway)
         self.loaded = False
+        # X104 (20-02): a failure of the gateway happened in this run (see
+        # ``IcomSystem`` in test_chaos_icom_local.py).
+        self.disturbed = False
         try:
             self.bridge.run(self._start)
         except BaseException:
@@ -164,8 +167,14 @@ class LocalHolidays(RuleBasedStateMachine):
         self.leftovers.mark()
         assert await self.hass.config_entries.async_setup(self.entry.entry_id)
         await self._until(lambda: ROOM in registered(self.hass, self.entry), 20)
-        await self._until(self._ready, 20)
+        await self._ready_on_a_healthy_gateway()
         self.loaded = True
+
+    async def _ready_on_a_healthy_gateway(self) -> None:
+        """Wait until the entry is ready; without a failure so far it must
+        be ready within the time, without any help."""
+        ready = await self._until(self._ready, 20)
+        assert ready or self.disturbed, "Not ready on a healthy gateway"
 
     async def _stop(self) -> None:
         self.loaded = False
@@ -204,6 +213,7 @@ class LocalHolidays(RuleBasedStateMachine):
 
     @rule(status=st.sampled_from(STATUSES), hang=st.booleans())
     def gateway_fails(self, status: int, hang: bool) -> None:
+        self.disturbed = True
         if hang:
             self.gateway.hang_next = 2
         else:
@@ -334,7 +344,7 @@ class LocalHolidays(RuleBasedStateMachine):
             else:
                 self.loaded = False
                 assert await self.hass.config_entries.async_reload(self.entry.entry_id)
-                await self._until(self._ready, 20)
+                await self._ready_on_a_healthy_gateway()
                 self.loaded = True
 
         self.bridge.run(run)

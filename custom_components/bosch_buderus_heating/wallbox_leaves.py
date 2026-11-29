@@ -11,9 +11,9 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from math import isfinite
 from typing import Final, Literal
 
+from .numbers import finite_number_or_text
 from .pointt.exceptions import ProtocolError
 
 type LeafKind = Literal[
@@ -112,18 +112,7 @@ class Leaf:
 
 
 def _finite(value: object) -> float | None:
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, int | float):
-        number = float(value)
-    elif isinstance(value, str) and 0 < len(value) <= 32:
-        try:
-            number = float(value)
-        except ValueError:
-            return None
-    else:
-        return None
-    return number if isfinite(number) else None
+    return finite_number_or_text(value, max_length=32)
 
 
 def _flag(data: dict[str, object], key: str) -> bool | None:

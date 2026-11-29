@@ -5,7 +5,7 @@ import copy
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.components.humidifier.const import HumidifierAction as Action
@@ -101,8 +101,10 @@ def test_profile_capabilities_and_private_diagnostics(profile):
         ("relHumidity", 50, "%", 50),
         ("relHumidity", 0, "%", 0),
         ("relHumidity", 100, "%", 100),
-        ("relHumidity", 50.5, "%", None),
-        ("relHumidity", 50.0, "%", None),
+        # X97: decimals count like whole numbers.
+        ("relHumidity", 50.5, "%", 50.5),
+        ("relHumidity", 50.0, "%", 50),
+        ("relHumidity", 100.5, "%", None),
         ("relHumidity", 101, "%", None),
         ("relHumidity", -1, "%", None),
         ("relHumidity", 50, None, None),
@@ -259,6 +261,38 @@ def test_error_info_presence_is_not_a_guessed_error_class(info, expected):
         )
 
 
+@pytest.mark.parametrize(
+    "error,expected", [(None, False), ({}, True), ("unknown", None)]
+)
+def test_stored_information_after_a_restart_gives_the_fault_state_at_once(
+    error, expected
+):
+    """X80: after a restart only the stored information arrives for hours;
+    it is the unit's last message, so status and fault are shown at once."""
+    account = environment()
+    data = json.loads((FIXTURES / "dry_8000i.json").read_text())
+    emit(account, "topics/info", {**data["info"], "error": error}, retained=True)
+    for suffix, key in (
+        ("topics/meta", "metadata"),
+        ("topics/sensor", "sensor"),
+        ("shadows/state/get/accepted", "shadow"),
+    ):
+        emit(account, suffix, data[key])
+    unit = BaconDehumidifier(account, "serial-A")
+    fault = BaconDryStatus(account, "serial-A", "device_error")
+    status = BaconDrySensor(account, "serial-A", "operating_status")
+    assert fault.is_on is expected and fault.available == (expected is not None)
+    assert (
+        status.native_value
+        == {
+            False: "running",
+            True: "device_error",
+            None: None,
+        }[expected]
+    )
+    assert unit.action == (Action.DRYING if expected is False else None)
+
+
 def test_error_ordering_retained_data_and_reconnect_cannot_clear_live_error():
     account, unit, data = configured()
     error = BaconDryStatus(account, "serial-A", "device_error")
@@ -274,7 +308,8 @@ def test_error_ordering_retained_data_and_reconnect_cannot_clear_live_error():
         {**data["info"], "timestamp": 5, "error": None},
         retained=True,
     )
-    assert error.is_on is None and unit.action is None
+    # X80: a stored message never clears a known fault.
+    assert error.is_on is True
     emit(account, "topics/info", {**data["info"], "timestamp": 6, "error": None})
     assert error.is_on is False and unit.action == Action.DRYING
     unit.device.alive_at -= 3601
@@ -284,8 +319,9 @@ def test_error_ordering_retained_data_and_reconnect_cannot_clear_live_error():
     account.generation += 1
     assert not error.available
     emit(account, "topics/info", {**data["info"], "timestamp": 7}, retained=True)
-    # The unit is available again; a retained message cannot tell about errors.
-    assert account.available("serial-A") and error.is_on is None
+    # The unit is available again; X80: the stored message is the unit's last
+    # one and keeps "no fault".
+    assert account.available("serial-A") and error.is_on is False
     emit(account, "topics/info", {**data["info"], "timestamp": 8})
     assert error.is_on is False and unit.action is None
 
@@ -450,12 +486,15 @@ async def test_unconfirmed_commands_are_unavailable_without_replay(outcome):
     writes = responding(account, data, outcome=outcome)
     with pytest.raises(HomeAssistantError):
         await unit.async_set_humidity(60)
+    # X70: the open field is taken back once; the command is never repeated.
+    withdrawn = outcome in ("desired", "retained", "timeout")
+    expected = [{"humiditySetpoint": 60}] + [{"humiditySetpoint": None}] * withdrawn
     if outcome not in ("desired", "disconnect"):
         # C50: the immediate state read shows the actual, unchanged set point.
         assert unit.available and unit.target_humidity == 50
-        assert writes == [{"humiditySetpoint": 60}]
+        assert writes == expected
         return
-    assert writes == [{"humiditySetpoint": 60}] and not unit.available
+    assert writes == expected and not unit.available
     assert (
         unit.target_humidity is None
         and unit.action is None
@@ -465,7 +504,7 @@ async def test_unconfirmed_commands_are_unavailable_without_replay(outcome):
         data["shadow"]["version"] += 2
         emit(account, "shadows/state/get/accepted", data["shadow"])
         assert unit.available and unit.target_humidity == 50
-    assert writes == [{"humiditySetpoint": 60}]
+    assert writes == expected
 
 
 def test_independent_streams_snapshot_and_recovery():
@@ -667,6 +706,32 @@ def test_display_switch_discovery_follows_metadata():
     track_entities(entry, account, added.extend, "switch")
     # The basic profile declares only the display as writable.
     assert [entity.key for entity in added] == ["display"]
+
+
+@pytest.mark.parametrize("platform", ["sensor", "binary_sensor", "switch"])
+def test_discovery_builds_each_entity_once_over_many_messages(platform):
+    """X97: a message runs the discovery, but an entity is built only once,
+    also a switch that waits for its control (the basic profile has no
+    child lock)."""
+    from custom_components.bosch_buderus_heating.bacon.entity import BaconEntity
+
+    account, _, _ = configured("dry_4000i")
+    built: list[str] = []
+    original = BaconEntity.__init__
+
+    def counting(self, *args):
+        built.append(args[2])
+        original(self, *args)
+
+    added = []
+    entry = SimpleNamespace(async_on_unload=lambda remove: None)
+    with patch.object(BaconEntity, "__init__", counting):
+        track_entities(entry, account, added.extend, platform)
+        for stamp in range(10):
+            emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
+    assert len(built) == len(set(built)) >= len(added) > 0
+    if platform == "switch":
+        assert sorted(built) == ["dry_child_lock", "dry_display"]
 
 
 def test_child_lock_identity_is_unchanged_by_the_switch_rename():

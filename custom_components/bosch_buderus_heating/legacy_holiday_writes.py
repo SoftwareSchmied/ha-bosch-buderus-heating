@@ -1,9 +1,15 @@
-"""Confirmed ICOM transactions; every changed leaf is sent at most once."""
+"""Confirmed ICOM transactions; every changed leaf is sent at most once.
+
+X57.2: the last transaction leaves a trace for the diagnostics
+(``last_write``): its operation, the names of the fields it planned, sent and
+saw confirmed, its stage, how its requests and read-backs ended and its
+result; never a date, a circuit, a value or an ID.
+"""
 
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Awaitable, Callable, Mapping
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import replace
 from datetime import date
 from functools import partial
@@ -13,6 +19,7 @@ from .holiday_writes import (
     DEFAULT_HOLIDAY_READ_BACK_DELAY,
     HolidayChangedError,
     HolidayCircuitsNotConfirmed,
+    HolidayDeleteFreeSlotUnread,
     HolidayDeleteNeedsFreeSlot,
     HolidayWriteNotConfirmed,
     validate_holiday_values,
@@ -45,6 +52,9 @@ from .pointt import (
 )
 from .pointt.models import JsonValue
 from .write_window import ensure_send_window
+
+# X57.2: the field names a trace may name; any other leaf is "other".
+_TRACED_FIELDS = (*ICOM_FIELDS, "delete")
 
 
 class IcomHolidayWriteService:
@@ -79,6 +89,8 @@ class IcomHolidayWriteService:
         # whether it ended on a change of another field.
         self._last_read: dict[str, Resource] | None = None
         self._last_conflict = False
+        # X57.2: the trace of the last transaction (diagnostics only).
+        self.last_write: dict[str, object] | None = None
         self._sleep = sleep
         # I1: an iCom gateway reads back after 1, 2, 3 and 4 seconds; the
         # default stays 0.5, 1 and 2 seconds.
@@ -87,6 +99,40 @@ class IcomHolidayWriteService:
         )
 
     async def async_write(
+        self,
+        gateway_id: str,
+        resources: Mapping[str, Resource],
+        operation: str,
+        source_path: str,
+        values: HolidayWriteValues | None,
+        expected: HolidayWriteValues | None,
+        *,
+        today: date | None = None,
+        delete_missing: bool = False,
+        stored_marker: str | None = None,
+    ) -> Resource:
+        """One transaction (``_async_write``) with its trace for the
+        diagnostics (X57.2)."""
+        self._begin_trace(operation)
+        try:
+            resource = await self._async_write(
+                gateway_id,
+                resources,
+                operation,
+                source_path,
+                values,
+                expected,
+                today=today,
+                delete_missing=delete_missing,
+                stored_marker=stored_marker,
+            )
+        except BaseException as err:
+            self._trace("result", _result_code(err))
+            raise
+        self._trace("result", "confirmed")
+        return resource
+
+    async def _async_write(
         self,
         gateway_id: str,
         resources: Mapping[str, Resource],
@@ -156,6 +202,7 @@ class IcomHolidayWriteService:
                 raise WriteValidationError(
                     "Deleting this legacy holiday is unavailable"
                 )
+            self._trace_fields("planned_fields", ("delete",))
             if f"{source_path}/delete" not in current:
                 # Only a slot whose gateway has no delete resource gets here.
                 return await self._async_delete_without_resource(
@@ -166,6 +213,7 @@ class IcomHolidayWriteService:
                     current,
                     stored_marker=stored_marker,
                 )
+            self._trace("delete_method", "command")
             await self._async_send(
                 current,
                 paths,
@@ -177,6 +225,7 @@ class IcomHolidayWriteService:
                 start_path,
                 lambda read: icom_empty(read.get(start_path)),
             )
+            self._trace_fields("confirmed_fields", ("delete",))
             return actual[start_path]
         if values is None or values.source_path != source_path:
             raise WriteValidationError("Legacy holiday source changed")
@@ -238,6 +287,7 @@ class IcomHolidayWriteService:
             if f"{source_path}/{field}" in current
             and not _field_matches(field, current[f"{source_path}/{field}"], value)
         ]
+        self._trace_fields("planned_fields", [field for field, _path, _value in steps])
         if any(not current[path].metadata.writable for _field, path, _ in steps):
             raise WriteValidationError("Legacy holiday field is not writable")
         if components.hmi800_hp_light and any(
@@ -256,6 +306,7 @@ class IcomHolidayWriteService:
             # This gateway has kept no circuits of a free slot before: they
             # follow the dates right away instead of being sent in vain.
             circuits_later = True
+            self._trace("circuits_after_dates", True)
             steps = [step for step in steps if step[0] != "assignedTo"]
         applied = False
         for field, path, value in steps:
@@ -319,6 +370,7 @@ class IcomHolidayWriteService:
                     # the circuits once more if needed.
                     self.circuits_after_dates = True
                     circuits_later = True
+                    self._trace("circuits_after_dates", True)
                     current = read
                     continue
                 if (
@@ -330,11 +382,13 @@ class IcomHolidayWriteService:
                     self.circuits_not_confirmed += 1
                     raise HolidayCircuitsNotConfirmed(read[start_path]) from err
                 raise
+            self._trace_fields("confirmed_fields", (field,))
         if circuits_later:
             current = await self._async_settle_circuits(
                 gateway_id, paths, source_path, values.assigned_to, current
             )
         # A full final comparison also covers no-op submissions and slot identity.
+        self._trace("stage", "final_check")
         actual_values = icom_write_values(with_components(current), source_path)
         if actual_values is None or not _same_values(actual_values, values):
             raise HolidayWriteNotConfirmed(current.get(start_path))
@@ -357,6 +411,7 @@ class IcomHolidayWriteService:
         ensure_send_window(sum(self._read_back_delays))
         self.invalidated.update(paths)
         self.confirmed.clear()
+        self._trace("stage", "send")
         try:
             return await request()
         except WriteRefused, RateLimited, AuthenticationError:
@@ -365,20 +420,26 @@ class IcomHolidayWriteService:
 
     async def _async_put(self, gateway_id: str, path: str, value: JsonValue) -> None:
         """Send one leaf once; resolve an unknown outcome only by reading."""
+        self._trace_fields("sent_fields", (path.rsplit("/", 1)[-1],))
         try:
             await self.client.put_resource_value(gateway_id, path, value)
         except RateLimited:
+            self._trace("last_request", "rate_limited")
             raise
         except RequestTimeout, ServiceUnavailable:
             # C38: a lost connection or server error may follow an applied
             # PUT. The read-back decides; the PUT is never sent again.
-            pass
+            self._trace("last_request", "no_answer")
         except PointTError as err:
             # P03.3: a client error refused the PUT; nothing was
             # applied, so nothing is read back or sent again.
             if (refused := refusal_from(err)) is not None:
+                self._trace("last_request", f"refused_{refused.status}")
                 raise refused from err
+            self._trace("last_request", "failed")
             raise
+        else:
+            self._trace("last_request", "answered")
 
     async def _async_put_assignments(
         self, gateway_id: str, source_path: str, circuits: tuple[str, ...]
@@ -387,20 +448,26 @@ class IcomHolidayWriteService:
 
         True: the gateway answered that it took the request (HTTP 2xx).
         """
+        self._trace_fields("sent_fields", ("assignedTo",))
         try:
             await self.client.put_icom_holiday_assignments(
                 gateway_id, int(source_path.rsplit("hm", 1)[-1]), circuits
             )
         except RateLimited:
+            self._trace("last_request", "rate_limited")
             raise
         except RequestTimeout, ServiceUnavailable:
+            self._trace("last_request", "no_answer")
             return False
         except PointTError as err:
             # P03.3: a client error refused the PUT; nothing was
             # applied, so nothing is read back or sent again.
             if (refused := refusal_from(err)) is not None:
+                self._trace("last_request", f"refused_{refused.status}")
                 raise refused from err
+            self._trace("last_request", "failed")
             raise
+        self._trace("last_request", "answered")
         return True
 
     def _circuits_dropped(
@@ -449,7 +516,7 @@ class IcomHolidayWriteService:
                 paths,
                 partial(self._async_put_assignments, gateway_id, source_path, circuits),
             )
-            return await self._async_read_back(
+            settled = await self._async_read_back(
                 gateway_id,
                 paths,
                 f"{source_path}/startStop",
@@ -461,6 +528,8 @@ class IcomHolidayWriteService:
             raise HolidayCircuitsNotConfirmed(
                 current.get(f"{source_path}/startStop")
             ) from err
+        self._trace_fields("confirmed_fields", ("assignedTo",))
+        return settled
 
     async def _async_delete_without_resource(
         self,
@@ -487,6 +556,7 @@ class IcomHolidayWriteService:
         start_path = f"{source_path}/startStop"
         refusal = self.delete_refusal
         if refusal is None:
+            self._trace("delete_method", "command")
             try:
                 await self._async_send(
                     current,
@@ -504,12 +574,18 @@ class IcomHolidayWriteService:
                     start_path,
                     lambda read: icom_empty(read.get(start_path)),
                 )
+                self._trace_fields("confirmed_fields", ("delete",))
                 return actual[start_path]
+        self._trace("delete_method", "empty_value")
         marker = (
             await self._async_empty_value(gateway_id, resources, source_path)
             or stored_marker
         )
         if marker is None:
+            if _slot_unread(resources, source_path):
+                # X65: a slot that may be free has no current reading; not
+                # every slot is taken, and the hint says so.
+                raise HolidayDeleteFreeSlotUnread from refusal
             raise HolidayDeleteNeedsFreeSlot from refusal
         assigned_path = f"{source_path}/assignedTo"
         await self._async_send(
@@ -524,6 +600,7 @@ class IcomHolidayWriteService:
                 and _no_circuits(read.get(assigned_path))
             ),
         )
+        self._trace_fields("confirmed_fields", ("startStop",))
         return actual[start_path]
 
     async def _async_empty_value(
@@ -544,12 +621,52 @@ class IcomHolidayWriteService:
         return None
 
     def diagnostics(self) -> dict[str, object]:
-        """What this gateway showed, without any value."""
+        """What this gateway showed, without any value; the trace of the last
+        transaction (X57.2): field names, stages, result codes and counts."""
+        trace = self.last_write
         return {
             "circuits_after_dates": self.circuits_after_dates,
             "delete_command_refused": self.delete_refusal is not None,
             "circuits_not_confirmed": self.circuits_not_confirmed,
+            "last_write": None
+            if trace is None
+            else {
+                key: list(value) if isinstance(value, list) else value
+                for key, value in trace.items()
+            },
         }
+
+    def _begin_trace(self, operation: str) -> None:
+        self.last_write = {
+            "operation": operation
+            if operation in ("create", "update", "delete")
+            else "invalid",
+            "stage": "read",
+            "planned_fields": [],
+            "sent_fields": [],
+            "confirmed_fields": [],
+            "last_request": None,
+            "read_back_attempts": 0,
+            "last_read_back": None,
+            "delete_method": None,
+            "circuits_after_dates": False,
+            "result": None,
+        }
+
+    def _trace(self, key: str, value: object) -> None:
+        if self.last_write is not None:
+            self.last_write[key] = value
+
+    def _trace_fields(self, key: str, fields: Sequence[str]) -> None:
+        """Add field names to a list of the trace; any other leaf is "other"."""
+        trace = self.last_write
+        if trace is None:
+            return
+        names = trace.setdefault(key, [])
+        if isinstance(names, list):
+            names.extend(
+                field if field in _TRACED_FIELDS else "other" for field in fields
+            )
 
     def _keep(self, current: Mapping[str, Resource]) -> None:
         """A refused step changed nothing: the reading just before it stays
@@ -577,8 +694,13 @@ class IcomHolidayWriteService:
         ) = None
         actual: dict[str, Resource] | None = None
         self._last_conflict = False
+        self._trace("stage", "read_back")
         for delay in self._read_back_delays:
             await self._sleep(delay)
+            attempts = (self.last_write or {}).get("read_back_attempts")
+            self._trace(
+                "read_back_attempts", attempts + 1 if isinstance(attempts, int) else 1
+            )
             try:
                 actual = await self._read(gateway_id, paths)
             except (RequestTimeout, ResourceNotFound, ServiceUnavailable) as err:
@@ -588,13 +710,24 @@ class IcomHolidayWriteService:
                 # unconfirmed. Before the first PUT a 404 still stops.
                 last_temporary_error = err
                 self._last_read = None
+                self._trace(
+                    "last_read_back",
+                    "not_found"
+                    if isinstance(err, ResourceNotFound)
+                    else "no_answer"
+                    if isinstance(err, RequestTimeout)
+                    else "unavailable",
+                )
                 continue
             self._last_read = actual
             if conflict(actual):
                 self._last_conflict = True
+                self._trace("last_read_back", "other_field_changed")
                 break
             if confirmed(actual):
+                self._trace("last_read_back", "confirmed")
                 return actual
+            self._trace("last_read_back", "not_yet")
         raise HolidayWriteNotConfirmed(
             actual.get(start_path) if actual is not None else None
         ) from last_temporary_error
@@ -632,6 +765,25 @@ class IcomHolidayWriteService:
             or f"{values.start_date}/{values.end_date}" in ICOM_EMPTY_PERIODS
         ):
             raise WriteValidationError("Invalid legacy holiday date range")
+
+
+def _result_code(error: BaseException) -> str:
+    """The result of a transaction that ended with ``error`` (a fixed code)."""
+    for kind, code in (
+        (HolidayCircuitsNotConfirmed, "circuits_not_confirmed"),
+        (HolidayWriteNotConfirmed, "not_confirmed"),
+        (HolidayChangedError, "changed"),
+        (HolidayDeleteNeedsFreeSlot, "no_empty_value"),
+        (WriteRefused, "refused"),
+        (RateLimited, "rate_limited"),
+        (AuthenticationError, "sign_in"),
+        (WriteValidationError, "not_sent"),
+        (asyncio.CancelledError, "cancelled"),
+        (PointTError, "failed"),
+    ):
+        if isinstance(error, kind):
+            return code
+    return "error"
 
 
 def _field_matches(field: str, resource: Resource, value: JsonValue) -> bool:
@@ -695,6 +847,16 @@ def _dates_conflict(
 def _no_circuits(resource: Resource | None) -> bool:
     """A circuit list that is read and holds no circuit."""
     return resource is not None and not resource.has_value and not resource.values
+
+
+def _slot_unread(resources: Mapping[str, Resource], source_path: str) -> bool:
+    """X65: another slot the gateway reports has no current date reading,
+    so it may be free although no empty value could be read."""
+    return any(
+        f"{slot}/startStop" not in resources
+        for slot in icom_slots(resources)
+        if slot != source_path
+    )
 
 
 def _same_values(actual: HolidayWriteValues, expected: HolidayWriteValues) -> bool:

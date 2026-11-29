@@ -12,8 +12,10 @@ Owned by work package W6 (CT-E04, CT-E05, CT-E09). See
 - Valve opening, its maximum, the temperature at the valve, the valve state
   and the whisper mode: read-only generic sensors, disabled by default.
 - Valve problem: a binary sensor from ``etrv/status``.
+- Child lock: a generic switch over the exact strings "true"/"false",
+  enabled by default like the child lock of a zone (X67).
 - Repeater function of a plug-in repeater (P12.2): a generic switch over
-  the exact strings "true"/"false", disabled by default, like the child lock.
+  the same exact strings, disabled by default.
 - Valve calibration (P12.1): a button of its own in
   ``rrc_device_setting_entities``, disabled by default, only for a writable
   trigger; its reading is a disabled diagnostic mirror.
@@ -46,6 +48,7 @@ from .rrc_device_settings import (
     leaf_pattern,
     sensitivity_check,
 )
+from .unit_contracts import TEMPERATURE_UNITS
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 CHILD_LOCK_PATTERN = leaf_pattern(CHILD_LOCK)
@@ -73,11 +76,11 @@ DEVICE_SETTING_PATTERN = (
 
 # S1, S2: only a writable string resource with exactly "true" and "false";
 # without allowedValues the current value must be one of them.
+# X67: enabled by default like the child lock of a zone.
 CHILD_LOCK_POLICY = EnumWritePolicy(
     CHILD_LOCK_PATTERN,
     frozenset({"stringValue"}),
     frozenset({"true", "false"}),
-    enabled_by_default=False,
     options_rule="exact",
     fallback_options=("true", "false"),
     on_value="true",
@@ -94,25 +97,41 @@ REPEATER_POLICY = EnumWritePolicy(
     on_value="true",
     off_value="false",
 )
+# X96: both settings are temperature differences, so °C, K and a missing
+# unit count alike, like the offset of the controller itself. The unit "K"
+# of the policy keeps the absolute plausibility check of °C away from them;
+# a difference in °F is refused (it would be shown as °C). Limits beyond a
+# few kelvin (such as 5 to 30) are no difference.
+DIFFERENCE_RANGE = (-10.0, 10.0)
+DIFFERENCE_UNITS = frozenset(
+    {
+        "",
+        *(unit for unit, native in TEMPERATURE_UNITS.items() if native in {"°C", "K"}),
+    }
+)
 # S3, S4: limits and step only from the metadata (the step counted from
 # minValue, off-grid values refused); no number entity of the generic
 # platform, see rrc_device_setting_entities.
 OFFSET_POLICY = NumberWritePolicy(
     OFFSET_PATTERN,
-    "C",
+    "K",
     0.5,
     enabled_by_default=False,
     create_entity=False,
     strict_grid=True,
+    accepted_units=DIFFERENCE_UNITS,
+    plausible_range=DIFFERENCE_RANGE,
 )
 SENSITIVITY_POLICY = NumberWritePolicy(
     SENSITIVITY_PATTERN,
-    "C",
+    "K",
     0.5,
     enabled_by_default=False,
     create_entity=False,
     strict_grid=True,
     value_check=sensitivity_check,
+    accepted_units=DIFFERENCE_UNITS,
+    plausible_range=DIFFERENCE_RANGE,
 )
 
 CONTRACT = RrcContract(

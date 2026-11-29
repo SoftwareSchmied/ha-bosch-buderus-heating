@@ -181,7 +181,7 @@ async def test_cold_start_discards_absent_owner_but_preserves_other_pending(
 
 
 async def test_corrupt_pending_storage_does_not_block_cloud_setup_or_removal(
-    prepared, journal, caplog
+    prepared, journal, caplog, assert_not_logged
 ):
     entry, management, _, _ = prepared
     journal._path.write_text("invalid synthetic-private-token")
@@ -206,7 +206,7 @@ async def test_corrupt_pending_storage_does_not_block_cloud_setup_or_removal(
     aside = journal._path.with_name(journal._path.name + ".corrupt")
     assert aside.read_text() == "invalid synthetic-private-token"
     assert await journal.records() == ()
-    assert "synthetic-private-token" not in caplog.text
+    assert_not_logged("synthetic-private-token")
 
 
 async def test_cancellation_after_accepted_update_waits_for_runtime_restart(

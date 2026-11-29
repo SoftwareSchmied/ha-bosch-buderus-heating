@@ -25,11 +25,12 @@ from homeassistant.core import callback
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from ..auxiliary_heater_note import auxiliary_heater_note
+from ..burner_share import hybrid_plant
 from ..device import device_info_for_resource, grouped_entity_name
 from ..platform_scope import DiscoveryLifecycle
 from .gating import heat_pump_source, heat_pump_source_basis
 from .manager import RecordingsManager, manager_for
-from .measures import EntitySpec, boiler_measure, entity_name
+from .measures import EntitySpec, boiler_heat, boiler_measure, entity_name
 from .series import Quantity
 
 if TYPE_CHECKING:
@@ -105,8 +106,9 @@ class RecordingPeriodSensor(SensorEntity):
         self._manager, self._spec = manager, spec
         measure = spec.measure
         language = coordinator.hass.config.language
+        boiler = boiler_heat(measure) and hybrid_plant(coordinator)
         self._attr_name = grouped_entity_name(
-            coordinator, measure.anchor, entity_name(language, spec)
+            coordinator, measure.anchor, entity_name(language, spec, boiler=boiler)
         )
         self._attr_unique_id = unique_id(coordinator.gateway.gateway_id, spec)
         self._attr_device_info = device_info_for_resource(coordinator, measure.anchor)

@@ -5,7 +5,7 @@ import copy
 import json
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 import pytest
 from homeassistant.components.fan import FanEntityFeature as Feature
@@ -158,7 +158,11 @@ def test_family_filter_thresholds_are_remaining_percentage(family, value):
         ("pm2_5", "pm2_5", 1, "mg/m3", (1000, "µg/m³")),
         ("pm2_5", "pm2_5", 1, None, None),
         ("pm2_5", "pm2_5", 12, "ppm", None),
-        ("pm2_5", "pm2_5", 1.5, "µg/m3", None),
+        # X97: PM2.5 and TVOC may come with decimals.
+        ("pm2_5", "pm2_5", 1.5, "µg/m3", (1.5, "µg/m³")),
+        ("pm2_5", "pm2_5", 0.012, "mg/m3", (12.0, "µg/m³")),
+        ("tvoc", "tvoc", 3.5, None, (3.5, None)),
+        ("air_quality", "airQuality", 1.5, None, None),
         ("pm2_5", "pm2_5", -1, "µg/m3", None),
         ("tvoc", "tvoc", 3, None, (3, None)),
         ("tvoc", "tvoc", 3, "ppb", None),
@@ -402,18 +406,21 @@ async def test_unconfirmed_commands_are_not_replayed(outcome):
     with pytest.raises(HomeAssistantError) as error:
         await fan.async_set_preset_mode("manual")
     assert error.value.translation_key == "bacon_command_failed"
+    # X70: the open field is taken back once; the command is never repeated.
+    withdrawn = outcome in ("desired", "retained", "timeout")
+    expected = [{"opMode": "manual"}] + [{"opMode": None}] * withdrawn
     if outcome not in ("desired", "disconnect"):
         # C50: the immediate state read shows the actual, unchanged mode.
         assert fan.available and fan.preset_mode == "auto"
-        assert writes == [{"opMode": "manual"}]
+        assert writes == expected
         return
-    assert writes == [{"opMode": "manual"}] and not fan.available
+    assert writes == expected and not fan.available
     assert fan.is_on is None and not fan.preset_modes and fan.supported_features == 0
     if outcome != "disconnect":
         data["shadow"]["version"] += 2
         emit(account, "shadows/state/get/accepted", data["shadow"])
         assert fan.available and fan.preset_mode == "auto"
-    assert writes == [{"opMode": "manual"}]
+    assert writes == expected
 
 
 def test_stream_freshness_ordering_and_snapshot_recovery():
@@ -465,6 +472,31 @@ def test_stream_freshness_ordering_and_snapshot_recovery():
         {"timestamp": 4, "online": True, "appliance": {"type": "unknown"}},
     )
     assert not sensor.available and not fan.available
+
+
+def test_discovery_builds_each_waiting_entity_once():
+    """X97: a control the unit does not offer yet is built once and kept
+    until it is added, not built again on every message."""
+    from custom_components.bosch_buderus_heating.bacon.entity import BaconEntity
+
+    account, _, _ = configured("air_1001i")
+    built: list[str] = []
+    original = BaconEntity.__init__
+
+    def counting(self, *args):
+        built.append(args[2])
+        original(self, *args)
+
+    added = []
+    entry = SimpleNamespace(async_on_unload=lambda remove: None)
+    with patch.object(BaconEntity, "__init__", counting):
+        track_entities(
+            entry, account, added.extend, BaconPurifierSwitch, purifier.SWITCHES
+        )
+        for stamp in range(10):
+            emit(account, "topics/info", {"online": True, "timestamp": 10 + stamp})
+    assert len(built) == len(set(built)) == len(purifier.SWITCHES)
+    assert 0 < len(added) < len(purifier.SWITCHES)
 
 
 async def test_late_metadata_discovery_withdrawal_and_recovery(hass):

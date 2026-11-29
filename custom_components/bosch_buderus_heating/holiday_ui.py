@@ -30,13 +30,17 @@ class HolidayDeleteSelector(BooleanSelector):
 
 
 class HolidayDateTimeSelector(TextSelector):
-    """Keep date and minute-only clock together, including an empty new date."""
+    """Keep date and minute-only clock together, including an empty new date.
+
+    X57.1: the end (``last``) also shows when normal operation returns.
+    """
 
     selector_type = "bosch-buderus-holiday-datetime"
 
-    def __init__(self, *, creating: bool) -> None:
+    def __init__(self, *, creating: bool, last: bool = False) -> None:
         super().__init__()
         self._creating = creating
+        self._last = last
 
     @override
     def serialize(self) -> dict[str, Any]:
@@ -44,8 +48,32 @@ class HolidayDateTimeSelector(TextSelector):
             "selector": {
                 self.selector_type: {
                     "default_time": "08:00" if self._creating else "",
+                    "last": self._last,
                     **dialog_config("holiday"),
                 }
+            }
+        }
+
+
+class HolidayDateSelector(TextSelector):
+    """X57.1: one day of a holiday of whole days, as a date field.
+
+    The last day (``last``) offers days from the first day on and shows the
+    length of the holiday and the day normal operation returns. The value
+    stays an ISO date, as from a date selector.
+    """
+
+    selector_type = "bosch-buderus-holiday-date"
+
+    def __init__(self, *, last: bool) -> None:
+        super().__init__()
+        self._last = last
+
+    @override
+    def serialize(self) -> dict[str, Any]:
+        return {
+            "selector": {
+                self.selector_type: {"last": self._last, **dialog_config("holiday")}
             }
         }
 

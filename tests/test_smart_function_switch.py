@@ -60,13 +60,14 @@ async def added_entities(hass, entry, setup):
     return added
 
 
-def test_the_policy_is_a_disabled_text_switch():
+def test_the_policy_is_an_enabled_text_switch():
     assert SMART_FUNCTION_POLICY in STRING_SWITCH_POLICIES
     assessment = assess_control(smart())
     assert assessment.eligible, assessment.rejection_reason
     assert assessment.policy is SMART_FUNCTION_POLICY
     assert assessment.supports_switch
-    assert assessment.enabled_by_default is False
+    # X67: enabled by default.
+    assert assessment.enabled_by_default is True
     # The same leaf below a room controller: the same switch.
     assert assess_control(smart(), RRC_CONTEXT).policy is SMART_FUNCTION_POLICY
     # The configuration cadence, as before.
@@ -87,7 +88,7 @@ async def test_the_switch_reads_off_and_switches_on_once(
     description = switch.entity_description
     assert description.write_policy is SMART_FUNCTION_POLICY
     assert description.translation_key == "smart_function_enabled"
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert (
         switch.unique_id

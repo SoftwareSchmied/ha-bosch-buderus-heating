@@ -35,6 +35,7 @@ from .derived_defrost import binary_sensors as defrost_binary_sensors
 from .derived_defrost import track_defrost_entities
 from .device import device_info_for_resource, grouped_entity_name
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
+from .entity_keys import semantic_key as _semantic_key
 from .faults import (
     MAX_FAULT_ATTRIBUTES,
     fault_code_search_url,
@@ -70,10 +71,10 @@ from .sensor import (
     _is_boolean_resource,
     _nested_scalar_keys,
     _nested_value,
-    _semantic_key,
     _values_scalar_keys,
 )
 from .start_counters import is_start_counter_path
+from .update_gate import per_pass
 from .variable_tariff_entities import (
     track_optimised_hour_sensor,
     track_tariff_binary_sensor,
@@ -309,10 +310,16 @@ class BoschBuderusHolidayActiveBinarySensor(
 
     @property
     def _state(self) -> HolidayState:
-        return parse_holiday_state(
-            self._available_resources,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        # X105: worked out once per update pass.
+        return per_pass(
+            self.coordinator,
+            ("holiday_state", "shown", "gateway_now"),
+            lambda: parse_holiday_state(
+                self._available_resources,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+                gateway_now=self.coordinator.holiday_now(),
+            ),
         )
 
 
@@ -368,11 +375,17 @@ class BoschBuderusCircuitHolidayBinarySensor(
 
     @property
     def _state(self) -> CircuitHoliday:
-        return circuit_holiday_state(
-            self._resources,
-            self.circuit,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        # X105: worked out once per update pass.
+        return per_pass(
+            self.coordinator,
+            ("circuit_holiday", self.circuit),
+            lambda: circuit_holiday_state(
+                self._resources,
+                self.circuit,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+                gateway_now=self.coordinator.holiday_now(),
+            ),
         )
 
 

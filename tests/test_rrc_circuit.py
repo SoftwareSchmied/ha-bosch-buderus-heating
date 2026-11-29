@@ -142,10 +142,11 @@ def test_fixture_is_synthetic() -> None:
         (SUPPLY_MAX, "number", False, {"ui_step": 1.0}),
         (INFLUENCE, "number", False, {"ui_step": 1.0}),
         # CIRCUIT-03: the summer/winter and night settings act only with
-        # weather-compensated control; disabled by default like the curve.
-        (SUWI_THRESHOLD, "number", False, {"ui_step": 0.5}),
+        # weather-compensated control; the night settings are disabled by
+        # default like the curve, the summer/winter ones enabled (X67).
+        (SUWI_THRESHOLD, "number", True, {"ui_step": 0.5}),
         (NIGHT_THRESHOLD, "number", False, {"ui_step": 0.5}),
-        (SUWI_MODE, "select", False, {"options": ("off", "automatic")}),
+        (SUWI_MODE, "select", True, {"options": ("off", "automatic")}),
         (NIGHT_MODE, "select", False, {"options": ("off", "automatic")}),
         (
             SEASON_MODE,
@@ -665,10 +666,10 @@ ALL_LIMITS = (uid(CURVE_MIN), uid(CURVE_MAX), uid(SUPPLY_MIN), uid(SUPPLY_MAX))
 
 
 async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
-    """Numbers disabled by default (W4-E1), as are the summer/winter and
-    night settings (CIRCUIT-03); the season mode and the switch enabled, all
-    configuration; mirrors disabled; nothing for refusals or the heat-up
-    speed (CIRCUIT-01)."""
+    """Numbers disabled by default (W4-E1), as are the night settings
+    (CIRCUIT-03); the summer/winter settings (X67), the season mode and the
+    switch enabled, all configuration; mirrors disabled; nothing for
+    refusals or the heat-up speed (CIRCUIT-01)."""
     cloud = CircuitCloud(plant())
     entry, _coordinator, _sleeps, stack, _clock = await _setup(hass, cloud)
     registry = er.async_get(hass)
@@ -681,9 +682,9 @@ async def test_entities_on_a_controller(hass: HomeAssistant) -> None:
             ("number", uid(INFLUENCE)): True,
             ("number", uid(f"{HC2}/roomInfluence")): True,
             ("number", uid(f"{HC2}/heatCurveMin")): True,
-            ("number", uid(SUWI_THRESHOLD)): True,
+            ("number", uid(SUWI_THRESHOLD)): False,
             ("number", uid(NIGHT_THRESHOLD)): True,
-            ("select", uid(SUWI_MODE)): True,
+            ("select", uid(SUWI_MODE)): False,
             ("select", uid(NIGHT_MODE)): True,
             ("select", uid(SEASON_MODE)): False,
             ("switch", uid(OPTIMIZATION)): False,
@@ -1108,13 +1109,14 @@ def _with_cooling(value: object = "false", **fields: object) -> dict[str, Resour
     return tree
 
 
-def test_the_humidity_synchronisation_is_a_disabled_configuration_switch() -> None:
+def test_the_humidity_synchronisation_is_an_enabled_configuration_switch() -> None:
     resource = _with_cooling()[HUMIDITY_SYNC]
     assessment = assess_control(resource, RRC_CONTEXT)
     assert assessment.eligible, assessment.rejection_reason
     assert assessment.policy is rrc_contract_circuit.HUMIDITY_SYNC_POLICY
     assert assessment.platform == "switch"
-    assert assessment.enabled_by_default is False
+    # X67: enabled by default.
+    assert assessment.enabled_by_default is True
     assert rrc_contracts.category(HUMIDITY_SYNC) == "config"
     assert (
         rrc_contracts.entity_key(HUMIDITY_SYNC, "switch") == "rrc_cooling_humidity_sync"
@@ -1475,11 +1477,12 @@ async def test_other_gateways_get_nothing_of_the_contract(hass: HomeAssistant) -
                 if domain == "switch" and path == "setpointOptimization":
                     # Since 0.9.3-beta.6 a generic switch of a circuit without
                     # a room controller when the leaf reads on or off without
-                    # a list (test_hc_controls_extra.py), disabled by default.
+                    # a list (test_hc_controls_extra.py), enabled by default
+                    # since X67.
                     entity_id = registry.async_get_entity_id(
                         domain, DOMAIN, uid(f"{HC1}/{path}")
                     )
-                    assert registry.async_get(entity_id).disabled_by is not None
+                    assert registry.async_get(entity_id).disabled_by is None
                     continue
                 assert (
                     registry.async_get_entity_id(domain, DOMAIN, uid(f"{HC1}/{path}"))

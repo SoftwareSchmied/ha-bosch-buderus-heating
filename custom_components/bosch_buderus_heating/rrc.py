@@ -315,7 +315,8 @@ _DETAIL_TYPES: Final[Mapping[str, str]] = MappingProxyType(
 )
 # A state token of the controller (optimum start); other text is not shown.
 _STATE_TOKEN = re.compile(r"[A-Za-z][A-Za-z0-9 _-]{0,31}")
-_MINUTE_UNITS = frozenset({"m", "min", "mins", "minutes"})
+# X96: in any letter case; a missing unit counts as minutes.
+_MINUTE_UNITS = frozenset({"", "m", "min", "mins", "minutes"})
 
 
 def detail_field(path: str) -> str | None:
@@ -342,7 +343,7 @@ def detail_value(resource: Resource) -> str | float | bool | None:
     """The state of a zone detail; ``None`` shows it as unknown.
 
     - ``nextSetpoint``: °C; 999 (P07) or an unused value is none.
-    - ``timeToNextSetpoint``: minutes, never negative.
+    - ``timeToNextSetpoint``: minutes (also without a unit), never negative.
     - ``status``: the option key of a known zone status (CT-G07).
     - ``openWindowDetection/status``: ``True`` for open, ``False`` for
       closed; other values are unknown (the values are expected only).
@@ -391,7 +392,7 @@ def detail_value(resource: Resource) -> str | float | bool | None:
             return None
         return number if -50 <= number <= 100 else None
     if field == rrc_contract_zone.MINUTES_TO_NEXT:
-        if (metadata.unit or "") not in _MINUTE_UNITS:
+        if (metadata.unit or "").strip().casefold() not in _MINUTE_UNITS:
             return None
         return number if 0 <= number <= 7 * 24 * 60 else None
     if field == rrc_contract_zone.VALVE_POSITION:
@@ -623,16 +624,3 @@ def name(path: str, language: str) -> str | None:
         # The zone details are named by their own entities (W1).
         return None
     return name_part(language, "name_part_rrc_" + _LABELS[field])
-
-
-def earlier_control_name(path: str, language: str) -> str | None:
-    """The name of a zone control before 0.9.3-beta.7 ("Set heating mode").
-
-    Only for the entity ID of a new entity (``KeptObjectId``); never shown.
-    The keys ``name_part_rrc_set_*`` keep these earlier names in every
-    language for this alone.
-    """
-    field = scalar_field(path)
-    if field is None or field not in _LABELS:
-        return None
-    return name_part(language, "name_part_rrc_set_" + _LABELS[field])

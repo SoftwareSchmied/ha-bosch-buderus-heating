@@ -67,21 +67,24 @@ def _reading(value: object, resource: Resource, scale: float) -> EnergyReading:
     return EnergyReading(value * scale)
 
 
-# The last assessment per path, valid for that very resource object: a
-# resource never changes, and the same readings are assessed again and again.
-_ASSESSED: dict[str, tuple[Resource, EnergyAssessment]] = {}
+# The assessments of the resource objects seen last: a resource never
+# changes, and the same readings are assessed again and again. X105: kept
+# per object, so the same path of two gateways does not push the other one
+# out; the entry kept longest makes room.
+_ASSESSED: dict[int, tuple[Resource, EnergyAssessment]] = {}
 _MAX_ASSESSED = 256
 
 
 def assess_energy(resource: Resource) -> EnergyAssessment:
     """Respect the collection unit; retain only the established unitless contract."""
-    cached = _ASSESSED.get(resource.path)
+    cached = _ASSESSED.get(id(resource))
     if cached is not None and cached[0] is resource:
         return cached[1]
     assessment = _assess_energy(resource)
-    if resource.path not in _ASSESSED and len(_ASSESSED) >= _MAX_ASSESSED:
-        _ASSESSED.clear()
-    _ASSESSED[resource.path] = (resource, assessment)
+    _ASSESSED.pop(id(resource), None)
+    while len(_ASSESSED) >= _MAX_ASSESSED:
+        del _ASSESSED[next(iter(_ASSESSED))]
+    _ASSESSED[id(resource)] = (resource, assessment)
     return assessment
 
 

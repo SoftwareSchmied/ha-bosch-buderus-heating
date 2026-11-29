@@ -67,7 +67,9 @@ def _ready_coordinator(hass, profile=PollingProfile.STANDARD, group=PollGroup.FA
         (PollingProfile.STANDARD, PollGroup.NOTIFICATIONS, False, 300),
         (PollingProfile.CLOUD_FRIENDLY, PollGroup.FAST, False, 120),
         (PollingProfile.CLOUD_FRIENDLY, PollGroup.CONTROL, False, 600),
-        (PollingProfile.CLOUD_FRIENDLY, PollGroup.NOTIFICATIONS, True, 60),
+        (PollingProfile.STANDARD, PollGroup.NOTIFICATIONS, True, 60),
+        # X78: an active fault every two minutes with the cloud-friendly profile.
+        (PollingProfile.CLOUD_FRIENDLY, PollGroup.NOTIFICATIONS, True, 120),
     ],
 )
 async def test_timer_rounding_does_not_skip_due_poll(

@@ -99,16 +99,21 @@ async def test_air_conditioner_gateway_runs_its_own_coordinator(hass):
         )
         climate = registry.async_get(entity_id("climate", "airConditioning:climate"))
         assert climate.disabled_by is None
-        for platform, key in (
-            ("switch", "airConditioning:sleepMode"),
-            ("select", "airConditioning:quickAirFlows"),
-            ("number", "airConditioning:timers:on"),
-            ("button", "airConditioning:switchPrograms:temporarySetting:enabled"),
-            ("binary_sensor", "pv:enable"),
+        # X67: the controls are enabled by default, the solar operation not.
+        for platform, key, disabled in (
+            ("switch", "airConditioning:sleepMode", None),
+            ("select", "airConditioning:quickAirFlows", None),
+            ("number", "airConditioning:timers:on", None),
+            (
+                "button",
+                "airConditioning:switchPrograms:temporarySetting:enabled",
+                None,
+            ),
+            ("binary_sensor", "pv:enable", er.RegistryEntryDisabler.INTEGRATION),
         ):
             await eventually(lambda p=platform, k=key: entity_id(p, k))
             entry_ = registry.async_get(entity_id(platform, key))
-            assert entry_.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            assert entry_.disabled_by is disabled, key
         await eventually(
             lambda: hass.states.get(climate.entity_id) is not None, timeout=10
         )

@@ -4,7 +4,8 @@ P06.1: every further value the gateway allows (such as ``HP_OPTIMIZED``, no
 time program) is an option as well, in lower case.
 
 P06.7: a hot water circuit that reports its active program gets the same
-selection, disabled by default; its programs have no names.
+selection, enabled by default like the others (X67); its programs have no
+names.
 """
 
 from __future__ import annotations
@@ -21,17 +22,15 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
 from .control import HeldCapabilities, async_set_control
-from .control_presentation import control_names
+from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
-from .kept_object_id import KeptObjectId
 from .pointt import Resource
 from .resource_catalog import resource_name
 from .switch_program_selection import (
     ACTIVE_SWITCH_PROGRAM_POLICY,
     PROGRAMS,
     is_active_program_path,
-    is_dhw_selection,
     is_program,
     name_path,
     offered_programs,
@@ -71,8 +70,9 @@ def descriptions(
             resource_path=path,
             translation_key="active_switch_program",
             entity_category=EntityCategory.CONFIG,
-            # P06.7: not seen on a real installation yet.
-            entity_registry_enabled_default=not is_dhw_selection(path),
+            # X67: also the hot water selection (P06.7), which no real
+            # installation has shown yet.
+            entity_registry_enabled_default=True,
         )
         for path, resource in resources.items()
         if is_active_program_path(path) and _offered(resource, resources, context)
@@ -84,7 +84,6 @@ def _option(program: str) -> str:
 
 
 class SwitchProgramSelect(
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SelectEntity,
@@ -107,7 +106,7 @@ class SwitchProgramSelect(
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"
         )
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             path,
             resource_name(path, language=coordinator.hass.config.language),

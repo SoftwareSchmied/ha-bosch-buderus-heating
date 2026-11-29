@@ -334,6 +334,35 @@ def test_heat_source_kind_needs_evidence(
     assert classify(coordinator).kind == "brine"  # the reported type decides
 
 
+def test_a_listed_defrost_flag_without_a_value_is_no_air_evidence(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X100: a defrost flag the inventory lists without a value proves no air
+    unit: a brine plant stays brine and never gets the defrost logic, a plant
+    without other evidence stays unknown. A current reading counts."""
+    flag_path = "/heatSources/hs1/defrostActive"
+    plant = brine(hass, freezer)
+    coordinator = plant.coordinator
+    plant.cloud(flag_path)  # listed and read, without a value
+    assert classify(coordinator).kind == "brine"
+    assert classify(coordinator).evidence == (BRINE_IN,)
+    assert not defrost_capable(coordinator)
+    plant.cloud(flag_path, "off")
+    assert classify(coordinator).kind is None  # contradicting evidence
+    assert flag_path in classify(coordinator).evidence
+
+    empty = Plant(hass, freezer)
+    empty.cloud(flag_path)
+    assert classify(empty.coordinator).kind is None
+    assert classify(empty.coordinator).evidence == ()
+    empty.cloud(flag_path, "on")
+    assert classify(empty.coordinator).kind == "air"
+    assert classify(empty.coordinator).evidence == (flag_path,)
+    # A reading that is no longer current proves nothing either.
+    empty.stale_cloud(flag_path)
+    assert classify(empty.coordinator).kind is None
+
+
 @pytest.mark.parametrize(
     ("reported", "kind"),
     [
@@ -767,11 +796,13 @@ async def test_net_heat_holds_during_a_dip(
     sensor.hass = hass
     await sensor.async_added_to_hass()
     shown = []
-    for value in (1234.16, 1233.60, 1233.90, 1234.50, 50.0, 51.0, 52.5):
+    for value in (1234.16, 1233.60, 1233.90, 1234.50, 50.0, 50.0, 50.0, 51.0, 52.5):
         plant.later(5).energy(CH, value)
         sensor._refresh()
         shown.append(sensor.native_value)
-    assert shown == [1234.16, 1234.16, 1234.16, 1234.5, 1234.5, 1235.5, 1237.0]
+    # The drop to 50 counts as a replaced counter once it lasted 15 minutes
+    # over three readings (X81).
+    assert shown == [1234.16, 1234.16, 1234.16] + [1234.5] * 4 + [1235.5, 1237.0]
     assert sensor.extra_state_attributes == {
         "highest_reading": 52.5,
         "derived_from": {CH: "cloud"},

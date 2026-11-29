@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from collections.abc import Mapping
 from dataclasses import replace
+from datetime import datetime
 from typing import Any, override
 
 from homeassistant.config_entries import ConfigEntry, ConfigFlowResult
@@ -64,6 +65,7 @@ from .writes import (
     EnumWritePolicy,
     NumberWritePolicy,
     WriteBusy,
+    WriteNotSent,
     assess_control,
     context_of,
     validate_control_value,
@@ -277,6 +279,19 @@ def _guards(
     return tuple(guards)
 
 
+def _control_status(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> tuple[str | None, datetime | None]:
+    """Why the controls cannot be operated now (``control_status``), and
+    until when if known. A system without a cloud names its local access
+    instead (it is starting, paused or waits for new passwords), never the
+    cloud's reasons."""
+    reason, until = coordinator.control_status()
+    if reason is not None and getattr(coordinator, "without_cloud", False) is True:
+        return "local_unavailable", None
+    return reason, until
+
+
 def _draft_readings(
     coordinator: BoschBuderusDataUpdateCoordinator,
     displayed: Mapping[str, Resource],
@@ -456,12 +471,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="controls_not_current")
         self._control_source = coordinator
         current = controls(coordinator)
-        reason, until = coordinator.control_status()
-        if reason is not None and getattr(coordinator, "without_cloud", False) is True:
-            # A system without a cloud: its local access cannot take a change
-            # now (starting, paused, waiting for new passwords); never the
-            # cloud's reasons.
-            reason, until = "local_unavailable", None
+        reason, until = _control_status(coordinator)
         if user_input is None and (reason is not None or not current):
             # Say why nothing can be operated instead of an empty dialog or
             # controls whose writes would be rejected right away.
@@ -472,6 +482,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
         if self._control_displayed is None:
             self._control_displayed = current
         errors: dict[str, str] = {}
+        placeholders: dict[str, str] | None = None
         draft: dict[str, Any] = {}
         status = ""
         # Rejected values, the path a write stopped at and the last written
@@ -497,6 +508,12 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                 errors["base"] = "local_busy"
             elif payload.get("action") == "refresh":
                 self._control_displayed = current
+            elif reason is not None:
+                # X72: a cycle failed (or a pause began) after the dialog was
+                # opened: nothing is sent, as on every entity, and the dialog
+                # names the reason instead of a changed value.
+                errors["base"] = f"controls_{reason}"
+                placeholders = {"until": pause_end_text(until)}
             elif payload.get("action", "apply") != "apply" or not isinstance(
                 payload.get("changes", {}), dict
             ):
@@ -553,6 +570,19 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                         if value == before.value:
                             draft.pop(path)
                             continue
+                        # X72: the controls are checked again before each
+                        # write, as every entity does: a cycle that failed
+                        # while the dialog was open sends nothing more.
+                        reason, until = _control_status(coordinator)
+                        if reason is not None:
+                            errors["base"] = (
+                                "local_busy"
+                                if reason == "local_unavailable"
+                                else f"controls_{reason}"
+                            )
+                            placeholders = {"until": pause_end_text(until)}
+                            stopped = path
+                            break
                         policy = assess_control(before, context_of(coordinator)).policy
                         assert isinstance(policy, (EnumWritePolicy, NumberWritePolicy))
                         guards = _guards(coordinator, path, policy)
@@ -599,6 +629,9 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                         except WriteBusy:
                             # Nothing was sent; the change can be tried again.
                             errors["base"] = "controls_busy"
+                        except WriteNotSent:
+                            # X72: the request never left; nothing changed.
+                            errors["base"] = "controls_not_sent"
                         except PointTError:
                             errors["base"] = "controls_failed"
                         else:
@@ -644,6 +677,7 @@ class ControlsOptionsFlow(NavigatingOptionsFlow):
                 }
             ),
             errors=errors,
+            description_placeholders=placeholders,
             last_step=False,
         )
 

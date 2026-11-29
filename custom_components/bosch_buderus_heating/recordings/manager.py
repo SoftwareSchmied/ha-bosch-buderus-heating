@@ -73,6 +73,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ..burner_share import hybrid_plant
 from ..const import DOMAIN
 from ..log_helpers import log_failure
 from ..rrc_energy_statistics import async_gateway_digest
@@ -98,6 +99,7 @@ from .measures import (
     EntitySpec,
     Measure,
     Statistic,
+    boiler_heat,
     entity_specs,
     measures,
     statistic_name,
@@ -349,6 +351,23 @@ class RecordingsManager:
             self._latest = None
         if not self._coordinators:
             self._cancel_timers()
+
+    def _statistic_name(self, language: str, series: Series) -> str:
+        if self._boiler_heat(series):
+            return statistic_name(language, series, boiler=True)
+        return statistic_name(language, series)
+
+    def _boiler_heat(self, series: Series) -> bool:
+        """X112: the gateway's heat of a hybrid system is the boiler's."""
+        if not boiler_heat(measures((series.key,))[0]):
+            return False
+        coordinator = self.coordinator()
+        if coordinator is None:
+            return False
+        try:
+            return hybrid_plant(coordinator)
+        except Exception:  # the name never stops an import
+            return False
 
     def coordinator(self) -> BoschBuderusDataUpdateCoordinator | None:
         latest = self._latest
@@ -1538,7 +1557,7 @@ class RecordingsManager:
                         if series.mean
                         else StatisticMeanType.NONE,
                         has_sum=not series.mean,
-                        name=statistic_name(language, series),
+                        name=self._statistic_name(language, series),
                         source=DOMAIN,
                         statistic_id=wanted,
                         unit_class=_UNIT_CLASS[series.quantity],
@@ -1793,7 +1812,22 @@ class RecordingsManager:
                 period_value(ledger, period, today) if ledger is not None else None
             )
         if measure.kind == ENVIRONMENTAL:
-            return _difference(values[measure.parts[0]], values[measure.parts[1]])
+            heat, *electricity_parts = measure.parts
+            if len(electricity_parts) == 1:
+                return _difference(values[heat], values[electricity_parts[0]])
+            # X113: the electricity of several parts (compressor and heater of
+            # an iCom heat pump) as its own measure counts it.
+            electricity = self.recorded(
+                replace(
+                    measure,
+                    kind="electricity",
+                    parts=tuple(electricity_parts),
+                    primary=RECORDING,
+                ),
+                period,
+                today,
+            )
+            return _difference(values[heat], electricity)
         heater = next(
             (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
         )
@@ -1946,7 +1980,14 @@ class RecordingsManager:
     # ---------------------------------------------------------- internal API
     def daily(self, key: str, start: date, end: date) -> tuple[DailyValue, ...]:
         """Days of a series or measure (electricity: the sum of its parts,
-        only on days every part knows)."""
+        only on days every part knows).
+
+        X98: a day on which one part has no data (``c <= 0``) is a gap, so
+        the counters stand in for it as in ``recorded``; never a day with
+        the compressor's electricity alone. Like there, an electric heater
+        part without data counts as 0 for electricity without a counter to
+        fall back on (the energy monitoring of an iCom gateway).
+        """
         measure = next((item for item in self.measures() if item.key == key), None)
         if measure is None:
             return ()
@@ -1959,23 +2000,42 @@ class RecordingsManager:
             return ()
         if len(rows) == 1:
             return rows[0]
-        by_day: dict[date, list[DailyValue]] = {}
-        for row in rows:
-            for item in row:
-                by_day.setdefault(item.day, []).append(item)
-        return tuple(
-            DailyValue(
-                day,
-                sum(item.y for item in items),
-                sum(item.c for item in items),
-                all(item.final for item in items),
-                items[0].source
-                if len({item.source for item in items}) == 1
-                else "mixed",
-            )
-            for day, items in sorted(by_day.items())
-            if len(items) == len(rows)
+        heater = next(
+            (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
         )
+        heater_as_zero = (
+            heater is not None
+            and measure.kind == "electricity"
+            and measure.counter is None
+            and self._answered(BY_KEY[heater].path)
+        )
+        by_day: dict[date, dict[str, DailyValue]] = {}
+        for part, row in zip(measure.parts, rows, strict=True):
+            for item in row:
+                by_day.setdefault(item.day, {})[part] = item
+        found: list[DailyValue] = []
+        for day, parts in sorted(by_day.items()):
+            if len(parts) != len(rows) and not (
+                heater_as_zero and set(measure.parts) - set(parts) == {heater}
+            ):
+                continue
+            items = list(parts.values())
+            missing = [part for part, item in parts.items() if item.c <= 0]
+            if heater_as_zero and missing == [heater]:
+                items = [item for part, item in parts.items() if part != heater]
+                missing = []
+            found.append(
+                DailyValue(
+                    day,
+                    sum(item.y for item in items),
+                    0.0 if missing else sum(item.c for item in items),
+                    all(item.final for item in parts.values()),
+                    items[0].source
+                    if len({item.source for item in items}) == 1
+                    else "mixed",
+                )
+            )
+        return tuple(found)
 
     # ---------------------------------------------------------- diagnostics
     def diagnostics(self) -> dict[str, object]:

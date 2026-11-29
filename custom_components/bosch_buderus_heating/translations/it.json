@@ -267,6 +267,9 @@
       "local_existing_owner_required": "Configura un impianto senza il cloud con \"Solo accesso locale\" quando aggiungi l'integrazione. Un gateway rilevato può essere aggiunto a una configurazione esistente.",
       "local_target_required": "Questa configurazione non ha nessuna installazione conservata adatta a una connessione locale.",
       "local_setup_complete": "L'accesso locale è stato configurato. Stato e frequenza di interrogazione si trovano in Configura → Connessioni.",
+      "local_plant_known": "Questo gateway appartiene già a un impianto nella voce “{entry}”. Configura lì il suo accesso locale, per quell'impianto (Configura → Connessioni → Configura l'accesso locale).",
+      "local_plant_known_revoked": "Questo gateway appartiene già a un impianto nella voce “{entry}”. Configura lì il suo accesso locale, per quell'impianto (Configura → Connessioni → Configura l'accesso locale). Il token creato per questo tentativo è stato di nuovo revocato.",
+      "local_plant_known_token_kept": "Questo gateway appartiene già a un impianto nella voce “{entry}”. Configura lì il suo accesso locale, per quell'impianto (Configura → Connessioni → Configura l'accesso locale). Non è stato possibile revocare il token creato per questo tentativo; potrebbe restare inutilizzato nell'elenco dei token del gateway.",
       "local_pending_saved": "Il tentativo in sospeso è conservato. Puoi riprenderlo dalla configurazione locale.",
       "local_storage_failed": "Non è stato possibile leggere o salvare il record privato della configurazione. Controlla l'archiviazione di Home Assistant prima di continuare.",
       "already_in_progress": "La configurazione di questo gateway locale è già in corso.",
@@ -720,7 +723,7 @@
       },
       "connection_polling": {
         "title": "Frequenza di interrogazione",
-        "description": "**Standard** legge i valori di esercizio attuali ogni minuto e le impostazioni e i valori energetici ogni 5 minuti. **Leggero per il cloud** raddoppia questi intervalli. I guasti attivi vengono controllati ogni minuto in entrambi i profili.",
+        "description": "**Standard** legge i valori di esercizio attuali ogni minuto e le impostazioni e i valori energetici ogni 5 minuti. **Leggero per il cloud** raddoppia questi intervalli. I guasti attivi vengono controllati ogni minuto con **Standard** e ogni due minuti con **Leggero per il cloud**; i soli messaggi di manutenzione e informativi mantengono i 5 minuti.",
         "data": {
           "polling_profile": "Profilo di interrogazione"
         }
@@ -1265,6 +1268,7 @@
       "delete_failed": "Non è stato possibile eliminare la vacanza. Controlla la connessione e riapri la vacanza prima di provare a eliminarla.",
       "delete_not_confirmed": "Non è stato possibile confermare l'eliminazione. Controlla se la vacanza esiste ancora prima di riprovare.",
       "delete_needs_free_slot": "L'impianto di riscaldamento non ha accettato il comando di eliminazione e tutti i posti per le vacanze sono occupati, quindi non è noto alcun valore vuoto di un posto libero con cui cancellare questa vacanza. Non è stato inviato altro. Elimina la vacanza sull'unità di comando dell'impianto di riscaldamento; appena un posto per le vacanze è libero, l'eliminazione funziona anche qui.",
+      "delete_free_slot_unread": "L'impianto di riscaldamento non ha accettato il comando di eliminazione e al momento non è stato possibile leggere un posto per le vacanze che potrebbe essere libero, quindi non è noto alcun valore vuoto di un posto libero con cui cancellare questa vacanza. Non è stato inviato altro. Riprova tra qualche minuto oppure elimina la vacanza sull'unità di comando dell'impianto di riscaldamento.",
       "holiday_time_step": "Scegli un orario al quarto d'ora: minuti 00, 15, 30 o 45.",
       "holiday_time_nonexistent": "L'orario di inizio o di fine selezionato non esiste perché nel fuso orario dell'impianto di riscaldamento l'orologio avanza. Scegli un altro orario.",
       "holiday_time_ambiguous": "L'orario di inizio o di fine selezionato si presenta due volte perché nel fuso orario dell'impianto di riscaldamento l'orologio torna indietro. Scegli un orario univoco.",
@@ -1312,6 +1316,13 @@
       "controls_unconfirmed": "Non è stato possibile confermare l'ultima modifica. Potrebbe essere già diventata effettiva sull'apparecchio. Le modifiche già confermate restano applicate. Ricarica i valori prima di riprovare.",
       "controls_failed": "La comunicazione con l'apparecchio non è riuscita. L'ultima modifica potrebbe essere già diventata effettiva. Le modifiche già confermate restano applicate. Ricarica i valori prima di riprovare.",
       "controls_busy": "L'apparecchio è in lettura oppure è ancora in corso un'altra modifica. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova tra un momento.",
+      "controls_not_sent": "La modifica non è stata inviata perché non è stato possibile stabilire una connessione o prima il login non è riuscito. Le modifiche già confermate restano applicate. Riprova tra un momento.",
+      "controls_auth_required": "L'accesso cloud richiede un nuovo login. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_cloud_stopped": "L'accesso cloud è fermo o in fase di riavvio. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_rate_limited": "I comandi sono in pausa dopo un limite di richieste del cloud fino a circa {until}. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_protection_pause": "I comandi sono in pausa dopo ripetuti errori del cloud fino a circa {until}. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
+      "controls_cloud_unreachable": "Il cloud al momento non è raggiungibile. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova tra un momento.",
+      "controls_not_current": "Il cloud non ha fornito valori aggiornati. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova tra un momento.",
       "controls_locked": "L'apparecchio al momento blocca questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate. Riprova più tardi.",
       "controls_unused": "L'apparecchio al momento non utilizza questa impostazione. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
       "controls_curve_order": "La curva di riscaldamento e i limiti di mandata devono restare in ordine: il punto base e la temperatura di mandata minima non sopra il punto finale né sopra la temperatura di mandata massima. Questa modifica non è stata inviata. Le modifiche già confermate restano applicate.",
@@ -1326,6 +1337,7 @@
       "cloud_selection_changed": "Il dispositivo selezionato non è nell'elenco confermato. Cerca di nuovo.",
       "cloud_connection_disabled": "Abilita questa connessione cloud prima di cercare i dispositivi.",
       "cloud_rate_limited": "Il cloud ha richiesto una pausa. Attendi prima di riprovare.",
+      "bacon_selection_unavailable": "Al momento non è stato possibile interrogare i dispositivi cloud aggiuntivi. Puoi selezionare i gateway di riscaldamento raggiungibili. Le selezioni esistenti dei dispositivi cloud verranno mantenute.",
       "invalid_auth": "SingleKey ID ha rifiutato l'autorizzazione o ne ha fatto scadere la validità. Usa il nuovo link SingleKey ID mostrato sopra e ripeti il login.",
       "reauth_targets_missing": "Con questo login non è stato trovato nessuno degli impianti e dispositivi attivi. Le credenziali precedenti vengono mantenute. Controlla di aver effettuato il login con lo stesso account di prima. Se gli impianti sono stati rimossi dall'account, apri Configura → Connessioni → l'accesso cloud: attiva un impianto ancora presente nell'account sotto **Usa per impianti e dispositivi**, oppure disattiva quelli rimossi e rimuovili con **Dimentica gli impianti deselezionati**. Se non ne rimane nessuno, rimuovi l'accesso cloud e collegalo di nuovo.",
       "invalid_redirect": "Home Assistant non ha potuto usare questo indirizzo. Copia l'indirizzo completo dell'app dal messaggio rosso **Failed to launch** o **Connecting to** nella console di Chrome. Deve iniziare con lo schema indicato sopra e appartenere al tentativo di login attuale.",
@@ -1431,6 +1443,7 @@
       "holiday_previous_request_found": "La richiesta precedente rimasta in sospeso ora è confermata. I tuoi nuovi dati non sono stati inviati. Controlla prima la vacanza esistente in Gestisci i periodi di vacanza.",
       "holiday_already_exists": "Esiste già una vacanza con questo inizio e questa selezione di circuiti. Non è stata creata nessuna vacanza aggiuntiva. Apri Gestisci i periodi di vacanza e modifica la voce esistente.",
       "holiday_create_unconfirmed": "Non è stato possibile confermare la richiesta di creazione. La vacanza potrebbe già esistere. Controlla Gestisci i periodi di vacanza o l'app del produttore. Per i prossimi 10 minuti un altro tentativo controlla il risultato di questa richiesta senza creare una seconda vacanza.",
+      "holiday_slot_create_unconfirmed": "Non è stato possibile confermare la richiesta di creazione. La vacanza potrebbe già esistere. Controlla Gestisci i periodi di vacanza o l'app del produttore prima di riprovare: un altro tentativo occupa il successivo posto libero per le vacanze.",
       "holiday_circuits_unconfirmed": "La vacanza è stata salvata con le sue date, ma non è stato possibile confermare i circuiti a cui si applica. Nulla è stato annullato o inviato di nuovo. Apri Gestisci i periodi di vacanza e controlla la vacanza, in particolare Applica a.",
       "holiday_create_adjusted": "L'impianto di riscaldamento ha restituito una nuova vacanza, ma le sue impostazioni differiscono dalla tua richiesta. Periodo richiesto: {requested}. Periodo restituito: {actual}. Apri Gestisci i periodi di vacanza per controllare e modificare questa voce.",
       "holiday_update_adjusted": "L'impianto di riscaldamento ha restituito impostazioni che differiscono dalla modifica richiesta. Periodo richiesto: {requested}. Periodo restituito: {actual}. Apri Gestisci i periodi di vacanza per controllare e modificare la voce attuale.",
@@ -1464,6 +1477,9 @@
       "local_existing_owner_required": "Configura un impianto senza il cloud con \"Solo accesso locale\" quando aggiungi l'integrazione. Un gateway rilevato può essere aggiunto a una configurazione esistente.",
       "local_target_required": "Questa configurazione non ha nessuna installazione conservata adatta a una connessione locale.",
       "local_setup_complete": "L'accesso locale è stato configurato. Stato e frequenza di interrogazione si trovano in Configura → Connessioni.",
+      "local_plant_known": "Questo gateway appartiene già a un impianto nella voce “{entry}”. Configura lì il suo accesso locale, per quell'impianto (Configura → Connessioni → Configura l'accesso locale).",
+      "local_plant_known_revoked": "Questo gateway appartiene già a un impianto nella voce “{entry}”. Configura lì il suo accesso locale, per quell'impianto (Configura → Connessioni → Configura l'accesso locale). Il token creato per questo tentativo è stato di nuovo revocato.",
+      "local_plant_known_token_kept": "Questo gateway appartiene già a un impianto nella voce “{entry}”. Configura lì il suo accesso locale, per quell'impianto (Configura → Connessioni → Configura l'accesso locale). Non è stato possibile revocare il token creato per questo tentativo; potrebbe restare inutilizzato nell'elenco dei token del gateway.",
       "local_pending_saved": "Il tentativo in sospeso è conservato. Puoi riprenderlo dalla configurazione locale.",
       "local_storage_failed": "Non è stato possibile leggere o salvare il record privato della configurazione. Controlla l'archiviazione di Home Assistant prima di continuare.",
       "cloud_local_first_other_entry": "Questo impianto è già configurato tramite il suo accesso locale in un'altra voce di questa integrazione. Aggiungi l'accesso cloud in quella voce.",
@@ -1745,6 +1761,10 @@
       "title": "Il cloud non fornisce i dati di questo gateway",
       "description": "Il cloud risponde alle richieste di dati di questo gateway con \"precondition required\" (HTTP 428), quindi non arrivano valori. Possibili cause: l'associazione del gateway al cloud è incompleta o non è più valida, per esempio dopo il ripristino o la modifica della sua password personale, le condizioni d'uso nell'app non sono ancora state confermate, oppure un regolatore ambiente è stato ripristinato alle impostazioni di fabbrica o la sua password è stata cambiata. Controlla in {app}, con lo stesso account usato da questa integrazione, se mostra valori attuali del gateway e conferma eventuali condizioni in sospeso. Se la password personale del gateway è stata ripristinata o cambiata, oppure il dispositivo è stato ripristinato alle impostazioni di fabbrica, rimuovi il gateway nell'app e aggiungilo di nuovo; l'app chiede allora la password personale. L'integrazione riprova dopo pause crescenti (5, 15 e 30 minuti, poi ogni ora) e rimuove da sola questo avviso non appena arrivano dati. Per riprovare subito, ricarica l'integrazione."
     },
+    "gateway_precondition_personal_password": {
+      "title": "Il cloud non fornisce i dati di questo gateway iCom",
+      "description": "Il cloud risponde alle richieste di dati di questo gateway con \"precondition required\" (HTTP 428), quindi non arrivano valori. Per questo gateway iCom il cloud non indica alcuna password personale associata al suo abbinamento in questo account. L'associazione di un gateway iCom al cloud richiede la password del dispositivo e la password personale, quindi l'associazione è probabilmente incompleta, oppure la password personale è stata ripristinata o cambiata sul gateway dopo l'associazione. Controlla in {app}, con lo stesso account usato da questa integrazione, se mostra valori attuali del gateway. In caso contrario, rimuovi il gateway nell'app e aggiungilo di nuovo; l'app chiede allora la password personale. Se non conosci la password personale, puoi ripristinarla sul regolatore di sistema; ogni altra app o account che usa il gateway con la vecchia password deve poi essere associato di nuovo. L'integrazione non invia mai di propria iniziativa una password o condizioni d'uso. Riprova dopo pause crescenti (5, 15 e 30 minuti, poi ogni ora) e rimuove da sola questo avviso non appena arrivano dati. Per riprovare subito, ricarica l'integrazione."
+    },
     "gateway_password_changed": {
       "title": "La password del dispositivo di questo gateway è stata cambiata",
       "description": "Il cloud risponde alle richieste di dati di questo gateway con \"locked\" (HTTP 423), quindi non arrivano valori: la password del dispositivo è stata cambiata. Collega di nuovo il dispositivo in {app}. L'integrazione non invia mai di propria iniziativa una password del dispositivo. Riprova dopo pause crescenti (5, 15 e 30 minuti, poi ogni ora) e rimuove da sola questo avviso non appena arrivano dati. Per riprovare subito, ricarica l'integrazione."
@@ -1780,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Aggiornamento del gateway necessario per le impostazioni ibride",
       "description": "Il gestore ibrido (XCU) di questo impianto richiede il firmware del gateway {minimum} o più recente; il gateway segnala {firmware}. Finché il gateway non viene aggiornato, la strategia di regolazione ibrida e i prezzi dell'energia non possono essere modificati da Home Assistant, come nell'app HomeCom Easy. I valori restano disponibili. Aggiorna il gateway, ad esempio nell'app HomeCom Easy o MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID entità adattati ai nomi attuali",
+      "description": "{count} ID entità riportavano ancora i vecchi nomi delle loro entità e ora corrispondono ai nomi attuali, come in una nuova installazione (vecchio → nuovo): {entities}. Impostazioni, cronologia e statistiche li hanno seguiti. Automazioni, script, dashboard e template che usano un vecchio ID entità hanno bisogno di quello nuovo. Home Assistant non aggiorna la dashboard Energia: seleziona di nuovo lì le fonti di energia e i dispositivi con un ID entità cambiato; cronologia e statistiche restano. Gli ID entità che hai cambiato tu restano come sono. Puoi ignorare questo avviso."
+    },
+    "entity_ids_kept": {
+      "title": "ID entità mantenuti perché il nuovo è già in uso",
+      "description": "{count} ID entità non si sono potuti adattare ai nomi attuali perché un'altra entità ha già il nuovo ID entità (vecchio → desiderato): {entities}. Mantengono i loro ID entità e continuano a funzionare. Per usare il nuovo ID entità, liberalo e cambia l'ID nelle impostazioni dell'entità. Puoi ignorare questo avviso."
     }
   },
   "exceptions": {
@@ -1797,6 +1825,9 @@
     },
     "holiday_create_unconfirmed": {
       "message": "Non è stato possibile confermare la creazione. La vacanza potrebbe già esistere. Controlla Gestisci i periodi di vacanza o l'app del produttore. Per i prossimi 10 minuti un altro tentativo controlla la richiesta in sospeso senza creare una seconda vacanza."
+    },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Non è stato possibile confermare la creazione. La vacanza potrebbe già esistere. Controlla Gestisci i periodi di vacanza o l'app del produttore prima di riprovare: un altro tentativo occupa il successivo posto libero per le vacanze."
     },
     "holiday_circuits_unconfirmed": {
       "message": "La vacanza è stata salvata con le sue date, ma non è stato possibile confermare i circuiti a cui si applica. Nulla è stato annullato o inviato di nuovo. Controlla la vacanza in Configura → Gestisci i periodi di vacanza, in particolare Applica a."
@@ -1840,11 +1871,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "L'impianto di riscaldamento non ha accettato il comando di eliminazione e tutti i posti per le vacanze sono occupati, quindi non è noto alcun valore vuoto di un posto libero con cui cancellare questa vacanza. Non è stato inviato altro. Elimina la vacanza sull'unità di comando dell'impianto di riscaldamento; appena un posto per le vacanze è libero, l'eliminazione funziona anche qui."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "L'impianto di riscaldamento non ha accettato il comando di eliminazione e al momento non è stato possibile leggere un posto per le vacanze che potrebbe essere libero, quindi non è noto alcun valore vuoto di un posto libero con cui cancellare questa vacanza. Non è stato inviato altro. Riprova tra qualche minuto oppure elimina la vacanza sull'unità di comando dell'impianto di riscaldamento."
+    },
     "holiday_recurring_unsupported": {
       "message": "Le vacanze ricorrenti non sono supportate."
     },
     "holiday_fields_unsupported": {
       "message": "Le vacanze non hanno descrizione né luogo. Rimuovili e riprova."
+    },
+    "holiday_all_day_only": {
+      "message": "Questo impianto di riscaldamento salva le vacanze solo come giorni interi. Scegli un evento di un giorno intero; non è stato inviato nulla."
+    },
+    "holiday_name_not_stored": {
+      "message": "Questo impianto di riscaldamento non salva un nome per la vacanza, quindi il nome non può essere modificato. Mantieni il nome mostrato; non è stato inviato nulla."
     },
     "select_option_unavailable": {
       "message": "L'impianto di riscaldamento non offre più questa opzione. Ricarica i valori e scegli di nuovo."
@@ -1887,6 +1927,9 @@
     },
     "write_busy": {
       "message": "L'impianto di riscaldamento è in lettura oppure è ancora in corso un'altra modifica. Non è stato inviato nulla. Riprova tra un momento."
+    },
+    "write_not_sent": {
+      "message": "La modifica non è stata inviata perché non è stato possibile stabilire una connessione o prima il login non è riuscito. Non è stato modificato nulla; resta mostrato il valore attuale. Riprova tra un momento."
     },
     "write_refused": {
       "message": "L'impianto di riscaldamento ha rifiutato la modifica. Non è stato modificato nulla; resta mostrato il valore attuale."
@@ -2768,7 +2811,7 @@
         "name": "Modalità silenziosa: ora di fine"
       },
       "low_noise_duration": {
-        "name": "Modalità silenziosa: durata"
+        "name": "Funzionamento a basso rumore: durata"
       },
       "pool_heat_source_setpoint": {
         "name": "Temperatura desiderata piscina"
@@ -3040,7 +3083,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Modalità silenziosa",
+        "name": "Modalità di funzionamento a basso rumore",
         "state": {
           "inactive": "Inattiva",
           "active_off": "Attiva (spegnimento)",
@@ -3261,7 +3304,7 @@
         "name": "Purificazione dell'aria"
       },
       "aircon_schedule_enabled": {
-        "name": "Programma orario attivo"
+        "name": "Programma orario abilitato"
       },
       "rrc_repeater": {
         "name": "Funzione ripetitore"
@@ -3709,7 +3752,8 @@
         "state": {
           "air_water": "Aria/acqua",
           "brine_water": "Salamoia/acqua",
-          "exhaust_air": "Aria di scarico/acqua"
+          "exhaust_air_water": "Aria di scarico/acqua",
+          "water_water": "Acqua/acqua"
         }
       },
       "heat_source_type": {
@@ -3721,7 +3765,9 @@
           "boiler_oil": "Caldaia a gasolio",
           "boiler_gas": "Caldaia a gas",
           "boiler_unknown": "Caldaia sconosciuta",
-          "hybrid": "Impianto ibrido"
+          "hybrid": "Impianto ibrido",
+          "hybrid_gas": "Impianto ibrido (gas)",
+          "hybrid_oil": "Impianto ibrido (gasolio)"
         }
       },
       "system_type": {
@@ -3730,7 +3776,8 @@
           "heatpump_single": "Pompa di calore singola",
           "heatpump_cascade": "Cascata di pompe di calore",
           "boiler_single": "Caldaia singola",
-          "hybrid": "Impianto ibrido"
+          "hybrid": "Impianto ibrido",
+          "ehybrid": "Pompa di calore con riscaldatore ausiliario"
         }
       },
       "energy_management_status": {
@@ -3768,7 +3815,8 @@
           "idle": "Inattivo",
           "running": "In esecuzione",
           "success": "Riuscito",
-          "failed": "Non riuscito"
+          "failed": "Non riuscito",
+          "cancelled": "Annullato"
         }
       },
       "pressure_status": {
@@ -4339,24 +4387,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Programma di riscaldamento selezionato"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Imposta temperatura ambiente"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Imposta setpoint di riscaldamento attivo"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Imposta setpoint di riscaldamento manuale"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Imposta setpoint di riscaldamento temporaneo"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Imposta modalità riscaldamento"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Imposta programma di riscaldamento selezionato"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Elettricità pompa di calore, riscaldamento (kWh, non confermato)"
       },
@@ -4461,6 +4491,9 @@
       },
       "name_part_software_update": {
         "name": "Aggiornamento software"
+      },
+      "name_part_software_update_report": {
+        "name": "Rapporto aggiornamento software"
       },
       "name_part_heat_source_type": {
         "name": "Tipo di fonte di calore"
@@ -4620,7 +4653,7 @@
         "name": "Scostamento dell'orologio del gateway (calcolato)"
       },
       "hybrid_active_heat_source": {
-        "name": "Fonte di calore attiva",
+        "name": "Fonte di calore in uso",
         "state": {
           "heatpump_only": "Pompa di calore",
           "appliance_only": "Caldaia",
@@ -4632,7 +4665,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Modalità silenziosa",
+        "name": "Modalità di funzionamento a basso rumore",
         "state": {
           "inactive": "Inattiva",
           "active_off": "Attiva (spegnimento)",
@@ -4933,6 +4966,16 @@
           "event_type": {
             "state": {
               "defrost_finished": "Sbrinamento terminato"
+            }
+          }
+        }
+      },
+      "calculated_dhw_charge": {
+        "name": "Carica (calcolata)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Carica terminata"
             }
           }
         }
@@ -5334,8 +5377,8 @@
           "description": "Il primo giorno della vacanza (necessario per impostare una vacanza)."
         },
         "end_date": {
-          "name": "Ultimo giorno",
-          "description": "L'ultimo giorno della vacanza (necessario per impostare una vacanza)."
+          "name": "Giorno di rientro",
+          "description": "Il giorno al cui inizio (00:00) termina la vacanza; necessario per impostare una vacanza. Per una vacanza di un solo giorno, scegli di nuovo il primo giorno."
         },
         "active": {
           "name": "Vacanza attiva",

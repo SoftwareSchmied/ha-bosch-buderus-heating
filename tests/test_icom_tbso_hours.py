@@ -439,6 +439,67 @@ async def test_switching_the_tariff_off_ends_the_value(
     assert len(_requests(coordinator)) == 1
 
 
+OUTDOOR = "/system/sensors/temperatures/outdoor_t1"
+
+
+def _tariff_reads(coordinator, readings, failing: dict[str, int]) -> None:
+    """The cycle's batch: the tariff paths fail with these statuses (also
+    when a path is asked on its own after a server error)."""
+    coordinator.client.get_resources_bulk.side_effect = lambda gateway, paths: tuple(
+        BatchItemResult(gateway, path, failing[path])
+        if path in failing
+        else BatchItemResult(gateway, path, 200, resource=readings[path])
+        for path in paths
+        if path in readings
+    )
+
+    async def single(gateway, path, **_kwargs):
+        if path in failing:
+            raise ServiceUnavailable(failing[path])
+        return readings[path]
+
+    coordinator.client.get_resource.side_effect = single
+
+
+@pytest.mark.parametrize("status", [500, 504, 409])
+async def test_a_failed_hourly_read_of_the_tariff_keeps_the_hours(
+    hass, freezer, clock, monkeypatch, status
+):
+    # X76: one failed read of the tariff readings does not drop the hours of
+    # the day; they stay within the validity limit of those readings.
+    freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
+    _heat_pump(monkeypatch)
+    readings = dict(variant(ICOM, "on"))
+    # Another reading of the cycle that keeps answering.
+    readings[OUTDOOR] = parse_resource(
+        {"id": OUTDOOR, "type": "floatValue", "value": 4.5, "unitOfMeasure": "C"}
+    )
+    coordinator = _plant(hass, readings)
+    await _cycle(coordinator)
+    sensor = _sensor(hass, coordinator)
+    assert sensor.is_on is True
+    _tariff_reads(
+        coordinator, readings, {TARIFF_ENABLE_PATH: status, TARIFF_ID_PATH: status}
+    )
+    freezer.tick(timedelta(hours=2, minutes=1))
+    clock.now += 7260
+    await _cycle(coordinator)
+    assert coordinator.last_update_success
+    assert coordinator.data[TARIFF_ENABLE_PATH].available is False
+    assert sensor.available and sensor.is_on is False  # 15:31 is not optimised
+    assert sensor.extra_state_attributes == {"optimised_hours": OPTIMISED}
+    # No further request of the tariff service for the same day.
+    assert len(_requests(coordinator)) == 1
+    # The reads keep failing: past the validity limit the hours end.
+    for _ in range(3):
+        freezer.tick(timedelta(hours=1, minutes=1))
+        clock.now += 3660
+        await _cycle(coordinator)
+    assert not sensor.available and sensor.is_on is None
+    assert coordinator.tbso_hours.hours is None
+    assert len(_requests(coordinator)) == 1
+
+
 async def test_the_entity_and_its_diagnostics(hass, freezer, clock, monkeypatch):
     freezer.move_to(dt_util.as_utc(NOW.replace(tzinfo=dt_util.get_default_time_zone())))
     _heat_pump(monkeypatch)

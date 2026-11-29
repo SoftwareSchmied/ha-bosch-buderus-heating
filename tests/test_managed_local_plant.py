@@ -385,8 +385,8 @@ async def test_no_cloud_reading_for_per_source_entities(hass: HomeAssistant) -> 
 # ----------------------------------------------------------------- counters
 
 
-async def _counter(hass, last=None):
-    coordinator, runtime = await plant(hass)
+async def _counter(hass, last=None, **kwargs):
+    coordinator, runtime = await plant(hass, **kwargs)
     if last is not None:
         counter_source_store(hass).set(
             f"{OWNER}|{TARGET}|{STARTS}", ShownCounter(last[0], {"value": last[1]})
@@ -398,13 +398,70 @@ def starts(value):
     return reading(STARTS, "floatValue", value)
 
 
-async def test_a_counter_without_history_stays_unavailable(hass: HomeAssistant) -> None:
-    coordinator, runtime = await _counter(hass)
+async def test_a_counter_the_cloud_showed_stays_unavailable_without_history(
+    hass: HomeAssistant,
+) -> None:
+    """X75: where the cloud offered the counter, only its count sets the
+    baseline; a lost store must not let a lower local count start over."""
+    coordinator, runtime = await _counter(hass, cloud_paths={STARTS})
     runtime.publish([starts(140)])
     assert STARTS in coordinator.counter_paths
     view = coordinator.display_snapshot(STARTS)
     assert not view.available and view.last_error_category == COUNTER_HELD_CATEGORY
     assert coordinator.data[STARTS].available  # the reading itself is current
+    assert counter_source_store(hass).get(f"{OWNER}|{TARGET}|{STARTS}") is None
+    await coordinator.async_release_retention()
+
+
+async def test_a_counter_never_offered_by_the_cloud_starts_locally(
+    hass: HomeAssistant,
+) -> None:
+    """X75 (decision A): a plant set up with the local access only has no
+    cloud count; its first local reading sets the baseline, written at once,
+    and from then on the counter never goes backwards."""
+    coordinator, runtime = await _counter(hass)
+    store = counter_source_store(hass)
+    saves = Mock(wraps=store.store.async_delay_save)
+    store.store.async_delay_save = saves
+    runtime.publish([starts(140)])
+    assert shown(coordinator, STARTS) == 140
+    assert coordinator.counter_guard.shown[STARTS] == "local"
+    assert store.get(f"{OWNER}|{TARGET}|{STARTS}") == ShownCounter(
+        "local", {"value": 140.0}
+    )
+    assert saves.call_args.args[1] == 0  # the only history: saved at once
+    runtime.publish([starts(141)])
+    assert shown(coordinator, STARTS) == 141
+    # A lower reading is held as before (a drop needs its confirmation).
+    runtime.publish([starts(20)])
+    view = coordinator.display_snapshot(STARTS)
+    assert not view.available and view.last_error_category == COUNTER_HELD_CATEGORY
+    await coordinator.async_release_retention()
+    # A new view (a restart) continues from the stored local count.
+    coordinator, runtime = await _counter(hass)
+    runtime.publish([starts(100)])
+    assert not coordinator.display_snapshot(STARTS).available
+    runtime.publish([starts(142)])
+    assert shown(coordinator, STARTS) == 142
+    await coordinator.async_release_retention()
+
+
+async def test_a_first_local_count_of_zero_waits_for_a_real_reading(
+    hass: HomeAssistant,
+) -> None:
+    """RV1-R9: the first local reading of a counter the cloud never offered
+    is 0 (a gateway restart): no baseline; the next real reading sets it."""
+    coordinator, runtime = await _counter(hass)
+    store = counter_source_store(hass)
+    runtime.publish([starts(0)])
+    view = coordinator.display_snapshot(STARTS)
+    assert not view.available and view.last_error_category == COUNTER_HELD_CATEGORY
+    assert store.get(f"{OWNER}|{TARGET}|{STARTS}") is None
+    runtime.publish([starts(140)])
+    assert shown(coordinator, STARTS) == 140
+    assert store.get(f"{OWNER}|{TARGET}|{STARTS}") == ShownCounter(
+        "local", {"value": 140.0}
+    )
     await coordinator.async_release_retention()
 
 
