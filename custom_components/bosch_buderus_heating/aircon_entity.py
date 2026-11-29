@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 import re
 from collections.abc import Callable, Iterable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
@@ -79,16 +79,18 @@ class AirconEntity(CoordinatorEntity[AirconCoordinator]):
     @property
     def device_info(self) -> DeviceInfo:
         gateway = self.coordinator.gateway
-        info = DeviceInfo(
-            identifiers={(DOMAIN, gateway.gateway_id)},
-            manufacturer=DEFAULT_MANUFACTURER,
-            model=gateway.model,
-            sw_version=gateway.firmware_version,
-        )
+        # The fields are collected first and the device info is built once
+        # (Home Assistant 2026.12 deprecates setting it like a dictionary).
+        fields: dict[str, Any] = {
+            "identifiers": {(DOMAIN, gateway.gateway_id)},
+            "manufacturer": DEFAULT_MANUFACTURER,
+            "model": gateway.model,
+            "sw_version": gateway.firmware_version,
+        }
         if not registered_device(self.coordinator.hass, gateway.gateway_id):
             # Named without a brand; the user can rename it.
-            info["name"] = "Air conditioner"
-        return info
+            fields["name"] = "Air conditioner"
+        return DeviceInfo(**fields)
 
     @property
     def available(self) -> bool:

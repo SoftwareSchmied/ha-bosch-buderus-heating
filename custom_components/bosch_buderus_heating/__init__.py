@@ -55,7 +55,7 @@ from .const import (
 from .coordinator import BoschBuderusDataUpdateCoordinator
 from .counter_selection import counter_source_store
 from .default_promotion import async_promote_defaults
-from .device import device_info_for_resource
+from .device import device_fields_for_resource
 from .discovery import error_category
 from .discovery_inventory import (
     DiscoveryInventory,
@@ -974,7 +974,7 @@ def _consolidate_logical_devices(
         gateway_id = coordinator.gateway.gateway_id
         gateway_device = device_registry.async_get_or_create(
             config_entry_id=entry.entry_id,
-            **device_info_for_resource(coordinator, "/gateway"),
+            **device_fields_for_resource(coordinator, "/gateway"),
         )
         prefixes = tuple(
             f"{gateway_id}:{kind}:"
