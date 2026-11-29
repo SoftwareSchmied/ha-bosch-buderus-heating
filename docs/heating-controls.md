@@ -131,6 +131,13 @@ an iCom circuit switched off with 0 in its current mode, otherwise in the
 mode the circuit had before the off (kept over a restart of Home Assistant),
 otherwise in auto, heat or cool, whichever is offered first. A circuit that
 is not off stays as it is.
+Also since 0.9.3-beta.8 the thermostat offers the boost of its circuit as
+the preset **Boost** (next to **None**) while it shows the heating side and
+the circuit reports a boost the boost switch can change (see below). The
+preset writes `boostMode` exactly like the boost switch: it reads the
+setting again, sends one request and reads it back. There is no *Away*
+preset, because the away mode applies to the whole system. Expected,
+untested on a real installation.
 Bounds and units come from that circuit. I convert temperatures and steps
 between the reported unit and Home Assistant's configured unit.
 Without a writable temporary setpoint, Home Assistant's standard thermostat
@@ -1437,6 +1444,14 @@ iCom-Kreis in seiner aktuellen Betriebsart, sonst in der Betriebsart vor dem
 Ausschalten (bleibt über einen Neustart von Home Assistant erhalten), sonst
 automatisch, Heizen oder Kühlen, je nachdem, was zuerst angeboten wird. Ein
 Kreis, der nicht aus ist, bleibt, wie er ist.
+Ebenfalls seit 0.9.3-beta.8 bietet das Thermostat den Boost seines Kreises
+als Voreinstellung **Boost** (neben **Keine**) an, solange es die Heizseite
+zeigt und der Kreis einen Boost meldet, den der Boost-Schalter ändern kann
+(siehe unten). Die Voreinstellung schreibt `boostMode` genau wie der
+Boost-Schalter: Sie liest die Einstellung frisch, sendet eine Anfrage und
+liest zurück. Eine Voreinstellung *Abwesend* gibt es nicht, weil der
+Abwesenheitsmodus für die ganze Anlage gilt. Erwartet, an keiner echten
+Anlage getestet.
 Grenzen und Einheiten stammen aus dem jeweiligen Heizkreis.
 Home Assistants Standardthermostat zeigt im Automatikbetrieb keinen
 Sollwertregler, weil dort keine Temperaturbefehle unterstützt werden.

@@ -26,7 +26,13 @@ from typing import Any, Final
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.climate import ClimateEntity
-from homeassistant.components.climate.const import ATTR_HVAC_MODE, HVACAction, HVACMode
+from homeassistant.components.climate.const import (
+    ATTR_HVAC_MODE,
+    PRESET_BOOST,
+    PRESET_NONE,
+    HVACAction,
+    HVACMode,
+)
 from homeassistant.components.climate.const import ClimateEntityFeature as Feature
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import callback
@@ -72,7 +78,11 @@ from .derived_activity import (
 from .device import device_info_for_resource, grouped_entity_name
 from .entity_resources import fresh_resource, temperature
 from .ha_compat import temperature_members, temperature_unit
-from .hc_controls_extra import COOLING_MODE_POLICY, plant_has_heat_pump
+from .hc_controls_extra import (
+    BOOST_MODE_POLICY,
+    COOLING_MODE_POLICY,
+    plant_has_heat_pump,
+)
 from .held_readings import local_control_snapshot
 from .i18n import localize
 from .numbers import snap_to_grid
@@ -135,6 +145,9 @@ _SIDE_WRITES: Final = {
         "cooling/temperatureLevels/on",
     ),
 }
+# P04-F1: the boost of a circuit, the preset "boost" of its climate.
+_BOOST: Final = "boostMode"
+_BOOST_VALUES: Final = ("on", "off")
 # ``cooling/controlType`` without room temperature control: no cooling target.
 _COOLING_CONSTANT = "constant"
 # U-26: the restored data of an iCom circuit switched off with 0.
@@ -313,8 +326,12 @@ class HeatingCircuitClimate(
         self._attr_name = grouped_entity_name(
             coordinator, root + "/operationMode", ""
         ).rstrip(" \N{EN DASH}")
-        # The readings the calculated action combines (entity use).
-        self.extra_resource_paths = circuit_input_paths(coordinator, root)
+        # The readings the calculated action combines and the boost of the
+        # preset (entity use).
+        self.extra_resource_paths = (
+            *circuit_input_paths(coordinator, root),
+            root + "/" + _BOOST,
+        )
 
     def _resource(self, suffix: str, *, strict: bool = False) -> Resource | None:
         """A reading within its validity limit; ``strict`` for a change.
@@ -742,6 +759,58 @@ class HeatingCircuitClimate(
         temporary = temporary_setpoint(self.coordinator, self.root, strict=strict)
         return temporary if temporary is not None and temporary.settable else None
 
+    # The boost preset (P04-F1) -----------------------------------------
+
+    def _boost(self) -> Resource | None:
+        """The circuit's boost as its switch writes it: a valid reading of
+        ``boostMode`` the boost switch can change (``BOOST_MODE_POLICY``,
+        exactly "on" and "off" offered), reading "on" or "off"; else None."""
+        resource = self._resource(_BOOST)
+        if resource is None or resource.value not in _BOOST_VALUES:
+            return None
+        assessment = assess_control(resource, context_of(self.coordinator))
+        if (
+            not assessment.eligible
+            or assessment.policy is not BOOST_MODE_POLICY
+            or not assessment.supports_switch
+        ):
+            return None
+        return resource
+
+    @property
+    def preset_modes(self) -> list[str] | None:
+        """P04-F1 (decision A): "boost" next to "none" while the heating side
+        is shown and the boost can be changed. No "away" preset: the away
+        mode is plant-wide, not a setting of the circuit."""
+        if self._boost() is None or self._view(strict=False).side != HEAT_SIDE:
+            return None
+        return [PRESET_NONE, PRESET_BOOST]
+
+    @property
+    def preset_mode(self) -> str | None:
+        boost = self._boost() if self.preset_modes else None
+        if boost is None:
+            return None
+        return PRESET_BOOST if boost.value == "on" else PRESET_NONE
+
+    async def async_set_preset_mode(self, preset_mode: str) -> None:
+        """Switch the boost on ("boost") or off ("none"), written like the
+        boost switch: its guards read again, one request, read back."""
+        from .circuit_control_writes import async_set_guarded
+
+        if (down := cloud_down_error(self.coordinator)) is not None:
+            raise down
+        if not self.supported_features & Feature.PRESET_MODE or preset_mode not in (
+            self.preset_modes or ()
+        ):
+            raise self._refusal()
+        await async_set_guarded(
+            self.coordinator,
+            self.root + "/" + _BOOST,
+            "on" if preset_mode == PRESET_BOOST else "off",
+            BOOST_MODE_POLICY,
+        )
+
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         attributes: dict[str, Any] = {}
@@ -836,6 +905,9 @@ class HeatingCircuitClimate(
                 or (raw == "auto" and self._temporary_target() is not None)
                 else Feature(0)
             )
+            if self.preset_modes:
+                # P04-F1: the boost of the heating side as a preset.
+                features |= Feature.PRESET_MODE
         modes = self.hvac_modes
         if HVACMode.OFF in modes:
             features |= Feature.TURN_OFF

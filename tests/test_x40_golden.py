@@ -1173,23 +1173,11 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         "The water heater changes the active comfort level.",
     ),
     # X94.1: a climate that can be switched off can be switched on again
-    # (TURN_ON, 256): 129 -> 385 on the K40 circuit and on circuit 2 of the
-    # zone fixture. On the iCom circuit without the mode off the features go
-    # from 1 to 385: TURN_OFF (128) from P10.3 and TURN_ON from X94.1.
-    GoldenException(
-        "X94.1",
-        frozenset({"k40_cloud", "k40_own_cloud", "k40_cloud_local"}),
-        (
-            Allow(
-                "changed_attribute",
-                r"gateway-one:heatingCircuits:hc1:climate",
-                name="supported_features",
-                before=129,
-                after=385,
-            ),
-        ),
-        "The climate can be switched on again as well as off.",
-    ),
+    # (TURN_ON, 256): 129 -> 385 on circuit 2 of the zone fixture. On the
+    # iCom circuit without the mode off the features go from 1 to 385:
+    # TURN_OFF (128) from P10.3 and TURN_ON from X94.1. The K40 circuit is in
+    # the X94.3 row: TURN_ON and the boost preset (PRESET_MODE, 16) together,
+    # 129 -> 401 (one difference, one row).
     GoldenException(
         "X94.1",
         frozenset({"connectkey_zone_climate"}),
@@ -2066,6 +2054,37 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "A zone with a warning shows whether it heats.",
+    ),
+    # X94.3 (P04-F1, decision A): the boost of the K40 circuit as the preset
+    # "boost" of its climate, written like the boost switch. The supported
+    # features go from 129 to 401: TURN_ON (256, X94.1) and PRESET_MODE (16).
+    GoldenException(
+        "X94.3",
+        frozenset({"k40_cloud", "k40_own_cloud", "k40_cloud_local"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="supported_features",
+                before=129,
+                after=401,
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="preset_modes",
+                after=["none", "boost"],
+                platform="climate",
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:heatingCircuits:hc1:climate",
+                name="preset_mode",
+                after="none",
+                platform="climate",
+            ),
+        ),
+        "The climate switches the boost of the circuit as a preset.",
     ),
     # X67: the everyday controls are enabled by default. On the K40 these are
     # the boost switch and the boost duration of its heating circuit (the
@@ -3590,6 +3609,32 @@ def test_the_k40_plants_differ_only_through_named_exceptions() -> None:
         r".*:request_metrics:pointt_api_response_time_last_hour",
     )
     assert not VOLATILE
+
+
+def test_the_x67_and_x94_3_rows_touch_only_the_boost_on_the_k40() -> None:
+    """X67, X94.3: on the K40 plants only the boost switch and the boost
+    duration of circuit 1 and its climate change; the local view keeps its
+    state, and circuit 1 of the K40 has no other row of X94.1 any more."""
+    rows = [
+        row
+        for row in NAMED_EXCEPTIONS
+        if row.entry in ("X67", "X94.3")
+        and any(p.startswith("k40") for p in row.plants)
+    ]
+    assert {plant for row in rows for plant in row.plants} == {
+        "k40_cloud",
+        "k40_own_cloud",
+        "k40_cloud_local",
+    }
+    assert {rule.pattern for row in rows for rule in row.allows} == {
+        r"gateway-one:heatingCircuits:hc1:boost(?:Mode|Duration):control",
+        r"gateway-one:heatingCircuits:hc1:climate",
+    }
+    assert not [
+        row
+        for row in NAMED_EXCEPTIONS
+        if row.entry == "X94.1" and any(p.startswith("k40") for p in row.plants)
+    ]
 
 
 def test_the_named_exceptions_are_narrow_and_named() -> None:
