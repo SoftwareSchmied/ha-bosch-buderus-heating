@@ -47,6 +47,7 @@ from . import (
     counter_monotonic,
     exchange_counters,
     hybrid_controls,
+    power_constraint_states,
     reading_placeholders,
     rrc,
     rrc_climate,
@@ -133,7 +134,9 @@ from .i18n import localize
 from .icom_profile import is_icom_gateway
 from .local_only import (
     MAX_STATES,
+    LocalOnlyDefinition,
     below_range_attributes,
+    diagnostic,
     flag_state,
     state_key,
 )
@@ -145,6 +148,7 @@ from .local_only_sensor import (
     keeps_local_entity,
     track_local_only_sensors,
 )
+from .observations import Observation
 from .outdoor_unit_software import track_outdoor_unit_software_sensor
 from .performance import COLLECTIONS as _GATEWAY_COLLECTIONS
 from .performance import (
@@ -237,6 +241,7 @@ type ValueKind = Literal[
     "pressure_status",
     "dew_point",
     "switch_program",
+    "local_state",
 ]
 
 _LOGGER = logging.getLogger(__name__)
@@ -1389,10 +1394,10 @@ def build_sensor_descriptions(
         descriptions.append(item)
     if rrc_plant:
         return tuple(
-            _rrc_presentation(item, resources.get(item.resource_path))
+            _local_state(_rrc_presentation(item, resources.get(item.resource_path)))
             for item in descriptions
         )
-    descriptions = [_appliance_flag(item) for item in descriptions]
+    descriptions = [_local_state(_appliance_flag(item)) for item in descriptions]
     return tuple(descriptions)
 
 
@@ -1440,6 +1445,32 @@ def _appliance_flag(
         native_unit_of_measurement=None,
         state_class=None,
         translation_key="on_off_state",
+    )
+
+
+def _local_state(
+    description: BoschBuderusSensorEntityDescription,
+) -> BoschBuderusSensorEntityDescription:
+    """P19-F1: a power constraint state from the cloud takes the reviewed
+    definition of the same local reading (X117): states, texts, default
+    enablement and category (``power_constraint_states``)."""
+    if (
+        description.value_kind != "value"
+        or (found := power_constraint_states.definition(description.resource_path))
+        is None
+    ):
+        return description
+    return replace(
+        description,
+        value_kind="local_state",
+        device_class=SensorDeviceClass.ENUM,
+        options=list(found.options),
+        translation_key=found.translation_key,
+        native_unit_of_measurement=None,
+        state_class=None,
+        value_scale=1.0,
+        entity_category=EntityCategory.DIAGNOSTIC if diagnostic(found) else None,
+        entity_registry_enabled_default=found.enabled,
     )
 
 
@@ -1767,6 +1798,7 @@ _LOCAL_GATED_KINDS = frozenset(
         "unknown_enum",
         "unknown_flag",
         "heat_demand",
+        "local_state",
     }
 )
 
@@ -1927,6 +1959,8 @@ class BoschBuderusSensor(
     @property
     def options(self) -> list[str] | None:
         """Keep program enum options in sync with validated polling data."""
+        if (local := self._local_state_reading()) is not None:
+            return power_constraint_states.options(*local)
         if self.entity_description.value_kind != "switch_program":
             options = super().options
             if (
@@ -2030,6 +2064,8 @@ class BoschBuderusSensor(
                 return None
         if description.value_kind == "switch_program":
             return self._switch_program_level()
+        if (local := self._local_state_reading()) is not None:
+            return power_constraint_states.value(*local)
         if rrc.scalar_field(resource.path):
             if rrc.scalar_field(resource.path) == rrc_climate.ACTUAL and (
                 rrc_climate.zone_unreachable_now(
@@ -2208,6 +2244,22 @@ class BoschBuderusSensor(
                 return None  # L-28: outside the plausible range of an iCom gateway
             return scalar * scale if scale != 1.0 else scalar
         return scalar
+
+    def _local_state_reading(
+        self,
+    ) -> tuple[LocalOnlyDefinition, Observation | None] | None:
+        """P19-F1: the local definition and the cloud reading of a power
+        constraint state; None for every other sensor."""
+        if self.entity_description.value_kind != "local_state":
+            return None
+        found = power_constraint_states.definition(
+            self.entity_description.resource_path
+        )
+        if found is None:
+            return None
+        return found, power_constraint_states.observation(
+            self._snapshot, self.coordinator.gateway.gateway_id
+        )
 
     def _contract_changed(self, kind: str) -> None:
         """Count and log once that a known reading changed its shape (P22)."""

@@ -11,7 +11,7 @@ from dataclasses import dataclass, replace
 from enum import StrEnum
 from functools import lru_cache
 from types import MappingProxyType
-from typing import Final
+from typing import TYPE_CHECKING, Final
 
 from . import rrc, rrc_contract_dhw, rrc_contracts
 from .dhw_safety import assess_dhw_safety, is_dhw_safety_path
@@ -34,6 +34,9 @@ from .switch_programs import assess_switch_program, is_switch_program_path
 from .unit_contracts import canonical_unit, implied_unit, read_types, schema_units
 from .water_softener import softener_capability, softener_schema_issue
 from .write_policies import rrc_kwargs
+
+if TYPE_CHECKING:
+    from .local_only import LocalOnlyDefinition
 
 
 class CapabilityMaturity(StrEnum):
@@ -298,6 +301,20 @@ _REFUSED_LEAF_PATHS = frozenset(leaf.path for leaf in REFUSED_CONTAINER_LEAVES)
 def is_refused_container_leaf(path: str) -> bool:
     """Whether ``path`` is a known reading behind a refused directory."""
     return path in _REFUSED_LEAF_PATHS
+
+
+_POWER_CONSTRAINTS = "/system/powerConstraints/"
+
+
+def local_state_definition(path: str) -> LocalOnlyDefinition | None:
+    """P19-F1: the reviewed local definition a power constraint state from
+    the cloud takes (X117: name, states, default enablement), else None."""
+    if not path.startswith(_POWER_CONSTRAINTS):
+        return None
+    # Imported here: the local definitions read this module.
+    from .power_constraint_states import definition
+
+    return definition(path)
 
 
 _VERIFIED_PATHS = frozenset(
@@ -1663,6 +1680,9 @@ def _matches_optional_app_schema(resource: Resource) -> bool:
         return assess_start_counter(resource).supported
     if is_switch_program_path(resource.path):
         return assess_switch_program(resource).supported
+    if local_state_definition(resource.path) is not None:
+        # P19-F1: a text, as the same local reading.
+        return resource.metadata.resource_type == "stringValue"
     for rule in _ADDITIONAL_SCALAR_RULES:
         if rule.pattern.fullmatch(resource.path):
             return (
@@ -1704,6 +1724,8 @@ def capability_maturity(path: str, *, rrc_plant: bool = False) -> CapabilityMatu
         pattern.fullmatch(path) for pattern in _UNDERSTOOD_PATTERNS
     ):
         return CapabilityMaturity.UNDERSTOOD
+    if local_state_definition(path) is not None:
+        return CapabilityMaturity.UNDERSTOOD  # P19-F1
     return CapabilityMaturity.OBSERVED
 
 
@@ -1756,6 +1778,8 @@ def entity_enabled_by_default(path: str, *, rrc_plant: bool = False) -> bool:
         return True
     if is_additional_app_scalar(path):
         return not path.endswith("/dhwType")
+    if (local := local_state_definition(path)) is not None:
+        return local.enabled  # P19-F1: as the same local reading
     if is_opt_in_diagnostic_resource(path) or is_read_only_control_mirror(
         path, **rrc_kwargs(rrc_plant)
     ):
@@ -2104,6 +2128,8 @@ def resource_name(
         return label
     if (label := rrc.name(path, language)) is not None:
         return label
+    if subkey is None and (local := local_state_definition(path)) is not None:
+        return localize(language, *local.names)  # P19-F1: as the local reading
     if (softener := softener_capability(path)) is not None:
         if subkey == "low_salt":
             return name_part(language, "name_part_low_salt")
