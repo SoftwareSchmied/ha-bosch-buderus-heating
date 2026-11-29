@@ -12,9 +12,11 @@ Where the values come from:
   recordings and the counters' statistics) was read once, so a month or a
   year never shows the value of today alone.
 * Today: the counters now minus the counters at midnight. The midnight
-  reading is the last reading before midnight while Home Assistant runs;
-  after a start during the day it is the counters' long-term statistic at
-  midnight. Without either, today stays unknown until the next midnight.
+  reading is the last reading before midnight while Home Assistant runs, of
+  each mode on its own (at most ``ROLL_GAP`` before midnight); after a
+  start during the day, and for a mode not read in that time, it is the
+  counters' long-term statistic at midnight. Without either, today stays
+  unknown until the next midnight.
 * Earlier days: the plant's own recordings (``recordings``) for the
   electricity and the total heat, the counters' long-term statistics for the
   heat per mode (the recordings count hours in which the plant switches
@@ -148,8 +150,13 @@ _LEGACY: Final = {
 START_DELAY: Final = 120.0
 REFRESH_MINUTE: Final = 25
 # The last reading before midnight is the next day's start when it is at
-# most this old at the first reading after midnight.
+# most this old at the first reading after midnight; X98: per mode (and per
+# boiler quantity), a mode read longer ago takes the statistic at midnight.
 ROLL_GAP: Final = timedelta(minutes=30)
+MIDNIGHT: Final = "midnight"
+STATISTICS: Final = "statistics"
+# X98: some modes from their last readings, the others from the statistic.
+MIDNIGHT_AND_STATISTICS: Final = "midnight_and_statistics"
 # Unchanged readings are saved at most this often (their time only).
 SAVE_UNCHANGED: Final = timedelta(minutes=1)
 # Days whose counter statistics are read again every hour.
@@ -232,6 +239,16 @@ def _boiler_items(raw: object) -> dict[tuple[str, str], float]:
     return found
 
 
+def _when(stamp: object) -> datetime | None:
+    """A saved reading time (UTC seconds), or None."""
+    if isinstance(stamp, bool) or not isinstance(stamp, int | float):
+        return None
+    try:
+        return datetime.fromtimestamp(float(stamp), UTC)
+    except OverflowError, OSError, ValueError:
+        return None
+
+
 def month_start(day: date) -> date:
     return day.replace(day=1)
 
@@ -284,6 +301,9 @@ class PerformanceHistory:
         self._counted_span: dict[tuple[str, str], tuple[date, date]] = {}
         self.counter_entities: dict[tuple[str, str], str] = {}
         self._live: dict[str, CounterReading] = {}
+        # X98: when each mode's (and boiler quantity's) reading was taken.
+        self._live_at: dict[str, datetime] = {}
+        self._boiler_live_at: dict[tuple[str, str], datetime] = {}
         self._last_at: datetime | None = None
         self._saved_at: datetime | None = None
         # A single collection reading far below the last one (an outlier)
@@ -426,9 +446,27 @@ class PerformanceHistory:
                     )
             self._boiler_baseline = _boiler_items(row.get("boiler_baseline"))
             self._boiler_live = _boiler_items(row.get("boiler_last"))
+            # X98: rows of older versions have no times per mode; their
+            # modes count as read at ``last_at``.
+            self._live_at = {
+                mode: when
+                for mode, stamp in dict(row.get("last_times") or {}).items()
+                if mode in self._live and (when := _when(stamp)) is not None
+            }
+            self._boiler_live_at = {
+                item: when
+                for item, stamp in _boiler_items(row.get("boiler_times")).items()
+                if item in self._boiler_live and (when := _when(stamp)) is not None
+            }
+            if self._last_at is not None:
+                for mode in self._live:
+                    self._live_at.setdefault(mode, self._last_at)
+                for item in self._boiler_live:
+                    self._boiler_live_at.setdefault(item, self._last_at)
         except TypeError, ValueError, IndexError:
             self._baseline, self._baseline_day, self._live = {}, None, {}
             self._boiler_baseline, self._boiler_live = {}, {}
+            self._live_at, self._boiler_live_at = {}, {}
             self._last_at = None
 
     def _save(self) -> None:
@@ -446,6 +484,9 @@ class PerformanceHistory:
                 mode: [round(item.heat, 4), round(item.electricity, 4)]
                 for mode, item in self._live.items()
             },
+            "last_times": {
+                mode: when.timestamp() for mode, when in self._live_at.items()
+            },
         }
         if self._boiler_baseline or self._boiler_live:
             row["boiler_baseline"] = {
@@ -455,6 +496,10 @@ class PerformanceHistory:
             row["boiler_last"] = {
                 f"{mode}:{quantity}": round(value, 4)
                 for (mode, quantity), value in self._boiler_live.items()
+            }
+            row["boiler_times"] = {
+                f"{mode}:{quantity}": when.timestamp()
+                for (mode, quantity), when in self._boiler_live_at.items()
             }
         self._store.set(self._key, row)
 
@@ -478,7 +523,7 @@ class PerformanceHistory:
             if (reading := lifetime(self.coordinator, mode)) is not None
             and not self._outlier(mode, reading)
         }
-        boiler = self._boiler_readings()
+        boiler, boiler_at = self._boiler_readings()
         if not readings and not boiler:
             return
         today = self.today(now)
@@ -489,21 +534,38 @@ class PerformanceHistory:
             # time, so the next midnight starts the day from it; saved at
             # most once a minute.
             self._last_at = now
+            self._note_times(readings, boiler_at, now)
             if self._saved_at is None or now - self._saved_at >= SAVE_UNCHANGED:
                 self._saved_at = now
                 self._save()
             return
         self._live.update(readings)
         self._boiler_live.update(boiler)
+        self._note_times(readings, boiler_at, now)
         self._last_at = self._saved_at = now
         self._save()
 
-    def _boiler_readings(self) -> dict[tuple[str, str], float]:
-        """A boiler's current counter readings (P14.4), while tracked; a
-        single large drop waits for a later reading like the heat pump's."""
+    def _note_times(
+        self,
+        readings: dict[str, CounterReading],
+        boiler_at: dict[tuple[str, str], datetime | None],
+        now: datetime,
+    ) -> None:
+        """X98: when each mode taken now was read (its reading time)."""
+        for mode, reading in readings.items():
+            self._live_at[mode] = reading.observed_at or now
+        for item, when in boiler_at.items():
+            self._boiler_live_at[item] = when or now
+
+    def _boiler_readings(
+        self,
+    ) -> tuple[dict[tuple[str, str], float], dict[tuple[str, str], datetime | None]]:
+        """A boiler's current counter readings (P14.4), while tracked, and
+        their reading times; a large drop waits like the heat pump's."""
         if not self.boiler:
-            return {}
+            return {}, {}
         found: dict[tuple[str, str], float] = {}
+        times: dict[tuple[str, str], datetime | None] = {}
         for mode in MODES:
             reading = read(self.coordinator, COLLECTIONS[mode])
             if reading is None:
@@ -519,7 +581,8 @@ class PerformanceHistory:
                 ):
                     continue
                 found[(mode, quantity)] = value
-        return found
+                times[(mode, quantity)] = reading.observed_at
+        return found, times
 
     def _heat_pump_source(self) -> str | None:
         """The heat source of a hybrid system's heat pump: the one with
@@ -594,29 +657,51 @@ class PerformanceHistory:
         return live.origin if live is not None and live.origin != "restored" else None
 
     def _roll(self, today: date, now: datetime) -> None:
-        previous = self._last_at
         self._baseline_day = today
-        if (
-            previous is not None
-            and (self._live or self._boiler_live)
-            and self.today(previous) == today - timedelta(days=1)
-            and now - previous <= ROLL_GAP
-        ):
-            # The last readings before midnight start the new day.
-            self._baseline = {
-                mode: (item.heat, item.electricity) for mode, item in self._live.items()
-            }
-            self._boiler_baseline = dict(self._boiler_live)
-            self._baseline_method = "midnight"
-            return
-        self._baseline = {}
-        self._boiler_baseline = {}
-        self._baseline_method = None
+        yesterday = today - timedelta(days=1)
+
+        def recent(when: datetime | None) -> bool:
+            return (
+                when is not None
+                and self.today(when) == yesterday
+                and now - when <= ROLL_GAP
+            )
+
+        # X98: the last readings before midnight start the new day, per mode:
+        # a mode not read for longer (its collection paused) keeps no old
+        # reading as its start, which would put the evening into the new day.
+        baseline = {
+            mode: (item.heat, item.electricity)
+            for mode, item in self._live.items()
+            if recent(self._live_at.get(mode))
+        }
+        boiler = {
+            item: value
+            for item, value in self._boiler_live.items()
+            if recent(self._boiler_live_at.get(item))
+        }
+        self._baseline, self._boiler_baseline = baseline, boiler
+        if baseline or boiler:
+            self._baseline_method = MIDNIGHT
+            if not self._baseline_missing():
+                return
+        else:
+            self._baseline_method = None
+        # The other modes take the counters' statistic at midnight.
         if not self.stopped:
             self.hass.async_create_background_task(
                 self._async_statistics_baseline(today),
                 "bosch_buderus_heating_performance_baseline",
             )
+
+    def _baseline_missing(self) -> bool:
+        """X98: a day started at midnight lacks the start of a mode (or a
+        boiler quantity) that has a reading now."""
+        if self._baseline_method not in (MIDNIGHT, MIDNIGHT_AND_STATISTICS):
+            return False
+        return any(mode not in self._baseline for mode in self._live) or any(
+            item not in self._boiler_baseline for item in self._boiler_live
+        )
 
     def _today_recorded(self, mode: str) -> tuple[Amount, Amount] | None:
         """Today's recorded heat and electricity of a heat pump's mode
@@ -669,7 +754,9 @@ class PerformanceHistory:
             )
             self._lookup = "failed"
             return
-        if self._baseline_day != today or self._baseline_method is not None:
+        if self._baseline_day != today or (
+            self._baseline_method is not None and not self._baseline_missing()
+        ):
             self._lookup = "not_needed"
             return
         found: dict[str, tuple[float, float]] = {}
@@ -691,13 +778,29 @@ class PerformanceHistory:
             state = items[-1].get("state") if items else None
             if isinstance(state, int | float):
                 boiler[item] = float(state)
+        if self._baseline_method is not None:
+            # X98: only the modes the midnight readings did not start.
+            found = {
+                mode: pair for mode, pair in found.items() if mode not in self._baseline
+            }
+            boiler = {
+                item: value
+                for item, value in boiler.items()
+                if item not in self._boiler_baseline
+            }
         self._lookup = "found" if found or boiler else "no_statistic"
-        if found or boiler:
+        if not found and not boiler:
+            return
+        if self._baseline_method is None:
             self._baseline = found
             self._boiler_baseline = boiler
-            self._baseline_method = "statistics"
-            self._save()
-            self._notify()
+            self._baseline_method = STATISTICS
+        else:
+            self._baseline = {**self._baseline, **found}
+            self._boiler_baseline = {**self._boiler_baseline, **boiler}
+            self._baseline_method = MIDNIGHT_AND_STATISTICS
+        self._save()
+        self._notify()
 
     # ------------------------------------------------------------ history
     def _recorder_ready(self) -> bool:
@@ -872,7 +975,9 @@ class PerformanceHistory:
             )
         else:
             report["statistics"] = "recorder_unavailable"
-        if self._baseline_day == today and self._baseline_method is None:
+        if self._baseline_day == today and (
+            self._baseline_method is None or self._baseline_missing()
+        ):
             await self._async_statistics_baseline(today)
         self.report = report
         self.history_read = True

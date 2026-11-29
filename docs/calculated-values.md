@@ -294,11 +294,15 @@ defrosts, so the heat taken back from the water is netted.
 
 - The counters at midnight are the last readings before midnight while Home
   Assistant runs (at most 30 minutes before the first reading of the day),
-  also when the counters did not change. Readings more than 10 % below the
-  one before are ignored until the drop has lasted 15 minutes over at least
+  also when the counters did not change. This holds for each mode on its
+  own: a collection last read earlier (for example paused after a server
+  error) does not start the day from its old reading, which would move the
+  evening's energy into the new day. Readings more than 10 % below the one
+  before are ignored until the drop has lasted 15 minutes over at least
   three readings.
-  After a start during the day they are the counters' long-term statistic
-  in the hour before midnight. Without either, today stays unknown until
+  After a start during the day, and for a mode not read in the last 30
+  minutes before midnight, they are the counters' long-term statistic in the
+  hour before midnight. Without either, today stays unknown until
   the next midnight. The start of the day is saved, so a restart keeps it.
 - The heat per mode comes from the counters first because the plant gives
   an hour in which it switches between heating and hot water to both modes.
