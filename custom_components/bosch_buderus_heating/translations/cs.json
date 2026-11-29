@@ -1265,6 +1265,7 @@
       "delete_failed": "Dovolenou se nepodařilo odstranit. Zkontrolujte připojení a před dalším pokusem o odstranění dovolenou znovu otevřete.",
       "delete_not_confirmed": "Odstranění se nepodařilo potvrdit. Před dalším pokusem zkontrolujte, zda dovolená ještě existuje.",
       "delete_needs_free_slot": "Topná soustava nepřijala příkaz k odstranění a všechna místa pro dovolené jsou obsazená, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Odstraňte dovolenou na ovládací jednotce topné soustavy; jakmile bude některé místo pro dovolenou volné, odstranění bude fungovat i zde.",
+      "delete_free_slot_unread": "Topná soustava nepřijala příkaz k odstranění a místo pro dovolenou, které může být volné, se právě nepodařilo přečíst, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Zkuste to znovu za několik minut nebo odstraňte dovolenou na ovládací jednotce topné soustavy.",
       "holiday_time_step": "Zvolte čas po čtvrthodinách: minuty 00, 15, 30 nebo 45.",
       "holiday_time_nonexistent": "Vybraný čas začátku nebo konce neexistuje, protože se v časovém pásmu topné soustavy posouvají hodiny dopředu. Zvolte jiný čas.",
       "holiday_time_ambiguous": "Vybraný čas začátku nebo konce nastává dvakrát, protože se v časovém pásmu topné soustavy posouvají hodiny zpět. Zvolte jednoznačný čas.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Dřívější nevyřešený požadavek je nyní potvrzen. Vaše nové vstupy nebyly odeslány. Nejprve zkontrolujte existující dovolenou v části Správa období dovolené.",
       "holiday_already_exists": "Dovolená se stejným začátkem a výběrem okruhů již existuje. Nebyla vytvořena žádná další dovolená. Otevřete Správa období dovolené a upravte existující položku.",
       "holiday_create_unconfirmed": "Požadavek na vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Zkontrolujte Správa období dovolené nebo aplikaci výrobce. Následujících 10 minut další pokus ověří výsledek tohoto požadavku, aniž by vytvořil druhou dovolenou.",
+      "holiday_slot_create_unconfirmed": "Požadavek na vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Než to zkusíte znovu, zkontrolujte Správa období dovolené nebo aplikaci výrobce: další pokus obsadí další volné místo pro dovolenou.",
       "holiday_circuits_unconfirmed": "Dovolená je uložena se svými daty, okruhy, pro které platí, se ale nepodařilo potvrdit. Nic nebylo vráceno ani odesláno znovu. Otevřete Správa období dovolené a zkontrolujte dovolenou, zejména Použít pro.",
       "holiday_create_adjusted": "Topná soustava vrátila novou dovolenou, ale její nastavení se liší od vašeho požadavku. Požadované období: {requested}. Vrácené období: {actual}. Otevřete Správa období dovolené, zkontrolujte tuto položku a upravte ji.",
       "holiday_update_adjusted": "Topná soustava vrátila nastavení, která se liší od vámi požadované změny. Požadované období: {requested}. Vrácené období: {actual}. Otevřete Správa období dovolené, zkontrolujte aktuální položku a upravte ji.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Zkontrolujte Správa období dovolené nebo aplikaci výrobce. Následujících 10 minut další pokus ověří nevyřešený požadavek, aniž by vytvořil druhou dovolenou."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Vytvoření se nepodařilo potvrdit. Dovolená již může existovat. Než to zkusíte znovu, zkontrolujte Správa období dovolené nebo aplikaci výrobce: další pokus obsadí další volné místo pro dovolenou."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Dovolená je uložena se svými daty, okruhy, pro které platí, se ale nepodařilo potvrdit. Nic nebylo vráceno ani odesláno znovu. Zkontrolujte dovolenou v části Konfigurovat → Správa období dovolené, zejména Použít pro."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Topná soustava nepřijala příkaz k odstranění a všechna místa pro dovolené jsou obsazená, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Odstraňte dovolenou na ovládací jednotce topné soustavy; jakmile bude některé místo pro dovolenou volné, odstranění bude fungovat i zde."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Topná soustava nepřijala příkaz k odstranění a místo pro dovolenou, které může být volné, se právě nepodařilo přečíst, takže není známa prázdná hodnota volného místa, kterou by šlo tuto dovolenou odstranit. Nic dalšího nebylo odesláno. Zkuste to znovu za několik minut nebo odstraňte dovolenou na ovládací jednotce topné soustavy."
+    },
     "holiday_recurring_unsupported": {
       "message": "Opakující se dovolené nejsou podporovány."
     },
     "holiday_fields_unsupported": {
       "message": "Dovolená nemá popis ani místo. Odstraňte je a zkuste to znovu."
+    },
+    "holiday_all_day_only": {
+      "message": "Tato topná soustava ukládá dovolené jen jako celé dny. Zvolte celodenní událost; nic nebylo odesláno."
+    },
+    "holiday_name_not_stored": {
+      "message": "Tato topná soustava neukládá název dovolené, proto název nelze změnit. Ponechte zobrazený název; nic nebylo odesláno."
     },
     "select_option_unavailable": {
       "message": "Topná soustava tuto možnost již nenabízí. Znovu načtěte hodnoty a vyberte znovu."
@@ -5338,8 +5352,8 @@
           "description": "První den dovolené (nutný pro nastavení dovolené)."
         },
         "end_date": {
-          "name": "Poslední den",
-          "description": "Poslední den dovolené (nutný pro nastavení dovolené)."
+          "name": "Den návratu",
+          "description": "Den, jehož začátkem (00:00) dovolená končí; nutný pro nastavení dovolené. Pro jednodenní dovolenou zvolte znovu první den."
         },
         "active": {
           "name": "Dovolená zapnuta",

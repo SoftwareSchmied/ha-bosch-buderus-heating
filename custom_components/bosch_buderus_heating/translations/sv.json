@@ -1265,6 +1265,7 @@
       "delete_failed": "Semestern kunde inte tas bort. Kontrollera anslutningen och öppna semestern igen innan du försöker ta bort den.",
       "delete_not_confirmed": "Borttagningen kunde inte bekräftas. Kontrollera om semestern fortfarande finns innan du försöker igen.",
       "delete_needs_free_slot": "Värmesystemet tog inte emot borttagningskommandot, och alla semesterplatser är upptagna, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Ta bort semestern på värmesystemets manöverenhet; så snart en semesterplats är ledig fungerar borttagning även här.",
+      "delete_free_slot_unread": "Värmesystemet tog inte emot borttagningskommandot, och en semesterplats som kanske är ledig kunde inte läsas just nu, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Försök igen om några minuter eller ta bort semestern på värmesystemets manöverenhet.",
       "holiday_time_step": "Välj en tid i kvartar: minuterna 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Den valda start- eller sluttiden finns inte eftersom klockan ställs fram i värmesystemets tidszon. Välj en annan tid.",
       "holiday_time_ambiguous": "Den valda start- eller sluttiden förekommer två gånger eftersom klockan ställs tillbaka i värmesystemets tidszon. Välj en entydig tid.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Den tidigare olösta förfrågan är nu bekräftad. Dina nya uppgifter skickades inte. Kontrollera först den befintliga semestern under Hantera semesterperioder.",
       "holiday_already_exists": "Det finns redan en semester med den här starten och kretsvalet. Ingen ytterligare semester skapades. Öppna Hantera semesterperioder och redigera den befintliga posten.",
       "holiday_create_unconfirmed": "Skapandeförfrågan kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app. Under de närmaste 10 minuterna kontrollerar ett nytt försök resultatet av den här förfrågan utan att skapa en andra semester.",
+      "holiday_slot_create_unconfirmed": "Skapandeförfrågan kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app innan du försöker igen: ett nytt försök tar nästa lediga semesterplats.",
       "holiday_circuits_unconfirmed": "Semestern sparades med sina datum, men kretsarna den gäller för kunde inte bekräftas. Inget ångrades eller skickades igen. Öppna Hantera semesterperioder och kontrollera semestern, särskilt Gäller för.",
       "holiday_create_adjusted": "Värmesystemet returnerade en ny semester, men dess inställningar skiljer sig från din förfrågan. Begärd period: {requested}. Returnerad period: {actual}. Öppna Hantera semesterperioder för att kontrollera och redigera den här posten.",
       "holiday_update_adjusted": "Värmesystemet returnerade inställningar som skiljer sig från din begärda ändring. Begärd period: {requested}. Returnerad period: {actual}. Öppna Hantera semesterperioder för att kontrollera och redigera den aktuella posten.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Skapandet kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app. Under de närmaste 10 minuterna kontrollerar ett nytt försök den olösta förfrågan utan att skapa en andra semester."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Skapandet kunde inte bekräftas. Semestern kan redan finnas. Kontrollera Hantera semesterperioder eller tillverkarens app innan du försöker igen: ett nytt försök tar nästa lediga semesterplats."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Semestern sparades med sina datum, men kretsarna den gäller för kunde inte bekräftas. Inget ångrades eller skickades igen. Kontrollera semestern under Konfigurera → Hantera semesterperioder, särskilt Gäller för."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Värmesystemet tog inte emot borttagningskommandot, och alla semesterplatser är upptagna, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Ta bort semestern på värmesystemets manöverenhet; så snart en semesterplats är ledig fungerar borttagning även här."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Värmesystemet tog inte emot borttagningskommandot, och en semesterplats som kanske är ledig kunde inte läsas just nu, så inget tomt värde från en ledig plats är känt att ta bort den här semestern med. Inget mer skickades. Försök igen om några minuter eller ta bort semestern på värmesystemets manöverenhet."
+    },
     "holiday_recurring_unsupported": {
       "message": "Återkommande semestrar stöds inte."
     },
     "holiday_fields_unsupported": {
       "message": "Semestrar har ingen beskrivning eller plats. Ta bort dem och försök igen."
+    },
+    "holiday_all_day_only": {
+      "message": "Det här värmesystemet sparar semestrar bara som hela dagar. Välj en heldagshändelse; inget skickades."
+    },
+    "holiday_name_not_stored": {
+      "message": "Det här värmesystemet sparar inget semesternamn, så namnet kan inte ändras. Behåll namnet som visas; inget skickades."
     },
     "select_option_unavailable": {
       "message": "Värmesystemet erbjuder inte längre det här alternativet. Läs in värdena igen och välj på nytt."
@@ -5338,8 +5352,8 @@
           "description": "Semesterns första dag (krävs för att ställa in en semester)."
         },
         "end_date": {
-          "name": "Sista dagen",
-          "description": "Semesterns sista dag (krävs för att ställa in en semester)."
+          "name": "Hemkomstdag",
+          "description": "Den dag då semestern slutar vid dagens början (00:00); krävs för att ställa in en semester. För en semester på en enda dag väljer du den första dagen igen."
         },
         "active": {
           "name": "Semester på",

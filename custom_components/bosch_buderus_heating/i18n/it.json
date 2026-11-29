@@ -23,7 +23,10 @@
       "date": "Data",
       "time": "Ora",
       "deleteFailed": "Non è stato possibile aprire la conferma di eliminazione. Ricarica la pagina e riprova.",
-      "reopen": "Chiudi e riapri la finestra di dialogo."
+      "reopen": "Chiudi e riapri la finestra di dialogo.",
+      "durationOne": "Durata della vacanza: 1 giorno",
+      "durationMany": "Durata della vacanza: {days} giorni",
+      "normalFrom": "Funzionamento normale da: {date}"
     },
     "schedule": {
       "title": "Vista settimanale",

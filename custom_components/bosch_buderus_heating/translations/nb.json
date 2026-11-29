@@ -1265,6 +1265,7 @@
       "delete_failed": "Ferien kunne ikke slettes. Sjekk tilkoblingen og åpne ferien på nytt før du prøver å slette den.",
       "delete_not_confirmed": "Slettingen kunne ikke bekreftes. Sjekk om ferien fortsatt finnes før du prøver igjen.",
       "delete_needs_free_slot": "Varmeanlegget godtok ikke slettekommandoen, og alle ferieplassene er opptatt, så ingen tom verdi fra en ledig plass er kjent å slette denne ferien med. Ingenting mer ble sendt. Slett ferien på betjeningsenheten til varmeanlegget; så snart en ferieplass er ledig, virker sletting også her.",
+      "delete_free_slot_unread": "Varmeanlegget godtok ikke slettekommandoen, og en ferieplass som kanskje er ledig, kunne ikke leses akkurat nå, så ingen tom verdi fra en ledig plass er kjent å slette denne ferien med. Ingenting mer ble sendt. Prøv igjen om noen minutter, eller slett ferien på betjeningsenheten til varmeanlegget.",
       "holiday_time_step": "Velg et tidspunkt i kvarters trinn: minutt 00, 15, 30 eller 45.",
       "holiday_time_nonexistent": "Det valgte start- eller sluttidspunktet finnes ikke fordi klokken stilles frem i varmeanleggets tidssone. Velg et annet tidspunkt.",
       "holiday_time_ambiguous": "Det valgte start- eller sluttidspunktet forekommer to ganger fordi klokken stilles tilbake i varmeanleggets tidssone. Velg et entydig tidspunkt.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Den tidligere uavklarte forespørselen er nå bekreftet. De nye opplysningene dine ble ikke sendt. Sjekk den eksisterende ferien under Administrer ferieperioder først.",
       "holiday_already_exists": "Det finnes allerede en ferie med denne starten og dette kretsvalget. Ingen ekstra ferie ble opprettet. Åpne Administrer ferieperioder og rediger den eksisterende oppføringen.",
       "holiday_create_unconfirmed": "Opprettingsforespørselen kunne ikke bekreftes. Ferien kan allerede finnes. Sjekk Administrer ferieperioder eller produsentens app. De neste 10 minuttene sjekker et nytt forsøk resultatet av denne forespørselen uten å opprette en ny ferie.",
+      "holiday_slot_create_unconfirmed": "Opprettingsforespørselen kunne ikke bekreftes. Ferien kan allerede finnes. Sjekk Administrer ferieperioder eller produsentens app før du prøver igjen: et nytt forsøk tar den neste ledige ferieplassen.",
       "holiday_circuits_unconfirmed": "Ferien er lagret med datoene sine, men kretsene den gjelder for, kunne ikke bekreftes. Ingenting ble angret eller sendt på nytt. Åpne Administrer ferieperioder og sjekk ferien, særlig Gjelder for.",
       "holiday_create_adjusted": "Varmeanlegget returnerte en ny ferie, men innstillingene avviker fra forespørselen din. Forespurt periode: {requested}. Returnert periode: {actual}. Åpne Administrer ferieperioder for å sjekke og redigere denne oppføringen.",
       "holiday_update_adjusted": "Varmeanlegget returnerte innstillinger som avviker fra den forespurte endringen. Forespurt periode: {requested}. Returnert periode: {actual}. Åpne Administrer ferieperioder for å sjekke og redigere den gjeldende oppføringen.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Opprettingen kunne ikke bekreftes. Ferien kan allerede finnes. Sjekk Administrer ferieperioder eller produsentens app. De neste 10 minuttene sjekker et nytt forsøk den uavklarte forespørselen uten å opprette en ny ferie."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Opprettingen kunne ikke bekreftes. Ferien kan allerede finnes. Sjekk Administrer ferieperioder eller produsentens app før du prøver igjen: et nytt forsøk tar den neste ledige ferieplassen."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Ferien er lagret med datoene sine, men kretsene den gjelder for, kunne ikke bekreftes. Ingenting ble angret eller sendt på nytt. Sjekk ferien under Konfigurer → Administrer ferieperioder, særlig Gjelder for."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Varmeanlegget godtok ikke slettekommandoen, og alle ferieplassene er opptatt, så ingen tom verdi fra en ledig plass er kjent å slette denne ferien med. Ingenting mer ble sendt. Slett ferien på betjeningsenheten til varmeanlegget; så snart en ferieplass er ledig, virker sletting også her."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Varmeanlegget godtok ikke slettekommandoen, og en ferieplass som kanskje er ledig, kunne ikke leses akkurat nå, så ingen tom verdi fra en ledig plass er kjent å slette denne ferien med. Ingenting mer ble sendt. Prøv igjen om noen minutter, eller slett ferien på betjeningsenheten til varmeanlegget."
+    },
     "holiday_recurring_unsupported": {
       "message": "Gjentakende ferier støttes ikke."
     },
     "holiday_fields_unsupported": {
       "message": "Ferier har ingen beskrivelse eller plassering. Fjern dem og prøv igjen."
+    },
+    "holiday_all_day_only": {
+      "message": "Dette varmeanlegget lagrer ferier bare som hele dager. Velg en heldagshendelse; ingenting ble sendt."
+    },
+    "holiday_name_not_stored": {
+      "message": "Dette varmeanlegget lagrer ikke noe ferienavn, så navnet kan ikke endres. Behold navnet som vises; ingenting ble sendt."
     },
     "select_option_unavailable": {
       "message": "Varmeanlegget tilbyr ikke lenger dette alternativet. Last verdiene på nytt og velg igjen."
@@ -5338,8 +5352,8 @@
           "description": "Første dag i ferien (kreves for å angi en ferie)."
         },
         "end_date": {
-          "name": "Siste dag",
-          "description": "Siste dag i ferien (kreves for å angi en ferie)."
+          "name": "Hjemkomstdag",
+          "description": "Dagen da ferien slutter ved dagens begynnelse (00:00); kreves for å angi en ferie. For en ferie på én dag velger du den første dagen igjen."
         },
         "active": {
           "name": "Ferie på",

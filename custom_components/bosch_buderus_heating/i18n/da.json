@@ -23,7 +23,10 @@
       "date": "Dato",
       "time": "Tid",
       "deleteFailed": "Bekræftelsen af sletning kunne ikke åbnes. Genindlæs siden, og prøv igen.",
-      "reopen": "Luk dialogen, og åbn den igen."
+      "reopen": "Luk dialogen, og åbn den igen.",
+      "durationOne": "Feriens varighed: 1 dag",
+      "durationMany": "Feriens varighed: {days} dage",
+      "normalFrom": "Normal drift fra: {date}"
     },
     "schedule": {
       "title": "Ugevisning",

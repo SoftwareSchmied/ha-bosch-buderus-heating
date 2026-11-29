@@ -23,7 +23,10 @@
       "date": "Päivämäärä",
       "time": "Aika",
       "deleteFailed": "Poiston vahvistusta ei voitu avata. Lataa sivu uudelleen ja yritä uudelleen.",
-      "reopen": "Sulje ikkuna ja avaa se uudelleen."
+      "reopen": "Sulje ikkuna ja avaa se uudelleen.",
+      "durationOne": "Loman kesto: 1 päivä",
+      "durationMany": "Loman kesto: {days} päivää",
+      "normalFrom": "Normaali toiminta alkaen: {date}"
     },
     "schedule": {
       "title": "Viikkonäkymä",

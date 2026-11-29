@@ -23,7 +23,10 @@
       "date": "Datum",
       "time": "Čas",
       "deleteFailed": "Potvrzení odstranění se nepodařilo otevřít. Obnovte prosím stránku a zkuste to znovu.",
-      "reopen": "Zavřete prosím dialog a znovu jej otevřete."
+      "reopen": "Zavřete prosím dialog a znovu jej otevřete.",
+      "durationOne": "Délka dovolené: 1 den",
+      "durationMany": "Délka dovolené ve dnech: {days}",
+      "normalFrom": "Běžný provoz od: {date}"
     },
     "schedule": {
       "title": "Týdenní přehled",

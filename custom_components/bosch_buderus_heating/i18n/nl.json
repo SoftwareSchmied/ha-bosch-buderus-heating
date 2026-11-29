@@ -23,7 +23,10 @@
       "date": "Datum",
       "time": "Tijd",
       "deleteFailed": "De bevestiging voor het verwijderen kon niet worden geopend. Laad de pagina opnieuw en probeer het nog eens.",
-      "reopen": "Sluit het dialoogvenster en open het opnieuw."
+      "reopen": "Sluit het dialoogvenster en open het opnieuw.",
+      "durationOne": "Vakantieduur: 1 dag",
+      "durationMany": "Vakantieduur: {days} dagen",
+      "normalFrom": "Normale werking vanaf: {date}"
     },
     "schedule": {
       "title": "Weekoverzicht",

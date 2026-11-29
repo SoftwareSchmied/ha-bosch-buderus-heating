@@ -23,7 +23,10 @@
       "date": "Datum",
       "time": "Čas",
       "deleteFailed": "Potrditve brisanja ni bilo mogoče odpreti. Znova naložite stran in poskusite znova.",
-      "reopen": "Zaprite pogovorni okvir in ga znova odprite."
+      "reopen": "Zaprite pogovorni okvir in ga znova odprite.",
+      "durationOne": "Trajanje počitnic: 1 dan",
+      "durationMany": "Trajanje počitnic v dneh: {days}",
+      "normalFrom": "Običajno delovanje od: {date}"
     },
     "schedule": {
       "title": "Tedenski pogled",

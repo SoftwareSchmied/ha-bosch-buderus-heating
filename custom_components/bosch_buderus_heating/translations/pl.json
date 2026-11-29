@@ -1265,6 +1265,7 @@
       "delete_failed": "Nie udało się usunąć urlopu. Sprawdź połączenie i ponownie otwórz urlop, zanim spróbujesz go usunąć.",
       "delete_not_confirmed": "Nie udało się potwierdzić usunięcia. Przed ponowną próbą sprawdź, czy urlop nadal istnieje.",
       "delete_needs_free_slot": "Instalacja grzewcza nie przyjęła polecenia usunięcia, a wszystkie miejsca na urlopy są zajęte, więc nie jest znana pusta wartość wolnego miejsca, którą można by usunąć ten urlop. Nic więcej nie wysłano. Usuń urlop na module obsługowym instalacji grzewczej; gdy tylko jakieś miejsce na urlop będzie wolne, usuwanie zadziała także tutaj.",
+      "delete_free_slot_unread": "Instalacja grzewcza nie przyjęła polecenia usunięcia, a miejsca na urlop, które może być wolne, nie udało się teraz odczytać, więc nie jest znana pusta wartość wolnego miejsca, którą można by usunąć ten urlop. Nic więcej nie wysłano. Spróbuj ponownie za kilka minut lub usuń urlop na module obsługowym instalacji grzewczej.",
       "holiday_time_step": "Wybierz godzinę co kwadrans: minuty 00, 15, 30 lub 45.",
       "holiday_time_nonexistent": "Wybrana godzina rozpoczęcia lub zakończenia nie istnieje, ponieważ zegar w strefie czasowej instalacji grzewczej przesuwa się do przodu. Wybierz inną godzinę.",
       "holiday_time_ambiguous": "Wybrana godzina rozpoczęcia lub zakończenia występuje dwukrotnie, ponieważ zegar w strefie czasowej instalacji grzewczej cofa się. Wybierz jednoznaczną godzinę.",
@@ -1431,6 +1432,7 @@
       "holiday_previous_request_found": "Wcześniejsze nierozstrzygnięte żądanie zostało teraz potwierdzone. Twoje nowe dane nie zostały wysłane. Najpierw sprawdź istniejący urlop w sekcji Zarządzaj okresami urlopu.",
       "holiday_already_exists": "Urlop z tym początkiem i wyborem obiegów już istnieje. Nie utworzono dodatkowego urlopu. Otwórz Zarządzaj okresami urlopu i edytuj istniejący wpis.",
       "holiday_create_unconfirmed": "Nie udało się potwierdzić żądania utworzenia. Urlop mógł już istnieć. Sprawdź Zarządzaj okresami urlopu lub aplikację producenta. Przez następne 10 minut kolejna próba sprawdzi wynik tego żądania bez tworzenia drugiego urlopu.",
+      "holiday_slot_create_unconfirmed": "Nie udało się potwierdzić żądania utworzenia. Urlop mógł już istnieć. Zanim spróbujesz ponownie, sprawdź Zarządzaj okresami urlopu lub aplikację producenta: kolejna próba zajmie następne wolne miejsce na urlop.",
       "holiday_circuits_unconfirmed": "Urlop zapisano z jego datami, ale nie udało się potwierdzić obiegów, których dotyczy. Niczego nie cofnięto ani nie wysłano ponownie. Otwórz Zarządzaj okresami urlopu i sprawdź urlop, zwłaszcza Zastosuj dla.",
       "holiday_create_adjusted": "Instalacja grzewcza zwróciła nowy urlop, ale jego ustawienia różnią się od Twojego żądania. Żądany okres: {requested}. Zwrócony okres: {actual}. Otwórz Zarządzaj okresami urlopu, aby sprawdzić i edytować ten wpis.",
       "holiday_update_adjusted": "Instalacja grzewcza zwróciła ustawienia, które różnią się od żądanej zmiany. Żądany okres: {requested}. Zwrócony okres: {actual}. Otwórz Zarządzaj okresami urlopu, aby sprawdzić i edytować bieżący wpis.",
@@ -1802,6 +1804,9 @@
     "holiday_create_unconfirmed": {
       "message": "Nie udało się potwierdzić utworzenia. Urlop mógł już istnieć. Sprawdź Zarządzaj okresami urlopu lub aplikację producenta. Przez następne 10 minut kolejna próba sprawdzi nierozstrzygnięte żądanie bez tworzenia drugiego urlopu."
     },
+    "holiday_slot_create_unconfirmed": {
+      "message": "Nie udało się potwierdzić utworzenia. Urlop mógł już istnieć. Zanim spróbujesz ponownie, sprawdź Zarządzaj okresami urlopu lub aplikację producenta: kolejna próba zajmie następne wolne miejsce na urlop."
+    },
     "holiday_circuits_unconfirmed": {
       "message": "Urlop zapisano z jego datami, ale nie udało się potwierdzić obiegów, których dotyczy. Niczego nie cofnięto ani nie wysłano ponownie. Sprawdź urlop w sekcji Konfiguruj → Zarządzaj okresami urlopu, zwłaszcza Zastosuj dla."
     },
@@ -1844,11 +1849,20 @@
     "holiday_delete_needs_free_slot": {
       "message": "Instalacja grzewcza nie przyjęła polecenia usunięcia, a wszystkie miejsca na urlopy są zajęte, więc nie jest znana pusta wartość wolnego miejsca, którą można by usunąć ten urlop. Nic więcej nie wysłano. Usuń urlop na module obsługowym instalacji grzewczej; gdy tylko jakieś miejsce na urlop będzie wolne, usuwanie zadziała także tutaj."
     },
+    "holiday_delete_free_slot_unread": {
+      "message": "Instalacja grzewcza nie przyjęła polecenia usunięcia, a miejsca na urlop, które może być wolne, nie udało się teraz odczytać, więc nie jest znana pusta wartość wolnego miejsca, którą można by usunąć ten urlop. Nic więcej nie wysłano. Spróbuj ponownie za kilka minut lub usuń urlop na module obsługowym instalacji grzewczej."
+    },
     "holiday_recurring_unsupported": {
       "message": "Powtarzające się urlopy nie są obsługiwane."
     },
     "holiday_fields_unsupported": {
       "message": "Urlopy nie mają opisu ani lokalizacji. Usuń je i spróbuj ponownie."
+    },
+    "holiday_all_day_only": {
+      "message": "Ta instalacja grzewcza zapisuje urlopy tylko jako pełne dni. Wybierz wydarzenie całodniowe; nic nie wysłano."
+    },
+    "holiday_name_not_stored": {
+      "message": "Ta instalacja grzewcza nie zapisuje nazwy urlopu, więc nazwy nie można zmienić. Zachowaj wyświetlaną nazwę; nic nie wysłano."
     },
     "select_option_unavailable": {
       "message": "Instalacja grzewcza nie oferuje już tej opcji. Wczytaj wartości ponownie i wybierz jeszcze raz."
@@ -5338,8 +5352,8 @@
           "description": "Pierwszy dzień urlopu (wymagany do ustawienia urlopu)."
         },
         "end_date": {
-          "name": "Ostatni dzień",
-          "description": "Ostatni dzień urlopu (wymagany do ustawienia urlopu)."
+          "name": "Dzień powrotu",
+          "description": "Dzień, z którego początkiem (00:00) kończy się urlop; wymagany do ustawienia urlopu. Dla urlopu jednodniowego wybierz ponownie pierwszy dzień."
         },
         "active": {
           "name": "Urlop włączony",
