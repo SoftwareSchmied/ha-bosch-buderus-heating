@@ -240,6 +240,7 @@ from .switch_program_service import (
 from .switch_programs import SwitchPoint, is_switch_program_path
 from .system_notice import NOTICES, WATCHED_PATHS, SystemState, system_state
 from .tbso_hours import OptimisedHours
+from .update_gate import PassMemo, per_pass
 from .update_load import update_load
 from .variable_tariff import (
     TARIFF_ENABLE_PATH,
@@ -939,6 +940,8 @@ class BoschBuderusDataUpdateCoordinator(
         self.polling_profile = polling_profile
         self._poll_intervals = poll_intervals
         self.resources: dict[str, Resource] = {}
+        # X105: the answers shared by the entities of one update pass.
+        self.pass_memo: PassMemo | None = None
         self.registered_start_counter_paths: set[str] = set()
         self.registered_start_counter_shapes: dict[str, set[bool]] = {}
         self._start_counter_recovery_limited = False
@@ -4075,11 +4078,19 @@ class BoschBuderusDataUpdateCoordinator(
 
     def holiday_today(self, now: datetime | None = None) -> date:
         """P08.1: today's date on the gateway (``holiday_today``)."""
-        return holiday_today(self.data or {}, self.holiday_timezones, now=now)
+        if now is not None:
+            return holiday_today(self.data or {}, self.holiday_timezones, now=now)
+        return per_pass(
+            self,
+            "holiday_today",
+            lambda: holiday_today(self.data or {}, self.holiday_timezones),
+        )
 
     def holiday_now(self, now: datetime | None = None) -> datetime:
         """X95: the time on the gateway (``holiday_now``)."""
-        return holiday_now(self.data or {}, now=now)
+        if now is not None:
+            return holiday_now(self.data or {}, now=now)
+        return per_pass(self, "holiday_now", lambda: holiday_now(self.data or {}))
 
     def displayed_holiday_resources(self) -> dict[str, Resource]:
         """The holiday readings as the display shows them.
@@ -4088,6 +4099,9 @@ class BoschBuderusDataUpdateCoordinator(
         its validity limit when a request gets no answer. Only for display:
         writes and their capabilities keep the stored, current readings.
         """
+        return per_pass(self, "displayed_holiday_resources", self._shown_holidays)
+
+    def _shown_holidays(self) -> dict[str, Resource]:
         return holiday_resources_from_snapshots(
             {
                 path: shown
@@ -4219,7 +4233,11 @@ class BoschBuderusDataUpdateCoordinator(
                 # New readings may answer an earlier confirmed write.
                 selection.check_writes(datetime.now(UTC))
             self._refresh_counter_views()
-            super().async_update_listeners()
+            self.pass_memo = PassMemo(self.data)
+            try:
+                super().async_update_listeners()
+            finally:
+                self.pass_memo = None
             # O45: the shown sources of this pass decide the cloud rates.
             if self._update_local_served():
                 self._request_switch_read()

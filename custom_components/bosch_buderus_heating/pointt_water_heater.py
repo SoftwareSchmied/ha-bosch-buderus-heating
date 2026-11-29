@@ -145,15 +145,28 @@ def track_pointt_water_heaters(
 ) -> None:
     """Add each discovered circuit once, including later metadata recovery."""
     seen: set[str] = set()
+    # X105: the circuit of each path, worked out once, and one water heater
+    # per circuit that is not shown yet, asked again on every pass.
+    roots: dict[str, str | None] = {}
+    waiting: dict[str, PointTWaterHeater] = {}
 
     @callback
     def discover() -> None:
         additions = []
         for path in coordinator.data or {}:
-            match = _MODE_PATH.fullmatch(path)
-            if match is None or match[1] in seen:
+            if path not in roots:
+                match = _MODE_PATH.fullmatch(path)
+                roots[path] = match[1] if match is not None else None
+            root = roots[path]
+            if root is None or root in seen:
                 continue
-            entity = PointTWaterHeater(coordinator, match[1])
+            if (probe := waiting.get(root)) is None:
+                entity = waiting[root] = PointTWaterHeater(coordinator, root)
+            elif probe.available or path in coordinator.stored_resources():
+                # Shown now: added as built now, as on its first pass.
+                entity = PointTWaterHeater(coordinator, root)
+            else:
+                continue
             if not entity.available:
                 if path not in coordinator.stored_resources():
                     continue
@@ -162,7 +175,8 @@ def track_pointt_water_heaters(
                 with coordinator.stored_as_fresh():
                     if not entity.available:
                         continue
-            seen.add(match[1])
+            seen.add(root)
+            waiting.pop(root, None)
             additions.append(entity)
         if additions:
             add_entities(additions)
