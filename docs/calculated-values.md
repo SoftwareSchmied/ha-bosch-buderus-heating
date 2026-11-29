@@ -703,8 +703,9 @@ only, so there is no value for today. Every name ends with "(calculated)".
 
 - **COP** (total enabled, heating, hot water and cooling disabled by
   default): heat of the heat pump divided by its electricity over the
-  period; the total covers heating, hot water and cooling. The electric
-  heater is not in the COP; its energy is shown as the attribute
+  period; the total covers heating, hot water and cooling. As in the app,
+  the total includes cooling; for the efficiency of heating, use the heating
+  and hot water values. The electric heater is not in the COP; its energy is shown as the attribute
   `electric_heater_kwh`. With less than 0.1 kWh of electricity the value is
   unknown (`reason: too_little_electricity`), above 15 as well (`reason:
   implausible`); a missing electricity value is never taken as 1.
@@ -721,7 +722,8 @@ only, so there is no value for today. Every name ends with "(calculated)".
   values): the heat of the heat pump (heating, hot water and cooling) as a
   share of the boiler heat, the heat of the heat pump and the solar value of
   the history (`pS`, imported as "Solar electricity produced") together,
-  with the parts as attributes.
+  with the parts as attributes. As in the app, the heat of the heat pump
+  includes cooling here as well.
 - **Environmental energy** is no entity but a statistic of the history
   import: heat of the heat pump less its electricity for heating, hot water,
   cooling and in total. Unlike the environmental energy of other systems
@@ -740,7 +742,9 @@ Werte aus der importierten Energiehistorie, ohne zusätzliche Anfrage an die
 Cloud und für diesen und den letzten Monat sowie dieses und das letzte Jahr;
 alle Namen enden auf „(berechnet)“. Die **Leistungszahl** teilt die Wärme der
 Wärmepumpe durch ihren Strom (gesamt mit Kühlen; der Elektroheizstab zählt
-nicht; unter 0,1 kWh Strom oder über 15 unbekannt). Der
+nicht; unter 0,1 kWh Strom oder über 15 unbekannt). Wie in der App enthält
+der Gesamtwert das Kühlen; für den Wirkungsgrad des Heizens die Werte für
+Heizung und Warmwasser verwenden. Der
 **Kesselwirkungsgrad** teilt die Kesselwärme durch Gas plus Kesselstrom
 (ohne Solar, ohne Obergrenze; unter 0,1 kWh Gas unbekannt); die Ansicht des
 Reglers teilt nur durch das Gas. Der **Wärmepumpenanteil an der Wärme**
