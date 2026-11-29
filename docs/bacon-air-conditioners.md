@@ -58,8 +58,9 @@ below. The fan speed named `turbo` is distinct from the comfort function
 ## Comfort functions (expected, untested on a real unit)
 
 Since 0.9.3-beta.7 each comfort function the unit reports as a boolean
-`*Enabled` field of its state becomes a switch, disabled by default, once the
-unit declares it writable (`ro=false`). Power and both swing directions stay
+`*Enabled` field of its state becomes a switch once the unit declares it
+writable (`ro=false`). Since 0.9.3-beta.8 the known functions in the table
+below are enabled by default; another field stays disabled by default. Power and both swing directions stay
 part of the climate entity. Known functions carry the names of the app:
 
 | Field | Switch |
@@ -94,7 +95,7 @@ I added these in 0.9.2-beta.3 from documented and observed device behavior. I
 have not run them against a real unit.
 
 **Timers.** Two number entities, *Switch-on timer* and *Switch-off timer*
-(minutes, 0 stops the timer), both disabled by default. The unit stores each
+(minutes, 0 stops the timer), both enabled by default since 0.9.3-beta.8. The unit stores each
 timer as an absolute time (`onTimestamp`, `offTimestamp`, whole seconds since
 the epoch, 0 for none); the entity shows the minutes that remain (rounded up,
 at most 1440) and sends one minute-aligned absolute time. A timer is offered
@@ -291,11 +292,12 @@ Gesamtverbrauch und Tages- und Monatsstatistik stehen unten.
 ### Komfortfunktionen (erwartet, am echten Gerät ungetestet)
 
 Seit 0.9.3-beta.7 wird jede Komfortfunktion, die das Gerät als Ein/Aus-Feld
-`*Enabled` meldet, zu einem standardmäßig deaktivierten Schalter, sobald das
-Gerät sie als beschreibbar (`ro=false`) meldet: Turbo, Ionisator,
-Schlafmodus, 8° Heizen, Eco (dasselbe Feld wie die Voreinstellung der
-Klimaentität), Save +, Luftstrom weg von mir, Display und Kindersicherung;
-weitere Felder erhalten einen neutralen Namen aus dem Feldnamen. Ein/Aus und
+`*Enabled` meldet, zu einem Schalter, sobald das Gerät sie als beschreibbar
+(`ro=false`) meldet: Turbo, Ionisator, Schlafmodus, 8° Heizen, Eco
+(dasselbe Feld wie die Voreinstellung der Klimaentität), Save +, Luftstrom
+weg von mir, Display und Kindersicherung, seit 0.9.3-beta.8 standardmäßig
+aktiviert; weitere Felder erhalten einen neutralen Namen aus dem Feldnamen
+und bleiben standardmäßig deaktiviert. Ein/Aus und
 die Schwenkrichtungen bleiben in der Klimaentität. Im ausgeschalteten Zustand
 und etwa 5 bis 60 Sekunden nach dem Einschalten meldet das Gerät die Felder
 als nicht beschreibbar: Der Schalter zeigt dann weiter den Zustand mit dem
@@ -313,7 +315,8 @@ Ich habe beides in 0.9.2-beta.3 nach dokumentiertem und beobachtetem
 Geräteverhalten ergänzt. Gegen ein echtes Gerät habe ich es nicht laufen lassen.
 
 **Timer.** Zwei Zahlen-Entitäten, *Einschalt-Timer* und *Ausschalt-Timer*
-(Minuten, 0 stoppt den Timer), beide standardmäßig deaktiviert. Das Gerät
+(Minuten, 0 stoppt den Timer), beide seit 0.9.3-beta.8 standardmäßig
+aktiviert. Das Gerät
 speichert jeden Timer als absolute Zeit (`onTimestamp`, `offTimestamp`, ganze
 Sekunden seit der Epoche, 0 für keinen). Die Entität zeigt die verbleibenden
 Minuten (aufgerundet, höchstens 1440) und sendet eine auf die Minute gerundete

@@ -36,7 +36,7 @@ prove compatibility. The unconnected Air 4000 is not inferred from Air 4000i.
 | Ambient light in silent mode | `ambientLightOnInSleep` | Independent boolean switch |
 | Ambient light color | `lightMode` | Offered colors: warm/neutral/cool white, blue, purple, orange, red |
 | Ambient light brightness | `lightIntensity` | Integer percentage, only with explicit `%` metadata |
-| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it; disabled by default (since 0.9.3-beta.7) |
+| Switch-on timer, Switch-off timer | `onTimer`, `offTimer` | Minutes until the purifier switches on or off, 0 stops it (since 0.9.3-beta.7); enabled by default since 0.9.3-beta.8 |
 | Reset filter (effect unconfirmed) | `filterReset` | Button that sets the flag once; disabled by default (since 0.9.3-beta.7) |
 
 Fan stage is a discrete setting. The fan has no percentage control or invented
@@ -167,8 +167,9 @@ kombinierte Lichtring-Moduswechsel bleibt offen.
 Seit 0.9.3-beta.7 gibt es, wenn das Gerät die Felder als beschreibbar meldet,
 einen Einschalt- und einen Ausschalt-Timer (`onTimer`, `offTimer`, Minuten im
 gemeldeten Raster, höchstens ein Tag, 0 stoppt den Timer) und die Taste
-*Filter zurücksetzen (Wirkung unbestätigt)* (`filterReset`), alle
-standardmäßig deaktiviert. Ein Druck sendet das Kennzeichen genau einmal und
+*Filter zurücksetzen (Wirkung unbestätigt)* (`filterReset`). Die Timer sind
+seit 0.9.3-beta.8 standardmäßig aktiviert, die Taste bleibt standardmäßig
+deaktiviert. Ein Druck sendet das Kennzeichen genau einmal und
 wartet, bis das Gerät es erneut meldet; ohne Bestätigung wird nichts erneut
 gesendet, und das offene Kennzeichen nehme ich einmal zurück. Seit
 0.9.3-beta.8 sendet ein Druck das Kennzeichen auch dann, wenn das Gerät es noch

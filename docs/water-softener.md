@@ -84,8 +84,10 @@ steht in der [WE800i-Prüfanleitung](water-softener-validation.md).
 
 ### Vorbereitete Bedienfunktionen
 
-Die folgenden Bedienelemente sind standardmäßig deaktiviert. Für die
-Freigabe steht noch die Bestätigung an einem echten Gerät aus. Sie erscheinen
+Seit 0.9.3-beta.8 sind Salz-Warnschwelle und Urlaubsmodus standardmäßig
+aktiviert; die übrigen Bedienelemente (Regeneration planen, Regeneration
+starten) bleiben standardmäßig deaktiviert. Die Bestätigung an einem echten
+Gerät steht noch aus. Sie erscheinen
 nur bei passenden aktuellen Schreibrechten, Optionen und Grenzen.
 
 | Bedienelement | Verhalten |
@@ -212,8 +214,10 @@ phase casing on a physical device. See the
 [WE800i validation guide](water-softener-validation.md) for the pending checks.
 
 Prepared controls cover the salt threshold, holiday switch, regeneration
-delay in days and a separate regeneration start button. They are disabled by
-default pending device verification. Current rights, options and bounds are
+delay in days and a separate regeneration start button. Since 0.9.3-beta.8
+the salt threshold and the holiday switch are enabled by default; the
+regeneration delay and the start button stay disabled by default. Device
+verification is pending. Current rights, options and bounds are
 required. Since 0.9.3-beta.8 the salt threshold and the days until a planned
 regeneration take whole numbers only; a value with a fraction is refused
 before anything is sent. Writes use the shared

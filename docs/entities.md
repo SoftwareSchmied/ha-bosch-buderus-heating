@@ -59,8 +59,9 @@ MyBuderus. Other modes, circuits and appliances are not confirmed by those tests
 The Beta.6 [Midea Climate Series package](bacon-air-conditioners.md) adds one
 native climate entity per identified device, with its offered mode, target,
 fan and swing controls. Physical-device confirmation is outstanding.
-Two timer numbers and six lifetime energy sensors per unit (all disabled by
-default) are added in 0.9.2-beta.3; they are expected to work but untested on a
+Two timer numbers and six lifetime energy sensors per unit (the energy
+sensors disabled by default, the timers enabled by default since
+0.9.3-beta.8) are added in 0.9.2-beta.3; they are expected to work but untested on a
 real unit.
 
 Air conditioners that are their own PointT gateway (device type `rac`)
@@ -115,7 +116,17 @@ and also includes any available documented status paths that the gateway does
 not advertise in that tree.
 Measurements, states, energy counters, and long-term values useful in daily
 operation are enabled by default. Technical, sensitive, and control-duplicate
-sensors are created disabled by default. Unknown manufacturer extensions
+sensors are created disabled by default. Since 0.9.3-beta.8 the everyday
+controls are enabled by default as well (boost, cooling and season settings,
+silent mode, pool, hybrid strategy and tariff optimisation, the modes and
+levels of iCom systems on an EMS1 or CAN bus, WDDW2, the room controller's
+fireplace, absence and window settings, air conditioner functions, wallbox
+charging); installer and expert settings (heating curve and supply limits,
+valve calibration, hydraulic balancing, offsets, energy prices and tariff
+setpoints, wallbox load management) stay disabled. An existing installation
+gets these controls enabled once with the update, unless you disabled them
+yourself; with "Enable newly added entities" switched off for the entry,
+nothing changes. Unknown manufacturer extensions
 appear only in redacted diagnostics. Ten readable leaf resources intentionally
 have no entity because they contain private data, licensed content, or purely
 internal values. PointT returned HTTP 403 for another 49 gateway-referenced
@@ -193,6 +204,20 @@ Default activation is defined explicitly:
   configuration values, the installer-level maximum-supply-temperature
   control, and read-only sensors whose value is already represented by a
   control.
+- **Controls (since 0.9.3-beta.8):** a control is enabled when it is part of
+  everyday operation (a setting for the user of the system rather than for
+  the installer, or confirmed on a real installation) and a wrong value
+  carries no high risk. Installer and expert settings, safety
+  functions and settings whose meaning is unclear stay disabled: the heating
+  curve and the supply limits, the maximum supply temperature, valve
+  calibration, hydraulic balancing, temperature offsets, energy prices and
+  tariff setpoints, the open window detection of a heating circuit, wallbox
+  load management and the WDDW2 power, safety temperature and system of
+  units. An existing installation gets the newly enabled controls once with
+  the update to 0.9.3-beta.8: only entities the integration had disabled are
+  enabled, an entity you disabled yourself stays disabled, and with "Enable
+  newly added entities" switched off for the entry nothing changes. A control
+  you disable afterwards stays disabled.
 - **Disabled from 0.9.0, depending on the system:** entities that only
   repeat another one on this system. With exactly one heat source, the
   total starts (`/heatSources/numberOfStarts`) and the total system run time
@@ -222,6 +247,22 @@ same PointT path remains disabled by default.
 Open a disabled entity under **Settings → Devices & services → Entities** to
 enable it. An entity deliberately enabled by the user is not disabled again by
 an integration update.
+
+*Deutsch:* Seit 0.9.3-beta.8 sind die Steuerelemente des Alltags standardmäßig
+aktiviert: Einstellungen für die Nutzer der Anlage statt für Installateure
+oder solche, die an einer echten Anlage bestätigt sind, sofern ein falscher
+Wert kein hohes Risiko hat. Einstellungen für
+Installateure und Fachleute, Sicherheitsfunktionen und Werte mit unklarer
+Bedeutung bleiben deaktiviert (Heizkurve und Vorlaufgrenzen, maximale
+Vorlauftemperatur, Ventilkalibrierung, hydraulischer Abgleich,
+Korrekturwerte, Energiepreise und Tarif-Sollwerte, Fenster-offen-Erkennung
+eines Heizkreises, Lastmanagement der Wallbox, Gerät aus, Verbrühschutz und
+Einheiten eines WDDW2). Eine vorhandene Installation bekommt die neu
+aktivierten Steuerelemente einmalig mit dem Update auf 0.9.3-beta.8: Nur von
+der Integration deaktivierte Entitäten werden aktiviert, selbst deaktivierte
+bleiben aus, und ist „Neu hinzugefügte Entitäten aktivieren“ für den Eintrag
+ausgeschaltet, ändert sich nichts. Ein danach deaktiviertes Steuerelement
+bleibt deaktiviert.
 
 ## Polling rules
 
@@ -436,7 +477,7 @@ counters—not holiday dates, names, or raw configuration data.
 | Passive-cooling inlet temperature | Sensor | `/heatSources/passiveCooling/inflowTemp` | No | No | 60 s |
 | PV contact status | Sensor | `/heatSources/pvContactState` | No | No | 60 s |
 | Smart Function active | Sensor or binary sensor | `/heatSources/smartFunction/active` | No | No | 60 s |
-| Smart Function enabled (disabled); switch **Automatic absence** since 0.9.3-beta.7 (disabled, configuration) | Diagnostic sensor or binary sensor, and switch | `/heatSources/smartFunction/enabled` | Capability-dependent | Yes, only as text `on`/`off` with write permission (expected, untested) | 5 min; read back after change |
+| Smart Function enabled (disabled); switch **Automatic absence** since 0.9.3-beta.7 (configuration; enabled by default since 0.9.3-beta.8) | Diagnostic sensor or binary sensor, and switch | `/heatSources/smartFunction/enabled` | Capability-dependent | Yes, only as text `on`/`off` with write permission (expected, untested) | 5 min; read back after change |
 | Standby mode | Sensor | `/heatSources/standbyMode` | No | No | 60 s |
 | System pressure | Sensor | `/heatSources/systemPressure` | No | No | 60 s |
 | System pressure status (calculated) | Derived status sensor | System pressure and `/heatSources/systemPressureRange` | No | No | with system pressure |
@@ -453,8 +494,8 @@ counters—not holiday dates, names, or raw configuration data.
 | Heat generator | Diagnostic sensor, enabled (see [heat generator models](#heat-generator-models)) | module list of `/system/info` (cloud) or `/system/basicInfo` (local access) | No | No | with these reads, no own request |
 | System bus | Diagnostic sensor | `/system/bus` | No | No | 15 min |
 | Season switching | Select | `/system/seasonOptimizer/mode` | Capability-dependent | Yes, with advertised options and write permission | 5 min; read back after change |
-| Heating limit outdoor temperature (central, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Stop heating at outdoor temperature*) | Number control (disabled), only with limits | `/system/seasonOptimizer/heatingThreshold` | Yes where reported | Yes (expected, untested) | 5 min; read back after change |
-| Cooling start outdoor temperature (central, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Number control (disabled), only when the path is found | `/system/seasonOptimizer/coolingThreshold` | Yes where reported | Yes (expected, untested) | 5 min; read back after change |
+| Heating limit outdoor temperature (central, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Stop heating at outdoor temperature*) | Number control (enabled by default since 0.9.3-beta.8), only with limits | `/system/seasonOptimizer/heatingThreshold` | Yes where reported | Yes (expected, untested) | 5 min; read back after change |
+| Cooling start outdoor temperature (central, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Number control (enabled by default since 0.9.3-beta.8), only when the path is found | `/system/seasonOptimizer/coolingThreshold` | Yes where reported | Yes (expected, untested) | 5 min; read back after change |
 | Current heating/cooling status (disabled) | Diagnostic sensor | `/system/globalSeasonOptimizer/currentMode` | No | No | 60 s |
 | iSRC support (disabled) | Diagnostic sensor | `/system/iSRC/supportStatus` | No | No | startup only |
 | Outdoor temperature source | Diagnostic sensor | `/system/sensors/temperatures/outdoorTemperatureSource` | No | No | 15 min |
@@ -492,15 +533,15 @@ Entitäten nennen oder diese beiden ausnehmen.
 system that reports `/heatSources/smartFunction/enabled` as writable text
 with exactly `on` and `off` (or without a list and a current `on` or
 `off`), the switch **Automatic absence** turns it on or off. It is a
-configuration entity, disabled by default; a change reads the value first, is
-sent once and read back. A boolean or another form keeps the reading only,
+configuration entity, enabled by default since 0.9.3-beta.8; a change reads
+the value first, is sent once and read back. A boolean or another form keeps the reading only,
 which stays as it was. *Expected, untested on a real installation.*
 
 *Deutsch:* Meldet eine ConnectKey-Anlage `/heatSources/smartFunction/enabled`
 als beschreibbaren Text mit genau `on` und `off` (oder ohne Liste mit dem
 aktuellen Wert `on` oder `off`), schaltet der Schalter **Automatische
 Abwesenheit** die Smart Function ein oder aus (seit 0.9.3-beta.7). Er ist
-eine Konfigurationsentität, standardmäßig deaktiviert; eine Änderung liest
+eine Konfigurationsentität, seit 0.9.3-beta.8 standardmäßig aktiviert; eine Änderung liest
 den Wert zuerst, wird einmal gesendet und zurückgelesen. Ein boolescher Wert
 oder eine andere Form bleibt nur lesbar, der Lesesensor bleibt unverändert.
 *Erwartet, an keiner echten Anlage getestet.*
@@ -876,22 +917,22 @@ no entity; a configured name is added dynamically.
 | Schedule type | Sensor | `/heatingCircuits/{hc}/switchProgramMode` | Yes | Since 0.9.3-beta.7 in the schedule dialog after a confirmation (expected, untested) | 5 min |
 | Schedule name A | Sensor | `/heatingCircuits/{hc}/switchPrograms/nameA` | Yes | No | 5 min |
 | Time program A (B) | Diagnostic enum sensor; a program with temperatures (`absolute`) is a temperature sensor | `/heatingCircuits/{hc}/switchPrograms/A` | Yes; since 0.9.2-beta.2 enabled when the gateway reports it writable (first registration only) | Yes, under Configure (since 0.9.0-alpha.6) and with the action `set_switch_points` | 15/30 min; scheduled level recalculated locally each minute; read back after change |
-| Time program name A (B) | Text control (disabled) | `/heatingCircuits/{hc}/switchPrograms/nameA` | Only with a known `valueConfig` coding, not on iCom | Yes (expected, untested) | 5 min; read back after change |
+| Time program name A (B) | Text control (enabled by default since 0.9.3-beta.8) | `/heatingCircuits/{hc}/switchPrograms/nameA` | Only with a known `valueConfig` coding, not on iCom | Yes (expected, untested) | 5 min; read back after change |
 | Cooling time program | Diagnostic enum sensor (`on`/`off`) | `/heatingCircuits/{hc}/cooling/switchPrograms/A` | Yes when writable | Yes, when limits and the cooling level `on` are reported (expected, untested) | 15/30 min |
 | Heating temperature (sensor before 0.9.1 *Heating*) | Sensor and number control | `/heatingCircuits/{hc}/temperatureLevels/comfort2` | Yes | Yes | 5 min; read back after change |
 | Setback temperature (sensor before 0.9.1 *Reduced*) | Sensor and number control | `/heatingCircuits/{hc}/temperatureLevels/eco` | Yes | Yes | 5 min; read back after change |
 | Summer/winter switching (select since 0.9.2) | Sensor (disabled) and select | `/heatingCircuits/{hc}/suWiSwitchMode` | Yes | Yes, not on room controllers (expected, untested) | 5 min; read back after change |
 | Heating limit outdoor temperature (number since 0.9.2; before 0.9.3-beta.7 *Stop heating at outdoor temperature*) | Sensor (disabled) and number control | `/heatingCircuits/{hc}/suWiThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Cooling: room setpoint (number since 0.9.2) | Sensor and number control (disabled) | `/heatingCircuits/{hc}/cooling/roomTempSetpoint` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Cooling: outdoor temperature limit (number since 0.9.2; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Sensor (disabled) and number control (disabled), only while cooling is offered | `/heatingCircuits/{hc}/cooling/outdoorThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Cooling: room setpoint (number since 0.9.2) | Sensor and number control (enabled by default since 0.9.3-beta.8) | `/heatingCircuits/{hc}/cooling/roomTempSetpoint` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Cooling: outdoor temperature limit (number since 0.9.2; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Sensor (disabled) and number control (enabled by default since 0.9.3-beta.8), only while cooling is offered | `/heatingCircuits/{hc}/cooling/outdoorThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Away temperature (number since 0.9.2) | Sensor (disabled) and number control | `/heatingCircuits/{hc}/awayTemperature` or `.../temperatureLevels/awayTemperature` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Cooling temperature (number since 0.9.2) | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/cooling/temperatureLevels/on` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Boost (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (disabled), only with exactly the values `on` and `off` advertised, not on room controllers | `/heatingCircuits/{hc}/boostMode` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Boost duration (number since 0.9.2-beta.3) | Sensor (disabled) and number control (disabled), only with limits | `/heatingCircuits/{hc}/boostDuration` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Boost temperature (number since 0.9.2-beta.3) | Sensor (disabled) and number control (disabled), only with limits | `/heatingCircuits/{hc}/boostTemperature` | Yes | Yes (expected, untested) | 5 min; read back after change |
-| Cooling: operation mode (select since 0.9.2-beta.3; before, the name read as a second operating mode) | Sensor and select (disabled), only with the advertised modes `off`, `manual`, `auto` | `/heatingCircuits/{hc}/cooling/operationMode` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Cooling temperature (number since 0.9.2) | Sensor (disabled) and number control (enabled by default since 0.9.3-beta.8) | `/heatingCircuits/{hc}/cooling/temperatureLevels/on` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Boost (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (enabled by default since 0.9.3-beta.8), only with exactly the values `on` and `off` advertised, not on room controllers | `/heatingCircuits/{hc}/boostMode` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Boost duration (number since 0.9.2-beta.3) | Sensor (disabled) and number control (enabled by default since 0.9.3-beta.8), only with limits | `/heatingCircuits/{hc}/boostDuration` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Boost temperature (number since 0.9.2-beta.3) | Sensor (disabled) and number control (enabled by default since 0.9.3-beta.8), only with limits | `/heatingCircuits/{hc}/boostTemperature` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Cooling: operation mode (select since 0.9.2-beta.3; before, the name read as a second operating mode) | Sensor and select (enabled by default since 0.9.3-beta.8), only with the advertised modes `off`, `manual`, `auto` | `/heatingCircuits/{hc}/cooling/operationMode` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Cooling: control type (renamed in 0.9.2-beta.3) | Sensor (disabled) | `/heatingCircuits/{hc}/cooling/controlType` | Yes | No | 5 min |
-| Setpoint optimization (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (disabled), not on room controllers | `/heatingCircuits/{hc}/setpointOptimization` | Yes | Yes (expected, untested) | 5 min; read back after change |
+| Setpoint optimization (switch since 0.9.2-beta.3) | Sensor (disabled) and switch (enabled by default since 0.9.3-beta.8), not on room controllers | `/heatingCircuits/{hc}/setpointOptimization` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Open window detection (switch since 0.9.2-beta.3) | Switch (disabled), only when the path is found, not on room controllers | `/heatingCircuits/{hc}/openWindowDetection/enabled` | Yes | Yes (expected, untested) | 5 min; read back after change |
 | Cooling start outdoor temperature (circuit, number since 0.9.2-beta.3; before 0.9.3-beta.7 *Start cooling at outdoor temperature*) | Number control (disabled), only when the path is found | `/heatingCircuits/{hc}/suWiCoolingThreshold` | Yes | Yes (expected, untested) | 5 min; read back after change |
 
@@ -1006,7 +1047,7 @@ set (see [PointT hot water](pointt-hot-water.md)).
 | Current temperature level | Sensor | `/dhwCircuits/{dhw}/currentTemperatureLevel` | No | No | 60 s |
 | Name | Diagnostic sensor | `/dhwCircuits/{dhw}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
 | Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
-| Active schedule | Sensor (disabled) and select (disabled), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/activeSwitchProgram` | Where reported (iCom: asked once per circuit) | Yes, A/B (expected, untested) | 5 min; read back after change |
+| Active schedule | Sensor (disabled) and select (enabled by default since 0.9.3-beta.8), since 0.9.3-beta.7 | `/dhwCircuits/{dhw}/activeSwitchProgram` | Where reported (iCom: asked once per circuit) | Yes, A/B (expected, untested) | 5 min; read back after change |
 | Operation mode | Sensor and select | `/dhwCircuits/{dhw}/operationMode` | Yes | Yes | 5 min; read back after change |
 | Operating status | Sensor | `/dhwCircuits/{dhw}/overallStatus` | No | No | 60 s |
 | Reduce temperature on alarm | Sensor and switch | `/dhwCircuits/{dhw}/reduceTempOnAlarm` | Yes | Yes | 5 min; read back after change |
@@ -1944,13 +1985,13 @@ been confirmed on physical equipment.
 | Fresh-water station | `currentFriwaSupplyTemperature`, `friwaPrimaryPumpModulation`, `inletTemperature`, `outletTemperature`, `outTemp`, `volumeFlow`, `numberOfShowersAvailable` | Temperatures, pump output, flow, and available showers | 60 s |
 | Hot-water service sensors | `/dhwCircuits/{dhw}/sensor/{name}` | Air-box, flue-gas, tank, and heat-exchanger temperatures; pressure, fan, gas, and water flow | 60 s to 15 min |
 | Heat source | `/heatSources/{hs}/electricityTotalConsumption`, `operationHours`, `emon/totalConsumption` | Electricity, operating hours, and per-source energy counters | 5 to 15 min |
-| Hybrid system | `/heatSources/hybrid/*`, `/system/energyTariff/*` | Active source, bivalence point, strategy, outdoor state, variant, and reminder state, and the energy prices; from 0.9.2-beta.3 a strategy select and price numbers (electricity, gas, oil, and the feed-in tariff, which is `energyTariff/pv`) when the cloud reports them writable with limits; since 0.9.3-beta.7 gas and oil follow the gateway family and the heat source type, the strategy offers two basic strategies without a list, and an XCU on an old K30/K40 firmware locks both with a repair notice; created disabled; writing the electricity price is confirmed on a real installation, the other controls are expected but untested (see [heating controls](heating-controls.md#hybrid-systems-strategy-and-energy-prices)). On a room controller of a hybrid (since 0.9.3-beta.7) the low-noise mode `/heatSources/hybrid/lowNoise/shortcut`: a sensor and, where writable, a mode select and a duration number, both disabled (see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) | 60 s to 15 min; read-back after a change |
-| Pool via heat source | `/heatSources/poolTemperature`, `poolSetpointTemperature`, `poolStatus` | Pool temperature, target, and state; from 0.9.2-beta.3 the target as a number (disabled) when the gateway reports it writable with limits (see [heating controls](heating-controls.md#silent-mode-low-noise-operation-and-pool)) | 60 s |
+| Hybrid system | `/heatSources/hybrid/*`, `/system/energyTariff/*` | Active source, bivalence point, strategy, outdoor state, variant, and reminder state, and the energy prices; from 0.9.2-beta.3 a strategy select and price numbers (electricity, gas, oil, and the feed-in tariff, which is `energyTariff/pv`) when the cloud reports them writable with limits; since 0.9.3-beta.7 gas and oil follow the gateway family and the heat source type, the strategy offers two basic strategies without a list, and an XCU on an old K30/K40 firmware locks both with a repair notice; the strategy is enabled by default since 0.9.3-beta.8, the prices stay disabled; writing the electricity price is confirmed on a real installation, the other controls are expected but untested (see [heating controls](heating-controls.md#hybrid-systems-strategy-and-energy-prices)). On a room controller of a hybrid (since 0.9.3-beta.7) the low-noise mode `/heatSources/hybrid/lowNoise/shortcut`: a sensor and, where writable, a mode select and a duration number, both enabled by default since 0.9.3-beta.8 (see [heating controls](heating-controls.md#hybrid-systems-on-a-room-controller-low-noise-mode)) | 60 s to 15 min; read-back after a change |
+| Pool via heat source | `/heatSources/poolTemperature`, `poolSetpointTemperature`, `poolStatus` | Pool temperature, target, and state; from 0.9.2-beta.3 the target as a number (enabled by default since 0.9.3-beta.8) when the gateway reports it writable with limits (see [heating controls](heating-controls.md#silent-mode-low-noise-operation-and-pool)) | 60 s |
 | System | `/system/healthStatus`, `appliance/*`, `iSRC/installationStatus`, `sensors/temperatures/*` | Health, equipment metadata, installation status, and temperatures | 60 s (the outdoor temperature `outdoor_t1` 15 min) or startup only |
-| Noise and power | `/system/lowNoise/*`, `silentMode/*`, `powerGuard/active`, `powerLimitation/active` | Operating state, configured time/duration, power reduction, and a capability-gated Silent Mode select; from 0.9.2-beta.3 numbers for the power reduction and the start and stop time of the silent mode window, a low-noise mode select and a low-noise duration number, all disabled and only when the gateway reports them writable with limits or a list (see [heating controls](heating-controls.md#silent-mode-low-noise-operation-and-pool)) | 60 s to 15 min; read-back after a change |
-| Variable tariff | `/system/variableTariff/ch/*`, `dhw/*`, `currentPriceCatagorization`, `priceInfo`, `tariffId` | Current category, optimization state, price-dependent setpoints, and status; since 0.9.3-beta.7 the writable settings as controls (mid-, low- and high-price setpoints as absolute numbers, four switches, the tariff only with a list), all disabled, expected but untested (see [heating controls](heating-controls.md#variable-electricity-tariff)) | 60 s to 15 min; read-back after a change |
+| Noise and power | `/system/lowNoise/*`, `silentMode/*`, `powerGuard/active`, `powerLimitation/active` | Operating state, configured time/duration, power reduction, and a capability-gated Silent Mode select; from 0.9.2-beta.3 numbers for the power reduction and the start and stop time of the silent mode window, a low-noise mode select and a low-noise duration number, enabled by default since 0.9.3-beta.8 and only when the gateway reports them writable with limits or a list (see [heating controls](heating-controls.md#silent-mode-low-noise-operation-and-pool)) | 60 s to 15 min; read-back after a change |
+| Variable tariff | `/system/variableTariff/ch/*`, `dhw/*`, `currentPriceCatagorization`, `priceInfo`, `tariffId` | Current category, optimization state, price-dependent setpoints, and status; since 0.9.3-beta.7 the writable settings as controls (mid-, low- and high-price setpoints as absolute numbers, four switches, the tariff only with a list), the two optimisation switches enabled by default since 0.9.3-beta.8, the others disabled, expected but untested (see [heating controls](heating-controls.md#variable-electricity-tariff)) | 60 s to 15 min; read-back after a change |
 | Solar | `/solarCircuits/{sc}/collectorTemperature`, `dhwTankBottomTemperature`, `dhwTankTemperature`, `maxCylinderTemperature`, `maxTemperatureReached`, `pumpModulation`, `solarYield` | Temperatures, pump output, limit state, and yield; since 0.9.3-beta.7 the tank temperature a solar circuit reports (`dhwTankTemperature`) is read as an optional value and shown as **Solar tank temperature** (enabled, °C; expected, untested on a real installation) | 60 s; yield 5 min |
-| Pool | `/pool/currentTemp`, `setpointTemp`, `enabled`, `additionalHeater/poolMode` | Temperature, target, enabled state, and auxiliary-heater mode; a target number (°C, reported limits and step) and an on/off switch when the cloud reports them writable (the switch only for exactly `on`/`off`); from 0.9.2-beta.3 also a select for the pool mode over the values the gateway lists (disabled) | 60 s to 15 min; read-back after a change |
+| Pool | `/pool/currentTemp`, `setpointTemp`, `enabled`, `additionalHeater/poolMode` | Temperature, target, enabled state, and auxiliary-heater mode; a target number (°C, reported limits and step) and an on/off switch when the cloud reports them writable (the switch only for exactly `on`/`off`); from 0.9.2-beta.3 also a select for the pool mode over the values the gateway lists (enabled by default since 0.9.3-beta.8) | 60 s to 15 min; read-back after a change |
 | Ventilation | `/ventilation/operationModes/manual/fanSetpoint`, `/ventilation/{zone}/*` | Fan levels, filter time, air-quality/humidity limits, mode, and supply temperature; since 0.9.2-beta.3 an operating mode select (enabled by default; only the modes the unit lists, see [ventilation](heating-controls.md#ventilation-operating-mode-and-filter-time)) and a maximum filter run time number (disabled), both when the cloud reports them writable; since 0.9.3-beta.7 a summer bypass release switch (`summerBypass/enable`, the manual release, not the flap position) and a summer bypass duration number, both disabled, expected, untested on a real installation; on an iCom gateway or a ModBus bus the ventilation is read only and has none of these controls (see [ventilation](heating-controls.md#ventilation-operating-mode-and-filter-time)); the exhaust fan level is a read-only sensor, and the read-only demand, air-quality, humidity and temperature readings are disabled diagnostic sensors | 60 s to 15 min; read-back after a change |
 | Room zones | `/zones/{zone}/*` | Average temperature/humidity, target, child lock, heating/cooling mode and temporary setpoint; since 0.9.2 a climate entity per zone and a "Clear temporary setpoint" button (see [zone controls](zone-controls.md#zone-climate)); since 0.9.3 the child lock reads as Active/Inactive, a **Child lock** switch (enabled by default, only when the controller reports the path as writable with exactly these two values) and humidity placeholders (`0`, `-1`, `255` …) show as unknown (see [zone controls](zone-controls.md#child-lock-and-humidity)) | 60 s to 15 min; read-back after a change |
 | Room devices | `/devices/{device}/*` | Room temperature/humidity, battery, connection state, errors, and static device information; since 0.9.2 a **Battery low** binary sensor (diagnostic, enabled), a **Radio signal** sensor in dB (diagnostic, disabled) and, from 0.9.2-beta.3, **RF connection lost since** as a timestamp (unknown while the controller reports its placeholder); on a zone controller the entities are named after the device's zone (see [zone controls](zone-controls.md#radio-room-devices)) | 60 s to startup only |

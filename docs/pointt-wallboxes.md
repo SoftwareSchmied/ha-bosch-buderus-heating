@@ -102,8 +102,11 @@ Feedback from wallbox owners is very welcome.
 
 Since 0.9.2-beta.2 a wallbox can also be operated. I could not test the
 functions and their rules on a wallbox: expected, untested on a real
-wallbox. Every control is **disabled by
-default**; enable only what you need.
+wallbox. Since 0.9.3-beta.8 the charging controls (start, pause, charging
+current limit, boost, charging strategy and the charging mode of older
+software) are **enabled by default**; every other control (load
+management, phase limits, lock, name, prices, solar supplement) stays
+**disabled by default**; enable only what you need.
 
 | Entity | Type | What it does | Exists when |
 | --- | --- | --- | --- |
@@ -193,7 +196,7 @@ reserve of the house connection. Enable the boost switch only if the
 installation is designed for it.
 
 **Software older than 4.0.0:** there boost is a charging mode of its own.
-Such a wallbox gets the selection **Charging mode** (disabled by default)
+Such a wallbox gets the selection **Charging mode** (enabled by default since 0.9.3-beta.8)
 with manual, boost and, with a connected external meter and a writable
 `conf/chargingStrategy`, solar charging; while the wallbox charges by solar,
 solar stays listed and shown, but a change from there also needs the writable
@@ -405,8 +408,11 @@ ich mich.
 
 Seit 0.9.2-beta.2 lässt sich eine Wallbox auch bedienen. Funktionen und
 Regeln konnte ich an keiner Wallbox prüfen: erwartet, ungetestet an einer
-echten Wallbox. Alle Bedienelemente
-sind **standardmäßig deaktiviert**; bitte nur aktivieren, was gebraucht wird.
+echten Wallbox. Seit 0.9.3-beta.8 sind die Bedienelemente zum Laden (Start,
+Pause, Ladestrom-Grenze, Boost, Ladestrategie und die Ladebetriebsart älterer
+Software) **standardmäßig aktiviert**; alle übrigen (Lastmanagement,
+Phasengrenzen, Sperre, Name, Preise, Solar-Zuschuss) bleiben **standardmäßig
+deaktiviert**; bitte nur aktivieren, was gebraucht wird.
 
 | Entität | Typ | Wirkung | Entsteht, wenn |
 | --- | --- | --- | --- |
@@ -501,8 +507,8 @@ Hausanschlusses übersteigen. Den Boost-Schalter bitte nur aktivieren, wenn
 die Installation dafür ausgelegt ist.
 
 **Software älter als 4.0.0:** Dort ist Boost eine eigene Ladebetriebsart.
-Eine solche Wallbox bekommt die Auswahl **Ladebetriebsart** (standardmäßig
-deaktiviert) mit Manuell, Boost und, bei verbundenem externem Zähler und
+Eine solche Wallbox bekommt die Auswahl **Ladebetriebsart** (seit
+0.9.3-beta.8 standardmäßig aktiviert) mit Manuell, Boost und, bei verbundenem externem Zähler und
 schreibbarer `conf/chargingStrategy`, Solar; solange die Wallbox mit Solar
 lädt, bleibt Solar in der Liste und wird angezeigt, ein Wechsel von dort
 braucht aber ebenfalls die schreibbare Strategie. Boost-Schalter und die oben
