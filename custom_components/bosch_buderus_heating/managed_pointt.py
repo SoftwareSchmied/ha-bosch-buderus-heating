@@ -716,16 +716,7 @@ class ManagedPointTCoordinator(
             self.schedule_inventory_expiry(recheck=True)
 
     def _cancel_inventory_expiry(self) -> None:
-        """End a pending inventory expiry timer (P49b), if the view has one."""
-        unsubscribe, self._inventory_expiry = self._inventory_expiry, None
-        if unsubscribe is not None:
-            unsubscribe()
-
-    def _cancel_hold(self) -> None:
-        """The view ends: a fault baseline still loading for it is not needed."""
-        task, self._hold_task = self._hold_task, None
-        if task is not None and not task.done():
-            task.cancel()
+        _cancel_inventory_expiry(self)
 
     @callback
     def _local_updated(self) -> None:
@@ -919,8 +910,8 @@ class ManagedPointTCoordinator(
 
     async def async_release_retention(self) -> None:
         """The retained view ends (cloud back, access removed or unloaded)."""
-        self._cancel_inventory_expiry()
-        self._cancel_hold()
+        _cancel_inventory_expiry(self)
+        _cancel_hold(self)
         if not self.local_retained:
             return
         self.local_retained = False
@@ -936,9 +927,9 @@ class ManagedPointTCoordinator(
         """Stop cloud work; ``retain`` keeps local readings flowing (P40)."""
         # Set before the first await, so a release during the stop is not lost.
         self.local_retained = retain
-        self._cancel_inventory_expiry()
+        _cancel_inventory_expiry(self)
         if not retain:
-            self._cancel_hold()
+            _cancel_hold(self)
         if self._remove_local_listener is not None and not retain:
             self._remove_local_listener()
             self._remove_local_listener = None
@@ -974,3 +965,23 @@ class ManagedPointTCoordinator(
         DataUpdateCoordinator.async_update_listeners(self)
         if not retain:
             await self.faults.async_close()
+
+
+def _cancel_hold(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+    """The view ends: a fault baseline still loading for it is not needed.
+
+    Safe for every coordinator, also one that never started such a load.
+    """
+    task = getattr(coordinator, "_hold_task", None)
+    if task is not None:
+        coordinator._hold_task = None  # type: ignore[attr-defined]
+        if not task.done():
+            task.cancel()
+
+
+def _cancel_inventory_expiry(coordinator: BoschBuderusDataUpdateCoordinator) -> None:
+    """End a pending inventory expiry timer (P49b), if the view has one."""
+    unsubscribe = getattr(coordinator, "_inventory_expiry", None)
+    if unsubscribe is not None:
+        unsubscribe()
+        coordinator._inventory_expiry = None  # type: ignore[attr-defined]
