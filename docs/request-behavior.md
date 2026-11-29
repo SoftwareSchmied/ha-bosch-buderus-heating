@@ -398,7 +398,8 @@ requests and the read-backs. A gateway that is read back more slowly gets
 correspondingly longer, at least its read-back waits plus 30 seconds per step,
 so a healthy change is never cut short. Overlapping changes are not
 refused but run one after the other: a scene that sets three controls sends
-them in turn. One change can therefore hold its service call for at most the
+them in turn, unless a change has waited the full 75 seconds, which reports it
+as busy. One change can therefore hold its service call for at most the
 75 seconds of waiting plus its own deadline, about 135 seconds with the
 cloud's read-back; longer for a holiday change, a gateway that is read back
 more slowly, or a call that makes two changes (extra hot water of a
@@ -699,7 +700,9 @@ ab, gilt der Vorgang als nicht bestätigt; der betroffene Wert gilt bis zum
 nächsten Lesen nicht mehr als aktuell, und nichts wird ein zweites Mal
 gesendet. Seit 0.9.3-beta.8 wird ein solcher Wert an jedem Gateway mit dem
 nächsten Zyklus neu gelesen, höchstens eine Minute später. Überlappende
-Änderungen werden nicht abgewiesen, sondern nacheinander ausgeführt; eine
+Änderungen werden nicht abgewiesen, sondern nacheinander ausgeführt (außer
+eine Änderung hat die vollen 75 Sekunden gewartet; dann wird sie als belegt
+gemeldet); eine
 Änderung kann ihren Dienstaufruf also höchstens die 75 Sekunden Wartezeit plus
 ihre eigene Frist blockieren, mit dem Zurücklesen der Cloud etwa 135
 Sekunden; länger bei einer Urlaubsänderung, einem langsamer zurückgelesenen

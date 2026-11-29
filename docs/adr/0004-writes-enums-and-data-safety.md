@@ -15,7 +15,7 @@ normalized resource-path template and never contain the raw value.
 Every write is risk-classified and follows:
 
 ```text
-validate current capability -> PUT -> validate response -> read back -> compare
+validate current capability -> PUT -> read back -> compare
 ```
 
 HTTP success without confirmed state is `WriteNotConfirmed`. The answer of the
