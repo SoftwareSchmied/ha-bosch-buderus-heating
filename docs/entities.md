@@ -535,6 +535,8 @@ counters—not holiday dates, names, or raw configuration data.
 | Current modulation | Sensor | `/heatSources/actualModulation` | No | No | 60 s |
 | Central heating status | Diagnostic sensor | `/heatSources/chStatus` | No | No | 60 s |
 | Compressor status (with a local access also from the refrigerant circuit status, see [observation pairs](observation-pairs.md#verified-pair-catalog)) | Sensor | `/heatSources/compressor/status` | No | No | 60 s |
+| Compressor electric power (from 0.9.3-beta.8, only where the cloud answers it; with a local access the existing local entity of the same name stays, and cloud and local reading are a [pair](observation-pairs.md#verified-pair-catalog): **Use local values for existing entities** decides which one it shows) | Sensor, W | `/heatSources/compressor/powerElecActual` | No | No | 60 s |
+| Auxiliary heater power (from 0.9.3-beta.8, only where the cloud answers it; with a local access as above) | Sensor, W | `/heatSources/eHeater/powerElecActual` | No | No | 60 s |
 | Auxiliary-heater status | Sensor | `/heatSources/Source/eHeater/status` | No | No | 60 s |
 | Primary auxiliary-heater status | Sensor | `/heatSources/additionalHeater/primary/status` | No | No | 60 s |
 | Auxiliary-heater operation mode | Diagnostic sensor (disabled) and select | `/heatSources/additionalHeater/operationMode` | Yes | Yes | 5 min; staggered read-back after change |

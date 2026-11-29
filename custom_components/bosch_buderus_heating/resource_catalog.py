@@ -247,6 +247,59 @@ _NO_ENTITY_PATTERNS = tuple(
     )
 )
 
+
+@dataclass(frozen=True, slots=True)
+class RefusedContainerLeaf:
+    """A cloud reading below a directory the cloud refuses (HTTP 403).
+
+    The cloud answers the reading itself, but never lists it: its directory
+    is refused or not listed, so discovery reads it directly (P19,
+    ``discovery_containers.section_children`` and
+    ``discovery.LATE_CONTAINER_CHILDREN``). A gateway without it answers
+    403 or 404, and the path is read again with the next discovery, like any
+    other missing optional path.
+    """
+
+    path: str
+    # German, English; the other languages follow the English name (i18n).
+    names: tuple[str, str]
+    # The shape a reading must have to become an entity.
+    resource_types: frozenset[str]
+    units: frozenset[str] = frozenset()
+    enabled: bool = True
+
+
+# Readings behind a refused directory with a reviewed meaning. The name, unit
+# and default enablement of each are those of the same local reading
+# (``local_only``), so a plant with only the cloud shows it like a plant with
+# a local access. Other readings found there are offered like any reading the
+# integration does not know.
+REFUSED_CONTAINER_LEAVES: tuple[RefusedContainerLeaf, ...] = (
+    # P19: the electric power of the compressor (``/heatSources/compressor``
+    # answers 403).
+    RefusedContainerLeaf(
+        "/heatSources/compressor/powerElecActual",
+        ("Elektrische Leistung Kompressor", "Compressor electric power"),
+        frozenset({"floatValue"}),
+        frozenset({"W", "kW"}),
+    ),
+    # P19: the electric power of the auxiliary heater (``/heatSources/eHeater``
+    # is not listed).
+    RefusedContainerLeaf(
+        "/heatSources/eHeater/powerElecActual",
+        ("Leistung Zuheizer", "Auxiliary heater power"),
+        frozenset({"floatValue"}),
+        frozenset({"W", "kW"}),
+    ),
+)
+_REFUSED_LEAF_PATHS = frozenset(leaf.path for leaf in REFUSED_CONTAINER_LEAVES)
+
+
+def is_refused_container_leaf(path: str) -> bool:
+    """Whether ``path`` is a known reading behind a refused directory."""
+    return path in _REFUSED_LEAF_PATHS
+
+
 _VERIFIED_PATHS = frozenset(
     {
         "/heatSources/Source/eHeater/status",
@@ -355,6 +408,8 @@ _UNDERSTOOD_PATHS = frozenset(
         "/system/type",
         "/system/variableTariff",
         "/system/variableTariff/supportStatus",
+        # P19: the readings behind a refused directory.
+        *_REFUSED_LEAF_PATHS,
     }
 )
 
@@ -436,6 +491,8 @@ _DEFAULT_ENABLED_PATHS = frozenset(
         # compressor, extra hot water state and active hot water program.
         CAN_OUTDOOR_PATH,
         COMPRESSOR_PATH,
+        # P19: the readings behind a refused directory that are enabled.
+        *(leaf.path for leaf in REFUSED_CONTAINER_LEAVES if leaf.enabled),
     }
 )
 
@@ -573,6 +630,13 @@ _APP_RESOURCE_SCHEMA_RULES = (
             r"^/gateway/(?:wifi/versionFirmware(?:Build)?|hmip/version(?:OS|Application))$"
         ),
         frozenset({"stringValue"}),
+    ),
+    # P19: the readings behind a refused directory, in their reviewed shape.
+    *(
+        _EntitySchemaRule(
+            re.compile(re.escape(leaf.path)), leaf.resource_types, leaf.units
+        )
+        for leaf in REFUSED_CONTAINER_LEAVES
     ),
 )
 
@@ -801,6 +865,8 @@ _GERMAN_PATH_NAMES = {
     # P17b (P17.2 b, d): the names of the usual readings.
     CAN_OUTDOOR_PATH: "Außentemperatur",
     COMPRESSOR_PATH: "Status Kompressor",
+    # P19: the readings behind a refused directory.
+    **{leaf.path: leaf.names[0] for leaf in REFUSED_CONTAINER_LEAVES},
 }
 
 _ENGLISH_NAMES = {
@@ -976,6 +1042,7 @@ _ENGLISH_PATH_NAMES = {
     "/system/variableTariff/dhw/status": "Tariff status hot water",
     CAN_OUTDOOR_PATH: "Outdoor temperature",
     COMPRESSOR_PATH: "Compressor status",
+    **{leaf.path: leaf.names[1] for leaf in REFUSED_CONTAINER_LEAVES},
 }
 
 # T0 is the system supply sensor of a heat pump's controller. On a boiler

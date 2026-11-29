@@ -23,6 +23,10 @@ of a path the cloud offers on this plant (``cloud_paths``, for example from the
 saved inventory) is treated like a paired one, so its entity keeps the cloud's
 ID.
 
+P19: a reading the cloud offers only behind a refused directory (its
+compressor or auxiliary heater power) keeps its local-only entity unless the
+cloud offered it on this plant, as before the cloud knew it.
+
 A fresh cloud resource of the same path may serve as a template when type,
 unit, shape and allowed values match; it is never required.
 
@@ -71,6 +75,7 @@ from .pointt.redaction import diagnostic_resource_path
 from .resource_catalog import (
     entity_enabled_by_default,
     is_private_resource,
+    is_refused_container_leaf,
     resource_name,
 )
 
@@ -411,7 +416,8 @@ def build_local_plant_view(
         reason: str | None = None
         offered = path in cloud_paths
         if path not in local_only_paths and (
-            offered or pair_for_path(path) is not None
+            offered
+            or (pair_for_path(path) is not None and not is_refused_container_leaf(path))
         ):
             resource, reason = cloud_form(observation, cloud_path=offered)
             template = templates.get(path)
