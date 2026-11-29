@@ -778,8 +778,10 @@ and their battery and valve state look right.*
   sensitivity offers only the levels that lie within the limits and on the
   step the device reports; with limits that leave fewer than two levels
   there is no selection, and the diagnostics count it as
-  `window_sensitivity_too_few_options`. The real limits are not confirmed
-  yet. The offset and the sensitivity are temperature differences: limits in
+  `window_sensitivity_too_few_options`. A level read from the device that
+  its limits do not offer (set elsewhere) is listed too, so the selection
+  shows it, but only an offered level is sent. The real limits are not
+  confirmed yet. The offset and the sensitivity are temperature differences: limits in
   °C, in K or without a unit count alike, within ±10 K; a device that
   reports them in °F gets no control.
 - **Calibrate valve** (since 0.9.3-beta.7, *expected, untested on a real
