@@ -7001,8 +7001,7 @@
        "ch_dhw",
        "ch_frost",
        "dhw_frost",
-       "ch_dhw_frost",
-       ""
+       "ch_dhw_frost"
       ]
      },
      "device_class": "enum",
@@ -7769,6 +7768,8 @@
        "boiler_gas",
        "boiler_unknown",
        "hybrid",
+       "hybrid_gas",
+       "hybrid_oil",
        "eBoiler"
       ]
      },
@@ -8457,6 +8458,7 @@
        "heatpump_cascade",
        "boiler_single",
        "hybrid",
+       "ehybrid",
        "unknown"
       ]
      },
