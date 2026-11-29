@@ -32,6 +32,7 @@ from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
 from .bacon.rac_entities import track_features as track_rac_features
+from .circuit_control_writes import async_set_guarded
 from .control import async_set_control, track_control_entities
 from .control_presentation import control_category, control_icon, control_names
 from .coordinator import (
@@ -357,7 +358,10 @@ class BoschBuderusSwitch(
                 CHARGE_DURATION_POLICY,
                 fresh=(duration,),
             )
-        await async_set_control(
+        # X72: boost, setpoint optimization and window detection of a
+        # heating circuit read their guards again, as the number, the select
+        # and the controls dialog do; every other switch writes as before.
+        await async_set_guarded(
             self.coordinator, path, value, self.entity_description.write_policy
         )
 

@@ -1,7 +1,10 @@
 """What entities show over a short cloud blip (H-B3-2, see ``cloud_hold``).
 
-Both helpers are for the display of an entity only. A write never uses them: it
-reads the setting again from the gateway and refuses without a current reading.
+Both helpers are for the display of an entity. A write reads the setting again
+from the gateway in its own request. After a failed cycle it is refused (the
+display hold, ``control.refuse_in_hold``); a reading held over a request of its
+own without an answer in an otherwise successful cycle is written as shown
+(X72, ``coordinator.write_snapshot``), so a control that looks operable is.
 """
 
 from __future__ import annotations

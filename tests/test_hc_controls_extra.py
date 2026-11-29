@@ -223,8 +223,9 @@ async def test_boost_switch_writes_once_and_confirms(hass):
     entity = _switch_entity(hass, coordinator, BOOST_MODE)
     await entity.async_turn_on()
     assert cloud.puts == [(BOOST_MODE, "on")]
-    # The setting is read live in one request before the one PUT.
-    assert cloud.bulk_calls[0] == (BOOST_MODE,)
+    # X72: the setting and its guard, the control type of the circuit, are
+    # read live in one request before the one PUT.
+    assert cloud.bulk_calls[0] == (CONTROL_TYPE, BOOST_MODE)
     assert entity.is_on is True
 
 
