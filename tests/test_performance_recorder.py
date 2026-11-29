@@ -230,6 +230,46 @@ async def test_a_start_during_the_day_takes_the_statistic_at_midnight(
     assert engine.diagnostics()["today_start"] == "statistics"
 
 
+async def test_a_mode_not_read_before_midnight_takes_the_statistic(
+    recorder_runtime_annotations,  # noqa: F811
+    recorder_mock,
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    monkeypatch,
+) -> None:
+    """X98 (review 10-03): the heating collection was last read at 21:00, the
+    total up to midnight. The total starts the day from its last reading,
+    the heating from its statistic in the hour before midnight."""
+    plant, engine = await _engine(hass, freezer, monkeypatch, None)
+    await _counter_statistics(hass, plant)
+    hours = 5 * 24
+    plant.at = datetime(2026, 11, 14, 21, 0, tzinfo=Z).astimezone(UTC)
+    freezer.move_to(plant.at)
+    counters(plant, 1700.0, 450.0, TOTAL)
+    counters(plant, 1100.0, 320.0, CH)
+    engine.sync(plant.at)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    for _ in range(35):  # 21:05 .. 23:55: only the total is read
+        plant.later(5)
+        counters(plant, 1700.0, 450.0, TOTAL)
+        engine.sync(plant.at)
+    plant.later(5)  # 00:00
+    counters(plant, 1700.5, 450.1, TOTAL)
+    counters(plant, 1121.0, 330.5, CH)
+    engine.sync(plant.at)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert engine._baseline_method == "midnight_and_statistics", engine._lookup
+    assert engine._baseline["total"] == pytest.approx((1700.0, 450.0))
+    assert engine._baseline["ch"] == pytest.approx(
+        (1000.0 + hours * 1.0, 300.0 + hours * 0.25)
+    )
+    today = engine.value(Period.TODAY, "ch", plant.at)
+    assert today is not None
+    assert today.heat == pytest.approx(1.0)
+    assert today.electricity == pytest.approx(0.5)
+    assert engine.diagnostics()["today_start"] == "midnight_and_statistics"
+
+
 async def test_a_day_without_counter_statistics_is_not_counted_twice(
     recorder_runtime_annotations,  # noqa: F811
     recorder_mock,
