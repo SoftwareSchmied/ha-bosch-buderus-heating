@@ -981,8 +981,11 @@ pause. Readings that answer with data are used: their entities appear and the
 notice goes. While the integration runs on these single readings, it reads
 the main paths again once an hour in one request; once they answer (for
 example after the pairing was fixed in the app), it discovers the whole
-system by itself, without a reload. `cloud_data_access` shows what the single
-readings answered and the hourly check (`leaf_probe`).
+system by itself, without a reload. If that discovery is refused with 428
+again and the single readings get no answer (a timeout, a rate limit or only
+empty values), the single readings in use stay, no notice appears and the
+main paths are checked again an hour later. `cloud_data_access` shows what
+the single readings answered and the hourly check (`leaf_probe`).
 
 The cloud can also answer with HTTP 423 (locked): the password of the device
 was changed. Then **Repairs** shows "The device password of this gateway was
@@ -1053,6 +1056,10 @@ erscheinen, und der Hinweis verschwindet. Solange die Integration mit diesen
 einzelnen Werten arbeitet, liest sie die Hauptpfade einmal pro Stunde in
 einer Anfrage erneut; sobald sie antworten (etwa nachdem die Kopplung in der
 App repariert wurde), erkennt sie die ganze Anlage von selbst, ohne Neuladen.
+Lehnt die Cloud diese Erkennung erneut mit 428 ab und bekommen die einzelnen
+Werte keine Antwort (Zeitüberschreitung, Ratenlimit oder nur leere Werte),
+bleiben die verwendeten einzelnen Werte erhalten, es erscheint kein Hinweis,
+und die Hauptpfade werden eine Stunde später erneut geprüft.
 `cloud_data_access` zeigt, was die einzelnen Werte geantwortet haben, und die
 stündliche Prüfung (`leaf_probe`).
 
