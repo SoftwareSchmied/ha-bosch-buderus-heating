@@ -386,7 +386,7 @@ async def test_runtime_token_failures_distinguish_signin_from_retry(hass, catego
 
 @pytest.mark.parametrize("category", ["connection", "rate_limited"])
 async def test_temporary_signin_failure_connects_in_the_background(
-    hass, caplog, category
+    hass, caplog, assert_not_logged, category
 ):
     """P47: an outage of the other cloud devices does not hold back the entry."""
     configured = entry(hass)
@@ -414,7 +414,7 @@ async def test_temporary_signin_failure_connects_in_the_background(
         assert account.client.subject is None
         assert account.error == category  # visible in diagnostics at once
         assert f"could not sign in during start-up ({category})" in caplog.text
-        assert "account-A" not in caplog.text
+        assert_not_logged("account-A")
         with patch.object(
             hass.config_entries, "async_unload_platforms", AsyncMock(return_value=True)
         ):
