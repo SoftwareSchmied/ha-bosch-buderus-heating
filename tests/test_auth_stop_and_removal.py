@@ -243,9 +243,8 @@ async def test_a_renewal_after_removal_writes_no_history_and_no_note(
         )
         is None
     )
-    assert ir.async_get(hass).async_get_issue(
-        DOMAIN, f"sign_in_answer_lost_{entry.entry_id}"
-    ) is None
+    issue_id = f"sign_in_answer_lost_{entry.entry_id}"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, issue_id) is None
     assert entry.data["refresh_token"] == "refresh-old"
 
 
