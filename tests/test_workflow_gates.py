@@ -24,6 +24,17 @@ def _browser_pytest(job: dict) -> set[str]:
     return set(runs[0].split()) - {"pytest", "--no-cov"}
 
 
+def test_ci_runs_on_every_push_of_a_work_branch() -> None:
+    """X88: a push to main or to any work branch starts CI, and it can be
+    started by hand; no pattern of an old release round is left."""
+    workflow = yaml.safe_load((WORKFLOWS / "ci.yml").read_text(encoding="utf-8"))
+    # PyYAML reads the key "on" as True.
+    triggers = workflow[True]
+    assert triggers["push"] == {"branches": ["main", "work/**"]}
+    assert "pull_request" in triggers
+    assert "workflow_dispatch" in triggers
+
+
 def test_ci_runs_every_home_assistant_browser_test() -> None:
     files = {path.relative_to(ROOT).as_posix() for path in FRONTEND.glob("ha_*.py")}
     assert files >= {
