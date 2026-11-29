@@ -9,6 +9,7 @@ import pytest
 from custom_components.bosch_buderus_heating.pointt import (
     AccessTokenRejected,
     InvalidPayload,
+    ProtocolError,
     RateLimited,
     RefreshRefused,
     RequestTimeout,
@@ -20,7 +21,6 @@ from custom_components.bosch_buderus_heating.pointt import (
     TokenEndpointRejection,
     UnexpectedHttpStatus,
     WriteNotConfirmed,
-    WriteRejected,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.writes import (
@@ -239,31 +239,47 @@ async def test_delayed_read_back_retries_only_get_requests() -> None:
         _resource("auto", path="/heatingCircuits/hc2/operationMode"),
     ],
 )
-async def test_invalid_write_echo_is_rejected(response: Resource) -> None:
+async def test_a_write_answer_without_the_value_is_read_back(
+    response: Resource,
+) -> None:
+    """X93: a success answer without a value, with another value or for
+    another path leaves the outcome open: the read-back decides, as after a
+    timeout, and nothing is sent again."""
     client = AsyncMock()
     client.put_resource_value.return_value = response
+    client.get_resource.return_value = _resource("auto")
+    sleep = AsyncMock()
 
-    with pytest.raises(WriteRejected):
-        await WriteService(client).async_write_enum(
-            "gateway-one",
-            _resource(),
-            "auto",
-            HEATING_CIRCUIT_OPERATION_MODE_POLICY,
-        )
-    client.get_resource.assert_not_awaited()
+    result = await WriteService(client, sleep=sleep).async_write_enum(
+        "gateway-one",
+        _resource(),
+        "auto",
+        HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+    )
+
+    assert result.resource.value == "auto"
+    client.put_resource_value.assert_awaited_once()
+    client.get_resource.assert_awaited_once_with("gateway-one", PATH)
 
 
-async def test_invalid_write_payload_is_rejected_without_read_back() -> None:
+@pytest.mark.parametrize(
+    "error", [InvalidPayload("bad response"), ProtocolError("another id")]
+)
+async def test_an_unreadable_write_answer_is_read_back(error: Exception) -> None:
     client = AsyncMock()
-    client.put_resource_value.side_effect = InvalidPayload("bad response")
+    client.put_resource_value.side_effect = error
+    client.get_resource.return_value = _resource()
+    sleep = AsyncMock()
 
-    with pytest.raises(WriteRejected):
-        await WriteService(client).async_write_enum(
+    with pytest.raises(WriteNotConfirmed):
+        await WriteService(client, sleep=sleep).async_write_enum(
             "gateway-one",
             _resource(),
             "auto",
             HEATING_CIRCUIT_OPERATION_MODE_POLICY,
         )
+    client.put_resource_value.assert_awaited_once()
+    assert client.get_resource.await_count == 3
 
 
 @pytest.mark.parametrize(

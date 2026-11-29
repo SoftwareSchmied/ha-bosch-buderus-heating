@@ -73,10 +73,11 @@ class BoschBuderusSwitchEntityDescription(SwitchEntityDescription):
     off_value: str
 
 
-# Writes already run one at a time per gateway under the write lock, and an
-# overlapping change is refused as busy instead of queued. Home Assistant's
-# per-platform limit would queue it behind the first change instead, so no
-# limit is set here.
+# Writes already run one at a time per gateway under the write lock: an
+# overlapping change waits for it (at most 75 seconds, then it is reported
+# as busy and nothing is sent) and then runs with its own deadline. Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
 PARALLEL_UPDATES = 0
 
 
