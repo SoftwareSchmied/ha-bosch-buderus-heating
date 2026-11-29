@@ -845,6 +845,11 @@ Always review the file before publishing it. Automatic redaction is an
 additional layer of protection, not a replacement for reviewing a file before
 attaching it to a public issue.
 
+If one part of a gateway's report meets an answer of an unexpected shape, that
+gateway appears only as `{"label": "gateway_<n>", "error": "unavailable"}`
+(with a debug message in the log); the other gateways and the rest of the
+download stay complete (0.9.3-beta.8).
+
 ### Diagnostics of one device
 
 Each device page also offers **Download diagnostics** (0.9.3). The report of a

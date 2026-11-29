@@ -212,7 +212,7 @@ async def async_get_config_entry_diagnostics(
             "gateways": [],
         }
     gateway_reports = [
-        _gateway_diagnostics(index, coordinator)
+        _guarded_gateway_diagnostics(index, coordinator)
         for index, coordinator in enumerate(runtime.coordinators, start=1)
     ]
     if _contains_technical_values(gateway_reports):
@@ -374,7 +374,10 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         value = state.source_data(key)
         if isinstance(value, BoschBuderusDataUpdateCoordinator):
             gateways.append(
-                {**_gateway_diagnostics(len(gateways) + 1, value), **relationship}
+                {
+                    **_guarded_gateway_diagnostics(len(gateways) + 1, value),
+                    **relationship,
+                }
             )
         elif isinstance(value, WallboxCoordinator):
             wallboxes.append({**value.diagnostics(), **relationship})
@@ -388,7 +391,7 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
         ):
             gateways.append(
                 {
-                    **_gateway_diagnostics(len(gateways) + 1, view),
+                    **_guarded_gateway_diagnostics(len(gateways) + 1, view),
                     "target": targets.get(target_id),
                     "local_tree": True,
                     "local_control": getattr(view, "local_control", False) is True,
@@ -454,7 +457,7 @@ def _contains_technical_values(reports: list[dict[str, Any]]) -> bool:
     modules (schema 47) or the components and type values of the plant
     (schema 49) are part of the report."""
     return any(
-        report["technical_metadata"]
+        report.get("technical_metadata")
         or (report.get("heat_generator") or {}).get("modules")
         or plant_has_values(report.get("plant"))
         for report in reports
@@ -786,6 +789,19 @@ def _local_plant_view(
         templates_compatible=compatible_templates(view, templates),
         per_source_entities=per_source,
     )
+
+
+def _guarded_gateway_diagnostics(
+    number: int, coordinator: BoschBuderusDataUpdateCoordinator
+) -> dict[str, object]:
+    """X82: the report of one gateway. An unexpected shape in any of its
+    parts gives a fixed note for this gateway; the rest of the download
+    stays available."""
+    try:
+        return _gateway_diagnostics(number, coordinator)
+    except Exception:  # the report must stay available
+        _LOGGER.debug("Gateway report not available", exc_info=True)
+        return {"label": f"gateway_{number}", "error": "unavailable"}
 
 
 def _gateway_diagnostics(

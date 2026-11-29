@@ -258,7 +258,11 @@ def _has_notices(faults: Iterable[ActiveFault]) -> bool:
 def _safe_text(value: str) -> str:
     """Render bounded manufacturer text as text rather than Markdown or HTML."""
     value = " ".join(value.split())[:240]
-    return re.sub(r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value))
+    # X82: quotes stay as they are; an apostrophe as an HTML entity would
+    # get its "#" escaped below and show as "&#x27;" in the notification.
+    return re.sub(
+        r"([\\\x60*_{}\[\]()!#|>])", r"\\\1", html.escape(value, quote=False)
+    )
 
 
 class FaultSource(Protocol):
