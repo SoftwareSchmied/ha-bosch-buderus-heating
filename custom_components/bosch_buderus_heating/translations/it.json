@@ -3261,7 +3261,7 @@
         "name": "Purificazione dell'aria"
       },
       "aircon_schedule_enabled": {
-        "name": "Programma orario attivo"
+        "name": "Programma orario abilitato"
       },
       "rrc_repeater": {
         "name": "Funzione ripetitore"
