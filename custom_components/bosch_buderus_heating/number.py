@@ -37,7 +37,7 @@ from .bacon.purifier_entities import (
 )
 from .bacon.rac_entities import track_entities as track_rac_entities
 from .charge_duration import scale_is_unclear
-from .circuit_control_writes import async_set_guarded, offered_on
+from .circuit_control_writes import async_set_guarded, guards_current, offered_on
 from .circuit_controls import display_minimum, offered
 from .control import HeldCapabilities, track_control_entities
 from .control_presentation import (
@@ -304,6 +304,12 @@ class BoschBuderusNumber(
             # write until the entry is reloaded.
             and self._policy(snapshot.resource) == self.entity_description.write_policy
             and offered_on(self.coordinator, self.entity_description.resource_path)
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property

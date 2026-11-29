@@ -28,7 +28,7 @@ from .bacon.purifier_entities import (
 from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
-from .circuit_control_writes import async_set_guarded
+from .circuit_control_writes import async_set_guarded, guards_current
 from .circuit_controls import SUMMER_WINTER_MODE_POLICY, SUMMER_WINTER_VALUES
 from .const import DOMAIN
 from .control import HeldCapabilities, track_control_entities
@@ -358,6 +358,12 @@ class BoschBuderusSelect(
                 snapshot.resource, context_of(self.coordinator)
             )
             is self.entity_description.write_policy
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property

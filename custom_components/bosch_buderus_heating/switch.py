@@ -32,7 +32,7 @@ from .bacon.purifier_entities import (
     track_entities as track_purifier_entities,
 )
 from .bacon.rac_entities import track_features as track_rac_features
-from .circuit_control_writes import async_set_guarded
+from .circuit_control_writes import async_set_guarded, guards_current
 from .control import async_set_control, track_control_entities
 from .control_presentation import control_category, control_icon, control_names
 from .coordinator import (
@@ -320,6 +320,12 @@ class BoschBuderusSwitch(
                 snapshot.resource, context_of(self.coordinator)
             )
             is self.entity_description.write_policy
+            # X72: and the guards a change is checked against are current.
+            and guards_current(
+                self.coordinator,
+                self.entity_description.resource_path,
+                self.entity_description.write_policy,
+            )
         )
 
     @property
