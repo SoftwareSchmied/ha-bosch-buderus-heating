@@ -76,6 +76,9 @@ LEAVES: Final = (
 # The system and list readings the locks and the shown target depend on.
 CONTEXT_PATHS: Final = (rrc_contract_zone.ZONE_LIST, rrc_contract_zone.AWAY_ENABLED)
 _ACTIONS: Final = {"heat_request": HVACAction.HEATING, "idle": HVACAction.IDLE}
+# X96: warnings under which the zone goes on heating; its action comes from
+# the valve opening or the setpoint against the room temperature.
+_WARNINGS: Final = frozenset({"low_battery", "comm_warning"})
 # A special function of the zone after which the active setpoint is shown.
 _FOLLOWS_ACTIVE: Final = frozenset(
     {
@@ -217,6 +220,8 @@ class RrcZoneClimate(
             *(f"{root}/{leaf}" for leaf in LEAVES),
             *CONTEXT_PATHS,
         )
+        # X96: the last action a heat request or idle status showed.
+        self._last_action: HVACAction | None = None
 
     # ---------------------------------------------------------- readings
     def _reading(self, leaf: str, *, strict: bool = False) -> Resource | None:
@@ -398,10 +403,27 @@ class RrcZoneClimate(
             return HVACAction.OFF
         status = self._detail(rrc_contract_zone.STATUS)
         action = _ACTIONS.get(status) if isinstance(status, str) else None
+        if action is not None:
+            self._last_action = action
+        elif status in _WARNINGS:
+            action = self._warning_action()
         if action is HVACAction.HEATING and plant_defrosting(self.coordinator):
             # Only on a plant whose heat pump reports a defrost.
             return HVACAction.DEFROSTING
         return action
+
+    def _warning_action(self) -> HVACAction | None:
+        """X96: with a low battery or a communication warning the zone keeps
+        heating: an open valve, else an active setpoint above the room
+        temperature, means heating; without either reading the last action
+        a status showed stays."""
+        valve = self._detail(rrc_contract_zone.VALVE_POSITION)
+        if isinstance(valve, float):
+            return HVACAction.HEATING if valve > 0 else HVACAction.IDLE
+        target, actual = self._value(ACTIVE), self._value(ACTUAL)
+        if target is not None and actual is not None:
+            return HVACAction.HEATING if target > actual else HVACAction.IDLE
+        return self._last_action
 
     @property
     def native_current_temperature(self) -> float | None:

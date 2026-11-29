@@ -219,7 +219,9 @@ async def test_every_zone_with_a_mode_and_a_room_temperature_gets_a_climate(
         assert old.state == "auto"
         assert old.attributes["temperature"] == 20.0
         assert old.attributes["supported_features"] == 0
-        assert old.attributes.get("hvac_action") is None  # low battery
+        # X96: a low battery keeps the zone heating: its active setpoint of
+        # 20.0 is below the room temperature of 20.5, so it is idle.
+        assert old.attributes["hvac_action"] == "idle"
 
         # The value-free contract diagnostics.
         diagnostics = await async_get_config_entry_diagnostics(hass, entry)
@@ -232,6 +234,62 @@ async def test_every_zone_with_a_mode_and_a_room_temperature_gets_a_climate(
         assert zone["status_unknown"] == 1
         assert zone["window_status_unknown"] == 1
         assert "Zone" not in str(zone)
+    finally:
+        await teardown(hass, entry, stack)
+
+
+def _zone_reading(leaf: str, value: object, **fields: object) -> Resource:
+    data: dict[str, object] = {
+        "id": path(1, leaf),
+        "writeable": 0,
+        "recordable": 0,
+        "value": value,
+    }
+    if isinstance(value, str):
+        data["type"] = "stringValue"
+    else:
+        data.update(
+            type="floatValue", unitOfMeasure="C", minValue=5.0, maxValue=30.0
+        )
+    return parse_resource({**data, **fields})
+
+
+async def test_a_warning_keeps_the_action_of_a_heating_zone(
+    hass: HomeAssistant,
+) -> None:
+    """X96 in real cycles: with a low battery or a communication warning the
+    zone goes on heating; the action follows the active setpoint against the
+    room temperature, and without them the last action a status showed."""
+    tree = zone_tree()
+    tree.pop(path(1, "actualValvePosition"), None)
+    cloud = zone_cloud(tree)
+    entry, coordinator, _sleeps, stack, clock = await setup(hass, cloud)
+    try:
+        target = climate(hass, 1)
+        assert hass.states.get(target).attributes["hvac_action"] == "heating"
+        cloud.tree[path(1, "status")] = _zone_reading("status", "low battery")
+        await refresh(hass, coordinator, clock, 15 * 60)
+        state = hass.states.get(target)
+        assert state.attributes["zone_status"] == "low_battery"
+        assert state.attributes["hvac_action"] == "heating"  # 21.0 above 20.5
+        cloud.tree[path(1, "temperatureHeatingSetpoint")] = _zone_reading(
+            "temperatureHeatingSetpoint", 20.0, used="true"
+        )
+        await refresh(hass, coordinator, clock, 15 * 60)
+        assert hass.states.get(target).attributes["hvac_action"] == "idle"
+        # Without a room temperature: the last action of a status (heating).
+        cloud.tree[path(1, "status")] = _zone_reading("status", "comm warning")
+        cloud.tree[path(1, "temperatureActual")] = _zone_reading(
+            "temperatureActual", 20.5, available="false"
+        )
+        await refresh(hass, coordinator, clock, 15 * 60)
+        state = hass.states.get(target)
+        assert state.attributes["zone_status"] == "comm_warning"
+        assert state.attributes["hvac_action"] == "heating"
+        # A zone or communication error still shows no action.
+        cloud.tree[path(1, "status")] = _zone_reading("status", "comm error")
+        await refresh(hass, coordinator, clock, 15 * 60)
+        assert hass.states.get(target).attributes.get("hvac_action") is None
     finally:
         await teardown(hass, entry, stack)
 
