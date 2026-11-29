@@ -37,6 +37,11 @@ from custom_components.bosch_buderus_heating.discovery import (
     DiscoveryDiagnostics,
     async_discover_resources,
 )
+from custom_components.bosch_buderus_heating.discovery_inventory import (
+    resource_from_data,
+    resource_to_data,
+    stored_resource,
+)
 from custom_components.bosch_buderus_heating.i18n import LANGUAGES, localize
 from custom_components.bosch_buderus_heating.local_api.catalog import CATALOG
 from custom_components.bosch_buderus_heating.local_only import (
@@ -717,6 +722,8 @@ def _report(*statuses: str, logs: int = 2) -> Resource:
         (("CANCELLED", "SUCCESS"), "cancelled"),
         (("CANCELLED", "ERROR"), "failed"),
         (("SUCCESS", "PENDING"), None),
+        (("SUCCESS", "FAILED"), "failed"),
+        (("canceled",), "cancelled"),
         ((), None),
     ],
 )
@@ -799,7 +806,7 @@ def test_the_update_readings_are_disabled_diagnostics() -> None:
     assert [key for path, key in found if path == REPORT_PATH] == [None]
     assert resource_name(REPORT_PATH, language="de") == "Softwareupdate-Bericht"
     assert resource_name(STATUS_PATH, language="en") == "Software update"
-    assert poll_group(_report("SUCCESS")) is PollGroup.SLOW
+    assert poll_group(_report("SUCCESS")) is PollGroup.HOURLY
     assert poll_group(_status()) is PollGroup.SLOW
 
 
@@ -829,9 +836,11 @@ async def test_the_update_of_my_plant_through_real_cycles(
         start = clock.now
         cloud.answers[REPORT_PATH] = _report("SUCCESS", "ERROR")
         cloud.answers[STATUS_PATH] = _status("idle")
-        await _cycles(coordinator, clock, 31)
-        # Every 15 minutes, in the batches sent anyway.
-        assert cloud.reads(REPORT_PATH, start) == 2
+        await _cycles(coordinator, clock, 61)
+        # The report once an hour, the status every 15 minutes, in the
+        # batches sent anyway.
+        assert cloud.reads(REPORT_PATH, start) == 1
+        assert cloud.reads(STATUS_PATH, start) >= 3
         assert report.native_value == "failed"
         assert status.native_value == "idle"
         assert report.extra_state_attributes is not None
@@ -842,29 +851,43 @@ async def test_the_update_of_my_plant_through_real_cycles(
             for sensor in (BoschBuderusSensor(coordinator, item),)
         ]
         diagnostics = _gateway_diagnostics(1, coordinator)
+        # What the stored inventory keeps (and a backup carries).
+        stored = {
+            path: resource_to_data(stored_resource(coordinator.resources[path]))
+            for path in (STATUS_PATH, REPORT_PATH)
+        }
         secrets = (GATEWAY_SECRET, LOG_SECRET, DISTRIBUTION_SECRET, RECIPE_SECRET)
         for secret in secrets:
             assert secret not in repr(shown), secret
             assert secret not in json.dumps(diagnostics, default=str), secret
+            assert secret not in json.dumps(stored, default=str), secret
+        # The stored report rebuilds the same state and summary.
+        restored = resource_from_data(stored[REPORT_PATH])
+        assert report_state(restored) == "failed"
+        assert report_attributes(restored) == report_attributes(
+            coordinator.resources[REPORT_PATH]
+        )
         assert_not_logged(*secrets)
         await coordinator.async_shutdown()
 
 
+@pytest.mark.parametrize("status", [403, 404, 406, 504])
 async def test_a_missing_update_report_raises_no_notice(
-    hass: HomeAssistant, caplog: pytest.LogCaptureFixture
+    hass: HomeAssistant, caplog: pytest.LogCaptureFixture, status: int
 ) -> None:
-    """A refused /system/update whose readings answer 403 or fail: one read
-    each in the discovery, none while running, no notice, no warning."""
+    """A refused /system/update whose readings are refused, missing or fail:
+    one read each in the discovery, none while running, no notice, no
+    warning."""
     caplog.set_level(logging.WARNING)
 
     def failing(gateway: str, path: str) -> BatchItemResult:
         return BatchItemResult(
             gateway,
             path,
-            504,
-            error=resource_error(path, 504),
+            status,
+            error=resource_error(path, status),
             server_status=200,
-            gateway_status=504,
+            gateway_status=status,
         )
 
     def factory(clock: Clock) -> PlantCloud:
