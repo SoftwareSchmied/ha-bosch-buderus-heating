@@ -236,6 +236,19 @@ _HOME_NETWORKS: Final = tuple(
 )
 
 
+def home_network_address(host: str) -> bool:
+    """A literal private or link-local address (X90): never a public, loopback
+    or other special one."""
+    try:
+        address = ipaddress.ip_address(host.partition("%")[0])
+    except ValueError:
+        return False
+    return any(
+        address.version == network.version and address in network
+        for network in _HOME_NETWORKS
+    )
+
+
 def address_candidates(
     endpoints: Sequence[LocalEndpoint],
     *,

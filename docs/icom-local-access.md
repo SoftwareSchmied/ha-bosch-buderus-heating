@@ -344,8 +344,9 @@ reasons of the last ten changes; never a value, path, address or ID.
 
 Beta: expected to work, not yet tested on a real gateway. If you leave the
 address empty in the setup, the integration looks for the gateway in the home
-network: every device that announces a web interface (mDNS) gets one request
-without any data for the gateway's own ID. A device that answers that this
+network: every device that announces a web interface (mDNS) at a private or
+link-local IPv4 address gets one request without any data for the gateway's
+own ID (a public, loopback or other special address is never contacted). A device that answers that this
 path is missing or refused gets up to three more, for paths every iCom gateway
 answers, so a gateway without its own ID path is found as well. Only a device
 whose answer decrypts with both passwords counts (also an answer that decrypts
@@ -356,9 +357,12 @@ with an empty one: a gateway that answers only to the empty one has no private
 password stored, and the setup says so instead of "no gateway answered". One match is used; several are listed so you can enter the right one.
 While a running access is paused because its gateway does not answer, the same
 search runs (at most eight checks in ten minutes, each address at most once in
-five minutes). A search checks devices for at most a minute; if Home
-Assistant's mDNS fails, it ends, and the setup then says that no gateway
-answered. If the gateway answers at another address, a repair note offers
+five minutes). The search of the setup ends after about half a minute in
+total, so the dialog answers before a proxy in front of Home Assistant ends
+the request; the search of a paused access checks devices for at most a
+minute. If Home Assistant's mDNS fails, the search ends, and the setup then
+says that no gateway answered. After a failed check the setup forms offer the
+passwords you typed again (only in that answer, nothing is saved). If the gateway answers at another address, a repair note offers
 it; the address is saved only after you confirm it and the gateway is checked
 there once more. The note disappears when the gateway answers at its address
 again. A fixed address (a reservation in the router) is still recommended.

@@ -249,8 +249,14 @@ async def test_a_failed_check_names_its_cause_and_saves_nothing(
     assert failed["step_id"] == "icom_access_local_only"
     assert failed["errors"] == {"base": error}
     assert stored(entry) == before
-    # The passwords are never offered again.
-    assert PRIVATE_PASSWORD not in str(failed["data_schema"].schema)
+    # X90: the passwords typed are offered again in this answer only (like
+    # the label sign-in); nothing of them is saved.
+    suggested = {
+        str(key): (key.description or {}).get("suggested_value")
+        for key in failed["data_schema"].schema
+    }
+    assert suggested["gateway_password"] == form["gateway_password"]
+    assert suggested["private_password"] == form["private_password"]
 
 
 async def test_the_dialog_names_neither_a_cloud_nor_local_values(
