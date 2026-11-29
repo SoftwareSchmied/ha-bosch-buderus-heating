@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Αέρας/νερό",
           "brine_water": "Άλμη/νερό",
-          "exhaust_air_water": "Αέρας απαγωγής/νερό"
+          "exhaust_air_water": "Αέρας απαγωγής/νερό",
+          "water_water": "Νερό/νερό"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Λέβητας πετρελαίου",
           "boiler_gas": "Λέβητας αερίου",
           "boiler_unknown": "Άγνωστος λέβητας",
-          "hybrid": "Υβριδικό σύστημα"
+          "hybrid": "Υβριδικό σύστημα",
+          "hybrid_gas": "Υβριδικό σύστημα (αέριο)",
+          "hybrid_oil": "Υβριδικό σύστημα (πετρέλαιο)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Μεμονωμένη αντλία θερμότητας",
           "heatpump_cascade": "Κασκάδα αντλιών θερμότητας",
           "boiler_single": "Μεμονωμένος λέβητας",
-          "hybrid": "Υβριδικό σύστημα"
+          "hybrid": "Υβριδικό σύστημα",
+          "ehybrid": "Αντλία θερμότητας με βοηθητική θέρμανση"
         }
       },
       "energy_management_status": {

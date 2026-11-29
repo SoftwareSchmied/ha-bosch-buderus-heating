@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Zrak/voda",
           "brine_water": "Rasolina/voda",
-          "exhaust_air_water": "Otpadni zrak/voda"
+          "exhaust_air_water": "Otpadni zrak/voda",
+          "water_water": "Voda/voda"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Kotao na loživo ulje",
           "boiler_gas": "Plinski kotao",
           "boiler_unknown": "Nepoznati kotao",
-          "hybrid": "Hibridni sustav"
+          "hybrid": "Hibridni sustav",
+          "hybrid_gas": "Hibridni sustav (plin)",
+          "hybrid_oil": "Hibridni sustav (loživo ulje)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Jedna dizalica topline",
           "heatpump_cascade": "Kaskada dizalica topline",
           "boiler_single": "Jedan kotao",
-          "hybrid": "Hibridni sustav"
+          "hybrid": "Hibridni sustav",
+          "ehybrid": "Dizalica topline s dodatnim grijačem"
         }
       },
       "energy_management_status": {

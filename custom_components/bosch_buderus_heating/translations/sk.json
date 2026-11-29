@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Vzduch/voda",
           "brine_water": "Nemrznúca zmes/voda",
-          "exhaust_air_water": "Odpadový vzduch/voda"
+          "exhaust_air_water": "Odpadový vzduch/voda",
+          "water_water": "Voda/voda"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Olejový kotol",
           "boiler_gas": "Plynový kotol",
           "boiler_unknown": "Neznámy kotol",
-          "hybrid": "Hybridný systém"
+          "hybrid": "Hybridný systém",
+          "hybrid_gas": "Hybridný systém (plyn)",
+          "hybrid_oil": "Hybridný systém (olej)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Jedno tepelné čerpadlo",
           "heatpump_cascade": "Kaskáda tepelných čerpadiel",
           "boiler_single": "Jeden kotol",
-          "hybrid": "Hybridný systém"
+          "hybrid": "Hybridný systém",
+          "ehybrid": "Tepelné čerpadlo s prídavným ohrevom"
         }
       },
       "energy_management_status": {

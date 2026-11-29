@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Klimatska naprava {number}",
     "Device error ({error})": "Napaka naprave ({error})",
     "Charge (calculated)": "Polnjenje (izračunano)",
-    "Boiler": "Kotel"
+    "Boiler": "Kotel",
+    "Hot water reduction on alarm": "Znižanje tople vode ob napaki",
+    "External input: auxiliary heater block": "Zunanji vhod: blokada dodatnega grelnika",
+    "External input: power limit": "Zunanji vhod: omejitev moči",
+    "External input: cooling block": "Zunanji vhod: blokada hlajenja",
+    "External input: hot water block": "Zunanji vhod: blokada tople vode",
+    "External input: heating block": "Zunanji vhod: blokada ogrevanja",
+    "External input: photovoltaics": "Zunanji vhod: fotovoltaika",
+    "Cooling stop: source temperature too high": "Ustavitev hlajenja: previsoka temperatura vira",
+    "Heating stop: source temperature too high": "Ustavitev ogrevanja: previsoka temperatura vira",
+    "Cooling stop: source temperature too low": "Ustavitev hlajenja: prenizka temperatura vira",
+    "Heating stop: source temperature too low": "Ustavitev ogrevanja: prenizka temperatura vira",
+    "Maintenance mode": "Način vzdrževanja",
+    "Electrical power target": "Želena električna moč",
+    "Electrical power limitation": "Omejitev električne moči",
+    "Power guard (status)": "Nadzor moči (stanje)",
+    "Auxiliary heater blocked by the user": "Dodatni grelnik blokiral uporabnik",
+    "Maintenance request": "Zahteva za vzdrževanje",
+    "First maintenance request": "Prva zahteva za vzdrževanje",
+    "Locking fault": "Blokirna napaka"
   }
 }

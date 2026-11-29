@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Ar/água",
           "brine_water": "Salmoura/água",
-          "exhaust_air_water": "Ar de exaustão/água"
+          "exhaust_air_water": "Ar de exaustão/água",
+          "water_water": "Água/água"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Caldeira a gasóleo",
           "boiler_gas": "Caldeira a gás",
           "boiler_unknown": "Caldeira desconhecida",
-          "hybrid": "Sistema híbrido"
+          "hybrid": "Sistema híbrido",
+          "hybrid_gas": "Sistema híbrido (gás)",
+          "hybrid_oil": "Sistema híbrido (gasóleo)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Bomba de calor única",
           "heatpump_cascade": "Cascata de bombas de calor",
           "boiler_single": "Caldeira única",
-          "hybrid": "Sistema híbrido"
+          "hybrid": "Sistema híbrido",
+          "ehybrid": "Bomba de calor com aquecedor auxiliar"
         }
       },
       "energy_management_status": {

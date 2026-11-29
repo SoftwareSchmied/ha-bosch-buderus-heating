@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Lucht/water",
           "brine_water": "Brine/water",
-          "exhaust_air_water": "Afvoerlucht/water"
+          "exhaust_air_water": "Afvoerlucht/water",
+          "water_water": "Water/water"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Oliegestookte ketel",
           "boiler_gas": "Gasketel",
           "boiler_unknown": "Onbekende ketel",
-          "hybrid": "Hybride installatie"
+          "hybrid": "Hybride installatie",
+          "hybrid_gas": "Hybride installatie (gas)",
+          "hybrid_oil": "Hybride installatie (olie)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Enkele warmtepomp",
           "heatpump_cascade": "Warmtepompcascade",
           "boiler_single": "Enkele ketel",
-          "hybrid": "Hybride installatie"
+          "hybrid": "Hybride installatie",
+          "ehybrid": "Warmtepomp met bijverwarming"
         }
       },
       "energy_management_status": {

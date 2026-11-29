@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Powietrze/woda",
           "brine_water": "Solanka/woda",
-          "exhaust_air_water": "Powietrze wywiewane/woda"
+          "exhaust_air_water": "Powietrze wywiewane/woda",
+          "water_water": "Woda/woda"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Kocioł olejowy",
           "boiler_gas": "Kocioł gazowy",
           "boiler_unknown": "Nieznany kocioł",
-          "hybrid": "Instalacja hybrydowa"
+          "hybrid": "Instalacja hybrydowa",
+          "hybrid_gas": "Instalacja hybrydowa (gaz)",
+          "hybrid_oil": "Instalacja hybrydowa (olej)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Pojedyncza pompa ciepła",
           "heatpump_cascade": "Kaskada pomp ciepła",
           "boiler_single": "Pojedynczy kocioł",
-          "hybrid": "Instalacja hybrydowa"
+          "hybrid": "Instalacja hybrydowa",
+          "ehybrid": "Pompa ciepła z dogrzewaczem"
         }
       },
       "energy_management_status": {

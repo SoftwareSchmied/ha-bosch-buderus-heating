@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Climatizzatore {number}",
     "Device error ({error})": "Errore del dispositivo ({error})",
     "Charge (calculated)": "Carica (calcolata)",
-    "Boiler": "Caldaia"
+    "Boiler": "Caldaia",
+    "Hot water reduction on alarm": "Riduzione dell'acqua calda in caso di anomalia",
+    "External input: auxiliary heater block": "Ingresso esterno: blocco del riscaldatore ausiliario",
+    "External input: power limit": "Ingresso esterno: limitazione di potenza",
+    "External input: cooling block": "Ingresso esterno: blocco del raffrescamento",
+    "External input: hot water block": "Ingresso esterno: blocco dell'acqua calda",
+    "External input: heating block": "Ingresso esterno: blocco del riscaldamento",
+    "External input: photovoltaics": "Ingresso esterno: fotovoltaico",
+    "Cooling stop: source temperature too high": "Arresto raffrescamento: temperatura della sorgente troppo alta",
+    "Heating stop: source temperature too high": "Arresto riscaldamento: temperatura della sorgente troppo alta",
+    "Cooling stop: source temperature too low": "Arresto raffrescamento: temperatura della sorgente troppo bassa",
+    "Heating stop: source temperature too low": "Arresto riscaldamento: temperatura della sorgente troppo bassa",
+    "Maintenance mode": "Modalità manutenzione",
+    "Electrical power target": "Potenza elettrica richiesta",
+    "Electrical power limitation": "Limitazione della potenza elettrica",
+    "Power guard (status)": "Controllo di potenza (stato)",
+    "Auxiliary heater blocked by the user": "Riscaldatore ausiliario bloccato dall'utente",
+    "Maintenance request": "Richiesta di manutenzione",
+    "First maintenance request": "Prima richiesta di manutenzione",
+    "Locking fault": "Anomalia con interblocco"
   }
 }

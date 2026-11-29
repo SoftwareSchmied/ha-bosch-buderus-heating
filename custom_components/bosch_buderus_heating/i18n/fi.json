@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Ilmastointilaite {number}",
     "Device error ({error})": "Laitevirhe ({error})",
     "Charge (calculated)": "Lataus (laskettu)",
-    "Boiler": "Kattila"
+    "Boiler": "Kattila",
+    "Hot water reduction on alarm": "Käyttöveden alennus vian aikana",
+    "External input: auxiliary heater block": "Ulkoinen tulo: lisälämmittimen esto",
+    "External input: power limit": "Ulkoinen tulo: tehonrajoitus",
+    "External input: cooling block": "Ulkoinen tulo: jäähdytyksen esto",
+    "External input: hot water block": "Ulkoinen tulo: käyttöveden esto",
+    "External input: heating block": "Ulkoinen tulo: lämmityksen esto",
+    "External input: photovoltaics": "Ulkoinen tulo: aurinkosähkö",
+    "Cooling stop: source temperature too high": "Jäähdytyksen pysäytys: lähteen lämpötila liian korkea",
+    "Heating stop: source temperature too high": "Lämmityksen pysäytys: lähteen lämpötila liian korkea",
+    "Cooling stop: source temperature too low": "Jäähdytyksen pysäytys: lähteen lämpötila liian matala",
+    "Heating stop: source temperature too low": "Lämmityksen pysäytys: lähteen lämpötila liian matala",
+    "Maintenance mode": "Huoltotila",
+    "Electrical power target": "Sähkötehon tavoite",
+    "Electrical power limitation": "Sähkötehon rajoitus",
+    "Power guard (status)": "Tehovahti (tila)",
+    "Auxiliary heater blocked by the user": "Käyttäjä on estänyt lisälämmittimen",
+    "Maintenance request": "Huoltopyyntö",
+    "First maintenance request": "Ensimmäinen huoltopyyntö",
+    "Locking fault": "Lukitseva vika"
   }
 }

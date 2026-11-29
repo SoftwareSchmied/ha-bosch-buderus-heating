@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Luft/vand",
           "brine_water": "Brine/vand",
-          "exhaust_air_water": "Udsugningsluft/vand"
+          "exhaust_air_water": "Udsugningsluft/vand",
+          "water_water": "Vand/vand"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Oliekedel",
           "boiler_gas": "Gaskedel",
           "boiler_unknown": "Ukendt kedel",
-          "hybrid": "Hybridanlæg"
+          "hybrid": "Hybridanlæg",
+          "hybrid_gas": "Hybridanlæg (gas)",
+          "hybrid_oil": "Hybridanlæg (olie)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Enkelt varmepumpe",
           "heatpump_cascade": "Varmepumpekaskade",
           "boiler_single": "Enkelt kedel",
-          "hybrid": "Hybridanlæg"
+          "hybrid": "Hybridanlæg",
+          "ehybrid": "Varmepumpe med tilskudsvarme"
         }
       },
       "energy_management_status": {

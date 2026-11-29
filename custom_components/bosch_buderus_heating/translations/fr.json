@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Air/eau",
           "brine_water": "Eau glycolée/eau",
-          "exhaust_air_water": "Air extrait/eau"
+          "exhaust_air_water": "Air extrait/eau",
+          "water_water": "Eau/eau"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Chaudière fioul",
           "boiler_gas": "Chaudière gaz",
           "boiler_unknown": "Chaudière de type inconnu",
-          "hybrid": "Installation hybride"
+          "hybrid": "Installation hybride",
+          "hybrid_gas": "Installation hybride (gaz)",
+          "hybrid_oil": "Installation hybride (fioul)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Pompe à chaleur seule",
           "heatpump_cascade": "Cascade de pompes à chaleur",
           "boiler_single": "Chaudière seule",
-          "hybrid": "Installation hybride"
+          "hybrid": "Installation hybride",
+          "ehybrid": "Pompe à chaleur avec chauffage d'appoint"
         }
       },
       "energy_management_status": {

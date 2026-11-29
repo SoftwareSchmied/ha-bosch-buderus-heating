@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Climatiseur {number}",
     "Device error ({error})": "Erreur de l'appareil ({error})",
     "Charge (calculated)": "Charge (calculée)",
-    "Boiler": "Chaudière"
+    "Boiler": "Chaudière",
+    "Hot water reduction on alarm": "Abaissement de l'eau chaude en cas de défaut",
+    "External input: auxiliary heater block": "Entrée externe : blocage du chauffage d'appoint",
+    "External input: power limit": "Entrée externe : limitation de puissance",
+    "External input: cooling block": "Entrée externe : blocage du rafraîchissement",
+    "External input: hot water block": "Entrée externe : blocage de l'eau chaude",
+    "External input: heating block": "Entrée externe : blocage du chauffage",
+    "External input: photovoltaics": "Entrée externe : photovoltaïque",
+    "Cooling stop: source temperature too high": "Arrêt du rafraîchissement : température de la source trop élevée",
+    "Heating stop: source temperature too high": "Arrêt du chauffage : température de la source trop élevée",
+    "Cooling stop: source temperature too low": "Arrêt du rafraîchissement : température de la source trop basse",
+    "Heating stop: source temperature too low": "Arrêt du chauffage : température de la source trop basse",
+    "Maintenance mode": "Mode maintenance",
+    "Electrical power target": "Consigne de puissance électrique",
+    "Electrical power limitation": "Limitation de la puissance électrique",
+    "Power guard (status)": "Surveillance de puissance (état)",
+    "Auxiliary heater blocked by the user": "Chauffage d'appoint bloqué par l'utilisateur",
+    "Maintenance request": "Demande de maintenance",
+    "First maintenance request": "Première demande de maintenance",
+    "Locking fault": "Défaut verrouillant"
   }
 }

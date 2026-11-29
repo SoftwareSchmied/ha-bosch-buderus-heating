@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Κλιματιστικό {number}",
     "Device error ({error})": "Σφάλμα συσκευής ({error})",
     "Charge (calculated)": "Φόρτιση (υπολογισμένη)",
-    "Boiler": "Λέβητας"
+    "Boiler": "Λέβητας",
+    "Hot water reduction on alarm": "Μείωση ζεστού νερού σε περίπτωση βλάβης",
+    "External input: auxiliary heater block": "Εξωτερική είσοδος: αποκλεισμός βοηθητικής θέρμανσης",
+    "External input: power limit": "Εξωτερική είσοδος: περιορισμός ισχύος",
+    "External input: cooling block": "Εξωτερική είσοδος: αποκλεισμός ψύξης",
+    "External input: hot water block": "Εξωτερική είσοδος: αποκλεισμός ζεστού νερού",
+    "External input: heating block": "Εξωτερική είσοδος: αποκλεισμός θέρμανσης",
+    "External input: photovoltaics": "Εξωτερική είσοδος: φωτοβολταϊκά",
+    "Cooling stop: source temperature too high": "Διακοπή ψύξης: πολύ υψηλή θερμοκρασία πηγής",
+    "Heating stop: source temperature too high": "Διακοπή θέρμανσης: πολύ υψηλή θερμοκρασία πηγής",
+    "Cooling stop: source temperature too low": "Διακοπή ψύξης: πολύ χαμηλή θερμοκρασία πηγής",
+    "Heating stop: source temperature too low": "Διακοπή θέρμανσης: πολύ χαμηλή θερμοκρασία πηγής",
+    "Maintenance mode": "Λειτουργία συντήρησης",
+    "Electrical power target": "Επιθυμητή ηλεκτρική ισχύς",
+    "Electrical power limitation": "Περιορισμός ηλεκτρικής ισχύος",
+    "Power guard (status)": "Φύλακας ισχύος (κατάσταση)",
+    "Auxiliary heater blocked by the user": "Βοηθητική θέρμανση αποκλεισμένη από τον χρήστη",
+    "Maintenance request": "Αίτημα συντήρησης",
+    "First maintenance request": "Πρώτο αίτημα συντήρησης",
+    "Locking fault": "Βλάβη με κλείδωμα"
   }
 }

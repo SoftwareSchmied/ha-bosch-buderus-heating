@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Luftkonditionering {number}",
     "Device error ({error})": "Enhetsfel ({error})",
     "Charge (calculated)": "Laddning (beräknad)",
-    "Boiler": "Panna"
+    "Boiler": "Panna",
+    "Hot water reduction on alarm": "Varmvattensänkning vid fel",
+    "External input: auxiliary heater block": "Extern ingång: spärr av tillsatsvärme",
+    "External input: power limit": "Extern ingång: effektbegränsning",
+    "External input: cooling block": "Extern ingång: kylspärr",
+    "External input: hot water block": "Extern ingång: varmvattenspärr",
+    "External input: heating block": "Extern ingång: värmespärr",
+    "External input: photovoltaics": "Extern ingång: solceller",
+    "Cooling stop: source temperature too high": "Kylstopp: källtemperatur för hög",
+    "Heating stop: source temperature too high": "Värmestopp: källtemperatur för hög",
+    "Cooling stop: source temperature too low": "Kylstopp: källtemperatur för låg",
+    "Heating stop: source temperature too low": "Värmestopp: källtemperatur för låg",
+    "Maintenance mode": "Underhållsläge",
+    "Electrical power target": "Önskad elektrisk effekt",
+    "Electrical power limitation": "Elektrisk effektbegränsning",
+    "Power guard (status)": "Effektvakt (status)",
+    "Auxiliary heater blocked by the user": "Tillsatsvärme spärrad av användaren",
+    "Maintenance request": "Underhållsbegäran",
+    "First maintenance request": "Första underhållsbegäran",
+    "Locking fault": "Låsande fel"
   }
 }

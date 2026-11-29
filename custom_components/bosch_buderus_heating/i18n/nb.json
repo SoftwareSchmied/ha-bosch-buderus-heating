@@ -870,6 +870,25 @@
     "Air conditioner {number}": "Klimaanlegg {number}",
     "Device error ({error})": "Enhetsfeil ({error})",
     "Charge (calculated)": "Lading (beregnet)",
-    "Boiler": "Kjele"
+    "Boiler": "Kjele",
+    "Hot water reduction on alarm": "Senking av varmtvann ved feil",
+    "External input: auxiliary heater block": "Ekstern inngang: sperre for tilleggsvarme",
+    "External input: power limit": "Ekstern inngang: effektbegrensning",
+    "External input: cooling block": "Ekstern inngang: kjølesperre",
+    "External input: hot water block": "Ekstern inngang: varmtvannssperre",
+    "External input: heating block": "Ekstern inngang: varmesperre",
+    "External input: photovoltaics": "Ekstern inngang: solceller",
+    "Cooling stop: source temperature too high": "Kjølestopp: kildetemperatur for høy",
+    "Heating stop: source temperature too high": "Varmestopp: kildetemperatur for høy",
+    "Cooling stop: source temperature too low": "Kjølestopp: kildetemperatur for lav",
+    "Heating stop: source temperature too low": "Varmestopp: kildetemperatur for lav",
+    "Maintenance mode": "Vedlikeholdsmodus",
+    "Electrical power target": "Ønsket elektrisk effekt",
+    "Electrical power limitation": "Elektrisk effektbegrensning",
+    "Power guard (status)": "Effektvakt (status)",
+    "Auxiliary heater blocked by the user": "Tilleggsvarme sperret av brukeren",
+    "Maintenance request": "Vedlikeholdsforespørsel",
+    "First maintenance request": "Første vedlikeholdsforespørsel",
+    "Locking fault": "Låsende feil"
   }
 }

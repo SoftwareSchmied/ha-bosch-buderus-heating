@@ -3744,7 +3744,8 @@
         "state": {
           "air_water": "Ilma-vesi",
           "brine_water": "Keruuliuos-vesi",
-          "exhaust_air_water": "Poistoilma-vesi"
+          "exhaust_air_water": "Poistoilma-vesi",
+          "water_water": "Vesi-vesi"
         }
       },
       "heat_source_type": {
@@ -3756,7 +3757,9 @@
           "boiler_oil": "Öljykattila",
           "boiler_gas": "Kaasukattila",
           "boiler_unknown": "Tuntematon kattila",
-          "hybrid": "Hybridijärjestelmä"
+          "hybrid": "Hybridijärjestelmä",
+          "hybrid_gas": "Hybridijärjestelmä (kaasu)",
+          "hybrid_oil": "Hybridijärjestelmä (öljy)"
         }
       },
       "system_type": {
@@ -3765,7 +3768,8 @@
           "heatpump_single": "Yksittäinen lämpöpumppu",
           "heatpump_cascade": "Lämpöpumppukaskadi",
           "boiler_single": "Yksittäinen kattila",
-          "hybrid": "Hybridijärjestelmä"
+          "hybrid": "Hybridijärjestelmä",
+          "ehybrid": "Lämpöpumppu lisälämmittimellä"
         }
       },
       "energy_management_status": {
