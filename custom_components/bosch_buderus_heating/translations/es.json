@@ -2768,7 +2768,7 @@
         "name": "Modo silencioso: hora de fin"
       },
       "low_noise_duration": {
-        "name": "Modo silencioso: duración"
+        "name": "Funcionamiento de bajo ruido: duración"
       },
       "pool_heat_source_setpoint": {
         "name": "Temperatura deseada de la piscina"
@@ -3040,7 +3040,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Modo de funcionamiento silencioso",
+        "name": "Modo de funcionamiento de bajo ruido",
         "state": {
           "inactive": "Inactivo",
           "active_off": "Activo (apagado)",
@@ -4620,7 +4620,7 @@
         "name": "Desviación del reloj de la pasarela (calculada)"
       },
       "hybrid_active_heat_source": {
-        "name": "Fuente de calor activa",
+        "name": "Fuente de calor en uso",
         "state": {
           "heatpump_only": "Bomba de calor",
           "appliance_only": "Caldera",
@@ -4632,7 +4632,7 @@
         }
       },
       "low_noise_mode": {
-        "name": "Modo de funcionamiento silencioso",
+        "name": "Modo de funcionamiento de bajo ruido",
         "state": {
           "inactive": "Inactivo",
           "active_off": "Activo (apagado)",
