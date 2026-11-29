@@ -6228,6 +6228,12 @@ class BoschBuderusDataUpdateCoordinator(
             if result.resource is not None
             and (result.resource.has_value or result.resource.has_values)
         }
+        if not any(
+            holds_value(resource) or (resource.has_values and resource.values)
+            for resource in found.values()
+        ):
+            # Only null values: no reading with data, the refusal stays.
+            found = {}
         probe.record(results, found)
         if found:
             _LOGGER.warning(
