@@ -7059,6 +7059,12 @@ class BoschBuderusDataUpdateCoordinator(
 
 
 def _error_category(error: PointTError | None, status: int | None) -> str:
+    if _failed_success(error, status) or (
+        isinstance(error, ProtocolError) and not isinstance(error, ResourceOmitted)
+    ):
+        # X92: data that could not be read, also with a successful status,
+        # is "malformed" (no "http_200"); such a reading still ends at once.
+        return "malformed"
     if status is not None:
         return f"http_{status}"
     if error is not None:
@@ -7075,8 +7081,20 @@ def _refusal_category(status: int) -> str:
     )
 
 
+def _failed_success(error: PointTError | None, status: int | None) -> bool:
+    """X92: a successful status that came with an error, so without a value."""
+    return error is not None and status is not None and 200 <= status < 300
+
+
 def _result_category(error: PointTError | None, status: int | None) -> str:
-    """Reduce a resource result to a stable, understandable category."""
+    """Reduce a resource result to a stable, understandable category.
+
+    X92: data that could not be read (also a successful status without a
+    usable value, or a reading the answer left out) is ``malformed``, as in
+    the discovery, never ``success``.
+    """
+    if isinstance(error, ProtocolError) or _failed_success(error, status):
+        return "malformed"
     if status is not None and 200 <= status < 300:
         return "success"
     if status is None:
@@ -7110,6 +7128,10 @@ def _cycle_failure_category(results: list[BatchItemResult]) -> str:
         if result.resource is None
     )
     categories.pop("success", None)
+    # X92: the gateway status shows answers it could not read as a failed
+    # request, as before; only the diagnostics name them "malformed".
+    if malformed := categories.pop("malformed", 0):
+        categories["request_failed"] += malformed
     if not categories:
         return "unknown"
     return max(sorted(categories), key=categories.__getitem__)
