@@ -128,6 +128,10 @@ class IcomSystem(RuleBasedStateMachine):
         self.gateway.writes.clear()
         self.entry = entry_for(self.hass, self.gateway)
         self.loaded = False
+        # X104 (20-02): a failure of the gateway happened in this run. Until
+        # then every start and reload must be ready on its own; afterwards a
+        # pause of the access may still last (minutes in an installation).
+        self.disturbed = False
         try:
             self.bridge.run(self._start)
             self.baseline = self._available()
@@ -193,8 +197,14 @@ class IcomSystem(RuleBasedStateMachine):
         self.leftovers.mark()
         assert await self.hass.config_entries.async_setup(self.entry.entry_id)
         await self._until(lambda: ROOM in registered(self.hass, self.entry), 20)
-        await self._until(self._ready, 20)
+        await self._ready_on_a_healthy_gateway()
         self.loaded = True
+
+    async def _ready_on_a_healthy_gateway(self) -> None:
+        """Wait until the entry is ready; without a failure so far it must
+        be ready within the time, without any help."""
+        ready = await self._until(self._ready, 20)
+        assert ready or self.disturbed, "Not ready on a healthy gateway"
 
     async def _stop(self) -> None:
         self.loaded = False
@@ -240,6 +250,7 @@ class IcomSystem(RuleBasedStateMachine):
         count=st.integers(1, 4),
     )
     def gateway_fails(self, kind: str, status: int, count: int) -> None:
+        self.disturbed = True
         gateway = self.gateway
         if kind == "status":
             gateway.status = status
@@ -260,6 +271,8 @@ class IcomSystem(RuleBasedStateMachine):
         status=st.sampled_from((403, 404, 429, 500, 503)),
     )
     def writes_fail(self, kind: str, status: int) -> None:
+        # A refused write may pause the access as well.
+        self.disturbed = True
         if kind == "status":
             self.gateway.write_status = status
         elif kind == "kept":
@@ -324,7 +337,7 @@ class IcomSystem(RuleBasedStateMachine):
             else:
                 self.loaded = False
                 assert await self.hass.config_entries.async_reload(self.entry.entry_id)
-                await self._until(self._ready, 20)
+                await self._ready_on_a_healthy_gateway()
                 self.loaded = True
 
         self.bridge.run(run)
@@ -344,7 +357,7 @@ class IcomSystem(RuleBasedStateMachine):
             self.loaded = False
             assert await self.hass.config_entries.async_reload(self.entry.entry_id)
             await change
-            await self._until(self._ready, 20)
+            await self._ready_on_a_healthy_gateway()
             self.loaded = True
 
         self.bridge.run(run)
@@ -536,7 +549,8 @@ async def test_a_reload_while_a_change_waits_for_the_gateway_sends_nothing_besid
                 await _in_flight(gateway)
                 assert await hass.config_entries.async_reload(machine.entry.entry_id)
                 await change
-                await machine._until(machine._ready, 20)
+                # The change failed alone; the gateway is healthy again.
+                assert await machine._until(machine._ready, 20)
 
             machine.bridge.run(run)
             machine.one_request_at_a_time()
