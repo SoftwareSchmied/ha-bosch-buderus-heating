@@ -28,6 +28,7 @@ from custom_components.bosch_buderus_heating.local_polling.service import (
 from custom_components.bosch_buderus_heating.local_polling.storage import (
     LocalScheduleStore,
 )
+from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from custom_components.bosch_buderus_heating.local_state import LocalCondition
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ServiceUnavailable,
@@ -50,15 +51,14 @@ from tests.test_cloud_polling_plan import (
 )
 from tests.test_coordinator import _coordinator as cloud_coordinator
 from tests.test_coordinator import _resource, _snapshot
-from custom_components.bosch_buderus_heating.local_probe import TransportFailure
 from tests.test_local_keepalive import KEEP, answer, reuse_client
 from tests.test_local_keepalive import keepalive_gateway as keepalive_gateway
 from tests.test_local_polling import no_discovery
 from tests.test_local_probe import CONTEXT
 from tests.test_local_read import REQUEST, payload
-from tests.test_local_transport import wire_reply
 from tests.test_local_read import clock as clock
 from tests.test_local_transport import certificates as certificates
+from tests.test_local_transport import wire_reply
 
 GATEWAY = "gateway-1"
 # A control the climate, hot water and holiday entities do not read (O51).
@@ -410,9 +410,7 @@ async def test_a_408_on_a_kept_connection_keeps_the_value_like_a_timeout(
         assert record.due <= clock()  # T7: read again at once
         assert budget.pause_seconds == 0
         assert transport_client.health()["failures_by_class"] == {"timeout": 1}
-        assert transport_client.connection_reuse()["reuse_failures"] == {
-            "timeout": 1
-        }
+        assert transport_client.connection_reuse()["reuse_failures"] == {"timeout": 1}
         assert service.condition is LocalCondition.READY
     finally:
         await service.close()

@@ -310,7 +310,9 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 session, self._cloud_tokens.access_token, backoff=self._cloud_backoff
             ).get_gateways()
             try:
-                devices, account = await bacon_flow.discover(session, self._cloud_tokens)
+                devices, account = await bacon_flow.discover(
+                    session, self._cloud_tokens
+                )
             except BaconError as error:
                 if not gateways or error.category in {
                     "authentication",
@@ -588,7 +590,9 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
                 # are not offered; the stored selection is kept on saving.
                 ()
                 if discovery.bacon_unavailable
-                else tuple(sorted(set(discovery.devices) | set(old["bacon_device_ids"]))),
+                else tuple(
+                    sorted(set(discovery.devices) | set(old["bacon_device_ids"]))
+                ),
                 selected=[
                     v for v in old["bacon_device_ids"] if ("bacon", v) in selected
                 ],

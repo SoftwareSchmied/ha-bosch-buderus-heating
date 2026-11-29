@@ -25,15 +25,15 @@ from custom_components.bosch_buderus_heating.configuration_access import (
     EntryConfiguration,
 )
 from custom_components.bosch_buderus_heating.icom_client import IcomError, IcomProblem
-from custom_components.bosch_buderus_heating.icom_setup import (
-    IcomVerification,
-    local_only_configuration,
-)
 from custom_components.bosch_buderus_heating.icom_identity import (
     FIRMWARE_PATH,
     HARDWARE_PATH,
     OUTDOOR_PATH,
     PRESSURE_PATH,
+)
+from custom_components.bosch_buderus_heating.icom_setup import (
+    IcomVerification,
+    local_only_configuration,
 )
 from custom_components.bosch_buderus_heating.local_identity import (
     verify_local_first_merges,
@@ -43,8 +43,8 @@ from custom_components.bosch_buderus_heating.pointt import RateLimited
 from custom_components.bosch_buderus_heating.pointt.exceptions import (
     ResourceNotFound,
 )
-from tests.test_cloud_setup import connect_dialog, empty_entry, existing
 from tests.test_cloud_setup import backend as backend
+from tests.test_cloud_setup import connect_dialog, empty_entry, existing
 from tests.test_managed_connections import choose_connection
 
 pytestmark = pytest.mark.usefixtures("enable_custom_integrations")
@@ -310,9 +310,7 @@ async def test_an_icom_system_whose_access_does_not_run_cannot_join(hass) -> Non
     snapshot = _icom_snapshot()
     _owner(hass, snapshot, None)  # paused, stopped or not recognised
     cloud = _Cloud(SAME)
-    with pytest.raises(
-        ConfigurationError, match="cloud_local_first_local_unavailable"
-    ):
+    with pytest.raises(ConfigurationError, match="cloud_local_first_local_unavailable"):
         await _verify(hass, snapshot, cloud)
     assert not cloud.paths
 
@@ -321,9 +319,7 @@ async def test_an_icom_gateway_that_stops_answering_cannot_join(hass) -> None:
     snapshot = _icom_snapshot()
     client = _Client({**SAME, HARDWARE_PATH: IcomError(IcomProblem.CONNECT)})
     _owner(hass, snapshot, client)
-    with pytest.raises(
-        ConfigurationError, match="cloud_local_first_local_unavailable"
-    ):
+    with pytest.raises(ConfigurationError, match="cloud_local_first_local_unavailable"):
         await _verify(hass, snapshot, _Cloud(SAME))
 
 
@@ -339,9 +335,7 @@ async def test_a_cloud_limit_during_the_comparison_is_left_to_the_dialog(
 async def test_a_switched_off_icom_access_cannot_join(hass) -> None:
     snapshot = _icom_snapshot(enabled=False)
     _owner(hass, snapshot, _Client(SAME))
-    with pytest.raises(
-        ConfigurationError, match="cloud_local_first_local_unavailable"
-    ):
+    with pytest.raises(ConfigurationError, match="cloud_local_first_local_unavailable"):
         await _verify(hass, snapshot, _Cloud(SAME))
 
 
@@ -389,11 +383,10 @@ def test_the_builder_joins_the_icom_system_with_its_proof(hass) -> None:
 
 
 def test_the_k40_way_stays_for_a_k40_system(hass) -> None:
-    from tests.test_local_first_merge import stored
     from tests.test_local_first import local_first
+    from tests.test_local_first_merge import stored
 
     data, options = stored(local_first)
     snapshot = load_configuration("owner", data, options)
     target = data["bindings"]["local"]["target_id"]
     assert local_identity._running_icom_source(None, snapshot, target) is None
-
