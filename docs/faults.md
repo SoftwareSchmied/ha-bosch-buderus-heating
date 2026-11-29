@@ -514,6 +514,19 @@ minutes as well, also when several fault sources fail together. A fault
 source whose single read still answered keeps its normal interval, and the
 cycle reads its other readings as usual.
 
+The discovery also reads the fault sources of the components it found (for
+example `/heatSources/hs1/activefailure`). Until 0.9.3-beta.7 such a source
+whose read got no answer (a server error, a timeout or left out of the
+answer) was only read again at the next discovery; only a rate limit read it
+again after its pause. Since 0.9.3-beta.8 it is read again 15 minutes later,
+then after one more hour and after six more hours; still without an answer it
+waits for the next discovery (a restart, a firmware change or a rescan).
+While it is read again, the local error list of an iCom gateway does not end
+a fault alone, since that source may still report it. A rate limit still
+reads it right after its pause, and an explicit answer such as 403 or 404
+keeps the 24-hour pause. The gateway's `runtime` in the diagnostics shows
+`fault_sources_waiting` and `fault_sources_retry_in_seconds`.
+
 Baselines saved by older versions have no source evidence. Their existing
 faults remain conservatively retained until reobserved, after which normal
 resolution checks apply. Restarting again does not bypass this protection.
