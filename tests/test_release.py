@@ -449,6 +449,57 @@ def test_release_ignores_changes_outside_the_integration(
         assert not any("__pycache__" in name for name in release_zip.namelist())
 
 
+# X116: the images of the gallery in the README.
+GALLERY = ("hydraulic.png", "timeline.png", "controls.png", "energy.png")
+
+
+def test_the_readme_gallery_shows_four_linked_images() -> None:
+    """Each image of the gallery is a thumbnail that links to the full image
+    under docs/images; none of them lies in the integration directory."""
+    readme = (ROOT / "README.md").read_text(encoding="utf-8")
+    shown = re.findall(
+        r'<a href="(docs/images/[\w.-]+)"><img src="\1" width="380" alt="[^"]+"></a>',
+        readme,
+    )
+    assert [Path(path).name for path in shown] == list(GALLERY)
+    for path in shown:
+        assert (ROOT / path).read_bytes().startswith(b"\x89PNG")
+    component = ROOT / COMPONENT_PATH
+    assert [path for name in GALLERY for path in component.rglob(name)] == []
+
+
+def test_the_release_archive_leaves_the_docs_images_out(
+    release_repository: Path, tmp_path: Path
+) -> None:
+    """Images committed under docs/images never reach the archive."""
+    images = release_repository / "docs" / "images"
+    images.mkdir(parents=True)
+    for name in GALLERY:
+        (images / name).write_bytes(b"\x89PNG\r\n\x1a\n")
+    _git(release_repository, "add", ".")
+    _git(release_repository, "commit", "--quiet", "-m", "gallery")
+
+    archive, _ = build_release(tmp_path / "dist", root=release_repository)
+
+    with zipfile.ZipFile(archive) as release_zip:
+        names = release_zip.namelist()
+    assert "manifest.json" in names
+    assert not any(Path(name).name in GALLERY for name in names)
+    assert not any(name.startswith("docs/") for name in names)
+
+
+@pytest.mark.usefixtures("git_worktree")
+def test_the_release_archive_of_this_repository_has_no_gallery_image(
+    tmp_path: Path,
+) -> None:
+    archive, _ = build_release(
+        tmp_path / "dist", expected_version=RELEASE_VERSION, allow_dirty=True
+    )
+    with zipfile.ZipFile(archive) as release_zip:
+        names = release_zip.namelist()
+    assert not any(Path(name).name in GALLERY for name in names)
+
+
 @pytest.mark.parametrize(
     ("tag", "main_status", "expected"),
     [
