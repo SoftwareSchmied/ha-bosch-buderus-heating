@@ -847,6 +847,27 @@ def test_heat_demand_reported_as_a_number_is_a_measurement(
     assert sensor.native_value == 30.0
 
 
+@pytest.mark.parametrize("empty", ["", " "])
+def test_an_empty_text_is_no_heat_demand_option(hass: HomeAssistant, empty: str) -> None:
+    """X44: a device that lists an empty text among the allowed values and
+    the current demands offers no empty option; the demand stays none."""
+    metadata = ResourceMetadata(
+        resource_type="arrayData", allowed_values=(*_DEMAND_ALLOWED, empty)
+    )
+    resource = Resource(
+        path="/heatSources/actualHeatDemand",
+        values=(empty,),
+        has_values=True,
+        metadata=metadata,
+    )
+    sensor = _sensor(hass, resource, value_key="values")
+    options = sensor.entity_description.options or ()
+
+    assert empty not in options
+    assert all(option.strip() for option in options)
+    assert sensor.native_value == "none"
+
+
 def test_heat_demand_list_stays_a_state_without_a_unit(hass: HomeAssistant) -> None:
     """The list of demands stays the enum state, also when the device names a
     unit for it."""

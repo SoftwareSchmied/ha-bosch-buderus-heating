@@ -3173,7 +3173,11 @@ def _heat_demand_state(resource: Resource) -> str:
 
 
 def _enum_options(resource: Resource, translation_key: str) -> list[str]:
-    """Combine known, advertised, and current values into valid enum options."""
+    """Combine known, advertised, and current values into valid enum options.
+
+    An empty text is no option: a device that lists ``""`` among its values
+    (as the heat demand may) offers nothing with it (X44).
+    """
     if translation_key == "softener_regeneration_phase":
         return list(PHASES)
     options = list(_ENUM_OPTIONS[translation_key])
@@ -3182,7 +3186,7 @@ def _enum_options(resource: Resource, translation_key: str) -> list[str]:
         *resource.values,
         resource.value,
     ):
-        if isinstance(candidate, str):
+        if isinstance(candidate, str) and candidate.strip():
             normalized = _enum_state(translation_key, candidate)
             if normalized not in options:
                 options.append(normalized)
