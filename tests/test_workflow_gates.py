@@ -65,11 +65,12 @@ def test_release_publishes_only_after_the_ci_checks() -> None:
     assert set(release["release"]["needs"]) == {
         "tag",
         "frontend",
-        "compatibility",
         "minimum-version",
         "verify",
     }
-    for name in ("frontend", "compatibility", "minimum-version"):
+    # The compatibility suite (Home Assistant 2026.9.2) runs only in CI.
+    assert "compatibility" not in release
+    for name in ("frontend", "minimum-version"):
         # The same steps as in CI, so a tag alone cannot skip a CI check.
         assert release[name]["steps"] == ci[name]["steps"], name
         assert release[name]["permissions"] == {"contents": "read"}
@@ -102,7 +103,7 @@ def test_release_checks_the_tag_before_any_other_job() -> None:
     }
     assert "needs" not in release["tag"]
     assert release["tag"]["permissions"] == {"contents": "read"}
-    for name in ("frontend", "compatibility", "minimum-version"):
+    for name in ("frontend", "minimum-version"):
         assert release[name]["needs"] == ["tag"], name
     check = "\n".join(step.get("run", "") for step in release["tag"]["steps"])
     assert "git/ref/tags/${RELEASE_TAG}" in check

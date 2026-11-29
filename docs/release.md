@@ -36,7 +36,7 @@ Automated checks on the release state (2026-11-19, run locally unless noted):
 | Strict Mypy, Ruff lint and formatting | local | Mypy without findings in 302 files; Ruff clean |
 | Release tests | local | release, repository and write baseline tests run on a clean clone; the box test of stable release notes runs now; the release notes come from this version's CHANGELOG section |
 | Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.2 without tests or bytecode, with the same result; the checksum is published with the release |
-| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit and again in the release workflow before publishing; a stable tag must point to a commit on `main` |
+| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit; the release workflow runs the minimum version, frontend, hassfest and HACS jobs again before publishing (the compatibility job only in CI); a stable tag must point to a commit on `main` |
 
 Checks on a real installation with the candidate before the version change
 (Home Assistant 2026.11, installed after a full Home Assistant backup, reading
@@ -78,7 +78,7 @@ Automated checks on the release state (2026-11-18, run locally unless noted):
 | Frontend tests and dialog browser tests | Home Assistant 2026.11.0 with its frontend, local | npm tests passed; 12 browser tests passed |
 | Release tests | local | release, repository and write baseline tests run on a clean clone; the release notes come from this version's CHANGELOG section |
 | Release archive and SHA-256 | local build on a clean clone | built twice for version 0.9.2-beta.3 without tests or bytecode, with the same result; the checksum is published with the release |
-| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit and again in the release workflow before publishing |
+| GitHub checks | CI and release workflow | the compatibility, minimum version, frontend, hassfest and HACS jobs run on the release commit; the release workflow runs the minimum version, frontend, hassfest and HACS jobs again before publishing (the compatibility job only in CI) |
 
 The last commit before the version change only changed one test (it counted
 reconnect pauses that occur while the test closes the broker); the full
