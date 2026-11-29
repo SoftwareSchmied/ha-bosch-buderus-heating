@@ -43,7 +43,11 @@ The file `.storage/bosch_buderus_heating.calculated_values` keeps the saved
 calculated values of all gateways, one row per key; each key starts with the
 gateway ID, so the rows of a gateway are deleted with it (when no entry uses
 the gateway any more). The file is private to the Home Assistant host and is
-not part of any diagnostics export.
+not part of any diagnostics export. The same holds for
+`.storage/bosch_buderus_heating.published_counters` (the last number shown
+by each energy counter entity, keyed by its unique ID, which starts with the
+gateway ID): since 0.9.3-beta.8 its rows of a gateway are deleted with it as
+well.
 
 Since schema 49 of the diagnostics, one row per gateway (`<gateway>:plant`)
 holds the plant model: the component lists of the cloud and of the local

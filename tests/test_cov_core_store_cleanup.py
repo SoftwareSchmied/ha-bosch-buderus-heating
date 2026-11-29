@@ -195,6 +195,64 @@ async def test_a_gateway_another_entry_uses_keeps_its_caches(hass) -> None:
     energy.return_value.async_forget_gateways.assert_not_awaited()
 
 
+async def test_the_published_counters_of_a_removed_gateway_are_dropped(
+    hass, hass_storage
+) -> None:
+    """X98 (review 10-05): the last published counter numbers (keyed by unique
+    ID, so by gateway) go with the last entry of their gateway."""
+    from custom_components.bosch_buderus_heating.counter_monotonic import (
+        STORAGE_KEY,
+        published_counter_store,
+    )
+    from tests.ha_test_helpers import flush_store
+
+    entry, _, _ = entry_for(hass)
+    gateways = store_cleanup._entry_gateways(entry)
+    assert gateways
+    store = published_counter_store(hass)
+    await store.async_initialize()
+    for gateway in gateways:
+        store.set(f"{gateway}:heatSources:emon:totalConsumption:compressor", 12.5)
+    store.set("other-gateway:heatSources:emon:totalConsumption:compressor", 3.0)
+    await flush_store(store.store)
+    with patch(
+        "custom_components.bosch_buderus_heating.recordings.manager."
+        "async_offer_statistics_removal",
+        new=AsyncMock(),
+    ):
+        await async_remove_entry_stores(hass, entry)
+    assert hass_storage[STORAGE_KEY]["data"]["counters"] == {
+        "other-gateway:heatSources:emon:totalConsumption:compressor": 3.0
+    }
+    for gateway in gateways:
+        assert (
+            store.get(f"{gateway}:heatSources:emon:totalConsumption:compressor") is None
+        )
+
+
+async def test_a_failing_published_counter_cache_only_warns(
+    hass, caplog: pytest.LogCaptureFixture
+) -> None:
+    entry, _, _ = entry_for(hass)
+    with (
+        patch(
+            "custom_components.bosch_buderus_heating.recordings.manager."
+            "async_offer_statistics_removal",
+            new=AsyncMock(),
+        ),
+        patch(
+            "custom_components.bosch_buderus_heating.counter_monotonic."
+            "published_counter_store"
+        ) as published,
+        caplog.at_level(logging.WARNING),
+    ):
+        published.return_value.async_forget_gateways = AsyncMock(
+            side_effect=RuntimeError("disk full")
+        )
+        await async_remove_entry_stores(hass, entry)
+    assert "Saved counter numbers could not be updated" in caplog.text
+
+
 # ------------------------------------------------------------ the sweep
 
 
