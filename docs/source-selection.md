@@ -302,8 +302,13 @@ that do not include such a system are saved as before, without any request:
 - before saving, the cloud's system information and the system information
   read through the running local access are compared; the gateway IDs must be
   the same and at least one module must match exactly. The gateway ID alone
-  never joins a system;
-- the local access must be switched on, running and reachable. Otherwise the
+  never joins a system. A system with an iCom gateway set up without a cloud
+  account is compared by the readings an iCom setup compares (versions, type,
+  outdoor temperature, pressure, starts), read now through its running iCom
+  access and from the cloud: as at the setup of an iCom access, only a clear
+  contradiction refuses (expected, untested on a real installation);
+- the local access must be switched on, running and reachable (an iCom access
+  also with its gateway recognised and not paused). Otherwise the
   dialog asks to switch it on and make it reachable, or to set it up again,
   and saves nothing. While the regular local reads keep it busy, the
   comparison waits for its turn a few times; if it stays busy, the dialog asks

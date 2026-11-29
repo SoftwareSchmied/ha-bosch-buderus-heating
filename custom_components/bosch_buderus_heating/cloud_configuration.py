@@ -49,7 +49,15 @@ from .const import DOMAIN, PollingProfile
 from .data import tokens_to_data
 from .icom_profile import any_icom_gateway
 from .local_identity import CONTRACT
-from .pointt import AuthTokens, Brand, Gateway, OAuthClient, OAuthFlow, PointTClient
+from .pointt import (
+    AuthTokens,
+    Brand,
+    Gateway,
+    OAuthClient,
+    OAuthFlow,
+    PointTClient,
+    RateLimited,
+)
 
 CLAIM = DOMAIN + "_cloud_setup"
 # When the claiming dialog last acted, and whether a newer one replaced it.
@@ -377,6 +385,8 @@ class CloudDiscovery:
     devices: tuple[str, ...] = field(repr=False)
     account: str = field(repr=False)
     issued_at: float = field(default_factory=monotonic)
+    # X89: the additional cloud did not answer; its selection stays as stored.
+    bacon_unavailable: bool = False
 
     def validate(self, gateways: set[str], devices: set[str]) -> None:
         if monotonic() - self.issued_at > DISCOVERY_VALID_SECONDS:
@@ -429,8 +439,9 @@ async def discover_connection(
     bacon_backoff = connection_bacon_backoff(
         management.hass, management.entry.entry_id, edit.connection_id
     )
-    bacon_backoff.raise_if_active()
+    unavailable: BaconError | RateLimited | None = None
     try:
+        bacon_backoff.raise_if_active()
         devices, account = await discover(
             session,
             tokens.tokens,
@@ -440,10 +451,25 @@ async def discover_connection(
             request_guard=ensure_current,
         )
     except BaconError as error:
+        if error.category in {"authentication", "account_changed"}:
+            raise
         if error.category == "rate_limited":
             bacon_backoff.activate(error.retry_after)
-        raise
+        unavailable = error
+    except RateLimited as error:  # the additional cloud's own pause
+        unavailable = error
     ensure_current()
+    if unavailable is not None:
+        if not gateways:
+            raise unavailable  # nothing to choose: the dialog says why
+        # X89: like the first setup, the heating gateways stay selectable
+        # and the stored selection of the additional cloud is kept.
+        from .configuration_access import EntryConfiguration
+
+        old = EntryConfiguration(management.entry, edit.connection_id).cloud_data()
+        return CloudDiscovery(
+            gateways, (), str(old["bacon_account"] or ""), bacon_unavailable=True
+        )
     return CloudDiscovery(gateways, devices, account)
 
 

@@ -203,6 +203,13 @@ async def test_bacon_management_uses_same_slots_and_rechecks_after_wait(
                     assert calls == ["Bearer " + tokens.access_token]
                     assert resources.metrics.requests_total == 0
                     return
+                if outcome == "rate_limit" and operation == "discovery":
+                    # X89: the listed gateways stay selectable; the pause of
+                    # the additional cloud only keeps its selection unchanged.
+                    discovery = await asyncio.wait_for(task, 5)
+                    assert discovery.bacon_unavailable and not discovery.devices
+                    assert not calls and resources.metrics.requests_total == 0
+                    return
                 with pytest.raises(
                     ConfigurationError if outcome == "changed" else BaconError
                 ):

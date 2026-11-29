@@ -43,6 +43,14 @@ its number only appears when it has no name or another program has the same
 one. Devices of the second cloud service (for example a water softener) are
 still listed by their identifier.
 
+When the second cloud service does not answer (an outage, no answer in time or
+a requested pause), the device search and **Connect cloud access** still list
+the heating systems, as the first setup does: the dialog says that the other
+devices could not be queried, offers no change of them, and keeps the devices
+of that service that are selected now. Its pause never pauses the heating
+cloud. Only when there is no heating system to list does the dialog end with
+the reason (a requested pause is named as such).
+
 ## Signing in again
 
 **Configure → Connections → cloud access → Sign in again** opens the same

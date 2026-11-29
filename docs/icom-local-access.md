@@ -223,7 +223,12 @@ data**: the new data are checked by the same rule, and only the address and the
 passwords are replaced; the system, its gateway ID and its entities stay.
 
 The system then gets the same devices and entities as with a cloud access,
-with the same names and IDs, so a cloud access added later continues them. The
+with the same names and IDs, so a cloud access added later continues them.
+Adding the cloud access later (**Connect cloud access** in the entry's options)
+joins the system after a comparison of its readings through the running iCom
+access with the cloud's; only a clear contradiction refuses (see
+[adding the cloud later](source-selection.md#adding-the-cloud-later); expected,
+untested on a real installation). The
 integration runs its normal discovery and polling against the gateway's own
 tree, through the local access: one request at a time, with the gap, the pauses
 and the stop described in [Gentle access](#gentle-access); the access itself
