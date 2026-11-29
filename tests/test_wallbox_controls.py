@@ -15,6 +15,7 @@ from unittest.mock import AsyncMock, patch
 
 import aiohttp
 import pytest
+from homeassistant.components.number import NumberMode
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.const import DOMAIN
@@ -971,6 +972,19 @@ async def test_entities_follow_the_firmware_thresholds(hass, software, present, 
     creatable = {spec.key for spec in SPECS if spec.creatable(view)}
     assert present <= creatable
     assert not absent & creatable
+
+
+async def test_current_numbers_are_boxes_like_the_other_numbers(hass):
+    """X102: commands keep five seconds apart, so the charging current and
+    the phase limits are entered in a box, not dragged on a slider."""
+    coordinator, _ = await wallbox(hass)
+    for key in (
+        "charging_current_limit",
+        "current_limit_l1",
+        "power_limit",
+        "electricity_price",
+    ):
+        assert WallboxNumber(coordinator, _spec(key)).mode is NumberMode.BOX, key
 
 
 async def test_phase_list_is_read_fresh_and_sent_whole(hass):
