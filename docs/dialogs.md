@@ -152,4 +152,6 @@ discovery. Use it after a firmware update or when circuits, hot water
 systems, heat sources or gateways have changed. **Standard** reads current
 operating values every minute; **Cloud-friendly** reads them every two
 minutes and all other changing values less often. Changing the app brand
-requires a new SingleKey ID sign-in. See [reconfiguration](reconfiguration.md).
+requires a new SingleKey ID sign-in. An entry in the current format changes
+these settings under **Connections** and searches again with **Search the
+system again**. See [reconfiguration](reconfiguration.md).

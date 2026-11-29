@@ -39,14 +39,20 @@ Unknown JSON fields and adapter records survive explicit serialization. They
 do not authorize transport, establish account identity or enable writes. A future
 runtime must select only supported adapter and identity contracts.
 
-A minor version only adds optional data, which older code can ignore; an
+A minor version adds data that older code ignores where it can; an
 incompatible change needs a new major version. The loader therefore reads a
 later minor version of 4, such as 4.3, like 4.2: unknown fields stay stored
 and unused, and the entry keeps its minor version, so saving never lowers it.
-A later major version is not loaded. This covers only the configuration
-entry: a later version may also change other data stored by the
-integration, so make a backup before you go back to an earlier version,
-also within 0.9.x.
+A later major version is not loaded. A new kind of connection is not data
+older code can ignore: the local access of an iCom gateway (since
+0.9.3-beta.1, still minor version 2) is read by 0.9.2 as the access of a K40
+gateway without its token, and 0.9.2 then does not load the entry at all,
+including its cloud access. Before you go back to 0.9.2, remove the iCom
+access under **Configure → Connections**, or restore the backup made before
+the update (see [iCom local access](icom-local-access.md#going-back-to-092)).
+This covers only the configuration entry: a later version may also change
+other data stored by the integration, so make a backup before you go back to
+an earlier version, also within 0.9.x.
 
 ## Preparing an existing entry
 

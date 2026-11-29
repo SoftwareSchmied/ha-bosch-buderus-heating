@@ -430,8 +430,9 @@ Assistant and reload the browser.
 
 The German route is **Einstellungen > Geräte & Dienste > Bosch/Buderus Home Comfort >
 Konfigurieren > Anlage bedienen**. The dialog follows the profile language.
-This is separate from **Reconfigure**, which changes gateway selection and
-polling and starts resource discovery again.
+This is separate from **Connections**, where the gateway selection and polling
+of an access are changed, and from **Search the system again**, which searches
+the system once more (see [reconfiguration](reconfiguration.md)).
 
 ### Moving around in Configure
 
@@ -562,7 +563,7 @@ Was das Entfernen bewirkt und was nicht:
 
 ## Known limitations
 
-- **Controls need the cloud.** The local access of a K40 gateway only reads:
+- **Controls of a K40 need the cloud.** The local access of a K40 gateway only reads:
   it offers no controls and no settings. A change is sent only while the cloud
   answers, and it is read back; if that fails Home Assistant reports the change
   as failed and nothing is sent again by itself. An iCom gateway takes changes
@@ -581,12 +582,17 @@ Was das Entfernen bewirkt und was nicht:
   on a real installation.
 - **Heat counters dip while defrosting.** The produced heat of a heat pump falls
   briefly during a defrost; see [energy dashboard](entities.md#energy-dashboard).
+- **One cloud access per Home Assistant.** A second cloud access, for example
+  for a second account or a second house, cannot be set up yet, also not in
+  another entry: its setup stops after the brand is chosen. Select more
+  gateways and devices of the account under **Configure → Connections →** the
+  cloud access **→ Search and select devices**.
 - **Requirements.** Home Assistant 2026.5.0 or newer, and a gateway that is
   connected to the account of the manufacturer's app for the cloud access.
 
 ### Deutsch: Bekannte Einschränkungen
 
-- **Bedienen braucht die Cloud.** Der lokale Zugang eines K40-Gateways liest
+- **Bedienen eines K40 braucht die Cloud.** Der lokale Zugang eines K40-Gateways liest
   nur: Er bietet keine Bedienung und keine Einstellungen. Eine Änderung wird
   nur gesendet, solange die Cloud antwortet, und anschließend zurückgelesen;
   schlägt das fehl, meldet Home Assistant die Änderung als fehlgeschlagen und
@@ -608,6 +614,12 @@ Was das Entfernen bewirkt und was nicht:
 - **Wärmezähler fallen beim Abtauen kurz.** Die erzeugte Wärme einer
   Wärmepumpe sinkt beim Abtauen kurz; siehe
   [Energie-Dashboard](entities.md#energy-dashboard).
+- **Ein Cloud-Zugang je Home Assistant.** Einen zweiten Cloud-Zugang, etwa für
+  ein zweites Konto oder ein zweites Haus, kannst du noch nicht einrichten,
+  auch nicht in einem weiteren Eintrag: Seine Einrichtung endet nach der
+  Markenwahl. Weitere Gateways und Geräte des Kontos wählst du unter
+  **Konfigurieren → Verbindungen →** Cloud-Zugang **→ Geräte suchen und
+  auswählen** aus.
 - **Voraussetzungen.** Home Assistant 2026.5.0 oder neuer und für den
   Cloud-Zugang ein Gateway, das mit dem Konto der Hersteller-App verbunden
   ist. Ein Gateway koppeln, seine Passwörter festlegen und die

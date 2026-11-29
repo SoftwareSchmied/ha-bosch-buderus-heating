@@ -149,9 +149,10 @@ Open **Settings → Devices & services → Add integration**, search for
   local gateway. Changes go through the cloud; an iCom gateway sends them the
   same way as its readings, with the other way taking over when the first
   cannot ([beta](docs/icom-local-access.md#writing-beta)).
-- **Local access only:** readings only, no controls. An iCom gateway set up
-  this way gets the entities and controls of a cloud system, through its local
-  access ([beta](docs/icom-local-access.md#without-a-cloud-account-beta)).
+- **Local access only:** on a K40/K40RF gateway readings only, no controls. An
+  iCom gateway set up this way gets the entities and controls of a cloud
+  system, through its local access
+  ([beta](docs/icom-local-access.md#without-a-cloud-account-beta)).
 
 The illustrated [setup guide](docs/setup.md) shows every step, including the
 [SingleKey ID sign-in](docs/setup.md#sign-in-with-singlekey-id) and the
