@@ -137,7 +137,8 @@ def _electricity(path: str, key: str) -> EnergySensorDescription:
         # A rolling value, no counter: no state class (Home Assistant allows
         # none of the others for energy).
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
-        suggested_display_precision=0,
+        # X96: household values of a few kWh need one decimal (7.4, not 7).
+        suggested_display_precision=1,
         icon=rrc_contracts.icon(path),
         entity_registry_enabled_default=False,
     )
