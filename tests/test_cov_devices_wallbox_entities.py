@@ -23,6 +23,7 @@ from custom_components.bosch_buderus_heating.pointt.exceptions import (
     RateLimited,
     ServiceUnavailable,
     WriteNotConfirmed,
+    WriteRejected,
     WriteValidationError,
 )
 from custom_components.bosch_buderus_heating.pointt.wallbox_paths import (
@@ -236,6 +237,8 @@ async def test_readings_are_unknown_for_malformed_values(hass):
         (RateLimited(5), "write_rate_limited"),
         (ServiceUnavailable(503), "write_failed"),
         (WriteValidationError("secret detail"), "write_validation_failed"),
+        # X102: a refused request reads "refused, nothing changed".
+        (WriteRejected("secret detail"), "write_refused"),
         (WallboxRejected("wallbox_state_not_allowed"), "wallbox_state_not_allowed"),
     ],
 )
@@ -387,7 +390,9 @@ async def test_a_garbled_single_value_is_recorded_as_an_error_and_others_go_on(h
     data = fixture()
     data["leaves"]["conf/label"] = ["not", "an", "object"]
     coordinator, _ = await wallbox(hass, data)
-    assert coordinator.leaf_errors["conf/label"] == "invalid_payload"
+    # X83: an unusable answer is read again in the next interval.
+    assert coordinator.leaf_retry["conf/label"] == "invalid_payload"
+    assert "conf/label" not in coordinator.leaf_errors
     assert "conf/locked" in coordinator.leaves
     assert "conf/label" not in coordinator.leaves
 

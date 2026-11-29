@@ -629,6 +629,20 @@ async def test_cloud_pause_sends_nothing_at_all(hass):
     assert caught.value.translation_key == "command_cloud_rate_limited"
 
 
+async def test_a_refused_command_reads_refused_nothing_changed(hass):
+    """X102: a command the wallbox answers with HTTP 409 shows the message
+    for a refusal (nothing was changed), not the general failure; it is not
+    read back."""
+    coordinator, fake = await wallbox(hass)
+    fake.errors["POST start"] = UnexpectedHttpStatus(409)
+    sleep = sleeper()
+    with pytest.raises(HomeAssistantError) as caught:
+        await async_wallbox_call(coordinator, async_start(coordinator, sleep=sleep))
+    assert caught.value.translation_key == "write_refused"
+    assert not sleep.await_count
+    assert fake.writes() == [("POST", "start", {"name": ""})]
+
+
 async def test_rate_limited_command_is_not_read_back(hass):
     coordinator, fake = await wallbox(hass)
     fake.errors["POST start"] = RateLimited(60)
