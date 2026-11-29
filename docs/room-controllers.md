@@ -200,7 +200,12 @@ unknown and the zone can still be controlled.
   reading.
 - **Zone details:** sensors for the next setpoint, the minutes until it and
   the zone status (idle, heat request, zone error, communication error or
-  warning, low battery); the valve opening and the
+  warning, low battery); the climate entity's action follows the status
+  (heat request heating, idle idle). With a low battery or a communication
+  warning the zone goes on heating: since 0.9.3-beta.8 the action is heating
+  while the valve is open or the active setpoint lies above the room
+  temperature, otherwise idle, and without these readings the last action
+  stays (before: unknown). The valve opening and the
   optimum start with its heat-up rate (disabled by default); a binary sensor
   "Window open". The window sensor follows the special function the zone
   list reports for the zone (`window_open`); only where the list does not
@@ -930,7 +935,11 @@ Die Funktionen im Überblick; **was oben nicht als bestätigt genannt ist,
 ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
 
 - **Zonen:** vorübergehender Sollwert bis zum nächsten Schaltpunkt mit
-  Aufheben-Taste, nächster Sollwert, Minuten bis dahin, Zonenstatus,
+  Aufheben-Taste, nächster Sollwert, Minuten bis dahin, Zonenstatus (bei
+  schwacher Batterie oder Kommunikationswarnung heizt die Zone weiter: seit
+  0.9.3-beta.8 zeigt die Klima-Aktion „heizen“, solange das Ventil offen ist
+  oder der aktive Sollwert über der Raumtemperatur liegt, sonst „Leerlauf“,
+  ohne diese Werte die letzte Aktion),
   Ventilöffnung, optimierter Start, Fenster offen (aus der Sonderfunktion
   der Zonenliste, sonst aus dem Fensterstatus der Zone; solange die
   Fenster-offen-Erkennung einer Zone ausgeschaltet ist, meldet die Zone

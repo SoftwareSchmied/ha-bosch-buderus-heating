@@ -1956,6 +1956,30 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The fixture's room thermostat and actuator use their own subfolders.",
     ),
+    # X96: a zone with a low battery or a communication warning goes on
+    # heating; its action comes from the setpoint against the room
+    # temperature (zone 4: 21.0 above 20.5, zone 5: 20.0 below 20.5).
+    GoldenException(
+        "X96.i",
+        frozenset({"rrc_zone_climate"}),
+        (
+            Allow(
+                "new_attribute",
+                r"gateway-one:zones:zn4:climate",
+                name="hvac_action",
+                after="heating",
+                platform="climate",
+            ),
+            Allow(
+                "new_attribute",
+                r"gateway-one:zones:zn5:climate",
+                name="hvac_action",
+                after="idle",
+                platform="climate",
+            ),
+        ),
+        "A zone with a warning shows whether it heats.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
