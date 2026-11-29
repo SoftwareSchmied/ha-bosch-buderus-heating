@@ -4964,6 +4964,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Charge (calculated)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Charge finished"
+            }
+          }
+        }
       }
     },
     "button": {

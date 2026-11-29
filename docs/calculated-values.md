@@ -139,6 +139,65 @@ Limits:
   reading (the cloud's, read before, while the local access drops out) is
   treated as missing, so it neither ends nor starts a defrost.
 
+## Hot water charges
+
+Since 0.9.3-beta.8 a heat pump that shows its hot water charges gets the event
+**Charge (calculated)** of its hot water circuit (event type `dhw_charge_finished`,
+enabled by default): one event per finished charge, with its heat,
+electricity and COP. It needs a hot water circuit, a reading of the side the
+heat pump delivers to (the 3-way valve VW1 or its relay, the local
+refrigerant circuit status or the cloud compressor status) and the hot water
+counters of a heat pump: the gateway's `/heatSources/emon/dhwConsumption`
+without a burner share, on a hybrid system the heat pump's own collection
+under its heat source (`/heatSources/hs2/emon/dhwConsumption`). It uses only
+readings polled anyway and makes no request of its own.
+
+A charge runs while the heat source runs and delivers to the hot water side,
+the same rule as the [activity](#activity-of-a-heating-circuit-and-hvac_action).
+A defrost during a charge neither ends nor starts it and is counted in the
+event; the hot water stage of a defrost outside a charge is no charge.
+
+| Attribute | Content |
+|---|---|
+| `started_at`, `ended_at`, `duration_min` | From the first reading that shows the charge to the first one that no longer does |
+| `heat_kwh` | The change of the produced heat of the hot water counters between start and end; the dip during a defrost is netted |
+| `electricity_kwh` | The change of the electricity (compressor plus heater; on a hybrid system the compressor) between start and end |
+| `cop` | `heat_kwh` / `electricity_kwh`, as the performance factors: `null` below 0.1 kWh of electricity or above 15 |
+| `defrosts` | Defrosts during the charge |
+| `temperature_start_c`, `temperature_end_c` | The hot water temperature (`/dhwCircuits/dhw1/actualTemp`) at the start and the end, if read |
+| `reason` | Only when `heat_kwh`, `electricity_kwh` or `cop` is `null`: `counters_missing` (no current counters at the start or the end), `burner_share` (a burner share without counters of the heat pump), `counters_implausible` (a change below 0 or above 40 kWh heat or 20 kWh electricity, for example a collection read as 0), `too_little_electricity` or `implausible` |
+| `derived_from` | Every input used |
+
+Limits:
+
+- Charges are counted only while Home Assistant runs. A charge already
+  running at a start, or one whose readings are missing for more than
+  15 minutes (an outage), is not counted, because its start or end is
+  unknown; a shorter gap keeps the charge.
+- The duration is good to about one polling interval. The counters change
+  only every few minutes and in 0.01 kWh steps, so a short charge has a
+  coarse COP. Because the hot water counters count hot water only, the event
+  waits for a counter reading taken at least 10 minutes after the end (at
+  most 30 minutes, then it takes the last reading); a new charge in that time
+  sends it at once.
+- Tested with synthetic readings and real polling cycles of a cloud
+  inventory; expected, untested on a real installation over many charges.
+
+*Deutsch:* Seit 0.9.3-beta.8 meldet das Ereignis **Ladung (berechnet)** des
+Warmwasserkreises (Ereignistyp `dhw_charge_finished`, standardmäßig aktiviert)
+jede abgeschlossene Warmwasserladung der Wärmepumpe mit Wärme
+(`heat_kwh`), Strom (`electricity_kwh`) und COP der Ladung (`cop`),
+berechnet aus den Warmwasser-Zählern der Wärmepumpe (`dhwConsumption` des
+Gateways, bei einer Hybridanlage die eigene Sammlung der Wärmepumpe), ohne
+eigene Abfragen. Eine Ladung läuft, solange die Wärmequelle läuft und in den
+Warmwasserbereich liefert; eine Abtauung während der Ladung beendet sie nicht
+und wird gezählt (`defrosts`), ihr Wärmeeinbruch ist verrechnet. Fehlen die
+Zähler zu Beginn oder am Ende, ändern sie sich unplausibel oder gibt es einen
+Brenneranteil ohne Zähler der Wärmepumpe, sind Energie und COP `null` und
+`reason` nennt den Grund. Eine Ladung, deren Werte länger als 15 Minuten
+fehlen (Ausfall), wird nicht gemeldet. Erwartet, an keiner echten Anlage über
+viele Ladungen getestet.
+
 ## Net heat counters
 
 The produced-heat counters of a heat pump fall while it defrosts: the heat
