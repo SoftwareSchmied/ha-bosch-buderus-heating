@@ -1365,9 +1365,7 @@ async def test_a_passing_refusal_of_a_single_value_is_read_again(hass, error, re
         assert "conf/price" not in coordinator.leaf_errors
         assert coordinator.leaf_retry == {"conf/price": reason}
         assert not _spec("electricity_price").creatable(cached_view(coordinator))
-        assert coordinator.diagnostics()["values"]["retrying"] == {
-            "conf/price": reason
-        }
+        assert coordinator.diagnostics()["values"]["retrying"] == {"conf/price": reason}
         now.return_value += coordinator.intervals["conf"]
         await coordinator.async_refresh()
         assert sum(call == ("GET", "conf/price") for call in fake.calls) == 2

@@ -248,9 +248,7 @@ def _zone_reading(leaf: str, value: object, **fields: object) -> Resource:
     if isinstance(value, str):
         data["type"] = "stringValue"
     else:
-        data.update(
-            type="floatValue", unitOfMeasure="C", minValue=5.0, maxValue=30.0
-        )
+        data.update(type="floatValue", unitOfMeasure="C", minValue=5.0, maxValue=30.0)
     return parse_resource({**data, **fields})
 
 

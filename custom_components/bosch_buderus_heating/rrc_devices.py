@@ -2,9 +2,10 @@
 
 The controller lists its radio devices in ``/devices/list`` (``deviceArray``):
 per device a numeric ID, its type, its zone, a battery state, a signal
-level and the name given in the app (Base64, like the zone names). That list is the only source of the devices; their IDs are never
-guessed. The integration reads it only: devices are neither added, removed
-nor configured.
+level and the name given in the app (Base64, like the zone names). That
+list is the only source of the devices; their IDs are never guessed. The
+integration reads it only: devices are neither added, removed nor
+configured.
 """
 
 from __future__ import annotations

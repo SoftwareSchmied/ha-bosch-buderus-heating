@@ -1581,7 +1581,8 @@ async def test_a_child_lock_without_a_switch_shows_on_or_off(
         assert item.translation_key == "on_off_state"
         # The area in front only where Home Assistant puts it (2026.11).
         assert re.fullmatch(
-            r"sensor\.(?:raum_1_)?ventil_2_child_lock", item.entity_id  # X96
+            r"sensor\.(?:raum_1_)?ventil_2_child_lock",
+            item.entity_id,  # X96
         )
         state = _state(hass, entry, *LOCK_SENSOR)
         assert state.state == shown

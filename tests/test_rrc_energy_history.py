@@ -2749,7 +2749,7 @@ async def test_hourly_pages_go_on_where_the_budget_ended() -> None:
     state.hourly_resume = None
     source.calls.clear()
     await cycle(state, source, sink, firmware=NEW_FIRMWARE)
-    assert [detail for name, detail in source.calls if name == "hourly"][0] is None
+    assert next(detail for name, detail in source.calls if name == "hourly") is None
 
 
 async def test_a_resumed_page_never_takes_part_of_an_earlier_day() -> None:
