@@ -327,7 +327,9 @@ def _running_icom_source(
     return key, source
 
 
-async def _compare_icom_systems(source: Any, cloud: _ResourceReader, gateway: str) -> None:
+async def _compare_icom_systems(
+    source: Any, cloud: _ResourceReader, gateway: str
+) -> None:
     """X89: an iCom plant set up without a cloud joins it by its values.
 
     The plant's gateway ID is the cloud's (the selection matched it). Both
@@ -354,7 +356,7 @@ async def _compare_icom_systems(source: Any, cloud: _ResourceReader, gateway: st
                         continue  # only this value is missing
                     raise
                 local[path] = reply.document.get("value")
-    except (IcomError, TimeoutError):
+    except IcomError, TimeoutError:
         raise ConfigurationError("cloud_local_first_local_unavailable") from None
     readings: dict[str, CloudReading] = {}
     try:

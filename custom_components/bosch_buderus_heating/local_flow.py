@@ -6,11 +6,10 @@ import asyncio
 import hashlib
 import logging
 import math
+import time
 from collections.abc import Awaitable, Callable
 from contextlib import suppress
 from typing import Any, cast
-
-import time
 
 from homeassistant.config_entries import (
     ConfigEntry,
@@ -1308,7 +1307,11 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
         accesses to this gateway); without a clear mark nothing is sent.
         Exactly one revocation, never repeated; any failure keeps the token.
         """
-        record, edit, binding = self._local_record, self._local_edit, self._local_auth_pin
+        record, edit, binding = (
+            self._local_record,
+            self._local_edit,
+            self._local_auth_pin,
+        )
         if (
             record is None
             or edit is None
@@ -1323,7 +1326,11 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
         try:
             budget = await self._local_budget()
             listed = await list_gateway_tokens(
-                edit.context, token, binding, is_current=self._local_active, budget=budget
+                edit.context,
+                token,
+                binding,
+                is_current=self._local_active,
+                budget=budget,
             )
             if listed.tokens is None:
                 return False
@@ -1349,7 +1356,9 @@ class LocalSetupFlow(ConfigEntryBaseFlow):
                 budget=budget,
             )
         except Exception as error:  # the dialog still ends with its note
-            _LOGGER.debug("The new token could not be revoked (%s)", type(error).__name__)
+            _LOGGER.debug(
+                "The new token could not be revoked (%s)", type(error).__name__
+            )
             return False
         return outcome.state in (RevokeState.REVOKED, RevokeState.ACCESS_ENDED)
 

@@ -721,7 +721,8 @@ class BoschBuderusConfigFlow(
             step_id="gateways",
             data_schema=bacon_flow.extend_schema(
                 _gateway_schema(
-                    self._gateways, selected=_single_gateway(self._gateways, self._bacon_ids)
+                    self._gateways,
+                    selected=_single_gateway(self._gateways, self._bacon_ids),
                 ),
                 self._bacon_ids,
                 has_gateways=bool(self._gateways),
@@ -742,7 +743,9 @@ class BoschBuderusConfigFlow(
         ):
             return self.async_abort(reason="invalid_flow")
         await self.async_set_unique_id("installation_" + self.flow_id)
-        icom = {gateway.gateway_id for gateway in self._gateways if is_icom_gateway(gateway)}
+        icom = {
+            gateway.gateway_id for gateway in self._gateways if is_icom_gateway(gateway)
+        }
         self._then_local_icom = bool(selected) and set(selected) <= icom
         try:
             proposed = new_cloud_configuration(
