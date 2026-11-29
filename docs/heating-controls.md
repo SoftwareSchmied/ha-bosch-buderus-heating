@@ -446,8 +446,9 @@ Reports are welcome.
   0.9.3-beta.7 they are named like their value, *Heating limit outdoor
   temperature* and *Cooling: outdoor temperature limit* (before *Stop heating
   at outdoor temperature* and *Start cooling at outdoor temperature*), also
-  the central thresholds below and the threshold of a room controller's
-  circuit; the entity IDs stay the ones of the earlier names. The cooling
+  the central thresholds below (*Heating limit outdoor temperature* and
+  *Cooling start outdoor temperature*) and the threshold of a room
+  controller's circuit; the entity IDs stay the ones of the earlier names. The cooling
   threshold of the cooling settings is named like the other cooling
   settings, so that it has a name apart from the cooling threshold next to
   the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
@@ -1726,8 +1727,9 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
   0.9.3-beta.7 heißen sie nach ihrem Wert, *Heizgrenze Außentemperatur* und
   *Kühlen: Außentemperaturgrenze* (vorher *Heizbetrieb bis Außentemperatur*
   und *Kühlbetrieb ab Außentemperatur*), ebenso die zentralen Schwellen unten
-  und die Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der
-  früheren Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
+  (*Heizgrenze Außentemperatur* und *Kühlbeginn Außentemperatur*) und die
+  Schwelle eines Raumregler-Kreises; die Entitäts-IDs bleiben die der früheren
+  Namen. Die Kühlschwelle der Kühleinstellungen heißt wie die
   anderen Kühleinstellungen, damit sie sich von der Kühlschwelle neben der
   Heizgrenze unterscheidet (`suWiCoolingThreshold`, *Kühlbeginn
   Außentemperatur*, unten), falls ein Kreis beide meldet.
