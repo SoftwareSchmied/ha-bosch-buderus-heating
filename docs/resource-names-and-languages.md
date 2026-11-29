@@ -144,6 +144,8 @@ Namen N ist.
 | `/heatSources/additionalHeater/primary/status` | Status des primären Zuheizers | Primary auxiliary heater status |
 | `/heatSources/additionalHeater/primary/type` | Typ des primären Zuheizers | Primary auxiliary heater type |
 | `/heatSources/compressor/status` | Status Kompressor | Compressor status |
+| `/heatSources/compressor/powerElecActual` | Elektrische Leistung Kompressor | Compressor electric power |
+| `/heatSources/eHeater/powerElecActual` | Leistung Zuheizer | Auxiliary heater power |
 | `/heatSources/currentEmergencyMode` | Notbetrieb | Emergency mode |
 | `/heatSources/passiveCooling/inflowTemp` | Eintrittstemperatur passive Kühlung | Passive cooling inlet temperature |
 | `/heatSources/pvContactState` | PV-Kontaktstatus | PV contact status |
