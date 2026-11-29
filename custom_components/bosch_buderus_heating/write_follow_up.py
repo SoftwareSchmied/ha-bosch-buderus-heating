@@ -1,8 +1,9 @@
 """Readings to read again shortly after a confirmed write (P03.4, P03.6).
 
 A change of a heating circuit's mode or room setpoint (heating or cooling
-side) changes readings the heating system derives from it (the active setpoint, the season mode, the
-program mode and, with a variable tariff, its status); they are read once
+side) changes readings the heating system derives from it (the active
+setpoint, the season mode, the program mode and, with a variable tariff, its
+status); they are read once
 about five seconds later instead of with their group. With a variable tariff
 in use, a new mode other than manual heating and a tariff status other than
 off, they are read exactly once more about ten seconds after that first

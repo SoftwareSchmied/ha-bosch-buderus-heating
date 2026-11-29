@@ -67,7 +67,7 @@ def sent(gateway):
 
 
 async def test_turn_on_goes_back_to_the_mode_before_the_off(hass):
-    gateway, coordinator, entity = climate(hass, *readings(mode="manual", **HEATING))
+    gateway, _coordinator, entity = climate(hass, *readings(mode="manual", **HEATING))
     entity_id = await add_climate(hass, entity)
     assert entity.supported_features & FEATURE.TURN_ON
     await hass.services.async_call(

@@ -46,11 +46,11 @@ def combi_duration(
     root = match[1]
     resources = coordinator.resources or {}
     kind = resources.get(f"{root}/dhwType")
+    rows = component_rows(resources.get("/system/info"))
     if (
         kind is None
         or not kind.has_value
-        or hot_water_type(root, component_rows(resources.get("/system/info")), kind.value)
-        != COMBINATION_BOILER
+        or hot_water_type(root, rows, kind.value) != COMBINATION_BOILER
     ):
         return None
     duration = fresh_resource(coordinator, f"{root}/chargeDuration")

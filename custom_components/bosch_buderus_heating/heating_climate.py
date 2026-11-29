@@ -26,8 +26,8 @@ from typing import Any, Final
 
 from homeassistant.components.button import ButtonEntity
 from homeassistant.components.climate import ClimateEntity
-from homeassistant.components.climate.const import ClimateEntityFeature as Feature
 from homeassistant.components.climate.const import ATTR_HVAC_MODE, HVACAction, HVACMode
+from homeassistant.components.climate.const import ClimateEntityFeature as Feature
 from homeassistant.const import ATTR_ENTITY_ID, ATTR_TEMPERATURE, UnitOfTemperature
 from homeassistant.core import callback
 from homeassistant.exceptions import ServiceValidationError
@@ -1226,7 +1226,8 @@ class HeatingCircuitClimate(
         # X94: the current mode itself may come along (cards, bridges).
         extra = set(kwargs) - _SERVICE_KEYS
         if extra and not (
-            extra == {ATTR_HVAC_MODE} and _same_mode(kwargs[ATTR_HVAC_MODE], self.hvac_mode)
+            extra == {ATTR_HVAC_MODE}
+            and _same_mode(kwargs[ATTR_HVAC_MODE], self.hvac_mode)
         ):
             raise _invalid()
         view = self._command_view()
