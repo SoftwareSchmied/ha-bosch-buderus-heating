@@ -88,6 +88,39 @@ async def test_the_times_per_mode_survive_a_restart(
     assert set(again._baseline) == {"total"}
 
 
+async def test_a_mode_no_longer_read_never_waits_for_a_statistic(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A mode last read days ago (its collection went away) is no part of
+    the day's start and asks for no statistic, neither at midnight nor in
+    the hourly refreshes."""
+    plant = air(hass, freezer)
+    _at(plant, local(2026, 11, 14, 23, 50))
+    engine = await _engine(plant)
+    engine._restore(
+        {
+            "day": "2026-11-14",
+            "baseline": {},
+            "method": None,
+            "last_at": plant.at.timestamp(),
+            "last": {"total": [1600.0, 400.0], "dhw": [380.0, 100.0]},
+            "last_times": {
+                "total": plant.at.timestamp(),
+                "dhw": local(2026, 11, 10, 12, 0).timestamp(),
+            },
+        }
+    )
+    plant.stale_cloud(DHW)
+    plant.later(10)  # 00:00
+    counters(plant, 1600.1, 400.02)
+    engine.sync()
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert engine._baseline_method == MIDNIGHT
+    assert set(engine._baseline) == {"total"}
+    assert engine._lookup is None  # no statistic asked for
+    assert not engine._baseline_missing()
+
+
 async def test_an_older_row_without_times_counts_its_modes_at_last_at(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
 ) -> None:

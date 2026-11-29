@@ -683,7 +683,15 @@ class PerformanceHistory:
         self._baseline, self._boiler_baseline = baseline, boiler
         if baseline or boiler:
             self._baseline_method = MIDNIGHT
-            if not self._baseline_missing():
+            # Only a mode still read yesterday (paused in the evening) waits
+            # for the statistic; one not read for longer (gone) does not.
+            if not any(
+                mode not in baseline and self._read_on(when, yesterday)
+                for mode, when in self._live_at.items()
+            ) and not any(
+                item not in boiler and self._read_on(when, yesterday)
+                for item, when in self._boiler_live_at.items()
+            ):
                 return
         else:
             self._baseline_method = None
@@ -694,13 +702,23 @@ class PerformanceHistory:
                 "bosch_buderus_heating_performance_baseline",
             )
 
+    def _read_on(self, when: datetime | None, day: date | None) -> bool:
+        return when is not None and day is not None and self.today(when) == day
+
     def _baseline_missing(self) -> bool:
         """X98: a day started at midnight lacks the start of a mode (or a
-        boiler quantity) that has a reading now."""
+        boiler quantity) read today. A mode no longer read (a collection
+        that went away, a heat pump's modes without a burner share) never
+        asks for the statistic again."""
         if self._baseline_method not in (MIDNIGHT, MIDNIGHT_AND_STATISTICS):
             return False
-        return any(mode not in self._baseline for mode in self._live) or any(
-            item not in self._boiler_baseline for item in self._boiler_live
+        day = self._baseline_day
+        return any(
+            mode not in self._baseline and self._read_on(when, day)
+            for mode, when in self._live_at.items()
+        ) or any(
+            item not in self._boiler_baseline and self._read_on(when, day)
+            for item, when in self._boiler_live_at.items()
         )
 
     def _today_recorded(self, mode: str) -> tuple[Amount, Amount] | None:
