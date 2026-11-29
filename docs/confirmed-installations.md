@@ -17,13 +17,14 @@ and keep serial numbers, gateway IDs and account details out of your post.
 
 Thank you to everyone who has shared their system and test results.
 
-Last updated: 2026-11-20.
+Last updated: 2026-11-29.
 
 ## Tested heaters
 
 | Manufacturer | Model | Variants | Type | Controller | Gateway / internet module | Confirmed features |
 |---|---|---|---|---|---|---|
 | Bosch | Compress 5800i AW | CS5800iAW 12 E | air-to-water heat pump (monobloc, heating and cooling) | CR 20 RF wireless room controller | K40RF, firmware 15.00.01 | readings (cloud and local; temperatures, system pressure, starts, operating hours and energy counters compared with a second data source), refrigerant circuit readings, ventilation unit readings, battery state of the wireless room controller, local access, calculated environmental energy (0.9.2-beta.3: heating and hot water matched the reporter's own calculation to the last digit, the total equals both plus the cooling energy), the ventilation operating mode select appears and shows the same mode as the ventilation sensor (switching the mode not yet reported) |
+| Bosch | Compress 6000 AWM | – | air-to-water heat pump | – | iCom gateway (HomeCom Easy) | energy recordings (0.9.3-beta.7, reported by albinnsa: the heat produced and the electricity of yesterday, this month and this year matched the manufacturer's app to its rounding, for example 40.17 against 40.2 kWh heat and 15.07 against 15.1 kWh electricity yesterday) |
 | Bosch | Compress 7800i LW | CS7800iLW 8 F | brine-to-water heat pump | – | K40RF, firmware 15.00.01 | readings (cloud and local), brine temperatures, hot water, energy counters, compressor and electric heater power, local access |
 | Buderus | Logatherm WLW176i | WLW176i-12 TP70, WLW-10 MB AR | air-to-water heat pump (monobloc) | Logamatic BC400 | MX400, K40RF | readings, heating setpoint, hot water mode, holidays, time programs (read-only), faults and notifications, energy counters, local access, operation without cloud |
 | Buderus | Logatherm WLW186i | WLW186i-12 TP70, WLW186i-12 TP70 W, WLW186i-12 E | air-to-water heat pump (monobloc) | Logamatic BC400 | MX400, K40RF | readings, heating controls (including a second heating circuit), hot water temperature levels, time programs (read-only), hot water schedule changes (WLW186i-12 E), local access |

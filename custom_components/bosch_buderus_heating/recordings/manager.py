@@ -1812,7 +1812,22 @@ class RecordingsManager:
                 period_value(ledger, period, today) if ledger is not None else None
             )
         if measure.kind == ENVIRONMENTAL:
-            return _difference(values[measure.parts[0]], values[measure.parts[1]])
+            heat, *electricity_parts = measure.parts
+            if len(electricity_parts) == 1:
+                return _difference(values[heat], values[electricity_parts[0]])
+            # X113: the electricity of several parts (compressor and heater of
+            # an iCom heat pump) as its own measure counts it.
+            electricity = self.recorded(
+                replace(
+                    measure,
+                    kind="electricity",
+                    parts=tuple(electricity_parts),
+                    primary=RECORDING,
+                ),
+                period,
+                today,
+            )
+            return _difference(values[heat], electricity)
         heater = next(
             (part for part in measure.parts if BY_KEY[part].kind == "eheater"), None
         )

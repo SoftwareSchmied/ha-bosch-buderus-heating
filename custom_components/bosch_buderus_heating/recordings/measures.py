@@ -17,7 +17,8 @@ names their statistics.
 The series of a heat pump behind an iCom gateway (``monitoring_total_...``)
 have the measures of the total (heat, compressor, heater and their sum as
 electricity) without a counter of the integration: no *(calculated)*
-companion. The consumed energy of the energy monitoring is a measure of its
+companion. Their environmental energy (X113) is the heat minus that
+electricity, calculated, disabled by default like the parts. The consumed energy of the energy monitoring is a measure of its
 own there (``total_consumed``, disabled by default): it is never a part of
 the electricity, so nothing is counted twice. A series read for the
 diagnostics only has no measure.
@@ -185,6 +186,10 @@ _ENABLED: Final = frozenset(
 )
 # The electricity of a heat pump behind an iCom gateway: compressor and heater.
 _MONITORING_ELECTRICITY: Final = "monitoring_total_electricity"
+# X113: its heat, its compressor and its environmental energy (calculated).
+_MONITORING_HEAT: Final = "monitoring_total_heat"
+_MONITORING_COMPRESSOR: Final = "monitoring_total_compressor"
+_MONITORING_ENVIRONMENTAL: Final = "monitoring_total_environmental"
 
 
 def _kind_slug(series: Series) -> str:
@@ -321,6 +326,21 @@ def measures(available: Iterable[str]) -> tuple[Measure, ...]:
                 "heatSources:total:energyMonitoring:electricity",
                 None,
                 RECORDING,
+            )
+        )
+    if _MONITORING_HEAT in keys and _MONITORING_COMPRESSOR in monitoring:
+        # X113: its environmental energy, the heat minus the electricity
+        # (compressor and heater, as that measure counts them).
+        found.append(
+            Measure(
+                _MONITORING_ENVIRONMENTAL,
+                "total",
+                ENVIRONMENTAL,
+                Quantity.ENERGY,
+                (_MONITORING_HEAT, *monitoring),
+                "heatSources:total:energyMonitoring:environmentalEnergy",
+                None,
+                CALCULATED,
             )
         )
     for mode in MODES:

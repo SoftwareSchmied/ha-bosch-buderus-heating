@@ -248,6 +248,7 @@ monitoring instead of the paths of a K30 or K40 heat pump:
 | `/recordings/heatSources/total/energyMonitoring/compressor` | *Total – Compressor electricity* |
 | `/recordings/heatSources/total/energyMonitoring/eheater` | *Total – Electric heater electricity* |
 | `/recordings/heatSources/total/energyMonitoring/consumedEnergy` | *Total – Energy consumed* |
+| heat minus compressor and heater (calculated) | *Total – Environmental energy* |
 
 They are read from the cloud for an iCom gateway whose plant kind is
 `heat_pump` (the heat source type `hs1/type` reports a heat pump, see
@@ -292,13 +293,35 @@ once a day. A solar yield an earlier version read for the diagnostics only is
 read again. Values above the plausibility bound are discarded, which also
 catches W and kW mixed up. Expected, untested on a real installation.
 
-Tested with synthetic answers in the shape of the other cloud recordings;
-not yet confirmed on a real iCom heat pump: whether the heat, compressor and
-heater paths answer there, and in which unit and count form. The consumed
-energy has answered on a real iCom heat pump, in a unit earlier versions did
-not take; the diagnostics show that unit from this version on, also when it
-is taken. Please report on GitHub with the diagnostics
-(`recordings.series`, `icom_heat_pump`).
+The compressor and the electric heater have period entities of their own,
+*Total – Compressor electricity* and *Total – Electric heater electricity*,
+disabled by default. Since 0.9.3-beta.8 the environmental energy follows from
+these recordings as well: *Total – Environmental energy yesterday
+(calculated)* and the other four periods, the heat produced minus the
+electricity (compressor plus heater, a heater without any data in the period
+counted as 0 as in the electricity, with `parts_missing`). It has no value
+when the difference is negative or when the heat or the compressor has no
+data in the period, and it is disabled by default.
+
+Confirmed on a real iCom heat pump (Compress 6000 AWM, 0.9.3-beta.7, #467):
+the heat produced and the electricity of yesterday, this month and this year
+matched the values of the manufacturer's app to its rounding
+(for example 40.17 kWh against 40.2 kWh heat yesterday, 15.07 kWh against
+15.1 kWh electricity yesterday). The consumed energy has answered on a real
+iCom heat pump, in a unit earlier versions did not take; the diagnostics show
+that unit, also when it is taken. The environmental energy is calculated from
+the confirmed recordings and was not compared with the app.
+
+*Deutsch:* Bei einer Wärmepumpe hinter einem iCom-Gateway haben Verdichter
+und elektrischer Zuheizer eigene Zeitraum-Entitäten (*Gesamt – Strom
+Verdichter*, *Gesamt – Strom Heizstab*, standardmäßig deaktiviert). Seit
+0.9.3-beta.8 gibt es dazu die Umweltenergie (*Gesamt – Umweltenergie gestern
+(berechnet)* und die übrigen Zeiträume): erzeugte Wärme minus Strom (Verdichter
+plus Heizstab), ohne Wert bei negativer Differenz oder ohne Daten von Wärme
+oder Verdichter im Zeitraum, standardmäßig deaktiviert. Die Aufzeichnungen der
+Wärme und des Stroms stimmten an einer echten iCom-Wärmepumpe (Compress 6000
+AWM, #467) auf die Rundung der Hersteller-App mit deren Werten überein; die
+Umweltenergie ist daraus berechnet und wurde nicht mit der App verglichen.
 
 ## Samples of the mean power
 

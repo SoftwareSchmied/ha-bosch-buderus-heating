@@ -7,8 +7,8 @@ without a plant kind and every other gateway read as before. The solar
 yield is read for the diagnostics only (state and unit). The consumed energy
 of the energy monitoring is asked as well: a measure of its own, disabled by
 default and never a part of the electricity. Energy units in any case and kW
-(samples of the mean power) are taken. Synthetic answers; not yet confirmed
-on a real iCom heat pump (#467).
+(samples of the mean power) are taken. Synthetic answers; the heat and the
+electricity were confirmed on a real iCom heat pump (#467).
 """
 
 from __future__ import annotations
@@ -146,7 +146,11 @@ def test_the_series_and_measures_of_an_icom_heat_pump() -> None:
     )
     assert MONITORING["monitoring_total_heat"] == HEAT
     found = {item.key: item for item in measures(MONITORING)}
-    assert set(found) == {*MONITORING, "monitoring_total_electricity"}
+    assert set(found) == {
+        *MONITORING,
+        "monitoring_total_electricity",
+        "monitoring_total_environmental",
+    }
     assert found["monitoring_total_heat"].kind == "heat"
     assert found["monitoring_total_electricity"].parts == (
         "monitoring_total_compressor",
@@ -155,7 +159,7 @@ def test_the_series_and_measures_of_an_icom_heat_pump() -> None:
     # No counter of the integration: no (calculated) companion.
     assert all(item.counter is None for item in found.values())
     specs = entity_specs(found.values())
-    assert len(specs) == 4 * 5
+    assert len(specs) == 5 * 5
     enabled = {spec.measure.key for spec in specs if spec.enabled_default}
     assert enabled == {"monitoring_total_heat", "monitoring_total_electricity"}
     names = {entity_name("en", spec) for spec in specs}
@@ -225,7 +229,12 @@ async def test_an_icom_heat_pump_reads_its_energy_and_no_boiler_series(
     assert not asked & {BY_KEY[key].path for key in BOILER - {"total_consumed"}}
     assert set(manager.available()) == {*MONITORING, SOLAR_YIELD.key}
     specs = {spec.measure.key for spec in manager.specs()}
-    assert specs == {*MONITORING, "monitoring_total_electricity", SOLAR_YIELD.key}
+    assert specs == {
+        *MONITORING,
+        "monitoring_total_electricity",
+        "monitoring_total_environmental",
+        SOLAR_YIELD.key,
+    }
     yesterday = manager.daily(
         "monitoring_total_heat",
         NOW.date() - timedelta(days=1),
