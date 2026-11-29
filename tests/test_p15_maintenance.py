@@ -219,7 +219,7 @@ async def test_the_holiday_readings_are_worked_out_once_per_update_pass(hass):
             (entity.available, entity.event, entity._state) for entity in entities
         )
 
-    coordinator.async_add_listener(listener)
+    remove = coordinator.async_add_listener(listener)
     with patch.object(calendar, "parse_holiday_state", counting):
         coordinator.async_update_listeners()
         # One parse of the shown and one of the current readings for all.
@@ -229,6 +229,7 @@ async def test_the_holiday_readings_are_worked_out_once_per_update_pass(hass):
         # Outside a pass every question is worked out again.
         assert entities[0]._state == entities[0]._state
         assert len(parsed) == 4
+    remove()  # no refresh timer stays behind
 
 
 class _Lifecycle:
