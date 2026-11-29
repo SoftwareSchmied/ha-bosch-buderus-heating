@@ -249,8 +249,12 @@ class BoilerEfficiencySensor(
 
     @property
     def available(self) -> bool:
-        # Over a short cloud blip the value stays shown.
-        return cloud_usable(self.coordinator)
+        # Over a short cloud blip the value stays shown; X11 (H-B3-2b): after
+        # that too while its collection is current (read locally).
+        return (
+            cloud_usable(self.coordinator)
+            or read(self.coordinator, self.resource_path) is not None
+        )
 
     @property
     def device_info(self) -> DeviceInfo:
