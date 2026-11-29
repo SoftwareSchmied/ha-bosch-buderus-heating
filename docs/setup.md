@@ -558,8 +558,8 @@ Was das Entfernen bewirkt und was nicht:
 - Token auf dem Gateway werden nie automatisch widerrufen (nur das Token einer
   Anmeldung, die nicht abgeschlossen werden kann, siehe
   [lokale Einrichtung](local-enrollment.md)). Um das Token eines
-  lokalen Zugangs zu widerrufen, hake diese Auswahl bei **Zugang entfernen**
-  an, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
+  lokalen Zugangs zu widerrufen, schalte diese Auswahl bei **Zugang entfernen**
+  ein, bevor du ihn entfernst (siehe [lokale Einrichtung](local-enrollment.md#tokens-on-the-gateway)).
 
 ## Known limitations
 
@@ -589,6 +589,10 @@ Was das Entfernen bewirkt und was nicht:
   cloud access **→ Search and select devices**.
 - **Requirements.** Home Assistant 2026.5.0 or newer, and a gateway that is
   connected to the account of the manufacturer's app for the cloud access.
+  Pairing a gateway, setting its passwords and accepting the terms of use stay
+  in the Bosch or Buderus app: they are one-time steps on the account, and a
+  mistake there can lock the access. Once the app is connected, the
+  integration takes over.
 
 ### Deutsch: Bekannte Einschränkungen
 

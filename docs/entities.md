@@ -14,9 +14,9 @@ described below.
 
 | Entity | Sources in the same discovered circuit | Supported commands |
 | --- | --- | --- |
-| Heating-circuit climate | `operationMode`, `manualRoomSetpoint`, `currentRoomSetpoint`, `temporaryRoomSetpoint`, valid `roomtemperature` and known heating context | Offered Off, Heat/manual and Auto modes; manual target in manual mode; in Auto mode a temporary target where the circuit offers a writable temporary setpoint |
-| Clear temporary setpoint (button) | `temporaryRoomSetpoint`, `operationMode` | Writes -1 to end an active temporary setpoint in Auto mode; only where the reported limits include -1 |
-| PointT hot water | `actualTemp`, `currentSetpoint`, `operationMode` | Offered, understood operating modes; the active target is read-only |
+| Heating-circuit climate | `operationMode`, `manualRoomSetpoint`, `currentRoomSetpoint`, `temporaryRoomSetpoint`, valid `roomtemperature` and known heating context; on K30/K40 also `cooling/operationMode` and `cooling/roomTempSetpoint` | Offered Off, Heat/manual and Auto modes; manual target in manual mode; in Auto mode a temporary target where the circuit offers a writable temporary setpoint. On K30/K40 a cooling circuit shows its cooling side (off, cool, auto, as offered); an iCom circuit without an off mode is switched off with the setpoint 0 ([heating controls](heating-controls.md)) |
+| Clear temporary setpoint (button) | `temporaryRoomSetpoint`, `operationMode` | Writes -1 to end an active temporary setpoint in Auto mode; since 0.9.2 also where the reported limits leave -1 out, then created disabled |
+| PointT hot water | `actualTemp`, `currentSetpoint`, `operationMode`, the temperature levels | Offered, understood operating modes; since 0.9.3-beta.7 a temperature control for the level active now ([hot water](pointt-hot-water.md#temperature-control)) |
 
 The combined entities use existing polling data and remain on the same appliance
 device. They can appear during polling when their required capabilities become
@@ -264,6 +264,25 @@ bleiben aus, und ist „Neu hinzugefügte Entitäten aktivieren“ für den Eint
 ausgeschaltet, ändert sich nichts. Ein danach deaktiviertes Steuerelement
 bleibt deaktiviert.
 
+**After an update:** Home Assistant applies the default of an entity only when
+it first registers it. An entity the integration created disabled is
+therefore enabled by an update once its default becomes enabled, before the
+entities are added (0.9.3-beta.7 did this, for example, for the power demand
+of the room controllers). This never happens to an entity you disabled
+yourself, and nothing is enabled while **Enable newly added entities** is
+switched off in the system options of the entry. An update never disables an
+entity whose default becomes disabled; it stays as it is.
+
+*Deutsch:* Home Assistant übernimmt die Voreinstellung einer Entität nur, wenn
+es sie zum ersten Mal einträgt. Eine Entität, die die Integration deaktiviert
+angelegt hat, schaltet ein Update deshalb ein, sobald ihre Voreinstellung
+„aktiviert“ wird, bevor die Entitäten hinzukommen (0.9.3-beta.7 tat das zum
+Beispiel beim Leistungsbedarf der Raumregler). Eine Entität, die du selbst
+deaktiviert hast, bleibt deaktiviert, und solange **Neu hinzugefügte Entitäten
+aktivieren** in den Systemoptionen des Eintrags ausgeschaltet ist, wird nichts
+eingeschaltet. Ein Update deaktiviert nie eine Entität, deren Voreinstellung
+„deaktiviert“ wird; sie bleibt, wie sie ist.
+
 ## Polling rules
 
 | Group | Frequency | Content on the confirmed installation |
@@ -401,10 +420,14 @@ naive timestamps use the gateway time zone where available and otherwise the
 Home Assistant time zone. Invalid or incomplete periods are ignored
 individually, so one malformed entry cannot hide the valid entries. Date-only
 end dates are treated as inclusive.
-**Holiday mode active** counts only entries of the form `hmN` in
-`/holidayMode/activeModes` (holiday N) as active. An empty entry or a known
-off value means no holiday is active. Any other entry alone makes the state
-unknown instead of on; then the holidays running now decide.
+**Holiday mode active** counts entries of the form `hmN` in
+`/holidayMode/activeModes` (holiday N) as active, and also a clear on value:
+`on`, `active`, `enabled`, `running`, `true` or `1` (letter case, spaces,
+hyphens and underscores do not count), the value true and a number other than
+0. An empty entry, a known off value (for example `off`, `inactive` or
+`false`), the value false or 0 means no holiday is active. Any other entry
+alone makes the state unknown instead of on; then the holidays running now
+decide.
 
 Each heating and hot water circuit a holiday can apply to (iCom: circuits
 with their own holiday state or offered by a slot; K30/K40: the circuits the
