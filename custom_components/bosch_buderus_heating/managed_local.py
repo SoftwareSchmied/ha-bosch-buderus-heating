@@ -54,7 +54,7 @@ from .local_selection import (
     paired_cloud_interval,
     signal_slows_when_unused,
 )
-from .local_state import LocalCondition, LocalSourceState
+from .local_state import LocalCondition, LocalSourceState, forget_validated
 from .local_transport import (
     CertificateBinding,
     PortRole,
@@ -1011,6 +1011,9 @@ class LocalSource:
             await self.service.close()
         elif self.client is not None:
             await self.client.close()
+        # X105: the last state stays with the coordinator; the check cache of
+        # the published states is not needed any more.
+        forget_validated(self.binding.connection_id)
 
 
 # A3: reasons of the local plant view for a reading that never gets an entity.

@@ -103,7 +103,7 @@ from .local_polling.inventory import (
     late_after,
 )
 from .local_polling.policy import period
-from .local_state import LocalCondition, LocalSourceState
+from .local_state import LocalCondition, LocalSourceState, forget_validated
 from .log_helpers import log_failure
 
 _LOGGER = logging.getLogger(__name__)
@@ -1428,6 +1428,8 @@ class IcomSource:
                     "A connection resource could not be closed",
                     error=error,
                 )
+        # X105: the check cache of the published states is not needed any more.
+        forget_validated(self.binding.connection_id)
 
 
 def refusal_issue_id(entry_id: str, connection_id: str) -> str:

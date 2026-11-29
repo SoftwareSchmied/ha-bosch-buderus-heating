@@ -59,6 +59,7 @@ from .holidays import (
 from .i18n import localize
 from .platform_scope import DiscoveryLifecycle, PlatformScope, setup_platform
 from .pointt import PointTError, Resource, WriteNotConfirmed, WriteRefused
+from .update_gate import per_pass
 from .writes import WriteBusy
 
 # Writes already run one at a time per gateway under the write lock: an
@@ -369,7 +370,12 @@ class BoschBuderusHolidayCalendar(
     @property
     def _available_resources(self) -> dict[str, Resource]:
         """Current readings: they decide every change."""
-        return holiday_resources_from_snapshots(self.coordinator.data or {})
+        # X105: one pass shows the same readings to every holiday entity.
+        return per_pass(
+            self.coordinator,
+            "holiday_resources",
+            lambda: holiday_resources_from_snapshots(self.coordinator.data or {}),
+        )
 
     @property
     def _shown_resources(self) -> dict[str, Resource]:
@@ -378,18 +384,26 @@ class BoschBuderusHolidayCalendar(
 
     @property
     def _state(self) -> HolidayState:
-        return parse_holiday_state(
-            self._available_resources,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        return per_pass(
+            self.coordinator,
+            ("holiday_state", "current"),
+            lambda: parse_holiday_state(
+                self._available_resources,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+            ),
         )
 
     @property
     def _shown_state(self) -> HolidayState:
-        return parse_holiday_state(
-            self._shown_resources,
-            fallback_timezone=dt_util.get_default_time_zone(),
-            timezones=self.coordinator.holiday_timezones,
+        return per_pass(
+            self.coordinator,
+            ("holiday_state", "shown"),
+            lambda: parse_holiday_state(
+                self._shown_resources,
+                fallback_timezone=dt_util.get_default_time_zone(),
+                timezones=self.coordinator.holiday_timezones,
+            ),
         )
 
     @property
