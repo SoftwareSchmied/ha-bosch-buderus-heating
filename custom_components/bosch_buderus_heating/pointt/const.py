@@ -12,6 +12,11 @@ OAUTH_CLIENT_ID: Final = "762162C0-FA2D-4540-AE66-6489F189FADC"
 # SingleKey ID requires ``email`` for this client: without it, it shows its
 # "misconfigured application" page instead of the sign-in form and never
 # redirects back with an OAuth error (issue #127).
+# The set also holds permissions the integration never uses: claiming and
+# removing gateways, managing gateway users, the token exchange and tariff
+# data. It stays complete on purpose: SingleKey ID refused a smaller set for
+# this client (issue #127). No request of the integration needs these
+# permissions; SECURITY.md explains what this means for a stored token.
 OAUTH_SCOPES: Final = (
     "openid",
     "email",
