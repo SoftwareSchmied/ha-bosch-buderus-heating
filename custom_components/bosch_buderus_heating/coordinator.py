@@ -495,7 +495,9 @@ FORBIDDEN_PAUSE = timedelta(hours=24)
 GATEWAY_TIMEOUT_PAUSE = timedelta(minutes=15)
 # X55: fault sources of a discovery that got no answer (a server error, a
 # timeout, left out of the answer) are read again after 15 minutes, one hour
-# and six hours; without an answer then, they wait for the next discovery. A
+# and six hours, and then every six hours until they answer or the next
+# discovery. From the third read without an answer on they no longer count as
+# waiting for one, so the local error list of an iCom gateway decides alone. A
 # rate limit reads them right after its pause, as before.
 FAULT_CANDIDATE_RETRY_DELAYS = (
     GATEWAY_TIMEOUT_PAUSE,
@@ -1103,7 +1105,8 @@ class BoschBuderusDataUpdateCoordinator(
         # Fault sources of the last discovery whose read met a rate limit:
         # read once more after the next cycle that returned data. X55: also
         # those that got no answer (a server error, a timeout, left out),
-        # then after a delay (``FAULT_CANDIDATE_RETRY_DELAYS``).
+        # then after a delay (``FAULT_CANDIDATE_RETRY_DELAYS``), the last
+        # one again without a limit.
         self._fault_candidates_pending: tuple[str, ...] = ()
         self._fault_candidates_retry_at: float | None = None
         self._fault_candidate_failures = 0
@@ -4485,6 +4488,11 @@ class BoschBuderusDataUpdateCoordinator(
                 and self._fault_candidates_retry_at is not None
                 else None
             ),
+            # P08-F2: reads without an answer so far; from the fourth on (the
+            # discovery and three later reads) the sources no longer count as
+            # waiting for an answer.
+            "fault_source_reads_without_answer": self._fault_candidate_failures,
+            "fault_sources_counted_as_waiting": bool(self._fault_candidates_waiting),
             "capability_attempts": {
                 "total": capability_attempts,
                 "successful": capability_successful,
@@ -5296,13 +5304,11 @@ class BoschBuderusDataUpdateCoordinator(
                     "continuing with the main resource tree"
                 )
             else:
-                self._keep_fault_candidates(
+                waiting = self._keep_fault_candidates(
                     _unanswered_candidates(candidates, probe_results),
                     rate_limited=bool(_rate_limited_paths(candidates, probe_results)),
                 )
-                self.faults.record_results(
-                    probe_results, read_again=self._fault_candidates_pending
-                )
+                self.faults.record_results(probe_results, read_again=waiting)
                 for result in probe_results:
                     if result.resource is not None:
                         successful_resources[result.path] = result.resource
@@ -5882,26 +5888,34 @@ class BoschBuderusDataUpdateCoordinator(
         """X55: the fault sources of a discovery that are read again later.
 
         After a rate limit they are read right after its pause, as before;
-        without an answer they wait 15 minutes, one hour and six hours. Still
-        without an answer they are given up until the next discovery, so the
-        local error list of an iCom gateway decides alone again (Z2-H9).
-        Returns the sources kept.
+        without an answer they wait 15 minutes, one hour and six hours, and
+        then six hours again without a limit (P08-F2), until they answer or
+        the next discovery. Returns the sources that still count as waiting
+        for an answer (``_fault_candidates_waiting``).
         """
         delays = FAULT_CANDIDATE_RETRY_DELAYS
         if pending and not rate_limited:
-            if self._fault_candidate_failures >= len(delays):
-                pending = ()
-            else:
-                delay = delays[self._fault_candidate_failures]
-                self._fault_candidate_failures += 1
-                self._fault_candidates_retry_at = monotonic() + delay.total_seconds()
+            delay = delays[min(self._fault_candidate_failures, len(delays) - 1)]
+            self._fault_candidate_failures += 1
+            self._fault_candidates_retry_at = monotonic() + delay.total_seconds()
         elif pending:
             self._fault_candidates_retry_at = None
         self._fault_candidates_pending = pending
         if not pending:
             self._fault_candidates_retry_at = None
             self._fault_candidate_failures = 0
-        return pending
+        return self._fault_candidates_waiting
+
+    @property
+    def _fault_candidates_waiting(self) -> tuple[str, ...]:
+        """P08-F2: the fault sources read again that still count as waiting
+        for an answer (Z2-H9): those of the discovery and of the first three
+        later reads. From the third later read without an answer on they are
+        still read every six hours, but the local error list of an iCom
+        gateway no longer waits for them and decides alone."""
+        if self._fault_candidate_failures > len(FAULT_CANDIDATE_RETRY_DELAYS):
+            return ()
+        return self._fault_candidates_pending
 
     async def _async_read_fault_candidates(
         self, snapshots: dict[str, ResourceSnapshot]
@@ -5929,20 +5943,22 @@ class BoschBuderusDataUpdateCoordinator(
             self._activate_rate_limit_backoff(err, monotonic(), counted=not held_back)
             return
         except PointTError as err:
-            kept = self._keep_fault_candidates(
+            waiting = self._keep_fault_candidates(
                 candidates if _unanswered_request(err) else (), rate_limited=False
             )
-            self.faults.record_unread_sources(candidates, read_again=bool(kept))
+            self.faults.record_unread_sources(candidates, read_again=bool(waiting))
             _LOGGER.debug(
                 "Optional PointT fault sources still not read; %s",
-                "read again later" if kept else "continuing without them",
+                "read again later"
+                if self._fault_candidates_pending
+                else "continuing without them",
             )
             return
-        self._keep_fault_candidates(
+        waiting = self._keep_fault_candidates(
             _unanswered_candidates(candidates, results),
             rate_limited=bool(_rate_limited_paths(candidates, results)),
         )
-        self.faults.record_results(results, read_again=self._fault_candidates_pending)
+        self.faults.record_results(results, read_again=waiting)
         added = {
             result.path: result.resource
             for result in results
