@@ -765,6 +765,8 @@ class HeatingCircuitClimate(
         """The circuit's boost as its switch writes it: a valid reading of
         ``boostMode`` the boost switch can change (``BOOST_MODE_POLICY``,
         exactly "on" and "off" offered), reading "on" or "off"; else None."""
+        from .circuit_control_writes import guards_current
+
         resource = self._resource(_BOOST)
         if resource is None or resource.value not in _BOOST_VALUES:
             return None
@@ -773,6 +775,8 @@ class HeatingCircuitClimate(
             not assessment.eligible
             or assessment.policy is not BOOST_MODE_POLICY
             or not assessment.supports_switch
+            # X72: and its guards are current, as for the boost switch.
+            or not guards_current(self.coordinator, resource.path, BOOST_MODE_POLICY)
         ):
             return None
         return resource

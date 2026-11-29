@@ -12,11 +12,15 @@ from dataclasses import replace
 from unittest.mock import AsyncMock
 
 import pytest
+from homeassistant.components.climate import ClimateEntityFeature
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 
 from custom_components.bosch_buderus_heating.cloud_hold import GRACE_CYCLES
 from custom_components.bosch_buderus_heating.coordinator import Freshness
+from custom_components.bosch_buderus_heating.heating_climate import (
+    HeatingCircuitClimate,
+)
 from custom_components.bosch_buderus_heating.number import (
     BoschBuderusNumber,
     build_number_descriptions,
@@ -387,6 +391,33 @@ async def test_the_boost_switch_writes_with_a_held_control_type(
         assert gateway.puts == [(BOOST, value)]
         # The guard and the switch were read live in one request first.
         assert set(cloud.batches[-1][1]) == {CONTROL_TYPE, BOOST}
+
+
+async def test_the_boost_preset_follows_the_boost_switch_without_a_control_type(
+    hass: HomeAssistant,
+) -> None:
+    """X94.3 with X72: while the boost switch cannot be changed for want of a
+    current control type, the climate offers no boost preset either; once the
+    control type answers again, it does."""
+    clock = Clock()
+    with _plant(hass, clock) as (coordinator, cloud):
+        gateway = Gateway(coordinator, cloud)
+        await _cycle(coordinator, clock)
+        climate = HeatingCircuitClimate(coordinator, "/heatingCircuits/hc1")
+        climate.hass = hass
+        switch = _switch(hass, coordinator, BOOST)
+        assert switch.available
+        assert climate.preset_modes == ["none", "boost"]
+        cloud.failing[CONTROL_TYPE] = 403
+        await _cycle(coordinator, clock, all_due=True)
+        assert not switch.available
+        assert climate.preset_modes is None and climate.preset_mode is None
+        assert not climate.supported_features & ClimateEntityFeature.PRESET_MODE
+        del cloud.failing[CONTROL_TYPE]
+        await _cycle(coordinator, clock, all_due=True)
+        assert switch.available
+        assert climate.preset_modes == ["none", "boost"]
+        assert gateway.puts == []
 
 
 # ---------------------------------------------- X72: the number's policy
