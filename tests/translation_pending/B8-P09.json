@@ -1,0 +1,12 @@
+{
+  "package": "B8-P09",
+  "keys": [
+    "config.abort.local_plant_known",
+    "config.abort.local_plant_known_revoked",
+    "config.abort.local_plant_known_token_kept",
+    "options.abort.local_plant_known",
+    "options.abort.local_plant_known_revoked",
+    "options.abort.local_plant_known_token_kept"
+  ],
+  "texts": []
+}

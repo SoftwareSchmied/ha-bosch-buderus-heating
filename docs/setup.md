@@ -182,7 +182,9 @@ im Marketplace auf der Seite der Integration über das Drei-Punkte-Menü →
      programs, holidays and system information.
    - **Cloud and local access** (recommended when both are possible) first
      sets up the cloud access and then continues directly with the local
-     access to the gateway in your home network.
+     access to the gateway in your home network. With an iCom gateway it
+     continues with the [iCom local access](icom-local-access.md); with a
+     K40/K40RF or MX400 gateway with the local setup of that gateway.
    - **Local access only** sets up the system from its gateway in the home
      network, without an account. The local access of a K40/K40RF gateway
      only reads: no controls and no settings. It updates many readings more
