@@ -206,5 +206,8 @@ async def test_the_period_entities_of_the_gateways_heat(
         else:
             assert entity.name.endswith(before) and "Boiler" not in entity.name
     assert manager._boiler_heat(BY_KEY["total_heat"]) is boiler
+    assert manager._statistic_name("en", BY_KEY["total_heat"]).startswith(
+        "Boiler" if boiler else "Total"
+    )
     assert manager._boiler_heat(BY_KEY["total_electricity"]) is False
     await coordinator.async_shutdown()

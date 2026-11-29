@@ -348,6 +348,29 @@ async def test_a_burner_share_without_heat_pump_counters(
     assert events[0]["heat_kwh"] is None
 
 
+async def test_counters_of_another_collection_at_the_end_give_no_energy(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """A burner share that shows only during the charge: the start and the
+    end are counted from different collections, so the energy is unknown."""
+    plant = heat_pump(hass, freezer)
+    monitor, events = monitor_of(plant)
+    plant.later(1).flag(VW1, True)
+    monitor.update(plant.at)
+    cycle(plant, monitor, 29)
+    plant.later(1).flag(VW1, False)
+    monitor.update(plant.at)
+    plant.later(1).cloud(
+        DHW,
+        values=({"outputProduced": 900.0}, {"burner": 1100.0}, {"electricity": 9.0}),
+    )
+    plant.cloud(HS2_TOTAL, values=({"outputProduced": 1800.0}, {"compressor": 500.0}))
+    plant.cloud(HS2_DHW, values=({"outputProduced": 300.0}, {"compressor": 100.0}))
+    cycle(plant, monitor, SETTLE.total_seconds() / 60)
+    assert events[0]["reason"] == COUNTERS_MISSING
+    assert events[0]["heat_kwh"] is None
+
+
 # ------------------------------------------------------------------- outages
 async def test_readings_missing_longer_than_the_gap_drop_the_charge(
     hass: HomeAssistant, freezer: FrozenDateTimeFactory
