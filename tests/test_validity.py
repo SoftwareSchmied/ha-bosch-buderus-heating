@@ -540,7 +540,7 @@ async def test_unusable_whole_response_keeps_the_last_good_value(
     await coordinator.async_refresh()
     stored = coordinator.data[RETURN]
     assert not stored.available and not stored.ended
-    assert stored.last_error_category == "no_answer_invalidpayload"
+    assert stored.last_error_category == "no_answer_malformed"
     assert sensor.available and sensor.native_value == 30.0
 
 

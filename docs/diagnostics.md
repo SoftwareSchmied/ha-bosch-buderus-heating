@@ -1680,9 +1680,16 @@ One HTTP request can contain up to 30 capability reads, so the total number of
 real cloud requests is reported separately under `request_metrics`.
 
 Possible outcomes include `success`, `not_found`, `forbidden`, `timeout`,
-`rate_limited`, `service_unavailable`, `authentication_error`, and
-`request_failed`. Intentionally paused or not-yet-due capabilities are not
-counted as failed reads.
+`rate_limited`, `service_unavailable`, `authentication_error`,
+`malformed` and `request_failed`. Intentionally paused or not-yet-due
+capabilities are not counted as failed reads.
+
+Since 0.9.3-beta.8 an answer the integration could not read (HTTP 200 with
+data that is no valid reading, or a reading the bulk answer left out) counts
+as `malformed`, never as `success`, as in the discovery. For data that
+could not be read, the capability's `last_error_category` is `malformed`
+instead of `http_200`. Such a reading still ends at once, as before. The gateway status
+shows a cycle of such answers as a failed request (`request_failed`).
 
 The counters are derived from normal polling. Opening diagnostics does not
 make another cloud request. All counters restart at zero after Home Assistant
