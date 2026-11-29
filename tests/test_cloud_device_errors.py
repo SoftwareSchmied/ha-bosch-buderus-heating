@@ -30,6 +30,7 @@ from custom_components.bosch_buderus_heating.faults import (
     FaultEventType,
     FaultSeverity,
     FaultTracker,
+    fault_code_search_url,
     fault_store_key,
     fault_summary,
     local_device_errors,
@@ -110,10 +111,25 @@ def test_the_documented_rows_give_one_named_device_fault() -> None:
     assert fault.severity is FaultSeverity.UNKNOWN
     assert (fault.component_type, fault.component_id) == ("device", "device1")
     assert fault.occurrence_id == "10"
-    assert fault_summary(fault, "de") == f"Unbekannte Störung (Code {SENSOR})"
+    # X101: an error type is named as a device error, without a code search.
+    assert fault_summary(fault, "de") == f"Gerätefehler ({SENSOR})"
+    assert fault_summary(fault, "en") == f"Device error ({SENSOR})"
+    assert fault_code_search_url(fault) is None
     # The earlier identities are known, so stored incidents keep theirs.
     assert parsed.legacy_fingerprints == ((fault.fingerprint, OLD_SENSOR),)
     assert parsed.retired_fingerprints == (OLD_VALVE,)
+
+
+def test_a_numeric_device_error_keeps_its_code_and_search() -> None:
+    """X101: only an error type is named a device error; a numeric code
+    keeps the summary and the link of a fault code."""
+    values = rows()
+    for row in values:
+        if row["errorType"] == SENSOR:
+            row["errorType"] = "1234"
+    (fault,) = parse_fault_resource(resource(DEVICE1, values), observed_at=NOW).faults
+    assert fault_summary(fault, "en") == "Unknown fault (code 1234)"
+    assert fault_code_search_url(fault) is not None
 
 
 def test_the_same_error_on_two_devices_is_two_faults() -> None:
