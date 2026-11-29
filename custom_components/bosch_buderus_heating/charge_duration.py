@@ -30,6 +30,8 @@ UNCLEAR_MINIMUM: Final = 120.0
 # controller HMI800 HP Light, the duration is set in full hours.
 FULL_HOUR: Final = 60.0
 FULL_HOURS: Final = "extra_hot_water_full_hours"
+# X93: otherwise the duration is set in steps of 15 minutes.
+QUARTER_HOUR: Final = 15.0
 
 
 def _in_minutes(path: str, metadata: ResourceMetadata) -> bool:
@@ -82,22 +84,42 @@ def full_hours(
     )
 
 
-def full_hours_check(
+def duration_grid_check(
     resource: Resource, value: JsonScalar, related: Mapping[str, Resource]
 ) -> str | None:
-    """Refuse a duration that is no full hour where full hours apply.
+    """Refuse a duration off its grid: no full hour where full hours apply
+    (P09.2), otherwise (X93) no multiple of 15 minutes, counted from 0 or
+    from the shortest duration. Only for a duration in minutes whose scale
+    is clear; anything else is left to the limits.
 
     The controller comes from the current component list among the
     readings of the write (``/system/info``); without one only the limits
-    decide.
+    decide about full hours.
     """
-    hmi800 = icom_components(related.get(SYSTEM_INFO_PATH)).hmi800_hp_light
     if (
-        not full_hours(resource.path, resource.metadata, hmi800_hp_light=hmi800)
-        or isinstance(value, bool)
+        isinstance(value, bool)
         or not isinstance(value, int | float)
         or not math.isfinite(value)
     ):
         return None
-    hours = value / FULL_HOUR
-    return None if math.isclose(hours, round(hours), abs_tol=1e-9) else FULL_HOURS
+    hmi800 = icom_components(related.get(SYSTEM_INFO_PATH)).hmi800_hp_light
+    if full_hours(resource.path, resource.metadata, hmi800_hp_light=hmi800):
+        return None if _on_grid(value, FULL_HOUR) else FULL_HOURS
+    metadata = resource.metadata
+    if not _in_minutes(resource.path, metadata) or scale_is_unclear(
+        resource.path, metadata
+    ):
+        return None
+    minimum = metadata.minimum
+    if _on_grid(value, QUARTER_HOUR) or (
+        minimum is not None
+        and math.isfinite(minimum)
+        and _on_grid(value - minimum, QUARTER_HOUR)
+    ):
+        return None
+    return "write_validation_failed"
+
+
+def _on_grid(value: float, step: float) -> bool:
+    ticks = value / step
+    return math.isclose(ticks, round(ticks), abs_tol=1e-9)

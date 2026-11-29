@@ -527,6 +527,34 @@ async def test_fresh_permissions_and_steps_block_invalid_writes(environment):
     client.put_resource_value.assert_not_awaited()
 
 
+@pytest.mark.parametrize(("target", "sent"), [(20.3, False), (20.5, True)])
+async def test_a_manual_setpoint_without_a_step_keeps_the_half_degree_grid(
+    environment, target, sent
+):
+    """X93: without an advertised step the manual setpoint keeps the 0.5
+    grid of its policy, as its control offers it; a value between is refused
+    before anything is sent."""
+    coordinator, client, _ = environment
+    state = wire(environment)
+    without = replace(
+        state[MANUAL], metadata=replace(state[MANUAL].metadata, step_size=None)
+    )
+    state[MANUAL] = without
+    coordinator.resources[MANUAL] = without
+    coordinator.data = snapshots(*state.values())
+    policy = assess_control(without).policy
+    assert policy is not None
+    if sent:
+        await coordinator.async_write_control(MANUAL, target, policy)
+        client.put_resource_value.assert_awaited_once_with(
+            "synthetic-gateway", MANUAL, target
+        )
+    else:
+        with pytest.raises(WriteValidationError, match="step size"):
+            await coordinator.async_write_control(MANUAL, target, policy)
+        client.put_resource_value.assert_not_awaited()
+
+
 def test_override_and_program_arrays_are_not_scalar_controls():
     override = RESOURCES["/zones/zn2/clockOverride/temperatureHeating"]
     assert rrc.scalar_value(override) == 22

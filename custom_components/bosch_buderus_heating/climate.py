@@ -33,10 +33,11 @@ from .number_temperature import snap_to_grid
 from .platform_scope import PlatformScope, setup_platform
 from .zone_climate import track_zone_climates
 
-# Writes already run one at a time per gateway under the write lock, and an
-# overlapping change is refused as busy instead of queued. Home Assistant's
-# per-platform limit would queue it behind the first change instead, so no
-# limit is set here.
+# Writes already run one at a time per gateway or device under its lock: an
+# overlapping change waits for the one before it (for the heating gateway at
+# most 75 seconds, then it is reported as busy and nothing is sent). Home
+# Assistant's per-platform limit would only add a second queue, so no limit
+# is set here.
 PARALLEL_UPDATES = 0
 
 

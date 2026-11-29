@@ -27,9 +27,9 @@ from .aircon_policies import AIRCON_ENUM_POLICIES, AIRCON_NUMBER_POLICIES
 from .dhw_levels import level_setpoint
 from .legacy_holidays import WDDW2_HOLIDAY_PATH
 from .pointt import (
-    InvalidPayload,
     PointTClient,
     PointTError,
+    ProtocolError,
     RateLimited,
     RequestTimeout,
     Resource,
@@ -38,7 +38,6 @@ from .pointt import (
     TransportError,
     WriteError,
     WriteNotConfirmed,
-    WriteRejected,
     WriteRequest,
     WriteResult,
     WriteValidationError,
@@ -324,7 +323,7 @@ CHARGE_DURATION_POLICY = NumberWritePolicy(
     r"^/dhwCircuits/[^/]+/chargeDuration$",
     "mins",
     15,
-    value_check=charge_duration.full_hours_check,
+    value_check=charge_duration.duration_grid_check,
 )
 
 
@@ -366,6 +365,22 @@ def _temporary_floor_check(
     if floor is None or not math.isfinite(floor) or floor <= 0 or not same_unit:
         return None
     return "write_validation_failed" if value < floor - 1e-7 else None
+
+
+def _whole_number_check(
+    resource: Resource, value: JsonScalar, readings: Mapping[str, Resource]
+) -> str | None:
+    """X93: a value with a fraction is refused, not sent (a softener's salt
+    alert threshold and the days until a planned regeneration)."""
+    del resource, readings
+    if (
+        isinstance(value, bool)
+        or not isinstance(value, int | float)
+        or not math.isfinite(value)
+        or float(value).is_integer()
+    ):
+        return None
+    return "write_validation_failed"
 
 
 # The temporary target of a heating circuit in the mode auto. Only the
@@ -421,8 +436,14 @@ NUMBER_WRITE_POLICIES = (
         write_flags=True,
     ),
     ZONE_TEMPORARY_SETPOINT_POLICY,
+    # X93: the salt alert threshold and the days until a planned
+    # regeneration are whole numbers.
     NumberWritePolicy(
-        r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$", "%", 1.0, enabled_by_default=False
+        r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$",
+        "%",
+        1.0,
+        enabled_by_default=False,
+        value_check=_whole_number_check,
     ),
     NumberWritePolicy(
         r"^/swCircuits/[^/]+/regeneration/singleRegAppoint$",
@@ -430,14 +451,17 @@ NUMBER_WRITE_POLICIES = (
         1.0,
         enabled_by_default=False,
         read_back_delays=SOFTENER_READ_BACK_DELAYS,
+        value_check=_whole_number_check,
     ),
     circuit_controls.MANUAL_SETPOINT_POLICY,
     HEATING_CIRCUIT_TEMPORARY_SETPOINT_POLICY,
+    # X93: whole degrees; the gateway rounds a value between (C31).
     NumberWritePolicy(
         r"^/heatingCircuits/[^/]+/maxFlowTemp$",
         "C",
         1.0,
         enabled_by_default=False,
+        write_grid=True,
     ),
     # The heating and setback levels, with the level rules of the circuit.
     circuit_controls.HEATING_LEVEL_POLICY,
@@ -712,7 +736,11 @@ class WriteService:
         if on_sent is not None:
             on_sent()
         try:
-            response = await self._client.put_resource_value(
+            # X93: the answer of the request confirms nothing by itself: an
+            # empty answer, one without a value or with another value (a
+            # controller that applies the change late echoes the old one)
+            # leaves the outcome open, and the read-back decides.
+            await self._client.put_resource_value(
                 request.gateway_id, resource.path, value
             )
         except RateLimited:
@@ -734,10 +762,10 @@ class WriteService:
             # A lost connection or server error may follow an applied PUT.
             # Resolve the outcome by reading, never by sending another PUT.
             put_timed_out = isinstance(err, RequestTimeout)
-        except InvalidPayload as err:
-            raise WriteRejected("PointT returned an invalid write response") from err
-        else:
-            _validate_write_response(response, resource.path, value, policy)
+        except ProtocolError:
+            # X93: a success answer that cannot be read leaves the outcome
+            # open as well: read back, never send again.
+            pass
 
         last_temporary_error: RequestTimeout | ServiceUnavailable | None = None
         for delay in self.read_back_delays(context, policy):
@@ -1013,6 +1041,10 @@ def _validate_number(
         if rrc.control_issue(replace(resource, value=request.value, has_value=True)):
             raise WriteValidationError("Requested value is not a valid RRC temperature")
         step = resource.metadata.step_size
+        if step is None and re.fullmatch(rrc.MANUAL_PATTERN, resource.path):
+            # X93: the manual setpoint without an advertised step keeps the
+            # grid of its policy (0.5), as the control offers it.
+            step = policy.step
         minimum = resource.metadata.minimum
         if (
             step is not None
@@ -1164,8 +1196,10 @@ def _live_step(resource: Resource) -> float | None:
 def _number_value_rejection_reason(resource: Resource, value: object) -> str | None:
     """Validate a target against gateway bounds.
 
-    UI steps are not API rules; only ``write_grid`` policies enforce one, in
-    ``_validate_number``.
+    The grid is checked in ``_validate_number``: ``write_grid``,
+    ``strict_grid``/``live_step``, the step of a room controller's zone
+    value and a policy's own ``value_check``; without one a step is only a UI
+    hint.
     """
     if value is None:
         return "missing_value"
@@ -1523,29 +1557,6 @@ def number_policy_for_resource(
     if assessment.eligible and isinstance(assessment.policy, NumberWritePolicy):
         return assessment.policy
     return None
-
-
-def _validate_write_response(
-    response: Resource | None,
-    path: str,
-    value: JsonScalar,
-    policy: EnumWritePolicy | NumberWritePolicy | None = None,
-) -> None:
-    if response is None:
-        return
-    if (
-        response.path != path
-        or not response.has_value
-        or not (
-            _confirms(policy, response.value, value)
-            or (
-                isinstance(policy, NumberWritePolicy)
-                and _confirmed_by_reading(policy, value)
-                and _read_back_confirms(policy, response, value)
-            )
-        )
-    ):
-        raise WriteRejected("PointT write response did not match the request")
 
 
 def confirms_value(

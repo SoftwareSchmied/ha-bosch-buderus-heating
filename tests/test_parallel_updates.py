@@ -1,9 +1,10 @@
 """Every platform declares how many entity updates may run in parallel.
 
 The limit is 0 (none) everywhere. A write already runs under the gateway's
-write lock, and an overlapping change is refused as busy rather than queued
-(see ``test_a_second_target_while_one_is_sent_is_busy``); a limit of 1 would
-queue it behind the first change and send it afterwards.
+write lock: an overlapping change waits for it, at most 75 seconds, and is
+then reported as busy without being sent (see
+``test_a_second_target_while_one_is_sent_is_busy``). A limit of 1 would only
+add a second queue in front of the lock.
 """
 
 from __future__ import annotations

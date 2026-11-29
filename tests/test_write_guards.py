@@ -139,6 +139,8 @@ CELSIUS_SPELLINGS = (
         ("/dhwCircuits/dhw1/singleChargeSetpoint", 50, 70, 60.0, 60.4),
         ("/heatingCircuits/hc1/manualRoomSetpoint", 5, 30, 20.5, 20.3),
         ("/heatingCircuits/hc1/temperatureLevels/eco", 5, 20.5, 17.5, 17.25),
+        # X93: the maximum supply temperature in whole degrees.
+        ("/heatingCircuits/hc1/maxFlowTemp", 30, 60, 52.0, 52.5),
     ],
 )
 async def test_values_off_the_gateway_grid_are_rejected_before_any_put(
@@ -163,13 +165,23 @@ async def test_values_off_the_gateway_grid_are_rejected_before_any_put(
 
 
 async def test_grid_stays_limited_to_documented_setpoints():
-    # The maximum supply temperature and non-Celsius gateways keep sending
-    # each value within the limits, exactly once, as before.
+    # Non-Celsius gateways keep sending each value within the limits,
+    # exactly once, as before (the maximum supply temperature has the
+    # Celsius grid since X93).
     client = AsyncMock()
     client.put_resource_value.return_value = None
     service = WriteService(client, sleep=AsyncMock())
     for current, value in (
-        (_number("/heatingCircuits/hc1/maxFlowTemp", 40, minimum=30, maximum=60), 40.5),
+        (
+            _number(
+                "/heatingCircuits/hc1/maxFlowTemp",
+                104,
+                unit="F",
+                minimum=86,
+                maximum=140,
+            ),
+            104.5,
+        ),
         (
             _number(
                 "/dhwCircuits/dhw1/temperatureLevels/high",

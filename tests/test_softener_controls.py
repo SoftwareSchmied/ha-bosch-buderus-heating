@@ -157,8 +157,8 @@ def test_action_does_not_become_select_or_switch():
     assert assess_control(resource).platform == "button"
 
 
-@pytest.mark.parametrize("value", [5, 5.1, 42.5, 90])
-async def test_percent_threshold_uses_live_bounds_without_invented_step(value):
+@pytest.mark.parametrize("value", [5, 42, 42.0, 90])
+async def test_percent_threshold_uses_live_bounds_in_whole_numbers(value):
     resource = writable("sensor/saltLevelAlarm", 25, unit="%")
     client = AsyncMock()
     client.put_resource_value.return_value = None
@@ -168,6 +168,29 @@ async def test_percent_threshold_uses_live_bounds_without_invented_step(value):
     )
     assert result.resource.value == value
     client.put_resource_value.assert_awaited_once_with("s", resource.path, value)
+
+
+@pytest.mark.parametrize(
+    ("suffix", "unit", "value"),
+    [
+        ("sensor/saltLevelAlarm", "%", 5.1),
+        ("sensor/saltLevelAlarm", "%", 42.5),
+        ("regeneration/singleRegAppoint", "d", 2.5),
+    ],
+)
+async def test_a_softener_value_with_a_fraction_is_never_sent(suffix, unit, value):
+    """X93: the salt alert threshold and the days until a planned
+    regeneration are whole numbers; a fraction is refused before sending."""
+    resource = writable(
+        suffix, 25 if unit == "%" else 3, unit=unit, minimum=1, maximum=90
+    )
+    client = AsyncMock()
+    with pytest.raises(WriteValidationError):
+        await writer(client).async_write_number(
+            "s", resource, value, number_policy_for_resource(resource)
+        )
+    client.put_resource_value.assert_not_awaited()
+    client.get_resource.assert_not_awaited()
 
 
 @pytest.mark.parametrize(
