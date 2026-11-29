@@ -5122,7 +5122,14 @@ class BoschBuderusDataUpdateCoordinator(
             leaf_readings = bool(resources)
         if not resources:
             if refusal := self.discovery_diagnostics.access_refusal():
-                self._note_precondition_refused(refusal)
+                # RV1-R5: on single readings, a discovery the roots refuse
+                # again while the probe gets no answer raises no notice and no
+                # pause; the single readings in use stay. Only this discovery
+                # fails; the roots are checked again an hour later.
+                if not (
+                    self.gateway_access.leaf_probe.reading_leaves and self.resources
+                ):
+                    self._note_precondition_refused(refusal)
                 self.last_failed_refresh.cycle_failure(_refusal_category(refusal))
                 raise UpdateFailed(
                     "The cloud refuses the data of this gateway "

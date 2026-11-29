@@ -617,3 +617,103 @@ async def test_the_check_waits_for_a_rate_limit_pause(hass: HomeAssistant) -> No
         await _run(coordinator, now, 1800)
         assert _root_checks(client) == 1
     await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("error", "result"),
+    [
+        (RequestTimeout(), "failed"),
+        (RateLimited(retry_after=60), "postponed"),
+    ],
+)
+async def test_a_failed_probe_after_an_answering_check_keeps_the_single_readings(
+    hass: HomeAssistant, error, result
+) -> None:
+    """RV1-R5: the hourly check sees the roots answer, the discovery that
+    follows is refused again and the probe gets no answer: no notice, no
+    pause of the refusal, and the single readings in use stay."""
+    client = _recovering_cloud()
+    answer = client.get_resources_bulk.side_effect
+    probes = {"count": 0}
+
+    def flaky(gateway, paths):
+        paths = tuple(paths)
+        if paths == ROOT_CHECK_PATHS:
+            # Only the check sees the roots answer; the discovery is refused.
+            client.roots_answer = True
+            try:
+                return answer(gateway, paths)
+            finally:
+                client.roots_answer = False
+        if paths == ICOM_LEAF_PROBE_PATHS:
+            probes["count"] += 1
+            if probes["count"] == 2:
+                raise error
+        return answer(gateway, paths)
+
+    client.get_resources_bulk.side_effect = flaky
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        assert set(coordinator.resources) == ANSWERING
+        await _run(coordinator, now, HOUR)
+        assert _root_checks(client) == 1
+        assert _probes(client) == 2
+        assert coordinator.rescan_result == result
+        assert _issue(hass, coordinator) is None
+        assert not coordinator.gateway_access.precondition.active
+        assert coordinator.gateway_access.precondition.failures == 0
+        probe = coordinator.gateway_access.leaf_probe
+        assert probe.reading_leaves
+        assert set(coordinator.resources) == ANSWERING
+        # The single readings go on in the regular cycles (after the rate
+        # limit pause the discovery runs once more and the probe answers).
+        await _run(coordinator, now, 600)
+        assert coordinator.last_update_success
+        assert coordinator.data["/heatSources/actualSupplyTemperature"].available
+        assert _issue(hass, coordinator) is None
+        assert set(coordinator.resources) == ANSWERING
+        # The roots are checked again an hour after the check.
+        checks = _root_checks(client)
+        await _run(coordinator, now, HOUR)
+        assert _root_checks(client) == checks + 1
+    await coordinator.async_shutdown()
+
+
+async def test_after_a_source_restart_without_readings_the_notice_stays(
+    hass: HomeAssistant,
+) -> None:
+    """RV1-R5: the record of the gateway outlives a source restart; a new
+    coordinator that has no single readings yet raises the notice when the
+    probe gets no answer (there is nothing to keep)."""
+    client = _recovering_cloud()
+    answer = client.get_resources_bulk.side_effect
+    timing_out = {"active": False}
+
+    def flaky(gateway, paths):
+        if timing_out["active"] and tuple(paths) == ICOM_LEAF_PROBE_PATHS:
+            raise RequestTimeout()
+        return answer(gateway, paths)
+
+    client.get_resources_bulk.side_effect = flaky
+    entry = MockConfigEntry(domain=DOMAIN)
+    entry.add_to_hass(hass)
+
+    def build() -> BoschBuderusDataUpdateCoordinator:
+        return BoschBuderusDataUpdateCoordinator(
+            hass, client, Gateway("gateway-one", device_type="icom"), entry
+        )
+
+    first = build()
+    with clock():
+        await first.async_refresh()
+        assert first.gateway_access.leaf_probe.reading_leaves
+        await first.async_shutdown()
+        timing_out["active"] = True
+        second = build()
+        assert second.gateway_access is first.gateway_access
+        await second.async_refresh()
+        assert not second.last_update_success
+        assert _issue(hass, second) is not None
+        assert second.gateway_access.precondition.active
+    await second.async_shutdown()
