@@ -459,3 +459,45 @@ def test_resource_pause_diagnostics_are_read_only_local_and_redacted(hass):
     assert coordinator._negative_until == {active: 160.25, expired: 99.0}
     assert "private" not in json.dumps(report)
     session.request.assert_not_called()
+
+
+async def test_one_gateway_report_failing_keeps_the_download(hass):
+    """X82: an unexpected shape in one gateway's report gives a fixed note
+    for that gateway; the other gateway and the rest stay in the download."""
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        version=3,
+        data={
+            CONF_BRAND: "buderus",
+            CONF_GATEWAY_IDS: ["gateway-one", "gateway-two"],
+            CONF_ACCESS_TOKEN: "private-access-token",
+            CONF_REFRESH_TOKEN: "private-refresh-token",
+        },
+    )
+    entry.add_to_hass(hass)
+    client = PointTClient(AsyncMock(), "private-access-token")
+    gateways = (Gateway("gateway-one"), Gateway("gateway-two"))
+    coordinators = tuple(
+        BoschBuderusDataUpdateCoordinator(hass, client, gateway, entry)
+        for gateway in gateways
+    )
+    entry.runtime_data = BoschBuderusRuntimeData(
+        client, AsyncMock(), gateways, coordinators
+    )
+    from custom_components.bosch_buderus_heating import diagnostics as module
+
+    original = module._rrc_program_diagnostics
+
+    def broken(coordinator):
+        if coordinator is coordinators[0]:
+            raise TypeError("unexpected program shape")
+        return original(coordinator)
+
+    with patch.object(module, "_rrc_program_diagnostics", side_effect=broken):
+        report = await async_get_config_entry_diagnostics(hass, entry)
+    assert report["gateways"][0] == {"label": "gateway_1", "error": "unavailable"}
+    second = report["gateways"][1]
+    assert second["label"] == "gateway_2"
+    assert "capabilities" in second and "faults" in second
+    assert report["setup"] == {"runtime_available": True}
+    assert "gateway-one" not in json.dumps(report)
