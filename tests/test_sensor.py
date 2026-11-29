@@ -855,7 +855,9 @@ def test_heat_demand_reported_as_a_number_is_a_measurement(
 
 
 @pytest.mark.parametrize("empty", ["", " "])
-def test_an_empty_text_is_no_heat_demand_option(hass: HomeAssistant, empty: str) -> None:
+def test_an_empty_text_is_no_heat_demand_option(
+    hass: HomeAssistant, empty: str
+) -> None:
     """X44: a device that lists an empty text among the allowed values and
     the current demands offers no empty option; the demand stays none."""
     metadata = ResourceMetadata(

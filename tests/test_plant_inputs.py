@@ -1175,6 +1175,7 @@ def test_stored_ventilation_values(stored: dict[str, Any], kept: Any) -> None:
     """An earlier row has no such field: no ventilation values."""
     assert plant_inputs._stored_inputs(stored).get("ventilation_values") == kept
 
+
 # ------------------------------------------------- X100: stored type values
 
 
@@ -1190,7 +1191,9 @@ async def test_a_removed_heat_source_leaves_the_stored_types_after_a_complete_di
     before, _ = _polling_plant(hass, clock)
     hs1 = before.resources["/heatSources/hs1/type"].value
     hs2 = "/heatSources/hs2/type"
-    boiler = Resource(hs2, value="GasBoiler", has_value=True, metadata=ResourceMetadata())
+    boiler = Resource(
+        hs2, value="GasBoiler", has_value=True, metadata=ResourceMetadata()
+    )
     before.resources[hs2] = boiler
     before.data[hs2] = ResourceSnapshot(boiler, True, clock.utc())
     await _start(hass, before)
