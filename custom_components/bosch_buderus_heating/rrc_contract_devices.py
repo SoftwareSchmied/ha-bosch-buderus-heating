@@ -46,6 +46,7 @@ from .rrc_device_settings import (
     leaf_pattern,
     sensitivity_check,
 )
+from .unit_contracts import TEMPERATURE_UNITS
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
 CHILD_LOCK_PATTERN = leaf_pattern(CHILD_LOCK)
@@ -94,25 +95,41 @@ REPEATER_POLICY = EnumWritePolicy(
     on_value="true",
     off_value="false",
 )
+# X96: both settings are temperature differences, so °C, K and a missing
+# unit count alike, like the offset of the controller itself. The unit "K"
+# of the policy keeps the absolute plausibility check of °C away from them;
+# a difference in °F is refused (it would be shown as °C). Limits beyond a
+# few kelvin (such as 5 to 30) are no difference.
+DIFFERENCE_RANGE = (-10.0, 10.0)
+DIFFERENCE_UNITS = frozenset(
+    {
+        "",
+        *(unit for unit, native in TEMPERATURE_UNITS.items() if native in {"°C", "K"}),
+    }
+)
 # S3, S4: limits and step only from the metadata (the step counted from
 # minValue, off-grid values refused); no number entity of the generic
 # platform, see rrc_device_setting_entities.
 OFFSET_POLICY = NumberWritePolicy(
     OFFSET_PATTERN,
-    "C",
+    "K",
     0.5,
     enabled_by_default=False,
     create_entity=False,
     strict_grid=True,
+    accepted_units=DIFFERENCE_UNITS,
+    plausible_range=DIFFERENCE_RANGE,
 )
 SENSITIVITY_POLICY = NumberWritePolicy(
     SENSITIVITY_PATTERN,
-    "C",
+    "K",
     0.5,
     enabled_by_default=False,
     create_entity=False,
     strict_grid=True,
     value_check=sensitivity_check,
+    accepted_units=DIFFERENCE_UNITS,
+    plausible_range=DIFFERENCE_RANGE,
 )
 
 CONTRACT = RrcContract(

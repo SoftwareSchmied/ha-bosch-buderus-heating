@@ -775,7 +775,9 @@ and their battery and valve state look right.*
   step the device reports; with limits that leave fewer than two levels
   there is no selection, and the diagnostics count it as
   `window_sensitivity_too_few_options`. The real limits are not confirmed
-  yet.
+  yet. The offset and the sensitivity are temperature differences: limits in
+  °C, in K or without a unit count alike, within ±10 K; a device that
+  reports them in °F gets no control.
 - **Calibrate valve** (since 0.9.3-beta.7, *expected, untested on a real
   installation*): a button for each radiator thermostat whose calibration
   leaf the controller reports as writable, a configuration entity disabled
@@ -1164,7 +1166,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
   Ventiladaption); Kindersicherung, Temperatur-Offset und Empfindlichkeit der
   Fenster-offen-Erkennung (standardmäßig deaktiviert; nur die Stufen, die
-  Grenzen und Schrittweite des Geräts erlauben). Seit 0.9.3-beta.7
+  Grenzen und Schrittweite des Geräts erlauben; beide sind
+  Temperaturdifferenzen: Grenzen in °C, K oder ohne Einheit gelten gleich,
+  innerhalb von ±10 K, in °F gibt es keine Steuerung). Seit 0.9.3-beta.7
   (erwartet, an keiner echten Anlage getestet, standardmäßig deaktiviert):
   Taste **Ventil kalibrieren** je Heizkörperthermostat mit beschreibbarem
   Wert (das Ventil fährt seinen ganzen Weg; das Ergebnis aus dem
