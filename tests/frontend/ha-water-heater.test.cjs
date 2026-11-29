@@ -68,7 +68,8 @@ const readline = require("node:readline");
       );
       assert.equal(attributes.temperature, 52);
       assert.equal(attributes.current_temperature, 48.5);
-      assert.equal(attributes.supported_features, 2);
+      // Operation mode (2) and, with off among the operations, on/off (8).
+      assert.equal(attributes.supported_features, 10);
       assert.equal(attributes.min_temp, undefined);
       if (process.env.WATER_HEATER_SCREENSHOT && language === "de") {
         await page.screenshot({ path: process.env.WATER_HEATER_SCREENSHOT });
