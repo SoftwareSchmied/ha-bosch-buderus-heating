@@ -238,7 +238,14 @@ def test_failed_item_text_hides_mac_and_ipv6_addresses(message, private) -> None
         ("428", "428"),
         ("E_42", "E_42"),
         ("PRECONDITION_REQUIRED", "PRECONDITION_REQUIRED"),
+        ("HTTP_404_NOT_FOUND", "HTTP_404_NOT_FOUND"),
+        ("EMS_ERROR_A11", "EMS_ERROR_A11"),
+        ("gateway.connection.timeout", "gateway.connection.timeout"),
         (101506113, "other"),
+        ("12345678", "other"),
+        ("SN-1234567", "other"),
+        ("10.0.0.1", "other"),
+        ("0a-1b-2c-3d-4e-5f", "other"),
         ("101506113", "other"),
         ("0a1b2c3d4e5f", "other"),
         ("7c9e6679-7425-40de-944b-e07fc1f90ae7", "other"),
@@ -277,6 +284,9 @@ def test_error_text_keeps_clock_times_and_plain_words() -> None:
     assert safe_error_text("Error:: dead-beef") == "Error:: dead-beef"
     # A marker in the input is no marker: only removed parts get one.
     assert safe_error_text("a\x00b [redacted]") == "a b redacted"
+    # A marker cut off at the limit is left out, not shown in part.
+    words = "ab " * 38
+    assert safe_error_text(words + "101506113 tail") == words.strip()
 
 
 # ---- the gateway list: flags only ---------------------------------------
