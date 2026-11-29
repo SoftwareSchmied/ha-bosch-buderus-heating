@@ -27,6 +27,7 @@ import re
 from collections.abc import Mapping
 from typing import Final
 
+from . import setting_tables
 from .pointt import Resource
 from .write_policies import EnumWritePolicy, NumberWritePolicy
 
@@ -160,10 +161,7 @@ _ICONS: Final = (
 
 def number_identity(path: str) -> tuple[str, str] | None:
     """The translation key and the German name of one of the numbers."""
-    for pattern, key, name in _NUMBERS:
-        if re.fullmatch(pattern, path):
-            return key, name
-    return None
+    return setting_tables.number_identity(_NUMBERS, path)
 
 
 def selection_key(policy: object) -> str | None:
@@ -181,7 +179,7 @@ def is_selection_path(path: str) -> bool:
 
 def icon(path: str) -> str | None:
     """The icon of a setting of this module, else None."""
-    return next((icon for pattern, icon in _ICONS if re.fullmatch(pattern, path)), None)
+    return setting_tables.icon(_ICONS, path)
 
 
 # Diagnostics: one entry per function with the pattern of its path.
@@ -200,18 +198,4 @@ def diagnostics(resources: Mapping[str, Resource]) -> dict[str, dict[str, int]]:
     """Counts only, per function: how many paths the gateway reports, how many
     are writable, and how many advertise a list or limits. No paths, no
     values."""
-    result: dict[str, dict[str, int]] = {}
-    for name, pattern in _FUNCTIONS:
-        counts = {"present": 0, "writable": 0, "with_options": 0, "with_limits": 0}
-        for path, resource in resources.items():
-            if re.fullmatch(pattern, path) is None:
-                continue
-            metadata = resource.metadata
-            counts["present"] += 1
-            counts["writable"] += bool(metadata.writable)
-            counts["with_options"] += bool(metadata.allowed_values)
-            counts["with_limits"] += (
-                metadata.minimum is not None and metadata.maximum is not None
-            )
-        result[name] = counts
-    return result
+    return setting_tables.diagnostics(_FUNCTIONS, resources)

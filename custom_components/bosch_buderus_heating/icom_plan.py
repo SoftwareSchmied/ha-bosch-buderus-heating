@@ -20,7 +20,7 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
-from typing import Any, Final
+from typing import Final
 
 from .local_api.catalog import ReadRequest, request_for_path
 from .local_api.errors import LocalResourceError
@@ -159,8 +159,3 @@ def fault_list(document: object) -> IcomFaultList | None:
             }
         entries.append(entry)
     return IcomFaultList(tuple(entries))
-
-
-def document_value(document: Mapping[str, Any]) -> object:
-    """The "value" of a document, None when it has none."""
-    return document.get("value")

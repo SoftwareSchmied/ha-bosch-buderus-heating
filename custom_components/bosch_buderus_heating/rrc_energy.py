@@ -45,6 +45,9 @@ from .pointt import (
 )
 from .pointt.bulk import MAX_QUERY_POSITION
 from .pointt.models import JsonValue
+from .stored_dates import iso_day as _iso
+from .stored_dates import stored_day as _day
+from .stored_dates import stored_time as _when
 
 HISTORY_PATH: Final = "/energy/history"
 ENTRIES_PATH: Final = "/energy/historyEntries"
@@ -467,29 +470,6 @@ def preferred_mode(firmware: object) -> Mode:
 
 def _other(mode: Mode) -> Mode:
     return "entry" if mode == "date" else "date"
-
-
-def _iso(day: date | None) -> str | None:
-    return day.isoformat() if day is not None else None
-
-
-def _day(value: object) -> date | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        return date.fromisoformat(value)
-    except ValueError:
-        return None
-
-
-def _when(value: object) -> datetime | None:
-    if not isinstance(value, str):
-        return None
-    try:
-        parsed = datetime.fromisoformat(value)
-    except ValueError:
-        return None
-    return parsed if parsed.tzinfo is not None else None
 
 
 def _float_map(value: object, slugs: Iterable[str] = KEY_BY_SLUG) -> dict[str, float]:

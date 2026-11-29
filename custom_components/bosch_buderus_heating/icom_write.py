@@ -389,8 +389,9 @@ def kept_reason(error: BaseException, *, sent: bool) -> str:
     return KEPT_NOT_ELIGIBLE
 
 
-def _icom_access(runtime: object, target_id: str) -> tuple[str, str] | None:
-    """(binding ID, connection ID) of the target's local iCom access."""
+def icom_binding(runtime: object, target_id: str) -> tuple[str, str] | None:
+    """(binding ID, connection ID) of the target's local iCom access; the
+    reads of the plant (icom_plant) and the writes find it the same way."""
     snapshot = getattr(runtime, "snapshot", None)
     if snapshot is None:
         return None
@@ -419,7 +420,7 @@ def write_route(
     ``cloud_down``: the cloud is known to be unusable now; ``cloud``: the
     plant has a cloud way (False for a system without a cloud account).
     """
-    found = _icom_access(runtime, target_id)
+    found = icom_binding(runtime, target_id)
     if found is None:
         return None
     binding_id, connection_id = found
