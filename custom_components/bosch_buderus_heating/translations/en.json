@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gateway update needed for the hybrid settings",
       "description": "The hybrid manager (XCU) of this system needs gateway firmware {minimum} or newer; the gateway reports {firmware}. Until the gateway is updated, the hybrid control strategy and the energy prices cannot be changed from Home Assistant, like in the HomeCom Easy app. The readings stay available. Please update the gateway, for example in the HomeCom Easy or MyBuderus app."
+    },
+    "entity_ids_renamed": {
+      "title": "Entity IDs changed to the current names",
+      "description": "{count} entity IDs still had the old names of their entities and now match the current names, as on a new installation (old → new): {entities}. Settings, history and statistics moved with them. Automations, scripts, dashboards and templates that use an old entity ID need the new one. Entity IDs you changed yourself stay as they are. You can ignore this notice."
+    },
+    "entity_ids_kept": {
+      "title": "Entity IDs kept because the new one is taken",
+      "description": "{count} entity IDs could not change to the current names because another entity already has the new entity ID (old → wanted): {entities}. They keep their entity IDs and keep working. To use the new entity ID, free it and change the entity ID in the settings of the entity. You can ignore this notice."
     }
   },
   "exceptions": {

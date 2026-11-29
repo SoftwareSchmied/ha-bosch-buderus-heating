@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Nuashonrú geata ag teastáil do na socruithe hibrideacha",
       "description": "Teastaíonn dochtearraí geata {minimum} nó níos nuaí ó bhainisteoir hibrideach (XCU) an chórais seo; tuairiscíonn an geata {firmware}. Go dtí go nuashonraítear an geata, ní féidir an straitéis rialaithe hibrideach ná na praghsanna fuinnimh a athrú ó Home Assistant, mar atá san aip HomeCom Easy. Fanann na léamha ar fáil. Nuashonraigh an geata, le do thoil, mar shampla san aip HomeCom Easy nó MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Aitheantais eintitis curtha in oiriúint do na hainmneacha reatha",
+      "description": "Bhí seanainmneacha a n-eintiteas fós ar {count} aitheantas eintitis agus tagann siad leis na hainmneacha reatha anois, mar a bheadh ar shuiteáil nua (sean → nua): {entities}. Bhog na socruithe, an stair agus na staitisticí leo. Teastaíonn an t-aitheantas nua ó uathoibrithe, scripteanna, deaiseanna agus teimpléid a úsáideann sean-aitheantas eintitis. Fanann aitheantais eintitis a d'athraigh tú féin mar atá siad. Is féidir leat neamhaird a dhéanamh den fhógra seo."
+    },
+    "entity_ids_kept": {
+      "title": "Aitheantais eintitis coinnithe mar go bhfuil an ceann nua tógtha",
+      "description": "Níorbh fhéidir {count} aitheantas eintitis a chur in oiriúint do na hainmneacha reatha mar go bhfuil an t-aitheantas nua ag eintiteas eile cheana (sean → ceann atá uait): {entities}. Coinníonn siad a n-aitheantais eintitis agus leanann siad ag obair. Chun an t-aitheantas nua a úsáid, saor é agus athraigh an t-aitheantas i socruithe an eintitis. Is féidir leat neamhaird a dhéanamh den fhógra seo."
     }
   },
   "exceptions": {

@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Za hibridne postavke potrebno je ažuriranje pristupnika",
       "description": "Hibridni upravitelj (XCU) ovog sustava zahtijeva firmver pristupnika {minimum} ili noviji; pristupnik javlja {firmware}. Dok se pristupnik ne ažurira, hibridna strategija regulacije i cijene energije ne mogu se mijenjati iz Home Assistanta, kao ni u aplikaciji HomeCom Easy. Vrijednosti ostaju dostupne. Ažurirajte pristupnik, na primjer u aplikaciji HomeCom Easy ili MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID-ovi entiteta prilagođeni trenutačnim nazivima",
+      "description": "{count} ID-ova entiteta još je nosilo stare nazive svojih entiteta i sada odgovara trenutačnim nazivima, kao kod nove instalacije (stari → novi): {entities}. Postavke, povijest i statistika premješteni su s njima. Automatizacije, skripte, nadzorne ploče i predlošci koji koriste stari ID entiteta trebaju novi. ID-ovi entiteta koje ste sami promijenili ostaju kakvi jesu. Ovu obavijest možete zanemariti."
+    },
+    "entity_ids_kept": {
+      "title": "ID-ovi entiteta zadržani jer je novi zauzet",
+      "description": "{count} ID-ova entiteta nije se moglo prilagoditi trenutačnim nazivima jer drugi entitet već ima novi ID entiteta (stari → željeni): {entities}. Zadržavaju svoje ID-ove entiteta i nastavljaju raditi. Za novi ID entiteta oslobodite ga i promijenite ID entiteta u postavkama entiteta. Ovu obavijest možete zanemariti."
     }
   },
   "exceptions": {

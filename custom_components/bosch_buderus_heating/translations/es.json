@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Se necesita una actualización de la pasarela para los ajustes híbridos",
       "description": "El gestor híbrido (XCU) de esta instalación necesita el firmware de pasarela {minimum} o posterior; la pasarela indica {firmware}. Hasta que se actualice la pasarela, la estrategia de regulación híbrida y los precios de la energía no se pueden cambiar desde Home Assistant, igual que en la aplicación HomeCom Easy. Los valores siguen disponibles. Actualiza la pasarela, por ejemplo en la aplicación HomeCom Easy o MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID de entidad adaptados a los nombres actuales",
+      "description": "{count} ID de entidad aún llevaban los nombres antiguos de sus entidades y ahora corresponden a los nombres actuales, como en una instalación nueva (antiguo → nuevo): {entities}. Los ajustes, el historial y las estadísticas se han movido con ellos. Las automatizaciones, los scripts, los paneles y las plantillas que usan un ID de entidad antiguo necesitan el nuevo. Los ID de entidad que cambiaste tú mismo se quedan como están. Puedes ignorar este aviso."
+    },
+    "entity_ids_kept": {
+      "title": "ID de entidad conservados porque el nuevo está ocupado",
+      "description": "{count} ID de entidad no se pudieron adaptar a los nombres actuales porque otra entidad ya tiene el nuevo ID de entidad (antiguo → deseado): {entities}. Conservan sus ID de entidad y siguen funcionando. Para usar el nuevo ID de entidad, libéralo y cambia el ID de entidad en los ajustes de la entidad. Puedes ignorar este aviso."
     }
   },
   "exceptions": {

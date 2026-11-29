@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Na nastavenia hybridu je potrebná aktualizácia brány",
       "description": "Hybridný manažér (XCU) tohto systému potrebuje firmvér brány {minimum} alebo novší; brána hlási {firmware}. Kým sa brána neaktualizuje, stratégiu riadenia hybridu a ceny energie nemožno meniť z Home Assistant, rovnako ako v aplikácii HomeCom Easy. Hodnoty zostávajú dostupné. Aktualizujte bránu, napríklad v aplikácii HomeCom Easy alebo MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID entít upravené podľa aktuálnych názvov",
+      "description": "{count} ID entít ešte nieslo staré názvy svojich entít a teraz zodpovedá aktuálnym názvom, ako pri novej inštalácii (staré → nové): {entities}. Nastavenia, história a štatistiky sa presunuli s nimi. Automatizácie, skripty, dashboardy a šablóny, ktoré používajú staré ID entity, potrebujú nové. ID entít, ktoré ste zmenili sami, zostávajú bez zmeny. Toto upozornenie môžete ignorovať."
+    },
+    "entity_ids_kept": {
+      "title": "ID entít ponechané, pretože nové je obsadené",
+      "description": "{count} ID entít nebolo možné upraviť podľa aktuálnych názvov, pretože nové ID entity už má iná entita (staré → požadované): {entities}. Ponechávajú si svoje ID entít a ďalej fungujú. Ak chcete nové ID entity, uvoľnite ho a zmeňte ID entity v nastaveniach entity. Toto upozornenie môžete ignorovať."
     }
   },
   "exceptions": {

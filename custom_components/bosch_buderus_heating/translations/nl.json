@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Gateway-update nodig voor de hybride instellingen",
       "description": "De hybride manager (XCU) van deze installatie heeft gatewayfirmware {minimum} of nieuwer nodig; de gateway meldt {firmware}. Totdat de gateway is bijgewerkt, kunnen de hybride regelstrategie en de energieprijzen niet vanuit Home Assistant worden gewijzigd, net als in de app HomeCom Easy. De meetwaarden blijven beschikbaar. Werk de gateway bij, bijvoorbeeld in de app HomeCom Easy of MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Entiteits-ID's aangepast aan de huidige namen",
+      "description": "{count} entiteits-ID's droegen nog de oude namen van hun entiteiten en passen nu bij de huidige namen, zoals bij een nieuwe installatie (oud → nieuw): {entities}. Instellingen, geschiedenis en statistieken zijn meeverhuisd. Automatiseringen, scripts, dashboards en sjablonen die een oud entiteits-ID gebruiken, hebben het nieuwe nodig. Entiteits-ID's die je zelf hebt gewijzigd, blijven zoals ze zijn. Je kunt deze melding negeren."
+    },
+    "entity_ids_kept": {
+      "title": "Entiteits-ID's behouden omdat het nieuwe al in gebruik is",
+      "description": "{count} entiteits-ID's konden niet aan de huidige namen worden aangepast omdat een andere entiteit het nieuwe entiteits-ID al heeft (oud → gewenst): {entities}. Ze behouden hun entiteits-ID's en blijven werken. Wil je het nieuwe entiteits-ID, maak het dan vrij en wijzig het entiteits-ID in de instellingen van de entiteit. Je kunt deze melding negeren."
     }
   },
   "exceptions": {

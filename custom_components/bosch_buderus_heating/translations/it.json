@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Aggiornamento del gateway necessario per le impostazioni ibride",
       "description": "Il gestore ibrido (XCU) di questo impianto richiede il firmware del gateway {minimum} o più recente; il gateway segnala {firmware}. Finché il gateway non viene aggiornato, la strategia di regolazione ibrida e i prezzi dell'energia non possono essere modificati da Home Assistant, come nell'app HomeCom Easy. I valori restano disponibili. Aggiorna il gateway, ad esempio nell'app HomeCom Easy o MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "ID entità adattati ai nomi attuali",
+      "description": "{count} ID entità riportavano ancora i vecchi nomi delle loro entità e ora corrispondono ai nomi attuali, come in una nuova installazione (vecchio → nuovo): {entities}. Impostazioni, cronologia e statistiche li hanno seguiti. Automazioni, script, dashboard e template che usano un vecchio ID entità hanno bisogno di quello nuovo. Gli ID entità che hai cambiato tu restano come sono. Puoi ignorare questo avviso."
+    },
+    "entity_ids_kept": {
+      "title": "ID entità mantenuti perché il nuovo è già in uso",
+      "description": "{count} ID entità non si sono potuti adattare ai nomi attuali perché un'altra entità ha già il nuovo ID entità (vecchio → desiderato): {entities}. Mantengono i loro ID entità e continuano a funzionare. Per usare il nuovo ID entità, liberalo e cambia l'ID nelle impostazioni dell'entità. Puoi ignorare questo avviso."
     }
   },
   "exceptions": {

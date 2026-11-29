@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Mise à jour de la passerelle nécessaire pour les réglages hybrides",
       "description": "Le gestionnaire hybride (XCU) de cette installation nécessite le micrologiciel de passerelle {minimum} ou plus récent ; la passerelle indique {firmware}. Tant que la passerelle n'est pas mise à jour, la stratégie de régulation hybride et les prix de l'énergie ne peuvent pas être modifiés depuis Home Assistant, comme dans l'application HomeCom Easy. Les valeurs restent disponibles. Veuillez mettre à jour la passerelle, par exemple dans l'application HomeCom Easy ou MyBuderus."
+    },
+    "entity_ids_renamed": {
+      "title": "Identifiants d'entité adaptés aux noms actuels",
+      "description": "{count} identifiants d'entité portaient encore les anciens noms de leurs entités et correspondent désormais aux noms actuels, comme lors d'une nouvelle installation (ancien → nouveau) : {entities}. Les réglages, l'historique et les statistiques les ont suivis. Les automatisations, scripts, tableaux de bord et modèles qui utilisent un ancien identifiant d'entité ont besoin du nouveau. Les identifiants d'entité que vous avez modifiés vous-même restent inchangés. Vous pouvez ignorer cet avis."
+    },
+    "entity_ids_kept": {
+      "title": "Identifiants d'entité conservés car le nouveau est déjà pris",
+      "description": "{count} identifiants d'entité n'ont pas pu être adaptés aux noms actuels, car une autre entité possède déjà le nouvel identifiant (ancien → souhaité) : {entities}. Ils gardent leurs identifiants d'entité et continuent de fonctionner. Pour utiliser le nouvel identifiant d'entité, libérez-le et modifiez l'identifiant dans les réglages de l'entité. Vous pouvez ignorer cet avis."
     }
   },
   "exceptions": {

@@ -1800,6 +1800,14 @@
     "hybrid_gateway_update_required": {
       "title": "Hybridiasetukset vaativat yhdyskäytävän päivityksen",
       "description": "Tämän järjestelmän hybridiohjain (XCU) vaatii yhdyskäytävän laiteohjelmiston {minimum} tai uudemman; yhdyskäytävä ilmoittaa {firmware}. Kunnes yhdyskäytävä päivitetään, hybridisäätöstrategiaa ja energian hintoja ei voi muuttaa Home Assistantista, kuten ei myöskään HomeCom Easy -sovelluksessa. Mittausarvot pysyvät käytettävissä. Päivitä yhdyskäytävä esimerkiksi HomeCom Easy- tai MyBuderus-sovelluksessa."
+    },
+    "entity_ids_renamed": {
+      "title": "Entiteettitunnukset vastaavat nyt nykyisiä nimiä",
+      "description": "{count} entiteettitunnusta sisälsi vielä entiteettiensä vanhat nimet ja vastaa nyt nykyisiä nimiä kuten uudessa asennuksessa (vanha → uusi): {entities}. Asetukset, historia ja tilastot siirtyivät mukana. Vanhaa entiteettitunnusta käyttävät automaatiot, skriptit, kojelaudat ja mallit tarvitsevat uuden. Itse muuttamasi entiteettitunnukset pysyvät ennallaan. Voit ohittaa tämän ilmoituksen."
+    },
+    "entity_ids_kept": {
+      "title": "Entiteettitunnukset säilytettiin, koska uusi on varattu",
+      "description": "{count} entiteettitunnusta ei voitu muuttaa nykyisten nimien mukaisiksi, koska toisella entiteetillä on jo uusi entiteettitunnus (vanha → haluttu): {entities}. Ne säilyttävät entiteettitunnuksensa ja toimivat edelleen. Jos haluat uuden entiteettitunnuksen, vapauta se ja muuta entiteettitunnus entiteetin asetuksista. Voit ohittaa tämän ilmoituksen."
     }
   },
   "exceptions": {
