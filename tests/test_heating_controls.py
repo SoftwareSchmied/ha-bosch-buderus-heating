@@ -153,8 +153,11 @@ def test_climate_identity_and_measurement(hass):
     assert entity.target_temperature_step == 0.5
     assert entity.capability_attributes["target_temp_step"] == 0.5
     assert entity.hvac_action is None
+    # X94: a climate that can be switched off can be switched on again.
     assert entity.supported_features == (
-        ClimateEntityFeature.TARGET_TEMPERATURE | ClimateEntityFeature.TURN_OFF
+        ClimateEntityFeature.TARGET_TEMPERATURE
+        | ClimateEntityFeature.TURN_OFF
+        | ClimateEntityFeature.TURN_ON
     )
     del coordinator.data[ROOT + "/roomtemperature"]
     assert entity.native_current_temperature is None
