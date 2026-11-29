@@ -118,6 +118,22 @@ def boiler_plant(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
     return plant is not None and (plant.plant_kind == "boiler" or bool(plant.hybrid))
 
 
+def hybrid_plant(coordinator: BoschBuderusDataUpdateCoordinator) -> bool:
+    """X112: a hybrid system (a heat pump with a boiler): a hybrid manager or
+    hybrid system is reported (``hybrid_detected``), or the plant kind is
+    hybrid. A boiler alone is none. Its gateway's heat counters and heat
+    recordings count the boiler's heat and are named after it."""
+    if hybrid_detected(coordinator):
+        return True
+    from .plant_inputs import current_plant
+
+    try:
+        plant = current_plant(coordinator)
+    except Exception:  # without a plant kind, only the evidence above counts
+        return False
+    return plant is not None and bool(plant.hybrid)
+
+
 def boiler_electricity(
     coordinator: BoschBuderusDataUpdateCoordinator,
     path: str,
