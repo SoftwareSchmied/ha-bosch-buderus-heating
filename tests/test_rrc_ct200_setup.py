@@ -185,6 +185,19 @@ async def test_large_ct200_plant_reaches_every_platform_within_the_budget(
             item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
             for item in signals.values()
         )
+        # X96: the room thermostat and the underfloor heating actuator keep
+        # their settings below wth and bwth; nothing below etrv is asked.
+        switches = entities(hass, entry, "switch")
+        numbers = entities(hass, entry, "number")
+        for device, folder in ((9, "bwth"), (10, "wth")):
+            base = f"gateway-one:devices:device{device}:{folder}"
+            assert f"{base}:childLock:enabled:control" in switches
+            assert f"{base}:offset:control" in numbers
+            assert not {
+                path
+                for path in requested
+                if path.startswith(f"/devices/device{device}/etrv/")
+            }
         # CT-E06: the firmware reading sits on its device.
         firmware = sensors["gateway-one:devices:device2:versionFirmware"]
         assert firmware.device_id == valve.id
