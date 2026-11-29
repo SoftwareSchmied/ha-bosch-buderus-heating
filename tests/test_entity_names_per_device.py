@@ -4,8 +4,10 @@ Home Assistant shows an entity with its full name: the name of its device
 and its own name. Two entities of one device with the same full name cannot
 be told apart in a dashboard, a list or a voice assistant. Every plant of
 the golden master is set up as a new installation in each of the 19
-languages, through the same setup as ``tests/test_numbered_entity_ids.py``
-(``numbered_entity_ids``), and the full names are compared between the
+languages and as the update of the installation of 0.9.3-beta.6 in each
+language, through the same setups as ``tests/test_numbered_entity_ids.py``
+(``numbered_entity_ids``, ``updated_entity_ids``), and the full names are
+compared between the
 active entities of each device, across platforms: those not disabled by the
 integration. The full name is made like Home Assistant makes it, from the
 registry: the name of the device and the entity's own name. The states are
@@ -31,7 +33,11 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.name_translations import LANGUAGES
 from tests import test_x40_golden as golden
-from tests.test_numbered_entity_ids import numbered_entity_ids
+from tests.test_numbered_entity_ids import (
+    _beta6,
+    numbered_entity_ids,
+    updated_entity_ids,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -109,22 +115,39 @@ def same_names(hass: HomeAssistant) -> list[list[tuple[str, str, str]]]:
 async def test_no_device_has_two_active_entities_with_one_name(
     hass: HomeAssistant, freezer: Any, name: str
 ) -> None:
-    """A new installation in every language: on each device every active
-    entity has a name of its own, but the named cases."""
+    """A new installation in every language, and the update of the
+    installation of 0.9.3-beta.6 in every language (X63): on each device
+    every active entity has a name of its own, but the named cases. After the
+    update only the entities a new installation has count; an entity of
+    0.9.3-beta.6 the integration no longer makes keeps its old name."""
     freezer.move_to(golden.FROZEN)
     plant = golden.PLANTS[name]
+    before = _beta6(name)
     problems: list[str] = []
-    for language in LANGUAGES:
-        await numbered_entity_ids(hass, plant, language)
+
+    def check(language: str, kind: str, shown: set[str] | None = None) -> None:
         for group in same_names(hass):
             others = [
                 entity_id
                 for entity_id, unique_id, _name in group
                 if not allowed(name, language, unique_id)
+                and (shown is None or entity_id in shown)
             ]
             # One entity keeps the name; each other one needs its case.
             if len(others) > 1:
-                problems.append(f"{language}: {group[0][2]!r} {others}")
+                problems.append(f"{language} {kind}: {group[0][2]!r} {others}")
+
+    for language in LANGUAGES:
+        fresh, _found = await numbered_entity_ids(hass, plant, language)
+        check(language, "new")
+        if before is None:
+            continue
+        updated, _found = await updated_entity_ids(hass, plant, language, before)
+        check(
+            language,
+            "update",
+            {entity_id for key, entity_id in updated.items() if key in fresh},
+        )
     assert problems == []
 
 

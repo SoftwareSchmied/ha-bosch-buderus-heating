@@ -4,11 +4,13 @@ Home Assistant numbers the entity ID of a new entity when the one of its
 name is taken, for example by another entity of the same name on the same
 device. Every plant of the golden master is set up as a new installation in
 each of the 19 languages, and once more as an update of the installation of
-0.9.3-beta.6 in each language (``fixtures/beta6-entity-ids.json``: the
-entities that had a numbered entity ID there and the ones they were
-numbered after). No entity gets a numbered entity ID, and after the update
-each of them has the entity ID of the new installation, except where
-``NUMBERED`` names the case and why.
+0.9.3-beta.6 in each language (``fixtures/beta6-entity-ids.json``: the whole
+entity registry of 0.9.3-beta.6 per plant and language, with the devices). No
+entity gets a numbered entity ID, also not next to an entity ID of
+0.9.3-beta.6. After the update the entities that had a numbered entity ID
+there, and the ones they were numbered after, have the entity ID of the new
+installation; every other entity keeps its entity ID of 0.9.3-beta.6 or has
+the one of the new installation. ``NUMBERED`` names the exceptions and why.
 
 ``numbered_entity_ids(hass, plant, language)`` and ``updated_entity_ids`` are the
 helpers to reuse: real setups through the runners of the golden master,
@@ -138,12 +140,18 @@ async def _forget(hass: HomeAssistant) -> None:
 
 
 def _entity_ids(hass: HomeAssistant) -> dict[str, str]:
-    """Platform and unique ID -> entity ID of every entity of the integration."""
-    return {
-        f"{item.domain} {item.unique_id}": item.entity_id
-        for item in er.async_get(hass).entities.values()
-        if item.platform == DOMAIN
-    }
+    """Platform and unique ID -> entity ID of every entity of the integration;
+    the ID of the config entry in a unique ID as ``<entry>``, as in
+    ``fixtures/beta6-entity-ids.json``."""
+    result: dict[str, str] = {}
+    for item in er.async_get(hass).entities.values():
+        if item.platform != DOMAIN:
+            continue
+        unique_id = item.unique_id
+        if item.config_entry_id and unique_id.startswith(f"{item.config_entry_id}:"):
+            unique_id = "<entry>" + unique_id.removeprefix(item.config_entry_id)
+        result[f"{item.domain} {unique_id}"] = item.entity_id
+    return result
 
 
 @contextmanager
@@ -181,12 +189,15 @@ async def updated_entity_ids(
     """An update of the installation of 0.9.3-beta.6 in the language: the
     entities of ``before`` with their devices and entity IDs of then, then
     a real start. Its entity IDs and the numbered ones Home Assistant gave."""
+    from tests import test_bacon_ha
+
     await _forget(hass)
     hass.config.language = language
-    original = golden.managed_entry
+    made: list[Any] = []
 
-    def with_beta6(hass_: HomeAssistant, gateway: Any) -> Any:
-        entry = original(hass_, gateway)
+    def with_beta6(original: Any, hass_: HomeAssistant, *args: Any) -> Any:
+        entry = original(hass_, *args)
+        made.append(entry)
         devices = dr.async_get(hass_)
         registry = er.async_get(hass_)
         device_ids: dict[str, str] = {}
@@ -205,7 +216,8 @@ async def updated_entity_ids(
             registry.async_get_or_create(
                 row["platform"],
                 DOMAIN,
-                row["unique_id"],
+                # The entities of the config entry itself carry its ID.
+                row["unique_id"].replace("<entry>", entry.entry_id),
                 suggested_object_id=entity_id.split(".", 1)[1],
                 config_entry=entry,
                 device_id=device_ids.get(json.dumps(sorted(row["device"] or []))),
@@ -222,9 +234,14 @@ async def updated_entity_ids(
     with (
         recorded() as found,
         _translated_local_view(),
-        patch.object(golden, "managed_entry", with_beta6),
+        patch.object(
+            golden, "managed_entry", partial(with_beta6, golden.managed_entry)
+        ),
+        patch.object(test_bacon_ha, "entry", partial(with_beta6, test_bacon_ha.entry)),
     ):
         await golden.build_snapshot(hass, plant)
+    # The entities of 0.9.3-beta.6 were there before the start.
+    assert len(made) == 1
     return _entity_ids(hass), list(found)
 
 
@@ -256,12 +273,16 @@ async def test_no_entity_gets_a_numbered_entity_id(
             continue
         updated, found = await updated_entity_ids(hass, plant, language, before)
         for row in before["entities"]:
+            old = row["entity_ids"].get(language)
             key = f"{row['platform']} {row['unique_id']}"
-            if row["entity_ids"].get(language) is None or key not in fresh:
+            if old is None or key not in fresh:
                 continue
-            if updated.get(key) != fresh[key]:
+            # A numbered one and the one it was numbered after get the entity
+            # ID of a new installation; any other keeps its own or gets that.
+            wanted = {fresh[key]} if row.get("numbered") else {old, fresh[key]}
+            if updated.get(key) not in wanted:
                 problems.append(
-                    f"{language} update: {row['entity_ids'][language]} -> "
+                    f"{language} update: {old} -> "
                     f"{updated.get(key)}, new installation {fresh[key]}"
                 )
         given = {entity_id: key for key, entity_id in updated.items()}
@@ -303,10 +324,37 @@ def test_the_named_numbered_entity_ids_cover_only_their_cases():
     )
 
 
+# Plants of the golden master without entity IDs of 0.9.3-beta.6: the local
+# view is made without the translations of Home Assistant (its entity IDs
+# there are no real ones), the water softeners came after 0.9.3-beta.6.
+WITHOUT_BETA6 = frozenset(
+    {"k40_local_view", "bacon_softener_aq_4000i", "bacon_softener_we_800i"}
+)
+
+
 def test_the_entity_ids_of_beta6_are_of_plants_of_the_golden_master():
+    """X63: the whole registry of every plant of 0.9.3-beta.6 in every
+    language, not only the numbered entities."""
     data = json.loads(BETA6.read_text(encoding="utf-8"))["plants"]
-    assert set(data) <= set(golden.PLANTS)
-    for plant in data.values():
+    assert set(data) == set(golden.PLANTS) - WITHOUT_BETA6
+    for name, plant in data.items():
+        assert any(row["disabled_by"] is None for row in plant["entities"]), name
+        devices = {json.dumps(sorted(item["identifiers"])) for item in plant["devices"]}
         for row in plant["entities"]:
-            assert set(row["entity_ids"]) <= set(LANGUAGES)
-            assert row["unique_id"].startswith(f"{golden.GATEWAY_ID}:")
+            assert set(row["entity_ids"]) == set(LANGUAGES), row["unique_id"]
+            assert row["unique_id"].startswith(
+                (f"{golden.GATEWAY_ID}:", "<entry>:", "bacon:")
+            )
+            assert row["device"] is None or json.dumps(sorted(row["device"])) in devices
+    # Disabled entities of then are there too.
+    assert sum(
+        row["disabled_by"] == "integration"
+        for plant in data.values()
+        for row in plant["entities"]
+    ) > 1000
+    # Every entity with a number of then is there, with the one before it.
+    assert sum(
+        bool(row.get("numbered"))
+        for plant in data.values()
+        for row in plant["entities"]
+    ) == 81
