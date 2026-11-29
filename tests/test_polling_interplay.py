@@ -178,8 +178,11 @@ async def test_a_locally_shown_control_with_disabled_entities_takes_the_slower_r
     no extra read at the change."""
     original = coordinator_module.poll_group
 
-    def grouped(resource):
-        return PollGroup.CONTROL if resource.path == SUPPLY else original(resource)
+    def grouped(resource, **kwargs):
+        # The coordinator also passes the plant (``rrc_plant``, ``icom``).
+        if resource.path == SUPPLY:
+            return PollGroup.CONTROL
+        return original(resource, **kwargs)
 
     clock = Clock()
     switched: list[bool] = []
