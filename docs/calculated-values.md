@@ -147,10 +147,12 @@ each produced-heat counter (total, heating, hot water, pool) there is a
 **Net heat … (calculated)** counter with the state class `total_increasing`:
 it holds during such a dip and counts again only above the highest reading
 so far. Its attribute `highest_reading` shows that reading. A drop of more
-than 10 kWh counts as a replaced or reset counter once the next reading
-confirms it; a single low reading (for example a collection read as 0)
-counts nothing. The net counter then keeps its total and continues from the
-new readings. It starts at the device's value,
+than 10 kWh counts as a replaced or reset counter only once it has lasted
+15 minutes over at least three readings; shorter low readings (for example
+a collection read as 0 twice in a row) count nothing. The net counter then
+keeps its total and continues from the new readings. If the counter later
+jumps back to at least 90 % of the reading before that drop, the drop was an
+outlier after all and the way back counts nothing either. It starts at the device's value,
 is saved and never falls after a restart. Disabled by default.
 
 ## Run time per start and supply above setpoint
@@ -292,8 +294,9 @@ defrosts, so the heat taken back from the water is netted.
 
 - The counters at midnight are the last readings before midnight while Home
   Assistant runs (at most 30 minutes before the first reading of the day),
-  also when the counters did not change. A single reading more than 10 %
-  below the one before is ignored until the next reading confirms it.
+  also when the counters did not change. Readings more than 10 % below the
+  one before are ignored until the drop has lasted 15 minutes over at least
+  three readings.
   After a start during the day they are the counters' long-term statistic
   in the hour before midnight. Without either, today stays unknown until
   the next midnight. The start of the day is saved, so a restart keeps it.

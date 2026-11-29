@@ -136,9 +136,9 @@ non-negative value after a reset or device replacement, Home Assistant treats
 this as a new meter cycle, not negative consumption. For the `total` entities,
 such a reset appears as one large negative amount in the long-term statistics
 and has to be corrected there. For paired counters shown from either access, a
-drop of more than 10 % within one source is shown only when the next reading
-of that source confirms it, so a single low or zero reading never counts as a
-new meter cycle (see [source selection](source-selection.md#counters)). The
+drop of more than 10 % within one source is shown only once it has lasted 15
+minutes over at least three readings of that source, so short low or zero
+readings never count as a new meter cycle (see [source selection](source-selection.md#counters)). The
 integration does not alter the measurement otherwise, but records detected
 drops anonymously as `energy_counter_resets_detected` in diagnostics;
 decreases of the produced heat during defrosting appear apart as

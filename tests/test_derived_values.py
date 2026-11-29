@@ -767,11 +767,13 @@ async def test_net_heat_holds_during_a_dip(
     sensor.hass = hass
     await sensor.async_added_to_hass()
     shown = []
-    for value in (1234.16, 1233.60, 1233.90, 1234.50, 50.0, 51.0, 52.5):
+    for value in (1234.16, 1233.60, 1233.90, 1234.50, 50.0, 50.0, 50.0, 51.0, 52.5):
         plant.later(5).energy(CH, value)
         sensor._refresh()
         shown.append(sensor.native_value)
-    assert shown == [1234.16, 1234.16, 1234.16, 1234.5, 1234.5, 1235.5, 1237.0]
+    # The drop to 50 counts as a replaced counter once it lasted 15 minutes
+    # over three readings (X81).
+    assert shown == [1234.16, 1234.16, 1234.16] + [1234.5] * 4 + [1235.5, 1237.0]
     assert sensor.extra_state_attributes == {
         "highest_reading": 52.5,
         "derived_from": {CH: "cloud"},

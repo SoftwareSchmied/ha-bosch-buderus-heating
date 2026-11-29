@@ -230,8 +230,13 @@ async def test_defrost_dip_passes_within_a_source_and_only_ever_holds_a_switch(
     assert guard.switches == {TOTAL: 3} and guard.blocked == {TOTAL: 1}
 
 
-def cloud_reading(coordinator, resource: Resource) -> None:
-    """A new cloud reading of the counter, received after the previous one."""
+def cloud_reading(
+    coordinator, resource: Resource, *, freezer=None, after: timedelta | None = None
+) -> None:
+    """A new cloud reading of the counter, received after the previous one
+    (with ``freezer``: ``after`` later)."""
+    if freezer is not None and after is not None:
+        freezer.tick(after)
     snapshot = coordinator.data[TOTAL]
     coordinator.data[TOTAL] = replace(
         snapshot,
@@ -242,8 +247,8 @@ def cloud_reading(coordinator, resource: Resource) -> None:
     )
 
 
-async def test_a_real_reset_within_one_source_stays_visible(hass) -> None:
-    """SEL-4: a large drop is shown once the next reading confirms it."""
+async def test_a_real_reset_within_one_source_stays_visible(hass, freezer) -> None:
+    """SEL-4, X81: a large drop is shown once it lasted 15 min over 3 readings."""
     coordinator, _, store = _setup(hass, cloud_energy(10.0, 2.0, 40.0))
     guard = coordinator.counter_guard
     shown(coordinator)
@@ -254,10 +259,86 @@ async def test_a_real_reset_within_one_source_stays_visible(hass) -> None:
     assert coordinator.display_snapshot(TOTAL).last_error_category == (
         COUNTER_HELD_CATEGORY
     )
-    cloud_reading(coordinator, cloud_energy(0.1, 0.0, 0.3))
+    # A second low reading is no confirmation any more (X81).
+    cloud_reading(
+        coordinator,
+        cloud_energy(0.0, 0.0, 0.1),
+        freezer=freezer,
+        after=timedelta(minutes=5),
+    )
+    assert shown(coordinator) is None
+    cloud_reading(
+        coordinator,
+        cloud_energy(0.1, 0.0, 0.3),
+        freezer=freezer,
+        after=timedelta(minutes=11),
+    )
     assert parts(shown(coordinator))["outputProduced"] == 0.3
     assert store.get(f"owner|{TARGET}|{TOTAL}").values["outputProduced"] == 0.3
     assert guard.blocked == {TOTAL: 1} and guard.switches == {}
+
+
+async def test_two_zero_readings_and_a_return_never_count_the_meter_again(
+    hass, freezer
+) -> None:
+    """X81 (review 10-01): 6000, 0, 0, 6000 is no reset; nothing is counted."""
+    coordinator, _, store = _setup(hass, cloud_energy(6000.0, 2.0, 18000.0))
+    shown(coordinator)
+    for _ in range(2):
+        cloud_reading(
+            coordinator,
+            cloud_energy(0.0, 0.0, 0.0),
+            freezer=freezer,
+            after=timedelta(minutes=1),
+        )
+        assert shown(coordinator) is None
+    cloud_reading(
+        coordinator,
+        cloud_energy(6000.0, 2.0, 18000.1),
+        freezer=freezer,
+        after=timedelta(minutes=1),
+    )
+    assert parts(shown(coordinator))["compressor"] == 6000.0
+    assert store.get(f"owner|{TARGET}|{TOTAL}").values["compressor"] == 6000.0
+
+
+async def test_a_drop_needs_both_the_time_and_the_readings(hass, freezer) -> None:
+    """X81: three low readings within minutes, or two over a long time, are
+    no reset yet."""
+    coordinator, _, store = _setup(hass, cloud_energy(10.0, 2.0, 40.0))
+    shown(coordinator)
+    for _ in range(4):  # local access: a reading every minute
+        cloud_reading(
+            coordinator,
+            cloud_energy(0.0, 0.0, 0.0),
+            freezer=freezer,
+            after=timedelta(minutes=1),
+        )
+        assert shown(coordinator) is None
+    coordinator2, _, _ = _setup(hass, cloud_energy(10.0, 2.0, 40.0))
+    shown(coordinator2)
+    cloud_reading(
+        coordinator2,
+        cloud_energy(0.0, 0.0, 0.0),
+        freezer=freezer,
+        after=timedelta(minutes=1),
+    )
+    assert shown(coordinator2) is None
+    cloud_reading(
+        coordinator2,
+        cloud_energy(0.0, 0.0, 0.0),
+        freezer=freezer,
+        after=timedelta(hours=1),
+    )
+    assert shown(coordinator2) is None  # two readings only
+    cloud_reading(
+        coordinator2,
+        cloud_energy(0.0, 0.0, 0.0),
+        freezer=freezer,
+        after=timedelta(minutes=1),
+    )
+    assert parts(shown(coordinator2))["outputProduced"] == 0.0
+    assert store.get(f"owner|{TARGET}|{TOTAL}").values["outputProduced"] == 40.0
 
 
 async def test_a_single_low_reading_within_one_source_is_never_shown(hass) -> None:
@@ -762,10 +843,11 @@ async def test_a_part_that_comes_back_higher_is_confirmed(hass) -> None:
     assert row.confirmed is None  # every part shown by this source
     assert row.values["=environmental_energy"] == 3020.0 - 1001.0 - 20.0
     # Confirmed: a later lower reading of the same source is a real reset,
-    # shown once a second reading confirms the drop (SEL-4).
+    # shown once the drop lasted long enough over enough readings (SEL-4, X81).
     reset = energy(compressor=5.0, eheater=1.0, outputProduced=10.0)
     assert view_decide(guard, reset) is None
-    later = NOW + timedelta(minutes=1)
+    assert view_decide(guard, reset, at=NOW + timedelta(minutes=1)) is None
+    later = NOW + timedelta(minutes=15)
     assert view_decide(guard, reset, at=later) is not None
 
 

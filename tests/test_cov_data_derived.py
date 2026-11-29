@@ -754,9 +754,10 @@ async def test_the_net_heat_never_falls_over_dips_and_continues_after_a_reset(
     # Dips below the highest reading count nothing; a rise after one counts
     # from the highest reading, not from the bottom of the dip.
     assert seen == [1001.0, 1001.0, 1001.0, 1001.0, 1002.0]
-    # A replaced counter (a big drop, confirmed by the next reading) starts
-    # again from its new value.
-    reading(3.0)
+    # A replaced counter (a big drop, confirmed once it lasted 15 minutes
+    # over three readings, X81) starts again from its new value.
+    for _ in range(4):
+        reading(3.0)
     reading(4.5)
     assert seen[-2:] == [1002.0, 1003.5]
     assert all(
@@ -764,7 +765,7 @@ async def test_the_net_heat_never_falls_over_dips_and_continues_after_a_reset(
         for earlier, later in itertools.pairwise(seen)
     )
     row = derived_store(hass).get(str(sensor.unique_id))
-    assert row == {"total": 1003.5, "reference": 4.5}
+    assert row == {"total": 1003.5, "reference": 4.5, "before_drop": 1002.0}
     # After a restart the saved total and reference carry on.
     await flush_store(derived_store(hass)._store)
     again = await _net(hass, plant)
