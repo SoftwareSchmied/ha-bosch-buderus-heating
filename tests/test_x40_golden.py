@@ -836,6 +836,23 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "A writable circuit name is read again like the program names.",
     ),
+    # X44.1: the empty text the K40 lists among the heat demand values is no
+    # option of the heat demand sensor; every other option stays in its place.
+    GoldenException(
+        "X44.1",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local", "k40_local_view"}),
+        (
+            Allow(
+                "changed_attribute",
+                r"(?:gateway-one|000123):heatSources:actualHeatDemand:values",
+                name="options",
+                before=lambda value: "" in value,
+                after=lambda value: "" not in value,
+                pair=lambda before, after: after == [o for o in before if o != ""],
+            ),
+        ),
+        "An empty text is no option of the heat demand.",
+    ),
     # X91: the supply, return and flue gas temperatures of an iCom system are
     # live values read every minute (before: every 15 minutes). In the cycle
     # they join the minute batch; the hot water charge settings it held move
