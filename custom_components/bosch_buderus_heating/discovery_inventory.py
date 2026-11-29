@@ -35,6 +35,7 @@ from .rrc import (
     profile_evidence,
 )
 from .rrc_contract_energy import is_unread_energy_entry
+from .system_update import stored_resource as system_update_stored
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -83,7 +84,8 @@ def stored_resource(resource: Resource) -> Resource:
     """
     if is_private_resource(resource.path) or is_identifier_path(resource.path):
         return metadata_only(resource)
-    return resource
+    # P19-F4: the system's update status and report without IDs or logs.
+    return system_update_stored(resource)
 
 
 def resource_to_data(resource: Resource) -> dict[str, Any]:

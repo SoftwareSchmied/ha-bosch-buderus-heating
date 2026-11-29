@@ -1833,6 +1833,9 @@ _HOURLY_SETTLED_PATHS = frozenset(
     {
         "/application/tbso/enable",
         "/application/tbso/electricity/tariffID",
+        # P19-F4: the report of the system's last software update changes
+        # only with an update.
+        "/system/update/report",
     }
 )
 _SLOW_SETTLED_PATHS = frozenset(
@@ -1841,7 +1844,6 @@ _SLOW_SETTLED_PATHS = frozenset(
         "/gateway/update/status",
         # P19-F4: the software update of the system, like the gateway's.
         "/system/update/status",
-        "/system/update/report",
         # The automatic update changes rarely. The gateway clock stays in the
         # regular cycle: the hot water program level needs a fresh reading.
         "/gateway/update/enabled",
