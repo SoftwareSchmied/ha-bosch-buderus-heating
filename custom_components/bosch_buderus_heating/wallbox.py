@@ -567,7 +567,7 @@ class WallboxCoordinator(CloudHoldCoordinator[dict[Section, SectionSnapshot]]):
             and path not in self.leaf_errors
             and path not in polled
             # X83: a value refused for a while waits for its next interval.
-            and self._leaf_next.get(path, 0) <= now
+            and (path not in self.leaf_retry or self._leaf_next.get(path, 0) <= now)
             and firmware is not None
             and firmware_reaches(firmware, spec.firmware)
         ]
