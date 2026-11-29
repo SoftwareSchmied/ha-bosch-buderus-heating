@@ -961,28 +961,36 @@ class ProbeCloud(DiscoveryCloud):
         return await super().bulk(gateway, paths)
 
 
+# X55: an explicit answer of the fault list (404) gives it up.
+_GONE = BatchItemResult("gateway-1", HEAT_SOURCE, 404)
+
+
 @pytest.mark.parametrize(
     ("answer", "given_up"),
     [
-        (BatchItemResult("gateway-1", HEAT_SOURCE, 503), None),
-        (BatchItemResult("gateway-1", HEAT_SOURCE, None, error=RequestTimeout()), None),
-        (RequestTimeout(), None),
-        (BatchItemResult("gateway-1", HEAT_SOURCE, 429), RequestTimeout()),
+        # X55: no answer (a server error, a timeout) is read again later.
+        (BatchItemResult("gateway-1", HEAT_SOURCE, 503), _GONE),
         (
-            RateLimited(retry_after=None),
-            BatchItemResult("gateway-1", HEAT_SOURCE, 503),
+            BatchItemResult("gateway-1", HEAT_SOURCE, None, error=RequestTimeout()),
+            _GONE,
         ),
+        (RequestTimeout(), _GONE),
+        (BatchItemResult("gateway-1", HEAT_SOURCE, 429), _GONE),
+        (RateLimited(retry_after=None), _GONE),
+        # An explicit answer at the discovery: the local list decides at once.
+        (_GONE, None),
     ],
-    ids=["503", "item-timeout", "timeout", "429", "rate-limited"],
+    ids=["503", "item-timeout", "timeout", "429", "rate-limited", "404"],
 )
 async def test_a_fault_source_the_discovery_missed_counts_while_it_is_read_again(
     hass, answer, given_up
 ):
     """The cloud refuses its system error list, and the discovery gets no
-    answer for the heat source's fault list. After a limit the cloud reads
-    that list again, so it may still report the fault and the local history
-    flag alone does not end it, until the cloud gives the list up. Otherwise
-    the local list is the only source and ends the fault at once."""
+    answer for the heat source's fault list. After a limit or no answer
+    (X55) the cloud reads that list again, so it may still report the fault
+    and the local history flag alone does not end it, until the cloud gives
+    the list up. After an explicit answer the local list is the only source
+    and ends the fault at once."""
     clock = Clock()
     coordinator, plant = _plant(hass, clock)
     cloud = ProbeCloud(dict(plant.resources), answer)

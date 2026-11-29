@@ -492,6 +492,15 @@ def _connection_problem(error: Exception) -> bool:
 
 FORBIDDEN_PAUSE = timedelta(hours=24)
 GATEWAY_TIMEOUT_PAUSE = timedelta(minutes=15)
+# X55: fault sources of a discovery that got no answer (a server error, a
+# timeout, left out of the answer) are read again after 15 minutes, one hour
+# and six hours; without an answer then, they wait for the next discovery. A
+# rate limit reads them right after its pause, as before.
+FAULT_CANDIDATE_RETRY_DELAYS = (
+    GATEWAY_TIMEOUT_PAUSE,
+    timedelta(hours=1),
+    timedelta(hours=6),
+)
 FORBIDDEN_PAUSE_THRESHOLD = 2
 # P21.6: a reading that keeps answering HTTP 500 in the bulk answer while the
 # gateway answers other readings is paused like a gateway timeout, from the
@@ -1091,8 +1100,12 @@ class BoschBuderusDataUpdateCoordinator(
         self.inventory: DiscoveryInventory | None = None
         self.discovery_recovery = DiscoveryRecovery()
         # Fault sources of the last discovery whose read met a rate limit:
-        # read once more after the next cycle that returned data.
+        # read once more after the next cycle that returned data. X55: also
+        # those that got no answer (a server error, a timeout, left out),
+        # then after a delay (``FAULT_CANDIDATE_RETRY_DELAYS``).
         self._fault_candidates_pending: tuple[str, ...] = ()
+        self._fault_candidates_retry_at: float | None = None
+        self._fault_candidate_failures = 0
         # P22: firmware versions seen and the discovery a change triggers.
         self.firmware = FirmwareWatch()
         self._discovery_cycle_failed = False
@@ -3429,6 +3442,10 @@ class BoschBuderusDataUpdateCoordinator(
                 if (
                     self._fault_candidates_pending
                     and self._shared_pause_remaining() <= 0
+                    and (
+                        self._fault_candidates_retry_at is None
+                        or monotonic() >= self._fault_candidates_retry_at
+                    )
                 ):
                     await self._async_read_fault_candidates(snapshots)
                 # P46: search missing parts only after a cycle that returned
@@ -4458,6 +4475,15 @@ class BoschBuderusDataUpdateCoordinator(
             ).total_seconds(),
             # X78: readings paused after unreadable answers in a row.
             "malformed_reading_pauses": self._malformed_pauses,
+            # X55: fault sources of the discovery read again later, and in
+            # how many seconds (null: right after a rate limit's pause).
+            "fault_sources_waiting": len(self._fault_candidates_pending),
+            "fault_sources_retry_in_seconds": (
+                max(0, math.ceil(self._fault_candidates_retry_at - now))
+                if self._fault_candidates_pending
+                and self._fault_candidates_retry_at is not None
+                else None
+            ),
             "capability_attempts": {
                 "total": capability_attempts,
                 "successful": capability_successful,
@@ -5247,7 +5273,7 @@ class BoschBuderusDataUpdateCoordinator(
             if path not in successful_resources
         )
         probe_results: tuple[BatchItemResult, ...] = ()
-        self._fault_candidates_pending = ()
+        self._keep_fault_candidates((), rate_limited=False)
         if candidates:
             try:
                 probe_results = await self.client.get_resources_bulk(
@@ -5256,20 +5282,22 @@ class BoschBuderusDataUpdateCoordinator(
             except AuthenticationError as err:
                 raise ConfigEntryAuthFailed from err
             except PointTError as err:
-                if isinstance(err, RateLimited):
-                    # A rate limit (also one the targeted reads met before):
-                    # the fault sources are read after the pause.
-                    self._fault_candidates_pending = candidates
-                self.faults.record_unread_sources(
-                    candidates, read_again=isinstance(err, RateLimited)
+                # A rate limit (also one the targeted reads met before): the
+                # fault sources are read after the pause. X55: no answer at
+                # all (a timeout, a server error): read again later.
+                kept = self._keep_fault_candidates(
+                    candidates if _unanswered_request(err) else (),
+                    rate_limited=isinstance(err, RateLimited),
                 )
+                self.faults.record_unread_sources(candidates, read_again=bool(kept))
                 _LOGGER.warning(
                     "Optional PointT fault-resource discovery failed; "
                     "continuing with the main resource tree"
                 )
             else:
-                self._fault_candidates_pending = _rate_limited_paths(
-                    candidates, probe_results
+                self._keep_fault_candidates(
+                    _unanswered_candidates(candidates, probe_results),
+                    rate_limited=bool(_rate_limited_paths(candidates, probe_results)),
                 )
                 self.faults.record_results(
                     probe_results, read_again=self._fault_candidates_pending
@@ -5847,18 +5875,46 @@ class BoschBuderusDataUpdateCoordinator(
         if recovery.state == "given_up":
             self._forget_given_up()
 
+    def _keep_fault_candidates(
+        self, pending: tuple[str, ...], *, rate_limited: bool
+    ) -> tuple[str, ...]:
+        """X55: the fault sources of a discovery that are read again later.
+
+        After a rate limit they are read right after its pause, as before;
+        without an answer they wait 15 minutes, one hour and six hours. Still
+        without an answer they are given up until the next discovery, so the
+        local error list of an iCom gateway decides alone again (Z2-H9).
+        Returns the sources kept.
+        """
+        delays = FAULT_CANDIDATE_RETRY_DELAYS
+        if pending and not rate_limited:
+            if self._fault_candidate_failures >= len(delays):
+                pending = ()
+            else:
+                delay = delays[self._fault_candidate_failures]
+                self._fault_candidate_failures += 1
+                self._fault_candidates_retry_at = monotonic() + delay.total_seconds()
+        elif pending:
+            self._fault_candidates_retry_at = None
+        self._fault_candidates_pending = pending
+        if not pending:
+            self._fault_candidates_retry_at = None
+            self._fault_candidate_failures = 0
+        return pending
+
     async def _async_read_fault_candidates(
         self, snapshots: dict[str, ResourceSnapshot]
     ) -> None:
         """Read the fault sources a rate limit kept from the discovery, once
-        the pause is over; a further rate limit moves them to a later cycle."""
+        the pause is over; a further rate limit moves them to a later cycle.
+        X55: those without an answer are read once their delay is over."""
         candidates = tuple(
             path
             for path in self._fault_candidates_pending
             if path not in self.resources
         )
         if not candidates:
-            self._fault_candidates_pending = ()
+            self._keep_fault_candidates((), rate_limited=False)
             return
         held_back = self._shared_pause_remaining() > 0
         try:
@@ -5871,15 +5927,20 @@ class BoschBuderusDataUpdateCoordinator(
             # The poll already succeeded; the brake applies from the next cycle.
             self._activate_rate_limit_backoff(err, monotonic(), counted=not held_back)
             return
-        except PointTError:
-            self._fault_candidates_pending = ()
-            self.faults.record_unread_sources(candidates, read_again=False)
-            _LOGGER.warning(
-                "Optional PointT fault-resource discovery failed; "
-                "continuing with the main resource tree"
+        except PointTError as err:
+            kept = self._keep_fault_candidates(
+                candidates if _unanswered_request(err) else (), rate_limited=False
+            )
+            self.faults.record_unread_sources(candidates, read_again=bool(kept))
+            _LOGGER.debug(
+                "Optional PointT fault sources still not read; %s",
+                "read again later" if kept else "continuing without them",
             )
             return
-        self._fault_candidates_pending = _rate_limited_paths(candidates, results)
+        self._keep_fault_candidates(
+            _unanswered_candidates(candidates, results),
+            rate_limited=bool(_rate_limited_paths(candidates, results)),
+        )
         self.faults.record_results(results, read_again=self._fault_candidates_pending)
         added = {
             result.path: result.resource
@@ -7168,6 +7229,31 @@ def _rate_limited_paths(
     or not answered at all because the read stopped at a 429."""
     answered = {result.path for result in results if result.status != 429}
     return tuple(path for path in paths if path not in answered)
+
+
+def _unanswered_request(error: PointTError) -> bool:
+    """X55: a request that got no answer for its readings: a timeout, no
+    connection, a server error, a rate limit or an answer that could not be
+    read. An explicit client error is an answer."""
+    status = error.status if isinstance(error, UnexpectedHttpStatus) else None
+    return isinstance(error, TransportError | ProtocolError) and not (
+        _explicit_client_error(status)
+    )
+
+
+def _unanswered_candidates(
+    paths: tuple[str, ...], results: tuple[BatchItemResult, ...]
+) -> tuple[str, ...]:
+    """X55: the paths of a fault source read that got no answer for the
+    reading (a rate limit, a server error, no answer in time, left out of
+    the answer); they are read again later."""
+    found = {result.path: result for result in results}
+    return tuple(
+        path
+        for path in paths
+        if (result := found.get(path)) is None
+        or (result.resource is None and _no_answer(result, whole_request=False))
+    )
 
 
 def _cycle_failure_category(results: list[BatchItemResult]) -> str:
