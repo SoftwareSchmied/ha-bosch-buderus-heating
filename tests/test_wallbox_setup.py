@@ -228,7 +228,8 @@ async def test_software_below_4_gets_the_charging_mode_selection(hass, wallbox_c
     item = entries["charging_mode"]
     assert item.domain == "select"
     assert item.translation_key == "wallbox_charging_mode"
-    assert item.disabled_by is not None
+    # X67: enabled by default.
+    assert item.disabled_by is None
     assert "boost" not in entries
     assert "charging_strategy" not in entries
     # Both values are read below 4.0.0 as well.

@@ -4,9 +4,10 @@ Weekly program names (A and B) only where the gateway reports the name
 writable with a known coding (``valueConfig``), and never on an iCom gateway
 (names are not written there). P06.8: on a K30/K40 gateway (not a room
 controller) also the names of the heating and hot water circuits, by the
-same rules. Disabled by default: changing a name has not been confirmed on a
-real installation. The display name of a wallbox comes from the wallbox
-entities (disabled by default as well).
+same rules. The program names are enabled by default (X67); the circuit
+names stay disabled, a name shown on the control unit itself. Changing a
+name has not been confirmed on a real installation. The display name of a
+wallbox comes from the wallbox entities (disabled by default).
 """
 
 from __future__ import annotations
@@ -116,7 +117,9 @@ def descriptions(
                 "switch_program_name" if is_name_path(path) else "circuit_name"
             ),
             entity_category=EntityCategory.CONFIG,
-            entity_registry_enabled_default=False,
+            # X67: the program names A and B are enabled by default, the
+            # circuit names stay disabled.
+            entity_registry_enabled_default=is_name_path(path),
             mode=TextMode.TEXT,
             native_min=0,
             native_max=max(1, config.max_length),

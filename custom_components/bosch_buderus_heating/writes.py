@@ -205,7 +205,6 @@ SOFTENER_HOLIDAY_POLICY = EnumWritePolicy(
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
-    enabled_by_default=False,
 )
 WDDW2_HOLIDAY_POLICY = EnumWritePolicy(
     r"^/system/holidayMode$",
@@ -221,14 +220,13 @@ POOL_ENABLED_POLICY = EnumWritePolicy(
     options_rule="exact",
 )
 # P12.7: the automatic absence (smart function) of a ConnectKey gateway:
-# exactly "on"/"off" as text, disabled by default; a gateway that reports a
-# boolean keeps the reading only.
+# exactly "on"/"off" as text, enabled by default (X67); a gateway that
+# reports a boolean keeps the reading only.
 SMART_FUNCTION_POLICY = EnumWritePolicy(
     r"^/heatSources/smartFunction/enabled$",
     frozenset({"stringValue"}),
     frozenset({"on", "off"}),
     known_only=True,
-    enabled_by_default=False,
     options_rule="exact",
     fallback_options=("on", "off"),
 )
@@ -445,7 +443,6 @@ NUMBER_WRITE_POLICIES = (
         r"^/swCircuits/[^/]+/sensor/saltLevelAlarm$",
         "%",
         1.0,
-        enabled_by_default=False,
         value_check=_whole_number_check,
     ),
     NumberWritePolicy(

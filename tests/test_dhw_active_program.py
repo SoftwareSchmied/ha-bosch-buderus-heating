@@ -75,12 +75,13 @@ def readings(**change):
 # Selection -------------------------------------------------------------------
 
 
-def test_a_hot_water_selection_is_offered_disabled_by_default():
+def test_a_hot_water_selection_is_offered_enabled_by_default():
     assert is_active_program_path(DHW_ACTIVE)
     assert name_path(DHW_ACTIVE, "A") is None
     found = {item.resource_path: item for item in descriptions(readings())}
     assert found[DHW_ACTIVE].key == "dhwCircuits:dhw1:activeSwitchProgram"
-    assert found[DHW_ACTIVE].entity_registry_enabled_default is False
+    # X67: enabled by default like the selection of a heating circuit.
+    assert found[DHW_ACTIVE].entity_registry_enabled_default is True
     # The heating circuit's selection stays enabled.
     assert found[
         "/heatingCircuits/hc1/activeSwitchProgram"
@@ -128,7 +129,7 @@ async def test_the_selection_switches_the_hot_water_program_once(hass, environme
         if isinstance(item, SwitchProgramSelect)
         and item.entity_description.resource_path == DHW_ACTIVE
     ]
-    assert entity.entity_description.entity_registry_enabled_default is False
+    assert entity.entity_description.entity_registry_enabled_default is True
     # No names are read below a hot water circuit.
     assert entity.extra_resource_paths == (DHW, DHW_B)
     assert entity.options == ["a", "b"] and entity.current_option == "a"

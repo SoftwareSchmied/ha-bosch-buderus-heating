@@ -8,8 +8,8 @@ table does.
 
 - Automatic absence and the notification light are string flags
   "true"/"false" without ``allowedValues`` (S2, P38); they become switches
-  with exactly these wire values, disabled by default. A plant whose flag
-  reads differently gets no switch.
+  with exactly these wire values, enabled by default (X67). A plant whose
+  flag reads differently gets no switch.
 - The list of users of the automatic absence is never requested (it holds
   personal data, see ``resource_catalog``); nothing here reads it.
 - The hydraulic balancing (P12.3) is the same kind of string flag: a
@@ -42,14 +42,14 @@ SOLAR_YIELD: Final = rf"^/solarCircuits/sc{RRC_ID}/totalSolarGain$"
 HOT_WATER_SYSTEM: Final = rf"^/dhwCircuits/dhw{RRC_ID}/hotWaterSystem$"
 
 
-def _flag(pattern: str) -> EnumWritePolicy:
+def _flag(pattern: str, *, enabled: bool = True) -> EnumWritePolicy:
     """S2/P38: a switch over the strings "true"/"false" and nothing else."""
     return EnumWritePolicy(
         pattern,
         frozenset({"stringValue"}),
         frozenset({"true", "false"}),
         known_only=True,
-        enabled_by_default=False,
+        enabled_by_default=enabled,
         options_rule="exact",
         fallback_options=("true", "false"),
         on_value="true",
@@ -59,7 +59,8 @@ def _flag(pattern: str) -> EnumWritePolicy:
 
 AUTO_AWAY_POLICY: Final = _flag(AUTO_AWAY)
 NOTIFICATION_LIGHT_POLICY: Final = _flag(NOTIFICATION_LIGHT)
-HYDRAULIC_BALANCING_POLICY: Final = _flag(HYDRAULIC_BALANCING_PATTERN)
+# X67: it acts on every valve; it stays disabled.
+HYDRAULIC_BALANCING_POLICY: Final = _flag(HYDRAULIC_BALANCING_PATTERN, enabled=False)
 
 CONTRACT = RrcContract(
     name="extras",

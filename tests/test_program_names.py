@@ -120,7 +120,8 @@ def test_text_control_only_with_a_writable_known_coding(name, created):
     assert bool(descriptions) is created
     if created:
         (description,) = descriptions
-        assert description.entity_registry_enabled_default is False
+        # X67: the program names are enabled by default.
+        assert description.entity_registry_enabled_default is True
         assert description.native_max == value_config(resource(case(name))).max_length
 
 

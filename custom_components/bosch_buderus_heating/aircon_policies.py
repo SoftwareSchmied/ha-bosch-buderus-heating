@@ -187,7 +187,6 @@ def _switch(path: str) -> EnumWritePolicy:
         STRING_TYPES,
         ON_OFF,
         known_only=True,
-        enabled_by_default=False,
         on_value="on",
         off_value="off",
         min_options=2,
@@ -199,8 +198,11 @@ AC_CONTROL_POLICY: Final = _switch(AC_CONTROL)
 # /pv/enable also exists on heating gateways with a PV module, so this
 # policy is chosen only for an air conditioner (``family_controls``, family
 # "rac") and never by its path alone. Expected, untested on a real unit.
-# Exactly the values on and off.
-AIRCON_PV_POLICY: Final = replace(_switch(PV_ENABLE), options_rule="exact")
+# Exactly the values on and off. X67: it stays disabled by default, the
+# other controls of the unit are enabled.
+AIRCON_PV_POLICY: Final = replace(
+    _switch(PV_ENABLE), options_rule="exact", enabled_by_default=False
+)
 ADVANCED_FUNCTION_POLICIES: Final = {
     path: _switch(path) for path in ADVANCED_FUNCTION_PATHS
 }
@@ -234,7 +236,6 @@ QUICK_AIR_FLOWS_POLICY: Final = EnumWritePolicy(
     STRING_TYPES,
     QUICK_AIR_FLOW_VALUES,
     known_only=True,
-    enabled_by_default=False,
     min_options=2,
 )
 ACTIVE_PROGRAM_POLICY: Final = EnumWritePolicy(
@@ -242,7 +243,6 @@ ACTIVE_PROGRAM_POLICY: Final = EnumWritePolicy(
     STRING_TYPES,
     PROGRAM_IDS,
     known_only=True,
-    enabled_by_default=False,
     min_options=2,
 )
 TEMPORARY_SETTING_POLICY: Final = EnumWritePolicy(
@@ -250,7 +250,6 @@ TEMPORARY_SETTING_POLICY: Final = EnumWritePolicy(
     STRING_TYPES,
     ON_OFF,
     known_only=True,
-    enabled_by_default=False,
     value_check=temporary_setting_check,
 )
 SETPOINT_POLICY: Final = NumberWritePolicy(
@@ -265,7 +264,6 @@ TIMER_POLICY: Final = NumberWritePolicy(
     rf"^{BASE}/timers/(?:on|off)$",
     "mins",
     TIMER_STEP_MIN,
-    enabled_by_default=False,
     sentinel_value=0.0,
     value_check=timer_check,
     confirm_if=timer_confirmed,

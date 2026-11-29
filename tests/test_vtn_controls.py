@@ -122,8 +122,9 @@ def test_switches_and_no_generic_numbers_or_selection():
         "vtn_dhw_high_price_enable",
         "vtn_dhw_low_price_enable",
     }
-    for item in switches.values():
-        assert item.entity_registry_enabled_default is False
+    for key, item in switches.items():
+        # X67: the two optimisations are enabled, the price switches not.
+        assert item.entity_registry_enabled_default is key.endswith("_optimization")
         assert item.entity_category is EntityCategory.CONFIG
     high = switches["vtn_dhw_high_price_enable"]
     assert (high.on_value, high.off_value) == ("yes", "no")

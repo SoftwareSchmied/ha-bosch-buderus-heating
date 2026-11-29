@@ -203,7 +203,6 @@ class BaconPurifierTimer(PurifierEntity, NumberEntity):
     _attr_device_class = NumberDeviceClass.DURATION
     _attr_native_unit_of_measurement = UnitOfTime.MINUTES
     _attr_entity_category = EntityCategory.CONFIG
-    _attr_entity_registry_enabled_default = False
 
     @property
     def limits(self) -> purifier.IntegerRange | None:

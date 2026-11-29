@@ -91,6 +91,10 @@ in the file (see test_heat_source_kind_types.py). X99 also gives the heat
 source types and the system type of the K40 heat pump their own states
 (``hybrid_gas``, ``hybrid_oil``, ``ehybrid``), and X44.1 removes the empty
 option of its heat demand; only these options changed in the file.
+X67 (0.9.3-beta.8) enables the everyday controls by default on purpose: the
+child locks and the automatic absence of the CT200 tree and the boost switch
+and boost duration of the K40 heat pump are registered enabled; only their
+``disabled_by`` changed in the file. Requests stay the same.
 """
 
 from __future__ import annotations

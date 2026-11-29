@@ -58,7 +58,6 @@ class BaconRacTimer(BaconEntity, NumberEntity):
     _attr_native_min_value = 0
     _attr_native_max_value = rac_timers.MAX_MINUTES
     _attr_native_step = 1
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, account: BaconAccess, serial: str, which: str) -> None:
         super().__init__(account, serial, "rac_timer_" + which)
@@ -180,15 +179,16 @@ FEATURE_PREFIX = "rac_feature_"
 
 
 class BaconRacFeature(BaconEntity, SwitchEntity):
-    """One comfort function of the unit (P21.2); disabled by default.
+    """One comfort function of the unit (P21.2).
+
+    X67: a known function is enabled by default; one the integration does
+    not know (named after its field) stays disabled.
 
     The switch shows the reported state also while the unit declares the
     function read-only (switched off, or just switched on); a change is then
     refused with a message instead of being sent. Without a reported state
     the switch is unavailable but stays registered.
     """
-
-    _attr_entity_registry_enabled_default = False
 
     def __init__(self, account: BaconAccess, serial: str, field: str) -> None:
         super().__init__(account, serial, FEATURE_PREFIX + field)
@@ -197,6 +197,7 @@ class BaconRacFeature(BaconEntity, SwitchEntity):
             self._attr_translation_key = "bacon_rac_" + key
         else:
             self._attr_name = rac_features.name(field)
+        self._attr_entity_registry_enabled_default = key is not None
         if field in rac_features.SETTINGS:
             self._attr_entity_category = EntityCategory.CONFIG
 

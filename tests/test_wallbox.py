@@ -563,7 +563,8 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             if e.unique_id.startswith("wallbox-A:")
         ]
         # The nine readings, plus start, pause and the charging current: the
-        # controls are disabled by default; no single value answered here.
+        # charging controls are enabled by default (X67); no single value
+        # answered here.
         assert len(wallbox_entries) == 12
         assert sorted(
             e.unique_id.rsplit(":", 1)[-1]
@@ -571,9 +572,7 @@ async def test_native_setup_translation_privacy_and_registry_recovery(
             if e.domain != "sensor"
         ) == ["charging_current_limit", "pause_charging", "start_charging"]
         assert all(
-            e.disabled_by is er.RegistryEntryDisabler.INTEGRATION
-            for e in wallbox_entries
-            if e.domain != "sensor"
+            e.disabled_by is None for e in wallbox_entries if e.domain != "sensor"
         )
         texts = await async_get_translations(hass, language, "entity", {DOMAIN})
         prefix = "component." + DOMAIN + ".entity.sensor.wallbox_"

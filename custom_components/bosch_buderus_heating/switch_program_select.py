@@ -4,7 +4,8 @@ P06.1: every further value the gateway allows (such as ``HP_OPTIMIZED``, no
 time program) is an option as well, in lower case.
 
 P06.7: a hot water circuit that reports its active program gets the same
-selection, disabled by default; its programs have no names.
+selection, enabled by default like the others (X67); its programs have no
+names.
 """
 
 from __future__ import annotations
@@ -31,7 +32,6 @@ from .switch_program_selection import (
     ACTIVE_SWITCH_PROGRAM_POLICY,
     PROGRAMS,
     is_active_program_path,
-    is_dhw_selection,
     is_program,
     name_path,
     offered_programs,
@@ -71,8 +71,9 @@ def descriptions(
             resource_path=path,
             translation_key="active_switch_program",
             entity_category=EntityCategory.CONFIG,
-            # P06.7: not seen on a real installation yet.
-            entity_registry_enabled_default=not is_dhw_selection(path),
+            # X67: also the hot water selection (P06.7), which no real
+            # installation has shown yet.
+            entity_registry_enabled_default=True,
         )
         for path, resource in resources.items()
         if is_active_program_path(path) and _offered(resource, resources, context)

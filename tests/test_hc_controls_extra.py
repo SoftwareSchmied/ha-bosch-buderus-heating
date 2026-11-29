@@ -149,8 +149,8 @@ def test_boost_switch_only_with_a_confirmed_on_off_list():
     assert description.write_policy is extra.BOOST_MODE_POLICY
     assert description.translation_key == "heating_circuit_boost"
     assert description.entity_category is EntityCategory.CONFIG
-    # A new write control stays disabled until the user enables it.
-    assert description.entity_registry_enabled_default is False
+    # X67: the boost is enabled by default.
+    assert description.entity_registry_enabled_default is True
     assert BOOST_MODE not in _selects(resources)
 
 
@@ -276,7 +276,7 @@ def test_boost_duration_number_needs_limits_and_a_duration_unit():
     assert description.native_max_value == 8.0
     assert description.native_unit_of_measurement == "h"
     assert description.device_class is NumberDeviceClass.DURATION
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert description.icon is None
     for broken in (
@@ -296,7 +296,7 @@ def test_boost_temperature_number_only_with_the_path_and_limits():
     description = _numbers(resources)[BOOST_TEMPERATURE]
     assert description.write_policy is extra.BOOST_TEMPERATURE_POLICY
     assert description.device_class is NumberDeviceClass.TEMPERATURE
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     without_limits = {
         key: value
         for key, value in _float(BOOST_TEMPERATURE, 20.0).items()
@@ -373,7 +373,7 @@ def test_cooling_mode_select_with_the_advertised_known_modes():
     assert description.write_policy is extra.COOLING_MODE_POLICY
     assert description.options == ["off", "manual", "auto"]
     assert description.translation_key == "cooling_operation_mode"
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     assert description.icon is None
     assert COOLING_MODE not in _switches(resources)
@@ -504,7 +504,7 @@ def test_heating_threshold_number_only_with_the_path_and_limits():
     assert description.write_policy is extra.HEATING_THRESHOLD_POLICY
     assert description.translation_key == "season_heating_threshold"
     assert description.device_class is NumberDeviceClass.TEMPERATURE
-    assert description.entity_registry_enabled_default is False
+    assert description.entity_registry_enabled_default is True
     assert description.entity_category is EntityCategory.CONFIG
     for key in ("minValue", "maxValue"):
         item = {k: v for k, v in _threshold(HEATING_THRESHOLD).items() if k != key}
@@ -529,8 +529,9 @@ def test_cooling_thresholds_only_when_found():
     assert numbers[CIRCUIT_COOLING_THRESHOLD].translation_key == (
         "circuit_cooling_threshold"
     )
-    assert not numbers[COOLING_THRESHOLD].entity_registry_enabled_default
-    assert not numbers[CIRCUIT_COOLING_THRESHOLD].entity_registry_enabled_default
+    # X67: enabled by default.
+    assert numbers[COOLING_THRESHOLD].entity_registry_enabled_default
+    assert numbers[CIRCUIT_COOLING_THRESHOLD].entity_registry_enabled_default
     # Without limits nothing is offered.
     open_ended = {
         k: v for k, v in _threshold(COOLING_THRESHOLD).items() if k != "maxValue"
@@ -580,7 +581,9 @@ async def test_circuit_switch_gate_and_write(hass, path, policy, key):
     description = _switches(resources)[path]
     assert description.write_policy is policy
     assert description.translation_key == key
-    assert description.entity_registry_enabled_default is False
+    # X67: the setpoint optimization is enabled, the window detection of a
+    # circuit stays disabled.
+    assert description.entity_registry_enabled_default is (path != WINDOW)
     assert description.entity_category is EntityCategory.CONFIG
     assert path in _switches(_plant(_string(path, "off", None)))
     for broken in (

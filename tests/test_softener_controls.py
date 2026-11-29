@@ -273,7 +273,8 @@ def test_number_units_defaults_and_runtime_metadata_change(hass):
     coordinator = coordinator_for(hass, resources)
     entity = BoschBuderusNumber(coordinator, build_number_descriptions(resources)[0])
     assert entity.native_unit_of_measurement == "%"
-    assert not entity.entity_description.entity_registry_enabled_default
+    # X67: the salt alarm is enabled by default, the planned regeneration not.
+    assert entity.entity_description.entity_registry_enabled_default
     changed = replace(
         resource, metadata=replace(resource.metadata, minimum=10, maximum=80)
     )

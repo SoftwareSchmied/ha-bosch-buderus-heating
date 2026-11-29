@@ -1253,6 +1253,13 @@ async def test_readings_show_values_and_unknown_never_defaults(hass):
 async def test_default_enablement(hass):
     enabled = {spec.key for spec in SPECS if spec.enabled}
     assert enabled == {
+        # X67: charging itself.
+        "start_charging",
+        "pause_charging",
+        "charging_current_limit",
+        "boost",
+        "charging_strategy",
+        "charging_mode",
         "external_meter",
         "limiter",
         "energy_manager",
@@ -1263,11 +1270,20 @@ async def test_default_enablement(hass):
     }
     from homeassistant.const import Platform
 
-    assert all(
-        not spec.enabled
+    # X67: of the controls, only charging itself is enabled by default.
+    assert {
+        spec.key
         for spec in SPECS
-        if spec.platform not in (Platform.SENSOR, Platform.BINARY_SENSOR)
-    )
+        if spec.enabled
+        and spec.platform not in (Platform.SENSOR, Platform.BINARY_SENSOR)
+    } == {
+        "start_charging",
+        "pause_charging",
+        "charging_current_limit",
+        "boost",
+        "charging_strategy",
+        "charging_mode",
+    }
 
 
 # Polling budget and diagnostics ------------------------------------------------------
@@ -1471,9 +1487,13 @@ async def test_entities_show_current_values(hass):
         entity.unique_id.startswith(GW + ":wallbox:cp0:")
         for entity in (select, text, boost, current, locked)
     )
+    # X67: strategy, boost and current enabled; name and lock stay disabled.
     assert all(
-        entity.entity_registry_enabled_default is False
-        for entity in (select, text, boost, current, locked)
+        entity.entity_registry_enabled_default is True
+        for entity in (select, boost, current)
+    )
+    assert all(
+        entity.entity_registry_enabled_default is False for entity in (text, locked)
     )
 
 

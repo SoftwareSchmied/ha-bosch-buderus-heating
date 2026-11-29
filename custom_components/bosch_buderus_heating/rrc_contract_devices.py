@@ -12,8 +12,10 @@ Owned by work package W6 (CT-E04, CT-E05, CT-E09). See
 - Valve opening, its maximum, the temperature at the valve, the valve state
   and the whisper mode: read-only generic sensors, disabled by default.
 - Valve problem: a binary sensor from ``etrv/status``.
+- Child lock: a generic switch over the exact strings "true"/"false",
+  enabled by default like the child lock of a zone (X67).
 - Repeater function of a plug-in repeater (P12.2): a generic switch over
-  the exact strings "true"/"false", disabled by default, like the child lock.
+  the same exact strings, disabled by default.
 - Valve calibration (P12.1): a button of its own in
   ``rrc_device_setting_entities``, disabled by default, only for a writable
   trigger; its reading is a disabled diagnostic mirror.
@@ -74,11 +76,11 @@ DEVICE_SETTING_PATTERN = (
 
 # S1, S2: only a writable string resource with exactly "true" and "false";
 # without allowedValues the current value must be one of them.
+# X67: enabled by default like the child lock of a zone.
 CHILD_LOCK_POLICY = EnumWritePolicy(
     CHILD_LOCK_PATTERN,
     frozenset({"stringValue"}),
     frozenset({"true", "false"}),
-    enabled_by_default=False,
     options_rule="exact",
     fallback_options=("true", "false"),
     on_value="true",

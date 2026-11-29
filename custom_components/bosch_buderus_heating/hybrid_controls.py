@@ -7,7 +7,8 @@ right before the one request, then read back, never repeated.
 
 What a hybrid plant reports (``/heatSources/hybrid/controlStrategy`` and
 ``/system/energyTariff/*``) is expected. Nothing here is confirmed on a
-real installation yet; the controls are created disabled.
+real installation yet; the strategy is enabled by default (X67), the
+prices are created disabled.
 
 * The strategy is a select over the advertised values the integration knows
   (an unknown value is never offered). Without ``allowedValues`` or with an
@@ -85,7 +86,6 @@ STRATEGY_POLICY: Final = EnumWritePolicy(
     frozenset({"stringValue"}),
     frozenset(STRATEGIES),
     known_only=True,
-    enabled_by_default=False,
     min_options=2,
     # P11.8: the two basic strategies without a list of the plant.
     fallback_options=("cost", "maxRenewableShare"),

@@ -169,8 +169,9 @@ async def test_the_leaves_become_entities_with_the_agreed_defaults(
         found = _entries(hass, entry)
         # (enabled by default, category)
         expected = {
-            SWITCH_AWAY: (False, "config"),
-            SWITCH_LIGHT: (False, "config"),
+            # X67: enabled by default.
+            SWITCH_AWAY: (True, "config"),
+            SWITCH_LIGHT: (True, "config"),
             # P12.3: disabled by default, a configuration entity.
             SWITCH_HYDRAULIC: (False, "config"),
             BINARY_HOME: (True, None),
@@ -363,7 +364,8 @@ def test_switch_policies_need_exactly_the_two_strings() -> None:
     for path in (AUTO_AWAY, LIGHT, HYDRAULIC):
         (description,) = _switches(path, RRC_CONTEXT)
         assert (description.on_value, description.off_value) == ("true", "false")
-        assert not description.entity_registry_enabled_default
+        # X67: only the hydraulic balancing stays disabled.
+        assert description.entity_registry_enabled_default is (path != HYDRAULIC)
         # Another wire format: no control (never guessed).
         assert not _switches(path, RRC_CONTEXT, value="off")
         assert not _switches(path, RRC_CONTEXT, value="on")
@@ -377,7 +379,8 @@ def test_switch_policies_need_exactly_the_two_strings() -> None:
         NOTIFICATION_LIGHT_POLICY,
         HYDRAULIC_BALANCING_POLICY,
     ):
-        assert not policy.enabled_by_default
+        # X67: only the hydraulic balancing stays disabled.
+        assert policy.enabled_by_default is (policy is not HYDRAULIC_BALANCING_POLICY)
         assert rrc_contracts.owns(policy)
 
 

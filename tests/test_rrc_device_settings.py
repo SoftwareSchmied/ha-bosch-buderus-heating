@@ -626,7 +626,8 @@ async def test_settings_and_valve_details_reach_their_devices(
         assert set(rrc.device_setting_paths(cloud.tree[rrc.DEVICE_LIST])) <= requested
         entries = _entries(hass, entry)
 
-        # Child lock: a switch per device with a subfolder, disabled, config.
+        # Child lock: a switch per device with a subfolder, enabled (X67),
+        # config.
         locks = {
             key: item
             for key, item in entries.items()
@@ -634,7 +635,7 @@ async def test_settings_and_valve_details_reach_their_devices(
         }
         assert len(locks) == 10  # controller, eight valves, room thermostat
         assert all(
-            item.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+            item.disabled_by is None
             and item.entity_category is EntityCategory.CONFIG
             and item.translation_key == "rrc_child_lock"
             for item in locks.values()

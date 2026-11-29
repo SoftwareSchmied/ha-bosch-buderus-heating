@@ -113,7 +113,8 @@ async def test_a_change_sends_one_command_and_needs_the_reported_state():
     switch = BaconRacFeature(account, "serial-A", "ionizerEnabled")
     assert switch.unique_id.endswith(":" + FEATURE_PREFIX + "ionizerEnabled")
     assert switch.translation_key == "bacon_rac_ionizer"
-    assert not switch.entity_registry_enabled_default
+    # X67: a known function is enabled by default.
+    assert switch.entity_registry_enabled_default
     assert switch.available and switch.is_on is True
     assert switch.extra_state_attributes == {"writable": True}
     await switch.async_turn_off()
@@ -217,16 +218,17 @@ async def test_switches_in_home_assistant_stay_while_the_unit_is_off(hass):
             "switch", DOMAIN, unique("turboModeEnabled")
         )
         assert hass.states.get(restored).state == "unavailable"
-        for field in (
-            "sleepEnabled",
-            "childLockEnabled",
-            "ecoEnabled",
-            "fooBarEnabled",
+        # X67: a known function is enabled, an unknown one stays disabled.
+        for field, disabled in (
+            ("sleepEnabled", None),
+            ("childLockEnabled", None),
+            ("ecoEnabled", None),
+            ("fooBarEnabled", er.RegistryEntryDisabler.INTEGRATION),
         ):
             created = registry.async_get(
                 registry.async_get_entity_id("switch", DOMAIN, unique(field))
             )
-            assert created.disabled_by == er.RegistryEntryDisabler.INTEGRATION
+            assert created.disabled_by == disabled, field
         assert (
             registry.async_get(
                 registry.async_get_entity_id("switch", DOMAIN, unique("fooBarEnabled"))

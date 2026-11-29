@@ -6,8 +6,8 @@ or ``CAN``). These policies apply only to an iCom gateway on that bus
 (``family_controls``); EMS2 systems and every other gateway keep theirs.
 
 Every control appears only where the gateway reports the path as writable
-with matching values or limits, is created disabled and is read fresh, sent
-once and read back on the iCom schedule. A changed temperature level is the
+with matching values or limits, is enabled by default (X67) and is read
+fresh, sent once and read back on the iCom schedule. A changed temperature level is the
 stored level itself (no temporary override). Expected, untested on a real
 installation.
 
@@ -173,7 +173,6 @@ def _mode(pattern: str, modes: tuple[str, ...]) -> EnumWritePolicy:
         _TEXT,
         frozenset(modes),
         known_only=True,
-        enabled_by_default=False,
     )
 
 
@@ -201,7 +200,6 @@ def _level(pattern: str) -> NumberWritePolicy:
         pattern,
         "C",
         0.5,
-        enabled_by_default=False,
         live_step=True,
     )
 
@@ -223,7 +221,6 @@ CAN_EXTRA_DHW_POLICY: Final = NumberWritePolicy(
     r"^/dhwCircuits/dhw[0-9]+/extraDhw/time$",
     "h",
     1.0,
-    enabled_by_default=False,
     wire_integer=True,
     accepted_units=EXTRA_DHW_HOURS,
     ui_unit_override="h",

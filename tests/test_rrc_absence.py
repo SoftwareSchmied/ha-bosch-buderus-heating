@@ -126,7 +126,8 @@ async def test_away_and_fireplace_write_the_strings_once(hass: HomeAssistant) ->
         assert hass.states.get(away).state == "off"
 
         fireplace = registry.async_get(entity_id(hass, "switch", FIREPLACE_SWITCH))
-        assert fireplace.disabled_by is er.RegistryEntryDisabler.INTEGRATION
+        # X67: enabled by default.
+        assert fireplace.disabled_by is None
         assert fireplace.entity_category is EntityCategory.CONFIG
         assert fireplace.original_icon == "mdi:fireplace"
         assert fireplace.translation_key == "rrc_fireplace"

@@ -409,13 +409,13 @@ SYSTEM_WINDOW_POLICY: Final = EnumWritePolicy(
     fallback_options=("on", "off"),
     on_value="on",
     off_value="off",
-    enabled_by_default=False,
 )
+# X67: the open window detection of the system is enabled by default.
 SYSTEM_DURATION_POLICY: Final = NumberWritePolicy(
-    _SYSTEM_DURATION, "mins", 5.0, enabled_by_default=False, strict_grid=True
+    _SYSTEM_DURATION, "mins", 5.0, strict_grid=True
 )
 SYSTEM_TEMPERATURE_POLICY: Final = NumberWritePolicy(
-    _SYSTEM_TEMPERATURE, "C", 0.5, enabled_by_default=False, strict_grid=True
+    _SYSTEM_TEMPERATURE, "C", 0.5, strict_grid=True
 )
 
 # German and English names of the zone detail entities (rrc_zone_entities).
