@@ -288,18 +288,23 @@ _LOW_FLOW_STATE = re.compile(r"(?:^|[^a-z0-9])low[_ -]?flow(?:[^a-z0-9]|$)")
 
 def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
     """The numeric values declared as below the measuring range (P01-F4:
-    of the first ``MAX_STATE_ENTRIES`` entries)."""
+    of the first ``MAX_STATE_ENTRIES`` entries).
+
+    RV1-R7: like the error markers, an entry that is no object or a marker
+    that holds no number is left out; the other entries still count, and a
+    text that holds a number ("65535") is a marker.
+    """
     if not isinstance(value, list):
         return ()
     markers: set[int | float] = set()
     for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
-            return ()
-        for key, marker in item.items():
+            continue
+        for key, raw in item.items():
             if (
                 isinstance(key, str)
                 and _LOW_FLOW_STATE.search(key.casefold()) is not None
-                and _finite(marker)
+                and (marker := _state_marker(raw)) is not None
             ):
                 markers.add(marker)
     return tuple(sorted(markers))
@@ -313,7 +318,9 @@ OFF_STATE = "off"
 def _parse_off_states(value: object) -> tuple[int | float, ...]:
     """The numeric values declared as "off" by the state list.
 
-    An entry of another type (text, bool, not finite) is left out; the rest
+    A marker of another type (bool, not finite, a text without a number) is
+    left out; a text that holds a number ("0") is a marker like the error
+    markers. RV1-R7: an entry that is no object is left out as well; the rest
     of the list still counts. P01-F4: of the first ``MAX_STATE_ENTRIES``
     entries.
     """
@@ -322,10 +329,9 @@ def _parse_off_states(value: object) -> tuple[int | float, ...]:
     markers: set[int | float] = set()
     for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
-            return ()
-        marker = item.get(OFF_STATE)
-        if _finite(marker):
-            assert isinstance(marker, (int, float))
+            continue
+        marker = _state_marker(item.get(OFF_STATE))
+        if marker is not None:
             markers.add(marker)
     return tuple(sorted(markers))
 
