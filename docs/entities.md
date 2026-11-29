@@ -110,6 +110,53 @@ another language than the system shows names and states in two languages. To
 change the system language, open **Settings → System → General → Language**;
 the names change after a restart of Home Assistant, the entity IDs stay.
 
+### Entity IDs follow the names
+
+Home Assistant makes the entity ID of a new entity from its device name and
+its name and keeps it afterwards. Since 0.9.3-beta.8 a new installation gets
+the entity IDs of the current names; up to 0.9.3-beta.7 a renamed control or
+reading kept the entity ID of its earlier name (for example
+`number.…_hc_1_boost_duration` for *Heating circuit 1 – Boost duration*, now
+`number.…_heating_circuit_1_boost_duration`).
+
+An existing installation gets the same entity IDs once, at the first start
+with 0.9.3-beta.8 or later: every entity whose entity ID is still exactly the
+one Home Assistant made from its name of before (with the device name and,
+where Home Assistant put it there, the area in front, and with its number such
+as `_2`) moves to the entity ID of its current name, disabled entities
+included. Where the integration names the device differently now, the new
+device name comes with it. The registry entry stays the same, so settings,
+area, history and long-term statistics move with the entity. An entity ID you
+set yourself stays, and so does an entity ID whose new one another entity
+already has. A repair notice lists every change (old → new) and, separately,
+every entity ID that stayed because its new one is taken. Automations,
+scripts, dashboards and templates that use an old entity ID need the new one.
+
+The change runs once per config entry. Entities that come back within 30 days
+of that start (for example after a cloud outage) follow as well; after that
+nothing changes any more. An entity ID made from a name in another language
+than the one Home Assistant uses now stays, as Home Assistant only keeps the
+name of the last start.
+
+*Deutsch:* Home Assistant bildet die Entity-ID einer neuen Entität aus
+Gerätenamen und Namen und behält sie danach. Seit 0.9.3-beta.8 bekommt eine
+neue Installation die Entity-IDs der aktuellen Namen; bis 0.9.3-beta.7 behielt
+ein umbenanntes Steuerelement oder eine umbenannte Messung die Entity-ID ihres
+früheren Namens. Eine bestehende Installation bekommt dieselben Entity-IDs
+einmalig beim ersten Start mit 0.9.3-beta.8 oder neuer: Jede Entität, deren
+Entity-ID noch genau die ist, die Home Assistant aus ihrem früheren Namen
+gebildet hat (mit dem Gerätenamen und, wo Home Assistant ihn davorgesetzt hat,
+dem Bereich, sowie ihrer Nummer wie `_2`), wechselt auf die Entity-ID ihres
+aktuellen Namens, auch deaktivierte Entitäten; ein neuer Gerätename der
+Integration kommt dabei mit. Der Registry-Eintrag bleibt derselbe, Einstellungen,
+Bereich, Verlauf und Langzeitstatistik ziehen mit. Selbst gesetzte Entity-IDs
+bleiben, ebenso eine Entity-ID, deren neue schon eine andere Entität hat. Eine
+Reparaturmeldung listet jede Änderung (alt → neu) und getrennt jede wegen
+Belegung behaltene Entity-ID. Automationen, Skripte, Dashboards und Vorlagen mit
+einer alten Entity-ID brauchen die neue. Das läuft einmal je
+Konfigurationseintrag; Entitäten, die innerhalb von 30 Tagen zurückkommen,
+folgen ebenfalls, danach ändert sich nichts mehr.
+
 The live comparison on August 16, 2026 processed all 94 reference-advertised
 readable resources without parser errors. The final entity count is dynamic
 and also includes any available documented status paths that the gateway does
@@ -1422,8 +1469,9 @@ requested and maximum supply temperature, current room setpoint and holiday
 mode. The pump designation (PC1) and the note *(signal)* stay: they tell the
 pump on the plant and the second source of a reading apart. Signals without a
 reviewed meaning keep their signal path (for example *Signal
-SC.HC1.FPD.Active*). Entity IDs stay as before, also on a new installation;
-names you set yourself stay.
+SC.HC1.FPD.Active*). Since 0.9.3-beta.8 the entity IDs follow these names
+(see [Entity IDs follow the names](#entity-ids-follow-the-names)); names you
+set yourself stay.
 
 Since 0.9.1 two refrigerant circuit names say what the sensors measure,
 also where the controller's wording differs. The Info menu calls TR3 and
@@ -1801,12 +1849,14 @@ own under its heat source. Since 0.9.3-beta.8 these three entities are named
 after the boiler, for example **Boiler – Total – Heat produced** (in German
 *Kessel – Gesamt – Erzeugte Wärme*), and so are their period entities and
 statistics (see [plant recordings](recordings.md#the-heat-pump-of-a-hybrid-system)).
-Unique IDs stay; a new entity gets the entity ID of the name before, an
-existing one keeps its entity ID and a name of your own. A boiler alone and a
-heat pump keep the names. *Deutsch:* Bei einer Hybridanlage ist die erzeugte
-Wärme der Gateway-Sammlungen die Wärme des Kessels; die Entitäten heißen seit
+Unique IDs stay; the entity IDs follow the names, on an existing installation
+once with the update (see [Entity IDs follow the names](#entity-ids-follow-the-names)),
+and a name of your own stays. A boiler alone and a heat pump keep the names.
+*Deutsch:* Bei einer Hybridanlage ist die erzeugte Wärme der
+Gateway-Sammlungen die Wärme des Kessels; die Entitäten heißen seit
 0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme*, ebenso die
-Zeitraum-Entitäten und Statistiken. Unique IDs und Entity-IDs bleiben.
+Zeitraum-Entitäten und Statistiken. Unique IDs bleiben; die Entity-IDs folgen
+den Namen, bei einer bestehenden Installation einmalig mit dem Update.
 
 ### Energy estimated from current power
 

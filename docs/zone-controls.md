@@ -227,8 +227,9 @@ Invalid or stale responses disable its operation. A successful update
 restores the same entity. New controls have their own `:control` identity
 and the name of the value they show and change, such as “Heating: Manual
 setpoint”; the reading of the same value says “(state)”. Since 0.9.3-beta.7
-these names no longer start with “Set”; the entity IDs stay the ones of the
-earlier names, also on a new installation. Existing reading identities and
+these names no longer start with “Set”; since 0.9.3-beta.8 the entity IDs
+follow them (see [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)),
+unless you set them yourself. Existing reading identities and
 default activation remain unchanged. User-defined names and disabled states
 are not migrated or overwritten.
 

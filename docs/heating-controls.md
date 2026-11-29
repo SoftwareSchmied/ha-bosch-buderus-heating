@@ -85,10 +85,12 @@ Since 0.9.3-beta.7 the controls are named like every other entity of their
 group, with the group written out: *Heating circuit 1 – Boost* and *Hot
 water 1 – Extra hot water* instead of *HC 1: Boost* and *DHW 1: Extra hot
 water* (German *Heizkreis 1 – …*, *Warmwasser 1 – …*); a circuit name set on
-the controller stays as the group. Existing entity IDs, unique IDs, custom
-names, disabled states, history and device assignments remain intact, and a
-new installation still gets the short entity IDs of before (for example
-`number.…_hc_1_boost_duration`). No registry migration is needed.
+the controller stays as the group. Unique IDs, custom names, disabled states,
+history and device assignments remain intact. Since 0.9.3-beta.8 the entity
+IDs follow these names (for example `number.…_heating_circuit_1_boost_duration`
+instead of `number.…_hc_1_boost_duration`): a new installation gets them
+directly, an existing one once with the update, unless you set the entity ID
+yourself (see [Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
 Since 0.9.3-beta.7 a sensor that reads the same value as a control of its
 device has *(state)* after its name (German *(Status)*), for example *Heating
 circuit 1 – Boost (state)* next to the switch *Heating circuit 1 – Boost*;
@@ -448,7 +450,7 @@ Reports are welcome.
   at outdoor temperature* and *Start cooling at outdoor temperature*), also
   the central thresholds below (*Heating limit outdoor temperature* and
   *Cooling start outdoor temperature*) and the threshold of a room
-  controller's circuit; the entity IDs stay the ones of the earlier names. The cooling
+  controller's circuit; since 0.9.3-beta.8 the entity IDs follow these names. The cooling
   threshold of the cooling settings is named like the other cooling
   settings, so that it has a name apart from the cooling threshold next to
   the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
