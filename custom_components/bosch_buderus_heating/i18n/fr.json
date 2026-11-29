@@ -868,6 +868,8 @@
     "Open air conditioner": "Ouvrir le climatiseur",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Le fait de fermer cette notification n'acquitte ni ne réinitialise aucun défaut du climatiseur.",
     "Air conditioner {number}": "Climatiseur {number}",
-    "Device error ({error})": "Erreur de l'appareil ({error})"
+    "Device error ({error})": "Erreur de l'appareil ({error})",
+    "Charge (calculated)": "Charge (calculée)",
+    "Boiler": "Chaudière"
   }
 }

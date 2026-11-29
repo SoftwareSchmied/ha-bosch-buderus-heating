@@ -868,6 +868,8 @@
     "Open air conditioner": "Otvoriť klimatizáciu",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Zrušenie tohto upozornenia nepotvrdzuje ani neresetuje poruchu na klimatizácii.",
     "Air conditioner {number}": "Klimatizácia {number}",
-    "Device error ({error})": "Chyba zariadenia ({error})"
+    "Device error ({error})": "Chyba zariadenia ({error})",
+    "Charge (calculated)": "Nabíjanie (vypočítané)",
+    "Boiler": "Kotol"
   }
 }

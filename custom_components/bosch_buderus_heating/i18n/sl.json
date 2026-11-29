@@ -868,6 +868,8 @@
     "Open air conditioner": "Odpri klimatsko napravo",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Opustitev tega obvestila ne potrdi ali ponastavi napake na klimatski napravi.",
     "Air conditioner {number}": "Klimatska naprava {number}",
-    "Device error ({error})": "Napaka naprave ({error})"
+    "Device error ({error})": "Napaka naprave ({error})",
+    "Charge (calculated)": "Polnjenje (izračunano)",
+    "Boiler": "Kotel"
   }
 }

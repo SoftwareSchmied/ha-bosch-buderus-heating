@@ -868,6 +868,8 @@
     "Open air conditioner": "Airconditioner openen",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Het negeren van deze notificatie bevestigt of reset geen storing van de airconditioner.",
     "Air conditioner {number}": "Airconditioner {number}",
-    "Device error ({error})": "Apparaatfout ({error})"
+    "Device error ({error})": "Apparaatfout ({error})",
+    "Charge (calculated)": "Lading (berekend)",
+    "Boiler": "Ketel"
   }
 }

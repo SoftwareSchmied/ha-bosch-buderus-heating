@@ -4971,6 +4971,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Nabíjení (vypočteno)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Nabíjení dokončeno"
+            }
+          }
+        }
       }
     },
     "button": {

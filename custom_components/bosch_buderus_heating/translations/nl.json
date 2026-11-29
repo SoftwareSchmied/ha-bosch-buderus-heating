@@ -4971,6 +4971,16 @@
             }
           }
         }
+      },
+      "calculated_dhw_charge": {
+        "name": "Lading (berekend)",
+        "state_attributes": {
+          "event_type": {
+            "state": {
+              "dhw_charge_finished": "Lading voltooid"
+            }
+          }
+        }
       }
     },
     "button": {
