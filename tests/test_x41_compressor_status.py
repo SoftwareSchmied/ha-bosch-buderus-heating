@@ -101,6 +101,38 @@ def test_a_state_the_cloud_does_not_declare_keeps_the_cloud() -> None:
     assert selection.select(STATUS, snapshot) is snapshot
 
 
+class _LastRuntime(FakeRuntime):
+    """Also the last readings of the local access (expired or failed ones)."""
+
+    def __init__(self, observations=(), last=(), **kwargs):
+        super().__init__(observations, **kwargs)
+        self.last = list(last)
+
+    def local_state(self, binding_id):
+        state = super().local_state(binding_id)
+        if state is not None:
+            state.last_observations = tuple(self.last)
+        return state
+
+
+def test_a_second_circuit_whose_reading_expired_still_keeps_the_cloud() -> None:
+    runtime = _LastRuntime([_state(CIRCUIT, "dhw")], last=[_state(SECOND, "off")])
+    selection = LocalSelection(runtime, TARGET)
+    snapshot = _cloud("heating")
+    assert selection.select(STATUS, snapshot) is snapshot
+
+
+def test_a_second_circuit_once_seen_keeps_the_cloud_for_good() -> None:
+    runtime = FakeRuntime([_state(CIRCUIT, "dhw"), _state(SECOND, "off")])
+    selection = LocalSelection(runtime, TARGET)
+    snapshot = _cloud("heating")
+    assert selection.select(STATUS, snapshot) is snapshot
+    # The second circuit's reading is gone (a failed read, not searched yet).
+    runtime.observations = [_state(CIRCUIT, "dhw", monotonic=12.0)]
+    with selection.update_pass():
+        assert selection.select(STATUS, snapshot) is snapshot
+
+
 def test_with_the_option_off_the_cloud_comes_first_while_it_answers() -> None:
     selection = LocalSelection(
         FakeRuntime([_state(CIRCUIT, "defrost")], enabled=False), TARGET

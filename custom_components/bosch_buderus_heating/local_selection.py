@@ -111,6 +111,8 @@ class LocalSelection:
         self._pass: dict[object, Any] | None = None
         # Last shown source per path, only to log changes (debug level).
         self._shown_source: dict[str, str] = {}
+        # X41: another refrigerant circuit was seen (kept for this view).
+        self._other_circuit_seen = False
         # Local-only paths with an enabled entity (P45); only these count as
         # changes, so disabled signals never cause entity updates.
         self._tracked_local_only: Counter[str] = Counter()
@@ -214,10 +216,36 @@ class LocalSelection:
         # shown as read locally; nothing here is written.
         if not eligible_path(path):
             return None
-        observation = stand_in_reading(path, self.local_observations())
+        observation = self._stand_in(path, self.local_observations())
         if observation is None:
             return None
         return local_snapshot(cloud, observation, self._target_id)
+
+    def _stand_in(
+        self, path: str, observations: Mapping[str, LocalObservation]
+    ) -> LocalObservation | None:
+        """The local reading for a cloud path; X41 only while the plant is not
+        known to have a second refrigerant circuit."""
+        if path not in LOCAL_STAND_INS:
+            return observations.get(path)
+        return stand_in_reading(
+            path, observations, other_circuits=self._other_circuits()
+        )
+
+    def _other_circuits(self) -> bool:
+        """X41: whether another refrigerant circuit was seen, also one whose
+        reading expired or failed since (its last reading); kept once seen."""
+        if not self._other_circuit_seen:
+            self._other_circuit_seen = any(
+                _OTHER_CIRCUITS.fullmatch(observation.request.path)
+                for binding_id in self._local_bindings()
+                if (state := self._runtime.local_state(binding_id)) is not None
+                for observation in (
+                    *state.current_observations,
+                    *getattr(state, "last_observations", ()),
+                )
+            )
+        return self._other_circuit_seen
 
     @property
     def has_configured_local_access(self) -> bool:
@@ -558,7 +586,7 @@ class LocalSelection:
             if cloud is not None and path in self._shown_source:
                 self._note_source(path, "cloud")  # e.g. after switching the option off
             return cloud
-        observation = stand_in_reading(
+        observation = self._stand_in(
             path, local if local is not None else self.local_observations()
         )
         if observation is None or self._older_than_write(path, observation, cloud):
@@ -703,7 +731,7 @@ class LocalSelection:
         reasons: Counter[str] = Counter()
         names: dict[str, set[str]] = {}
         for path in eligible_paths:
-            observation = stand_in_reading(path, local)
+            observation = self._stand_in(path, local)
             reason: str | None
             if not using:
                 reason = "option_off"
@@ -866,13 +894,20 @@ _OTHER_CIRCUITS: Final = re.compile(r"/heatSources/hs(?!1/)\d+/refrigerant/statu
 
 
 def stand_in_reading(
-    path: str, observations: Mapping[str, LocalObservation]
+    path: str,
+    observations: Mapping[str, LocalObservation],
+    *,
+    other_circuits: bool = False,
 ) -> LocalObservation | None:
-    """The current local reading shown for a cloud path (X41: its stand-in)."""
+    """The current local reading shown for a cloud path (X41: its stand-in).
+
+    ``other_circuits``: the plant is known to have another refrigerant circuit
+    (also one whose reading is not current now): no stand-in.
+    """
     stand_in = LOCAL_STAND_INS.get(path)
     if stand_in is None:
         return observations.get(path)
-    if any(_OTHER_CIRCUITS.fullmatch(other) for other in observations):
+    if other_circuits or any(_OTHER_CIRCUITS.fullmatch(item) for item in observations):
         return None
     return observations.get(stand_in)
 
