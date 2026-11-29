@@ -375,8 +375,9 @@ is expected, untested.*
   0.9.3-beta.7 it is named **Hot water setpoint**, apart from the measured
   hot water temperature next to it; from 0.9.0 it was called "Hot water
   temperature", before that "Comfort start temperature", the name this level
-  has on other gateways. Its entity ID stays, also on a new installation; a
-  name you set yourself stays as well. It follows the
+  has on other gateways. Since 0.9.3-beta.8 its entity ID follows this name
+  (`number.…_hot_water_setpoint`); an entity ID or a name you set yourself
+  stays. It follows the
   step the controller reports; without one, since 0.9.3-beta.7 it takes 0.5 °C
   steps from its minimum (expected, untested). Above 60 °C a notice about
   the risk of scalding follows a confirmed change.

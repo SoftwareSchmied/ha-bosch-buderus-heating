@@ -421,11 +421,14 @@ named after the boiler on every detected hybrid system (a hybrid manager or
 hybrid system is detected, or the plant kind is `hybrid`), for example
 *Boiler – Total – Heat produced yesterday (system recording)* (in German
 *Kessel – Gesamt – Erzeugte Wärme gestern (Anlagenaufzeichnung)*), as the live
-entities are. Unique IDs stay, and a new entity gets the entity ID of the name
-before. *Deutsch:* Bei einer Hybridanlage zählen die Aufzeichnungen des
+entities are. Unique IDs stay; the entity IDs follow the names, on an existing
+installation once with the update (see
+[Entity IDs follow the names](entities.md#entity-ids-follow-the-names)).
+*Deutsch:* Bei einer Hybridanlage zählen die Aufzeichnungen des
 Gateways die Wärme des Kessels; ihre Zeitraum-Entitäten und Statistiken heißen
 deshalb seit 0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme
-gestern (Anlagenaufzeichnung)*; Unique IDs und Entity-IDs bleiben.
+gestern (Anlagenaufzeichnung)*; Unique IDs bleiben, die Entity-IDs folgen den
+Namen.
 
 Expected, untested on a real installation: the paths follow the local data
 port's list of recordings for the heat sources hs2 to hs6; an answer of a

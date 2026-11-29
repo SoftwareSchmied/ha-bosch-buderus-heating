@@ -197,7 +197,8 @@ controller; the entities of a circuit are named after it. Since
 (`cooling/outdoorThreshold`) is named like the other cooling settings,
 *Cooling: outdoor temperature limit*, apart from the cooling threshold next
 to the heating limit (`suWiCoolingThreshold`, *Cooling start outdoor
-temperature*); before, both had the same name. Their entity IDs stay.
+temperature*); before, both had the same name. Since 0.9.3-beta.8 their
+entity IDs follow these names.
 
 Keine zwei aktiven Entitäten eines Geräts haben denselben Namen, in keiner
 der 19 Sprachen: Ein Test richtet jede Testanlage in jeder Sprache neu ein
