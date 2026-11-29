@@ -909,6 +909,45 @@ async def test_a_level_outside_the_limits_is_refused_unsent(
         await _teardown(hass, entry, stack)
 
 
+async def test_a_read_level_outside_the_offered_ones_stays_shown(
+    hass: HomeAssistant,
+) -> None:
+    """X96: limits 1.0 to 3.0 offer medium and low; a reading of 1.0 (high)
+    is listed and shown instead of unknown, and choosing it sends nothing."""
+    resources = tree()
+    resources[SENSITIVITY] = _sensitivity(
+        SENSITIVITY, minValue=1.0, maxValue=3.0, value=1.0
+    )
+    cloud, clock = RrcCloud(resources), Clock()
+    entry, stack = await _setup(hass, cloud, clock)
+    try:
+        await _enable(hass, entry, SENSITIVITY_ID)
+        state = _state(hass, entry, *SENSITIVITY_ID)
+        assert state.state == "high"
+        assert state.attributes["options"] == ["high", "medium", "low"]
+        with pytest.raises(ServiceValidationError):
+            await hass.services.async_call(
+                "select",
+                "select_option",
+                {"entity_id": state.entity_id, "option": "high"},
+                blocking=True,
+            )
+        assert cloud.written() == []
+        # A reading on an offered level lists only the offered ones.
+        coordinator = entry.runtime_data.coordinators[0]
+        cloud.tree[SENSITIVITY] = _sensitivity(
+            SENSITIVITY, minValue=1.0, maxValue=3.0, value=1.5
+        )
+        clock.now += 15 * 60
+        await coordinator.async_refresh()
+        await hass.async_block_till_done()
+        state = _state(hass, entry, *SENSITIVITY_ID)
+        assert state.state == "medium"
+        assert state.attributes["options"] == ["medium", "low"]
+    finally:
+        await _teardown(hass, entry, stack)
+
+
 async def test_only_the_exact_value_confirms_the_sensitivity(
     hass: HomeAssistant,
 ) -> None:
@@ -1234,14 +1273,13 @@ def test_sensitivity_options_of_a_reading_use_the_contract_step() -> None:
 
 
 def _sensitivity(path: str, **limits: float) -> Resource:
-    return wire(
-        path,
-        type="floatValue",
-        unitOfMeasure="C",
-        stepSize=0.5,
-        value=0.5,
-        **limits,
-    )
+    fields: dict[str, object] = {
+        "type": "floatValue",
+        "unitOfMeasure": "C",
+        "stepSize": 0.5,
+        "value": 0.5,
+    }
+    return wire(path, **{**fields, **limits})
 
 
 async def test_too_few_levels_give_no_selection(hass: HomeAssistant) -> None:

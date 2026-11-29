@@ -288,11 +288,22 @@ class WindowSensitivitySelect(
     @property
     def options(self) -> list[str]:
         """The levels the current limits allow; without a current reading
-        those of the discovery."""
+        those of the discovery.
+
+        X96: a read level the limits do not offer (another client wrote it)
+        is listed too, so the selection shows it instead of unknown; the
+        write path still sends only an offered level.
+        """
         resource = self._resource
-        if resource is not None:
-            return list(resource_sensitivity_options(resource))
-        return self._attr_options
+        if resource is None:
+            return self._attr_options
+        offered_levels = resource_sensitivity_options(resource)
+        current = sensitivity_level(resource)
+        return [
+            name
+            for name in SENSITIVITY_LEVELS
+            if name in offered_levels or name == current
+        ]
 
     @property
     def current_option(self) -> str | None:
