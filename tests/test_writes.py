@@ -28,6 +28,7 @@ from custom_components.bosch_buderus_heating.writes import (
     DHW_OPERATION_MODE_POLICY,
     HEATING_CIRCUIT_OPERATION_MODE_POLICY,
     SILENT_MODE_POLICY,
+    WriteNotSent,
     WriteService,
     enum_policy_for_resource,
     number_policy_for_resource,
@@ -260,6 +261,37 @@ async def test_a_write_answer_without_the_value_is_read_back(
     assert result.resource.value == "auto"
     client.put_resource_value.assert_awaited_once()
     client.get_resource.assert_awaited_once_with("gateway-one", PATH)
+
+
+@pytest.mark.parametrize(
+    ("error", "counted"),
+    [
+        (ServiceUnavailable(request_sent=False), False),
+        (RequestTimeout(), True),
+        (None, True),
+    ],
+)
+async def test_only_a_request_that_left_counts_as_sent(error, counted) -> None:
+    """X72: ``on_sent`` (the sent counter of a room controller) is called once
+    the request went out, but not for one that certainly never left."""
+    client = AsyncMock()
+    client.put_resource_value.side_effect = error
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = _resource("auto")
+    sent: list[int] = []
+    service = WriteService(client, sleep=AsyncMock())
+    try:
+        await service.async_write_enum(
+            "gateway-one",
+            _resource(),
+            "auto",
+            HEATING_CIRCUIT_OPERATION_MODE_POLICY,
+            on_sent=lambda: sent.append(1),
+        )
+    except WriteNotSent:
+        assert not counted
+    assert sent == ([1] if counted else [])
+    client.put_resource_value.assert_awaited_once()
 
 
 @pytest.mark.parametrize(
