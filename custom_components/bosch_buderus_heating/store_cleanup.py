@@ -100,6 +100,7 @@ async def async_remove_entry_stores(
 
     from .auth_diagnostics import STORAGE_VERSION, _cloud_connection_ids, _storage_key
     from .bacon.history import async_remove_history_store
+    from .counter_monotonic import published_counter_store
     from .derived_store import derived_store
     from .estimated_energy import estimated_energy_store
     from .faults import async_remove_fault_store
@@ -162,6 +163,16 @@ async def async_remove_entry_stores(
                 _LOGGER,
                 logging.WARNING,
                 "Saved calculated values could not be updated",
+                error=err,
+            )
+        try:
+            # X98: the last published counter numbers name the gateway too.
+            await published_counter_store(hass).async_forget_gateways(unused)
+        except Exception as err:  # only a guard against tiny steps back
+            log_failure(
+                _LOGGER,
+                logging.WARNING,
+                "Saved counter numbers could not be updated",
                 error=err,
             )
 
