@@ -19,7 +19,12 @@ from .auth_diagnostics import (
     auth_diagnostics_for,
     forget_auth_history,
 )
-from .cloud_pauses import BACON_SERVICE, cloud_pause_store, service_key
+from .cloud_pauses import (
+    AUTH_SERVICE,
+    BACON_SERVICE,
+    cloud_pause_store,
+    service_key,
+)
 from .configuration_access import CredentialContext, EntryConfiguration
 from .const import DOMAIN, SIGN_IN_ANSWER_LOST_ISSUE_PREFIX
 from .pointt import (
@@ -49,6 +54,11 @@ ACCOUNT_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
 # the heating cloud's pause above.
 BACON_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
     f"{DOMAIN}.bacon_backoffs"
+)
+# P03-F2: the pause of the sign-in service (token renewal) of each access,
+# apart from both cloud pauses above.
+AUTH_BACKOFFS: HassKey[dict[ConnectionKey, RateLimitBackoff]] = HassKey(
+    f"{DOMAIN}.auth_backoffs"
 )
 _TOKEN_MANAGERS: HassKey[dict[ConnectionKey, TokenManager]] = HassKey(
     f"{DOMAIN}.token_managers"
@@ -154,7 +164,9 @@ def entry_auth(
         oauth_client,
         tokens,
         persist_tokens,
-        backoff=backoff,
+        # P03-F2: the sign-in service has its own pause; a rate limit of the
+        # heating cloud no longer holds back the renewal, nor the other way.
+        backoff=connection_auth_backoff(hass, *key),
         observer=_refresh_observer(hass, entry, key, recorder),
     )
     managers[key] = manager
@@ -295,14 +307,41 @@ def connection_bacon_backoff(
 
     A rate limit of that cloud pauses only its own requests; the heating
     cloud of the same access goes on, and the other way round. The sign-in
-    service stays shared:
-    its pause is the heating cloud's one, which the token manager uses.
+    service has a pause of its own (``connection_auth_backoff``).
     """
-    key = (owner_id, connection_id)
-    backoffs = hass.data.setdefault(BACON_BACKOFFS, {})
+    return _service_backoff(
+        hass, BACON_BACKOFFS, (owner_id, connection_id), BACON_SERVICE
+    )
+
+
+@callback
+def connection_auth_backoff(
+    hass: HomeAssistant, owner_id: str, connection_id: str
+) -> RateLimitBackoff:
+    """P03-F2: the pause of the sign-in service of one saved access.
+
+    Only a rate limit of the sign-in service starts it, and it holds back
+    only the token renewal: the heating cloud and the additional cloud go on
+    with the current access token while it is valid. Their own rate limits
+    never hold back a renewal.
+    """
+    return _service_backoff(
+        hass, AUTH_BACKOFFS, (owner_id, connection_id), AUTH_SERVICE
+    )
+
+
+@callback
+def _service_backoff(
+    hass: HomeAssistant,
+    registry: HassKey[dict[ConnectionKey, RateLimitBackoff]],
+    key: ConnectionKey,
+    service: str,
+) -> RateLimitBackoff:
+    """One service's pause of an access, kept across restarts."""
+    backoffs = hass.data.setdefault(registry, {})
     if (backoff := backoffs.get(key)) is None:
         backoff = backoffs[key] = RateLimitBackoff()
-        cloud_pause_store(hass).attach(service_key(key, BACON_SERVICE), backoff)
+        cloud_pause_store(hass).attach(service_key(key, service), backoff)
     return backoff
 
 
@@ -326,14 +365,13 @@ def forget_connection_auth(
 ) -> None:
     """Remove one saved access without touching another connection's session."""
     clear_answer_lost_issue(hass, owner_id, connection_id)
-    cloud_pause_store(hass).discard((owner_id, connection_id))
-    cloud_pause_store(hass).discard(
-        service_key((owner_id, connection_id), BACON_SERVICE)
-    )
+    for service in (None, BACON_SERVICE, AUTH_SERVICE):
+        cloud_pause_store(hass).discard(service_key((owner_id, connection_id), service))
     forget_auth_history(hass, owner_id, connection_id)
     for registry in (
         ACCOUNT_BACKOFFS,
         BACON_BACKOFFS,
+        AUTH_BACKOFFS,
         _TOKEN_MANAGERS,
         _AUTH_CONTEXTS,
         _REQUEST_RESOURCES,
@@ -350,6 +388,7 @@ def forget_entry_auth(hass: HomeAssistant, entry: ConfigEntry[Any]) -> None:
     for registry in (
         ACCOUNT_BACKOFFS,
         BACON_BACKOFFS,
+        AUTH_BACKOFFS,
         _TOKEN_MANAGERS,
         _AUTH_CONTEXTS,
         _REQUEST_RESOURCES,

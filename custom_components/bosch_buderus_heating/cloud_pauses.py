@@ -44,6 +44,10 @@ _STORES: HassKey[CloudPauseStore] = HassKey(f"{DOMAIN}.cloud_pause_store")
 # heating cloud (PointT) of the same access. Its row carries the connection ID
 # with this suffix, so a version without separate pauses never applies it.
 BACON_SERVICE = "bacon"
+# P03-F2: the sign-in service (token renewal) pauses on its own as well, so a
+# rate limit of the heating cloud never holds back the token the additional
+# cloud needs, and the other way round. Its row carries this suffix.
+AUTH_SERVICE = "auth"
 
 
 def service_key(key: ConnectionKey, service: str | None = None) -> ConnectionKey:

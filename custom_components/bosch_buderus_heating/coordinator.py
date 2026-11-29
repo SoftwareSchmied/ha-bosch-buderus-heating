@@ -160,6 +160,7 @@ from .pointt.exceptions import (
     ResourceForbidden,
     ResourceNotFound,
     ServiceUnavailable,
+    SignInRateLimited,
     SourceStopped,
     TransportError,
     UnexpectedHttpStatus,
@@ -7121,7 +7122,12 @@ class BoschBuderusDataUpdateCoordinator(
         ``counted`` false: the pause of the cloud access held the request back
         before it was sent (CHAOS-5). It pauses this gateway as well, but is
         no event of its own: no count, no warning and no repair.
+
+        P03-F2: the pause of the sign-in service is no rate limit of this
+        cloud either: the polling waits for the token, uncounted.
         """
+        if isinstance(error, SignInRateLimited):
+            counted = False
         requested = (
             DEFAULT_RATE_LIMIT_BACKOFF.total_seconds()
             if error.retry_after is None
