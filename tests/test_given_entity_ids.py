@@ -594,6 +594,58 @@ async def test_a_refused_change_leaves_the_entity_id_and_the_start_goes_on(
     assert caplog.text.count("An entity ID could not be changed") == len(_before())
 
 
+@pytest.mark.usefixtures("enable_custom_integrations")
+async def test_an_unexpected_failure_of_the_moves_never_stops_the_start(
+    hass, freezer, caplog, monkeypatch
+):
+    """X63: an unexpected error while the entity IDs of renamed readings are
+    worked out (here from the name lookup) is logged with its class only, the
+    entity IDs stay and every entity of the view is still added."""
+    from custom_components.bosch_buderus_heating import given_entity_ids
+
+    entry = _entry(hass, freezer)
+    await _as_before_the_update(hass, entry, _before("en"))
+    calls: list[str] = []
+
+    def broken(coordinator, path):
+        calls.append(path)
+        raise RuntimeError("synthetic secret-detail")
+
+    monkeypatch.setattr(given_entity_ids, "renamed_reading", broken)
+    shown: set[str] = set()
+
+    @callback
+    def note(event) -> None:
+        if event.data["new_state"] is not None:
+            shown.add(event.data["entity_id"])
+
+    unsubscribe = hass.bus.async_listen("state_changed", note)
+    try:
+        ids, changed = await _start(hass, entry)
+    finally:
+        unsubscribe()
+    assert calls
+    assert {key: ids[key] for key in _before()} == _before()
+    assert changed == []
+    # The sensors of the view were added: each enabled one had a state.
+    enabled = {
+        item.entity_id
+        for item in er.async_entries_for_config_entry(
+            er.async_get(hass), entry.entry_id
+        )
+        if item.domain == "sensor" and item.disabled_by is None
+    }
+    assert enabled
+    assert enabled <= shown
+    errors = [
+        record.getMessage() for record in caplog.records if record.levelname == "ERROR"
+    ]
+    # The message names the class; the details follow at debug level only.
+    assert errors == [
+        "Entity IDs of renamed readings could not be changed (RuntimeError)"
+    ]
+
+
 # --- two gateways with the same device name -----------------------------------
 
 TWO = Gateway("gateway-two")
