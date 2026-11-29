@@ -987,6 +987,9 @@ async def _async_discover(
     direct_paths: set[str] = set()
     # P19: the direct reads below refused sections (``section_children``).
     section_paths: set[str] = set()
+    # P19-F3: refused containers, for the contract leaves of a room
+    # controller recognised after them.
+    refused_containers: set[str] = set()
 
     # Directories the extra allowance read: what they list is read from it too.
     extra_parents: set[str] = set()
@@ -1256,8 +1259,8 @@ async def _async_discover(
             # root itself does not answer or does not name them.
             for child in rrc_contracts.optional_children(extra):
                 schedule(child, 1, DiscoveryPathSource.OPTIONAL)
-        # Containers read before the controller was recognised.
-        for container in tuple(discovered):
+        # Containers read or refused before the controller was recognised.
+        for container in (*discovered, *sorted(refused_containers)):
             for child in rrc_contracts.optional_children(container):
                 schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
 
@@ -1528,6 +1531,14 @@ async def _async_discover(
                     containers.program_list_missing(result.path, result.status, depth)
                 )
                 schedule_section(result.path, result.status)
+                if result.status in REFUSED_STATUSES:
+                    # P19-F3: a refused container keeps the fixed leaves a
+                    # contract reads below it (the night tariff below
+                    # /system/energyTariff), like a container that answers.
+                    refused_containers.add(result.path)
+                    if rrc_profile:
+                        for child in rrc_contracts.optional_children(result.path):
+                            schedule(child, depth + 1, DiscoveryPathSource.OPTIONAL)
                 _LOGGER.debug(
                     "Ignoring PointT discovery item %s: status=%s, error=%s (%s)%s",
                     resource_path_template(result.path),

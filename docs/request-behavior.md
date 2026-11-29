@@ -131,6 +131,15 @@ discovery, in one or two batches of their own, and none while running unless
 a reading answers. Whether the cloud answers these readings on a real
 installation is not yet confirmed.
 
+Also since 0.9.3-beta.8 a refused heating circuit (or its `cooling`
+directory) has four more readings among its known children: the target supply
+temperature, the heating flow setpoint, the short name of the supply
+temperature and the humidity sync of the cooling. They cost reads only when a
+circuit is refused and no readable sibling circuit lists its children. On a
+room controller the night tariff below `/system/energyTariff` (on/off, start,
+end, price) is read also when the cloud refuses that directory, once per
+discovery, like when the directory answers.
+
 On a room controller, the setting leaves of the listed radio devices are read
 last and have a limit of their own of 192 paths, outside the 512. The first
 leaf of every device comes first, then the second, so a limit drops the least
