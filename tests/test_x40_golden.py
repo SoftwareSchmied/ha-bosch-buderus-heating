@@ -1933,6 +1933,29 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "A new radio device is named after its entry in the device list.",
     ),
+    # X96: the CT200 fixture keeps the settings of its room thermostat and its
+    # underfloor heating actuator below wth and bwth, the subfolders these
+    # device types use (before: etrv, which the code never reads for them).
+    # Their child lock and offset are now found and read in the cycle.
+    GoldenException(
+        "X96.g",
+        frozenset({"rrc_ct200"}),
+        (
+            Allow(
+                "new_entity",
+                r"gateway-one:devices:device(?:9:bwth|10:wth)"
+                r":(?:offset|childLock:enabled)(?::control)?",
+            ),
+            # The four new reads join the slow batch of the device leaves, so
+            # the valve leaves of the other devices move to the next batch.
+            Allow(
+                "requests",
+                r"/devices/device(?:9/bwth|10/wth)/(?:offset|childLock/enabled)"
+                r"|/devices/device[2-8]/etrv/[A-Za-z]+(?:/[A-Za-z]+)?",
+            ),
+        ),
+        "The fixture's room thermostat and actuator use their own subfolders.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions
