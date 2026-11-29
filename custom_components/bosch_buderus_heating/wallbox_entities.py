@@ -619,8 +619,9 @@ class WallboxNumber(WallboxEntity, NumberEntity):
         self._attr_mode = NumberMode.BOX
         if key == "charging_current_limit" or self._phase is not None:
             self._attr_device_class = NumberDeviceClass.CURRENT
+            # X102: a box like the other numbers: commands keep five seconds
+            # apart, and a slider sends a change while it is still moved.
             self._attr_native_unit_of_measurement = UnitOfElectricCurrent.AMPERE
-            self._attr_mode = NumberMode.SLIDER
         elif key in ("supplement_limit", "supplement_threshold", "power_limit"):
             self._attr_device_class = NumberDeviceClass.POWER
             self._attr_native_unit_of_measurement = UnitOfPower.WATT
