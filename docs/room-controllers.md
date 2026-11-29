@@ -754,8 +754,11 @@ as missing), and they are refreshed with the slow readings. The history paths (`
 ## Radio devices
 
 Every radio device in the controller's device list becomes its own device
-below the controller, named after its type (for example "Radiator
-thermostat 2"), with its zone as the suggested area. *On a TC100.2 the
+below the controller, with its zone as the suggested area. Since
+0.9.3-beta.8 a new device takes the name its list entry carries (the name
+given in the app, sent in Base64 like the zone names); without one it is
+named after its type and list ID (for example "Radiator thermostat 2"), as
+before. A device created before keeps its name and entity IDs. *On a TC100.2 the
 eight radiator thermostats appear as separate devices in the right areas,
 and their battery and valve state look right.*
 
@@ -1170,7 +1173,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   Steuerung nur, wenn der Regler den Wert als beschreibbar meldet, sonst ein
   Lesesensor. Die Discovery liest die Historienpfade nie. Erwartet, an
   keiner echten Anlage getestet.
-- **Funkgeräte:** Batterie, Funksignal, Firmware, Ventilwerte und
+- **Funkgeräte:** Seit 0.9.3-beta.8 heißt ein neues Funkgerät wie sein
+  Eintrag in der Geräteliste (der Name aus der App); ohne Namen wie bisher
+  nach Typ und Listen-ID. Vorhandene Geräte behalten Namen und Entitäts-IDs.
+  Batterie, Funksignal, Firmware, Ventilwerte und
   Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
   Ventiladaption); Kindersicherung, Temperatur-Offset und Empfindlichkeit der
   Fenster-offen-Erkennung (standardmäßig deaktiviert; nur die Stufen, die
