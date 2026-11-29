@@ -72,7 +72,9 @@ certainly never left (no connection, or the sign-in failed first) says so,
 sends nothing and keeps the value shown as current. A setting whose own
 reading got no answer in an otherwise successful cycle stays operable while
 its last value is shown (at most three cycles): the change reads it live on
-the gateway before it sends anything. Before each write the dialog checks
+the gateway before it sends anything. A setting that is checked against
+another reading (for example the control type of its circuit) is unavailable
+while that reading is not current, just as its change would be refused. Before each write the dialog checks
 again whether the controls can be used; after a failed cycle it stops with
 the reason, as every entity does. Reloading the dialog
 does not turn its previous cached value into a current reading.
@@ -1367,7 +1369,9 @@ meldet das, sendet nichts, und der angezeigte Wert bleibt aktuell. Eine
 Einstellung, deren eigene Lesung in einem sonst erfolgreichen Zyklus keine
 Antwort bekam, bleibt bedienbar, solange ihr letzter Wert angezeigt wird
 (höchstens drei Zyklen): Die Änderung liest sie vor dem Senden live am
-Gateway. Vor jedem Schreiben prüft der Dialog erneut, ob die Bedienung
+Gateway. Eine Einstellung, die gegen eine andere Lesung geprüft wird (etwa den
+Regelungstyp ihres Kreises), ist nicht verfügbar, solange diese Lesung nicht
+aktuell ist, so wie ihre Änderung abgewiesen würde. Vor jedem Schreiben prüft der Dialog erneut, ob die Bedienung
 möglich ist; nach einem gescheiterten Zyklus bricht er mit dem Grund ab, wie
 jede Entität. Das Neuladen des Dialogs macht einen
 alten gespeicherten Wert nicht wieder zu einem aktuellen Messwert.
