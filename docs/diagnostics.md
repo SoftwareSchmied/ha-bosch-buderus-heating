@@ -1769,10 +1769,13 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   identifiers), `error` (the error class), `count` (how often the same
   failure came again), `last_seen` and `details`. `details` holds only the
   fields `code`, `description`, `details`, `errorId` and `message` of the
-  failed item, if it carried any. `code` and `errorId` are kept only as short
-  plain tokens; the text fields lose e-mail addresses, network addresses,
-  identifiers with digits and long opaque runs and are cut at 120
-  characters. Items with a routine refusal (403, 404, 406) appear in
+  failed item, if it carried any. `code` and `errorId` are kept only when
+  they have at most eight characters or consist of plain words (else
+  `other`), so a long number such as a gateway ID never stays; the text
+  fields lose e-mail addresses, MAC, IPv4 and IPv6 addresses, identifiers
+  with digits and long opaque runs (each shown as `[redacted]`) and are cut
+  at 120 characters. The error description of the sign-in service in the
+  sign-in history follows the same rule. Items with a routine refusal (403, 404, 406) appear in
   `recent` only if they carried such fields. The same fields are written to
   the debug log.
 - `gateway_list`: `user_password_set` and `gateway_password_set`, whether the
