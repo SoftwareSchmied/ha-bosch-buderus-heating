@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Ilma-vesi",
           "brine_water": "Keruuliuos-vesi",
-          "exhaust_air": "Poistoilma-vesi"
+          "exhaust_air_water": "Poistoilma-vesi"
         }
       },
       "heat_source_type": {

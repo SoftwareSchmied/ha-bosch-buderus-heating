@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Αέρας/νερό",
           "brine_water": "Άλμη/νερό",
-          "exhaust_air": "Αέρας απαγωγής/νερό"
+          "exhaust_air_water": "Αέρας απαγωγής/νερό"
         }
       },
       "heat_source_type": {

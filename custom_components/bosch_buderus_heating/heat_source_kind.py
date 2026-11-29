@@ -43,6 +43,7 @@ _REPORTED: Final = {
     "air_water": AIR,
     "exhaustair_water": AIR,
     "exhaust_air": AIR,
+    "exhaust_air_water": AIR,
     "liquid_water": BRINE,
     "brine_water": BRINE,
     "water_water": WATER,

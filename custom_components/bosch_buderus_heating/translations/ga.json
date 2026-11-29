@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Aer/uisce",
           "brine_water": "Sáile/uisce",
-          "exhaust_air": "Aer sceite/uisce"
+          "exhaust_air_water": "Aer sceite/uisce"
         }
       },
       "heat_source_type": {

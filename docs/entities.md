@@ -459,7 +459,7 @@ counters—not holiday dates, names, or raw configuration data.
 | iSRC support (disabled) | Diagnostic sensor | `/system/iSRC/supportStatus` | No | No | startup only |
 | Outdoor temperature source | Diagnostic sensor | `/system/sensors/temperatures/outdoorTemperatureSource` | No | No | 15 min |
 | Outdoor temperature | Sensor | `/system/sensors/temperatures/outdoor_t1` | No | No | 15 min |
-| System type | Diagnostic sensor | `/system/type` | No | No | startup only |
+| System type | Diagnostic sensor; states `heatpump_single`, `heatpump_cascade`, `boiler_single`, `hybrid` (also for `hybman` and `hybridBoiler`) and, since 0.9.3-beta.8, `ehybrid` for `eHybrid`, a heat pump with an additional heater (before shown as `hybrid`) | `/system/type` | No | No | startup only |
 | Variable tariff – support (before 0.9.1 *Support status*) | Diagnostic sensor | `/system/variableTariff/supportStatus` | No | No | startup only |
 | Variable tariff active (iCom, disabled, since 0.9.2) | Diagnostic binary sensor | `/application/tbso/enable` | Yes | No | 1 h (since 0.9.3-beta.7; before startup only) |
 | SmartGrid optimised hour (iCom heat pump, disabled, since 0.9.3-beta.7) | Diagnostic binary sensor, attribute `optimised_hours` | Tariff service `/gservice_tariff/relativePrice/{tariff}` | Yes | No | once a day; after a failure 1 h |
@@ -1075,7 +1075,7 @@ or its live schema does not match the documented type and unit.
 
 | Entity | HA type | PointT resource / subvalue | PointT reports writable | Controllable in HA | Polling |
 |---|---|---|:---:|:---:|---:|
-| Heat-pump type | Diagnostic sensor | `/heatSources/{hs}/heatPumpType` | No | No | startup only |
+| Heat-pump type | Diagnostic sensor; states `air_water`, `brine_water` (a liquid source), `exhaust_air_water` and `water_water`, the names of the attribute `heat_pump_type` of the heat generator sensor (since 0.9.3-beta.8; before an exhaust air heat pump showed `exhaust_air` and a water/water heat pump its raw value) | `/heatSources/{hs}/heatPumpType` | No | No | startup only |
 | Current power | Sensor | `/heatSources/{hs}/actualPower` | No | No | 60 s |
 | Current power percentage | Sensor | `/heatSources/{hs}/powerPercentage` | No | No | 60 s |
 | Defrost active | Binary sensor or status sensor | `/heatSources/{hs}/defrostActive` | No | No | 60 s |
@@ -1087,7 +1087,7 @@ or its live schema does not match the documented type and unit.
 | Hot-water starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `dhw` | No | No | 15 min |
 | Pool-heating starts | Diagnostic sensor | `/heatSources/{hs}/numberOfStarts` → `pool` | No | No | 15 min |
 | Condenser outlet temperature (TC3) | Diagnostic sensor | `/heatSources/{hs}/supplyFlowCondenserTemp` | No | No | 15 min |
-| Heat source type (before 0.9.1 *System type*) | Diagnostic sensor | `/heatSources/{hs}/type` | No | No | startup only |
+| Heat source type (before 0.9.1 *System type*) | Diagnostic sensor; also `/heatSources/type` of a room controller, whose `Hybrid_Gas`, `Hybrid_Oil` and `No_Applicance` show as `hybrid_gas`, `hybrid_oil` and `no_appliance` since 0.9.3-beta.8 (before as reported) | `/heatSources/{hs}/type` | No | No | startup only |
 | Total operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `total` | No | No | 15 min |
 | Heating operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `ch` | No | No | 15 min |
 | Cooling operating time | Diagnostic sensor | `/heatSources/{hs}/workingTime` → `cooling` | No | No | 15 min |

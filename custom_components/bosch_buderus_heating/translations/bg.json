@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Въздух/вода",
           "brine_water": "Разсол/вода",
-          "exhaust_air": "Отработен въздух/вода"
+          "exhaust_air_water": "Отработен въздух/вода"
         }
       },
       "heat_source_type": {

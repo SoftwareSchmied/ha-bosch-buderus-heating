@@ -3709,7 +3709,7 @@
         "state": {
           "air_water": "Zrak/voda",
           "brine_water": "Rasolina/voda",
-          "exhaust_air": "Otpadni zrak/voda"
+          "exhaust_air_water": "Otpadni zrak/voda"
         }
       },
       "heat_source_type": {
