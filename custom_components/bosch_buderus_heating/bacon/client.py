@@ -10,7 +10,12 @@ from typing import Protocol
 import aiohttp
 
 from ..json_answer import load_answer
-from ..pointt.exceptions import AuthenticationError, PointTError, RateLimited
+from ..pointt.exceptions import (
+    AuthenticationError,
+    PointTError,
+    RateLimited,
+    SignInRateLimited,
+)
 from ..pointt.retry_after import (
     MAX_CLOUD_PAUSE_SECONDS,
     MIN_CLOUD_PAUSE_SECONDS,
@@ -148,6 +153,11 @@ class BaconClient:
         except RateLimited as err:
             delay = min(MAX_CLOUD_PAUSE_SECONDS, max(60, err.retry_after or 60))
             self.retry_at = self.clock() + delay
+            if isinstance(err, SignInRateLimited):
+                # P03-F2: the sign-in service's own pause holds the token
+                # back. No limit of this cloud: its pause neither starts
+                # nor grows, the requests wait for the token.
+                raise BaconError("paused", delay) from err
             raise BaconError("rate_limited", delay) from err
         except PointTError as err:
             raise BaconError("connection") from err

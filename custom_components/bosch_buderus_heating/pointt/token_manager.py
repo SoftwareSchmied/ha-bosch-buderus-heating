@@ -17,6 +17,7 @@ from .exceptions import (
     PointTError,
     RateLimited,
     RefreshTokenRejected,
+    SignInRateLimited,
     SignInUnavailable,
     TokenEndpointRejection,
 )
@@ -241,7 +242,7 @@ class TokenManager:
             return self._tokens.access_token
         early = self._current_token_usable(force_refresh)
         try:
-            self._backoff.raise_if_active()
+            self._raise_if_paused()
             self._raise_if_retry_pending()
         except RateLimited, SignInUnavailable:
             if early:
@@ -286,6 +287,28 @@ class TokenManager:
             return self._refresh_margin
         lifetime = self._tokens.expires_at - issued_at
         return min(self._refresh_margin, max(0.0, lifetime / 2))
+
+    @property
+    def pause_remaining(self) -> float:
+        """P03-F2: seconds the sign-in pause still holds requests back.
+
+        Zero while the current access token is still served, also during
+        the pause: only a request that needs a new token waits for it.
+        """
+        if self._current_token_usable(False):
+            return 0.0
+        return self._backoff.remaining
+
+    def _raise_if_paused(self) -> None:
+        """P03-F2: the pause of the sign-in service holds the renewal back.
+
+        It is this service's own pause, apart from the heating cloud and the
+        additional cloud: their rate limits never hold a renewal back.
+        """
+        try:
+            self._backoff.raise_if_active()
+        except RateLimited as err:
+            raise SignInRateLimited(err.retry_after) from err
 
     def _raise_if_retry_pending(self) -> None:
         """Repeat a recent temporary failure without another token request."""
@@ -345,7 +368,7 @@ class TokenManager:
         tokens = await self._refresh_with_retries(trigger)
         if not _expired_on_arrival(tokens):
             return tokens.access_token
-        self._backoff.raise_if_active()
+        self._raise_if_paused()
         tokens = await self._refresh_with_retries("expired_on_arrival")
         if not _expired_on_arrival(tokens):
             return tokens.access_token
@@ -450,7 +473,15 @@ class TokenManager:
                 error=err,
                 details=details,
             )
-            raise
+            _LOGGER.warning(
+                "The sign-in service asked for a pause of %.0f s; the token "
+                "renewal waits for it, the cloud requests go on while the "
+                "current access token is valid",
+                self._backoff.remaining,
+            )
+            # P03-F2: only the sign-in pause starts; the services that wait
+            # for the token keep their own pauses.
+            raise SignInRateLimited(self._backoff.remaining) from err
         except asyncio.CancelledError:
             if new_tokens is None:
                 self._report(
