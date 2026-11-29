@@ -115,6 +115,11 @@ that adds the whole count again to the statistics.
   after that. A system set up with the local access only never had a cloud
   count: there a counter the cloud never offered for the system starts from
   its first local reading, and from then on the same rules apply.
+- Since 0.9.3-beta.8 a first count whose parts are all 0 (for example read
+  while the gateway restarts), from either source, sets the first count only
+  once the zero has lasted 15 minutes over at least three readings, like a
+  meter reset. Until then the counter shows no value, so a real reading after
+  a passing 0 is never counted as consumption.
 - A part missing in one reading keeps its last shown number, so it still binds a
   later source change. If the shown source stops reporting it, the part waits
   like one taken over from the other source: it binds again when it is back.

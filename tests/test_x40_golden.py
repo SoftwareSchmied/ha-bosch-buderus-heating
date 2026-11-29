@@ -379,6 +379,8 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_attribute": frozenset({"attribute_changed"}),
     "changed_entity": frozenset({"entity_changed"}),
     "changed_state": frozenset({"state_changed"}),
+    # RV1-R9: an attribute an entity no longer shows (while it has no value).
+    "removed_attribute": frozenset({"attribute_gone"}),
     "removed_entity": frozenset({"entity_gone", "state_gone", "state_writes"}),
     # X41: the state writes of one entity in one phase (name), old and new
     # count; for an entity that now follows another reading as well.
@@ -387,8 +389,11 @@ ALLOW_KINDS: dict[str, frozenset[str]] = {
     "changed_device": frozenset({"device_changed"}),
 }
 # A work item (P09.2, P16e), an entry of a review fix round (K-E3, Z2-F5,
-# Z2-F6, Z3-F1, Z3-F2, Z4-H1) or a backlog entry (X97, X112.B).
-WORK_ITEM = r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|X\d+(?:\.[A-Za-z0-9]+)?"
+# Z2-F6, Z3-F1, Z3-F2, Z4-H1, RV1-R9) or a backlog entry (X97, X112.B).
+WORK_ITEM = (
+    r"P\d\d[a-z]?(?:\.\d+)?|K-[A-Z]\d+|Z\d-[A-Z]\d+|RV\d-R\d+"
+    r"|X\d+(?:\.[A-Za-z0-9]+)?"
+)
 # P08.9 (U-18 a): the one plant that may lose entities, and only these
 # controls of its heating circuit (HMI800 HP Light).
 REMOVABLE_PLANT = "icom_gateway_hmi800_hp_light"
@@ -459,6 +464,10 @@ P16E_SIGNALS = (
     r"|ReqFlowTemp))"
 )
 _DASH = " \N{EN DASH} "
+# RV1-R9: the cooling counters of the K40 (never used, all parts 0).
+_COOLING_COUNTERS = (
+    r"gateway-one:heatSources:emon:coolingConsumption:(?:compressor|outputProduced)"
+)
 # X96: the type labels a new radio device was named with before, and the
 # names of the list entries of the two fixtures (Base64 decoded) it is
 # named with now, by list ID.
@@ -922,6 +931,40 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The maintenance readings of the appliance are named and enabled.",
+    ),
+    # RV1-R9: a first count whose parts are all 0 sets no baseline; the
+    # cooling counters of the K40, which never cooled, show no value after
+    # the setup and one cycle (the cloud and local view also no source).
+    *(
+        GoldenException(
+            "RV1-R9",
+            plants,
+            (
+                Allow(
+                    "changed_state",
+                    _COOLING_COUNTERS,
+                    before="0.0",
+                    after="unavailable",
+                    platform="sensor",
+                ),
+                *extra,
+            ),
+            "A first count of only zeros is no baseline of a counter.",
+        )
+        for plants, extra in (
+            (frozenset({"k40_own_cloud", "k40_cloud"}), ()),
+            (
+                frozenset({"k40_cloud_local"}),
+                (
+                    Allow(
+                        "removed_attribute",
+                        _COOLING_COUNTERS,
+                        name="source",
+                        platform="sensor",
+                    ),
+                ),
+            ),
+        )
     ),
     # X91: the supply, return and flue gas temperatures of an iCom system are
     # live values read every minute (before: every 15 minutes). In the cycle
@@ -3726,6 +3769,7 @@ def _check_rule(item: GoldenException, rule: Allow) -> None:
         "changed_entity",
         "changed_device",
         "changed_writes",
+        "removed_attribute",
     )
     assert (rule.name is not None) is named, where
     if rule.kind.startswith("changed_"):

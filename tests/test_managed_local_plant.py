@@ -446,6 +446,25 @@ async def test_a_counter_never_offered_by_the_cloud_starts_locally(
     await coordinator.async_release_retention()
 
 
+async def test_a_first_local_count_of_zero_waits_for_a_real_reading(
+    hass: HomeAssistant,
+) -> None:
+    """RV1-R9: the first local reading of a counter the cloud never offered
+    is 0 (a gateway restart): no baseline; the next real reading sets it."""
+    coordinator, runtime = await _counter(hass)
+    store = counter_source_store(hass)
+    runtime.publish([starts(0)])
+    view = coordinator.display_snapshot(STARTS)
+    assert not view.available and view.last_error_category == COUNTER_HELD_CATEGORY
+    assert store.get(f"{OWNER}|{TARGET}|{STARTS}") is None
+    runtime.publish([starts(140)])
+    assert shown(coordinator, STARTS) == 140
+    assert store.get(f"{OWNER}|{TARGET}|{STARTS}") == ShownCounter(
+        "local", {"value": 140.0}
+    )
+    await coordinator.async_release_retention()
+
+
 async def test_a_counter_continues_from_the_last_cloud_count(
     hass: HomeAssistant,
 ) -> None:
