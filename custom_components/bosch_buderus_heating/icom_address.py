@@ -58,6 +58,7 @@ from .icom_client import (
 )
 from .icom_identity import PROOF_PATHS
 from .icom_plan import UUID_PATH
+from .local_probe import home_network_address
 
 if TYPE_CHECKING:
     from .icom_source import IcomSource
@@ -69,6 +70,11 @@ BROWSE_SECONDS: Final = 3.0
 RESOLVE_SECONDS: Final = 10.0
 # A search checks candidates for at most this long; the rest is left out.
 SEARCH_SECONDS: Final = 60.0
+# X90: the whole search of the setup dialog (browsing, resolving and every
+# check) ends within this time, so the form request with the following check
+# of the found gateway stays well below the 60 seconds after which a proxy in
+# front of Home Assistant often ends a request.
+SETUP_SEARCH_SECONDS: Final = 30.0
 MAX_CANDIDATES: Final = 32
 CHECK_INTERVAL: Final = 300.0
 MAX_CHECKS: Final = 8
@@ -167,12 +173,17 @@ def diagnostics(hass: HomeAssistant) -> dict[str, object]:
 
 
 async def browse_http(
-    hass: HomeAssistant, seconds: float = BROWSE_SECONDS
+    hass: HomeAssistant,
+    seconds: float = BROWSE_SECONDS,
+    *,
+    until: float | None = None,
 ) -> list[Candidate]:
     """The web devices announced in the home network within a short time.
 
     A failure of the home network's mDNS ends the browsing with what was
-    found until then (often nothing); it never fails the caller.
+    found until then (often nothing); it never fails the caller. Only
+    private and link-local IPv4 addresses are candidates (X90), like the
+    address check of a K40 gateway; ``until`` ends the resolving earlier.
     """
     if "zeroconf" not in hass.config.components:
         # Only Home Assistant's own mDNS, never one started for this search.
@@ -198,6 +209,8 @@ async def browse_http(
         finally:
             await browser.async_cancel()
         resolve_until = monotonic() + RESOLVE_SECONDS
+        if until is not None:
+            resolve_until = min(resolve_until, until)
         for name in names:
             if monotonic() >= resolve_until:
                 break
@@ -213,7 +226,9 @@ async def browse_http(
                 )
                 continue
             for address in addresses:
-                if ":" not in address:  # IPv4 only, like the setup
+                # IPv4 only, like the setup; a public, loopback or other
+                # special address is never contacted.
+                if ":" not in address and home_network_address(address):
                     found.append(Candidate(address, info.port or 80, name))
                     break
     except Exception as error:  # the search only helps
@@ -289,18 +304,23 @@ async def search(
     exclude: Iterable[tuple[str, int]] = (),
     limited: bool = True,
     passwords: tuple[str, str] | None = None,
+    seconds: float | None = None,
 ) -> list[Found]:
     """The candidates whose answer decrypts with the key.
 
     ``expected``: a stored own ID; a candidate that reports another usable ID
     is not taken. ``limited``: the checks of a running access are bounded.
     ``passwords``: the passwords as entered in the setup, for the offline
-    look at the other forms of the private password.
+    look at the other forms of the private password. ``seconds``: the whole
+    search (browsing included) ends within it, also within a check (X90).
     """
     state = _state(hass)
     state.counts["searches"] += 1
+    total = monotonic() + seconds if seconds is not None else None
+    candidates = await browse_http(hass, until=total)
     deadline = monotonic() + SEARCH_SECONDS
-    candidates = await browse_http(hass)
+    if total is not None:
+        deadline = min(deadline, total)
     state.counts["candidates"] += len(candidates)
     session = async_get_clientsession(hass)
     skipped = set(exclude)
@@ -316,7 +336,12 @@ async def search(
         if limited and not state.admit(candidate.host, now):
             continue
         state.counts["checked"] += 1
-        proof = await _prove(session, candidate, key, passwords)
+        try:
+            async with asyncio.timeout(max(0.0, deadline - monotonic())):
+                proof = await _prove(session, candidate, key, passwords)
+        except TimeoutError:
+            _LOGGER.debug("The search for the iCom gateway reached its time limit")
+            break
         if not proof.decrypted:
             continue
         if (
@@ -366,6 +391,7 @@ async def setup_search(
         expected=expected,
         limited=False,
         passwords=(gateway_password, private_password),
+        seconds=SETUP_SEARCH_SECONDS,
     )
     found = [item for item in candidates if item.variant != RESET]
     if not found and candidates:

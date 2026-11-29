@@ -372,8 +372,10 @@ während eines Cloud-Ausfalls sowie Wege und Gründe der letzten zehn
 
 Beta: erwartet, an keinem echten Gateway getestet. Lässt du bei der Einrichtung
 die Adresse leer, sucht die Integration das Gateway im Heimnetz: Jedes Gerät,
-das eine Weboberfläche ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach
-der eigenen Kennung des Gateways. Ein Gerät, das antwortet, dass dieser Pfad
+das eine Weboberfläche unter einer privaten oder Link-Local-IPv4-Adresse
+ankündigt (mDNS), bekommt eine Anfrage ohne Daten nach der eigenen Kennung des
+Gateways (eine öffentliche, Loopback- oder andere besondere Adresse wird nie
+angefragt). Ein Gerät, das antwortet, dass dieser Pfad
 fehlt oder gesperrt ist, bekommt bis zu drei weitere nach Pfaden, die jedes
 iCom-Gateway beantwortet; so wird auch ein Gateway ohne eigenen Kennungspfad
 gefunden. Nur ein Gerät, dessen Antwort sich mit beiden Passwörtern
@@ -386,9 +388,14 @@ kein privates Passwort gespeichert, und die Einrichtung sagt das statt „kein
 Gateway hat geantwortet“. Ein Treffer wird übernommen; mehrere werden aufgelistet, damit du die
 richtige Adresse eingeben kannst. Solange ein laufender Zugang pausiert, weil
 sein Gateway nicht antwortet, läuft dieselbe Suche (höchstens acht Prüfungen
-in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Eine Suche
-prüft Geräte höchstens eine Minute lang; scheitert das mDNS von Home Assistant,
-endet sie, und die Einrichtung meldet dann, dass kein Gateway geantwortet hat.
+in zehn Minuten, jede Adresse höchstens einmal in fünf Minuten). Die Suche der
+Einrichtung endet insgesamt nach etwa einer halben Minute, damit der Dialog
+antwortet, bevor ein Proxy vor Home Assistant die Anfrage beendet; die Suche
+eines pausierten Zugangs prüft Geräte höchstens eine Minute lang. Scheitert das
+mDNS von Home Assistant, endet die Suche, und die Einrichtung meldet dann, dass
+kein Gateway geantwortet hat. Nach einer gescheiterten Prüfung bieten die
+Formulare der Einrichtung die eingegebenen Passwörter erneut an (nur in dieser
+Antwort, gespeichert wird nichts).
 Antwortet das Gateway unter einer anderen Adresse, bietet ein Reparaturhinweis sie an;
 gespeichert wird sie erst, wenn du bestätigst und das Gateway dort noch einmal
 geprüft wurde. Der Hinweis verschwindet, wenn das Gateway wieder unter seiner

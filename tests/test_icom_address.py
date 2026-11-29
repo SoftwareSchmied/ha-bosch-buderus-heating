@@ -65,7 +65,7 @@ def network(monkeypatch):
     announced: list[Candidate] = []
     calls: list[int] = []
 
-    async def browse(hass, seconds=0.0):
+    async def browse(hass, seconds=0.0, *, until=None):
         calls.append(1)
         return list(announced)
 
@@ -290,14 +290,16 @@ async def test_a_name_that_cannot_be_resolved_is_left_out(hass, monkeypatch):
             return True
 
         def parsed_addresses(self):
-            return ["192.0.2.10"]
+            # X90: a loopback or public address is never contacted; the
+            # first home network address of the device is taken.
+            return ["127.0.0.1", "192.0.2.10", "192.168.1.10", "10.0.0.7"]
 
     monkeypatch.setattr(zeroconf, "async_get_async_instance", instance)
     monkeypatch.setattr(zeroconf_asyncio, "AsyncServiceBrowser", Browser)
     monkeypatch.setattr(zeroconf_asyncio, "AsyncServiceInfo", Info)
     hass.config.components.add("zeroconf")
     found = await icom_address.browse_http(hass, seconds=0.0)
-    assert found == [Candidate("192.0.2.10", 8080, "good._http._tcp.local.")]
+    assert found == [Candidate("192.168.1.10", 8080, "good._http._tcp.local.")]
     # Resolving the names ends at its time limit.
     monkeypatch.setattr(icom_address, "RESOLVE_SECONDS", 0.0)
     assert await icom_address.browse_http(hass, seconds=0.0) == []

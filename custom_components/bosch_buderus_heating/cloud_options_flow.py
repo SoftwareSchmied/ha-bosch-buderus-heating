@@ -355,7 +355,7 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
     async def async_step_cloud_select(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        from .config_flow import _gateway_schema
+        from .config_flow import _gateway_schema, _single_gateway
 
         if taken_over := self._cloud_taken_over():
             return taken_over
@@ -439,7 +439,12 @@ class CloudOptionsFlow(CloudAuthorizationFlow, ConnectionOptionsFlow):
         return self.async_show_form(
             step_id="cloud_select",
             data_schema=bacon_flow.extend_schema(
-                _gateway_schema(self._cloud_discovery.gateways),
+                _gateway_schema(
+                    self._cloud_discovery.gateways,
+                    selected=_single_gateway(
+                        self._cloud_discovery.gateways, self._cloud_discovery.devices
+                    ),
+                ),
                 self._cloud_discovery.devices,
                 has_gateways=bool(self._cloud_discovery.gateways),
             ),

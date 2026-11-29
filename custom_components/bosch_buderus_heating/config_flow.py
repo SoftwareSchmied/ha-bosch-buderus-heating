@@ -388,18 +388,28 @@ class BoschBuderusConfigFlow(
                     data=proposed.to_data(),
                     options=proposed.to_options(),
                 )
+        schema = vol.Schema(
+            {
+                vol.Optional("host", default=values.get("host", "")): _ICOM_TEXT,
+                vol.Required(
+                    "gateway_id", default=values.get("gateway_id", "")
+                ): _ICOM_TEXT,
+                vol.Required("gateway_password"): _ICOM_PASSWORD,
+                vol.Required("private_password"): _ICOM_PASSWORD,
+            }
+        )
+        # X90: after an error the passwords typed are offered again (only in
+        # this answer, never saved), like the label sign-in (X34).
+        typed = {
+            key: values[key]
+            for key in ("gateway_password", "private_password")
+            if isinstance(values.get(key), str) and values[key]
+        }
         return self.async_show_form(
             step_id="p16_icom_local",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional("host", default=values.get("host", "")): _ICOM_TEXT,
-                    vol.Required(
-                        "gateway_id", default=values.get("gateway_id", "")
-                    ): _ICOM_TEXT,
-                    vol.Required("gateway_password"): _ICOM_PASSWORD,
-                    vol.Required("private_password"): _ICOM_PASSWORD,
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(schema, typed)
+            if errors and typed
+            else schema,
             errors=errors,
             description_placeholders=placeholders,
         )
@@ -710,7 +720,9 @@ class BoschBuderusConfigFlow(
         return self.async_show_form(
             step_id="gateways",
             data_schema=bacon_flow.extend_schema(
-                _gateway_schema(self._gateways),
+                _gateway_schema(
+                    self._gateways, selected=_single_gateway(self._gateways, self._bacon_ids)
+                ),
                 self._bacon_ids,
                 has_gateways=bool(self._gateways),
             ),
@@ -2401,6 +2413,15 @@ def _holiday_circuit_label(value: str, language: str) -> str:
         "vent": localize(language, "Lüftung", "Ventilation"),
     }
     return f"{names[match.group(1)]} {match.group(2)}"
+
+
+def _single_gateway(
+    gateways: tuple[Gateway, ...], devices: tuple[str, ...]
+) -> list[str] | None:
+    """X90: the only gateway of a listing without other devices, preselected."""
+    if len(gateways) == 1 and not devices:
+        return [gateways[0].gateway_id]
+    return None
 
 
 def _gateway_schema(

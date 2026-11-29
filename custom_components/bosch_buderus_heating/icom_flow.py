@@ -171,8 +171,15 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             return self.async_abort(reason="configuration_changed")
         errors: dict[str, str] = {}
         placeholders = {"found": ""}
+        typed: dict[str, str] = {}
         if user_input is not None:
             self._icom_host = str(user_input.get("host", "")).strip()
+            # X90: offered again after an error, only in this answer.
+            typed = {
+                key: user_input[key]
+                for key in ("gateway_password", "private_password")
+                if isinstance(user_input.get(key), str) and user_input[key]
+            }
             try:
                 result = await self._icom_save(target, user_input)
             except ConfigurationError as error:
@@ -185,23 +192,26 @@ class IcomSetupFlow(NavigatingOptionsFlow):
             else:
                 self._icom_attempt(None)
                 return result
+        schema = vol.Schema(
+            {
+                vol.Optional("host", default=self._icom_host): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.TEXT)
+                ),
+                vol.Required("gateway_password"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+                vol.Required("private_password"): TextSelector(
+                    TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                ),
+            }
+        )
         return self.async_show_form(
             # A plant without a cloud has neither a cloud way nor the choice
             # of local values: its form names its local access only.
             step_id="icom_access_local_only" if local_only else "icom_access",
-            data_schema=vol.Schema(
-                {
-                    vol.Optional("host", default=self._icom_host): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.TEXT)
-                    ),
-                    vol.Required("gateway_password"): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    ),
-                    vol.Required("private_password"): TextSelector(
-                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
-                    ),
-                }
-            ),
+            data_schema=self.add_suggested_values_to_schema(schema, typed)
+            if errors and typed
+            else schema,
             errors=errors,
             description_placeholders=placeholders,
         )
