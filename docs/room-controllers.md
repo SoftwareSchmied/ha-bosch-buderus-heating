@@ -329,7 +329,9 @@ settings readings look right; everything else is expected, untested.*
   boost is read again with the next cycle. `validate_only: true` only
   checks and answers. The answer lists the rooms, the duration, the
   temperature and `confirmed`. The values kept by the boost numbers are
-  not used by the action. Example:
+  not used by the action. Since 0.9.3-beta.8, with several boost switches,
+  the rooms of every controller are checked first; a room of another
+  controller stops the action before any boost starts. Example:
 
   ```yaml
   action: bosch_buderus_heating.start_room_boost
@@ -977,7 +979,10 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   außerhalb der Grenzen werden ohne Senden abgelehnt; ohne gemeldete
   Grenzen gelten 1 bis 8 Stunden und 5 bis 30 °C in Schritten von 0,5; ohne
   Dauer läuft der Boost 8 Stunden, wenn die Grenzen das zulassen, sonst mit
-  der Dauer des Reglers; einmal gesendet und zurückgelesen.
+  der Dauer des Reglers; einmal gesendet und zurückgelesen. Seit
+  0.9.3-beta.8 werden bei mehreren Boost-Schaltern zuerst die Räume jedes
+  Reglers geprüft; ein Raum eines anderen Reglers beendet die Aktion, bevor
+  ein Boost startet.
 - **Warmwasser:** Betriebsart, Warmwasser-Sollwert (seit 0.9.3-beta.7 so
   benannt, getrennt von der gemessenen Warmwassertemperatur daneben; ab 0.9.0
   „Warmwassertemperatur“, vorher „Komfort-Starttemperatur“; die Entitäts-ID

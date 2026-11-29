@@ -103,11 +103,28 @@ def _coordinator(
 
 
 async def async_set_can_bus_holiday(call: ServiceCall) -> None:
-    """Handle the devices one after the other; the first failure ends it."""
+    """Handle the devices one after the other; the first failure ends it.
+
+    X101: every device is found and checked first (a gateway of the action,
+    an iCom gateway on a CAN bus reporting the circuit writable, valid dates),
+    so a device that cannot take the holiday stops the action before any
+    other device is changed.
+    """
     data = call.data
-    for device_id in target_devices(data):
+    coordinators = [
+        _coordinator(call.hass, device_id) for device_id in target_devices(data)
+    ]
+    for coordinator in coordinators:
+        _check(
+            coordinator,
+            data["circuit"],
+            start=data.get("start_date"),
+            end=data.get("end_date"),
+            active=data["active"],
+        )
+    for coordinator in coordinators:
         await async_set_holiday(
-            _coordinator(call.hass, device_id),
+            coordinator,
             data["circuit"],
             start=data.get("start_date"),
             end=data.get("end_date"),
@@ -145,21 +162,15 @@ async def async_set_holiday(
     active: bool,
 ) -> None:
     """Set (or end) the holiday of one heating circuit; see the module notes."""
-    refuse_without_cloud(coordinator)
-    if (down := cloud_down_error(coordinator)) is not None:
-        raise down
-    period_path, switch_path = _writable_paths(coordinator, circuit)
-    if not active:
+    period_path, switch_path, text = _check(
+        coordinator, circuit, start=start, end=end, active=active
+    )
+    if text is None:
         refuse_in_hold(coordinator)
         await _async_step(
             coordinator, switch_path, can_holiday.OFF, can_holiday.shows_switched(False)
         )
         return
-    if start is None or end is None:
-        raise _error("legacy_bus_holiday_dates_required")
-    text = can_holiday.period_text(start, end)
-    if text is None:
-        raise _error("legacy_bus_holiday_invalid_dates")
     refuse_in_hold(coordinator)
     # Step 1: the period. A failure here ends the action; nothing else is sent.
     await _async_step(coordinator, period_path, text, can_holiday.shows_period(text))
@@ -171,6 +182,30 @@ async def async_set_holiday(
     except HomeAssistantError as err:
         # The period stays as written; it is not taken back.
         raise _failure("legacy_bus_holiday_not_activated") from err
+
+
+def _check(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+    circuit: str,
+    *,
+    start: date | None,
+    end: date | None,
+    active: bool,
+) -> tuple[str, str, str | None]:
+    """The checks before anything is sent: the period and switch paths and
+    the period text (None to end the holiday); refused otherwise."""
+    refuse_without_cloud(coordinator)
+    if (down := cloud_down_error(coordinator)) is not None:
+        raise down
+    period_path, switch_path = _writable_paths(coordinator, circuit)
+    if not active:
+        return period_path, switch_path, None
+    if start is None or end is None:
+        raise _error("legacy_bus_holiday_dates_required")
+    text = can_holiday.period_text(start, end)
+    if text is None:
+        raise _error("legacy_bus_holiday_invalid_dates")
+    return period_path, switch_path, text
 
 
 async def _async_step(
