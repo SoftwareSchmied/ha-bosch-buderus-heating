@@ -5,7 +5,9 @@ Pure rearrangements: each measure keeps the answers of the code it replaced.
 
 from __future__ import annotations
 
+import ast
 import re
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -454,3 +456,82 @@ async def test_a_budget_closed_while_stopping_sends_nothing_on_both_ways(
             )
         assert not reply.sent and reply.problem == AuthProblem.BUDGET_BUSY
     assert not calls
+
+
+_PACKAGE = Path(__file__).parents[1] / "custom_components" / "bosch_buderus_heating"
+_COORDINATOR_MODULES = (
+    "coordinator.py",
+    "managed_pointt.py",
+    "managed_local_plant.py",
+    "icom_plant.py",
+)
+
+
+def _read_by_name() -> dict[str, list[str]]:
+    """Every ``getattr(coordinator, "name", …)`` of the package, by name."""
+    found: dict[str, list[str]] = {}
+    for path in _PACKAGE.rglob("*.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == "getattr"
+                and len(node.args) >= 2
+                and isinstance(node.args[1], ast.Constant)
+                and isinstance(node.args[1].value, str)
+                and (
+                    (
+                        isinstance(node.args[0], ast.Name)
+                        and node.args[0].id == "coordinator"
+                    )
+                    or (
+                        isinstance(node.args[0], ast.Attribute)
+                        and node.args[0].attr == "coordinator"
+                    )
+                )
+            ):
+                found.setdefault(node.args[1].value, []).append(
+                    f"{path.relative_to(_PACKAGE)}:{node.lineno}"
+                )
+    return found
+
+
+def _coordinator_members() -> set[str]:
+    """The members the coordinator classes define (class or instance)."""
+    from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+
+    members = {name for name in dir(DataUpdateCoordinator)}
+    members |= {"hass", "config_entry", "data"}  # set in its constructor
+    for name in _COORDINATOR_MODULES:
+        tree = ast.parse((_PACKAGE / name).read_text(encoding="utf-8"))
+        for cls in (n for n in tree.body if isinstance(n, ast.ClassDef)):
+            for node in ast.walk(cls):
+                if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+                    members.add(node.name)
+                elif isinstance(node, ast.AnnAssign) and isinstance(
+                    node.target, ast.Name
+                ):
+                    members.add(node.target.id)
+                elif isinstance(node, ast.Assign):
+                    members |= {t.id for t in node.targets if isinstance(t, ast.Name)}
+                if isinstance(node, ast.Attribute) and (
+                    isinstance(node.value, ast.Name) and node.value.id == "self"
+                ):
+                    members.add(node.attr)
+    return members
+
+
+def test_every_member_read_by_name_is_a_listed_coordinator_member():
+    """17-07: a renamed member cannot switch a feature off unnoticed."""
+    from custom_components.bosch_buderus_heating.coordinator_view import (
+        VIEW_MEMBERS,
+    )
+
+    read = _read_by_name()
+    assert read, "the scan found nothing"
+    assert set(read) <= VIEW_MEMBERS, {
+        name: places for name, places in read.items() if name not in VIEW_MEMBERS
+    }
+    missing = VIEW_MEMBERS - _coordinator_members()
+    assert not missing, missing
