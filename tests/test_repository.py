@@ -113,6 +113,11 @@ def test_all_known_sensor_enum_options_have_translations() -> None:
                 # P10.4: only an iCom gateway adds the summer state idle; the
                 # sensor appends it to its options, not to the fixed list.
                 expected |= {"idle"}
+            if translation_key == "update_status":
+                # P19-F4: the report of the system's software update shares
+                # these labels and adds cancelled; the gateway status never
+                # reports it, so it is not in the fixed list.
+                expected |= {"cancelled"}
             assert set(sensors[translation_key]["state"]) == expected
 
 
