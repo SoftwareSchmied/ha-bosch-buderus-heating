@@ -57,7 +57,8 @@ the same entities; entity IDs and history stay.
 ## Without the cloud, in a little more detail
 
 - **Shown:** current local readings, counters that continue from the last
-  shown count (never backwards), and the faults the gateway's local error list
+  shown count (never backwards; with the local access only, a counter starts
+  from its first local reading), and the faults the gateway's local error list
   reports, with their bell notification (same notification setting as with
   the cloud).
 - **Not available:** all controls (modes, setpoints, hot water, extra hot

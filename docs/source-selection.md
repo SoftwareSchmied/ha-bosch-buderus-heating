@@ -112,7 +112,9 @@ that adds the whole count again to the statistics.
   too. Other runtime counters whose units differ stay on the cloud.
 - Without stored history, for example after enabling the feature or with an
   unreadable store, the cloud sets the first count; a local count is only used
-  after that.
+  after that. A system set up with the local access only never had a cloud
+  count: there a counter the cloud never offered for the system starts from
+  its first local reading, and from then on the same rules apply.
 - A part missing in one reading keeps its last shown number, so it still binds a
   later source change. If the shown source stops reporting it, the part waits
   like one taken over from the other source: it binds again when it is back.
@@ -378,7 +380,9 @@ Then:
 - a reading that is not current is unavailable, but its entity stays; a
   number reading that reports an error marker shows no value;
 - counters continue only from a count shown before: without one they stay
-  unavailable, and they never show a number below the last one shown;
+  unavailable, and they never show a number below the last one shown. A
+  counter the cloud never offered for the system (set up with the local
+  access only) starts from its first local reading;
 - the current faults come from the local error list;
 - the descriptions of the cloud's readings (type, unit, allowed values,
   limits, never a value) are kept until the system is deselected or its
