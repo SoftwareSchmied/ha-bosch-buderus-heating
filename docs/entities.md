@@ -135,7 +135,9 @@ the produced heat during defrosting. If a `total_increasing` counter drops to a 
 non-negative value after a reset or device replacement, Home Assistant treats
 this as a new meter cycle, not negative consumption. For the `total` entities,
 such a reset appears as one large negative amount in the long-term statistics
-and has to be corrected there. For paired counters shown from either access, a
+and has to be corrected there. For every energy collection (paired counters
+shown from either access, and since 0.9.3-beta.8 also a heat source's own
+collection such as the heat pump of a hybrid system and the pool collection), a
 drop of more than 10 % within one source is shown only once it has lasted 15
 minutes over at least three readings of that source, so short low or zero
 readings never count as a new meter cycle (see [source selection](source-selection.md#counters)). The

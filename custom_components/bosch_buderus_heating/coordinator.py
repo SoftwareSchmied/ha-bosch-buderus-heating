@@ -4084,32 +4084,48 @@ class BoschBuderusDataUpdateCoordinator(
         return selection.select(path, snapshot, without_cloud=self.cloud_unavailable)
 
     def _refresh_counter_views(self) -> None:
-        """Decide each paired counter once: local first, never backwards."""
+        """Decide each paired counter once: local first, never backwards.
+
+        X81: every other energy collection goes through the same rule with
+        the cloud as its only source, so a single low reading of a heat
+        source's own collection (a hybrid system's heat pump) or of the pool
+        collection is held as well instead of counting the meter again.
+        """
         guard = self.counter_guard
         if guard is None:
             return
+        from .energy_contracts import is_energy_collection
         from .local_selection import counter_path
 
         selection = self.local_selection
         # A removed or switched-off local access no longer binds the cloud.
         local_gone = selection is None or not selection.has_local_access
         views: dict[str, ResourceSnapshot | None] = {}
-        for path in self.data or {}:
-            if not counter_path(path):
+        for path, stored in (self.data or {}).items():
+            paired = counter_path(path)
+            if not paired and not (
+                stored is not None and is_energy_collection(stored.resource)
+            ):
                 continue
             cloud = self.displayed_cloud_snapshot(path)
             stopped = (
                 cloud is not None
                 and cloud.last_error_category == SOURCE_STOPPED_CATEGORY
             )
-            if cloud is None or (stopped and not self.local_retained):
+            if (
+                cloud is None
+                or (stopped and not self.local_retained)
+                or (not paired and not cloud.available)
+            ):
+                # An unpaired collection without a reading keeps its own
+                # state (expired, failed): nothing is held there.
                 views[path] = cloud
                 continue
             local = (
                 selection.counter_candidate(
                     path, cloud, without_cloud=self.counter_cloud_unavailable
                 )
-                if selection
+                if selection and paired
                 else None
             )
             # A stopped cloud kept for local readings: the local access is the
