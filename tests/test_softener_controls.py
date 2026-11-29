@@ -104,6 +104,39 @@ async def test_start_once_and_confirm_after_lost_response(response_error):
     )
 
 
+@pytest.mark.parametrize("live", [False, True])
+async def test_start_is_sent_while_the_reading_already_shows_on(live):
+    """X109: the start always sends its one command, also while the
+    softener still reports a regeneration, and reads it back; nothing is
+    sent twice."""
+    current = writable(value="on")
+    client = AsyncMock()
+    client.put_resource_value.return_value = None
+    client.get_resource.return_value = current
+    result = await writer(client).async_write_enum(
+        "softener-a",
+        current,
+        "on",
+        SOFTENER_REGENERATION_POLICY,
+        **({"current": current} if live else {}),
+    )
+    assert result.resource.value == "on"
+    client.put_resource_value.assert_awaited_once_with("softener-a", current.path, "on")
+    # Only the read-back, no extra read for a value already shown.
+    assert client.get_resource.await_count == 1
+
+
+async def test_other_softener_switches_still_send_nothing_for_a_shown_value():
+    current = writable("holidayMode/enabled", value="on")
+    client = AsyncMock()
+    client.get_resource.return_value = current
+    result = await writer(client).async_write_enum(
+        "softener-a", current, "on", SOFTENER_HOLIDAY_POLICY, current=current
+    )
+    assert result.resource.value == "on"
+    client.put_resource_value.assert_not_awaited()
+
+
 async def test_unconfirmed_start_never_retries_command():
     current = writable()
     client = AsyncMock()

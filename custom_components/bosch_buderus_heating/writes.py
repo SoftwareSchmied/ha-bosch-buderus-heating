@@ -188,6 +188,8 @@ AUXILIARY_HEATER_OPERATION_MODE_POLICY = EnumWritePolicy(
     frozenset({"stringValue"}),
     frozenset({"off", "manual", "auto"}),
 )
+# X109: the start is sent on every press, also while the reading still
+# shows "on", and read back after 2, 4 and 8 seconds.
 SOFTENER_REGENERATION_POLICY = EnumWritePolicy(
     r"^/swCircuits/[^/]+/regeneration/enabled$",
     frozenset({"stringValue"}),
@@ -196,6 +198,7 @@ SOFTENER_REGENERATION_POLICY = EnumWritePolicy(
     action=True,
     enabled_by_default=False,
     read_back_delays=SOFTENER_READ_BACK_DELAYS,
+    always_send=True,
 )
 SOFTENER_HOLIDAY_POLICY = EnumWritePolicy(
     r"^/swCircuits/[^/]+/holidayMode/enabled$",
@@ -634,7 +637,7 @@ class WriteService:
         elif _reads_fresh(resource.path, policy, context):
             resource = await self._client.get_resource(gateway_id, resource.path)
         _validate_enum(resource, request, policy, context, related)
-        if _enum_already_set(policy, resource, value):
+        if not policy.always_send and _enum_already_set(policy, resource, value):
             if not live:
                 resource = await self._client.get_resource(gateway_id, resource.path)
                 _validate_enum(resource, request, policy, context, related)

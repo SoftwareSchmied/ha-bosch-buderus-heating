@@ -151,6 +151,10 @@ class EnumWritePolicy:
     read_back_delays: tuple[float, ...] | None = None
     value_check: ValueCheck | None = None
     read_back_check: ReadBackCheck | None = None
+    # X109: a command that is sent on every request, also while the reading
+    # already shows its value (a regeneration start of a water softener);
+    # every other control sends nothing for a value it already shows.
+    always_send: bool = False
     # The flags of a contract setting (``writes._contract_availability_issue``):
     # ``available`` false gives no control (an existing entity goes
     # unavailable); ``available`` true with ``used`` false keeps the control
