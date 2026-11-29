@@ -276,8 +276,11 @@ shown as 0 °C: the sensor becomes unknown with the attribute
 `reported_state: off`, and the thermostat shows no target in automatic mode
 (attribute `temperature` empty, `target_state: off`; the mode stays
 automatic). The same applies to numbers with such a value, for example hot
-water temperature levels; writing them keeps the reported limits. There is
-no general rule that 0 or less means off. Long-term statistics show a gap
+water temperature levels; writing them keeps the reported limits. Since
+0.9.3-beta.8 the "off" value also counts when the device sends it as text
+(`"0"`), and an entry of the state list that cannot be read no longer voids
+the others; the same holds for the declared low-flow value of a volume flow.
+There is no general rule that 0 or less means off. Long-term statistics show a gap
 instead of 0 during these periods, and an automation on "setpoint below
 15 °C" no longer triggers then.
 
