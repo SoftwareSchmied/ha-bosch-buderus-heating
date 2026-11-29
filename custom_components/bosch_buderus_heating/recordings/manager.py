@@ -73,6 +73,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.hass_dict import HassKey
 
+from ..burner_share import hybrid_plant
 from ..const import DOMAIN
 from ..log_helpers import log_failure
 from ..rrc_energy_statistics import async_gateway_digest
@@ -98,6 +99,7 @@ from .measures import (
     EntitySpec,
     Measure,
     Statistic,
+    boiler_heat,
     entity_specs,
     measures,
     statistic_name,
@@ -349,6 +351,23 @@ class RecordingsManager:
             self._latest = None
         if not self._coordinators:
             self._cancel_timers()
+
+    def _statistic_name(self, language: str, series: Series) -> str:
+        if self._boiler_heat(series):
+            return statistic_name(language, series, boiler=True)
+        return statistic_name(language, series)
+
+    def _boiler_heat(self, series: Series) -> bool:
+        """X112: the gateway's heat of a hybrid system is the boiler's."""
+        if not boiler_heat(measures((series.key,))[0]):
+            return False
+        coordinator = self.coordinator()
+        if coordinator is None:
+            return False
+        try:
+            return hybrid_plant(coordinator)
+        except Exception:  # the name never stops an import
+            return False
 
     def coordinator(self) -> BoschBuderusDataUpdateCoordinator | None:
         latest = self._latest
@@ -1538,7 +1557,7 @@ class RecordingsManager:
                         if series.mean
                         else StatisticMeanType.NONE,
                         has_sum=not series.mean,
-                        name=statistic_name(language, series),
+                        name=self._statistic_name(language, series),
                         source=DOMAIN,
                         statistic_id=wanted,
                         unit_class=_UNIT_CLASS[series.quantity],

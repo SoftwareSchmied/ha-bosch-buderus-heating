@@ -425,6 +425,28 @@ HEAT_PUMP_PERIODS: Final = (
 )
 
 
+# X112: the modes whose gateway heat is the boiler's on a hybrid system.
+BOILER_HEAT_MODES: Final = ("total", "ch", "dhw")
+_GATEWAY_EMON: Final = "/recordings/heatSources/emon/"
+
+
+def boiler_heat(measure: Measure) -> bool:
+    """X112: the gateway's heat of total, heating or hot water (its own
+    recording or the counter behind it). On a hybrid system it is the
+    boiler's heat; the heat pump's own heat is recorded under its heat
+    source, and the energy monitoring of an iCom gateway counts the heat
+    pump."""
+    return (
+        measure.kind == "heat"
+        and measure.heat_source is None
+        and measure.mode in BOILER_HEAT_MODES
+        and all(
+            part in BY_KEY and BY_KEY[part].path.startswith(_GATEWAY_EMON)
+            for part in measure.parts
+        )
+    )
+
+
 def _periods(measure: Measure) -> tuple[Period, ...]:
     if measure.heat_source is None:
         return tuple(Period)
@@ -508,7 +530,9 @@ def _kind_name(language: str, measure: Measure) -> str:
     return localize(language, "Vorlauftemperatur (Mittel)", "Supply temperature (mean)")
 
 
-def measure_name(language: str, measure: Measure) -> str:
+def measure_name(language: str, measure: Measure, *, boiler: bool = False) -> str:
+    """The name of a measure; ``boiler``: the gateway's heat of a hybrid
+    system (``boiler_heat``), named after the boiler (X112)."""
     kind = _kind_name(language, measure)
     if measure.mode is None or measure.kind in ("solar", "ventilation"):
         return kind
@@ -516,6 +540,8 @@ def measure_name(language: str, measure: Measure) -> str:
     if measure.heat_source is not None:
         pump = localize(language, "Wärmepumpe", "Heat pump")
         return f"{pump} \N{EN DASH} {name}"
+    if boiler and boiler_heat(measure):
+        return f"{localize(language, 'Kessel', 'Boiler')} \N{EN DASH} {name}"
     return name
 
 
@@ -579,13 +605,13 @@ def _calculated(language: str, period: Period) -> str:
     )
 
 
-def entity_name(language: str, spec: EntitySpec) -> str:
+def entity_name(language: str, spec: EntitySpec, *, boiler: bool = False) -> str:
     template = (
         _calculated(language, spec.period)
         if spec.method == CALCULATED
         else _recorded(language, spec.period)
     )
-    return template.format(name=measure_name(language, spec.measure))
+    return template.format(name=measure_name(language, spec.measure, boiler=boiler))
 
 
 def _circuit_name(language: str, measure: Measure) -> str:
@@ -599,10 +625,11 @@ def _circuit_name(language: str, measure: Measure) -> str:
     return f"{group} {circuit.removeprefix('dhw')}"
 
 
-def statistic_name(language: str, series: Series) -> str:
-    """The name of a series' statistic in the statistics and energy views."""
+def statistic_name(language: str, series: Series, *, boiler: bool = False) -> str:
+    """The name of a series' statistic in the statistics and energy views;
+    ``boiler``: as in ``measure_name``."""
     measure = measures((series.key,))[0]
-    name = measure_name(language, measure)
+    name = measure_name(language, measure, boiler=boiler)
     if measure.circuit is not None:
         name = f"{_circuit_name(language, measure)} \N{EN DASH} {name}"
     return localize(

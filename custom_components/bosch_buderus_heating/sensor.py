@@ -77,6 +77,7 @@ from .burner_share import (
     boiler_electricity,
     burner_reported,
     hybrid_detected,
+    hybrid_plant,
 )
 from .circuit_supply import canonical_supply_path, is_supply_alias
 from .component_devices import track_component_devices
@@ -581,6 +582,9 @@ _LEGACY_KEYS: dict[tuple[str, str | None], str] = {
         "environmental_energy"
     ),
 }
+
+# The produced heat of an energy collection.
+PRODUCED_PART = "outputProduced"
 
 _UNSAFE_SUBKEY_TOKENS = (
     "inclusiontime",
@@ -1844,6 +1848,7 @@ class BoschBuderusSensor(
         display_subkey = (
             None if description.value_key in {None, "values"} else description.value_key
         )
+        boiler_heat = self._boiler_heat()
         if description.value_kind == "total_electricity":
             # P15.2: the boiler's own electricity is its auxiliary electricity.
             display_name = resource_name(
@@ -1858,6 +1863,14 @@ class BoschBuderusSensor(
                 description.resource_path,
                 "environmental_energy",
                 language=language,
+            )
+        elif boiler_heat:
+            # X112: on a hybrid system the gateway's heat is the boiler's.
+            heat = resource_name(
+                description.resource_path, PRODUCED_PART, language=language
+            )
+            display_name = (
+                f"{localize(language, 'Kessel', 'Boiler')} \N{EN DASH} {heat}"
             )
         elif description.value_kind == "dew_point":
             display_name = localize(
@@ -1884,6 +1897,11 @@ class BoschBuderusSensor(
             # A renamed reading: a new entity keeps the entity ID of before.
             self._kept_object_id = grouped_entity_name(
                 coordinator, description.resource_path, earlier
+            )
+        if boiler_heat:
+            # A new entity keeps the entity ID of the name before (X112).
+            self._kept_object_id = reading_name(
+                coordinator, description.resource_path, PRODUCED_PART
             )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{sensor_unique_suffix(description)}"
@@ -2249,6 +2267,19 @@ class BoschBuderusSensor(
             )
         return resource is not None and boiler_electricity(
             self.coordinator, resource.path, _energy_values(resource)
+        )
+
+    def _boiler_heat(self) -> bool:
+        """X112: the heat of the gateway's collection of total, heating or
+        hot water on a hybrid system: the boiler's heat (the heat pump counts
+        its own under its heat source). The name follows it when the entity
+        is set up (after a reload)."""
+        description = self.entity_description
+        return (
+            description.value_kind == "nested"
+            and description.value_key == PRODUCED_PART
+            and description.resource_path in _GATEWAY_COLLECTIONS.values()
+            and hybrid_plant(self.coordinator)
         )
 
     def _burner_share(self, resource: Resource) -> bool:
