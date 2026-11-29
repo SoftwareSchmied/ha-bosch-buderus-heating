@@ -5123,11 +5123,14 @@ class BoschBuderusDataUpdateCoordinator(
         if not resources:
             if refusal := self.discovery_diagnostics.access_refusal():
                 # RV1-R5: on single readings, a discovery the roots refuse
-                # again while the probe gets no answer raises no notice and no
-                # pause; the single readings in use stay. Only this discovery
-                # fails; the roots are checked again an hour later.
+                # again with 428 while the probe gets no answer raises no
+                # notice and no pause; the single readings in use stay. Only
+                # this discovery fails; the roots are checked again an hour
+                # later. A changed password (423) is noted as before.
                 if not (
-                    self.gateway_access.leaf_probe.reading_leaves and self.resources
+                    refusal == PRECONDITION_STATUS
+                    and self.gateway_access.leaf_probe.reading_leaves
+                    and self.resources
                 ):
                     self._note_precondition_refused(refusal)
                 self.last_failed_refresh.cycle_failure(_refusal_category(refusal))
