@@ -46,7 +46,8 @@ passes. Other gateways never use the rule. A boiler type of the first heat
 source with the outdoor status ``NOT_CONNECTED`` overrules it.
 
 Component names never decide anything: only roles with a basis of
-``rule``, ``observed`` or ``documented`` count.
+``rule``, ``observed``, ``documented`` or ``expected`` count (every basis but
+``name``, see ``BEHAVIOUR_BASES``).
 
 Pure logic without Home Assistant imports.
 """

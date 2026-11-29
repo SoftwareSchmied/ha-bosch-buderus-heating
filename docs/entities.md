@@ -605,7 +605,7 @@ are fixed English keys; their values are never translated.
 
 | Attribute | Content |
 |---|---|
-| state | Product name of the main heat generator: the first module with the role `heat_source`, otherwise `boiler`, otherwise the first module of the list; at most 255 characters without control characters. Without a module with a product name (since 0.9.3-beta.6): the name of the component at the heat generator's place (place 8), see `state_basis` below. `unknown` without either |
+| state | Product name of the main heat generator: the first module with the role `heat_source`, otherwise `boiler` (reserved, see below), otherwise the first module of the list; at most 255 characters without control characters. Without a module with a product name (since 0.9.3-beta.6): the name of the component at the heat generator's place (place 8), see `state_basis` below. `unknown` without either |
 | `heat_generators` | One entry per module with `role`, `product_name`, `hardware_type`, `family`, `construction` and `power_kw`, sorted by role and then by product name (at most 16 entries). Cascades and hybrid systems give several entries. |
 | `primary` | `family`, `construction`, `power_kw` and `brand_family` of the main heat generator, and `outdoor_power_kw`: the `power_kw` of its outdoor unit (with several outdoor units, for example in a cascade, the first one in the order of `heat_generators`), otherwise `null`; for simple card queries |
 | `outdoor_unit` | Product name of the (first) outdoor unit, otherwise `null` |
@@ -615,7 +615,10 @@ are fixed English keys; their values are never translated.
 | `heat_source_type` | `air`, `brine` or `water` from evidence readings, not from the module list (see [Calculated values](calculated-values.md#heat-source-type)); `null` without evidence |
 
 The roles are `heat_source`, `boiler`, `outdoor_unit`, `hybrid_manager` and
-`other`; `construction` is `monobloc`, `split` or `compact`. The product
+`other`. No entry of the model table gives the role `boiler` yet, and the
+component table has no such role: a boiler module gets the role its type
+number has at its place, or `other`, until a boiler module is seen in a real
+module list or documented. `construction` is `monobloc`, `split` or `compact`. The product
 name and the hardware type are always reported as the gateway sends them.
 To find a table entry they are compared word by word (since
 0.9.3-beta.7): a name is split at every character that is not a letter or a
