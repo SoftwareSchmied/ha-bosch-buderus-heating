@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Programa horário de aquecimento selecionado"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Definir temperatura ambiente"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Definir valor de referência de aquecimento ativo"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Definir valor de referência de aquecimento manual"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Definir valor de referência de aquecimento temporário"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Definir modo de aquecimento"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Definir programa horário de aquecimento selecionado"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Eletricidade bomba de calor, aquecimento (kWh, não confirmado)"
       },

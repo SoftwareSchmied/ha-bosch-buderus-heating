@@ -85,7 +85,7 @@ def test_number_uses_live_limits_and_identity(hass: HomeAssistant) -> None:
     assert entity.native_step == 0.5
     assert entity.entity_description.entity_registry_enabled_default
     assert entity.name == "Heating circuit 1 \N{EN DASH} Manual setpoint"
-    assert entity.suggested_object_id == "HC 1: Manual setpoint"
+    assert entity.suggested_object_id == entity.name
     assert entity.unique_id == (
         "gateway-one:heatingCircuits:hc1:manualRoomSetpoint:control"
     )

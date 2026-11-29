@@ -2119,10 +2119,11 @@ def resource_name(
 
 
 # Readings that say heating or hot water since 0.9.3-beta.7 (both report
-# them). A heating reading keeps the entity ID of the name before, also on a
-# new installation. A hot water reading had the same name as its heating
-# reading, so Home Assistant gave it that entity ID with "_2": it gets the
-# entity ID of its own name (hot water reading -> its heating reading).
+# them). A hot water reading had the same name as its heating reading, so
+# Home Assistant gave it that entity ID with "_2": it gets the entity ID of
+# its own name (hot water reading -> its heating reading). Since
+# 0.9.3-beta.8 the heating reading gets the entity ID of its own name too
+# (X114, ``entity_id_names``).
 HOT_WATER_TARIFF_READINGS: Mapping[str, str] = MappingProxyType(
     {
         "/system/variableTariff/dhw/optimization": (
@@ -2152,52 +2153,14 @@ _HOLIDAY_SLOT_NAMES: Mapping[str, str] = MappingProxyType(
 ACTIVE_HEAT_SOURCE_PATH = "/heatSources/hybrid/activeHeatSource"
 
 
-# The outdoor temperature thresholds hold a value and are named like it
-# since 0.9.3-beta.7 ("Heating limit outdoor temperature"); up to
-# 0.9.3-beta.6 they were named as a command. The earlier name only makes the
-# entity ID of a new entity (readings and controls); it is never shown.
-_EARLIER_HEATING_THRESHOLD = (
-    "Heizbetrieb bis Außentemperatur",
-    "Stop heating at outdoor temperature",
-)
-_EARLIER_COOLING_THRESHOLD = (
-    "Kühlbetrieb ab Außentemperatur",
-    "Start cooling at outdoor temperature",
-)
-EARLIER_THRESHOLD_NAMES: Mapping[str, tuple[str, str]] = MappingProxyType(
-    {
-        "/heatingCircuits/*/suWiThreshold": _EARLIER_HEATING_THRESHOLD,
-        "/system/seasonOptimizer/heatingThreshold": _EARLIER_HEATING_THRESHOLD,
-        "/heatingCircuits/*/cooling/outdoorThreshold": _EARLIER_COOLING_THRESHOLD,
-        "/heatingCircuits/*/suWiCoolingThreshold": _EARLIER_COOLING_THRESHOLD,
-        "/system/seasonOptimizer/coolingThreshold": _EARLIER_COOLING_THRESHOLD,
-    }
-)
-
-
-def earlier_threshold_name(path: str, language: str) -> str | None:
-    """The name of an outdoor temperature threshold up to 0.9.3-beta.6, else
-    None."""
-    names = EARLIER_THRESHOLD_NAMES.get(_APP_PATH_ROOT.sub(r"/\1/*/", path))
-    return None if names is None else localize(language, *names)
-
-
 def earlier_resource_name(path: str, language: str) -> str | None:
-    """The name a renamed reading had before, else None."""
+    """The name a renamed tariff reading had before, else None."""
     if path not in _RENAMED_TARIFF_READINGS:
-        return earlier_threshold_name(path, language)
+        return None
     tail = path.rsplit("/", 1)[-1]
     if tail in _ENGLISH_NAMES:
         return _name(language, _GERMAN_NAMES, _ENGLISH_NAMES, tail)
     return _humanize(tail)
-
-
-def kept_entity_id_name(path: str, language: str) -> str | None:
-    """The name before of a renamed reading that keeps the entity ID of it
-    (also for a new entity), else None."""
-    if path in HOT_WATER_TARIFF_READINGS:
-        return None
-    return earlier_resource_name(path, language)
 
 
 @dataclass(frozen=True, slots=True)

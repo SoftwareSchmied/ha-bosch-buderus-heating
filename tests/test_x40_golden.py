@@ -1502,7 +1502,7 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
     # Boost duration" instead of "HC 1: Boost duration", "Heating circuit 1 -
     # Supply setpoint (signal)" instead of "System - Supply setpoint HC1
     # (signal)". Only the name and the friendly name change; the entity ID
-    # stays (KeptObjectId).
+    # follows the name since X114 (its own exceptions below).
     *(
         GoldenException("P16e", plants, allows, "Names like every other entity.")
         for plants, allows in (
@@ -2173,6 +2173,63 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "The charging controls of the wallbox are enabled by default.",
     ),
+)
+
+# X114: since 0.9.3-beta.8 each entity ID is the one of the current name of
+# its entity. Up to 0.9.3-beta.7 a renamed control or reading kept the
+# entity ID of its earlier name, also on a new installation (KeptObjectId);
+# an existing installation gets the new entity IDs once at its next start
+# (``entity_id_names``). Only the entity IDs of the entities listed per plant
+# in ``fixtures/x114-entity-ids.json`` change, from the recorded one to the
+# listed one; the reason of each plant follows from what its entities are.
+X114_ENTITY_IDS: dict[str, list[list[str]]] = json.loads(
+    (Path(__file__).parent / "fixtures" / "x114-entity-ids.json").read_text(
+        encoding="utf-8"
+    )
+)["plants"]
+_X114_KINDS: tuple[tuple[str, str], ...] = (
+    (r"[^:]+:zones:zone\d+:.+", "zone controls named like their value"),
+    (r"[^:]+:zones:zn\d+:.+", "room controller zone controls named like their value"),
+    (
+        r"[^:]+:.*(?:suWiThreshold|outdoorThreshold).*",
+        "outdoor temperature thresholds named like their value",
+    ),
+    (r"[^:]+:system:variableTariff:.+", "tariff readings that say heating"),
+    (r"[^:]+:local_only:signals:.+", "signals of heating circuit 1 in its group"),
+    (
+        r"[^:]+:(?:heatingCircuits|dhwCircuits):.+",
+        "circuit controls named like the other entities of their circuit",
+    ),
+)
+
+
+def _x114_why(rows: list[list[str]]) -> str:
+    """The reason of one plant: the kinds of its entities (each must be one)."""
+    kinds = dict.fromkeys(
+        next(text for pattern, text in _X114_KINDS if re.fullmatch(pattern, row[1]))
+        for row in rows
+    )
+    return "Entity IDs of the current names: " + ", ".join(kinds) + "."
+
+
+NAMED_EXCEPTIONS += tuple(
+    GoldenException(
+        "X114",
+        frozenset({plant}),
+        tuple(
+            Allow(
+                "changed_entity",
+                re.escape(unique_id),
+                "entity_id",
+                before,
+                after,
+                platform=platform,
+            )
+            for platform, unique_id, before, after in rows
+        ),
+        _x114_why(rows),
+    )
+    for plant, rows in sorted(X114_ENTITY_IDS.items())
 )
 
 # ------------------------------------------------- Home Assistant versions

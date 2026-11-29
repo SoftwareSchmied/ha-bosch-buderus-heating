@@ -85,9 +85,10 @@ def test_the_gateways_heat_of_a_hybrid_is_named_after_the_boiler(
         f"{mode} {DASH} Heat produced"
     )
     assert "Boiler" not in heat_pump.name
-    # Unique ID and the entity ID of a new entity stay those of before.
+    # The unique ID stays; the entity ID of a new entity comes from the name
+    # (X114), an existing one follows it once.
     assert entity.unique_id == heat_pump.unique_id
-    assert entity.suggested_object_id == entity.name.replace(f"Boiler {DASH} ", "")
+    assert entity.suggested_object_id == entity.name
     assert heat_pump.suggested_object_id == heat_pump.name
 
 
@@ -199,10 +200,8 @@ async def test_the_period_entities_of_the_gateways_heat(
         assert entity.name is not None
         if boiler:
             assert entity.name.endswith(f"Boiler {DASH} {before}")
-            # The entity ID of a new entity stays the one of before.
-            assert entity.suggested_object_id is not None
-            assert entity.suggested_object_id.endswith(before)
-            assert "Boiler" not in entity.suggested_object_id
+            # The entity ID of a new entity comes from the name (X114).
+            assert entity.suggested_object_id == entity.name
         else:
             assert entity.name.endswith(before) and "Boiler" not in entity.name
     assert manager._boiler_heat(BY_KEY["total_heat"]) is boiler

@@ -19,7 +19,6 @@ from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource, grouped_entity_name
 from .held_readings import cloud_usable, held_snapshot
 from .i18n import localize
-from .kept_object_id import KeptObjectId
 from .pointt import (
     AuthenticationError,
     PointTError,
@@ -51,7 +50,7 @@ def descriptions(resources: Mapping[str, Resource]) -> tuple[RrcSelectDescriptio
 
 
 class RrcProgramSelect(
-    KeptObjectId, CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SelectEntity
+    CoordinatorEntity[BoschBuderusDataUpdateCoordinator], SelectEntity
 ):
     _attr_has_entity_name = True
     entity_description: RrcSelectDescription
@@ -72,13 +71,12 @@ class RrcProgramSelect(
         )
         language = coordinator.hass.config.language
         path = description.resource_path
-        earlier = localize(language, "Zeitprogramm wählen", "Select heating schedule")
+        fallback = localize(language, "Zeitprogramm wählen", "Select heating schedule")
         # Named like the selected schedule it shows and changes, as its
-        # reading; a new entity keeps the entity ID of the earlier name.
+        # reading.
         self._attr_name = grouped_entity_name(
-            coordinator, path, rrc.name(path, language) or earlier
+            coordinator, path, rrc.name(path, language) or fallback
         )
-        self._kept_object_id = grouped_entity_name(coordinator, path, earlier)
 
     @property
     def options(self) -> list[str]:

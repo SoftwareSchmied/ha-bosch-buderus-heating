@@ -149,15 +149,6 @@ def code_texts() -> dict[str, str]:
         for definition in _local_only_definitions()
         if definition.key != "spec"
     )
-    # P16e: the names before 0.9.3-beta.7 keep the entity ID of a new entity.
-    pairs.extend(
-        definition.earlier_names
-        for definition in _local_only_definitions()
-        if definition.earlier_names is not None
-    )
-    # The outdoor temperature thresholds: their names up to 0.9.3-beta.6 keep
-    # the entity ID of a new entity.
-    pairs.extend(catalog.EARLIER_THRESHOLD_NAMES.values())
     return {english: german for german, english in pairs}
 
 
@@ -531,56 +522,37 @@ def test_reviewed_languages_write_the_group_out(hass, language, expected) -> Non
 
 # The German and English names as they were before the data files existed.
 _RRC_NAMES = {
-    "temperatureActual": (
-        ("Raumtemperatur", "Room temperature"),
-        ("Raumtemperatur einstellen", "Set room temperature"),
-    ),
-    "temperatureHeatingSetpoint": (
-        ("Aktiver Heizsollwert", "Active heating setpoint"),
-        ("Aktiver Heizsollwert einstellen", "Set active heating setpoint"),
-    ),
-    "manualTemperatureHeating": (
-        ("Manueller Heizsollwert", "Manual heating setpoint"),
-        ("Manueller Heizsollwert einstellen", "Set manual heating setpoint"),
-    ),
+    "temperatureActual": ("Raumtemperatur", "Room temperature"),
+    "temperatureHeatingSetpoint": ("Aktiver Heizsollwert", "Active heating setpoint"),
+    "manualTemperatureHeating": ("Manueller Heizsollwert", "Manual heating setpoint"),
     "clockOverride/temperatureHeating": (
-        ("Vorübergehender Heizsollwert", "Temporary heating setpoint"),
-        ("Vorübergehender Heizsollwert einstellen", "Set temporary heating setpoint"),
+        "Vorübergehender Heizsollwert",
+        "Temporary heating setpoint",
     ),
-    "userMode": (
-        ("Heizungsbetriebsart", "Heating mode"),
-        ("Heizungsbetriebsart einstellen", "Set heating mode"),
-    ),
-    "clockProgram": (
-        ("Gewähltes Zeitprogramm", "Selected heating schedule"),
-        ("Gewähltes Zeitprogramm einstellen", "Set selected heating schedule"),
-    ),
+    "userMode": ("Heizungsbetriebsart", "Heating mode"),
+    "clockProgram": ("Gewähltes Zeitprogramm", "Selected heating schedule"),
 }
 
 
 @pytest.mark.parametrize("field", sorted(_RRC_NAMES))
 def test_rrc_zone_names_in_every_language(field: str) -> None:
+    """A zone control is named like its reading (also its entity ID)."""
     path = f"/zones/zn2/{field}"
-    for control, (german, english) in enumerate(_RRC_NAMES[field]):
-        names = {
-            # The control is named like its reading; the earlier "Set ..."
-            # name only makes the entity ID of a new entity.
-            language: (rrc.earlier_control_name if control else rrc.name)(
-                path, language
-            )
-            for language in ("de", "DE-ch", "en", "en-GB", "eo", *i18n.CATALOGS)
-        }
-        assert names["de"] == names["DE-ch"] == german
-        assert names["en"] == names["en-GB"] == names["eo"] == english
-        # 0.9.2: whole texts from the translation files.
-        parts = name_translations.NAMES
-        key = next(key for key, text in parts["en"].items() if text == english)
-        assert parts["de"][key] == german
-        for language in i18n.CATALOGS:
-            assert names[language] == parts[language][key]
-            assert names[language] not in {german, english}, language
+    german, english = _RRC_NAMES[field]
+    names = {
+        language: rrc.name(path, language)
+        for language in ("de", "DE-ch", "en", "en-GB", "eo", *i18n.CATALOGS)
+    }
+    assert names["de"] == names["DE-ch"] == german
+    assert names["en"] == names["en-GB"] == names["eo"] == english
+    # 0.9.2: whole texts from the translation files.
+    parts = name_translations.NAMES
+    key = next(key for key, text in parts["en"].items() if text == english)
+    assert parts["de"][key] == german
+    for language in i18n.CATALOGS:
+        assert names[language] == parts[language][key]
+        assert names[language] not in {german, english}, language
     assert rrc.name("/zones/znx/userMode", "sv") is None
-    assert rrc.earlier_control_name("/zones/zn2/unknown", "sv") is None
 
 
 def test_local_only_names_in_a_new_language() -> None:

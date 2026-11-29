@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Geselecteerd verwarmingstijdprogramma"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Kamertemperatuur instellen"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Actieve instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Handmatige instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Tijdelijke instelwaarde verwarmen instellen"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Verwarmingsmodus instellen"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Geselecteerd verwarmingstijdprogramma instellen"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Warmtepomp: stroom voor verwarmen (kWh, onbevestigd)"
       },

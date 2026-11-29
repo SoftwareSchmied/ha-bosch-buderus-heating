@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Programma di riscaldamento selezionato"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Imposta temperatura ambiente"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Imposta setpoint di riscaldamento attivo"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Imposta setpoint di riscaldamento manuale"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Imposta setpoint di riscaldamento temporaneo"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Imposta modalità riscaldamento"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Imposta programma di riscaldamento selezionato"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Elettricità pompa di calore, riscaldamento (kWh, non confermato)"
       },

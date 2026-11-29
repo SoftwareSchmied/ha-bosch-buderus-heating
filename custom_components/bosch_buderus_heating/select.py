@@ -35,8 +35,7 @@ from .control import HeldCapabilities, track_control_entities
 from .control_presentation import (
     control_category,
     control_icon,
-    control_names,
-    earlier_value_name,
+    control_name,
 )
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -50,7 +49,6 @@ from .hc_controls_extra import COOLING_MODE_POLICY, COOLING_MODES
 from .held_readings import controls_usable, held_snapshot
 from .i18n import localize
 from .icon_translations import TRANSLATED_SELECT_ICONS
-from .kept_object_id import KeptObjectId
 from .legacy_bus_controls import (
     CAN_DHW_ACTIVATED_LEVELS,
     CAN_DHW_MODES,
@@ -292,7 +290,6 @@ def _option_map(
 
 
 class BoschBuderusSelect(
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     SelectEntity,
@@ -309,7 +306,6 @@ class BoschBuderusSelect(
     ) -> None:
         super().__init__(coordinator)
         self.entity_description = description
-        earlier: str | None = None
         if description.write_policy is SILENT_MODE_POLICY:
             display_name = localize(
                 coordinator.hass.config.language, "Flüstermodus", "Silent mode"
@@ -332,15 +328,11 @@ class BoschBuderusSelect(
             display_name = resource_name(
                 description.resource_path, language=coordinator.hass.config.language
             )
-            earlier = earlier_value_name(
-                description.resource_path, coordinator.hass.config.language
-            )
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator,
             description.resource_path,
             display_name,
             contract=rrc_contracts.owns(description.write_policy),
-            earlier_fallback=earlier,
         )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"

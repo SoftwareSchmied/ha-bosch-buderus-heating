@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Programme de chauffage sélectionné"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Définir la température ambiante"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Définir la consigne de chauffage active"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Définir la consigne de chauffage manuelle"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Définir la consigne de chauffage temporaire"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Définir le mode chauffage"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Définir le programme de chauffage sélectionné"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Électricité pompe à chaleur, chauffage (kWh, non confirmé)"
       },

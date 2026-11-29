@@ -3,9 +3,10 @@
 The controls of heating and hot water circuits ("HC 1: Boost" before) and the
 signals of heating circuit 1 ("System - Supply setpoint HC1 (signal)" before)
 are named in the form of every other entity of their group: the group written
-out, a dash and the name. A new entity keeps the entity ID its name of before
-gave it, so entity IDs stay the same for every installation; a name set in
-Home Assistant stays as well.
+out, a dash and the name. Since 0.9.3-beta.8 a new entity gets the entity ID
+of this name (X114); an existing entity whose entity ID Home Assistant gave
+to its name of before gets it once at its next start (``entity_id_names``).
+An entity ID or a name set in Home Assistant stays.
 """
 
 from __future__ import annotations
@@ -21,7 +22,6 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.bosch_buderus_heating.const import DOMAIN
 from custom_components.bosch_buderus_heating.control_presentation import (
     control_name,
-    control_names,
 )
 from custom_components.bosch_buderus_heating.coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -125,29 +125,26 @@ def _controls(hass: HomeAssistant, language: str) -> BoschBuderusDataUpdateCoord
 def test_controls_are_named_like_every_other_entity(
     hass: HomeAssistant, language: str, path: str, name: str, earlier: str
 ) -> None:
+    """The name now, not the one of before (``earlier``)."""
     coordinator = _controls(hass, language)
-    shown, kept = control_names(coordinator, path, "X")
-    assert shown == control_name(coordinator, path, "X") == name
+    shown = control_name(coordinator, path, "X")
+    assert shown == name
     assert ": " not in shown.split(DASH, 1)[0]
-    assert kept == earlier
+    assert shown != earlier
 
 
 def test_a_configured_circuit_name_stays(hass: HomeAssistant) -> None:
     coordinator = _controls(hass, "de")
     name = Resource("/heatingCircuits/hc2/name", "Obergeschoss", True)
     coordinator.data[name.path] = ResourceSnapshot(name, True, datetime.now(UTC))
-    assert control_names(coordinator, HC2_MODE, "X") == (
-        f"Obergeschoss{DASH}Betriebsart",
-        "Obergeschoss: Betriebsart",
-    )
+    assert control_name(coordinator, HC2_MODE, "X") == f"Obergeschoss{DASH}Betriebsart"
 
 
-def test_a_name_that_did_not_change_keeps_nothing(hass: HomeAssistant) -> None:
+def test_other_controls_keep_their_names(hass: HomeAssistant) -> None:
     coordinator = _controls(hass, "en")
     # Not a heating presentation: named by its group as before.
-    shown, kept = control_names(coordinator, "/system/variableTariff/enable", "Tariff")
+    shown = control_name(coordinator, "/system/variableTariff/enable", "Tariff")
     assert shown == f"System{DASH}Tariff"
-    assert kept is None
 
 
 SIGNALS = {
@@ -215,16 +212,11 @@ def test_signals_of_circuit_1_are_named_in_its_group(
     path = f"/signals/{signal}"
     sensor = BoschBuderusLocalOnlySensor(coordinator, path, definition_for(path))
     names, earlier = SIGNALS[signal]
-    circuit, system = (
-        ("Heizkreis 1", "Anlage")
-        if index == 0
-        else (
-            "Heating circuit 1",
-            "System",
-        )
-    )
+    circuit = "Heizkreis 1" if index == 0 else "Heating circuit 1"
     assert sensor.name == f"{circuit}{DASH}{names[index]}"
-    assert sensor.suggested_object_id == f"{system}{DASH}{earlier[index]}"
+    # The entity ID of a new entity comes from this name (X114).
+    assert sensor.suggested_object_id == sensor.name
+    assert sensor.name != f"{circuit}{DASH}{earlier[index]}"
     # Same unique ID and device as before: only the name moved.
     assert sensor.unique_id == f"gateway-one:local_only:signals:{signal}"
 
@@ -234,7 +226,7 @@ def test_raw_signal_names_stay(hass: HomeAssistant) -> None:
     path = "/signals/SC.HC1.FPD.Active"
     sensor = BoschBuderusLocalOnlySensor(coordinator, path, definition_for(path))
     assert sensor.name == f"System{DASH}Signal SC.HC1.FPD.Active"
-    assert sensor._kept_object_id is None
+    assert sensor.suggested_object_id == sensor.name
 
 
 def _platform(hass: HomeAssistant, domain: str) -> Any:
@@ -276,11 +268,19 @@ def _hc2_setpoint(hass: HomeAssistant, entry: MockConfigEntry) -> BoschBuderusNu
 @pytest.mark.parametrize(
     ("language", "name", "object_id"),
     [
-        ("en", f"Heating circuit 2{DASH}Manual setpoint", "hc_2_manual_setpoint"),
-        ("de", f"Heizkreis 2{DASH}Manueller Sollwert", "hk_2_manueller_sollwert"),
+        (
+            "en",
+            f"Heating circuit 2{DASH}Manual setpoint",
+            "heating_circuit_2_manual_setpoint",
+        ),
+        (
+            "de",
+            f"Heizkreis 2{DASH}Manueller Sollwert",
+            "heizkreis_2_manueller_sollwert",
+        ),
     ],
 )
-async def test_a_new_entity_keeps_the_entity_id_of_before(
+async def test_a_new_entity_gets_the_entity_id_of_its_name(
     hass: HomeAssistant, language: str, name: str, object_id: str
 ) -> None:
     hass.config.language = language
@@ -297,7 +297,7 @@ async def test_a_new_entity_keeps_the_entity_id_of_before(
     assert item is not None
     assert item.original_name == name
     assert entity_id.endswith("_" + object_id) or entity_id == f"number.{object_id}"
-    assert "heating_circuit" not in entity_id and "heizkreis" not in entity_id
+    assert "hc_2" not in entity_id and "hk_2" not in entity_id
 
 
 async def test_an_existing_entity_keeps_its_entity_id_and_own_name(
@@ -327,30 +327,30 @@ async def test_an_existing_entity_keeps_its_entity_id_and_own_name(
 
 
 # One entity of each family on a full setup (the plants of the golden files):
-# the entity ID as recorded before, the new name.
+# the entity ID of the new name (X114), the new name.
 FAMILIES = [
     (
         "k40_own_cloud",
         "number gateway-one:heatingCircuits:hc1:boostDuration:control",
-        "number.mx400_hc_1_boost_duration",
+        "number.mx400_heating_circuit_1_boost_duration",
         f"Heating circuit 1{DASH}Boost duration",
     ),
     (
         "icom_gateway",
         "number gateway-one:dhwCircuits:dhw1:chargeDuration:control",
-        "number.icom_dhw_1_extra_hot_water_duration",
+        "number.icom_hot_water_1_extra_hot_water_duration",
         f"Hot water 1{DASH}Extra hot water duration",
     ),
     (
         "rrc_ct200",
         "select gateway-one:dhwCircuits:dhw1:operationMode:control",
-        "select.room_controller_dhw_1_operating_mode",
+        "select.room_controller_hot_water_1_operating_mode",
         f"Hot water 1{DASH}Operating mode",
     ),
     (
         "rrc_absence",
         "number gateway-one:heatingCircuits:hc1:boostTemperature:control",
-        "number.heating_hc_1_boost_temperature",
+        "number.heating_heating_circuit_1_boost_temperature",
         f"Heating circuit 1{DASH}Boost temperature",
     ),
     (
@@ -362,7 +362,7 @@ FAMILIES = [
     (
         "k40_local_view",
         "sensor 000123:local_only:signals:SC.HC1.FlowTempSetp",
-        "sensor.heating_system_supply_setpoint_hc1_signal",
+        "sensor.heating_heating_circuit_1_supply_setpoint_signal",
         f"Heating circuit 1{DASH}Supply setpoint (signal)",
     ),
 ]
@@ -370,7 +370,7 @@ FAMILIES = [
 
 @pytest.mark.parametrize(("plant", "key", "entity_id", "name"), FAMILIES)
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_each_family_keeps_its_entity_ids(
+async def test_each_family_gets_the_entity_ids_of_its_names(
     hass: HomeAssistant, freezer: Any, plant: str, key: str, entity_id: str, name: str
 ) -> None:
     freezer.move_to(FROZEN)
@@ -393,7 +393,7 @@ async def test_each_family_keeps_its_entity_ids(
 
 
 @pytest.mark.usefixtures("enable_custom_integrations")
-async def test_a_german_setup_keeps_its_entity_ids(
+async def test_a_german_setup_gets_the_entity_ids_of_its_names(
     hass: HomeAssistant, freezer: Any
 ) -> None:
     freezer.move_to(FROZEN)
@@ -402,7 +402,7 @@ async def test_a_german_setup_keeps_its_entity_ids(
     rows = {f"{row['platform']} {row['unique_id']}": row for row in actual["entities"]}
     boost = rows["number gateway-one:heatingCircuits:hc1:boostDuration:control"]
     assert boost["original_name"].startswith(f"Heizkreis 1{DASH}")
-    assert boost["entity_id"].startswith("number.mx400_hk_1_")
+    assert boost["entity_id"].startswith("number.mx400_heizkreis_1_")
     charge = rows["number gateway-one:dhwCircuits:dhw1:chargeDuration:control"]
     assert charge["original_name"].startswith(f"Warmwasser 1{DASH}")
-    assert charge["entity_id"].startswith("number.mx400_ww_1_")
+    assert charge["entity_id"].startswith("number.mx400_warmwasser_1_")

@@ -4386,24 +4386,6 @@
       "name_part_rrc_selected_heating_schedule": {
         "name": "Sceideal téimh roghnaithe"
       },
-      "name_part_rrc_set_room_temperature": {
-        "name": "Socraigh teocht an tseomra"
-      },
-      "name_part_rrc_set_active_heating_setpoint": {
-        "name": "Socraigh socphointe téimh gníomhach"
-      },
-      "name_part_rrc_set_manual_heating_setpoint": {
-        "name": "Socraigh socphointe téimh láimhe"
-      },
-      "name_part_rrc_set_temporary_heating_setpoint": {
-        "name": "Socraigh socphointe téimh sealadach"
-      },
-      "name_part_rrc_set_heating_mode": {
-        "name": "Socraigh mód téimh"
-      },
-      "name_part_rrc_set_selected_heating_schedule": {
-        "name": "Socraigh an sceideal téimh roghnaithe"
-      },
       "name_part_energy_history_heat_pump_electricity_heating": {
         "name": "Leictreachas an chaidéil teasa – téamh (kWh, gan deimhniú)"
       },

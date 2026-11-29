@@ -43,8 +43,7 @@ from .control import HeldCapabilities, track_control_entities
 from .control_presentation import (
     control_category,
     control_icon,
-    control_names,
-    earlier_value_name,
+    control_name,
 )
 from .coordinator import (
     BoschBuderusDataUpdateCoordinator,
@@ -57,7 +56,6 @@ from .hc_controls_extra import BOOST_DURATION_POLICY, number_identity
 from .hc_controls_extra import icon as extra_icon
 from .held_readings import controls_usable, held_snapshot
 from .icom_profile import is_icom_gateway
-from .kept_object_id import KeptObjectId
 from .number_temperature import TemperatureNumber, temperature_device_class
 from .platform_scope import PlatformScope, setup_platform
 from .pointt import Resource
@@ -248,7 +246,6 @@ def _policy_unit(policy: NumberWritePolicy, unit: str | None) -> str | None:
 
 
 class BoschBuderusNumber(
-    KeptObjectId,
     HeldCapabilities,
     CoordinatorEntity[BoschBuderusDataUpdateCoordinator],
     TemperatureNumber,
@@ -275,14 +272,8 @@ class BoschBuderusNumber(
         display_name = label or resource_name(
             description.resource_path, language=language
         )
-        self._attr_name, self._kept_object_id = control_names(
-            coordinator,
-            description.resource_path,
-            display_name,
-            contract=contract,
-            earlier_fallback=None
-            if label
-            else earlier_value_name(description.resource_path, language),
+        self._attr_name = control_name(
+            coordinator, description.resource_path, display_name, contract=contract
         )
         self._attr_unique_id = (
             f"{coordinator.gateway.gateway_id}:{description.key}:control"

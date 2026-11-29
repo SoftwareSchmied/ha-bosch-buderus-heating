@@ -48,11 +48,10 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from . import rrc_contracts
 from .const import DOMAIN
 from .control import async_set_control, track_rrc_entities
-from .control_presentation import control_names
+from .control_presentation import control_name
 from .coordinator import BoschBuderusDataUpdateCoordinator, Freshness
 from .device import device_info_for_resource
 from .held_readings import cloud_usable, held_snapshot
-from .kept_object_id import KeptObjectId
 from .numbers import finite_number as _number
 from .platform_scope import DiscoveryLifecycle
 from .pointt import Resource
@@ -243,9 +242,7 @@ class RrcEnergySensor(
 
 
 # ---------------------------------------------------------------- controls
-class _EnergyControl(
-    KeptObjectId, CoordinatorEntity[BoschBuderusDataUpdateCoordinator]
-):
+class _EnergyControl(CoordinatorEntity[BoschBuderusDataUpdateCoordinator]):
     """A control of the energy view written through its contract policy."""
 
     _attr_has_entity_name = True
@@ -260,7 +257,7 @@ class _EnergyControl(
         self.resource_path = description.resource_path
         label = rrc_contracts.name(self.resource_path, coordinator.hass.config.language)
         assert label is not None  # every path of this module has a contract name
-        self._attr_name, self._kept_object_id = control_names(
+        self._attr_name = control_name(
             coordinator, self.resource_path, label, contract=True
         )
         self._attr_unique_id = (
