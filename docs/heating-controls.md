@@ -358,8 +358,9 @@ own entities.
   cloud is not yet confirmed on a real system.
 
 The existing individual controls of the cooling side (cooling mode, cooling
-setpoint, cooling level) stay as they were and disabled by default. Since
-0.9.3 a new installation in summer gets the thermostat as well.
+setpoint, cooling level) stay as they were; since 0.9.3-beta.8 they are
+enabled by default. Since 0.9.3 a new installation in summer gets the
+thermostat as well.
 
 Automated tests include a complete Home Assistant browser flow against a
 simulated gateway, covering repeated applies, retained invalid drafts,
@@ -492,10 +493,11 @@ Reports are welcome.
 
 Since 0.9.2-beta.3 a heating circuit gets these further settings as switch,
 number and select entities (category configuration) and, for the circuit
-ones, as rows in the controls dialog. Every one of them is **disabled by
-default**, exists only when the gateway reports its path as writable (and
-with the data named below), and is **expected, untested on a real
-installation**; only simulated data in automated tests. Reports are welcome.
+ones, as rows in the controls dialog. Since 0.9.3-beta.8 they are
+**enabled by default**, except the open window detection of a circuit, which
+no installation I know of reports and which stays disabled. Each exists only
+when the gateway reports its path as writable (and with the data named
+below), and is **expected, untested on a real installation**; only simulated data in automated tests. Reports are welcome.
 A path the gateway does not report gives no entity. Each change reads the
 setting again on the appliance right before its one write, sends one request
 and is confirmed by reading it back; nothing is sent again.
@@ -546,9 +548,9 @@ and is confirmed by reading it back; nothing is sent again.
 ### Silent mode, low-noise operation and pool
 
 Where the gateway reports the paths below, as writable and with the data
-named, since 0.9.2-beta.3 the integration offers these further controls. All
-of them are **disabled by default** and are only created when the gateway
-reports them; without the path nothing is created. All but the pool heating
+named, since 0.9.2-beta.3 the integration offers these further controls.
+Since 0.9.3-beta.8 they are **enabled by default**; they are only created
+when the gateway reports them; without the path nothing is created. All but the pool heating
 switch appear under the configuration entities of the device; the pool
 heating switch is an ordinary control.
 
@@ -574,7 +576,7 @@ heating switch is an ordinary control.
   select over the values the gateway lists (at least two, the current one
   among them). The pool target and switch under `/pool` are unchanged.
 - **Pool heating** on an iCom gateway (`/heatSources/poolStatus`), a switch
-  that writes `on` or `off`, disabled by default. It appears only where the
+  that writes `on` or `off`, enabled by default since 0.9.3-beta.8. It appears only where the
   gateway reports the pool status as writable with exactly these two values;
   the pool status sensor stays. On other gateways this path stays a reading.
 
@@ -692,8 +694,10 @@ access answers this path is not known yet.
 **K30/K40.** The tariff readings of a K30/K40 (`/system/variableTariff/*`)
 are disabled diagnostic sensors since 0.9.0. Since 0.9.3-beta.7 the settings the
 gateway reports as writable can also be changed, like in the HomeCom Easy
-app. All of these controls are created disabled, in the *Configuration*
-category, and are **expected, untested on a real installation**:
+app. All of these controls are in the *Configuration* category and are
+**expected, untested on a real installation**. Since 0.9.3-beta.8 the two
+tariff optimisation switches are enabled by default; the setpoints, the
+high-price and low-price switches and the tariff stay disabled:
 
 - **Variable tariff: mid-price setpoint**, **low-price setpoint** and
   **high-price setpoint** (numbers in °C). The gateway keeps the low-price and
@@ -786,10 +790,10 @@ before anything is sent (diagnostics name the reason
 
 Older boilers and heat pumps behind an iCom gateway report the bus `EMS1_0`
 or `CAN` (`/system/bus`) and use paths and codes of their own. On such a
-system the integration offers these controls instead of the usual ones, all
-disabled by default and each only where the gateway reports the path as
-writable with matching values or limits (expected, untested on a real
-installation):
+system the integration offers these controls instead of the usual ones,
+enabled by default since 0.9.3-beta.8 and each only where the gateway
+reports the path as writable with matching values or limits (expected,
+untested on a real installation):
 
 - **Heating circuit mode** (`operationMode`): EMS1 `night`, `day`, `auto`
   and the permanent modes (`permanentlyFrost`, `permanentlyLow`,
@@ -867,9 +871,9 @@ on an MX300 (reported by markoox in #138): the read-back and the
 manufacturer's app show the written price, and the strategy *Cost optimized*
 is read correctly. The feed-in tariff was not tested; the other controls
 (strategy selection, gas price or oil price) are **expected, untested on a
-real installation**. Like the other new controls, all of them are created
-**disabled**. Enable them in the
-entity settings; they are in the *Configuration* category and also in the
+real installation**. Since 0.9.3-beta.8 the strategy is enabled by default;
+the energy prices stay **disabled**, enable them in the entity settings
+when needed. They are in the *Configuration* category and also in the
 **Hybrid** tab of **Operate appliance**.
 
 - **Hybrid control strategy** (a selection on the heat source device):
@@ -956,8 +960,9 @@ only when its heat source type is a hybrid (`Hybrid`, `Hybrid_Gas` or
 `Hybrid_Oil`). Where it answers, the sensor **Hybrid low noise** shows the
 mode (*Off*, *Noise reduction* or *Heat pump off*) with its duration in hours
 as the attribute `duration`; it is enabled by default. Where the controller
-reports the structure as writable, two controls are created disabled, in the
-*Configuration* category, like the EasyControl app:
+reports the structure as writable, two controls are created in the
+*Configuration* category (enabled by default since 0.9.3-beta.8), like the
+EasyControl app:
 
 - **Hybrid low noise mode** (a selection): *Noise reduction* or *Heat pump
   off* starts the mode for the duration below; *Off* ends it and sends the
@@ -1046,8 +1051,8 @@ other than A or B is expected, untested on a real installation. The sensor
 
 Where the gateway reports the active program of a hot water circuit
 (`/dhwCircuits/{dhw}/activeSwitchProgram`), it is shown as a sensor, and a
-selection **Active schedule**, disabled by default, switches it with one
-write and a read-back, like the app. An iCom gateway reads it once per hot
+selection **Active schedule** (enabled by default since 0.9.3-beta.8)
+switches it with one write and a read-back, like the app. An iCom gateway reads it once per hot
 water circuit during the search of the system, also where the circuit does
 not list it; an answer "not found" (HTTP 404) creates nothing and is not
 asked again before the next search. Other gateways read it only where it is
@@ -1171,7 +1176,8 @@ The names of programs A and B (`switchPrograms/nameA`, `nameB`) are now
 decoded as their `valueConfig` says, so a Base64 name shows as text. Where
 the gateway reports a name as writable with a complete coding (`charset`,
 `codingType` `base64` or `ascii`, `maxLength`), a text entity **Time
-program name** changes it (disabled by default, category configuration).
+program name** changes it (category configuration; enabled by default since
+0.9.3-beta.8).
 The name is read again before the single write and compared with the one
 shown; the read-back compares the decoded name. Too long names and
 characters the coding cannot hold are refused; an empty name is not sent.
@@ -1620,7 +1626,8 @@ nennt. Das Thermostat schreibt nie eine Saison (`suWiSwitchMode`,
   echten Anlage noch nicht bestätigt.
 
 Die bestehenden Einzelsteuerungen der Kühlseite (Kühl-Betriebsart,
-Kühl-Sollwert, Kühlstufe) bleiben wie bisher und standardmäßig deaktiviert.
+Kühl-Sollwert, Kühlstufe) bleiben wie bisher; seit 0.9.3-beta.8 sind sie
+standardmäßig aktiviert.
 Seit 0.9.3 bekommt auch eine Neuinstallation im Sommer das Thermostat.
 
 Die automatisierten Tests enthalten einen vollständigen Browserdurchlauf
@@ -1760,9 +1767,10 @@ aber an einer echten Anlage ungetestet**. Rückmeldungen sind willkommen.
 
 Seit 0.9.2-beta.3 erhält ein Heizkreis diese weiteren Einstellungen als
 Schalter-, Zahlen- und Auswahlentitäten (Kategorie Konfiguration) und, soweit
-sie einen Kreis betreffen, als Zeilen im Bedienungsdialog. Jede davon ist
-**standardmäßig deaktiviert**, entsteht nur, wenn das Gateway ihren Pfad als
-schreibbar meldet (und mit den unten genannten Angaben), und ist **erwartet,
+sie einen Kreis betreffen, als Zeilen im Bedienungsdialog. Seit 0.9.3-beta.8
+sind sie **standardmäßig aktiviert**, außer der Fenster-offen-Erkennung eines
+Kreises, die keine mir bekannte Anlage meldet und die deaktiviert bleibt.
+Jede entsteht nur, wenn das Gateway ihren Pfad als schreibbar meldet (und mit den unten genannten Angaben), und ist **erwartet,
 aber an einer echten Anlage ungetestet**; geprüft nur mit simulierten Daten
 in automatisierten Tests. Rückmeldungen sind willkommen. Meldet das Gateway
 einen Pfad nicht, gibt es keine Entität. Jede Änderung liest die Einstellung
@@ -1813,8 +1821,8 @@ wird durch Zurücklesen bestätigt; nichts wird erneut gesendet.
 
 Meldet das Gateway die folgenden Pfade als schreibbar und mit den genannten
 Angaben, bietet die Integration seit 0.9.2-beta.3 diese weiteren Steuerungen
-an. Alle sind **standardmäßig deaktiviert** und werden nur angelegt, wenn das
-Gateway sie meldet; ohne den Pfad entsteht nichts. Alle außer dem Schalter
+an. Seit 0.9.3-beta.8 sind sie **standardmäßig aktiviert**; sie werden nur
+angelegt, wenn das Gateway sie meldet; ohne den Pfad entsteht nichts. Alle außer dem Schalter
 für die Poolheizung erscheinen bei den Konfigurationsentitäten des Geräts; der
 Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
 
@@ -1843,7 +1851,8 @@ Schalter für die Poolheizung ist ein gewöhnliches Bedienelement.
   Gateway auflistet (mindestens zwei, der aktuelle darunter). Ziel und Schalter
   unter `/pool` bleiben unverändert.
 - **Poolheizung** an einem iCom-Gateway (`/heatSources/poolStatus`), ein
-  Schalter, der `on` oder `off` schreibt, standardmäßig deaktiviert. Er
+  Schalter, der `on` oder `off` schreibt, seit 0.9.3-beta.8 standardmäßig
+  aktiviert. Er
   entsteht nur, wenn das Gateway den Poolstatus als beschreibbar mit genau
   diesen beiden Werten meldet; der Sensor für den Poolstatus bleibt. An anderen
   Gateways bleibt dieser Pfad ein Messwert.
@@ -1968,9 +1977,11 @@ bekannt.
 **K30/K40.** Die Tarifwerte einer K30/K40 (`/system/variableTariff/*`) sind
 seit 0.9.0 deaktivierte Diagnose-Sensoren. Seit 0.9.3-beta.7 lassen sich die
 Einstellungen, die das Gateway als schreibbar meldet, auch ändern, wie in der
-App HomeCom Easy. Alle diese Bedienelemente sind standardmäßig deaktiviert,
-stehen in der Kategorie *Konfiguration* und sind **erwartet, an einer echten
-Anlage ungetestet**:
+App HomeCom Easy. Alle diese Bedienelemente stehen in der Kategorie
+*Konfiguration* und sind **erwartet, an einer echten Anlage ungetestet**.
+Seit 0.9.3-beta.8 sind die beiden Schalter der Tarifoptimierung
+standardmäßig aktiviert; die Sollwerte, die Schalter für hohen und niedrigen
+Preis und der Tarif bleiben deaktiviert:
 
 - **Variabler Tarif: Sollwert mittlerer Preis**, **Sollwert niedriger Preis**
   und **Sollwert hoher Preis** (Zahlen in °C). Das Gateway speichert Niedrig- und
@@ -2072,8 +2083,8 @@ K30/K40-Gateways bleibt unverändert.
 
 Ältere Kessel und Wärmepumpen hinter einem iCom-Gateway melden den Bus
 `EMS1_0` oder `CAN` (`/system/bus`) und haben eigene Pfade und Codes. Dort
-bietet die Integration statt der üblichen diese Steuerungen an, alle
-standardmäßig deaktiviert und jeweils nur, wenn das Gateway den Pfad als
+bietet die Integration statt der üblichen diese Steuerungen an, seit
+0.9.3-beta.8 standardmäßig aktiviert und jeweils nur, wenn das Gateway den Pfad als
 beschreibbar mit passenden Werten oder Grenzen meldet (erwartet, an keiner
 echten Anlage getestet):
 
@@ -2157,10 +2168,11 @@ einem MX300 bestätigt (gemeldet von markoox in #138): Rücklesen und
 Hersteller-App zeigen den geschriebenen Preis, und die Strategie
 *Kostenoptimiert* wird richtig gelesen. Die Einspeisevergütung wurde nicht
 getestet; die übrigen Bedienelemente (Strategie-Auswahl, Gaspreis oder
-Ölpreis) sind **erwartet, an einer echten Anlage ungetestet**. Wie die
-anderen neuen Bedienelemente sind alle **standardmäßig deaktiviert**. Aktiviere sie in den Entitäts-Einstellungen; sie stehen in
-der Kategorie *Konfiguration* und im Reiter **Hybrid** von **Anlage
-bedienen**.
+Ölpreis) sind **erwartet, an einer echten Anlage ungetestet**. Seit
+0.9.3-beta.8 ist die Strategie standardmäßig aktiviert; die Energiepreise
+bleiben **standardmäßig deaktiviert**, aktiviere sie bei Bedarf in den
+Entitäts-Einstellungen. Sie stehen in der Kategorie *Konfiguration* und im
+Reiter **Hybrid** von **Anlage bedienen**.
 
 - **Hybrid-Regelungsstrategie** (Auswahl am Gerät des Wärmeerzeugers):
   bietet die Strategien an, die die Anlage meldet und die die Integration
@@ -2233,8 +2245,8 @@ aber nur, wenn die Art des Wärmeerzeugers eine Hybridanlage ist (`Hybrid`,
 **Hybrid-Leisemodus** den Modus (*Aus*, *Geräuschreduzierung* oder
 *Wärmepumpe aus*) mit der Dauer in Stunden im Attribut `duration`; er ist
 standardmäßig aktiviert. Meldet der Regler die Struktur als schreibbar,
-entstehen zwei standardmäßig deaktivierte Bedienelemente in der Kategorie
-*Konfiguration*, wie in der App EasyControl:
+entstehen zwei Bedienelemente in der Kategorie *Konfiguration* (seit
+0.9.3-beta.8 standardmäßig aktiviert), wie in der App EasyControl:
 
 - **Hybrid-Leisemodus: Modus** (Auswahl): *Geräuschreduzierung* oder
   *Wärmepumpe aus* startet den Modus für die Dauer unten; *Aus* beendet ihn
@@ -2328,7 +2340,7 @@ getestet. Der Sensor **Aktives Zeitprogramm** zeigt weiter den Rohwert.
 
 Wo das Gateway das aktive Programm eines Warmwasserkreises meldet
 (`/dhwCircuits/{dhw}/activeSwitchProgram`), erscheint es als Sensor, und eine
-standardmäßig deaktivierte Auswahl **Aktives Zeitprogramm** schaltet es mit
+Auswahl **Aktives Zeitprogramm** (seit 0.9.3-beta.8 standardmäßig aktiviert) schaltet es mit
 einem Schreibvorgang und Rücklesen um, wie die App. Ein iCom-Gateway liest
 es bei der Suche der Anlage einmal je Warmwasserkreis, auch wo der Kreis es
 nicht listet; die Antwort „nicht gefunden“ (HTTP 404) legt nichts an und wird
@@ -2453,7 +2465,8 @@ Uhr der Heizungsanlage.
 Die Namen der Programme A und B werden jetzt nach ihrem `valueConfig`
 dekodiert (ein Base64-Name erscheint als Text). Meldet das Gateway einen
 Namen als schreibbar mit vollständiger Kodierung, ändert ihn die
-Text-Entität **Name des Zeitprogramms** (standardmäßig deaktiviert). Der Name
+Text-Entität **Name des Zeitprogramms** (seit 0.9.3-beta.8 standardmäßig
+aktiviert). Der Name
 wird vor dem einzigen Schreiben frisch gelesen und verglichen; zurückgelesen
 wird der dekodierte Name. Zu lange Namen und Zeichen, die die Kodierung nicht
 fasst, werden abgelehnt; ein leerer Name wird nicht gesendet. Programmnamen

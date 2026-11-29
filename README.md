@@ -76,7 +76,7 @@ What changed in each version is in the [changelog](CHANGELOG.md) and the
 | iCom gateways (KM200, KM100, KM50, IP inside, MB LAN 2/LANi, IVT/Bosch IP module) | ✓ when connected to the Bosch or Buderus app | beta, untested on a real gateway: readings and changes, with a fallback between cloud and local access, also without a cloud account ([iCom local access](docs/icom-local-access.md)) |
 | RRC 2.0 room controllers (TC100.2, CT200) | ✓ | – |
 | Wallboxes | ✓ | – |
-| Air conditioners, dehumidifiers, water heaters, air purifiers, WE800i water softener | ✓ (controls disabled by default, can be enabled) | – |
+| Air conditioners, dehumidifiers, water heaters, air purifiers, WE800i water softener | ✓ (expert settings disabled by default, can be enabled) | – |
 
 Examples of heating systems (details in [confirmed installations](docs/confirmed-installations.md)):
 
@@ -167,8 +167,8 @@ icon (**Configure**) of the entry and choose **Connections**.
 
 Entity names start with the part of the system, for example
 `Heating circuit 1 – Operation mode` or `Hot water – Actual temperature`.
-Everyday readings and controls are enabled; technical and identifying values
-stay disabled. The [entity catalog](docs/entities.md) lists every entity with
+Everyday readings and controls are enabled; installer settings and technical
+and identifying values stay disabled. The [entity catalog](docs/entities.md) lists every entity with
 its source, default state and polling interval.
 
 ### Works with

@@ -218,7 +218,8 @@ unknown and the zone can still be controlled.
   the other details are expected, untested.*
 - **Open window detection:** a switch per zone and one for the system, and
   the system's open window duration and temperature where the controller
-  allows writing them (disabled by default). A zone switch is refused while
+  allows writing them (the system's settings enabled by default since
+  0.9.3-beta.8). A zone switch is refused while
   the controller does not offer the system's open window detection (not
   available). *Turning a zone's detection off and on is confirmed on a
   TC100.2; the system's settings are expected, untested.*
@@ -348,7 +349,7 @@ settings readings look right; everything else is expected, untested.*
     duration: 2
     temperature: 23
   ```
-- **Fireplace function:** a switch, disabled by default.
+- **Fireplace function:** a switch, enabled by default since 0.9.3-beta.8.
 
 ## Hot water
 
@@ -415,8 +416,9 @@ hot water values without having hot water.
 
 *Expected, untested.*
 
-- Summer/winter switching and night setback by outdoor temperature (off or
-  automatic), with their outdoor temperature thresholds, disabled by
+- Summer/winter switching by outdoor temperature (off or automatic) with its
+  heating limit, enabled by default since 0.9.3-beta.8, and night setback by
+  outdoor temperature (off or automatic) with its threshold, disabled by
   default.
 - The season mode, only when the controller offers at least two modes and
   reports its current mode among them, and the setpoint optimization. Both
@@ -456,8 +458,8 @@ hot water values without having hot water.
   above accept changes again without a restart.
 - **Cooling humidity synchronisation** (since 0.9.3-beta.7, *expected,
   untested on a real installation*): a switch over the strings
-  `true`/`false`, a configuration entity disabled by default, only on a
-  controller with cooling that lists the leaf as writable. A controller that
+  `true`/`false`, a configuration entity enabled by default since
+  0.9.3-beta.8, only on a controller with cooling that lists the leaf as writable. A controller that
   does not list it is never asked for it.
 - Installer settings (heating system type, room control type) are never
   written. Changing the heating system type resets the heating curve
@@ -553,7 +555,7 @@ on a TC100.2; everything else is expected, untested.*
 on a TC100.2, nothing was switched or compared against the app.*
 
 - **Automatic absence** and **Notification light** are switches over the
-  strings `true`/`false`, disabled by default. They exist only while the
+  strings `true`/`false`, enabled by default since 0.9.3-beta.8. They exist only while the
   controller offers the leaf as writable with these two values; a plant that
   reports another format gets no switch. The list of users of the automatic
   absence is never read.
@@ -777,9 +779,10 @@ and their battery and valve state look right.*
   error position, or that its adaption waits (for example because the
   thermostat is not mounted correctly); its attribute `valve_problems` names
   the states.
-- **Settings** *(expected, untested, disabled by default):* the child lock,
-  the temperature offset (only while the device uses it) and the
-  sensitivity of the open window detection (high, medium, low). Where the
+- **Settings** *(expected, untested):* the child lock (enabled by default
+  since 0.9.3-beta.8), the temperature offset (only while the device uses
+  it) and the sensitivity of the open window detection (high, medium, low),
+  both disabled by default. Where the
   child lock is not writable, there is no switch; its reading shows the
   child lock as on or off (a diagnostic entity, enabled; up to 0.9.3-beta.6
   the raw value `true`/`false`). The
@@ -944,7 +947,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   der Zonenliste, sonst aus dem Fensterstatus der Zone; solange die
   Fenster-offen-Erkennung einer Zone ausgeschaltet ist, meldet die Zone
   ihren Fensterstatus als „nicht verwendet“),
-  Fenster-offen-Erkennung (der Zonenschalter nur, solange der Regler die
+  Fenster-offen-Erkennung (die Einstellungen des Systems seit 0.9.3-beta.8
+  standardmäßig aktiviert; der Zonenschalter nur, solange der Regler die
   Erkennung des Systems anbietet). Die Taste **Nächsten Schaltpunkt
   vorziehen** setzt den vorübergehenden Sollwert auf den nächsten Sollwert,
   nur im Zeitprogramm und nur mit einem nächsten Sollwert, den der
@@ -991,7 +995,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   und Dauer gehen nur zusammen mit dem Start hinaus, bei ausgeschaltetem
   Boost merke ich sie als Vorgabe für den nächsten Start, bei laufendem
   Boost wird eine Änderung abgelehnt; ein Start heizt nur Räume, die es noch
-  gibt und die der Regler für den Boost erlaubt; Kaminfunktion. Die Aktion
+  gibt und die der Regler für den Boost erlaubt; Kaminfunktion (seit
+  0.9.3-beta.8 standardmäßig aktiviert). Die Aktion
   **Raum-Boost starten** (`bosch_buderus_heating.start_room_boost`, seit
   0.9.3-beta.7, erwartet, an keiner echten Anlage getestet) startet den
   Boost für gewählte Räume, optional mit Dauer und Temperatur: Räume, die
@@ -1033,8 +1038,9 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   gemeldete Warmwassersystem die übrigen Warmwasser-Entitäten nicht aus; ein
   Regler, der Warmwasserwerte meldet, ohne Warmwasser zu haben, ist nicht
   bekannt.
-- **Heizkreis:** Sommer-/Winterumschaltung und Nachtabsenkung mit ihren
-  Schwellen (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
+- **Heizkreis:** Sommer-/Winterumschaltung mit ihrer Heizgrenze (seit
+  0.9.3-beta.8 standardmäßig aktiviert) und Nachtabsenkung mit ihrer
+  Schwelle (standardmäßig deaktiviert), Saisonbetrieb (nur mit mindestens
   zwei angebotenen Betriebsarten und wenn die aktuelle darunter ist) und
   Sollwertoptimierung als alltägliche Einstellungen standardmäßig aktiviert,
   Betriebssaison; „Leistungsanforderung“ (%) und „Vorlauf-Sollwert“ (°C)
@@ -1057,7 +1063,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   deaktivierte Konfigurationsentität, nur bei beschreibbarem Wert
   `weather` oder `room`; **sie ändert, wie der Heizkreis geregelt
   wird**) und Schalter **Feuchte-Synchronisation Kühlung** (`true`/`false`,
-  standardmäßig deaktiviert, nur wenn der Regler den Wert listet). Heizsystem-
+  seit 0.9.3-beta.8 standardmäßig aktiviert, nur wenn der Regler den Wert
+  listet). Heizsystem-
   und Raumregelungsart werden nie geschrieben: Eine geänderte Heizsystemart
   setzt die Einstellungen der Heizkurve auf ihre Vorgaben zurück, worauf
   EasyControl und MyMode hinweisen; ändere sie dort.
@@ -1095,7 +1102,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   behält seine ID und bleibt deaktiviert.
 - **Weitere Einstellungen und Messwerte (erwartet, ungetestet):**
   Schalter „Auto-Abwesenheit“ und „Benachrichtigungslicht“ (Zeichenketten
-  `true`/`false`, standardmäßig deaktiviert, nur bei genau diesen Werten),
+  `true`/`false`, seit 0.9.3-beta.8 standardmäßig aktiviert, nur bei genau
+  diesen Werten),
   Binärsensor „Heimkehr erwartet“, Sensor „Prognose Heimkehr“ (Minuten),
   „Einstellung Präsenzsensor“ und Binärsensor „Hydraulischer Abgleich“
   (nur lesend), „Solar-Gesamtertrag“ (kWh, `total_increasing`) und
@@ -1187,7 +1195,8 @@ ist erwartet, ungetestet**, ebenso der CT200 insgesamt:
   nach Typ und Listen-ID. Vorhandene Geräte behalten Namen und Entitäts-IDs.
   Batterie, Funksignal, Firmware, Ventilwerte und
   Flüstermodus (nur lesen), Ventilproblem (auch bei wartender
-  Ventiladaption); Kindersicherung, Temperatur-Offset und Empfindlichkeit der
+  Ventiladaption); Kindersicherung (seit 0.9.3-beta.8 standardmäßig
+  aktiviert), Temperatur-Offset und Empfindlichkeit der
   Fenster-offen-Erkennung (standardmäßig deaktiviert; nur die Stufen, die
   Grenzen und Schrittweite des Geräts erlauben; beide sind
   Temperaturdifferenzen: Grenzen in °C, K oder ohne Einheit gelten gleich,
