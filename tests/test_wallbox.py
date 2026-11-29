@@ -275,9 +275,7 @@ def test_charging_start_without_an_offset_is_local_time(hass):
     assert with_offset.utcoffset() == timedelta(hours=2)
 
 
-@pytest.mark.parametrize(
-    "value", [None, "2026-10-24", "", "invalid", "x" * 65, 123]
-)
+@pytest.mark.parametrize("value", [None, "2026-10-24", "", "invalid", "x" * 65, 123])
 def test_charging_start_needs_unambiguous_timestamp(value):
     assert (
         parse_section("telemetry", {"values": {"chargingStart": value}}).values[

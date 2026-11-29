@@ -359,9 +359,7 @@ async def test_an_existing_radio_device_keeps_its_name(hass: HomeAssistant) -> N
         try:
             names = {
                 next(iter(device.identifiers))[1]: device.name
-                for device in dr.async_entries_for_config_entry(
-                    devices, entry.entry_id
-                )
+                for device in dr.async_entries_for_config_entry(devices, entry.entry_id)
             }
             assert names["gateway-one:devices:device2"] == "Radiator thermostat 2"
             assert devices.async_get(before.id).name == "Radiator thermostat 2"

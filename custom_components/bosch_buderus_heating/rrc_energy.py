@@ -721,7 +721,10 @@ class HistoryState:
             "hourly_pages": self.hourly_pages,
             "hourly_mismatches": self.hourly_mismatches,
             "hourly_resume": (
-                {"page": self.hourly_resume[0], "day": self.hourly_resume[1].isoformat()}
+                {
+                    "page": self.hourly_resume[0],
+                    "day": self.hourly_resume[1].isoformat(),
+                }
                 if self.hourly_resume is not None
                 else None
             ),
