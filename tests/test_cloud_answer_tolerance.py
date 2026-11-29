@@ -345,10 +345,71 @@ def test_a_marker_given_as_text_still_marks_its_value() -> None:
     assert resource.metadata.numeric_error_values == (-3276.8, 3276.7)
 
 
-@pytest.mark.parametrize("state", ["open", {"open": -3276.8}, [{}] * 33])
-def test_a_state_that_is_no_short_list_makes_the_markers_unknown(state) -> None:
+@pytest.mark.parametrize("state", ["open", {"open": -3276.8}])
+def test_a_state_that_is_no_list_makes_the_markers_unknown(state) -> None:
     resource = parse_resource(payload(ROOM, state=state), path=ROOM)
     assert not resource.metadata.numeric_error_states_valid
+
+
+# --- P01-F4: a long state list keeps its first 256 entries ---------------
+
+
+@pytest.mark.parametrize("length", [33, 256, 257, 1000])
+def test_a_long_state_list_keeps_its_markers(length) -> None:
+    """More than 32 entries no longer void the markers; of a list beyond the
+    bound the first 256 entries count."""
+    from custom_components.bosch_buderus_heating.pointt.parsers import (
+        MAX_STATE_ENTRIES,
+    )
+
+    assert MAX_STATE_ENTRIES == 256
+    state = [{"open": -3276.8}, *([{}] * (length - 2)), {"short": 3276.7}]
+    resource = parse_resource(payload(ROOM, state=state), path=ROOM)
+    assert resource.metadata.numeric_error_states_valid
+    expected = (-3276.8, 3276.7) if length <= 256 else (-3276.8,)
+    assert resource.metadata.numeric_error_values == expected
+
+
+@pytest.mark.parametrize("length", [33, 256, 300])
+def test_a_long_state_list_keeps_its_off_and_low_flow_values(length) -> None:
+    filler = [{}] * (length - 2)
+    setpoint = parse_resource(
+        payload(ROOM, state=[{"off": 0}, *filler, {"off": 1.5}]), path=ROOM
+    )
+    assert setpoint.metadata.off_values == ((0, 1.5) if length <= 256 else (0,))
+    flow_path = "/dhwCircuits/dhw1/waterFlow"
+    flow = parse_resource(
+        {
+            "id": flow_path,
+            "type": "floatValue",
+            "value": 5.0,
+            "unitOfMeasure": "l/min",
+            "state": [{"lowflow": 65535}, *filler, {"lowflow": 9999}],
+        },
+        path=flow_path,
+    )
+    assert flow.metadata.below_range_values == (
+        (9999, 65535) if length <= 256 else (65535,)
+    )
+
+
+async def test_a_reading_with_a_long_state_list_stays_a_reading(hass) -> None:
+    """Real cycle: a room temperature whose state list has 300 entries is
+    shown; its first marker still counts."""
+    from custom_components.bosch_buderus_heating.entity_resources import (
+        temperature,
+    )
+
+    state = [{"open": -3276.8}, *([{}] * 299)]
+    answer = {"body": [envelope(item(ROOM, payload(ROOM, 21.5, state=state)))]}
+    coordinator, _client = coordinator_answering(hass, answer, reading(ROOM, 20.0))
+    coordinator._rebuild_poll_groups()
+    await coordinator.async_refresh()
+    stored = coordinator.data[ROOM].resource
+    assert stored.metadata.numeric_error_states_valid
+    assert stored.metadata.numeric_error_values == (-3276.8,)
+    assert temperature(stored) == 21.5
+    await coordinator.async_shutdown()
 
 
 async def test_a_climate_shows_its_room_temperature_beside_a_text_marker(

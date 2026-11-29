@@ -124,7 +124,6 @@ def test_the_off_entry_is_parsed_apart_from_the_error_values():
         [{"off": math.nan}],
         {"off": 0},
         "off",
-        [{"off": 0}] * 33,
     ],
 )
 def test_other_or_broken_state_entries_declare_no_off(state):

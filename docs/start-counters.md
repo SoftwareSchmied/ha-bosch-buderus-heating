@@ -57,8 +57,10 @@ Tested with constructed answers; not yet confirmed on a real gateway.
 The optional `state` array contributes numeric error markers only for
 `short`, `open`, `overflow`, `underflow` and `invalid`. A matching marker makes
 the reading unknown. Missing, null or empty optional metadata is allowed.
-A `state` that is no list, or one with more than 32 entries, makes counter
-readings unknown. Since 0.9.3-beta.8 a single unreadable entry (one that is
+A `state` that is no list makes counter readings unknown. Since 0.9.3-beta.8
+a longer list no longer does: of a list with more than 256 entries the first
+256 count (before, more than 32 entries made the reading unknown), and a
+single unreadable entry (one that is
 no object, or a marker that holds no number) is left out and the markers of
 the other entries still count; a marker given as a text that holds a number
 (`"-3276.8"`) marks that number. Unknown fields, including non-error state labels, do not become

@@ -246,6 +246,9 @@ NUMERIC_ERROR_STATES = ("short", "open", "overflow", "underflow", "invalid")
 # system pressure without a valid measurement is no pressure of 0 bar.
 NOT_AVAILABLE_STATE = "na"
 NOT_AVAILABLE_PATHS = frozenset({"/heatSources/systemPressure"})
+# P01-F4: a generous bound of the state list (memory protection). A longer
+# list keeps its first entries up to the bound; its value stays a reading.
+MAX_STATE_ENTRIES = 256
 
 
 def _state_marker(value: object) -> int | float | None:
@@ -270,15 +273,15 @@ def _parse_numeric_error_states(
 
     X91: an entry that is no object, or a marker that holds no number, is
     left out; the markers of the other entries still count. Only a state
-    that is no list, or one of more than 32 entries, makes the markers
-    unknown.
+    that is no list makes the markers unknown. P01-F4: of a longer list the
+    first ``MAX_STATE_ENTRIES`` entries count.
     """
     if value is None:
         return (), True
-    if not isinstance(value, list) or len(value) > 32:
+    if not isinstance(value, list):
         return (), False
     markers: set[int | float] = set()
-    for item in value:
+    for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
             continue
         for key in keys:
@@ -294,11 +297,12 @@ _LOW_FLOW_STATE = re.compile(r"(?:^|[^a-z0-9])low[_ -]?flow(?:[^a-z0-9]|$)")
 
 
 def _parse_below_range_states(value: object) -> tuple[int | float, ...]:
-    """The numeric values declared as below the measuring range."""
-    if not isinstance(value, list) or len(value) > 32:
+    """The numeric values declared as below the measuring range (P01-F4:
+    of the first ``MAX_STATE_ENTRIES`` entries)."""
+    if not isinstance(value, list):
         return ()
     markers: set[int | float] = set()
-    for item in value:
+    for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
             return ()
         for key, marker in item.items():
@@ -320,12 +324,13 @@ def _parse_off_states(value: object) -> tuple[int | float, ...]:
     """The numeric values declared as "off" by the state list.
 
     An entry of another type (text, bool, not finite) is left out; the rest
-    of the list still counts.
+    of the list still counts. P01-F4: of the first ``MAX_STATE_ENTRIES``
+    entries.
     """
-    if not isinstance(value, list) or len(value) > 32:
+    if not isinstance(value, list):
         return ()
     markers: set[int | float] = set()
-    for item in value:
+    for item in value[:MAX_STATE_ENTRIES]:
         if not isinstance(item, Mapping):
             return ()
         marker = item.get(OFF_STATE)

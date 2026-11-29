@@ -233,7 +233,8 @@ def test_optional_non_error_states_preserve_zero(state) -> None:
     assert assessment.reading(None).value == 0
 
 
-@pytest.mark.parametrize("state", [{}, "bad", [{}] * 33])
+# P01-F4: a list of more than 32 entries is no longer malformed.
+@pytest.mark.parametrize("state", [{}, "bad"])
 def test_malformed_error_metadata_is_local_and_never_published(state) -> None:
     resource = global_resource(state=state)
     assert resource.metadata.numeric_error_values == ()
