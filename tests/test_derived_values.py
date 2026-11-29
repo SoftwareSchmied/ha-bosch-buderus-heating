@@ -334,6 +334,32 @@ def test_heat_source_kind_needs_evidence(
     assert classify(coordinator).kind == "brine"  # the reported type decides
 
 
+def test_a_listed_defrost_flag_without_a_value_is_no_air_evidence(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """X100: a defrost flag the inventory lists without a value proves no air
+    unit: a brine plant stays brine and never gets the defrost logic, a plant
+    without other evidence stays unknown. A current reading counts."""
+    flag_path = "/heatSources/hs1/defrostActive"
+    plant = brine(hass, freezer)
+    coordinator = plant.coordinator
+    coordinator.resources[flag_path] = Resource(path=flag_path)
+    assert classify(coordinator).kind == "brine"
+    assert classify(coordinator).evidence == (BRINE_IN,)
+    assert not defrost_capable(coordinator)
+    plant.cloud(flag_path, "off")
+    assert classify(coordinator).kind is None  # contradicting evidence
+    assert flag_path in classify(coordinator).evidence
+
+    empty = Plant(hass, freezer)
+    empty.coordinator.resources[flag_path] = Resource(path=flag_path)
+    assert classify(empty.coordinator).kind is None
+    assert classify(empty.coordinator).evidence == ()
+    empty.cloud(flag_path, "on")
+    assert classify(empty.coordinator).kind == "air"
+    assert classify(empty.coordinator).evidence == (flag_path,)
+
+
 @pytest.mark.parametrize(
     ("reported", "kind"),
     [

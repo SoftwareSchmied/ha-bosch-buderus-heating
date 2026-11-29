@@ -246,7 +246,9 @@ The **Heat generator** sensor has the attribute `heat_source_type`: `air`,
 type decides first. Without it only readings that exist on one kind count:
 a defrost signal, defrost flag or reported defrost, TL2 or the outdoor unit's
 fan for air; a reading of the brine circuit (collector temperatures, brine
-pump, pressure, flow) for brine. Names of shared signals never count, and
+pump, pressure, flow) for brine. Each of them counts only with a current
+value: since 0.9.3-beta.8 a defrost flag that the gateway lists without a
+value is no evidence either. Names of shared signals never count, and
 contradicting evidence gives no type. The gateway reports the type as
 `air_water` or `exhaustAir_water` (both `air`) or `liquid_water`, which
 covers brine and water circuits and shows as `brine`; so `water` does not
