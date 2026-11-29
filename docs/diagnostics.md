@@ -1767,7 +1767,16 @@ are numbered (`gateway`) by their order in the report, without the gateway ID.
   without an answer, otherwise `null`), `status_counts` (HTTP status of
   each reading of the last probe), `answered_paths` (the readings that
   answered with data) and `readings_used` (they were used as the readings
-  of the gateway). Never a value of a reading.
+  of the gateway). While they are in use, the integration reads the main
+  paths (`/gateway`, `/system`, `/heatingCircuits`, `/dhwCircuits`,
+  `/heatSources`) again once an hour in one bulk request; when one answers
+  with data, the full discovery runs in the same cycle and keeps the single
+  readings it does not report. `reading_single_readings` (the gateway runs
+  on the single readings now), `root_checks` (checks so far),
+  `root_check_result` (`answered`, `http_428`, `http_423`, `no_data` or
+  the category of a check without an answer such as `timeout` or
+  `rate_limited`) and `next_root_check_in_seconds` (`null` when no check is
+  planned).
 
 ## iCom local access (beta)
 

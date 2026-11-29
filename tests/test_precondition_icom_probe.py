@@ -4,6 +4,8 @@
 personal password of the pairing (a flag only, never a value). (2) When the
 cloud refuses every root of the discovery with 428, single readings of the
 iCom gateway are read once in one bulk request; those that answer are used.
+(3) P01-F1: while they are in use, the roots are read again once an hour;
+when they answer, the full discovery runs.
 The cycles are real: a coordinator refreshes against a client whose bulk
 answers go through the real parser, with a clock the tests move.
 """
@@ -18,6 +20,8 @@ from homeassistant.helpers import issue_registry as ir
 
 from custom_components.bosch_buderus_heating.access_precondition import (
     ICOM_LEAF_PROBE_PATHS,
+    ROOT_CHECK_INTERVAL,
+    ROOT_CHECK_PATHS,
     access_diagnostics,
     refusal_translation_key,
 )
@@ -38,6 +42,15 @@ from tests.ha_test_helpers import MockConfigEntry
 from tests.test_precondition_428 import clock
 
 LEAVES = frozenset(ICOM_LEAF_PROBE_PATHS)
+HOUR = ROOT_CHECK_INTERVAL.total_seconds()
+ANSWERING = frozenset(
+    {
+        "/system/sensors/temperatures/outdoor_t1",
+        "/heatSources/actualSupplyTemperature",
+    }
+)
+# A reading only the full discovery finds (not one of the single readings).
+FULL_ONLY = "/heatSources/supplyTemperatureSetpoint"
 GENERAL = "gateway_precondition"
 PERSONAL = "gateway_precondition_personal_password"
 
@@ -116,6 +129,14 @@ def _coordinator(
 def _issue(hass: HomeAssistant, coordinator: BoschBuderusDataUpdateCoordinator):
     return ir.async_get(hass).async_get_issue(
         DOMAIN, coordinator._precondition_issue_id()
+    )
+
+
+def _root_checks(client: AsyncMock) -> int:
+    return sum(
+        1
+        for call in client.get_resources_bulk.await_args_list
+        if tuple(call[0][1]) == ROOT_CHECK_PATHS
     )
 
 
@@ -255,11 +276,16 @@ async def test_no_probe_for_other_gateways_or_a_changed_password(
 ) -> None:
     client = _cloud(status=status, answering=LEAVES)
     coordinator = _coordinator(hass, client, device_type=device_type)
-    with clock():
+    with clock() as now:
         await coordinator.async_refresh()
-    assert not coordinator.last_update_success
-    assert _probes(client) == 0
-    assert _issue(hass, coordinator) is not None
+        assert not coordinator.last_update_success
+        assert _probes(client) == 0
+        assert _issue(hass, coordinator) is not None
+        # P01-F1: no single readings, so no hourly check of the roots.
+        assert not coordinator.gateway_access.leaf_probe.reading_leaves
+        now.now += 2 * HOUR
+        await coordinator.async_refresh()
+        assert _root_checks(client) == 0
 
 
 @pytest.mark.parametrize(
@@ -299,3 +325,246 @@ async def test_a_single_reading_without_data_is_not_used(hass: HomeAssistant) ->
     report = access_diagnostics(hass, coordinator._config_entry.entry_id, 0.0)
     assert report[0]["leaf_probe"]["readings_used"] is False
     assert report[0]["leaf_probe"]["answered_paths"] == []
+
+
+# ---- (3) P01-F1: the roots are checked again every hour -----------------
+
+
+def _recovering_cloud() -> AsyncMock:
+    """Refuses every root with 428 and answers two single readings, until
+    ``client.roots_answer`` is set: then the roots answer as well, and
+    ``/heatSources`` lists a reading only the full discovery finds."""
+    client = AsyncMock()
+    client.metrics = RequestMetrics()
+    client.roots_answer = False
+
+    def item(path: str) -> dict[str, object]:
+        if client.roots_answer and path == "/heatSources":
+            payload: dict[str, object] = {
+                "id": path,
+                "type": "refEnum",
+                "references": [
+                    {"id": "/heatSources/actualSupplyTemperature"},
+                    {"id": FULL_ONLY},
+                ],
+            }
+        elif path in ANSWERING or (client.roots_answer and path == FULL_ONLY):
+            payload = {
+                "id": path,
+                "type": "floatValue",
+                "value": 21.5,
+                "unitOfMeasure": "C",
+            }
+        elif client.roots_answer:
+            return {
+                "resourcePath": path,
+                "serverStatus": 200,
+                "gatewayResponse": {"status": 404},
+            }
+        else:
+            return {"resourcePath": path, "serverStatus": 428}
+        return {
+            "resourcePath": path,
+            "serverStatus": 200,
+            "gatewayResponse": {"status": 200, "payload": payload},
+        }
+
+    def answer(gateway: str, paths: tuple[str, ...]):
+        return parse_batch_response(
+            [{"gatewayId": gateway, "resourcePaths": [item(p) for p in paths]}],
+            gateway_id=gateway,
+            requested_paths=paths,
+        )
+
+    client.get_resources_bulk.side_effect = answer
+    return client
+
+
+def _extra_requests(
+    client: AsyncMock, coordinator: BoschBuderusDataUpdateCoordinator, start: int
+) -> int:
+    """Requests since call ``start`` that read anything but the readings in use."""
+    known = set(coordinator.resources)
+    return sum(
+        1
+        for call in client.get_resources_bulk.await_args_list[start:]
+        if not set(call[0][1]) <= known
+    )
+
+
+async def _run(coordinator, now, seconds: float, step: float = 60.0) -> None:
+    """Regular cycles every ``step`` seconds for ``seconds``."""
+    end = now.now + seconds
+    while now.now + step <= end:
+        now.now += step
+        await coordinator.async_refresh()
+
+
+def _probe_report(hass, coordinator) -> dict[str, object]:
+    report = access_diagnostics(hass, coordinator._config_entry.entry_id, 0.0)
+    return report[0]["leaf_probe"]
+
+
+async def test_on_single_readings_the_roots_are_checked_once_an_hour(
+    hass: HomeAssistant,
+) -> None:
+    client = _recovering_cloud()
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        assert coordinator.last_update_success
+        assert set(coordinator.resources) == ANSWERING
+        probe = coordinator.gateway_access.leaf_probe
+        assert probe.reading_leaves
+        diagnostics = probe.diagnostics(now.now)
+        assert diagnostics["reading_single_readings"] is True
+        assert diagnostics["next_root_check_in_seconds"] == HOUR
+        assert diagnostics["root_checks"] == 0
+        for hour in range(1, 4):
+            start = client.get_resources_bulk.await_count
+            await _run(coordinator, now, HOUR)
+            # Exactly one check per hour, and the cloud load beyond the
+            # readings in use stays within 15 requests an hour (X111).
+            assert _root_checks(client) == hour
+            assert _extra_requests(client, coordinator, start) <= 15
+            assert coordinator.last_update_success
+        # A refused check plans no discovery and reads no single reading
+        # again: the readings in use go on.
+        assert _probes(client) == 1
+        assert coordinator.rescan_result is None
+        assert set(coordinator.resources) == ANSWERING
+        report = _probe_report(hass, coordinator)
+        assert report["root_checks"] == 3
+        assert report["root_check_result"] == "http_428"
+        assert report["reading_single_readings"] is True
+        assert "21.5" not in str(report)
+        # Only reads.
+        called = {name for name, _args, _kwargs in client.mock_calls}
+        assert called <= {"get_resources_bulk", "get_resource"}
+    await coordinator.async_shutdown()
+
+
+async def test_roots_that_answer_again_start_the_full_discovery(
+    hass: HomeAssistant,
+) -> None:
+    client = _recovering_cloud()
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        assert FULL_ONLY not in coordinator.resources
+        # The pairing is fixed: the roots answer from now on.
+        client.roots_answer = True
+        await _run(coordinator, now, HOUR - 120)
+        assert _root_checks(client) == 0
+        assert FULL_ONLY not in coordinator.resources
+        start = client.get_resources_bulk.await_count
+        await _run(coordinator, now, 120)
+        # The check and, in the same cycle, the full discovery.
+        assert _root_checks(client) == 1
+        assert coordinator.last_update_success
+        assert coordinator.rescan_result == "success"
+        assert FULL_ONLY in coordinator.resources
+        assert coordinator.data[FULL_ONLY].available
+        # A single reading the discovery did not report stays.
+        assert set(coordinator.resources) >= ANSWERING
+        assert any(
+            "/heatSources" in call[0][1]
+            for call in client.get_resources_bulk.await_args_list[start:]
+        )
+        probe = coordinator.gateway_access.leaf_probe
+        assert not probe.reading_leaves
+        report = _probe_report(hass, coordinator)
+        assert report["root_check_result"] == "answered"
+        assert report["reading_single_readings"] is False
+        assert report["next_root_check_in_seconds"] is None
+        # Running on the roots again: no further check.
+        await _run(coordinator, now, 2 * HOUR)
+        assert _root_checks(client) == 1
+        assert _probes(client) == 1
+    await coordinator.async_shutdown()
+
+
+@pytest.mark.parametrize(
+    ("error", "result"),
+    [
+        (RequestTimeout(), "timeout"),
+        (RateLimited(retry_after=60), "rate_limited"),
+        (None, "http_423"),
+    ],
+)
+async def test_a_failed_check_keeps_the_single_readings_for_an_hour(
+    hass: HomeAssistant, error, result
+) -> None:
+    client = _recovering_cloud()
+    answer = client.get_resources_bulk.side_effect
+
+    def failing(gateway, paths):
+        if tuple(paths) == ROOT_CHECK_PATHS:
+            if error is not None:
+                raise error
+            return parse_batch_response(
+                [
+                    {
+                        "gatewayId": gateway,
+                        "resourcePaths": [
+                            {"resourcePath": path, "serverStatus": 423}
+                            for path in paths
+                        ],
+                    }
+                ],
+                gateway_id=gateway,
+                requested_paths=paths,
+            )
+        return answer(gateway, paths)
+
+    client.get_resources_bulk.side_effect = failing
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        await _run(coordinator, now, HOUR)
+        assert _root_checks(client) == 1
+        report = _probe_report(hass, coordinator)
+        assert report["root_check_result"] == result
+        assert report["reading_single_readings"] is True
+        assert coordinator.rescan_result is None
+        if isinstance(error, RateLimited):
+            assert coordinator._cloud_backoff_until > 0
+        # Not asked again before the hour is over, however often HA wakes.
+        await _run(coordinator, now, HOUR - 180)
+        assert _root_checks(client) == 1
+        # The readings in use go on meanwhile.
+        assert coordinator.last_update_success
+        assert coordinator.data["/heatSources/actualSupplyTemperature"].available
+        assert _issue(hass, coordinator) is None
+        await _run(coordinator, now, 240)
+        assert _root_checks(client) == 2
+        assert _probes(client) == 1
+    await coordinator.async_shutdown()
+
+
+async def test_the_check_waits_for_a_rate_limit_pause(hass: HomeAssistant) -> None:
+    client = _recovering_cloud()
+    answer = client.get_resources_bulk.side_effect
+    limited = {"active": False}
+
+    def pausing(gateway, paths):
+        if limited["active"]:
+            limited["active"] = False
+            raise RateLimited(retry_after=1800)
+        return answer(gateway, paths)
+
+    client.get_resources_bulk.side_effect = pausing
+    coordinator = _coordinator(hass, client)
+    with clock() as now:
+        await coordinator.async_refresh()
+        await _run(coordinator, now, HOUR - 300)
+        # The cloud meets its limit on a regular read shortly before the check.
+        limited["active"] = True
+        await _run(coordinator, now, 60)
+        assert coordinator._cloud_backoff_until > now.now
+        await _run(coordinator, now, 600)
+        # Due by now, held back by the pause.
+        assert _root_checks(client) == 0
+        await _run(coordinator, now, 1800)
+        assert _root_checks(client) == 1
+    await coordinator.async_shutdown()

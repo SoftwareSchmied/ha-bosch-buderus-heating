@@ -949,9 +949,11 @@ gateway with 428, the integration reads 15 single readings of the system
 (outdoor, supply and return temperature, pressure, the first heating and hot
 water circuit) once in one bulk request, with each new attempt after the
 pause. Readings that answer with data are used: their entities appear and the
-notice goes. Once the pairing is fixed in the app, reload the integration to
-read everything again. `cloud_data_access` shows what the single readings
-answered (`leaf_probe`).
+notice goes. While the integration runs on these single readings, it reads
+the main paths again once an hour in one request; once they answer (for
+example after the pairing was fixed in the app), it discovers the whole
+system by itself, without a reload. `cloud_data_access` shows what the single
+readings answered and the hourly check (`leaf_probe`).
 
 The cloud can also answer with HTTP 423 (locked): the password of the device
 was changed. Then **Repairs** shows "The device password of this gateway was
@@ -1018,10 +1020,12 @@ Hauptpfade eines iCom-Gateways mit 428 ablehnt, 15 einzelne Werte der Anlage
 (Außen-, Vorlauf- und Rücklauftemperatur, Druck, erster Heiz- und
 Warmwasserkreis) einmal in einer Sammelanfrage, bei jedem neuen Versuch nach
 der Pause. Werte, die mit Daten antworten, werden verwendet: Ihre Entitäten
-erscheinen, und der Hinweis verschwindet. Ist die Kopplung in der App
-repariert, lade die Integration neu, damit wieder alles gelesen wird.
-`cloud_data_access` zeigt, was die einzelnen Werte geantwortet haben
-(`leaf_probe`).
+erscheinen, und der Hinweis verschwindet. Solange die Integration mit diesen
+einzelnen Werten arbeitet, liest sie die Hauptpfade einmal pro Stunde in
+einer Anfrage erneut; sobald sie antworten (etwa nachdem die Kopplung in der
+App repariert wurde), erkennt sie die ganze Anlage von selbst, ohne Neuladen.
+`cloud_data_access` zeigt, was die einzelnen Werte geantwortet haben, und die
+stündliche Prüfung (`leaf_probe`).
 
 Die Cloud kann auch mit HTTP 423 (Locked) antworten: Das Passwort des Geräts
 wurde geändert. Dann steht unter **Reparaturen** „Das Gerätepasswort dieses
