@@ -89,6 +89,14 @@ this is not a claim of complete compatibility with an unreleased HA version.
 - A change of account details while a renewal runs, for example choosing the
   first separate cloud device, no longer discards the new token. Choosing
   devices also waits for a running renewal to be saved.
+- When Home Assistant stops, it waits up to 45 seconds for a running renewal,
+  so that a token the sign-in service already replaced is still saved; before,
+  a restart during a slow renewal could leave the old token behind and require
+  a new sign-in after the start. While Home Assistant stops, no new renewal
+  starts in the background; the current access token lasts until the end.
+- A renewal that ends after its access or the whole entry was removed changes
+  nothing: it writes no sign-in history and raises no repair note for the
+  removed access.
 - The token request follows no redirects, so the refresh token and the code
   verifier are only ever sent to the sign-in service itself. Its answer is read
   with a size limit, a refusal across several chunks keeps its OAuth error
