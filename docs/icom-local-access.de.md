@@ -113,7 +113,7 @@ Entitäten zeigen den aktuellen lokalen Wert eines Werts, den beide Zugänge
 liefern, und Änderungen gehen zuerst über den lokalen Zugang, solange er bereit
 ist (siehe [Schreiben](#schreiben-beta)). Ohne bereiten lokalen Zugang bleibt
 die Cloud zuerst. Willst du die Cloud-Werte behalten, schalte unter dem Zugang
-**Lokale Werte für vorhandene Entitäten verwenden** aus; eine gespeicherte Wahl
+**Lokale Werte für vorhandene Entitäten** aus; eine gespeicherte Wahl
 bleibt. Ein mit einer früheren Version eingerichteter iCom-Zugang, bei dem
 keine Wahl gespeichert wurde, verwendet seine lokalen Werte ebenfalls. Ohne
 nutzbare Cloud werden lokale Werte trotzdem verwendet (siehe
@@ -285,7 +285,7 @@ Urlaubskalender einer solchen Anlage zeigt die Urlaube des Gateways, bietet aber
 keine Änderung an; eine trotzdem verlangte Änderung (etwa mit der
 Kalender-Aktion) wird vor jeder Anfrage mit derselben Meldung abgelehnt. Eine
 solche Anlage hat
-keine Wahl **Lokale Werte für vorhandene Entitäten verwenden**: Ihre Werte und
+keine Wahl **Lokale Werte für vorhandene Entitäten**: Ihre Werte und
 Änderungen nehmen immer den lokalen Zugang. Erwartet, an keinem echten Gateway
 getestet.
 
@@ -436,7 +436,7 @@ antwortet, zählt sie wieder.
   deshalb später erneut senden, etwa „Warmwasser an“, ohne die Passwörter zu
   kennen. Das liegt am Verfahren, nicht an der Integration. Wenn dir das
   wichtig ist, setze das Gateway in ein eigenes Netz (VLAN) oder schalte
-  **Lokale Werte für vorhandene Entitäten verwenden** aus, damit Änderungen
+  **Lokale Werte für vorhandene Entitäten** aus, damit Änderungen
   zuerst über die Cloud gehen.
 - Die Diagnose der Integration nennt Zähler, Alter und feste Codes. Sie enthält nie
   ein Passwort, einen Schlüssel, eine Adresse oder eine Gateway-Kennung oder

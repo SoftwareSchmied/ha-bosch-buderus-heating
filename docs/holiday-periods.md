@@ -129,7 +129,9 @@ fit your installation.
 The integration sends the new period once and reads it back from PointT. Home
 Assistant reports success only after the heating system has confirmed it.
 
-A new period initially uses conservative defaults:
+A new period of the modern format initially uses conservative defaults (an
+ICOM slot has its own, see
+[ICOM dates, slots and settings](legacy-holidays.md#icom-dates-slots-and-settings)):
 all advertised circuits, constant-temperature heating when supported, hot
 water off, ventilation off when supported, and thermal disinfection on when
 supported. The constant temperature is the one the gateway's holiday

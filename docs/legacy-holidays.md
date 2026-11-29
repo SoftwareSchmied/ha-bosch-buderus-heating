@@ -56,7 +56,8 @@ nothing is sent for them.
 
 Each slot supplies its own `assignedTo`, `hcMode`, `dhwMode` and optional
 `fixTemperature`. Assignment lists and offered modes must be valid.
-Temperature readings use unit `C` or `°C` without scaling. Changes require the
+Every spelling of degrees Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) counts
+alike, without scaling. Changes require the
 resource's write permission, current limits and any advertised step.
 The fixed temperature can only be changed with `FIX_TEMP` or
 `FIX_TEMPERATURE`. Some gateways offer these modes but report no
@@ -279,8 +280,9 @@ die Urlaubsdauer (drei Tage) und den Tag, ab dem wieder Normalbetrieb gilt
 wählbare Urlaubsnamen sind für dieses Format nicht vorgesehen.
 
 Ich übernehme Kreise, Betriebsarten, Schreibrechte und Temperaturgrenzen
-aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit der
-Einheit `C` oder `°C` an. Eine fehlende oder fehlerhafte Antwort
+aus dem jeweiligen Speicherplatz. Die konstante Temperatur nehme ich mit jeder
+Schreibweise von Grad Celsius (`C`, `°C`, `ºC`, `degC`, `Celsius`) gleich und
+ohne Umrechnung an. Eine fehlende oder fehlerhafte Antwort
 gilt nicht als freier Platz. Nur die oben genannten bekannten Leerkennungen
 geben einen Platz für das Anlegen frei. Wie in der neuen Urlaubsliste liegen
 die Tage zwischen 2000 und 2100; andere Tage lehnt der Dialog mit eigener

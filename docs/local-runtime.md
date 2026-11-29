@@ -51,8 +51,10 @@ requires deliberate recovery through local connection settings.
 Local connection settings offer a live-value target of 60 to 900 seconds in
 60-second steps. Other resource classes keep their longer minimum intervals.
 The dialog displays the confirmed resource count and currently available count
-at the time it opens. It explains that local observations do not yet replace
-normal entity values.
+at the time it opens. Whether local values are shown by the existing entities
+is a separate choice of the access, **Use local values for existing
+entities** (on for a newly set up access; see
+[dialogs](dialogs.md#local-values-for-existing-entities)).
 
 The [polling service](local-polling.md) supplies bounded discovery, fair reading,
 independent expiry and resumable progress. All local setup and read operations

@@ -72,6 +72,11 @@ failure codes replace private endpoint and TLS error text.
 
 ## Remaining setup work
 
+*Development record:* this section describes the transport before the local
+setup was completed. Since then the setup creates a token on the gateway and
+revokes one on request (see [local enrollment](local-enrollment.md)); the
+paragraphs below are kept as the record of that step.
+
 The planned UI offers device-label login and an existing token. Creating a token,
 confirming trust, storing credentials and recovering from a changed certificate
 are subsequent work. The transport does not send token-creation or revocation
