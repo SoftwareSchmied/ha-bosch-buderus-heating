@@ -87,7 +87,10 @@ the same.
 X99 names the heat pump types of the K40 heat pump like the attribute
 heat_pump_type of the heat generator sensor on purpose (``exhaust_air_water``
 instead of ``exhaust_air``, and ``water_water``); only these options changed
-in the file (see test_heat_source_kind_types.py).
+in the file (see test_heat_source_kind_types.py). X99 also gives the heat
+source types and the system type of the K40 heat pump their own states
+(``hybrid_gas``, ``hybrid_oil``, ``ehybrid``), and X44.1 removes the empty
+option of its heat demand; only these options changed in the file.
 """
 
 from __future__ import annotations
