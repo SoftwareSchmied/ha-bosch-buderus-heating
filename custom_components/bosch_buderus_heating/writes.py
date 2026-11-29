@@ -730,16 +730,12 @@ class WriteService:
             sum(self.read_back_delays(context, policy)),
             own if isinstance(own, int | float) else None,
         )
-        if on_sent is not None:
-            on_sent()
         try:
             # X93: the answer of the request confirms nothing by itself: an
             # empty answer, one without a value or with another value (a
             # controller that applies the change late echoes the old one)
             # leaves the outcome open, and the read-back decides.
-            await self._client.put_resource_value(
-                request.gateway_id, resource.path, value
-            )
+            await self._put(request, resource, on_sent)
         except RateLimited:
             raise
         except (TransportError, ResourceError) as err:
@@ -812,6 +808,26 @@ class WriteService:
                 last_temporary_error
             )
         raise not_confirmed("PointT read-back did not confirm the value")
+
+    async def _put(
+        self,
+        request: WriteRequest,
+        resource: Resource,
+        on_sent: Callable[[], None] | None,
+    ) -> None:
+        """The one request of a write. ``on_sent`` is called once it went
+        out, whatever its outcome (a cancellation included), but not for a
+        request that certainly never left (X72)."""
+        try:
+            await self._client.put_resource_value(
+                request.gateway_id, resource.path, request.value
+            )
+        except BaseException as err:
+            if on_sent is not None and not _not_sent(err):
+                on_sent()
+            raise
+        if on_sent is not None:
+            on_sent()
 
 
 def _reads_fresh(
