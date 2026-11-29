@@ -685,7 +685,7 @@ async def test_settings_and_valve_details_reach_their_devices(
         assert tight.attributes["valve_problems"] == ["valve_too_tight"]
         assert tight.attributes["device_class"] == "problem"
         assert (
-            tight.attributes["friendly_name"] == "Radiator thermostat 3 Valve problem"
+            tight.attributes["friendly_name"] == "Ventil 3 Valve problem"  # X96
         )
 
         # The readings: generic sensors, disabled, named by the contract.
@@ -1458,7 +1458,7 @@ async def test_a_repeater_without_a_switch_shows_its_function_on_or_off(
         assert item.disabled_by is None
         assert item.entity_category is EntityCategory.DIAGNOSTIC
         assert item.translation_key == "on_off_state"
-        assert item.entity_id == "sensor.radio_repeater_11_repeater_function"
+        assert item.entity_id == "sensor.repeater_repeater_function"  # X96
         state = _state(hass, entry, *REPEATER_SENSOR)
         assert state.state == shown
         assert state.attributes["options"] == ["on", "off"]
@@ -1581,7 +1581,7 @@ async def test_a_child_lock_without_a_switch_shows_on_or_off(
         assert item.translation_key == "on_off_state"
         # The area in front only where Home Assistant puts it (2026.11).
         assert re.fullmatch(
-            r"sensor\.(?:raum_1_)?radiator_thermostat_2_child_lock", item.entity_id
+            r"sensor\.(?:raum_1_)?ventil_2_child_lock", item.entity_id  # X96
         )
         state = _state(hass, entry, *LOCK_SENSOR)
         assert state.state == shown

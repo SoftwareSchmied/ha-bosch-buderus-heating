@@ -568,6 +568,32 @@ def test_device_list_fields_are_parsed_strictly() -> None:
 
 
 @pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("S8O8Y2hlIDE=", "Küche 1"),  # Base64 of the name given in the app
+        ("Bad oben", "Bad oben"),  # plain text stays as it is
+        ("", None),
+        ("   ", None),
+        ("x" * 65, None),
+        (7, None),
+        (None, None),
+    ],
+)
+def test_a_listed_name_names_a_new_device(name: object, expected: str | None) -> None:
+    """X96: the decoded name of the list entry, like the zone names; without
+    a printable one the type and list ID."""
+    entry: dict[str, object] = {"id": 2, "type": "thermostat_valve", "zone": 1}
+    if name is not None:
+        entry["name"] = name
+    devices = rrc_devices.parse_devices(device_list([entry]))
+    assert devices is not None
+    assert devices[0].name == expected
+    assert rrc_devices.device_name(devices[0], "en") == (
+        expected or "Radiator thermostat 2"
+    )
+
+
+@pytest.mark.parametrize(
     "resource",
     [
         device_list([{"id": 1}, {"id": 1}]),  # duplicate IDs

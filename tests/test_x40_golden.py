@@ -452,6 +452,57 @@ P16E_SIGNALS = (
     r"|ReqFlowTemp))"
 )
 _DASH = " \N{EN DASH} "
+# X96: the type labels a new radio device was named with before, and the
+# names of the list entries of the two fixtures (Base64 decoded) it is
+# named with now, by list ID.
+_X96_TYPE_LABELS = (
+    "Radiator thermostat",
+    "Room thermostat",
+    "Radio repeater",
+    "Heat generator link",
+    "Underfloor heating actuator",
+)
+_X96_LIST_NAMES: dict[int, frozenset[str]] = {
+    number: frozenset(
+        {f"Geraet {number}", f"Ventil {number}"}
+        | ({"Thermostat"} if number == 10 else set())
+        | ({"Repeater"} if number == 11 else set())
+    )
+    for number in range(2, 13)
+}
+
+
+def _x96_slug(text: str) -> str:
+    return text.lower().replace(" ", "_")
+
+
+def _x96_renamed(before: Any, after: Any, *, slug: bool) -> bool:
+    """X96: the new text is the old one with the type label and list ID of
+    the radio device replaced by the name of its list entry, nothing else."""
+    if not isinstance(before, str) or not isinstance(after, str):
+        return False
+    for label in _X96_TYPE_LABELS:
+        form = _x96_slug(label) if slug else label
+        separator = "_" if slug else " "
+        match = re.search(rf"(?<![a-z]){re.escape(form)}{separator}(\d+)(?!\d)", before)
+        if match is None:
+            continue
+        old = match.group(0)
+        for name in _X96_LIST_NAMES.get(int(match.group(1)), ()):
+            new = _x96_slug(name) if slug else name
+            if after == before.replace(old, new, 1):
+                return True
+    return False
+
+
+def _x96_type_name(value: Any) -> bool:
+    return isinstance(value, str) and any(
+        re.fullmatch(rf"{re.escape(label)} \d+", value) for label in _X96_TYPE_LABELS
+    )
+
+
+def _x96_list_name(value: Any) -> bool:
+    return any(value in names for names in _X96_LIST_NAMES.values())
 
 
 def _colon_name(name: Any) -> bool:
@@ -1846,6 +1897,41 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
             ),
         ),
         "The compressor status falls back to the local refrigerant circuit status.",
+    ),
+    # X96: a new radio device of a room controller is named after the name of
+    # its entry in the device list instead of its type and list ID; its
+    # generated entity IDs and the names shown follow. An existing device
+    # keeps its name, so nothing changes for an existing installation.
+    GoldenException(
+        "X96.f",
+        frozenset({"rrc_ct200", "rrc_device_settings"}),
+        (
+            Allow(
+                "changed_device",
+                r"bosch_buderus_heating:gateway-one:devices:device\d+",
+                name="name",
+                before=_x96_type_name,
+                after=_x96_list_name,
+                pair=lambda before, after: _x96_renamed(before, after, slug=False),
+            ),
+            Allow(
+                "changed_entity",
+                r"gateway-one:devices:device\d+:.+",
+                name="entity_id",
+                before=lambda value: isinstance(value, str),
+                after=lambda value: isinstance(value, str),
+                pair=lambda before, after: _x96_renamed(before, after, slug=True),
+            ),
+            Allow(
+                "changed_attribute",
+                r"gateway-one:devices:device\d+:.+",
+                name="friendly_name",
+                before=lambda value: isinstance(value, str),
+                after=lambda value: isinstance(value, str),
+                pair=lambda before, after: _x96_renamed(before, after, slug=False),
+            ),
+        ),
+        "A new radio device is named after its entry in the device list.",
     ),
 )
 
