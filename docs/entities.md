@@ -856,7 +856,7 @@ no entity; a configured name is added dynamically.
 | Heating system | Diagnostic sensor | `/heatingCircuits/{hc}/heatingType` | No | No | startup only |
 | Dew point (calculated) | Derived temperature sensor | `roomtemperature` + `actualHumidity` | No | No | with both 60 s inputs |
 | Manual setpoint | Sensor and number control | `/heatingCircuits/{hc}/manualRoomSetpoint` | Yes | Yes | 5 min; read back after change |
-| Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes | 5 min; staggered read-back after change |
+| Maximum supply temperature | Sensor (disabled) and number control (disabled) | `/heatingCircuits/{hc}/maxFlowTemp` | Yes | Yes; whole degrees (Celsius) | 5 min; staggered read-back after change |
 | Name (only when configured) | Diagnostic sensor | `/heatingCircuits/{hc}/name` | Yes | No | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); startup only when reported read-only |
 | Circuit name | Text control (disabled), since 0.9.3-beta.7 | `/heatingCircuits/{hc}/name` | Only on K30/K40 with a known `valueConfig` coding | Yes (expected, untested) | 5 min (15 min while all its entities are disabled; startup only before 0.9.3-beta.8); read back after change |
 | Operation mode | Sensor and select | `/heatingCircuits/{hc}/operationMode` | Yes | Yes | 5 min; staggered read-back after change |
@@ -988,7 +988,7 @@ set (see [PointT hot water](pointt-hot-water.md)).
 |---|---|---|:---:|:---:|---:|
 | Actual hot-water temperature | Sensor | `/dhwCircuits/{dhw}/actualTemp` | No | No | 60 s |
 | Extra hot water | Sensor and switch | `/dhwCircuits/{dhw}/charge` | Yes | Yes | 5 min; read back after change |
-| Extra hot-water duration | Sensor and number control | `/dhwCircuits/{dhw}/chargeDuration` | Yes | Yes; full hours from a 60-minute minimum or with an HMI800 HP Light | 5 min; read back after change |
+| Extra hot-water duration | Sensor and number control | `/dhwCircuits/{dhw}/chargeDuration` | Yes | Yes; steps of 15 minutes, full hours from a 60-minute minimum or with an HMI800 HP Light | 5 min; read back after change |
 | Extra hot-water remaining time | Sensor | `/dhwCircuits/{dhw}/chargeRemainingTime` | No | No | 60 s |
 | Current setpoint | Sensor; temperature shown by the water heater | `/dhwCircuits/{dhw}/currentSetpoint` | No (on every known gateway) | Only where reported writable: through the water heater and a reset button, disabled by default (expected, untested) | 60 s |
 | Current temperature level | Sensor | `/dhwCircuits/{dhw}/currentTemperatureLevel` | No | No | 60 s |

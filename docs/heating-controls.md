@@ -64,7 +64,17 @@ change. If a value is rejected, the dialog opens its tab and marks the field
 until it is edited. If writing stops, it opens the tab of the affected change.
 The arrow keys and spinner of a number field use the step of that setting.
 An unconfirmed write or failed preflight read makes the affected resource
-unavailable until regular polling confirms it again. Reloading the dialog
+unavailable until regular polling confirms it again. Since 0.9.3-beta.8 a
+change that was sent but not confirmed is read again with the next cycle
+(about a minute later) on every gateway, not only on a room controller, so
+its control no longer waits for its group's interval. A change whose request
+certainly never left (no connection, or the sign-in failed first) says so,
+sends nothing and keeps the value shown as current. A setting whose own
+reading got no answer in an otherwise successful cycle stays operable while
+its last value is shown (at most three cycles): the change reads it live on
+the gateway before it sends anything. Before each write the dialog checks
+again whether the controls can be used; after a failed cycle it stops with
+the reason, as every entity does. Reloading the dialog
 does not turn its previous cached value into a current reading.
 
 On the device page, I use short setting names, relevant icons and number
@@ -1348,7 +1358,18 @@ Pfeiltasten und Drehfeld eines Zahlenfelds verwenden die Schrittweite der
 jeweiligen Einstellung.
 Nach einem unbestätigten Schreibversuch oder einer fehlgeschlagenen
 Vorabprüfung ist die betroffene Ressource bis zur nächsten erfolgreichen
-regulären Abfrage nicht verfügbar. Das Neuladen des Dialogs macht einen
+regulären Abfrage nicht verfügbar. Seit 0.9.3-beta.8 wird eine gesendete,
+aber unbestätigte Änderung an jedem Gateway mit dem nächsten Zyklus (etwa eine
+Minute später) neu gelesen, nicht nur an einem Raumregler; ihr Regler wartet
+also nicht mehr auf das Intervall seiner Gruppe. Eine Änderung, deren Anfrage
+sicher nicht abging (keine Verbindung, oder die Anmeldung scheiterte vorher),
+meldet das, sendet nichts, und der angezeigte Wert bleibt aktuell. Eine
+Einstellung, deren eigene Lesung in einem sonst erfolgreichen Zyklus keine
+Antwort bekam, bleibt bedienbar, solange ihr letzter Wert angezeigt wird
+(höchstens drei Zyklen): Die Änderung liest sie vor dem Senden live am
+Gateway. Vor jedem Schreiben prüft der Dialog erneut, ob die Bedienung
+möglich ist; nach einem gescheiterten Zyklus bricht er mit dem Grund ab, wie
+jede Entität. Das Neuladen des Dialogs macht einen
 alten gespeicherten Wert nicht wieder zu einem aktuellen Messwert.
 
 Auf der Geräteseite verwende ich kurze Einstellungsnamen, passende Symbole
