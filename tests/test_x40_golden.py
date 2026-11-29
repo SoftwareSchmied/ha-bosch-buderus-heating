@@ -1718,6 +1718,20 @@ NAMED_EXCEPTIONS: tuple[GoldenException, ...] = (
         ),
         "A device of the additional cloud names its appliance type as model.",
     ),
+    # X20.2: one event per finished hot water charge of the heat pump, with
+    # its heat, electricity and COP from the hot water counters (calculated).
+    GoldenException(
+        "X20.2",
+        frozenset({"k40_own_cloud", "k40_cloud", "k40_cloud_local", "k40_local_view"}),
+        (
+            Allow(
+                "new_entity",
+                r"(?:gateway-one|000123):dhwCircuits:calculated_dhw_charge",
+                platform="event",
+            ),
+        ),
+        "A heat pump with hot water counters reports each hot water charge.",
+    ),
 )
 
 # ------------------------------------------------- Home Assistant versions

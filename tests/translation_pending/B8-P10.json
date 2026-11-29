@@ -1,7 +1,11 @@
 {
   "package": "B8-P10",
-  "keys": [],
+  "keys": [
+    "entity.event.calculated_dhw_charge.name",
+    "entity.event.calculated_dhw_charge.state_attributes.event_type.state.dhw_charge_finished"
+  ],
   "texts": [
-    "Boiler"
+    "Boiler",
+    "Charge (calculated)"
   ]
 }
