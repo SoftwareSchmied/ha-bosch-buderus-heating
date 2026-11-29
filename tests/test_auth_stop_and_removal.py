@@ -249,5 +249,34 @@ async def test_a_renewal_after_removal_writes_no_history_and_no_note(
     assert entry.data["refresh_token"] == "refresh-old"
 
 
+async def test_a_forgotten_history_is_never_written_again(hass, hass_storage) -> None:
+    """The history itself refuses late events too, whoever still holds it."""
+    from custom_components.bosch_buderus_heating.auth_diagnostics import (
+        forget_auth_history,
+    )
+
+    entry = _entry(hass)
+    await async_load_auth_histories(hass, entry)
+    recorder = loaded_auth_history(
+        hass, entry.entry_id, legacy_cloud_connection_id(entry.entry_id)
+    )
+    assert recorder is not None
+    recorder.persist_result("saved")
+    await asyncio.sleep(0.05)
+    await hass.async_block_till_done()
+    assert _history_key(entry) in hass_storage
+    forget_auth_history(hass, entry.entry_id)
+    await hass.async_block_till_done()
+    assert _history_key(entry) not in hass_storage
+    recorder.persist_result("saved")
+    recorder.credentials_loaded(
+        AuthTokens("access-old", "refresh-old", expires_at=time() + 300),
+        reason="start",
+    )
+    await asyncio.sleep(0.05)
+    await hass.async_block_till_done()
+    assert _history_key(entry) not in hass_storage
+
+
 def _rejected() -> Exception:
     return RefreshTokenRejected(rejection=INVALID_GRANT)
