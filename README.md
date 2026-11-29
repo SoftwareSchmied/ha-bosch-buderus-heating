@@ -35,7 +35,7 @@ access; when it is back, the same entities carry on with their history.
       <sub>Live hydraulic view with values at each measuring point</sub>
     </td>
     <td align="center" width="50%">
-      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" width="380" alt="24-hour timeline of compressor, pumps and valves with defrost and hot water phases, above a flow and return temperature chart"></a><br>
+      <a href="docs/images/timeline.png"><img src="docs/images/timeline.png" width="380" alt="6-hour timeline of compressor, pumps and valves with two defrosts, above a flow and return temperature chart"></a><br>
       <sub>Operating states over time: compressor, pumps, valves, defrost</sub>
     </td>
   </tr>
@@ -49,9 +49,15 @@ access; when it is back, the same entities carry on with their history.
       <sub>Energy per day, live COP and performance factors</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <a href="docs/images/defrosts.png"><img src="docs/images/defrosts.png" width="770" alt="Table of the defrosts of the last 10 days with duration, stages, heat withdrawn from heating and hot water, electricity and outdoor temperature"></a><br>
+      <sub>Every defrost of the last 10 days: duration, heat withdrawn from heating and hot water</sub>
+    </td>
+  </tr>
 </table>
 
-<sub>Examples from my own dashboard, built on the entities of this integration. The schematic and the timeline are cards of my own and not part of the integration; the other two are standard Home Assistant cards.</sub>
+<sub>Examples from my own dashboard, built on the entities of this integration. The schematic, the timeline and the defrost table are cards of my own and not part of the integration; the other two are standard Home Assistant cards.</sub>
 
 ### Built around what your system reports
 
