@@ -1313,6 +1313,13 @@
       "controls_unconfirmed": "Die letzte Änderung konnte nicht bestätigt werden. Sie kann an der Anlage bereits wirksam sein. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
       "controls_failed": "Die Verbindung zur Anlage ist fehlgeschlagen. Die letzte Änderung kann bereits wirksam sein. Bereits bestätigte Änderungen bleiben bestehen. Lade die Werte neu, bevor du es erneut versuchst.",
       "controls_busy": "Die Anlage wird gerade abgefragt oder eine andere Änderung läuft noch. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
+      "controls_not_sent": "Die Änderung wurde nicht gesendet, weil keine Verbindung zustande kam oder die Anmeldung vorher scheiterte. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
+      "controls_auth_required": "Der Cloud-Zugang braucht eine neue Anmeldung. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_cloud_stopped": "Der Cloud-Zugang ist angehalten oder startet neu. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_rate_limited": "Bedienung pausiert bis etwa {until}, weil die Cloud eine Abfragepause verlangt hat. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_protection_pause": "Bedienung nach wiederholten Cloud-Fehlern pausiert bis etwa {until}. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
+      "controls_cloud_unreachable": "Die Cloud ist gerade nicht erreichbar. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
+      "controls_not_current": "Die Cloud hat keine aktuellen Werte geliefert. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es gleich noch einmal.",
       "controls_locked": "Die Anlage sperrt diese Einstellung gerade. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen. Versuche es später erneut.",
       "controls_unused": "Die Anlage nutzt diese Einstellung gerade nicht. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
       "controls_curve_order": "Heizkurve und Vorlaufgrenzen müssen in der richtigen Reihenfolge bleiben: Fußpunkt und minimale Vorlauftemperatur nicht über dem Endpunkt und der maximalen Vorlauftemperatur. Diese Änderung wurde nicht gesendet. Bereits bestätigte Änderungen bleiben bestehen.",
@@ -1905,6 +1912,9 @@
     },
     "write_busy": {
       "message": "Die Heizungsanlage wird gerade abgefragt oder eine andere Änderung läuft noch. Es wurde nichts gesendet. Versuche es gleich noch einmal."
+    },
+    "write_not_sent": {
+      "message": "Die Änderung wurde nicht gesendet, weil keine Verbindung zustande kam oder die Anmeldung vorher scheiterte. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt. Versuche es gleich noch einmal."
     },
     "write_refused": {
       "message": "Die Heizungsanlage hat die Änderung abgelehnt. Es wurde nichts geändert; der aktuelle Wert bleibt angezeigt."

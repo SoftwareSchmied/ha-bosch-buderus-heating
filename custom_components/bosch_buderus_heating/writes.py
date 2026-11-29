@@ -619,7 +619,6 @@ class WriteService:
         context: ControlContext | None = None,
         related: Mapping[str, Resource] | None = None,
         on_sent: Callable[[], None] | None = None,
-        unsent_ends: bool = False,
     ) -> WriteResult:
         """Write an allowlisted enum and return only a confirmed result.
 
@@ -641,9 +640,7 @@ class WriteService:
                 _validate_enum(resource, request, policy, context, related)
             if _enum_already_set(policy, resource, value):
                 return WriteResult(request, resource)
-        return await self._async_write(
-            request, resource, policy, context, on_sent, unsent_ends=unsent_ends
-        )
+        return await self._async_write(request, resource, policy, context, on_sent)
 
     async def async_write_number(
         self,
@@ -656,7 +653,6 @@ class WriteService:
         context: ControlContext | None = None,
         related: Mapping[str, Resource] | None = None,
         on_sent: Callable[[], None] | None = None,
-        unsent_ends: bool = False,
     ) -> WriteResult:
         """Write a bounded finite number and return only a confirmed result.
 
@@ -697,7 +693,6 @@ class WriteService:
             policy,
             context,
             on_sent,
-            unsent_ends=unsent_ends,
             related=related,
         )
 
@@ -709,14 +704,13 @@ class WriteService:
         context: ControlContext | None,
         on_sent: Callable[[], None] | None,
         *,
-        unsent_ends: bool = False,
         related: Mapping[str, Resource] | None = None,
     ) -> WriteResult:
-        """``unsent_ends`` (P16c, an iCom plant with a second way): a request
-        that certainly never left ends with ``WriteNotSent`` instead of a
-        read-back, so the other way may take the change. ``related``: the
-        current readings a reading rule of the read-back may compare with
-        (X71)."""
+        """A request that certainly never left ends with ``WriteNotSent``
+        instead of a read-back (X72; P16c: the other way of an iCom plant may
+        then take the change). A success answer without a usable value is
+        read back like a timeout (X93). ``related``: the current readings a
+        reading rule of the read-back may compare with (X71)."""
         value = request.value
         rrc_plant = _context(context).rrc_plant
         not_confirmed: type[WriteNotConfirmed] = (
@@ -752,7 +746,7 @@ class WriteService:
                 raise refused from err
             if isinstance(err, ResourceError):  # pragma: no cover - always 4xx
                 raise
-            if unsent_ends and _not_sent(err):
+            if _not_sent(err):
                 from .pointt.exceptions import SignInUnavailable
 
                 raise WriteNotSent(

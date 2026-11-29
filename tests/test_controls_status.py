@@ -33,6 +33,64 @@ async def test_a_written_change_is_still_confirmed(hass, enable_custom_integrati
     coordinator._write_service.async_write_number.assert_awaited_once()
 
 
+async def test_a_cycle_that_failed_while_the_dialog_was_open_stops_the_write(
+    hass, enable_custom_integrations
+):
+    """X72: the dialog checks the controls again before writing, as every
+    entity does; after a failed cycle nothing is sent and it says why."""
+    from custom_components.bosch_buderus_heating.pointt import ServiceUnavailable
+
+    options, coordinator, _entity, _ = await flow(hass)
+    client = coordinator.client
+    client.get_resources_bulk.side_effect = ServiceUnavailable(503)
+    client.get_resource.side_effect = ServiceUnavailable(503)
+    coordinator._rebuild_poll_groups()
+    for group in coordinator._poll_intervals:
+        coordinator._next_update[group] = 0
+    await coordinator.async_refresh()
+    assert not coordinator.last_update_success
+
+    result = await options.async_step_operate({"controls": {"changes": {TARGET: 20}}})
+
+    assert result["step_id"] == "operate"
+    assert result["errors"] == {"base": "controls_cloud_unreachable"}
+    coordinator._write_service.async_write_number.assert_not_awaited()
+
+
+async def test_a_pause_that_began_between_two_writes_stops_the_second(
+    hass, enable_custom_integrations
+):
+    """X72: the status is checked before each write of the draft: a cloud
+    pause that began after the first write sends nothing more and names
+    until when."""
+    from time import monotonic
+
+    from custom_components.bosch_buderus_heating.writes import WriteResult
+    from tests.test_heating_controls import MODE
+
+    options, coordinator, _entity, _ = await flow(hass)
+    service = coordinator._write_service
+    calls: list[str] = []
+
+    async def first_then_pause(_gateway, resource, value, _policy, **_kwargs):
+        from dataclasses import replace
+
+        calls.append(resource.path)
+        coordinator._cloud_backoff_until = monotonic() + 600
+        return WriteResult(None, replace(resource, value=value))
+
+    service.async_write_number.side_effect = first_then_pause
+    service.async_write_enum.side_effect = first_then_pause
+
+    result = await options.async_step_operate(
+        {"controls": {"changes": {TARGET: 20, MODE: "off"}}}
+    )
+
+    assert result["errors"] == {"base": "controls_rate_limited"}
+    assert result["description_placeholders"]["until"]
+    assert len(calls) == 1
+
+
 def test_the_dialog_texts_have_a_singular_and_an_unchanged_status() -> None:
     for path in sorted((PACKAGE / "i18n").glob("*.json")):
         dialogs = json.loads(path.read_text("utf-8"))["dialogs"]

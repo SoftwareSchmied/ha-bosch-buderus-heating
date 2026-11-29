@@ -1850,7 +1850,6 @@ class BoschBuderusDataUpdateCoordinator(
                     fresh,
                     local=local,
                     attempt=attempt,
-                    unsent_ends=not last,
                 )
             except BaseException as err:
                 reason = (
@@ -1901,7 +1900,6 @@ class BoschBuderusDataUpdateCoordinator(
         *,
         local: Any,
         attempt: _WayAttempt,
-        unsent_ends: bool = False,
     ) -> Resource:
         """One way of a change: ``local`` is the local way of an iCom
         access, None the cloud. Everything is read again on this way."""
@@ -2073,9 +2071,6 @@ class BoschBuderusDataUpdateCoordinator(
                 extra["context"] = context
             if related:
                 extra["related"] = related
-            if unsent_ends:
-                # P16c: a request that never left ends at once, for the other way.
-                extra["unsent_ends"] = True
             service = (
                 self._write_service
                 if local is None
