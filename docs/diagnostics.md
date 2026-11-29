@@ -407,7 +407,9 @@ and contains only counts, durations and fixed codes:
   reset before an answer), `timeout` or `invalid_response`. A read whose kept
   connection was closed before an answer is not paused or counted as a
   connection failure; it is reported under `deferred_reasons` as
-  `reused_connection_closed` and read again with a new connection;
+  `reused_connection_closed` and read again with a new connection. An answer
+  broken off on a kept connection is handled the same way and reported as
+  `reused_connection_cut`; HTTP 408 counts as a `timeout`;
 - `fallback_active`, `fallback_reason` (the kind of failure that started the
   last fallback), `fallback_remaining_seconds` and `fallbacks`: three
   failures on kept connections within 15 minutes switch to a new connection
