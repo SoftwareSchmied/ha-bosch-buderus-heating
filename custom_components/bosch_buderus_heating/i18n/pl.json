@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: komunikaty klimatyzatora",
     "Open air conditioner": "Otwórz klimatyzator",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Odrzucenie tego powiadomienia nie potwierdza ani nie resetuje usterki klimatyzatora.",
-    "Air conditioner {number}": "Klimatyzator {number}"
+    "Air conditioner {number}": "Klimatyzator {number}",
+    "Device error ({error})": "Błąd urządzenia ({error})"
   }
 }

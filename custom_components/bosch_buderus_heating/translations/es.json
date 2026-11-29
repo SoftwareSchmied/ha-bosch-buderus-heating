@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Frecuencia de consulta",
-        "description": "**Estándar** lee los valores de funcionamiento actuales cada minuto y los ajustes y valores de energía cada 5 minutos. **Moderado con la nube** duplica estos intervalos. Las averías activas se comprueban cada minuto en ambos perfiles.",
+        "description": "**Estándar** lee los valores de funcionamiento actuales cada minuto y los ajustes y valores de energía cada 5 minutos. **Moderado con la nube** duplica estos intervalos. Las averías activas se comprueban cada minuto con **Estándar** y cada dos minutos con **Moderado con la nube**; los mensajes de mantenimiento e información por sí solos mantienen los 5 minutos.",
         "data": {
           "polling_profile": "Perfil de consulta"
         }

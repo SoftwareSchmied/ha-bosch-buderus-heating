@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: notifikationer fra klimaanlægget",
     "Open air conditioner": "Åbn klimaanlæg",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Hvis du afviser denne notifikation, kvitteres der ikke for en fejl på klimaanlægget, og den nulstilles ikke.",
-    "Air conditioner {number}": "Klimaanlæg {number}"
+    "Air conditioner {number}": "Klimaanlæg {number}",
+    "Device error ({error})": "Enhedsfejl ({error})"
   }
 }

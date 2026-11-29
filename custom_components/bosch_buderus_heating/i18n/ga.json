@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: teachtaireachtaí an aerchóiritheora",
     "Open air conditioner": "Oscail an t-aerchóiritheoir",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Ní admhaítear locht ar an aerchóiritheoir ná ní athshocraítear é tríd an bhfógra seo a dhúnadh.",
-    "Air conditioner {number}": "Aerchóiritheoir {number}"
+    "Air conditioner {number}": "Aerchóiritheoir {number}",
+    "Device error ({error})": "Earráid ghléis ({error})"
   }
 }

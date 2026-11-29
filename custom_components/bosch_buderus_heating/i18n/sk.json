@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: hlásenia klimatizácie",
     "Open air conditioner": "Otvoriť klimatizáciu",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Zrušenie tohto upozornenia nepotvrdzuje ani neresetuje poruchu na klimatizácii.",
-    "Air conditioner {number}": "Klimatizácia {number}"
+    "Air conditioner {number}": "Klimatizácia {number}",
+    "Device error ({error})": "Chyba zariadenia ({error})"
   }
 }

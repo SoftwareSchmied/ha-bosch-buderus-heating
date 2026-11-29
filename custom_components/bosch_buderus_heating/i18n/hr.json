@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: poruke klimatizacijskog uređaja",
     "Open air conditioner": "Otvori klimatizacijski uređaj",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Odbacivanje ove obavijesti ne potvrđuje niti poništava smetnju na klimatizacijskom uređaju.",
-    "Air conditioner {number}": "Klimatizacijski uređaj {number}"
+    "Air conditioner {number}": "Klimatizacijski uređaj {number}",
+    "Device error ({error})": "Greška uređaja ({error})"
   }
 }

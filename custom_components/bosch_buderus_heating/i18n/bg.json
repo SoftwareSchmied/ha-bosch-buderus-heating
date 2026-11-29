@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: известия на климатика",
     "Open air conditioner": "Отвори климатика",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Отхвърлянето на това известие не потвърждава и не нулира повреда на климатика.",
-    "Air conditioner {number}": "Климатик {number}"
+    "Air conditioner {number}": "Климатик {number}",
+    "Device error ({error})": "Грешка на устройството ({error})"
   }
 }

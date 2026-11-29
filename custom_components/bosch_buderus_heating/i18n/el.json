@@ -867,6 +867,7 @@
     "{name}: air conditioner notifications": "{name}: μηνύματα κλιματιστικού",
     "Open air conditioner": "Άνοιγμα κλιματιστικού",
     "Dismissing this notification does not acknowledge or reset a fault on the air conditioner.": "Η απόρριψη αυτής της ειδοποίησης δεν επιβεβαιώνει ούτε επαναφέρει βλάβη στο κλιματιστικό.",
-    "Air conditioner {number}": "Κλιματιστικό {number}"
+    "Air conditioner {number}": "Κλιματιστικό {number}",
+    "Device error ({error})": "Σφάλμα συσκευής ({error})"
   }
 }

@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Częstotliwość odpytywania",
-        "description": "**Standardowy** odczytuje bieżące wartości pracy co minutę, a ustawienia i wartości energii co 5 minut. **Oszczędny dla chmury** podwaja te odstępy. Aktywne usterki są sprawdzane co minutę w obu profilach.",
+        "description": "**Standardowy** odczytuje bieżące wartości pracy co minutę, a ustawienia i wartości energii co 5 minut. **Oszczędny dla chmury** podwaja te odstępy. Aktywne usterki są sprawdzane co minutę w profilu **Standardowy** i co dwie minuty w profilu **Oszczędny dla chmury**; same komunikaty konserwacyjne i informacyjne zachowują 5 minut.",
         "data": {
           "polling_profile": "Profil odpytywania"
         }

@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Forespørselsfrekvens",
-        "description": "**Standard** leser gjeldende driftsverdier hvert minutt og innstillinger og energiverdier hvert 5. minutt. **Skyvennlig** dobler disse intervallene. Aktive feil kontrolleres hvert minutt i begge profilene.",
+        "description": "**Standard** leser gjeldende driftsverdier hvert minutt og innstillinger og energiverdier hvert 5. minutt. **Skyvennlig** dobler disse intervallene. Aktive feil kontrolleres hvert minutt med **Standard** og annethvert minutt med **Skyvennlig**; vedlikeholds- og informasjonsmeldinger alene beholder de 5 minuttene.",
         "data": {
           "polling_profile": "Forespørselsprofil"
         }

@@ -720,7 +720,7 @@
       },
       "connection_polling": {
         "title": "Učestalost dohvaćanja",
-        "description": "**Standardno** čita trenutne radne vrijednosti svake minute, a postavke i energetske vrijednosti svakih 5 minuta. **Štedljivo prema oblaku** udvostručuje te razmake. Aktivni kvarovi provjeravaju se svake minute u oba profila.",
+        "description": "**Standardno** čita trenutne radne vrijednosti svake minute, a postavke i energetske vrijednosti svakih 5 minuta. **Štedljivo prema oblaku** udvostručuje te razmake. Aktivni kvarovi provjeravaju se svake minute uz **Standardno** i svake dvije minute uz **Štedljivo prema oblaku**; same poruke o održavanju i informativne poruke zadržavaju 5 minuta.",
         "data": {
           "polling_profile": "Profil dohvaćanja"
         }
