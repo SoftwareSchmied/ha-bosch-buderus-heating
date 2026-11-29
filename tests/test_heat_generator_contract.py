@@ -670,19 +670,20 @@ async def test_without_evidence_there_is_no_sensor(
 
 
 @pytest.mark.parametrize(
-    ("values", "created"),
+    ("values", "created", "kind"),
     [
-        ({"/heatSources/hs1/type": "GasBoiler"}, True),
-        ({"/heatSources/hs1/type": "Heatpump"}, True),
-        ({"/system/type": "hybman"}, True),
-        ({"/heatSources/hs1/type": "No_Appliance"}, False),
-        ({"/heatSources/hs1/type": "eBoiler"}, False),
+        ({"/heatSources/hs1/type": "GasBoiler"}, True, "boiler"),
+        ({"/heatSources/hs1/type": "Heatpump"}, True, "heat_pump"),
+        ({"/system/type": "hybman"}, True, "hybrid"),
+        ({"/heatSources/hs1/type": "No_Appliance"}, False, None),
+        ({"/heatSources/hs1/type": "eBoiler"}, False, None),
     ],
 )
 async def test_a_known_plant_kind_alone_gives_the_sensor(
-    hass: HomeAssistant, values: dict[str, str], created: bool
+    hass: HomeAssistant, values: dict[str, str], created: bool, kind: str | None
 ) -> None:
-    """A boiler, heat pump or hybrid system without a module list."""
+    """A boiler, heat pump or hybrid system without a module list. The state
+    stays unknown; the plant keys are valid all the same (X100)."""
     case = {
         "gateway": {"device_type": "k30", "firmware": "08.02.02"},
         "cloud": None,
@@ -702,6 +703,10 @@ async def test_a_known_plant_kind_alone_gives_the_sensor(
         check_contract(attributes)
         assert attributes["state_basis"] is None
         assert attributes["components"] == []
+        assert attributes["contract_version"] == 1
+        assert attributes["plant_kind"] == kind
+        assert attributes["plant_kind_evidence"]
+        assert attributes["fuel"] == {"boiler": "gas", "hybrid": "unknown"}.get(kind)
     await coordinator.async_shutdown()
 
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "heat-generator-sensor.v1.json",
   "title": "Attributes of the heat generator sensor <gateway>:heat_generator, contract 1",
-  "description": "The interface for cards. Every key below is always present; lists can be empty and values null. The keys of 0.9.1 to 0.9.3-beta.5 keep their meaning. New keys and new values can appear without a new contract version; consumers ignore what they do not know. Removing or changing a key, or changing what the state means, raises contract_version. Never versions, serial numbers or the gateway's own rows.",
+  "description": "The interface for cards. Every key below is always present; lists can be empty and values null. The keys of 0.9.1 to 0.9.3-beta.5 keep their meaning. New keys and new values can appear without a new contract version; consumers ignore what they do not know. Removing or changing a key, or changing what the state means, raises contract_version. The plant keys (contract_version, plant_kind, plant_kind_evidence, fuel, cascade, heat_source_type, heat_pump_type and the components keys) are valid also while the state is unknown; the keys of the module list only with a real state. Never versions, serial numbers or the gateway's own rows.",
   "type": "object",
   "required": [
     "heat_generators",

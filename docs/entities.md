@@ -736,8 +736,16 @@ published as [`schemas/heat-generator-sensor.v1.json`](schemas/heat-generator-se
 - Act only on component entries whose `basis` is `rule`, `observed`,
   `documented` or `expected`. An entry with the basis `name` is for display; its name
   never tells what a component does.
-- Read the other attributes only while the state is a real value (not
-  `unknown` or `unavailable`), as the Heat Pump Hydraulic Card does.
+- The plant keys (`contract_version`, `plant_kind`, `plant_kind_evidence`,
+  `fuel`, `cascade`, `heat_source_type`, `heat_pump_type`, `components`,
+  `components_source` and `components_table_version`) are valid also while
+  the state is `unknown` (since 0.9.3-beta.8 stated here; the sensor has always
+  filled them so): a plant whose kind is known but that names no heat
+  generator module and no component at the heat generator's place, for
+  example a boiler, gets the sensor for these keys with the state `unknown`.
+  Read the keys of the module list (`heat_generators`, `primary`,
+  `outdoor_unit`, `source`, `known`, `state_basis`) only while the state is
+  a real value. While the entity is `unavailable`, read nothing.
 
 | Attribute | Content |
 |---|---|
