@@ -366,7 +366,13 @@ defrosts, so the heat taken back from the water is netted.
   electricity is its `electricity` part, else `compressor` plus `eheater`;
   a heat pump collection that reports no `eheater` part at all (the heat
   pump of a hybrid system has no electric heater, #138) counts `compressor`
-  alone. The gateway's collections still need both parts. The gateway also
+  alone. The gateway's collections still need both parts, except on such a
+  hybrid system: a gateway collection without its own `compressor` and
+  `eheater` parts (it counts the boiler's heat, burner and auxiliary
+  electricity) takes the environmental energy from the heat pump's counters
+  of its mode even without a burner share, and the entity
+  *Total – Environmental energy (calculated)* is created from them (X112,
+  #138). The gateway also
   keeps recordings of the heat pump under its heat source
   (`/recordings/heatSources/hs2/emon/<total|ch|dhw>/<outputProduced|compressor>`,
   see [plant recordings](recordings.md)). The factors of yesterday, the
@@ -554,7 +560,12 @@ ein. Das Attribut `basis: heat_pump_counters` zeigt das an, `derived_from` nennt
 die Sammlung der Wärmepumpe. Strom der Wärmepumpe ist ihr Teil `electricity`,
 sonst `compressor` plus `eheater`; meldet ihre Sammlung gar keinen Teil
 `eheater` (die Wärmepumpe eines Hybridsystems hat keinen Heizstab, #138), zählt
-`compressor` allein. Die Sammlungen des Gateways brauchen weiterhin beide Teile.
+`compressor` allein. Die Sammlungen des Gateways brauchen weiterhin beide Teile,
+außer bei einer solchen Hybridanlage: Meldet die Sammlung des Gateways selbst
+keine Teile `compressor` und `eheater` (sie zählt Wärme, Brenner und Strom des
+Kessels), kommt die Umweltenergie aus den Zählern der Wärmepumpe derselben
+Betriebsart, und die Entität *Gesamt – Umweltenergie (berechnet)* entsteht
+daraus (#138).
 Das Gateway führt außerdem Aufzeichnungen der Wärmepumpe unter ihrer Wärmequelle
 (`/recordings/heatSources/hs2/emon/<total|ch|dhw>/<outputProduced|compressor>`,
 siehe [Anlagenaufzeichnungen](recordings.md)). Die Arbeitszahlen von gestern,

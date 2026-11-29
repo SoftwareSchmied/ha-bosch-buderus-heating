@@ -1680,8 +1680,17 @@ pump reports its own heat and electricity counters under its heat source
 collections), the value is that heat minus that electricity instead, with the
 attribute `basis: heat_pump_counters` (in German: bei eigenen Zählern der
 Wärmepumpe wird Umweltenergie aus deren Wärme und Strom berechnet); see
-[Calculated values](calculated-values.md). A user with a heating and
-cooling heat pump confirmed on 0.9.2-beta.3 (discussion #111) that the heating
+[Calculated values](calculated-values.md). Since 0.9.3-beta.8 the entity
+exists on such a hybrid system also when the gateway's collection reports no
+`compressor` and `eheater` parts at all (it counts the boiler's heat, burner
+and auxiliary electricity, #138): it is created when the heat pump's own
+collection of the same mode reports heat and electricity, enabled for the total
+and disabled for heating and hot water as above, under the same unique ID.
+*Deutsch:* Seit 0.9.3-beta.8 entsteht *Gesamt – Umweltenergie (berechnet)* bei
+einer Hybridanlage auch dann, wenn die Sammlung des Gateways nur Wärme, Brenner
+und Strom des Kessels meldet: aus Wärme minus Verdichter der Wärmepumpe
+(`/heatSources/hs2/emon/...`), ohne Wert bei negativer Differenz. A user with a
+heating and cooling heat pump confirmed on 0.9.2-beta.3 (discussion #111) that the heating
 and hot water values equal the user's own calculation to the last digit and that the
 total equals both plus the cooling energy.
 
@@ -1708,6 +1717,20 @@ electricity, also one summed from `compressor` and `eheater`, keeps its
 name. The name follows the detection when the entity is set up (after a
 reload); entity IDs and statistics stay the same, and a name of your own
 stays.
+
+On a hybrid system (a hybrid manager or hybrid system is detected, or the
+plant kind is `hybrid`) the heat produced of the gateway's collections of
+total, heating and hot water is the boiler's heat; the heat pump counts its
+own under its heat source. Since 0.9.3-beta.8 these three entities are named
+after the boiler, for example **Boiler – Total – Heat produced** (in German
+*Kessel – Gesamt – Erzeugte Wärme*), and so are their period entities and
+statistics (see [plant recordings](recordings.md#the-heat-pump-of-a-hybrid-system)).
+Unique IDs stay; a new entity gets the entity ID of the name before, an
+existing one keeps its entity ID and a name of your own. A boiler alone and a
+heat pump keep the names. *Deutsch:* Bei einer Hybridanlage ist die erzeugte
+Wärme der Gateway-Sammlungen die Wärme des Kessels; die Entitäten heißen seit
+0.9.3-beta.8 zum Beispiel *Kessel – Gesamt – Erzeugte Wärme*, ebenso die
+Zeitraum-Entitäten und Statistiken. Unique IDs und Entity-IDs bleiben.
 
 ### Energy estimated from current power
 
