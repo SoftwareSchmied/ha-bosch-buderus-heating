@@ -4620,7 +4620,7 @@
         "name": "Desvio do relógio do gateway (calculado)"
       },
       "hybrid_active_heat_source": {
-        "name": "Fonte de calor ativa",
+        "name": "Fonte de calor em uso",
         "state": {
           "heatpump_only": "Bomba de calor",
           "appliance_only": "Caldeira",
