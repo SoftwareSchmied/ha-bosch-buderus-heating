@@ -649,6 +649,25 @@ from before the last restart), `installed_version`, `update_version`,
 ID or a link; a version that does not look like one shows as `other`. The
 request metrics count these reads as `firmware_updates`.
 
+`system_update_logs` (0.9.3, schema number unchanged) appears for a gateway
+whose software update report (`/system/update/report`) was read. It holds
+the last 50 log lines of the report, at most 200 characters each:
+`log_lines` with `module` (the position of the module in the report, never
+its ID), `time` (to the second, UTC) and `text`, and the counts
+`log_lines_total`, `log_lines_considered` and `log_lines_removed` (lines
+without text or with nothing harmless left). Each line is reduced by an
+allowlist: plain words, short numbers and codes, versions, times, dates and
+punctuation stay; links (with their query), e-mail addresses, IPv4, IPv6 and
+MAC addresses and UUIDs become `[url]`, `[email]`, `[ip]`, `[mac]` and
+`[id]`; the value after a keyword such as serial number, gateway ID, token,
+password, user or location becomes `[id]` or `[redacted]`; longer numbers,
+several numbers in a row and anything else (other characters, control
+characters, paths) become `[id]` or `[redacted]`. With such lines the
+`privacy` block names `contains_raw_resource_values` with the scope
+`allowlisted_technical_metadata`. The log lines never appear in the log of
+the integration, a state or an attribute, and the stored inventory keeps only
+their number.
+
 The discovered resources are kept per gateway in
 `.storage/bosch_buderus_heating.discovery_inventory.<entry>`, only on the Home
 Assistant host and deleted together with the integration entry. The file is

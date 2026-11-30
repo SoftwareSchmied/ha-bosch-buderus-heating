@@ -816,7 +816,8 @@ async def test_the_update_of_my_plant_through_real_cycles(
     """/system/update refused as on many plants: status and report are read
     once in the discovery, then with the slow group. Neither the gateway ID
     nor a log text of the report shows in a state, an attribute, the
-    diagnostics or the log (debug included)."""
+    diagnostics (apart from the reduced log lines, X126) or the log (debug
+    included)."""
     answers: dict[str, Answer] = {
         STATUS_PATH: _status(),
         REPORT_PATH: _report("SUCCESS"),
@@ -857,10 +858,20 @@ async def test_the_update_of_my_plant_through_real_cycles(
             for path in (STATUS_PATH, REPORT_PATH)
         }
         secrets = (GATEWAY_SECRET, LOG_SECRET, DISTRIBUTION_SECRET, RECIPE_SECRET)
+        # X126: the diagnostics show the log lines of the report, reduced
+        # (tests/test_x126_update_log_lines.py); this log text has only plain
+        # words and stays readable there, nowhere else.
+        elsewhere = {
+            key: value
+            for key, value in diagnostics.items()
+            if key != "system_update_logs"
+        }
         for secret in secrets:
             assert secret not in repr(shown), secret
-            assert secret not in json.dumps(diagnostics, default=str), secret
+            assert secret not in json.dumps(elsewhere, default=str), secret
             assert secret not in json.dumps(stored, default=str), secret
+            if secret != LOG_SECRET:
+                assert secret not in json.dumps(diagnostics, default=str), secret
         # The stored report rebuilds the same state and summary.
         restored = resource_from_data(stored[REPORT_PATH])
         assert report_state(restored) == "failed"

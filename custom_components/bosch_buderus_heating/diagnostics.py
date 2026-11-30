@@ -120,6 +120,8 @@ from .start_counters import (
 from .startup_data import LICENSE_PATH, STARTUP_BUDGET_SECONDS, safe_technical_value
 from .switch_program_edit import edit_issue, points_per_day, program_shapes
 from .switch_programs import is_switch_program_path
+from .system_update import REPORT_PATH as SYSTEM_UPDATE_REPORT_PATH
+from .system_update import log_diagnostics as system_update_log_diagnostics
 from .update_load import update_load_diagnostics
 from .wallbox import WallboxCoordinator
 from .water_softener import (
@@ -463,12 +465,14 @@ def _managed_diagnostics(base: dict[str, Any], runtime: ManagedEntry) -> dict[st
 
 def _contains_technical_values(reports: list[dict[str, Any]]) -> bool:
     """Reviewed technical values, the product names of the heat generator
-    modules (schema 47) or the components and type values of the plant
-    (schema 49) are part of the report."""
+    modules (schema 47), the components and type values of the plant
+    (schema 49) or reduced log lines of a software update (X126) are part of
+    the report."""
     return any(
         report.get("technical_metadata")
         or (report.get("heat_generator") or {}).get("modules")
         or plant_has_values(report.get("plant"))
+        or (report.get("system_update_logs") or {}).get("log_lines")
         for report in reports
     )
 
@@ -949,6 +953,13 @@ def _gateway_diagnostics(
         "firmware_changes": coordinator.firmware.diagnostics(monotonic()),
         # F1: the firmware update list (read-only); no gateway ID, no links.
         "firmware_updates": _firmware_update_diagnostics(coordinator),
+        # X126: the last log lines of the system's software update report,
+        # reduced by an allowlist; only with a report.
+        **(
+            {"system_update_logs": logs}
+            if (logs := _system_update_logs(coordinator)) is not None
+            else {}
+        ),
         "startup_data": _startup_diagnostics(coordinator),
         # Z2: counters and point counts only, no times or levels.
         "switch_program_writes": switch_program_write_diagnostics(coordinator),
@@ -1023,6 +1034,19 @@ def _gateway_diagnostics(
             )
         ],
     }
+
+
+def _system_update_logs(
+    coordinator: BoschBuderusDataUpdateCoordinator,
+) -> dict[str, object] | None:
+    """X126: the reduced log lines of the last software update report read."""
+    snapshot = (coordinator.data or {}).get(SYSTEM_UPDATE_REPORT_PATH)
+    resource = (
+        snapshot.resource
+        if snapshot is not None
+        else coordinator.resources.get(SYSTEM_UPDATE_REPORT_PATH)
+    )
+    return system_update_log_diagnostics(resource)
 
 
 def _masked_results(results: Mapping[Any, Any]) -> dict[str, object]:
