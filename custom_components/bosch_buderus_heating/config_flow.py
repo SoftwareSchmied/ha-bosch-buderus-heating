@@ -1793,6 +1793,7 @@ class BoschBuderusOptionsFlow(
                     if _holiday_name_shown(choice.configuration, creating)
                     else displayed.period.name or ""
                 )
+                original_dates = _holiday_date_suggestions(displayed)
                 if creating:
                     values = create_holiday_values(
                         start,
@@ -1804,7 +1805,6 @@ class BoschBuderusOptionsFlow(
                     )
                 else:
                     values = current
-                    original_dates = _holiday_date_suggestions(displayed)
                     name_changed = summary != (displayed.period.name or "")
                     if name_changed or any(
                         suggested_values[field] != original_dates[field]
@@ -2200,7 +2200,9 @@ class BoschBuderusOptionsFlow(
                 (
                     HolidayDateRangeSelector(
                         last=last,
-                        calendar=_holiday_calendar_config(choice, creating=creating),
+                        calendar=_holiday_calendar_config(
+                            choice, creating=creating
+                        ),
                     )
                     if is_icom_slot(configuration.source_path)
                     else HolidayDateSelector(last=last)
@@ -2353,7 +2355,9 @@ def _holiday_calendar_config(
     return {
         "today": choice.calendar_today.isoformat() if choice.calendar_today else None,
         "occupied": occupied,
-        "original_start": None if creating else choice.period.start.date().isoformat(),
+        "original_start": (
+            None if creating else choice.period.start.date().isoformat()
+        ),
     }
 
 

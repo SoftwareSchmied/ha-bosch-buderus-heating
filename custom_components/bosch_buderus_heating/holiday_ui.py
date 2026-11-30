@@ -81,9 +81,7 @@ class HolidayDateSelector(TextSelector):
 
     selector_type = "bosch-buderus-holiday-date"
 
-    def __init__(
-        self, *, last: bool, calendar: dict[str, Any] | None = None
-    ) -> None:
+    def __init__(self, *, last: bool, calendar: dict[str, Any] | None = None) -> None:
         super().__init__()
         self._last = last
         self._calendar = calendar

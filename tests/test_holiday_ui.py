@@ -4,7 +4,12 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from homeassistant.helpers.selector import SelectSelector, TextSelector
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+)
 
 from custom_components.bosch_buderus_heating.ha_schema import validation as vol
 from custom_components.bosch_buderus_heating.holiday_ui import (
@@ -96,14 +101,14 @@ def test_the_date_fields_tell_the_last_one(last):
 
 
 def test_assignment_selector_preserves_native_validation_and_options():
-    config = {
-        "options": [
+    config = SelectSelectorConfig(
+        options=[
             {"value": "hc2", "label": "Heating circuit 2"},
             {"value": "dhw1", "label": "Hot water 1"},
         ],
-        "multiple": True,
-        "mode": "list",
-    }
+        multiple=True,
+        mode=SelectSelectorMode.LIST,
+    )
     native = SelectSelector(config)
     custom = HolidayAssignmentSelector(config)
     serialized = custom.serialize()["selector"]["bosch-buderus-holiday-assignment"]
