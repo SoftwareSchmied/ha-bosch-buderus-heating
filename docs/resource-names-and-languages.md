@@ -83,6 +83,13 @@ Namen N ist.
 | `/heatSources/hybrid/reminderDate` | Energiepreis-Erinnerung: Datum | Energy price reminder date |
 | `/heatSources/hybrid/reminderEnable` | Energiepreis-Erinnerung aktiviert | Energy price reminder enabled |
 | `/heatSources/hybrid/reminderLapsed` | Energiepreis-Erinnerung fällig | Energy price reminder due |
+| `/heatSources/additionalHeater/powerElecActualModulation` | Modulation Zuheizer | Auxiliary heater modulation |
+| `/heatSources/fallbackOperation/status` | Ersatzbetrieb | Fallback operation |
+| `/heatSources/hybrid/controlType` | Hybrid-Regelungsart | Hybrid control type |
+| `/heatSources/hybrid/llhTemperature` | Temperatur hydraulische Weiche | Low loss header temperature |
+| `/heatSources/hybrid/oduSystemPressure` | Systemdruck Außeneinheit | Outdoor unit system pressure |
+| `/heatingCircuits/*/targetSupplyTemp` | Vorlauf-Solltemperatur | Target supply temperature |
+| `/heatingCircuits/*/heatingFlowSetpoint` | Vorlauf-Sollwert Heizen | Heating supply setpoint |
 | `/heatingCircuits/*/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/temperatureLevels/awayTemperature` | Abwesenheitstemperatur | Away temperature |
 | `/heatingCircuits/*/cooling/outdoorThreshold` | Kühlen: Außentemperaturgrenze | Cooling: outdoor temperature limit |

@@ -305,6 +305,80 @@ def is_refused_container_leaf(path: str) -> bool:
     return path in _REFUSED_LEAF_PATHS
 
 
+@dataclass(frozen=True, slots=True)
+class GapReading:
+    """X123: a cloud reading of the gap analysis with a reviewed meaning.
+
+    Discovery asks these readings since 0.9.3-beta.8 also below a refused
+    directory (``discovery_containers``); before they had no name and were
+    offered like any reading the integration does not know. Each has a name,
+    the shape its value must have and its default enablement here; a reading
+    in another shape gives no entity (its schema guard). The meaning is
+    expected, untested on a real installation, except for the supply target
+    of a heating circuit, which plants report as a temperature in °C.
+    """
+
+    # The path as in ``_APP_PATH_NAMES`` ("*" for exactly one circuit).
+    template: str
+    # German, English; the other languages follow the English name (i18n).
+    names: tuple[str, str]
+    resource_types: frozenset[str]
+    units: frozenset[str] = frozenset()
+    enabled: bool = True
+
+    @property
+    def pattern(self) -> str:
+        """The regular expression of the paths of this reading."""
+        return "^" + re.escape(self.template).replace(r"\*", "[^/]+") + "$"
+
+
+_PRESSURES: Final = frozenset({"bar", "mbar", "hPa", "kPa", "Pa"})
+GAP_READINGS: tuple[GapReading, ...] = (
+    GapReading(
+        "/heatSources/additionalHeater/powerElecActualModulation",
+        ("Modulation Zuheizer", "Auxiliary heater modulation"),
+        frozenset({"floatValue"}),
+        frozenset({"%"}),
+    ),
+    GapReading(
+        "/heatSources/fallbackOperation/status",
+        ("Ersatzbetrieb", "Fallback operation"),
+        frozenset({"stringValue"}),
+    ),
+    # A setting of the hybrid control, like its strategy: disabled.
+    GapReading(
+        "/heatSources/hybrid/controlType",
+        ("Hybrid-Regelungsart", "Hybrid control type"),
+        frozenset({"stringValue"}),
+        enabled=False,
+    ),
+    GapReading(
+        "/heatSources/hybrid/llhTemperature",
+        ("Temperatur hydraulische Weiche", "Low loss header temperature"),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
+    ),
+    GapReading(
+        "/heatSources/hybrid/oduSystemPressure",
+        ("Systemdruck Außeneinheit", "Outdoor unit system pressure"),
+        frozenset({"floatValue"}),
+        _PRESSURES,
+    ),
+    GapReading(
+        "/heatingCircuits/*/targetSupplyTemp",
+        ("Vorlauf-Solltemperatur", "Target supply temperature"),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
+    ),
+    GapReading(
+        "/heatingCircuits/*/heatingFlowSetpoint",
+        ("Vorlauf-Sollwert Heizen", "Heating supply setpoint"),
+        frozenset({"floatValue"}),
+        frozenset({"C"}),
+    ),
+)
+
+
 _POWER_CONSTRAINTS = "/system/powerConstraints/"
 
 
@@ -486,6 +560,8 @@ _UNDERSTOOD_PATTERNS = tuple(
         r"^/system/(?:appliance/type|sensors/outdoorTemperatures/t1)$",
         r"^/systemStates/compressor$",
         r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/(?:activationStatus|stopTemp))$",
+        # X123: the readings of the gap analysis.
+        *(reading.pattern for reading in GAP_READINGS),
     )
 )
 
@@ -547,6 +623,8 @@ _DEFAULT_ENABLED_PATTERNS = tuple(
         r"^/dhwCircuits/waterTotalConsumption$",
         r"^/solarCircuits/[^/]+/dhwTankTemperature$",
         r"^/dhwCircuits/[^/]+/(?:activeDhwTimeProgram|extraDhw/activationStatus)$",
+        # X123: the readings of the gap analysis that are enabled.
+        *(reading.pattern for reading in GAP_READINGS if reading.enabled),
     )
 )
 
@@ -659,6 +737,13 @@ _APP_RESOURCE_SCHEMA_RULES = (
             re.compile(re.escape(leaf.path)), leaf.resource_types, leaf.units
         )
         for leaf in REFUSED_CONTAINER_LEAVES
+    ),
+    # X123: the readings of the gap analysis, in their reviewed shape.
+    *(
+        _EntitySchemaRule(
+            re.compile(reading.pattern), reading.resource_types, reading.units
+        )
+        for reading in GAP_READINGS
     ),
 )
 
@@ -1142,6 +1227,8 @@ _APP_PATH_NAMES = {
         "Energiepreis-Erinnerung fällig",
         "Energy price reminder due",
     ),
+    # X123: the readings of the gap analysis.
+    **{reading.template: reading.names for reading in GAP_READINGS},
     "/heatingCircuits/*/awayTemperature": (
         "Abwesenheitstemperatur",
         "Away temperature",
