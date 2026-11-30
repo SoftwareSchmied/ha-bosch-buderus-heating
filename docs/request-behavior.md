@@ -534,6 +534,13 @@ gateway's `runtime` in the diagnostics counts these pauses as
 `malformed_reading_pauses`. Checked with simulated cloud answers; with a real
 gateway it is expected, untested.
 
+A bulk answer that names the same reading twice with different content gives
+no answer for it: neither entry is taken, and the reading is handled like one
+the answer left out (a single read may recover it, the last good value stays
+within its validity limit). Before, the last entry won. Two equal entries,
+also with `/resource` in front of one path, count as one answer. Checked with
+simulated cloud answers.
+
 Some gateways answer HTTP 406 for every reading of a batch for a while, mostly
 right after a gateway timeout, for example for the firmware version, while the
 appliance keeps working. Since 0.9.3-beta.7 a batch of at least three readings
