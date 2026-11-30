@@ -6339,7 +6339,12 @@ class BoschBuderusDataUpdateCoordinator(
             )
             probe.record_root_check(monotonic(), "rate_limited")
             return
-        if any(result.resource is not None for result in results):
+        if any(
+            result.resource is not None and result.resource.references
+            for result in results
+        ):
+            # X128: only a root that lists something; an empty list is no
+            # data, and a discovery would be refused again.
             probe.record_root_check(monotonic(), "answered")
             self._rescan_due = monotonic()
             self.rescan_result = "planned"
