@@ -19,10 +19,10 @@ from scripts.build_release import (
     build_release,
     component_files,
 )
-from scripts.release_notes import CHANGELOG, extract_release_notes
+from scripts.release_notes import CHANGELOG, STAR_LINE, extract_release_notes
 from scripts.release_tag import ReleaseTag, check_release_tag
 
-RELEASE_VERSION = "0.9.3-beta.8"
+RELEASE_VERSION = "0.9.3"
 # The last section written before release notes had to stand on their own.
 LAST_SECTION_WITH_CROSS_REFERENCES = "0.9.0-alpha.6"
 
@@ -196,7 +196,7 @@ First release.
 """
 
     assert extract_release_notes(changelog, "2.0.0") == (
-        "Second release.\n\n### Added\n\n- A feature.\n"
+        f"Second release.\n\n{STAR_LINE}\n\n### Added\n\n- A feature.\n"
     )
 
 
@@ -334,6 +334,95 @@ def test_stable_release_notes_open_with_what_to_do_before_the_update() -> None:
     assert "backup" in text
     assert "storage format 4" in text
     assert "Home Assistant 2026.5.0 or newer" in text
+
+
+_STABLE_WITH_BOX = """# Changelog
+
+## [Unreleased]
+
+## [2.0.0] - 2030-02-01
+
+> [!IMPORTANT]
+> **Before you update**
+>
+> - Make a backup first.
+
+Summary of the release.
+
+Unless an item says otherwise, I tested it with simulated answers only.
+
+### Added
+
+- A feature.
+
+## [2.0.0-beta.1] - 2030-01-15
+
+> [!IMPORTANT]
+> **Before you update**
+
+Summary of the beta.
+
+### Added
+
+- A feature.
+"""
+
+
+def test_stable_release_notes_ask_for_a_star_after_the_summary() -> None:
+    """X45: one star line after the summary, before the test sentence and lists."""
+    notes = extract_release_notes(_STABLE_WITH_BOX, "2.0.0")
+    paragraphs = notes.split("\n\n")
+    assert notes.count(STAR_LINE) == 1
+    assert paragraphs[0].startswith("> [!IMPORTANT]\n> **Before you update**")
+    assert paragraphs[1] == "Summary of the release."
+    assert paragraphs[2] == STAR_LINE
+    assert paragraphs[3].startswith("Unless an item says otherwise")
+    assert notes.index(STAR_LINE) < notes.index("### Added")
+
+
+def test_pre_release_notes_do_not_ask_for_a_star() -> None:
+    notes = extract_release_notes(_STABLE_WITH_BOX, "2.0.0-beta.1")
+    assert STAR_LINE not in notes
+    assert notes.startswith("> [!IMPORTANT]\n> **Before you update**\n\nSummary")
+
+
+@pytest.mark.parametrize(
+    ("paragraphs", "position"),
+    [
+        # Without a box, the line follows the first paragraph.
+        (["Summary.", "More text.", "### Added", "- A feature."], 1),
+        # A section without a summary gets the line before its first heading.
+        (["> [!IMPORTANT]\n> Box.", "### Fixed", "- A fix."], 1),
+        # Two boxes in a row both stay before the summary.
+        (["> [!IMPORTANT]\n> Box.", "> [!NOTE]\n> Note.", "Summary.", "- A fix."], 3),
+    ],
+)
+def test_stable_release_notes_place_the_star_line_once(
+    paragraphs: list[str], position: int
+) -> None:
+    section = "\n\n".join(paragraphs)
+    changelog = f"## [Unreleased]\n\n## [2.0.0] - 2030-02-01\n\n{section}\n"
+    expected = [*paragraphs[:position], STAR_LINE, *paragraphs[position:]]
+    assert extract_release_notes(changelog, "2.0.0") == "\n\n".join(expected) + "\n"
+
+
+def test_stable_release_notes_do_not_repeat_a_star_line() -> None:
+    section = f"Summary.\n\n{STAR_LINE}\n\n### Added\n\n- A feature."
+    changelog = f"## [Unreleased]\n\n## [2.0.0] - 2030-02-01\n\n{section}\n"
+    assert extract_release_notes(changelog, "2.0.0") == f"{section}\n"
+
+
+def test_latest_stable_notes_carry_the_star_line_and_fit_a_release() -> None:
+    """The CHANGELOG stays neutral; only the published notes ask for a star."""
+    changelog = CHANGELOG.read_text(encoding="utf-8")
+    assert STAR_LINE not in changelog
+    versions = re.findall(r"^## \[([^]]+)]", changelog, re.MULTILINE)
+    stable = next(version for version in versions[1:] if "-" not in version)
+    notes = extract_release_notes(changelog, stable)
+    assert notes.count(STAR_LINE) == 1
+    assert notes.index(STAR_LINE) < notes.index("\n### ")
+    # GitHub refuses a release body above 125,000 characters.
+    assert len(notes) < 125_000
 
 
 def _git(root: Path, *arguments: str) -> None:

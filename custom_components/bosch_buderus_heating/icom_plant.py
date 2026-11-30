@@ -17,8 +17,6 @@ duplicates nothing.
   access (P16c); there is no other way to take them over.
 * The polling uses the cloud-friendly profile (the fastest group every two
   minutes), the same rates as the cloud reads an iCom gateway with.
-
-Expected to work, not yet tested on a real gateway.
 """
 
 from __future__ import annotations

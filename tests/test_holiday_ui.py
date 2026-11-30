@@ -4,11 +4,17 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from homeassistant.helpers.selector import TextSelector
+from homeassistant.helpers.selector import (
+    SelectSelector,
+    SelectSelectorConfig,
+    SelectSelectorMode,
+    TextSelector,
+)
 
 from custom_components.bosch_buderus_heating.ha_schema import validation as vol
 from custom_components.bosch_buderus_heating.holiday_ui import (
     DELETE_FIELD,
+    HolidayAssignmentSelector,
     HolidayDateSelector,
     HolidayDateTimeSelector,
     HolidayDeleteSelector,
@@ -92,3 +98,24 @@ def test_the_date_fields_tell_the_last_one(last):
         ]["last"]
         is False
     )
+
+
+def test_assignment_selector_preserves_native_validation_and_options():
+    config = SelectSelectorConfig(
+        options=[
+            {"value": "hc2", "label": "Heating circuit 2"},
+            {"value": "dhw1", "label": "Hot water 1"},
+        ],
+        multiple=True,
+        mode=SelectSelectorMode.LIST,
+    )
+    native = SelectSelector(config)
+    custom = HolidayAssignmentSelector(config)
+    serialized = custom.serialize()["selector"]["bosch-buderus-holiday-assignment"]
+    for key, value in native.serialize()["selector"]["select"].items():
+        assert serialized[key] == value
+    assert custom(["hc2"]) == native(["hc2"])
+    assert custom(["dhw1"]) == native(["dhw1"])
+    assert custom(["hc2", "dhw1"]) == native(["hc2", "dhw1"])
+    with pytest.raises(vol.Invalid):
+        custom(["unknown"])

@@ -36,7 +36,7 @@ account, gateway, controller and heating system.
 | Electric instantaneous water heaters | Reported with the model code `ewi-dna-hpp`: inlet and outlet temperature, water flow, the temperature table of the uses (hand wash, shower, bath, dish wash), the safety temperature, water and electricity consumption, power, power percentage, starts and operating hours become entities through the general discovery. Read only, unless the gateway reports the device type WDDW2: then the controls of WDDW2 water heaters apply where the device reports a value as writable (see [WDDW2 types](wddw2-types.md)). Expected, untested on a real installation |
 | Additional device families | Midea/RWH water heaters, Midea Climate Series, seven air purifier families, Dry 4000i/6000i/8000i and wallboxes (controls expected, untested); see [device families](device-support-plan.md) |
 | Optional local access | K40/K40RF gateways with firmware 15.00.01 or newer, read-only over the local network next to the cloud access; only the heating system, not air conditioners, wallboxes or other devices of the account. See [checked systems](#checked-systems) |
-| Local access for iCom gateways (beta) | KM200, KM100, KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module: readings and changes next to the cloud or without a cloud account; a change takes the way of the readings, and the other way takes over when the first cannot. Expected to work, not yet tested on a real gateway. See [iCom local access](icom-local-access.md) |
+| Local access for iCom gateways | KM200, KM100, KM50, IP inside, MB LAN 2/LANi and the IVT/Bosch IP module: readings and changes next to the cloud or without a cloud account; a change takes the way of the readings, and the other way takes over when the first cannot. See [iCom local access](icom-local-access.md) |
 | Not covered | Matter devices, arbitrary MQTT devices and gateway network administration |
 
 The additional device families use their own adapters and supported Home
@@ -261,7 +261,7 @@ The local access covers only the heating and ventilation system of the gateway.
 Air conditioners, wallboxes and other devices of the same account have no local
 access through it. Only the K40 gateway has a documented local interface, and
 the integration uses it for reading only; iCom gateways have a local access
-of their own (beta, see [iCom local access](icom-local-access.md)). All other
+of their own (see [iCom local access](icom-local-access.md)). All other
 device families are connected through the cloud. Depending on the model, the local energy readings
 may not include the consumption parts (compressor, auxiliary heater,
 electricity); these then come only from the cloud, and values calculated from
@@ -282,7 +282,7 @@ version and a checked device are separate facts; one does not imply the others.
 | Unit of another quantity or no unit | The sensor shows no value. | The reading is invalid; the cloud value is shown. |
 | Declared error marker | No value. | Never supplied. |
 | Changed shape of an important capability | A repair issue names the number of conflicts; everything else keeps working. | — |
-| Writing | Only for controls with a reviewed contract (range, step, allowed values). A missing range, another quantity or text instead of a number removes the write. | Read only on K40 gateways. An iCom gateway writes the same way as it reads, with the other way taking over when the first cannot (beta, see [iCom local access](icom-local-access.md#writing-beta)). |
+| Writing | Only for controls with a reviewed contract (range, step, allowed values). A missing range, another quantity or text instead of a number removes the write. | Read only on K40 gateways. An iCom gateway writes the same way as it reads, with the other way taking over when the first cannot (see [iCom local access](icom-local-access.md#writing)). |
 | Firmware update while running | The firmware versions are read every 15 minutes; a change leads to one discovery after the next working cycle. Rate limits and the protection pause postpone it; a failed attempt is repeated after 5, 15 and 60 minutes and then every six hours, until one day after the first failure. New parts become entities; parts missing afterwards are searched again. | The polling plan is renewed; a K30/K40-class gateway below the minimum firmware 15.00.01 pauses the local access with the cause "firmware update required" (other gateways have no minimum). After updating the gateway, reload the integration to resume it. |
 | Firmware different from the last start | Noted in diagnostics; the start-up discovery checks the capabilities anyway. | — |
 | Parts missing after a start | Searched again on a schedule ([diagnostics](diagnostics.md)). | — |

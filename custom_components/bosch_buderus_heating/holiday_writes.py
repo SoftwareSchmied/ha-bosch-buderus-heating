@@ -793,7 +793,9 @@ def configure_holiday_values(
         configuration.fix_temperature_min
         <= fix_temperature
         <= configuration.fix_temperature_max
-    ):
+    ) and not math.isclose(fix_temperature, current.fix_temperature):
+        # PR #156: the stored value the gateway reported stays as it is (the
+        # field may be hidden and unused); only a new value must fit.
         raise WriteValidationError("Holiday fixed temperature is outside its limits")
 
     return replace(

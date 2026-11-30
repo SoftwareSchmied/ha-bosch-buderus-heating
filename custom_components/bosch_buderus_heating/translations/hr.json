@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Povezivanje s Home Comfortom",
-        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Čita; samo iCom pristupnik preko njega prima i promjene svojeg upravljanja (bez vremenskih programa i odmora). Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku (beta) i tada se njime upravlja i putem njegova lokalnog pristupa.",
+        "description": "Odaberite kako se Home Assistant povezuje s vašim sustavom.\n\n**Pristup putem oblaka** prijavljuje se na vaš račun. Nudi upravljanje, vremenske programe, odmore i informacije o sustavu.\n\n**Lokalni pristup** povezuje se s pristupnikom u vašoj kućnoj mreži. Čita; samo iCom pristupnik preko njega prima i promjene svojeg upravljanja (bez vremenskih programa i odmora). Mnoge mjerne vrijednosti ažurira češće i može dodati tehničke vrijednosti koje oblak ne nudi, kao što su krug rashladnog sredstva, crpke i interni signali.\n\nSvaki pristup ima vrijednosti koje drugi nema. Ako su moguća oba, preporučuje se **pristup putem oblaka i lokalni pristup**. iCom pristupnik može se postaviti i lokalno bez računa u oblaku i tada se njime upravlja i putem njegova lokalnog pristupa.",
         "menu_options": {
           "cloud": "Pristup putem oblaka",
           "cloud_local": "Pristup putem oblaka i lokalni pristup (preporučeno)",
@@ -16,7 +16,7 @@
         "description": "Koji je pristupnik u vašoj kućnoj mreži?",
         "menu_options": {
           "local_only_k40": "K40 ili MX400 (EasyControl, HomeCom Easy, MyBuderus)",
-          "p16_icom_local": "iCom pristupnik (na primjer KM200, IP inside, MB LAN 2 ili IP modul, beta)"
+          "p16_icom_local": "iCom pristupnik (na primjer KM200, IP inside, MB LAN 2 ili IP modul)"
         }
       },
       "cloud": {
@@ -157,8 +157,8 @@
         "description": "Pročitajte poruku u nastavku i pokušajte ponovno kad budete spremni. Nijedan token nije automatski stvoren niti zamijenjen."
       },
       "p16_icom_local": {
-        "title": "iCom pristupnik bez računa u oblaku (beta)",
-        "description": "Beta: očekuje se da radi, ali još nije isprobano na pravom pristupniku. Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se račun u oblaku. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. I postavke se mijenjaju putem lokalnog pristupa. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
+        "title": "iCom pristupnik bez računa u oblaku",
+        "description": "Home Assistant čita pristupnik isključivo putem vaše kućne mreže; ne koristi se račun u oblaku. Sustav dobiva iste uređaje i entitete kao s pristupom putem oblaka; za zapise, popis ažuriranja firmvera i optimizirane sate tarife potreban je oblak. I postavke se mijenjaju putem lokalnog pristupa. Unesite adresu pristupnika, njegov ID pristupnika i obje lozinke. Lozinke ostaju u ovom unosu i nikada se nikamo ne šalju.",
         "data": {
           "host": "Adresa",
           "gateway_id": "ID pristupnika",
@@ -856,7 +856,7 @@
       },
       "local_values": {
         "title": "Lokalne vrijednosti za postojeće entitete",
-        "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti. Postavke i upravljanje i dalje idu preko oblaka, osim kod iCom pristupnika (beta): s ovom opcijom promjena ide najprije preko lokalnog pristupa, inače najprije preko oblaka, a drugi put je preuzima kada je prvi ne može prihvatiti. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",
+        "description": "Dok oblak radi, ova opcija određuje koriste li postojeći senzori lokalnu vrijednost veličine koju daju oba pristupa. Bez oblaka uvijek se koriste lokalne vrijednosti. Postavke i upravljanje i dalje idu preko oblaka, osim kod iCom pristupnika: s ovom opcijom promjena ide najprije preko lokalnog pristupa, inače najprije preko oblaka, a drugi put je preuzima kada je prvi ne može prihvatiti. ID-ovi entiteta, nazivi i povijest ostaju nepromijenjeni.",
         "data": {
           "enabled": "Koristi lokalne vrijednosti"
         }
@@ -1157,7 +1157,7 @@
       },
       "icom_access": {
         "title": "Lokalni pristup iCom pristupniku",
-        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Promjene idu istim putem kao vrijednosti (beta): s uključenim lokalnim vrijednostima najprije preko lokalnog pristupa, inače najprije preko oblaka; drugi put preuzima promjenu kada je prvi ne može prihvatiti. Unesite adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
+        "description": "Čita vrijednosti iCom pristupnika (na primjer KM200, IP inside, MB LAN 2 ili IP modula) iz kućne mreže. Promjene idu istim putem kao vrijednosti: s uključenim lokalnim vrijednostima najprije preko lokalnog pristupa, inače najprije preko oblaka; drugi put preuzima promjenu kada je prvi ne može prihvatiti. Unesite adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju.",
         "data": {
           "host": "IP adresa ili naziv hosta",
           "gateway_password": "Lozinka pristupnika (naljepnica na uređaju)",
@@ -1171,7 +1171,7 @@
       },
       "icom_access_local_only": {
         "title": "Lokalni pristup iCom pristupniku",
-        "description": "Mijenja pristupne podatke iCom pristupnika ovog sustava. Ovaj sustav nema oblak: njegove se vrijednosti čitaju, a promjene šalju samo preko ovog lokalnog pristupa (promjene su beta). Unesite adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju. Očekuje se da radi, ali još nije isprobano na pravom pristupniku.",
+        "description": "Mijenja pristupne podatke iCom pristupnika ovog sustava. Ovaj sustav nema oblak: njegove se vrijednosti čitaju, a promjene šalju samo preko ovog lokalnog pristupa. Unesite adresu pristupnika, lozinku pristupnika s naljepnice i privatnu lozinku (osobnu lozinku pristupnika, postavljenu pri uparivanju u trenutačnoj aplikaciji ili u staroj aplikaciji uređaja). Lozinke ostaju u ovom unosu i nikamo se ne šalju.",
         "data": {
           "host": "IP adresa ili naziv hosta",
           "gateway_password": "Lozinka pristupnika (naljepnica na uređaju)",
@@ -1185,11 +1185,11 @@
       },
       "result_icom_connected": {
         "title": "Rezultat",
-        "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Postojeći entiteti sada prikazuju njegove vrijednosti, a promjene idu najprije preko njega dok je spreman; da oblak ostane prvi, isključite lokalne vrijednosti za ovaj sustav u postavkama veze. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
+        "description": "Lokalni pristup je spremljen. Čita mirnim tempom, otprilike svake dvije minute. Postojeći entiteti sada prikazuju njegove vrijednosti, a promjene idu najprije preko njega dok je spreman; da oblak ostane prvi, isključite lokalne vrijednosti za ovaj sustav u postavkama veze."
       },
       "result_icom_local_only_connected": {
         "title": "Rezultat",
-        "description": "Novi pristupni podaci su spremljeni; lokalni pristup ovog sustava od sada ih koristi. Čita mirnim tempom, otprilike svake dvije minute. Promjene idu preko njega dok je spreman. Očekuje se da radi, ali još nije isprobano na pravom pristupniku."
+        "description": "Novi pristupni podaci su spremljeni; lokalni pristup ovog sustava od sada ih koristi. Čita mirnim tempom, otprilike svake dvije minute. Promjene idu preko njega dok je spreman."
       },
       "rrc_special_days": {
         "title": "Posebni dani",
@@ -1283,6 +1283,8 @@
       "write_validation_failed": "Sustav grijanja više ne podržava barem jedan odabir. Zatvorite dijalog, osvježite integraciju i pokušajte ponovno.",
       "holiday_end_not_after_start": "Kraj mora biti nakon početka. Odaberite kasniji kraj.",
       "holiday_end_before_start": "Kraj ne smije biti prije početka. Za jedan dan odaberite isti datum.",
+      "holiday_first_day_past": "Prvi dan je već prošao. Odaberite današnji ili neki kasniji dan.",
+      "holiday_last_day_past": "Posljednji dan je već prošao. Odaberite današnji ili neki kasniji dan.",
       "rrc_time": "Odaberite vrijeme u koracima od pet minuta, bez sekundi.",
       "rrc_temperature": "Unesite temperaturu od 5 do 30 °C u koracima od 0,5 °C.",
       "rrc_point_invalid": "Provjerite vrijeme i temperaturu. Dvije točke uklapanja istog dana ne mogu imati isto vrijeme.",

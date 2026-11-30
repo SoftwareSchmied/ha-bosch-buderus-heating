@@ -26,7 +26,20 @@
       "reopen": "Zatvorte a znova otvorte okno.",
       "durationOne": "Dĺžka dovolenky: 1 deň",
       "durationMany": "Dĺžka dovolenky v dňoch: {days}",
-      "normalFrom": "Normálna prevádzka od: {date}"
+      "normalFrom": "Normálna prevádzka od: {date}",
+      "selectRange": "Vyberte rozsah dátumov",
+      "previousMonth": "Predchádzajúci mesiac",
+      "nextMonth": "Nasledujúci mesiac",
+      "lastHolidayDay": "Vyberte posledný deň dovolenky",
+      "firstHolidayDay": "Vyberte prvý deň dovolenky",
+      "cancelRange": "Zrušiť",
+      "applyRange": "Použiť",
+      "rangeLabel": "Obdobie dovolenky",
+      "invalidRange": "Vyberte platný rozsah dátumov.",
+      "selectCircuit": "Vyberte aspoň jeden okruh.",
+      "occupiedDays": "Obsadené",
+      "pastDays": "Minulé dni",
+      "selectedDays": "Vybrané"
     },
     "schedule": {
       "title": "Týždenný prehľad",

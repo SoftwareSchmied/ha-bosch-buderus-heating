@@ -29,8 +29,7 @@ adapts the gateway's answers to that transaction:
 * a refusal of the gateway (HTTP 4xx) is a refusal; a timeout, a lost
   connection or a server error leave the outcome to the read-back.
 
-Expected to work, not yet tested on a real gateway. The counters in the
-diagnostics name no value, path, address or ID.
+The counters in the diagnostics name no value, path, address or ID.
 """
 
 from __future__ import annotations

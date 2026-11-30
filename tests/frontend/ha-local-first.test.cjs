@@ -1,6 +1,7 @@
 // Run by ha_local_first.py against an isolated Home Assistant test server.
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 const path = require("node:path");
 
 (async () => {
@@ -14,7 +15,7 @@ const path = require("node:path");
   const errors = [];
   // The first page of a test run loads the frontend cold.
   page.setDefaultTimeout(30000);
-  page.on("pageerror", error => errors.push(error.message));
+  page.on("pageerror", collectPageError(errors));
   // Which options flow the frontend uses after the setup (see config_flow).
   const optionsRequests = [];
   page.on("request", request => {
@@ -50,11 +51,13 @@ const path = require("node:path");
     // Add the integration as a user does: search and select it.
     await page.goto(process.env.LOCAL_SETUP_URL + "config/integrations/dashboard");
     await page.getByRole("button", {name: de ? "Integration hinzufügen" : "Add integration", exact: true}).first().click();
-    // Wait until the list of integrations is shown, then search it.
-    await page.getByRole("listitem").nth(5).waitFor();
+    // Wait until the list of integrations is shown, then search it. The
+    // 2026.5 frontend gives the list items no role, so they are found by tag.
+    const integrations = page.locator("ha-integration-list-item");
+    await integrations.nth(5).waitFor();
     const search = page.getByRole("textbox").last();
     await search.fill("Home Comfort");
-    await page.getByRole("button", {name: process.env.LOCAL_FIRST_NAME, exact: true}).first().click();
+    await integrations.filter({has: page.getByText(process.env.LOCAL_FIRST_NAME, {exact: true})}).first().click();
     const options = de
       ? ["Cloud-Zugang", "Cloud und lokaler Zugang (empfohlen)", "Nur lokaler Zugang"]
       : ["Cloud access", "Cloud and local access (recommended)", "Local access only"];

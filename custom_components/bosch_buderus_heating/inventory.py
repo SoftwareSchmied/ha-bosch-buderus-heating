@@ -94,7 +94,7 @@ def _validate_privacy(value: object, *, schema: object = None) -> None:
     if value.get("contains_raw_resource_values") is False:
         return
     if (
-        schema in range(14, 52)
+        schema in range(14, 53)
         and value.get("contains_raw_resource_values") is True
         and value.get("raw_resource_values_scope") == "allowlisted_technical_metadata"
     ):

@@ -2,6 +2,7 @@
 const { chromium } = require("playwright");
 const { expect } = require("playwright/test");
 const assert = require("node:assert/strict");
+const { collectPageError } = require("./support/ha-page-errors.cjs");
 
 const ENTITY = process.env.EVENTS_ENTITY;
 
@@ -13,7 +14,7 @@ const ENTITY = process.env.EVENTS_ENTITY;
       viewport: { width: 1000, height: 900 },
     });
     const errors = [];
-    page.on("pageerror", (error) => errors.push(error.message));
+    page.on("pageerror", collectPageError(errors));
     await page.addInitScript(
       ({ url, token }) => {
         localStorage.setItem(
