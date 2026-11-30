@@ -33,7 +33,7 @@
       "lastHolidayDay": "Välj sista semesterdagen",
       "firstHolidayDay": "Välj första semesterdagen",
       "cancelRange": "Avbryt",
-      "applyRange": "Verkställ",
+      "applyRange": "Tillämpa",
       "rangeLabel": "Semesterperiod",
       "invalidRange": "Välj ett giltigt datumintervall.",
       "selectCircuit": "Välj minst en krets.",
